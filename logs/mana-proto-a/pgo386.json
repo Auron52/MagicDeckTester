@@ -1,0 +1,329 @@
+{
+  "build_session": 39912,
+  "build_own_exit": 0,
+  "source": "35cb882f63bf78bea43af9acb9959f6f13c2e0fb",
+  "source_tree": "9f40b08fc734cb7db135f09273000d0f7f512a73",
+  "training_jobs": 360,
+  "training_games": 9526,
+  "all_training_jobs_complete": true,
+  "threads": 32,
+  "binary": "s8/mtg-i65-pgo",
+  "sha256": "63691d5f87b4fb51318f7dcddfbabb6178455d38ca8e97a9bec7766a328c3627",
+  "parity": {
+    "session": 5628,
+    "own_exit": 0,
+    "jobs": 34,
+    "games": 124,
+    "all_job_means_digests_work_exact_i65_release": true,
+    "all_per_game_wt_fp_exact": true,
+    "reference": "s8/hinata365-control",
+    "rows": {
+      "Goblins-off-995403": {
+        "job": "Goblins-off-995403",
+        "played": "1",
+        "avg": "3.0000",
+        "digest": "91c67f733999593d",
+        "ms": "871",
+        "units": "52215",
+        "cpu": "793"
+      },
+      "Goblins-augnative-995403": {
+        "job": "Goblins-augnative-995403",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "329ae3bbe0f45c93",
+        "ms": "1046",
+        "units": "58525",
+        "cpu": "951"
+      },
+      "FiveColour-augnative-995356": {
+        "job": "FiveColour-augnative-995356",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "7bde8c5393ae21ba",
+        "ms": "1782",
+        "units": "58141",
+        "cpu": "1621"
+      },
+      "FiveColour-off-995356": {
+        "job": "FiveColour-off-995356",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "3c8d99e94d3ec94e",
+        "ms": "2120",
+        "units": "85950",
+        "cpu": "1929"
+      },
+      "Bruna-off-995659": {
+        "job": "Bruna-off-995659",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "fe8ec03772023c02",
+        "ms": "1223",
+        "units": "53044",
+        "cpu": "1113"
+      },
+      "Bruna-augnative-995659": {
+        "job": "Bruna-augnative-995659",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "fe8ec03772023c02",
+        "ms": "1516",
+        "units": "53313",
+        "cpu": "1379"
+      },
+      "Elves": {
+        "job": "Elves",
+        "played": "16",
+        "avg": "4.0625",
+        "digest": "b2c65dbaf3ac5141",
+        "ms": "874",
+        "units": "45303",
+        "cpu": "803"
+      },
+      "Gods-off-995463": {
+        "job": "Gods-off-995463",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "5b6360747ab33fb4",
+        "ms": "14913",
+        "units": "20709",
+        "cpu": "13646"
+      },
+      "Gods-augnative-995463": {
+        "job": "Gods-augnative-995463",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "5b6360747ab33fb4",
+        "ms": "15212",
+        "units": "20709",
+        "cpu": "13918"
+      },
+      "Minotaur-off-995601": {
+        "job": "Minotaur-off-995601",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "6bc242858d13d2e4",
+        "ms": "124",
+        "units": "10629",
+        "cpu": "112"
+      },
+      "Minotaur-augnative-995601": {
+        "job": "Minotaur-augnative-995601",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "330469076a4b8e66",
+        "ms": "188",
+        "units": "16198",
+        "cpu": "171"
+      },
+      "Worldfire-off-995541": {
+        "job": "Worldfire-off-995541",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "59c1c94368238fd0",
+        "ms": "474",
+        "units": "32054",
+        "cpu": "430"
+      },
+      "JumboCactuar": {
+        "job": "JumboCactuar",
+        "played": "16",
+        "avg": "4.3750",
+        "digest": "f0715a35887ed71c",
+        "ms": "2688",
+        "units": "197624",
+        "cpu": "2450"
+      },
+      "Worldfire-augnative-995541": {
+        "job": "Worldfire-augnative-995541",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "59c1c94368238fd0",
+        "ms": "549",
+        "units": "32054",
+        "cpu": "499"
+      },
+      "AccomplishedAlchemist-off-995463": {
+        "job": "AccomplishedAlchemist-off-995463",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "666b74348e658633",
+        "ms": "704",
+        "units": "37239",
+        "cpu": "640"
+      },
+      "AccomplishedAlchemist-augnative-995463": {
+        "job": "AccomplishedAlchemist-augnative-995463",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "94a12ab8915c141f",
+        "ms": "964",
+        "units": "38817",
+        "cpu": "876"
+      },
+      "AccomplishedAlchemist-off-995591": {
+        "job": "AccomplishedAlchemist-off-995591",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "ca3bfbccbde79bda",
+        "ms": "67",
+        "units": "6940",
+        "cpu": "61"
+      },
+      "AccomplishedAlchemist-augnative-995591": {
+        "job": "AccomplishedAlchemist-augnative-995591",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "2ff63057914e72c7",
+        "ms": "148",
+        "units": "18126",
+        "cpu": "134"
+      },
+      "AccomplishedAlchemist": {
+        "job": "AccomplishedAlchemist",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "71040a720bf1ea65",
+        "ms": "7157",
+        "units": "270996",
+        "cpu": "6513"
+      },
+      "AccomplishedAlchemist-off-995587": {
+        "job": "AccomplishedAlchemist-off-995587",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "ms": "1415",
+        "units": "86933",
+        "cpu": "1286"
+      },
+      "AccomplishedAlchemist-off-995951": {
+        "job": "AccomplishedAlchemist-off-995951",
+        "played": "1",
+        "avg": "3.0000",
+        "digest": "84a60ae5665da22e",
+        "ms": "376",
+        "units": "35240",
+        "cpu": "341"
+      },
+      "AccomplishedAlchemist-augnative-995951": {
+        "job": "AccomplishedAlchemist-augnative-995951",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "d580775984aeba29",
+        "ms": "1779",
+        "units": "37136",
+        "cpu": "1617"
+      },
+      "AccomplishedAlchemist-augnative-995587": {
+        "job": "AccomplishedAlchemist-augnative-995587",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "ms": "3314",
+        "units": "86996",
+        "cpu": "3013"
+      },
+      "AA-known-off-plain-single": {
+        "job": "AA-known-off-plain-single",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "ms": "1440",
+        "units": "86933",
+        "cpu": "1309"
+      },
+      "AA-known-off-hold-single": {
+        "job": "AA-known-off-hold-single",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "2d69abef4c7a64ff",
+        "ms": "1395",
+        "units": "81526",
+        "cpu": "1268"
+      },
+      "AA-known-augnative-plain-single": {
+        "job": "AA-known-augnative-plain-single",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "ms": "3241",
+        "units": "86996",
+        "cpu": "2978"
+      },
+      "AA-known-augnative-hold-single": {
+        "job": "AA-known-augnative-hold-single",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "2d69abef4c7a64ff",
+        "ms": "3305",
+        "units": "74493",
+        "cpu": "3038"
+      },
+      "EldraziDisplacerFlicker": {
+        "job": "EldraziDisplacerFlicker",
+        "played": "16",
+        "avg": "3.8125",
+        "digest": "533b35a05ab12f61",
+        "ms": "6124",
+        "units": "166237",
+        "cpu": "5656"
+      },
+      "EldraziDisplacerFlicker-off-995334": {
+        "job": "EldraziDisplacerFlicker-off-995334",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "6976775c080a29dc",
+        "ms": "585",
+        "units": "24153",
+        "cpu": "540"
+      },
+      "EldraziDisplacerFlicker-augnative-995334": {
+        "job": "EldraziDisplacerFlicker-augnative-995334",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "e2a4748cb6f12496",
+        "ms": "955",
+        "units": "27911",
+        "cpu": "881"
+      },
+      "NivMizzetCombo": {
+        "job": "NivMizzetCombo",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "eda33de82c2a39d4",
+        "ms": "9044",
+        "units": "433746",
+        "cpu": "8288"
+      },
+      "Spirits-off-995757": {
+        "job": "Spirits-off-995757",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "6791d32d2ea86d61",
+        "ms": "205",
+        "units": "17832",
+        "cpu": "186"
+      },
+      "SeaCreatures": {
+        "job": "SeaCreatures",
+        "played": "16",
+        "avg": "5.6250",
+        "digest": "b5e6d017f7d74413",
+        "ms": "4331",
+        "units": "172269",
+        "cpu": "3944"
+      },
+      "Spirits-augnative-995757": {
+        "job": "Spirits-augnative-995757",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "a5a81e2ec6c4484a",
+        "ms": "334",
+        "units": "38745",
+        "cpu": "304"
+      }
+    }
+  }
+}

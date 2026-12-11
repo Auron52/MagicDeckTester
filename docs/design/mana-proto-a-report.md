@@ -4308,3 +4308,173 @@ No default, ground truth, ledger allowance or adoption changes follow. The
 fresh sample is now diagnostic if used to change the design; a later tuned
 design needs a new held-out quality measurement. Remaining mechanic coverage
 and the omitted heavy oracle populations are independent requirements.
+
+## 59. Stop rebuilding a query whose board model is already unsupported
+
+Hydras389 replays seed/game index 1020561 with the existing H3 resource site
+sample. Its final win turn and fingerprint match run 351. All 35 sampled
+nonempty gate UNMODELED answers name the same hard board obstruction:
+`land-tap amplifier on the battlefield: Vernal Bloom`. This identifies a cause
+for that sample; it does not prove the cause of every route-5 query in run 351.
+The original resource model and full solver remain unsupported on that board.
+
+Commit `fdbed9595b605de7ac36661799ac90d2705b6032` reuses that existing board fact
+before building candidate models or a whole-line key. A nonempty query retains
+the same non-answer, -1; it does not become Unpayable. Empty queries remain
+payable. The existing key-check diagnostic compares this answer against the
+full solver and still compares full keys for memo-backed answers. There is no
+new flag, cast order, search branch, walk ceiling or strategic prune. Adding
+actual amplifier support later must remove the underlying hard obstruction;
+this change does not close that coverage gap.
+
+| check | result |
+|---|---|
+| Reduced old-source test 394 | 3 intended failed assertions out of 17 |
+| Focused 395 | 1 case / 17 assertions pass |
+| Full suite 396 | 4,830 cases / 3,854,050 assertions pass |
+| Normal controls 396 | 40 jobs / 160 games; means, digests, work, win turns and fingerprints exactly match references |
+| Full solver comparison 397 | 4 games; no key/verdict mismatch; means, digests and work match |
+
+The first sixteen ordinary Hydras games had little overhead. The cost probe
+therefore selects up to sixteen games from run 351 with 100,000–200,000 route-5
+misses, in game-index order. Only two qualify, 1020621 and 1020858. This is an
+explicit cost diagnostic, not a fresh quality or whole-deck runtime estimate.
+An initial setup incorrectly asserted that sixteen existed and produced no
+gameplay evidence; corrected 392 uses all available qualifying games.
+
+| selected two-game total | old i65 Release CPU ms | new i67 Release CPU ms |
+|---|---:|---:|
+| Off controls | 4,299 | 4,202 |
+| Prototype | 8,737 | 6,168 |
+
+Prototype CPU falls 29.4%, versus 2.3% for the off controls. Every result,
+fingerprint and work count is exact. Most full unsupported queries become fast
+cached non-answers; substantial enumeration cost remains. These measurements
+justify retaining this small implementation change, but cannot establish a
+new whole69 CPU ratio or repair either deck-quality loss in §58.
+
+The frozen i67 Release SHA is
+`1f24344fa24f90271995cb3f2d98dff33da8a731d4a6f9f6995c7d6833809685`,
+source tree `d80d5ee54d006827e737784e85ac233cf5fbdd73`. Inputs, failed and
+successful checks, hashes and timing scope are retained in `hard396.json`;
+the original sampled site records are in `hydras389.json`.
+
+### 59.1 Whole Hydras diagnostic confirms the current overhead
+
+PGO399 completes 360 training jobs / 9,526 games and parity403 completes 40
+jobs / 160 games with exact i67 Release results, digests, work and per-game
+fingerprints. Frozen i67 PGO SHA is
+`f24ed923f15a38b0380d5addeffd4727970b5ea5ee8a619f45b2e970dc10353d`.
+The exits, stamp and parity results are retained in `pgo399.json`.
+
+Run401 then completes one pooled comparison, 80 interleaved jobs / 2,000 games
+on 32 workers: 1,000 legacy-off and 1,000 prototype-on Hydras games, the same
+1020000 block, unchanged profile/budget, 25-game chunks. Parent exit is zero;
+every job and expected game index is verified. **Every win turn and final
+fingerprint matches run351**, with mean5.415 in both arms and no added gate
+acceptance. Thread CPU is 667.786 seconds off and 829.078 seconds on: current
+prototype overhead is **24.2%** in this isolated pool. Full route-5 misses are
+645; total gate elapsed time is 3.738 seconds.
+
+The prior whole69 pool measured Hydras overhead109.2%. It used different
+batching and compiler profile; the two ratios are not a controlled before/after
+percentage for this code edit. The selected Release comparison in §59 measures
+the edit directly, while this pool measures current whole-deck overhead against
+the legacy path. The reused block is diagnostic, not new held-out adoption
+quality. Remaining overhead is material and is not removed by shrinking a walk
+ceiling or dropping an option. All 2,000 outcomes, job results and exact scope
+are in `hydras401.json`.
+
+## 60. Refreshed full-game coverage census, with all report classes retained
+
+PGO386 completes its normal whole-suite training: 360 jobs / 9,526 games, own
+exit 0. Compiler parity393 completes 34 jobs / 124 games, own exit 0, with
+exact Release means, digests, work, per-game win turns and final fingerprints.
+This freezes i65 PGO, source tree `9f40b08fc734cb7db135f09273000d0f7f512a73`,
+SHA `63691d5f87b4fb51318f7dcddfbabb6178455d38ca8e97a9bec7766a328c3627`.
+Evidence: `logs/mana-proto-a/pgo386.json`.
+
+Run387 uses that engine on the exact conv31 inputs and flags: 66 decks, 140
+jobs, 1,126 full games. All jobs and expected game indices are complete; its
+driver and engine exits are both zero. AA, EDF and Galadriel remain omitted
+from this census and independently under discovery373. This is not a full69
+convergence claim, and is not a census of the later i67 CPU change.
+
+| selected report class | off | prototype |
+|---|---:|---:|
+| ENUM-GAP | 25 | 23 |
+| APPLY-DROP | 7 | 7 |
+| APPLY-DROP-ORDER | 4 | 4 |
+| DOMINATED-CREATURE | 3 | 3 |
+| DOMINATED-HASTE | 4 | 4 |
+| ORACLE-GAP | 109 | 109 |
+| UNMODELED | 0 | 0 |
+| CAPPED | 1 | 1 |
+
+Here UNMODELED describes the oracle's audit scope. It is distinct from the
+resource solver's own unsupported verdict; the Vernal Bloom limitation in §59
+and the other model gaps remain open.
+
+There are 57 decks per arm without a report in this selected set. Other raw
+classes remain visible: prototype totals include PHANTOM1,456,
+DROP-COVERED1,268, DOMINATED-LAND1,743, CONTINUATION-DIFFERS475,
+DOMINATED-LIFE397 and HIDDEN-INFO7. Their absence from the selected table is
+not absence from the run. The existing driver stores only placeholders for
+non-selected raw examples; complete class counts are preserved in
+`logs/mana-proto-a/conv387.json` alongside every deck's selected/all counts.
+
+The historical tally helper hard-codes an arm named `augd`, while the unchanged
+manifest uses `augideal`. Its empty `augd` output is not an on-arm result. The
+published summary validates every actual manifest job and groups its actual
+arm name; no missing arm is presented as clean.
+
+Six prototype APPLY-DROP observations are CycloneT5 alternatives at seed
+30010002/global game index10002. Each explicitly reports **no failed mana
+payment**. Probe398's ordinary off/on traces retain the same final fingerprints
+as census387 and already win T5: Ponder, Cyclone, Street Wraith into Emrakul,
+then the extra turns end at opponent life -11. All those turns retain the T5
+label. The six T5 alternatives cannot improve this sampled win-turn result.
+This is a scoped usefulness finding, not a payment repair, universal dominance,
+provider prune or oracle waiver. Lifecycle/reveal departures in other cases
+remain open. The six raw reports and both retained full traces are in
+`logs/mana-proto-a/cyclone398.json`.
+
+### 60.1 Heavy discovery completes without establishing convergence
+
+All six discovery373 games complete with parent exit 0. Both arms win T6 and
+have equal digests within each AA, EDF and Galadriel pair. AA holds the three
+pure life-gain spells in both arms, following the user's doctrine. Its off/on
+reports still contain two opaque combo macros each and 98/68 capped decisions.
+Galadriel reports 236 UNMODELED observations per arm because payment enumeration
+was capped. EDF retains three PHANTOM and seven DOMINATED-LAND reports per arm.
+All report classes and representative details are in `heavy373.json`.
+
+AA consumes 2,257.6/4,637.1 CPU seconds in this expensive oracle diagnostic,
+with 29,629 aggregate route-trial replay warnings retained in the log. Those
+warnings need attribution; they are not independent proof of an illegal normal
+game. These are not normal-game CPU estimates. The one-game discovery cannot
+close the omitted heavy populations, and repeating it without a concrete new
+risk would be poor use of development time. No limits or allowances change.
+
+## 61. The fresh EDF losses expose the user's untapper policy directly
+
+The already-completed normal traces in probe377 provide two concrete cases:
+
+| game | selected early play | visible resources |
+|---|---|---|
+| 1020669 T2 | Cloud, then Eladamri's Call | two one-mana lands; Cloud costs and returns two; Emiel is in hand but its blink costs three; no Training Grounds |
+| 1020480 T4 | Drake, Drake | two lands worth five total; each Drake costs and returns five; the hand contains only those two Drakes and no outlet is on the battlefield |
+
+These are the kinds of early payload expenditure the user wants held. The
+first cannot bank mana through the currently available Cloud/Emiel loop. The
+second adds bodies without increasing available mana or assembling a visible
+loop. Existing provider ordering does not itself exclude those setup plays.
+`edf402-doctrine.json` retains the exact trace frames and checked card data.
+
+The next prototype should apply this as a separate provider restriction through
+the existing `OffersCastNow` hook, independently measurable in old/A arms.
+It must preserve profitable untaps, potential land/Aura improvements, zero-
+initial-gain Drake combo starts, Cloud with Training Grounds, and human/global
+unpruned inspection. Positive-mana noncombo plays remain allowed for now, per
+the user's qualification. This is a candidate strategy restriction, not a new
+payment verdict or proof that these normal losses are already fixed.

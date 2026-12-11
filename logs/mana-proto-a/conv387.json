@@ -1,0 +1,2508 @@
+{
+  "source": "35cb882f63bf78bea43af9acb9959f6f13c2e0fb",
+  "source_tree": "9f40b08fc734cb7db135f09273000d0f7f512a73",
+  "binary": "s8/mtg-i65-pgo",
+  "session": 68891,
+  "driver_own_exit": 0,
+  "engine_exit": 0,
+  "all_jobs_complete": true,
+  "jobs": 140,
+  "games": 1126,
+  "decks": 66,
+  "no_observed_selected_issue": {
+    "off": 57,
+    "augideal": 57
+  },
+  "selected_totals": {
+    "off": {
+      "ORACLE-GAP": 109,
+      "ENUM-GAP": 25,
+      "APPLY-DROP-ORDER": 4,
+      "DOMINATED-CREATURE": 3,
+      "CAPPED": 1,
+      "APPLY-DROP": 7,
+      "DOMINATED-HASTE": 4
+    },
+    "augideal": {
+      "ORACLE-GAP": 109,
+      "APPLY-DROP-ORDER": 4,
+      "DOMINATED-CREATURE": 3,
+      "ENUM-GAP": 23,
+      "CAPPED": 1,
+      "APPLY-DROP": 7,
+      "DOMINATED-HASTE": 4
+    }
+  },
+  "all_class_totals": {
+    "off": {
+      "PHANTOM": 1443,
+      "DOMINATED-LAND": 1719,
+      "ORACLE-GAP": 109,
+      "CONTINUATION-DIFFERS": 475,
+      "ENUM-GAP": 25,
+      "DROP-COVERED": 1250,
+      "APPLY-DROP-ORDER": 4,
+      "DOMINATED-CREATURE": 3,
+      "DOMINATED-LIFE": 397,
+      "HIDDEN-INFO": 7,
+      "CAPPED": 1,
+      "APPLY-DROP": 7,
+      "DOMINATED-HASTE": 4
+    },
+    "augideal": {
+      "PHANTOM": 1456,
+      "DOMINATED-LAND": 1743,
+      "ORACLE-GAP": 109,
+      "CONTINUATION-DIFFERS": 475,
+      "DROP-COVERED": 1268,
+      "APPLY-DROP-ORDER": 4,
+      "DOMINATED-CREATURE": 3,
+      "ENUM-GAP": 23,
+      "DOMINATED-LIFE": 397,
+      "HIDDEN-INFO": 7,
+      "CAPPED": 1,
+      "APPLY-DROP": 7,
+      "DOMINATED-HASTE": 4
+    }
+  },
+  "by_deck": {
+    "1_drop_burn": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 137
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 137
+        }
+      }
+    },
+    "angels": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 2,
+          "DOMINATED-LAND": 6
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 2,
+          "DOMINATED-LAND": 6
+        }
+      }
+    },
+    "anti_lifegain": {
+      "off": {
+        "played": 10,
+        "selected_issues": {
+          "ORACLE-GAP": 8
+        },
+        "all_classes": {
+          "ORACLE-GAP": 8,
+          "CONTINUATION-DIFFERS": 2,
+          "DOMINATED-LAND": 4
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {
+          "ORACLE-GAP": 8
+        },
+        "all_classes": {
+          "ORACLE-GAP": 8,
+          "CONTINUATION-DIFFERS": 2,
+          "DOMINATED-LAND": 4
+        }
+      }
+    },
+    "auras": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "beasts": {
+      "off": {
+        "played": 10,
+        "selected_issues": {
+          "ENUM-GAP": 2,
+          "ORACLE-GAP": 43
+        },
+        "all_classes": {
+          "PHANTOM": 322,
+          "CONTINUATION-DIFFERS": 90,
+          "DOMINATED-LAND": 163,
+          "ENUM-GAP": 2,
+          "ORACLE-GAP": 43,
+          "DROP-COVERED": 10
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {
+          "ORACLE-GAP": 43
+        },
+        "all_classes": {
+          "PHANTOM": 322,
+          "CONTINUATION-DIFFERS": 90,
+          "DOMINATED-LAND": 179,
+          "ORACLE-GAP": 43,
+          "DROP-COVERED": 10
+        }
+      }
+    },
+    "black_drain": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 11
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 11
+        }
+      }
+    },
+    "blood_sun": {
+      "off": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 7
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 7
+        }
+      }
+    },
+    "boars": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 6
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 6
+        }
+      }
+    },
+    "breaching_dragonstorm": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "bruna": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 2,
+          "PHANTOM": 7
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 2,
+          "PHANTOM": 7
+        }
+      }
+    },
+    "burn": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 4
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 4
+        }
+      }
+    },
+    "clerics": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "colossus_hammer": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "creature_burn": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 6
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 6
+        }
+      }
+    },
+    "creature_giving": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 26
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 26
+        }
+      }
+    },
+    "critter_lifegain": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "dragons": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 17,
+          "DOMINATED-LAND": 1
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 17,
+          "DOMINATED-LAND": 1
+        }
+      }
+    },
+    "dragonstorm": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 56,
+          "PHANTOM": 276,
+          "DROP-COVERED": 36
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 64,
+          "PHANTOM": 276,
+          "DROP-COVERED": 52
+        }
+      }
+    },
+    "elves": {
+      "off": {
+        "played": 2,
+        "selected_issues": {
+          "APPLY-DROP-ORDER": 3,
+          "DOMINATED-CREATURE": 3
+        },
+        "all_classes": {
+          "APPLY-DROP-ORDER": 3,
+          "DROP-COVERED": 4,
+          "DOMINATED-LAND": 24,
+          "CONTINUATION-DIFFERS": 6,
+          "PHANTOM": 3,
+          "DOMINATED-CREATURE": 3
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {
+          "APPLY-DROP-ORDER": 3,
+          "DOMINATED-CREATURE": 3
+        },
+        "all_classes": {
+          "APPLY-DROP-ORDER": 3,
+          "DROP-COVERED": 4,
+          "DOMINATED-LAND": 24,
+          "CONTINUATION-DIFFERS": 6,
+          "PHANTOM": 3,
+          "DOMINATED-CREATURE": 3
+        }
+      }
+    },
+    "five_colour": {
+      "off": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 1
+        }
+      }
+    },
+    "fluctuator": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "fungus": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 3,
+          "CONTINUATION-DIFFERS": 2,
+          "DROP-COVERED": 2,
+          "DOMINATED-LAND": 2
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 3,
+          "CONTINUATION-DIFFERS": 2,
+          "DROP-COVERED": 2,
+          "DOMINATED-LAND": 2
+        }
+      }
+    },
+    "giants": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "goblins": {
+      "off": {
+        "played": 10,
+        "selected_issues": {
+          "ENUM-GAP": 5
+        },
+        "all_classes": {
+          "PHANTOM": 24,
+          "DROP-COVERED": 12,
+          "ENUM-GAP": 5
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {
+          "ENUM-GAP": 5
+        },
+        "all_classes": {
+          "PHANTOM": 24,
+          "DROP-COVERED": 12,
+          "ENUM-GAP": 5
+        }
+      }
+    },
+    "gods": {
+      "off": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 2,
+          "DOMINATED-LAND": 16,
+          "DOMINATED-LIFE": 6
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 2,
+          "DOMINATED-LAND": 16,
+          "DOMINATED-LIFE": 6
+        }
+      }
+    },
+    "hinata": {
+      "off": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 2,
+          "PHANTOM": 8,
+          "DROP-COVERED": 5
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 2,
+          "PHANTOM": 8,
+          "DROP-COVERED": 5
+        }
+      }
+    },
+    "hydras": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 23,
+          "HIDDEN-INFO": 7
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 23,
+          "HIDDEN-INFO": 7
+        }
+      }
+    },
+    "jumbo_cactuar": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 567,
+          "CONTINUATION-DIFFERS": 1
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 567,
+          "PHANTOM": 12,
+          "DROP-COVERED": 2,
+          "CONTINUATION-DIFFERS": 1
+        }
+      }
+    },
+    "kithkin": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "kitty_equipment": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "knights": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "landfall": {
+      "off": {
+        "played": 6,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 96
+        }
+      },
+      "augideal": {
+        "played": 6,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 96
+        }
+      }
+    },
+    "landfall_elementals": {
+      "off": {
+        "played": 4,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 83,
+          "DROP-COVERED": 5
+        }
+      },
+      "augideal": {
+        "played": 4,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 83,
+          "DROP-COVERED": 5
+        }
+      }
+    },
+    "lifegain_heliod_combo": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "martyr_lifegain": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "maze_s_end": {
+      "off": {
+        "played": 2,
+        "selected_issues": {
+          "CAPPED": 1
+        },
+        "all_classes": {
+          "PHANTOM": 1,
+          "DOMINATED-LAND": 2,
+          "CONTINUATION-DIFFERS": 1,
+          "CAPPED": 1
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {
+          "CAPPED": 1
+        },
+        "all_classes": {
+          "PHANTOM": 1,
+          "DOMINATED-LAND": 2,
+          "CONTINUATION-DIFFERS": 1,
+          "CAPPED": 1
+        }
+      }
+    },
+    "melira_pod": {
+      "off": {
+        "played": 6,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LIFE": 300
+        }
+      },
+      "augideal": {
+        "played": 6,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LIFE": 300
+        }
+      }
+    },
+    "merfolk": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LIFE": 16
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LIFE": 16
+        }
+      }
+    },
+    "merfolk_turns": {
+      "off": {
+        "played": 10,
+        "selected_issues": {
+          "ORACLE-GAP": 52,
+          "APPLY-DROP": 1
+        },
+        "all_classes": {
+          "PHANTOM": 5,
+          "DOMINATED-LAND": 255,
+          "ORACLE-GAP": 52,
+          "DROP-COVERED": 105,
+          "APPLY-DROP": 1,
+          "CONTINUATION-DIFFERS": 346
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {
+          "ORACLE-GAP": 52,
+          "APPLY-DROP": 1
+        },
+        "all_classes": {
+          "PHANTOM": 5,
+          "ORACLE-GAP": 52,
+          "DROP-COVERED": 105,
+          "DOMINATED-LAND": 255,
+          "APPLY-DROP": 1,
+          "CONTINUATION-DIFFERS": 346
+        }
+      }
+    },
+    "midrange_burn": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "mill": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 565,
+          "DOMINATED-LAND": 19
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 565,
+          "DOMINATED-LAND": 19
+        }
+      }
+    },
+    "minotaur": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 2
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 2
+        }
+      }
+    },
+    "mirrorwing_dragon": {
+      "off": {
+        "played": 9,
+        "selected_issues": {
+          "ENUM-GAP": 18,
+          "APPLY-DROP-ORDER": 1,
+          "ORACLE-GAP": 6
+        },
+        "all_classes": {
+          "ENUM-GAP": 18,
+          "DOMINATED-LAND": 10,
+          "APPLY-DROP-ORDER": 1,
+          "ORACLE-GAP": 6
+        }
+      },
+      "augideal": {
+        "played": 9,
+        "selected_issues": {
+          "ENUM-GAP": 18,
+          "ORACLE-GAP": 6,
+          "APPLY-DROP-ORDER": 1
+        },
+        "all_classes": {
+          "ENUM-GAP": 18,
+          "DOMINATED-LAND": 10,
+          "ORACLE-GAP": 6,
+          "APPLY-DROP-ORDER": 1
+        }
+      }
+    },
+    "modern_rw_burn": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "morph": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 4
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 4
+        }
+      }
+    },
+    "nivmizzetcombo": {
+      "off": {
+        "played": 2,
+        "selected_issues": {
+          "DOMINATED-HASTE": 4
+        },
+        "all_classes": {
+          "PHANTOM": 9,
+          "CONTINUATION-DIFFERS": 1,
+          "DOMINATED-HASTE": 4,
+          "DROP-COVERED": 1,
+          "DOMINATED-LAND": 13
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {
+          "DOMINATED-HASTE": 4
+        },
+        "all_classes": {
+          "PHANTOM": 9,
+          "CONTINUATION-DIFFERS": 1,
+          "DOMINATED-HASTE": 4,
+          "DROP-COVERED": 1,
+          "DOMINATED-LAND": 13
+        }
+      }
+    },
+    "pirates": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 65,
+          "DOMINATED-LAND": 2,
+          "DROP-COVERED": 8
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 65,
+          "DOMINATED-LAND": 2,
+          "DROP-COVERED": 8
+        }
+      }
+    },
+    "prevent_damage": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LIFE": 75,
+          "DOMINATED-LAND": 31
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LIFE": 75,
+          "DOMINATED-LAND": 31
+        }
+      }
+    },
+    "red_elementals": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "sea_creatures": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 3
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 3
+        }
+      }
+    },
+    "selesnya_lifegain": {
+      "off": {
+        "played": 4,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 2
+        }
+      },
+      "augideal": {
+        "played": 4,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 2
+        }
+      }
+    },
+    "shadowborn_apostle": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 99,
+          "PHANTOM": 11,
+          "DROP-COVERED": 1
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 99,
+          "PHANTOM": 11,
+          "DROP-COVERED": 1
+        }
+      }
+    },
+    "slivers": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 1
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 1
+        }
+      }
+    },
+    "snow": {
+      "off": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 24,
+          "DROP-COVERED": 6,
+          "DOMINATED-LAND": 26
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 24,
+          "DROP-COVERED": 6,
+          "DOMINATED-LAND": 26
+        }
+      }
+    },
+    "soldiers": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "spirits": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "stompy_surprise": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 25,
+          "DROP-COVERED": 25,
+          "DOMINATED-LAND": 136
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 25,
+          "DROP-COVERED": 25,
+          "DOMINATED-LAND": 136
+        }
+      }
+    },
+    "storage_lands": {
+      "off": {
+        "played": 5,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 5,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "stuffy_doll": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 4,
+          "PHANTOM": 20
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 4,
+          "PHANTOM": 20
+        }
+      }
+    },
+    "treasure_hunt": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 76,
+          "DOMINATED-LAND": 83
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 76,
+          "DOMINATED-LAND": 83
+        }
+      }
+    },
+    "treefolk": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 16
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 16
+        }
+      }
+    },
+    "unpredictable_cyclone": {
+      "off": {
+        "played": 3,
+        "selected_issues": {
+          "APPLY-DROP": 6
+        },
+        "all_classes": {
+          "DROP-COVERED": 231,
+          "PHANTOM": 53,
+          "CONTINUATION-DIFFERS": 15,
+          "DOMINATED-LAND": 18,
+          "APPLY-DROP": 6
+        }
+      },
+      "augideal": {
+        "played": 3,
+        "selected_issues": {
+          "APPLY-DROP": 6
+        },
+        "all_classes": {
+          "DROP-COVERED": 231,
+          "PHANTOM": 53,
+          "CONTINUATION-DIFFERS": 15,
+          "DOMINATED-LAND": 18,
+          "APPLY-DROP": 6
+        }
+      }
+    },
+    "vampires": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "CONTINUATION-DIFFERS": 3
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "CONTINUATION-DIFFERS": 3
+        }
+      }
+    },
+    "white_knights": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 1
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 1
+        }
+      }
+    },
+    "worldfire": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 328,
+          "DOMINATED-LAND": 36,
+          "CONTINUATION-DIFFERS": 8,
+          "DROP-COVERED": 2
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 328,
+          "DOMINATED-LAND": 36,
+          "CONTINUATION-DIFFERS": 8,
+          "DROP-COVERED": 2
+        }
+      }
+    },
+    "zombies": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 63,
+          "DROP-COVERED": 45
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 63,
+          "DROP-COVERED": 45
+        }
+      }
+    }
+  },
+  "job_results": {
+    "fluctuator@off__g235000": {
+      "job": "fluctuator@off__g235000",
+      "played": "10",
+      "avg": "3.4000",
+      "digest": "3c00a68528c7c702",
+      "ms": "1628",
+      "units": "8752",
+      "cpu": "1400"
+    },
+    "fluctuator@augideal__g235000": {
+      "job": "fluctuator@augideal__g235000",
+      "played": "10",
+      "avg": "3.4000",
+      "digest": "3c00a68528c7c702",
+      "ms": "1706",
+      "units": "8752",
+      "cpu": "1531"
+    },
+    "kithkin@off__g245000": {
+      "job": "kithkin@off__g245000",
+      "played": "10",
+      "avg": "4.5000",
+      "digest": "44f357180dc6586c",
+      "ms": "938",
+      "units": "19644",
+      "cpu": "841"
+    },
+    "boars@off__g25000": {
+      "job": "boars@off__g25000",
+      "played": "10",
+      "avg": "4.9000",
+      "digest": "637c0ff3f635c973",
+      "ms": "3962",
+      "units": "27988",
+      "cpu": "3193"
+    },
+    "kithkin@augideal__g245000": {
+      "job": "kithkin@augideal__g245000",
+      "played": "10",
+      "avg": "4.5000",
+      "digest": "44f357180dc6586c",
+      "ms": "1019",
+      "units": "19644",
+      "cpu": "924"
+    },
+    "boars@augideal__g25000": {
+      "job": "boars@augideal__g25000",
+      "played": "10",
+      "avg": "4.9000",
+      "digest": "637c0ff3f635c973",
+      "ms": "3679",
+      "units": "29900",
+      "cpu": "3265"
+    },
+    "red_elementals@off__g20000": {
+      "job": "red_elementals@off__g20000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "aee3cb6d8a92f035",
+      "ms": "1775",
+      "units": "42200",
+      "cpu": "1545"
+    },
+    "bruna@off__g61000": {
+      "job": "bruna@off__g61000",
+      "played": "10",
+      "avg": "4.7000",
+      "digest": "7614a37364a42de7",
+      "ms": "5832",
+      "units": "90430",
+      "cpu": "5105"
+    },
+    "red_elementals@augideal__g20000": {
+      "job": "red_elementals@augideal__g20000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "aee3cb6d8a92f035",
+      "ms": "2031",
+      "units": "42200",
+      "cpu": "1814"
+    },
+    "angels@off__g340000": {
+      "job": "angels@off__g340000",
+      "played": "10",
+      "avg": "4.7000",
+      "digest": "f67542646a6a6f03",
+      "ms": "820",
+      "units": "7864",
+      "cpu": "602"
+    },
+    "angels@augideal__g340000": {
+      "job": "angels@augideal__g340000",
+      "played": "10",
+      "avg": "4.7000",
+      "digest": "f67542646a6a6f03",
+      "ms": "780",
+      "units": "7864",
+      "cpu": "682"
+    },
+    "soldiers@off__g206000": {
+      "job": "soldiers@off__g206000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "40d795cf77d30210",
+      "ms": "1318",
+      "units": "22086",
+      "cpu": "1181"
+    },
+    "elves@off__g0": {
+      "job": "elves@off__g0",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "0caaff91862e613b",
+      "ms": "39",
+      "units": "362",
+      "cpu": "34"
+    },
+    "elves@augideal__g0": {
+      "job": "elves@augideal__g0",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "0caaff91862e613b",
+      "ms": "54",
+      "units": "362",
+      "cpu": "45"
+    },
+    "soldiers@augideal__g206000": {
+      "job": "soldiers@augideal__g206000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "40d795cf77d30210",
+      "ms": "1485",
+      "units": "22086",
+      "cpu": "1275"
+    },
+    "elves@off__g1": {
+      "job": "elves@off__g1",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "de40a4b5b6bf5e12",
+      "ms": "241",
+      "units": "686",
+      "cpu": "180"
+    },
+    "elves@augideal__g1": {
+      "job": "elves@augideal__g1",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "de40a4b5b6bf5e12",
+      "ms": "252",
+      "units": "686",
+      "cpu": "195"
+    },
+    "giants@off__g289000": {
+      "job": "giants@off__g289000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "bfc6de5466aca0ed",
+      "ms": "1078",
+      "units": "16309",
+      "cpu": "838"
+    },
+    "giants@augideal__g289000": {
+      "job": "giants@augideal__g289000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "bfc6de5466aca0ed",
+      "ms": "1024",
+      "units": "16309",
+      "cpu": "870"
+    },
+    "dragons@off__g296000": {
+      "job": "dragons@off__g296000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "219ce5af76985945",
+      "ms": "1308",
+      "units": "22835",
+      "cpu": "1072"
+    },
+    "bruna@augideal__g61000": {
+      "job": "bruna@augideal__g61000",
+      "played": "10",
+      "avg": "4.7000",
+      "digest": "7614a37364a42de7",
+      "ms": "8566",
+      "units": "90499",
+      "cpu": "7049"
+    },
+    "dragons@augideal__g296000": {
+      "job": "dragons@augideal__g296000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "219ce5af76985945",
+      "ms": "1461",
+      "units": "22835",
+      "cpu": "1232"
+    },
+    "black_drain@off__g0": {
+      "job": "black_drain@off__g0",
+      "played": "10",
+      "avg": "5.2000",
+      "digest": "b7bf486dc268d6cc",
+      "ms": "2427",
+      "units": "43255",
+      "cpu": "1978"
+    },
+    "black_drain@augideal__g0": {
+      "job": "black_drain@augideal__g0",
+      "played": "10",
+      "avg": "5.2000",
+      "digest": "b7bf486dc268d6cc",
+      "ms": "2627",
+      "units": "43255",
+      "cpu": "2231"
+    },
+    "lifegain_heliod_combo@off__g420000": {
+      "job": "lifegain_heliod_combo@off__g420000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "f82166add729c5ee",
+      "ms": "2352",
+      "units": "38494",
+      "cpu": "1736"
+    },
+    "five_colour@off__g22000": {
+      "job": "five_colour@off__g22000",
+      "played": "2",
+      "avg": "5.0000",
+      "digest": "bb2514ded85c1b7e",
+      "ms": "4243",
+      "units": "39171",
+      "cpu": "3802"
+    },
+    "lifegain_heliod_combo@augideal__g420000": {
+      "job": "lifegain_heliod_combo@augideal__g420000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "f82166add729c5ee",
+      "ms": "2111",
+      "units": "38494",
+      "cpu": "1803"
+    },
+    "five_colour@augideal__g22000": {
+      "job": "five_colour@augideal__g22000",
+      "played": "2",
+      "avg": "5.0000",
+      "digest": "bb2514ded85c1b7e",
+      "ms": "5015",
+      "units": "40426",
+      "cpu": "4516"
+    },
+    "minotaur@off__g297000": {
+      "job": "minotaur@off__g297000",
+      "played": "10",
+      "avg": "4.9000",
+      "digest": "a6d4dcc926ea8800",
+      "ms": "2506",
+      "units": "48185",
+      "cpu": "2127"
+    },
+    "minotaur@augideal__g297000": {
+      "job": "minotaur@augideal__g297000",
+      "played": "10",
+      "avg": "4.9000",
+      "digest": "a6d4dcc926ea8800",
+      "ms": "2713",
+      "units": "48177",
+      "cpu": "2238"
+    },
+    "jumbo_cactuar@off__g130000": {
+      "job": "jumbo_cactuar@off__g130000",
+      "played": "10",
+      "avg": "3.9000",
+      "digest": "fdf514b834ba9165",
+      "ms": "8989",
+      "units": "20904",
+      "cpu": "7513"
+    },
+    "jumbo_cactuar@augideal__g130000": {
+      "job": "jumbo_cactuar@augideal__g130000",
+      "played": "10",
+      "avg": "3.9000",
+      "digest": "fdf514b834ba9165",
+      "ms": "9884",
+      "units": "28593",
+      "cpu": "8471"
+    },
+    "clerics@off__g5000": {
+      "job": "clerics@off__g5000",
+      "played": "10",
+      "avg": "5.3000",
+      "digest": "89f05310179eb29d",
+      "ms": "9816",
+      "units": "112193",
+      "cpu": "8397"
+    },
+    "selesnya_lifegain@off__g102000": {
+      "job": "selesnya_lifegain@off__g102000",
+      "played": "4",
+      "avg": "4.2500",
+      "digest": "a7fae10bcc76ba76",
+      "ms": "803",
+      "units": "6855",
+      "cpu": "679"
+    },
+    "selesnya_lifegain@augideal__g102000": {
+      "job": "selesnya_lifegain@augideal__g102000",
+      "played": "4",
+      "avg": "4.2500",
+      "digest": "a7fae10bcc76ba76",
+      "ms": "796",
+      "units": "6855",
+      "cpu": "713"
+    },
+    "clerics@augideal__g5000": {
+      "job": "clerics@augideal__g5000",
+      "played": "10",
+      "avg": "5.3000",
+      "digest": "89f05310179eb29d",
+      "ms": "10285",
+      "units": "112193",
+      "cpu": "9020"
+    },
+    "mirrorwing_dragon@off__g24000": {
+      "job": "mirrorwing_dragon@off__g24000",
+      "played": "9",
+      "avg": "3.8889",
+      "digest": "2dbe4826e6f92b28",
+      "ms": "13208",
+      "units": "28964",
+      "cpu": "10984"
+    },
+    "mirrorwing_dragon@augideal__g24000": {
+      "job": "mirrorwing_dragon@augideal__g24000",
+      "played": "9",
+      "avg": "3.8889",
+      "digest": "2dbe4826e6f92b28",
+      "ms": "13439",
+      "units": "28964",
+      "cpu": "11740"
+    },
+    "landfall_elementals@off__g17000": {
+      "job": "landfall_elementals@off__g17000",
+      "played": "4",
+      "avg": "4.2500",
+      "digest": "abe63e74f972acc3",
+      "ms": "8681",
+      "units": "91838",
+      "cpu": "7367"
+    },
+    "zombies@off__g5000": {
+      "job": "zombies@off__g5000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "40ee5a21ebef4606",
+      "ms": "440",
+      "units": "4855",
+      "cpu": "355"
+    },
+    "zombies@augideal__g5000": {
+      "job": "zombies@augideal__g5000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "40ee5a21ebef4606",
+      "ms": "429",
+      "units": "4855",
+      "cpu": "341"
+    },
+    "landfall_elementals@augideal__g17000": {
+      "job": "landfall_elementals@augideal__g17000",
+      "played": "4",
+      "avg": "4.2500",
+      "digest": "abe63e74f972acc3",
+      "ms": "9514",
+      "units": "92199",
+      "cpu": "8136"
+    },
+    "stompy_surprise@off__g36000": {
+      "job": "stompy_surprise@off__g36000",
+      "played": "10",
+      "avg": "3.8000",
+      "digest": "6be7cf9d01589a71",
+      "ms": "11930",
+      "units": "66215",
+      "cpu": "10120"
+    },
+    "stuffy_doll@off__g46000": {
+      "job": "stuffy_doll@off__g46000",
+      "played": "10",
+      "avg": "4.7000",
+      "digest": "5a2f9e50ea08feea",
+      "ms": "6935",
+      "units": "149188",
+      "cpu": "5821"
+    },
+    "prevent_damage@off__g139000": {
+      "job": "prevent_damage@off__g139000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "8ead8ec68df90a11",
+      "ms": "23755",
+      "units": "224677",
+      "cpu": "19885"
+    },
+    "stompy_surprise@augideal__g36000": {
+      "job": "stompy_surprise@augideal__g36000",
+      "played": "10",
+      "avg": "3.8000",
+      "digest": "6be7cf9d01589a71",
+      "ms": "12756",
+      "units": "66215",
+      "cpu": "11122"
+    },
+    "stuffy_doll@augideal__g46000": {
+      "job": "stuffy_doll@augideal__g46000",
+      "played": "10",
+      "avg": "4.7000",
+      "digest": "5a2f9e50ea08feea",
+      "ms": "7312",
+      "units": "149188",
+      "cpu": "6287"
+    },
+    "critter_lifegain@off__g420000": {
+      "job": "critter_lifegain@off__g420000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "23d372e6a0585359",
+      "ms": "616",
+      "units": "6753",
+      "cpu": "412"
+    },
+    "critter_lifegain@augideal__g420000": {
+      "job": "critter_lifegain@augideal__g420000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "23d372e6a0585359",
+      "ms": "498",
+      "units": "6753",
+      "cpu": "426"
+    },
+    "prevent_damage@augideal__g139000": {
+      "job": "prevent_damage@augideal__g139000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "8ead8ec68df90a11",
+      "ms": "26189",
+      "units": "224677",
+      "cpu": "22356"
+    },
+    "worldfire@off__g416000": {
+      "job": "worldfire@off__g416000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "2c91935f46140d2e",
+      "ms": "16261",
+      "units": "207742",
+      "cpu": "13156"
+    },
+    "treasure_hunt@off__g397000": {
+      "job": "treasure_hunt@off__g397000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "e1460b36d820ff4c",
+      "ms": "4044",
+      "units": "88507",
+      "cpu": "3268"
+    },
+    "worldfire@augideal__g416000": {
+      "job": "worldfire@augideal__g416000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "2c91935f46140d2e",
+      "ms": "17805",
+      "units": "207742",
+      "cpu": "14605"
+    },
+    "treasure_hunt@augideal__g397000": {
+      "job": "treasure_hunt@augideal__g397000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "e1460b36d820ff4c",
+      "ms": "4718",
+      "units": "88529",
+      "cpu": "3598"
+    },
+    "burn@off__g225000": {
+      "job": "burn@off__g225000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "7d229c9717a521f9",
+      "ms": "465",
+      "units": "11806",
+      "cpu": "369"
+    },
+    "burn@augideal__g225000": {
+      "job": "burn@augideal__g225000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "7d229c9717a521f9",
+      "ms": "483",
+      "units": "11806",
+      "cpu": "431"
+    },
+    "goblins@off__g145000": {
+      "job": "goblins@off__g145000",
+      "played": "10",
+      "avg": "3.3000",
+      "digest": "f94c0b63cf67c5c2",
+      "ms": "14183",
+      "units": "176871",
+      "cpu": "12128"
+    },
+    "creature_giving@off__g138000": {
+      "job": "creature_giving@off__g138000",
+      "played": "10",
+      "avg": "4.8000",
+      "digest": "f5e4809beb2e7d4a",
+      "ms": "9678",
+      "units": "196438",
+      "cpu": "7572"
+    },
+    "gods@off__g45000": {
+      "job": "gods@off__g45000",
+      "played": "2",
+      "avg": "6.0000",
+      "digest": "fe37701b9feafc5a",
+      "ms": "13704",
+      "units": "68419",
+      "cpu": "11823"
+    },
+    "1_drop_burn@off__g205000": {
+      "job": "1_drop_burn@off__g205000",
+      "played": "10",
+      "avg": "3.5000",
+      "digest": "5ab680a66a7f2364",
+      "ms": "1945",
+      "units": "30940",
+      "cpu": "1433"
+    },
+    "1_drop_burn@augideal__g205000": {
+      "job": "1_drop_burn@augideal__g205000",
+      "played": "10",
+      "avg": "3.5000",
+      "digest": "5ab680a66a7f2364",
+      "ms": "1980",
+      "units": "30940",
+      "cpu": "1540"
+    },
+    "unpredictable_cyclone@off__g10000": {
+      "job": "unpredictable_cyclone@off__g10000",
+      "played": "3",
+      "avg": "4.6667",
+      "digest": "1f9e02c5d263343b",
+      "ms": "14334",
+      "units": "124193",
+      "cpu": "11746"
+    },
+    "creature_giving@augideal__g138000": {
+      "job": "creature_giving@augideal__g138000",
+      "played": "10",
+      "avg": "4.8000",
+      "digest": "f5e4809beb2e7d4a",
+      "ms": "10761",
+      "units": "196438",
+      "cpu": "8456"
+    },
+    "anti_lifegain@off__g95000": {
+      "job": "anti_lifegain@off__g95000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "7af958b6ec0bedbf",
+      "ms": "1921",
+      "units": "48565",
+      "cpu": "1575"
+    },
+    "auras@off__g318000": {
+      "job": "auras@off__g318000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "3f57368ab74fd106",
+      "ms": "2333",
+      "units": "11155",
+      "cpu": "1597"
+    },
+    "auras@augideal__g318000": {
+      "job": "auras@augideal__g318000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "3f57368ab74fd106",
+      "ms": "2006",
+      "units": "11155",
+      "cpu": "1682"
+    },
+    "goblins@augideal__g145000": {
+      "job": "goblins@augideal__g145000",
+      "played": "10",
+      "avg": "3.3000",
+      "digest": "f94c0b63cf67c5c2",
+      "ms": "17196",
+      "units": "177420",
+      "cpu": "14692"
+    },
+    "breaching_dragonstorm@off__g235000": {
+      "job": "breaching_dragonstorm@off__g235000",
+      "played": "10",
+      "avg": "3.0000",
+      "digest": "4c5ea83236db74b0",
+      "ms": "813",
+      "units": "522",
+      "cpu": "572"
+    },
+    "breaching_dragonstorm@augideal__g235000": {
+      "job": "breaching_dragonstorm@augideal__g235000",
+      "played": "10",
+      "avg": "3.0000",
+      "digest": "4c5ea83236db74b0",
+      "ms": "651",
+      "units": "522",
+      "cpu": "575"
+    },
+    "anti_lifegain@augideal__g95000": {
+      "job": "anti_lifegain@augideal__g95000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "7af958b6ec0bedbf",
+      "ms": "2581",
+      "units": "48565",
+      "cpu": "1943"
+    },
+    "unpredictable_cyclone@augideal__g10000": {
+      "job": "unpredictable_cyclone@augideal__g10000",
+      "played": "3",
+      "avg": "4.6667",
+      "digest": "1f9e02c5d263343b",
+      "ms": "16300",
+      "units": "125142",
+      "cpu": "13880"
+    },
+    "colossus_hammer@augideal__g295000": {
+      "job": "colossus_hammer@augideal__g295000",
+      "played": "10",
+      "avg": "3.5000",
+      "digest": "82ac1dfa0a629ee0",
+      "ms": "1261",
+      "units": "12625",
+      "cpu": "1096"
+    },
+    "colossus_hammer@off__g295000": {
+      "job": "colossus_hammer@off__g295000",
+      "played": "10",
+      "avg": "3.5000",
+      "digest": "82ac1dfa0a629ee0",
+      "ms": "1510",
+      "units": "12625",
+      "cpu": "1042"
+    },
+    "melira_pod@off__g5000": {
+      "job": "melira_pod@off__g5000",
+      "played": "6",
+      "avg": "4.6667",
+      "digest": "1a51289fc3642320",
+      "ms": "16564",
+      "units": "352811",
+      "cpu": "13663"
+    },
+    "creature_burn@off__g100000": {
+      "job": "creature_burn@off__g100000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "a061a5694fa9150c",
+      "ms": "3933",
+      "units": "102267",
+      "cpu": "3044"
+    },
+    "hinata@off__g10000": {
+      "job": "hinata@off__g10000",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "22190cb6956fbc73",
+      "ms": "3147",
+      "units": "52829",
+      "cpu": "2857"
+    },
+    "creature_burn@augideal__g100000": {
+      "job": "creature_burn@augideal__g100000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "a061a5694fa9150c",
+      "ms": "3766",
+      "units": "102267",
+      "cpu": "3126"
+    },
+    "hinata@augideal__g10000": {
+      "job": "hinata@augideal__g10000",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "22190cb6956fbc73",
+      "ms": "3375",
+      "units": "52829",
+      "cpu": "2912"
+    },
+    "gods@augideal__g45000": {
+      "job": "gods@augideal__g45000",
+      "played": "2",
+      "avg": "6.0000",
+      "digest": "fe37701b9feafc5a",
+      "ms": "16686",
+      "units": "68419",
+      "cpu": "14632"
+    },
+    "melira_pod@augideal__g5000": {
+      "job": "melira_pod@augideal__g5000",
+      "played": "6",
+      "avg": "4.6667",
+      "digest": "1a51289fc3642320",
+      "ms": "19597",
+      "units": "352811",
+      "cpu": "15130"
+    },
+    "knights@off__g330000": {
+      "job": "knights@off__g330000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "2424233b784a0ea5",
+      "ms": "1112",
+      "units": "8968",
+      "cpu": "774"
+    },
+    "knights@augideal__g330000": {
+      "job": "knights@augideal__g330000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "2424233b784a0ea5",
+      "ms": "990",
+      "units": "8968",
+      "cpu": "837"
+    },
+    "fungus@off__g100000": {
+      "job": "fungus@off__g100000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "3673586af20f616c",
+      "ms": "4821",
+      "units": "79783",
+      "cpu": "4045"
+    },
+    "fungus@augideal__g100000": {
+      "job": "fungus@augideal__g100000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "3673586af20f616c",
+      "ms": "5092",
+      "units": "79786",
+      "cpu": "4473"
+    },
+    "beasts@off__g12000": {
+      "job": "beasts@off__g12000",
+      "played": "10",
+      "avg": "5.0000",
+      "digest": "a78eb3576537a589",
+      "ms": "25314",
+      "units": "307545",
+      "cpu": "20886"
+    },
+    "hydras@augideal__g44000": {
+      "job": "hydras@augideal__g44000",
+      "played": "10",
+      "avg": "5.6000",
+      "digest": "09072ef91098c8b2",
+      "ms": "12872",
+      "units": "234926",
+      "cpu": "10076"
+    },
+    "hydras@off__g44000": {
+      "job": "hydras@off__g44000",
+      "played": "10",
+      "avg": "5.6000",
+      "digest": "09072ef91098c8b2",
+      "ms": "10734",
+      "units": "193941",
+      "cpu": "8752"
+    },
+    "martyr_lifegain@off__g20000": {
+      "job": "martyr_lifegain@off__g20000",
+      "played": "10",
+      "avg": "5.1000",
+      "digest": "96256f086ee3acbb",
+      "ms": "7906",
+      "units": "188440",
+      "cpu": "6645"
+    },
+    "maze_s_end@off__g5000": {
+      "job": "maze_s_end@off__g5000",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "f8755fa55d5c65e4",
+      "ms": "1512",
+      "units": "25909",
+      "cpu": "1375"
+    },
+    "maze_s_end@augideal__g5000": {
+      "job": "maze_s_end@augideal__g5000",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "f8755fa55d5c65e4",
+      "ms": "1834",
+      "units": "26920",
+      "cpu": "1475"
+    },
+    "martyr_lifegain@augideal__g20000": {
+      "job": "martyr_lifegain@augideal__g20000",
+      "played": "10",
+      "avg": "5.1000",
+      "digest": "96256f086ee3acbb",
+      "ms": "9067",
+      "units": "188440",
+      "cpu": "7075"
+    },
+    "landfall@augideal__g21000": {
+      "job": "landfall@augideal__g21000",
+      "played": "6",
+      "avg": "5.6667",
+      "digest": "9dbfdeb57c6601ae",
+      "ms": "8546",
+      "units": "137499",
+      "cpu": "6838"
+    },
+    "landfall@off__g21000": {
+      "job": "landfall@off__g21000",
+      "played": "6",
+      "avg": "5.6667",
+      "digest": "9dbfdeb57c6601ae",
+      "ms": "7468",
+      "units": "137499",
+      "cpu": "6283"
+    },
+    "beasts@augideal__g12000": {
+      "job": "beasts@augideal__g12000",
+      "played": "10",
+      "avg": "5.0000",
+      "digest": "b841d995968a832d",
+      "ms": "29812",
+      "units": "310881",
+      "cpu": "25074"
+    },
+    "kitty_equipment@off__g157000": {
+      "job": "kitty_equipment@off__g157000",
+      "played": "10",
+      "avg": "3.4000",
+      "digest": "d2037ea2778aea18",
+      "ms": "17265",
+      "units": "41510",
+      "cpu": "14318"
+    },
+    "merfolk@off__g130000": {
+      "job": "merfolk@off__g130000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "dd53e41aa7126b9a",
+      "ms": "4369",
+      "units": "53101",
+      "cpu": "3630"
+    },
+    "midrange_burn@off__g105000": {
+      "job": "midrange_burn@off__g105000",
+      "played": "10",
+      "avg": "4.5000",
+      "digest": "8a9b7b87b9fb80c0",
+      "ms": "4789",
+      "units": "138885",
+      "cpu": "4187"
+    },
+    "midrange_burn@augideal__g105000": {
+      "job": "midrange_burn@augideal__g105000",
+      "played": "10",
+      "avg": "4.5000",
+      "digest": "8a9b7b87b9fb80c0",
+      "ms": "6361",
+      "units": "138885",
+      "cpu": "4915"
+    },
+    "merfolk@augideal__g130000": {
+      "job": "merfolk@augideal__g130000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "dd53e41aa7126b9a",
+      "ms": "5136",
+      "units": "53746",
+      "cpu": "4469"
+    },
+    "modern_rw_burn@off__g235000": {
+      "job": "modern_rw_burn@off__g235000",
+      "played": "10",
+      "avg": "3.8000",
+      "digest": "8ec47258170563c2",
+      "ms": "2932",
+      "units": "63214",
+      "cpu": "2205"
+    },
+    "hinata@off__g10001": {
+      "job": "hinata@off__g10001",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "69778cfacde600ea",
+      "ms": "11695",
+      "units": "120894",
+      "cpu": "10054"
+    },
+    "modern_rw_burn@augideal__g235000": {
+      "job": "modern_rw_burn@augideal__g235000",
+      "played": "10",
+      "avg": "3.8000",
+      "digest": "8ec47258170563c2",
+      "ms": "2836",
+      "units": "63214",
+      "cpu": "2288"
+    },
+    "pirates@off__g114000": {
+      "job": "pirates@off__g114000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "50334fa4bf97385c",
+      "ms": "1927",
+      "units": "13781",
+      "cpu": "1448"
+    },
+    "pirates@augideal__g114000": {
+      "job": "pirates@augideal__g114000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "50334fa4bf97385c",
+      "ms": "2266",
+      "units": "13931",
+      "cpu": "1908"
+    },
+    "hinata@augideal__g10001": {
+      "job": "hinata@augideal__g10001",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "69778cfacde600ea",
+      "ms": "13049",
+      "units": "120894",
+      "cpu": "11149"
+    },
+    "dragonstorm@off__g209000": {
+      "job": "dragonstorm@off__g209000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "d3f2a5b78f3d6bfb",
+      "ms": "17158",
+      "units": "3142",
+      "cpu": "13906"
+    },
+    "dragonstorm@augideal__g209000": {
+      "job": "dragonstorm@augideal__g209000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "d3f2a5b78f3d6bfb",
+      "ms": "18826",
+      "units": "3142",
+      "cpu": "14243"
+    },
+    "sea_creatures@off__g128000": {
+      "job": "sea_creatures@off__g128000",
+      "played": "10",
+      "avg": "5.5000",
+      "digest": "c8888fe0adf86c16",
+      "ms": "8021",
+      "units": "78320",
+      "cpu": "6311"
+    },
+    "sea_creatures@augideal__g128000": {
+      "job": "sea_creatures@augideal__g128000",
+      "played": "10",
+      "avg": "5.5000",
+      "digest": "c8888fe0adf86c16",
+      "ms": "8815",
+      "units": "78328",
+      "cpu": "7641"
+    },
+    "kitty_equipment@augideal__g157000": {
+      "job": "kitty_equipment@augideal__g157000",
+      "played": "10",
+      "avg": "3.4000",
+      "digest": "d2037ea2778aea18",
+      "ms": "22922",
+      "units": "41510",
+      "cpu": "18618"
+    },
+    "slivers@off__g230000": {
+      "job": "slivers@off__g230000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "d30b375d8a641a0e",
+      "ms": "1687",
+      "units": "4720",
+      "cpu": "1389"
+    },
+    "blood_sun@off__g0": {
+      "job": "blood_sun@off__g0",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "fc29158e04735721",
+      "ms": "14048",
+      "units": "361437",
+      "cpu": "11848"
+    },
+    "slivers@augideal__g230000": {
+      "job": "slivers@augideal__g230000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "d30b375d8a641a0e",
+      "ms": "1711",
+      "units": "4720",
+      "cpu": "1466"
+    },
+    "blood_sun@augideal__g0": {
+      "job": "blood_sun@augideal__g0",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "fc29158e04735721",
+      "ms": "14344",
+      "units": "361437",
+      "cpu": "12085"
+    },
+    "merfolk_turns@off__g5000": {
+      "job": "merfolk_turns@off__g5000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "3dcfed96e9dcde56",
+      "ms": "22607",
+      "units": "218194",
+      "cpu": "19002"
+    },
+    "morph@off__g15000": {
+      "job": "morph@off__g15000",
+      "played": "10",
+      "avg": "3.7000",
+      "digest": "f11caafc60386c9f",
+      "ms": "10513",
+      "units": "25193",
+      "cpu": "8629"
+    },
+    "spirits@off__g55000": {
+      "job": "spirits@off__g55000",
+      "played": "10",
+      "avg": "4.4000",
+      "digest": "16e6a253c4fd9357",
+      "ms": "2074",
+      "units": "29646",
+      "cpu": "1536"
+    },
+    "spirits@augideal__g55000": {
+      "job": "spirits@augideal__g55000",
+      "played": "10",
+      "avg": "4.4000",
+      "digest": "16e6a253c4fd9357",
+      "ms": "2538",
+      "units": "29754",
+      "cpu": "1994"
+    },
+    "morph@augideal__g15000": {
+      "job": "morph@augideal__g15000",
+      "played": "10",
+      "avg": "3.7000",
+      "digest": "f11caafc60386c9f",
+      "ms": "10708",
+      "units": "25193",
+      "cpu": "9035"
+    },
+    "merfolk_turns@augideal__g5000": {
+      "job": "merfolk_turns@augideal__g5000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "3dcfed96e9dcde56",
+      "ms": "26760",
+      "units": "218194",
+      "cpu": "20469"
+    },
+    "storage_lands@augideal__g0": {
+      "job": "storage_lands@augideal__g0",
+      "played": "5",
+      "avg": "6.6000",
+      "digest": "dce1c26b9d58531f",
+      "ms": "1880",
+      "units": "76631",
+      "cpu": "1650"
+    },
+    "storage_lands@off__g0": {
+      "job": "storage_lands@off__g0",
+      "played": "5",
+      "avg": "6.6000",
+      "digest": "dce1c26b9d58531f",
+      "ms": "1990",
+      "units": "76631",
+      "cpu": "1550"
+    },
+    "nivmizzetcombo@off__g5000": {
+      "job": "nivmizzetcombo@off__g5000",
+      "played": "2",
+      "avg": "4.5000",
+      "digest": "ce2442755189bcf9",
+      "ms": "6791",
+      "units": "41261",
+      "cpu": "5032"
+    },
+    "white_knights@off__g320000": {
+      "job": "white_knights@off__g320000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "34c64962c6c71a98",
+      "ms": "450",
+      "units": "2458",
+      "cpu": "324"
+    },
+    "white_knights@augideal__g320000": {
+      "job": "white_knights@augideal__g320000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "34c64962c6c71a98",
+      "ms": "497",
+      "units": "2458",
+      "cpu": "396"
+    },
+    "vampires@off__g240000": {
+      "job": "vampires@off__g240000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "e94d0212f439b43a",
+      "ms": "2040",
+      "units": "28819",
+      "cpu": "1393"
+    },
+    "vampires@augideal__g240000": {
+      "job": "vampires@augideal__g240000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "e94d0212f439b43a",
+      "ms": "2184",
+      "units": "28819",
+      "cpu": "1751"
+    },
+    "treefolk@off__g0": {
+      "job": "treefolk@off__g0",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "7e79ff4d5bb2a92b",
+      "ms": "3850",
+      "units": "105011",
+      "cpu": "3117"
+    },
+    "treefolk@augideal__g0": {
+      "job": "treefolk@augideal__g0",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "7e79ff4d5bb2a92b",
+      "ms": "3497",
+      "units": "105011",
+      "cpu": "3134"
+    },
+    "mill@off__g67000": {
+      "job": "mill@off__g67000",
+      "played": "10",
+      "avg": "5.3000",
+      "digest": "839a3dfe4a4d5e80",
+      "ms": "18585",
+      "units": "346120",
+      "cpu": "14866"
+    },
+    "nivmizzetcombo@augideal__g5000": {
+      "job": "nivmizzetcombo@augideal__g5000",
+      "played": "2",
+      "avg": "4.5000",
+      "digest": "ce2442755189bcf9",
+      "ms": "9396",
+      "units": "41261",
+      "cpu": "8001"
+    },
+    "blood_sun@off__g1": {
+      "job": "blood_sun@off__g1",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "2f8ac71124c61a23",
+      "ms": "18163",
+      "units": "304724",
+      "cpu": "15153"
+    },
+    "snow@off__g7000": {
+      "job": "snow@off__g7000",
+      "played": "2",
+      "avg": "5.0000",
+      "digest": "747738de14dd2d00",
+      "ms": "4472",
+      "units": "79268",
+      "cpu": "3567"
+    },
+    "blood_sun@augideal__g1": {
+      "job": "blood_sun@augideal__g1",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "2f8ac71124c61a23",
+      "ms": "18329",
+      "units": "304724",
+      "cpu": "15534"
+    },
+    "snow@augideal__g7000": {
+      "job": "snow@augideal__g7000",
+      "played": "2",
+      "avg": "5.0000",
+      "digest": "747738de14dd2d00",
+      "ms": "4693",
+      "units": "79302",
+      "cpu": "4144"
+    },
+    "mill@augideal__g67000": {
+      "job": "mill@augideal__g67000",
+      "played": "10",
+      "avg": "5.3000",
+      "digest": "839a3dfe4a4d5e80",
+      "ms": "21546",
+      "units": "346120",
+      "cpu": "16600"
+    },
+    "shadowborn_apostle@off__g193000": {
+      "job": "shadowborn_apostle@off__g193000",
+      "played": "10",
+      "avg": "4.9000",
+      "digest": "f43b50ca24526fff",
+      "ms": "22427",
+      "units": "483141",
+      "cpu": "18703"
+    },
+    "shadowborn_apostle@augideal__g193000": {
+      "job": "shadowborn_apostle@augideal__g193000",
+      "played": "10",
+      "avg": "4.9000",
+      "digest": "f43b50ca24526fff",
+      "ms": "20781",
+      "units": "483141",
+      "cpu": "17898"
+    },
+    "maze_s_end@off__g5001": {
+      "job": "maze_s_end@off__g5001",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "a84d40716d66df83",
+      "ms": "44629",
+      "units": "21797",
+      "cpu": "39746"
+    },
+    "maze_s_end@augideal__g5001": {
+      "job": "maze_s_end@augideal__g5001",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "a84d40716d66df83",
+      "ms": "46212",
+      "units": "21797",
+      "cpu": "40970"
+    }
+  },
+  "scope": {
+    "status": "COMPLETE",
+    "source": "35cb882f63bf78bea43af9acb9959f6f13c2e0fb",
+    "source_tree": "9f40b08fc734cb7db135f09273000d0f7f512a73",
+    "purpose": "Re-measure full-game resource completeness after actual source changes since conv31, including fixed observation counters. Does not replace normal quality351.",
+    "input": "EXACT conv31manifest/meta:66decks,140jobs,1126games, unchanged seeds/counts/settings/flags. AA,EDF,Galadriel still omitted from this census and separately in discovery373. No new whole69clean claim.",
+    "oracle": 2,
+    "workers": 32,
+    "rss_cap_gb": 40,
+    "binary": "s8/mtg-i65-pgo",
+    "required_result": "Capture own driver+engine exits and all finishedjobs; report all raw classes and separate scoped MISS summary; no blanket waivers/ledger/default/GT changes.",
+    "binary_sha256": "63691d5f87b4fb51318f7dcddfbabb6178455d38ca8e97a9bec7766a328c3627",
+    "compiler_parity": "393 own5628 exit0:34jobs/124games exact Release mean/digest/work/wt/fp",
+    "session": 68891,
+    "own_exit": 0
+  },
+  "tally_correction": "Existing conv.py tally hard-codes augd and cannot tally unchanged augideal names. No augd=0 output is used as evidence; this summary validates and groups actual manifest names. Non-selected raw examples are placeholders in existing driver; their complete class counts are preserved, not claimed absent. Heavy3 omitted independently; no clean69/adoption/ledger change.",
+  "manifest_reference": "logs/mana-proto-a/conv31/manifest.json",
+  "manifest_sha256": "3e3d5ceb8cfd89ab94b5de59c9e3823a3150975b84233ec4fe9f61366ae48227",
+  "all_deck_arm_expected_game_counts_verified": true
+}

@@ -6,6 +6,33 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+Current source i67 (`fdbed9595`, src `d80d5ee54d006827e737784e85ac233cf5fbdd73`)
+reuses an existing hard board-model non-answer instead of rebuilding the same
+unsupported query. Empty queries still pay, and unsupported is not Unpayable.
+All 4,830 unit cases pass; normal 40 jobs / 160 games retain exact means/digests/
+work/win turns/fingerprints, and four full-solver key-check games have zero mismatch.
+Two explicitly selected costly Hydras cases use 29.4% less native CPU (off
+controls 2.3% less). This is not whole-deck CPU or new mechanic support. Report §59
+and `hard396.json` retain the boundaries. Global amplifiers remain in the map.
+
+Whole Hydras diagnostic401 completes 1,000 games per arm in one 32-worker pool.
+All 2,000 win turns/fingerprints match the original351block, both means5.415.
+Current i67 PGO overhead is24.2% (667.786s off /829.078s on), with no added
+gate acceptance. This is a reused diagnostic cohort; its batching/compiler
+profile differ from the earlier whole69 pool's109.2% figure, so those are not
+a controlled before/after CPU percentage. Remaining overhead is material.
+`hydras401.json` and report §59.1 preserve every result and scope.
+
+The refreshed i65 PGO full-game census387 is complete: 66 decks, 140 jobs, 1,126 games,
+both driver/engine exits 0 and every expected game present. Selected classes are
+ENUM 25/23, APPLY-DROP 7/7, ORDER 4/4, creature 3/3, haste 4/4, ORACLE 109/109,
+UNMODELED 0/0 and CAPPED 1/1 (off/on). All other class counts are retained too;
+57 decks/arm without a selected report is not clean 69-deck convergence. Heavy AA/EDF/
+Galadriel populations remain independent. Six Cyclone T5 drop observations have
+no failed payment and a retained ordinary T5 win in the same sampled game;
+that scoped usefulness finding adds no waiver or general family exclusion.
+Report §60, `conv387.json` and `cyclone398.json` give exact scope and full traces.
+
 The new i63 PGO comparison is complete: 69 decks × 1,000 games per arm, plus
 2,000 separately reported AA hold-policy games. All 140 jobs and 140,000 records
 are complete; parent exit is zero. Seven deck means improve, 60 tie, and EDF
@@ -36,7 +63,7 @@ large per-deck variation. Every moved win turn is preserved in
 `logs/mana-proto-a/whole264-final.json`; the full table is in
 `logs/mana-proto-a/inplay/whole264-quality69/report.md`.
 
-Current committed i62 includes ordinary nonpermanent flashback, canonical graveyard
+The i62 checkpoint includes ordinary nonpermanent flashback, canonical graveyard
 costs, physical starting copies and pending arrivals from ordinary hand casts.
 All 4,825 unit cases pass; the 96-game off control matches baseline exactly.
 Focused replays restore all six old-to-unwon Gods games. The ordering boundary
@@ -46,7 +73,7 @@ restoring EDF995334 T6→T5. Full strict and both SAFE applies remain required.
 The selected 319 previously moved games now have 281 tied, 27 faster and 11
 slower results. This is diagnostic selection, not whole-population quality.
 
-Current committed i63 extends the existing provider-owned native forecast policy to
+The i63 checkpoint extends the existing provider-owned native forecast policy to
 direct Solve(HorizonLeaf) calls before their memo keys are built. Actual D0
 permits retain augment. A 12-case probe restores Bruna995659, Gods995463,
 Worldfire995541 and AA995587; all 12 off controls remain exact. Full unit checks
@@ -121,6 +148,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | One tap, one colour bundle | existing colour choice; Sage indivisibility; independent U then G on pinned Alchemist returns | nonpinned ETB returns still share source-level choices; default physical choices are incomplete with extension off |
 | Filters with an upfront payment | time slots for feeding and output, existing filter choice; i48 compiles canonical per-colour scaled profiles, later declared arrivals and exact multi-unit feed receipts; complete engine proof; two actual Beasts menu gaps recovered | hidden entrants/departures, repeated fed taps and unsupported continuation credit remain open; a candidate profile is not a full enter/death model |
 | Yield changes during a line | Aura/growth windows; canonical scaler growth; late-window colour priority | growth on later pinned retaps is incomplete; early windows can be necessary even when a later window yields more |
+| Global land-tap amplifiers | currently explicit hard UNMODELED on a board containing `land_tap_bonus`; Hydras389 samples identify Vernal Bloom as the repeated obstruction | remains an actual coverage gap; canonical `ForEachLandTapBonus` / `LandTapBonusQualifies` can supply existing-board lanes, but declared arrivals, later lands and untapper growth need complete strict/SAFE witnesses; cheaply reusing UNMODELED would only reduce wasted queries |
 | Finite repeated pure self-untaps | private invocation events; K1/2/3 strict+SAFE and exact remainders | compound Staff/pump invocations and loop-to-need are not equivalent to this finite expansion |
 | ETB land untaps | physical target receipts, Aura-grown hosts and consecutive deadlines | independent bundle choices, new host identities and interactions with later changes |
 | New sources and consumption | declared hand-copy binding; guaranteed Treasure; live outlet and cast-fodder fixtures | source birth references for repeated tokens/blinks; new outlet lifetimes; no prediction of future physical card numbers |

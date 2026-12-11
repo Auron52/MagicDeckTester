@@ -1,0 +1,450 @@
+{
+  "source": "35cb882f63bf78bea43af9acb9959f6f13c2e0fb",
+  "binary": "s8/mtg-i65",
+  "session": 39325,
+  "own_exit": 0,
+  "all_jobs_complete": true,
+  "manifest": {
+    "jobs": [
+      {
+        "name": "heavy373-aa-off",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 30005000,
+        "game_index": 5000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_AA_HOLD_EARLY_LIFE": true
+        }
+      },
+      {
+        "name": "heavy373-aa-augnative",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 30005000,
+        "game_index": 5000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true,
+          "MTG_AA_HOLD_EARLY_LIFE": true
+        }
+      },
+      {
+        "name": "heavy373-edf-off",
+        "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+        "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+        "games": 1,
+        "seed": 30005000,
+        "game_index": 5000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "heavy373-edf-augnative",
+        "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+        "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+        "games": 1,
+        "seed": 30005000,
+        "game_index": 5000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "heavy373-galadriel-off",
+        "deck": "decks/Galadriel/Galadriel.cod",
+        "profile": "decks/Galadriel/Galadriel.profile.json",
+        "games": 1,
+        "seed": 30071000,
+        "game_index": 71000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "heavy373-galadriel-augnative",
+        "deck": "decks/Galadriel/Galadriel.cod",
+        "profile": "decks/Galadriel/Galadriel.profile.json",
+        "games": 1,
+        "seed": 30071000,
+        "game_index": 71000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      }
+    ]
+  },
+  "jobs": {
+    "heavy373-aa-off": {
+      "job": "heavy373-aa-off",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "e6cc786e8f06782a",
+      "ms": "2478922",
+      "units": "79656",
+      "cpu": "2257598"
+    },
+    "heavy373-edf-off": {
+      "job": "heavy373-edf-off",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "b5f5410467ef62f2",
+      "ms": "1905",
+      "units": "4713",
+      "cpu": "1635"
+    },
+    "heavy373-edf-augnative": {
+      "job": "heavy373-edf-augnative",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "b5f5410467ef62f2",
+      "ms": "1936",
+      "units": "4878",
+      "cpu": "1756"
+    },
+    "heavy373-galadriel-off": {
+      "job": "heavy373-galadriel-off",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "58f267b4916c0211",
+      "ms": "99957",
+      "units": "14072",
+      "cpu": "84670"
+    },
+    "heavy373-galadriel-augnative": {
+      "job": "heavy373-galadriel-augnative",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "58f267b4916c0211",
+      "ms": "89047",
+      "units": "14072",
+      "cpu": "79090"
+    },
+    "heavy373-aa-augnative": {
+      "job": "heavy373-aa-augnative",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "e6cc786e8f06782a",
+      "ms": "5169643",
+      "units": "78664",
+      "cpu": "4637052"
+    }
+  },
+  "rows": {
+    "heavy373-aa-off": {
+      "job": "heavy373-aa-off",
+      "gi": "0",
+      "seed": "30005000",
+      "lever": "0",
+      "binds": "90",
+      "reads": "235112772",
+      "game_ns": "2257598714907",
+      "ggi": "5000",
+      "wt": "6",
+      "fp": "3999679527946566826",
+      "gate": "0/0/0/0/0/0",
+      "rgate": "0/0/0/0/0/0/0/0/0",
+      "tgate": "0/0/0/0/0/0/0/0/0",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0"
+    },
+    "heavy373-edf-off": {
+      "job": "heavy373-edf-off",
+      "gi": "0",
+      "seed": "30005000",
+      "lever": "0",
+      "binds": "0",
+      "reads": "39310",
+      "game_ns": "1634999403",
+      "ggi": "5000",
+      "wt": "6",
+      "fp": "16127536596678955441",
+      "gate": "0/0/0/0/0/0",
+      "rgate": "0/0/0/0/0/0/0/0/0",
+      "tgate": "0/0/0/0/0/0/0/0/0",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0"
+    },
+    "heavy373-edf-augnative": {
+      "job": "heavy373-edf-augnative",
+      "gi": "0",
+      "seed": "30005000",
+      "lever": "2",
+      "binds": "0",
+      "reads": "42205",
+      "game_ns": "1756680997",
+      "ggi": "5000",
+      "wt": "6",
+      "fp": "16127536596678955441",
+      "gate": "13769/28/13472/269/3635/36710679",
+      "rgate": "0/1123/22/0/0/525/0/8464/0",
+      "tgate": "0/14922857/843839/0/0/14501534/0/2232392/4210057",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0",
+      "pfu": "0",
+      "unscoped": "0",
+      "kcx": "0",
+      "pf": "13769/8464/3349/1739",
+      "pc": "0/0/0/0/0/0/0/0",
+      "repair": "1/1/326054",
+      "policy": "0/0/0",
+      "policy_native": "0/0/0",
+      "bill": "0/0/0/0/0/0",
+      "scaled": "0/0/0/0",
+      "retire": "0/0/0",
+      "priority": "989/2/2428674/64"
+    },
+    "heavy373-galadriel-off": {
+      "job": "heavy373-galadriel-off",
+      "gi": "0",
+      "seed": "30071000",
+      "lever": "0",
+      "binds": "0",
+      "reads": "70131",
+      "game_ns": "84670166098",
+      "ggi": "71000",
+      "wt": "6",
+      "fp": "7514571657123599593",
+      "gate": "0/0/0/0/0/0",
+      "rgate": "0/0/0/0/0/0/0/0/0",
+      "tgate": "0/0/0/0/0/0/0/0/0",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0"
+    },
+    "heavy373-galadriel-augnative": {
+      "job": "heavy373-galadriel-augnative",
+      "gi": "0",
+      "seed": "30071000",
+      "lever": "2",
+      "binds": "0",
+      "reads": "70131",
+      "game_ns": "79090662026",
+      "ggi": "71000",
+      "wt": "6",
+      "fp": "7514571657123599593",
+      "gate": "584/0/584/0/177/3081328",
+      "rgate": "0/0/0/0/0/83/0/324/0",
+      "tgate": "0/0/0/0/0/2511161/0/196919/373248",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0",
+      "pfu": "0",
+      "unscoped": "0",
+      "kcx": "0",
+      "pf": "584/324/3467/824",
+      "pc": "0/0/0/0/0/0/0/0",
+      "repair": "0/0/0",
+      "policy": "0/0/0",
+      "policy_native": "0/0/0",
+      "bill": "0/0/0/0/0/0",
+      "scaled": "0/0/0/0",
+      "retire": "0/0/0",
+      "priority": "0/0/0/0"
+    },
+    "heavy373-aa-augnative": {
+      "job": "heavy373-aa-augnative",
+      "gi": "0",
+      "seed": "30005000",
+      "lever": "2",
+      "binds": "90",
+      "reads": "453918124",
+      "game_ns": "4637052284684",
+      "ggi": "5000",
+      "wt": "6",
+      "fp": "3999679527946566826",
+      "gate": "343849498/2691347/83623716/257534435/60129441/3028452273913",
+      "rgate": "0/21678905/2315771/0/0/201932897/0/57792484/0",
+      "tgate": "0/257247152330/36629743606/0/0/2660165541476/0/9661277850/64748558651",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0",
+      "pfu": "0",
+      "unscoped": "0",
+      "kcx": "0",
+      "pf": "343849498/57792484/185937/522463",
+      "pc": "3/0/0/0/0/246394/0/0",
+      "repair": "52/49/145360234",
+      "policy": "0/0/0",
+      "policy_native": "0/0/0",
+      "bill": "0/0/0/0/0/0",
+      "scaled": "0/0/0/0",
+      "retire": "0/0/0",
+      "priority": "0/0/0/0"
+    }
+  },
+  "all_classes": {
+    "heavy373-aa-off": {
+      "DECISION": 11,
+      "DOMINATED-LAND": 38,
+      "DOMINATED-CREATURE": 4,
+      "UNMODELED": 2,
+      "CAPPED-DECISION": 98,
+      "DECISION-COST": 1
+    },
+    "heavy373-aa-augnative": {
+      "DECISION": 11,
+      "DOMINATED-LAND": 56,
+      "DOMINATED-CREATURE": 4,
+      "UNMODELED": 2,
+      "CAPPED-DECISION": 68,
+      "DECISION-COST": 1
+    },
+    "heavy373-edf-off": {
+      "DECISION": 11,
+      "DOMINATED-LAND": 7,
+      "PHANTOM": 3,
+      "DOMINATED-LIFE": 8
+    },
+    "heavy373-edf-augnative": {
+      "DECISION": 11,
+      "DOMINATED-LAND": 7,
+      "PHANTOM": 3,
+      "DOMINATED-LIFE": 8
+    },
+    "heavy373-galadriel-off": {
+      "DECISION": 11,
+      "DROP-COVERED": 28,
+      "UNMODELED": 236
+    },
+    "heavy373-galadriel-augnative": {
+      "DECISION": 11,
+      "DROP-COVERED": 28,
+      "UNMODELED": 236
+    }
+  },
+  "samples": {
+    "heavy373-aa-off/DECISION": [
+      "[mana-oracle] DECISION seed=30005000 job=heavy373-aa-off gi=0 T1 m1 plans=4",
+      "[mana-oracle] DECISION seed=30005000 job=heavy373-aa-off gi=0 T1 m2 plans=0"
+    ],
+    "heavy373-aa-augnative/DECISION": [
+      "[mana-oracle] DECISION seed=30005000 job=heavy373-aa-augnative gi=0 T1 m1 plans=4",
+      "[mana-oracle] DECISION seed=30005000 job=heavy373-aa-augnative gi=0 T1 m2 plans=0"
+    ],
+    "heavy373-aa-off/DOMINATED-LAND": [
+      "[mana-oracle] DOMINATED-LAND seed=30005000 job=heavy373-aa-off gi=0 T3 m1 plan={no land + cast:Accomplished Alchemist} | keeps Forest untapped -- by paying pay1[Forest#33:G Arbor Elf#6:G]; the engine ended board=[Forest#33(T), Wild Growth#60@33, Forest#34(T), Arbor Elf#6(T), Accomplished Alchemist#1(new)] hand=[Staff of Domination, Staff of Domination, Stroke of Genius] float={G} life=20 | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6] hand=[Accomplished Alchemist, Staff of Domination, Staff of Domination, Stroke of Genius] float=- life=20",
+      "[mana-oracle] DOMINATED-LAND seed=30005000 job=heavy373-aa-off gi=0 T4 m1 plan={land=Forest + cast:Stroke of Genius(x2)} | keeps Forest untapped -- by paying pay1[Forest#33:G Arbor Elf#6:G Accomplished Alchemist#1:U Forest#34:G] ; pay2[(float only)]; the engine ended board=[Forest#33(T), Wild Growth#60@33, Forest#34(T), Arbor Elf#6(T), Accomplished Alchemist#1(T), Forest#29(T)(new), Utopia Sprawl#57(new)@33] hand=[Staff of Domination, Staff of Domination, Forest] float={G} life=20 | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1] hand=[Staff of Domination, Staff of Domination, Stroke of Genius, Forest] float=- life=20"
+    ],
+    "heavy373-aa-augnative/DOMINATED-LAND": [
+      "[mana-oracle] DOMINATED-LAND seed=30005000 job=heavy373-aa-augnative gi=0 T3 m1 plan={no land + cast:Accomplished Alchemist} | keeps Forest untapped -- by paying pay1[Forest#33:G Arbor Elf#6:G]; the engine ended board=[Forest#33(T), Wild Growth#60@33, Forest#34(T), Arbor Elf#6(T), Accomplished Alchemist#1(new)] hand=[Staff of Domination, Staff of Domination, Stroke of Genius] float={G} life=20 | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6] hand=[Accomplished Alchemist, Staff of Domination, Staff of Domination, Stroke of Genius] float=- life=20",
+      "[mana-oracle] DOMINATED-LAND seed=30005000 job=heavy373-aa-augnative gi=0 T4 m1 plan={land=Forest + cast:Stroke of Genius(x2)} | keeps Forest untapped -- by paying pay1[Forest#33:G Arbor Elf#6:G Accomplished Alchemist#1:U Forest#34:G] ; pay2[(float only)]; the engine ended board=[Forest#33(T), Wild Growth#60@33, Forest#34(T), Arbor Elf#6(T), Accomplished Alchemist#1(T), Forest#29(T)(new), Utopia Sprawl#57(new)@33] hand=[Staff of Domination, Staff of Domination, Forest] float={G} life=20 | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1] hand=[Staff of Domination, Staff of Domination, Stroke of Genius, Forest] float=- life=20"
+    ],
+    "heavy373-aa-off/DOMINATED-CREATURE": [
+      "[mana-oracle] DOMINATED-CREATURE seed=30005000 job=heavy373-aa-off gi=0 T5 m1 plan={land=Forest + cast:Stroke of Genius(x3) + cast:Utopia Sprawl(x2)@33} | keeps Accomplished Alchemist untapped (attacker) -- by paying pay1[Arbor Elf#6:G] ; pay2[Forest#33:G Forest#34:G Forest#37:G] ; pay3[Forest#29:G]; the engine ended board=[Forest#33(T), Wild Growth#60@33, Forest#34(T), Arbor Elf#6(T), Accomplished Alchemist#1(T), Forest#29(T), Forest#37(T)(new), Utopia Sprawl#57(new)@33, Utopia Sprawl#56(new)@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination, Staff of Domination, Forest, Forest] float={U}{G} life=20 | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29] hand=[Staff of Domination, Staff of Domination, Forest, Utopia Sprawl, Staff of Domination, Staff of Domination, Stroke of Genius] float=- life=20",
+      "[mana-oracle] DOMINATED-CREATURE seed=30005000 job=heavy373-aa-off gi=0 T5 m1 plan={land=Forest + cast:Stroke of Genius(x1) + cast:Staff of Domination + cast:Utopia Sprawl(x2)@33} | keeps Accomplished Alchemist untapped (attacker) -- by paying pay1[Forest#37:G] ; pay2[Forest#34:G Arbor Elf#6:G] ; pay3[Forest#33:G Forest#29:G] ; pay4[(float only)]; the engine ended board=[Forest#33(T), Wild Growth#60@33, Forest#34(T), Arbor Elf#6(T), Accomplished Alchemist#1(T), Forest#29(T), Forest#37(T)(new), Utopia Sprawl#57(new)@33, Staff of Domination#50(new), Utopia Sprawl#56(new)@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination] float={U} life=20 | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29] hand=[Staff of Domination, Staff of Domination, Forest, Utopia Sprawl, Staff of Domination, Staff of Domination, Stroke of Genius] float=- life=20"
+    ],
+    "heavy373-aa-augnative/DOMINATED-CREATURE": [
+      "[mana-oracle] DOMINATED-CREATURE seed=30005000 job=heavy373-aa-augnative gi=0 T5 m1 plan={land=Forest + cast:Stroke of Genius(x3) + cast:Utopia Sprawl(x2)@33} | keeps Accomplished Alchemist untapped (attacker) -- by paying pay1[Arbor Elf#6:G] ; pay2[Forest#33:G Forest#34:G Forest#37:G] ; pay3[Forest#29:G]; the engine ended board=[Forest#33(T), Wild Growth#60@33, Forest#34(T), Arbor Elf#6(T), Accomplished Alchemist#1(T), Forest#29(T), Forest#37(T)(new), Utopia Sprawl#57(new)@33, Utopia Sprawl#56(new)@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination, Staff of Domination, Forest, Forest] float={U}{G} life=20 | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29] hand=[Staff of Domination, Staff of Domination, Forest, Utopia Sprawl, Staff of Domination, Staff of Domination, Stroke of Genius] float=- life=20",
+      "[mana-oracle] DOMINATED-CREATURE seed=30005000 job=heavy373-aa-augnative gi=0 T5 m1 plan={land=Forest + cast:Stroke of Genius(x1) + cast:Staff of Domination + cast:Utopia Sprawl(x2)@33} | keeps Accomplished Alchemist untapped (attacker) -- by paying pay1[Forest#37:G] ; pay2[Forest#34:G Arbor Elf#6:G] ; pay3[Forest#33:G Forest#29:G] ; pay4[(float only)]; the engine ended board=[Forest#33(T), Wild Growth#60@33, Forest#34(T), Arbor Elf#6(T), Accomplished Alchemist#1(T), Forest#29(T), Forest#37(T)(new), Utopia Sprawl#57(new)@33, Staff of Domination#50(new), Utopia Sprawl#56(new)@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination] float={U} life=20 | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29] hand=[Staff of Domination, Staff of Domination, Forest, Utopia Sprawl, Staff of Domination, Staff of Domination, Stroke of Genius] float=- life=20"
+    ],
+    "heavy373-aa-off/UNMODELED": [
+      "[mana-oracle] UNMODELED seed=30005000 job=heavy373-aa-off gi=0 T6 m1 plan={land=Forest + comboroute:Combo Off(x999)} | a combo-route macro (a loop with its own payment and tap-ahead machinery) -- not driven by the oracle | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29, Forest#37, Utopia Sprawl#57@33, Utopia Sprawl#56@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination, Staff of Domination, Forest, Forest, Nourish, Ezuri, Renegade Leader] float=- life=20",
+      "[mana-oracle] UNMODELED seed=30005000 job=heavy373-aa-off gi=0 T6 m1 plan={no land + comboroute:Combo Off(x999)} | a combo-route macro (a loop with its own payment and tap-ahead machinery) -- not driven by the oracle | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29, Forest#37, Utopia Sprawl#57@33, Utopia Sprawl#56@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination, Staff of Domination, Forest, Forest, Nourish, Ezuri, Renegade Leader] float=- life=20"
+    ],
+    "heavy373-aa-augnative/UNMODELED": [
+      "[mana-oracle] UNMODELED seed=30005000 job=heavy373-aa-augnative gi=0 T6 m1 plan={land=Forest + comboroute:Combo Off(x999)} | a combo-route macro (a loop with its own payment and tap-ahead machinery) -- not driven by the oracle | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29, Forest#37, Utopia Sprawl#57@33, Utopia Sprawl#56@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination, Staff of Domination, Forest, Forest, Nourish, Ezuri, Renegade Leader] float=- life=20",
+      "[mana-oracle] UNMODELED seed=30005000 job=heavy373-aa-augnative gi=0 T6 m1 plan={no land + comboroute:Combo Off(x999)} | a combo-route macro (a loop with its own payment and tap-ahead machinery) -- not driven by the oracle | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29, Forest#37, Utopia Sprawl#57@33, Utopia Sprawl#56@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination, Staff of Domination, Forest, Forest, Nourish, Ezuri, Renegade Leader] float=- life=20"
+    ],
+    "heavy373-aa-off/CAPPED-DECISION": [
+      "[mana-oracle] CAPPED-DECISION seed=30005000 job=heavy373-aa-off gi=0 T6 m1 plan={land=Forest + cast:Staff of Domination + cast:Staff of Domination + cast:Staff of Domination + cast:Nourish} | oracle audit backstop (1300 s of priced + oracle-side work) spent; the search behind this verdict may be cut. Would-be CAPPED: payment search hit 400000 applies (MTG_MANA_ORACLE_NODES, then _RETRY); the complete side is partial for this plan | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29, Forest#37, Utopia Sprawl#57@33, Utopia Sprawl#56@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination, Staff of Domination, Forest, Forest, Nourish, Ezuri, Renegade Leader] float=- life=20",
+      "[mana-oracle] CAPPED-DECISION seed=30005000 job=heavy373-aa-off gi=0 T6 m1 plan={land=Forest + cast:Staff of Domination + cast:Staff of Domination + cast:Staff of Domination + cast:Nourish} | oracle audit backstop (1300 s of priced + oracle-side work) spent before this plan was audited | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29, Forest#37, Utopia Sprawl#57@33, Utopia Sprawl#56@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination, Staff of Domination, Forest, Forest, Nourish, Ezuri, Renegade Leader] float=- life=20"
+    ],
+    "heavy373-aa-off/DECISION-COST": [
+      "[mana-oracle] DECISION-COST seed=30005000 job=heavy373-aa-off gi=0 T6 m1 plans=130 gate_checked=0 applies=192475 (menu 192475, gate 0) priced_ms=1298187 ms=2466217 BUDGET-SPENT skipped=97 WALL-BP-CAP | enum=2005ms(108689) plans=12ms(4323) odo=119537ms(233928723) apply=2933ms(362325) pay=17466ms(6820269) simkey=9994ms(2665816) plan_emit=1146237ms(114623718) | phys: cpu_ms=2245930 fronts=175270 pareto=12221102 tables=16726 derives=49600 oracle_side_ms=1813"
+    ],
+    "heavy373-edf-off/DECISION": [
+      "[mana-oracle] DECISION seed=30005000 job=heavy373-edf-off gi=0 T1 m1 plans=4",
+      "[mana-oracle] DECISION seed=30005000 job=heavy373-edf-off gi=0 T1 m2 plans=0"
+    ],
+    "heavy373-edf-off/DOMINATED-LAND": [
+      "[mana-oracle] DOMINATED-LAND seed=30005000 job=heavy373-edf-off gi=0 T3 m1 plan={no land + cast:Eldrazi Displacer} | keeps Conservatory untapped -- by paying pay1[Yavimaya Coast#57:C+W]; the engine ended board=[Yavimaya Coast#57(T), Wild Growth#55@57, Conservatory#13(T), Fertile Ground#25@57, Eldrazi Displacer#20(new)] hand=[Trace of Abundance] float={*x1} life=19 | board=[Yavimaya Coast#57, Wild Growth#55@57, Conservatory#13, Fertile Ground#25@57] hand=[Eldrazi Displacer, Trace of Abundance] float=- life=19",
+      "[mana-oracle] DOMINATED-LAND seed=30005000 job=heavy373-edf-off gi=0 T3 m1 plan={no land + cast:Eldrazi Displacer} | keeps Conservatory untapped -- by paying pay1[Yavimaya Coast#57:C+W]; the engine ended board=[Yavimaya Coast#57(T), Wild Growth#55@57, Conservatory#13(T), Fertile Ground#25@57, Eldrazi Displacer#20(new)] hand=[Trace of Abundance] float={*x1} life=19 | board=[Yavimaya Coast#57, Wild Growth#55@57, Conservatory#13, Fertile Ground#25@57] hand=[Eldrazi Displacer, Trace of Abundance] float=- life=19"
+    ],
+    "heavy373-edf-off/PHANTOM": [
+      "[mana-oracle] PHANTOM seed=30005000 job=heavy373-edf-off gi=0 T3 m1 plan={no land + act:Conservatory(x1)} | engine dropped [cast Conservatory (activation)]; no order or payment realises it | board=[Yavimaya Coast#57, Wild Growth#55@57, Conservatory#13, Fertile Ground#25@57] hand=[Eldrazi Displacer, Trace of Abundance] float=- life=19",
+      "[mana-oracle] PHANTOM seed=30005000 job=heavy373-edf-off gi=0 T4 m1 plan={no land + cast:Fertile Ground@57 + act:Conservatory(x1)} | engine dropped [cast Conservatory (activation)]; no order or payment realises it | board=[Yavimaya Coast#57, Wild Growth#55@57, Conservatory#13, Fertile Ground#25@57, Trace of Abundance#50@13, Eldrazi Displacer#20] hand=[Fertile Ground] float=- life=19"
+    ],
+    "heavy373-edf-off/DOMINATED-LIFE": [
+      "[mana-oracle] DOMINATED-LIFE seed=30005000 job=heavy373-edf-off gi=0 T6 m1 plan={no land + cast:Living Wish + act:Conservatory(x1)} | +1 life -- by paying pay1[Yavimaya Coast#57:C+W+W] ; pay2[(float only)] ; pay3[(no payment exists)]; the engine ended board=[Yavimaya Coast#57(T), Wild Growth#55@57, Conservatory#13(T), Fertile Ground#25@57, Trace of Abundance#50@13, Eldrazi Displacer#20, Fertile Ground#26@57, Overgrowth#38@57, Clue Token#1000(new)] hand=[Cloud of Faeries] float=- life=18 | board=[Yavimaya Coast#57, Wild Growth#55@57, Conservatory#13, Fertile Ground#25@57, Trace of Abundance#50@13, Eldrazi Displacer#20, Fertile Ground#26@57, Overgrowth#38@57] hand=[Living Wish] float=- life=19",
+      "[mana-oracle] DOMINATED-LIFE seed=30005000 job=heavy373-edf-off gi=0 T6 m1 plan={no land + cast:Living Wish + act:Conservatory(x1)} | +1 life -- by paying pay1[Yavimaya Coast#57:C+W+W] ; pay2[(float only)] ; pay3[(no payment exists)]; the engine ended board=[Yavimaya Coast#57(T), Wild Growth#55@57, Conservatory#13(T), Fertile Ground#25@57, Trace of Abundance#50@13, Eldrazi Displacer#20, Fertile Ground#26@57, Overgrowth#38@57, Clue Token#1000(new), Adarkar Wastes#200001(new)] hand=[] float=- life=18 | board=[Yavimaya Coast#57, Wild Growth#55@57, Conservatory#13, Fertile Ground#25@57, Trace of Abundance#50@13, Eldrazi Displacer#20, Fertile Ground#26@57, Overgrowth#38@57] hand=[Living Wish] float=- life=19"
+    ],
+    "heavy373-edf-augnative/DECISION": [
+      "[mana-oracle] DECISION seed=30005000 job=heavy373-edf-augnative gi=0 T1 m1 plans=4",
+      "[mana-oracle] DECISION seed=30005000 job=heavy373-edf-augnative gi=0 T1 m2 plans=0"
+    ],
+    "heavy373-edf-augnative/DOMINATED-LAND": [
+      "[mana-oracle] DOMINATED-LAND seed=30005000 job=heavy373-edf-augnative gi=0 T3 m1 plan={no land + cast:Eldrazi Displacer} | keeps Conservatory untapped -- by paying pay1[Yavimaya Coast#57:C+W]; the engine ended board=[Yavimaya Coast#57(T), Wild Growth#55@57, Conservatory#13(T), Fertile Ground#25@57, Eldrazi Displacer#20(new)] hand=[Trace of Abundance] float={*x1} life=19 | board=[Yavimaya Coast#57, Wild Growth#55@57, Conservatory#13, Fertile Ground#25@57] hand=[Eldrazi Displacer, Trace of Abundance] float=- life=19",
+      "[mana-oracle] DOMINATED-LAND seed=30005000 job=heavy373-edf-augnative gi=0 T3 m1 plan={no land + cast:Eldrazi Displacer} | keeps Conservatory untapped -- by paying pay1[Yavimaya Coast#57:C+W]; the engine ended board=[Yavimaya Coast#57(T), Wild Growth#55@57, Conservatory#13(T), Fertile Ground#25@57, Eldrazi Displacer#20(new)] hand=[Trace of Abundance] float={*x1} life=19 | board=[Yavimaya Coast#57, Wild Growth#55@57, Conservatory#13, Fertile Ground#25@57] hand=[Eldrazi Displacer, Trace of Abundance] float=- life=19"
+    ],
+    "heavy373-edf-augnative/PHANTOM": [
+      "[mana-oracle] PHANTOM seed=30005000 job=heavy373-edf-augnative gi=0 T3 m1 plan={no land + act:Conservatory(x1)} | engine dropped [cast Conservatory (activation)]; no order or payment realises it | board=[Yavimaya Coast#57, Wild Growth#55@57, Conservatory#13, Fertile Ground#25@57] hand=[Eldrazi Displacer, Trace of Abundance] float=- life=19",
+      "[mana-oracle] PHANTOM seed=30005000 job=heavy373-edf-augnative gi=0 T4 m1 plan={no land + cast:Fertile Ground@57 + act:Conservatory(x1)} | engine dropped [cast Conservatory (activation)]; no order or payment realises it | board=[Yavimaya Coast#57, Wild Growth#55@57, Conservatory#13, Fertile Ground#25@57, Trace of Abundance#50@13, Eldrazi Displacer#20] hand=[Fertile Ground] float=- life=19"
+    ],
+    "heavy373-edf-augnative/DOMINATED-LIFE": [
+      "[mana-oracle] DOMINATED-LIFE seed=30005000 job=heavy373-edf-augnative gi=0 T6 m1 plan={no land + cast:Living Wish + act:Conservatory(x1)} | +1 life -- by paying pay1[Yavimaya Coast#57:C+W+W] ; pay2[(float only)] ; pay3[(no payment exists)]; the engine ended board=[Yavimaya Coast#57(T), Wild Growth#55@57, Conservatory#13(T), Fertile Ground#25@57, Trace of Abundance#50@13, Eldrazi Displacer#20, Fertile Ground#26@57, Overgrowth#38@57, Clue Token#1000(new)] hand=[Cloud of Faeries] float=- life=18 | board=[Yavimaya Coast#57, Wild Growth#55@57, Conservatory#13, Fertile Ground#25@57, Trace of Abundance#50@13, Eldrazi Displacer#20, Fertile Ground#26@57, Overgrowth#38@57] hand=[Living Wish] float=- life=19",
+      "[mana-oracle] DOMINATED-LIFE seed=30005000 job=heavy373-edf-augnative gi=0 T6 m1 plan={no land + cast:Living Wish + act:Conservatory(x1)} | +1 life -- by paying pay1[Yavimaya Coast#57:C+W+W] ; pay2[(float only)] ; pay3[(no payment exists)]; the engine ended board=[Yavimaya Coast#57(T), Wild Growth#55@57, Conservatory#13(T), Fertile Ground#25@57, Trace of Abundance#50@13, Eldrazi Displacer#20, Fertile Ground#26@57, Overgrowth#38@57, Clue Token#1000(new), Adarkar Wastes#200001(new)] hand=[] float=- life=18 | board=[Yavimaya Coast#57, Wild Growth#55@57, Conservatory#13, Fertile Ground#25@57, Trace of Abundance#50@13, Eldrazi Displacer#20, Fertile Ground#26@57, Overgrowth#38@57] hand=[Living Wish] float=- life=19"
+    ],
+    "heavy373-galadriel-off/DECISION": [
+      "[mana-oracle] DECISION seed=30071000 job=heavy373-galadriel-off gi=0 T1 m1 plans=5",
+      "[mana-oracle] DECISION seed=30071000 job=heavy373-galadriel-off gi=0 T1 m2 plans=0"
+    ],
+    "heavy373-galadriel-off/DROP-COVERED": [
+      "[mana-oracle] DROP-COVERED seed=30071000 job=heavy373-galadriel-off gi=0 T3 m1 plan={land=Rumble Arena + cast:Galadriel of Lothl\u00f3rien} | engine dropped [cast Galadriel of Lothl\u00f3rien]; no payment of this order realises them all, and another menu entry with the same actions does | board=[Temple of Epiphany#34, Temple of Plenty#48] hand=[Zhalfirin Void, Galadriel of Lothl\u00f3rien, Temple of Deceit, The Grey Havens, Rumble Arena, Temple of Malady] float=- life=20",
+      "[mana-oracle] DROP-COVERED seed=30071000 job=heavy373-galadriel-off gi=0 T3 m1 plan={land=Zhalfirin Void + cast:Galadriel of Lothl\u00f3rien} | engine dropped [cast Galadriel of Lothl\u00f3rien]; no payment of this order realises them all, and another menu entry with the same actions does | board=[Temple of Epiphany#34, Temple of Plenty#48] hand=[Zhalfirin Void, Galadriel of Lothl\u00f3rien, Temple of Deceit, The Grey Havens, Rumble Arena, Temple of Malady] float=- life=20"
+    ],
+    "heavy373-galadriel-off/UNMODELED": [
+      "[mana-oracle] UNMODELED seed=30071000 job=heavy373-galadriel-off gi=0 T5 m1 plan={land=Temple of Malady + cast:Galadriel of Lothl\u00f3rien} | the engine reached a board the oracle cannot (payment enumeration capped) | board=[Temple of Epiphany#34, Temple of Plenty#48, Rumble Arena#12, Galadriel of Lothl\u00f3rien#8, Temple of Deceit#25, Rumble Arena#13, Temple of Triumph#53, Temple of Triumph#51, The Grey Havens#55, Crystal Grotto#5, Temple of Abandon#20, Temple of Epiphany#35, Temple of Deceit#26, Crystal Grotto#3, Temple of Triumph#52, Temple of Plenty#50, Temple of Mystery#44, Temple of Mystery#43, Temple of Malady#37, Temple of Plenty#47, Temple of Deceit#24, Temple of Mystery#45, Temple of Malice#41, Temple of Epiphany#33] hand=[Zhalfirin Void, The Grey Havens, Temple of Malady, Rumble Arena, Galadriel of Lothl\u00f3rien] float=- life=20",
+      "[mana-oracle] UNMODELED seed=30071000 job=heavy373-galadriel-off gi=0 T5 m1 plan={land=Temple of Malady + cast:Galadriel of Lothl\u00f3rien} | the engine reached a board the oracle cannot (payment enumeration capped) | board=[Temple of Epiphany#34, Temple of Plenty#48, Rumble Arena#12, Galadriel of Lothl\u00f3rien#8, Temple of Deceit#25, Rumble Arena#13, Temple of Triumph#53, Temple of Triumph#51, The Grey Havens#55, Crystal Grotto#5, Temple of Abandon#20, Temple of Epiphany#35, Temple of Deceit#26, Crystal Grotto#3, Temple of Triumph#52, Temple of Plenty#50, Temple of Mystery#44, Temple of Mystery#43, Temple of Malady#37, Temple of Plenty#47, Temple of Deceit#24, Temple of Mystery#45, Temple of Malice#41, Temple of Epiphany#33] hand=[Zhalfirin Void, The Grey Havens, Temple of Malady, Rumble Arena, Galadriel of Lothl\u00f3rien] float=- life=20"
+    ],
+    "heavy373-galadriel-augnative/DECISION": [
+      "[mana-oracle] DECISION seed=30071000 job=heavy373-galadriel-augnative gi=0 T1 m1 plans=5",
+      "[mana-oracle] DECISION seed=30071000 job=heavy373-galadriel-augnative gi=0 T1 m2 plans=0"
+    ],
+    "heavy373-galadriel-augnative/DROP-COVERED": [
+      "[mana-oracle] DROP-COVERED seed=30071000 job=heavy373-galadriel-augnative gi=0 T3 m1 plan={land=Rumble Arena + cast:Galadriel of Lothl\u00f3rien} | engine dropped [cast Galadriel of Lothl\u00f3rien]; no payment of this order realises them all, and another menu entry with the same actions does | board=[Temple of Epiphany#34, Temple of Plenty#48] hand=[Zhalfirin Void, Galadriel of Lothl\u00f3rien, Temple of Deceit, The Grey Havens, Rumble Arena, Temple of Malady] float=- life=20",
+      "[mana-oracle] DROP-COVERED seed=30071000 job=heavy373-galadriel-augnative gi=0 T3 m1 plan={land=Zhalfirin Void + cast:Galadriel of Lothl\u00f3rien} | engine dropped [cast Galadriel of Lothl\u00f3rien]; no payment of this order realises them all, and another menu entry with the same actions does | board=[Temple of Epiphany#34, Temple of Plenty#48] hand=[Zhalfirin Void, Galadriel of Lothl\u00f3rien, Temple of Deceit, The Grey Havens, Rumble Arena, Temple of Malady] float=- life=20"
+    ],
+    "heavy373-galadriel-augnative/UNMODELED": [
+      "[mana-oracle] UNMODELED seed=30071000 job=heavy373-galadriel-augnative gi=0 T5 m1 plan={land=Temple of Malady + cast:Galadriel of Lothl\u00f3rien} | the engine reached a board the oracle cannot (payment enumeration capped) | board=[Temple of Epiphany#34, Temple of Plenty#48, Rumble Arena#12, Galadriel of Lothl\u00f3rien#8, Temple of Deceit#25, Rumble Arena#13, Temple of Triumph#53, Temple of Triumph#51, The Grey Havens#55, Crystal Grotto#5, Temple of Abandon#20, Temple of Epiphany#35, Temple of Deceit#26, Crystal Grotto#3, Temple of Triumph#52, Temple of Plenty#50, Temple of Mystery#44, Temple of Mystery#43, Temple of Malady#37, Temple of Plenty#47, Temple of Deceit#24, Temple of Mystery#45, Temple of Malice#41, Temple of Epiphany#33] hand=[Zhalfirin Void, The Grey Havens, Temple of Malady, Rumble Arena, Galadriel of Lothl\u00f3rien] float=- life=20",
+      "[mana-oracle] UNMODELED seed=30071000 job=heavy373-galadriel-augnative gi=0 T5 m1 plan={land=Temple of Malady + cast:Galadriel of Lothl\u00f3rien} | the engine reached a board the oracle cannot (payment enumeration capped) | board=[Temple of Epiphany#34, Temple of Plenty#48, Rumble Arena#12, Galadriel of Lothl\u00f3rien#8, Temple of Deceit#25, Rumble Arena#13, Temple of Triumph#53, Temple of Triumph#51, The Grey Havens#55, Crystal Grotto#5, Temple of Abandon#20, Temple of Epiphany#35, Temple of Deceit#26, Crystal Grotto#3, Temple of Triumph#52, Temple of Plenty#50, Temple of Mystery#44, Temple of Mystery#43, Temple of Malady#37, Temple of Plenty#47, Temple of Deceit#24, Temple of Mystery#45, Temple of Malice#41, Temple of Epiphany#33] hand=[Zhalfirin Void, The Grey Havens, Temple of Malady, Rumble Arena, Galadriel of Lothl\u00f3rien] float=- life=20"
+    ],
+    "heavy373-aa-augnative/CAPPED-DECISION": [
+      "[mana-oracle] CAPPED-DECISION seed=30005000 job=heavy373-aa-augnative gi=0 T6 m1 plan={land=Forest + cast:Staff of Domination + cast:Staff of Domination + cast:Staff of Domination + cast:Nourish} | oracle audit backstop (1300 s of priced + oracle-side work) spent; the search behind this verdict may be cut. Would-be CAPPED: payment search hit 400000 applies (MTG_MANA_ORACLE_NODES, then _RETRY); the complete side is partial for this plan | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29, Forest#37, Utopia Sprawl#57@33, Utopia Sprawl#56@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination, Staff of Domination, Forest, Forest, Nourish, Ezuri, Renegade Leader] float=- life=20",
+      "[mana-oracle] CAPPED-DECISION seed=30005000 job=heavy373-aa-augnative gi=0 T6 m1 plan={land=Forest + cast:Staff of Domination + cast:Staff of Domination + cast:Staff of Domination + cast:Nourish} | oracle audit backstop (1300 s of priced + oracle-side work) spent before this plan was audited | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29, Forest#37, Utopia Sprawl#57@33, Utopia Sprawl#56@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination, Staff of Domination, Forest, Forest, Nourish, Ezuri, Renegade Leader] float=- life=20"
+    ],
+    "heavy373-aa-augnative/DECISION-COST": [
+      "[mana-oracle] DECISION-COST seed=30005000 job=heavy373-aa-augnative gi=0 T6 m1 plans=136 gate_checked=0 applies=416724 (menu 416724, gate 0) priced_ms=1295983 ms=5154430 BUDGET-SPENT skipped=67 WALL-BP-CAP | enum=2588ms(140268) plans=44895ms(15664990) odo=230980ms(452016198) apply=6167ms(761749) pay=32469ms(12678401) simkey=16089ms(4291603) plan_emit=962792ms(96279235) | phys: cpu_ms=4623069 fronts=391421 pareto=20722113 tables=28135 derives=69425 oracle_side_ms=4017"
+    ]
+  },
+  "warnings": {
+    "aa_route_trial_replay_warning": 29629
+  },
+  "scope": "Six full-game discovery inputs, first currentledger game per omitted heavyAA/EDF/Galadriel, off/native. AAholdONbotharmsperuserdoctrine. Both arms winT6withpair-identicalgame digests; work can differ. AA has opaquecombo macros and cappeddecisions; GaladrielUNMODELEDreports saypaymentenumerationcapped, not a newly demonstrated resource mechanic. Only onegame/deck/arm; NOT convergence of these populations. All raw classes retained; no cap change, blanket waiver or ledger/default/GT/adoption change. Do not repeat costly AAcasewithoutconcrete newrisk."
+}

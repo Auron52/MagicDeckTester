@@ -1,0 +1,548 @@
+{
+  "scope": "NEWSTRATEGICLEAD, NOT IMPLEMENTED. Exact fresh slow-case traces from377; carddata checkedinrepo forlands,payloads,outlet. This is not a general mathematical dominance theorem, no mode, sourcechange or prune yet. Userexplicitlyholdsuntappersforgooff; positive-mana noncombo lines remain allowed forprototype consideration.",
+  "cases": [
+    {
+      "gi": 1020480,
+      "turn": 4,
+      "hand_names": [
+        "Peregrine Drake",
+        "Peregrine Drake"
+      ],
+      "before_draw_frame": {
+        "actions": [
+          {
+            "card": 42,
+            "cardName": "Peregrine Drake",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 3,
+              "cardName": "Aether Hub",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 35,
+              "cardName": "Mariposa Military Base",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "attachedTo": 35,
+              "card": 55,
+              "cardName": "Wild Growth",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 26,
+              "cardName": "Fertile Ground",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 49,
+              "cardName": "Trace of Abundance",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            43,
+            42
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100026,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100029,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100057,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 4
+      },
+      "main_frame": {
+        "actions": [
+          {
+            "card": 43,
+            "cardName": "Peregrine Drake",
+            "manaPaid": "{4}{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "cards": [
+              {
+                "card": 3,
+                "cardName": "Aether Hub"
+              },
+              {
+                "card": 35,
+                "cardName": "Mariposa Military Base"
+              }
+            ],
+            "type": "UNTAP_SOURCES"
+          },
+          {
+            "card": 42,
+            "cardName": "Peregrine Drake",
+            "manaPaid": "{4}{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "cards": [
+              {
+                "card": 3,
+                "cardName": "Aether Hub"
+              },
+              {
+                "card": 35,
+                "cardName": "Mariposa Military Base"
+              }
+            ],
+            "type": "UNTAP_SOURCES"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 3,
+              "cardName": "Aether Hub",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 35,
+              "cardName": "Mariposa Military Base",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "attachedTo": 35,
+              "card": 55,
+              "cardName": "Wild Growth",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 26,
+              "cardName": "Fertile Ground",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 49,
+              "cardName": "Trace of Abundance",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 43,
+              "cardName": "Peregrine Drake",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 42,
+              "cardName": "Peregrine Drake",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [],
+          "opponentBattlefield": [
+            {
+              "card": 100026,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100029,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100057,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 4
+      },
+      "reference_trace": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/edf377-traces/edf377-1020480-augnative-normal_gi1020480.json",
+      "finding": "Two Drakes, each cost5andmaximumlandrefund5; handcontainsnothingelse; no outlet on battlefield/hand. Body-only setup outside current combo, directly relevant to userhold doctrine."
+    },
+    {
+      "gi": 1020669,
+      "turn": 2,
+      "hand_names": [
+        "Mariposa Military Base",
+        "Emiel the Blessed",
+        "Cloud of Faeries",
+        "Yavimaya Coast",
+        "Shivan Gorge",
+        "Eladamri's Call",
+        "Mariposa Military Base"
+      ],
+      "before_draw_frame": {
+        "actions": [
+          {
+            "card": 37,
+            "cardName": "Mariposa Military Base",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 15,
+              "cardName": "Conservatory",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            35,
+            23,
+            10,
+            60,
+            46,
+            17,
+            37
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 500000,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 500001,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 2
+      },
+      "main_frame": {
+        "actions": [
+          {
+            "card": 60,
+            "cardName": "Yavimaya Coast",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 10,
+            "cardName": "Cloud of Faeries",
+            "manaPaid": "{1}{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "cards": [
+              {
+                "card": 15,
+                "cardName": "Conservatory"
+              },
+              {
+                "card": 60,
+                "cardName": "Yavimaya Coast"
+              }
+            ],
+            "type": "UNTAP_SOURCES"
+          },
+          {
+            "card": 17,
+            "cardName": "Eladamri's Call",
+            "manaPaid": "{W}{G}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "bottomed": [],
+            "kept": [
+              11
+            ],
+            "lookedAt": [
+              {
+                "card": 11,
+                "cardName": "Cloud of Faeries",
+                "to": "to hand"
+              }
+            ],
+            "source": "Eladamri's Call (searched)",
+            "type": "REVEAL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 15,
+              "cardName": "Conservatory",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 60,
+              "cardName": "Yavimaya Coast",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 10,
+              "cardName": "Cloud of Faeries",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            17
+          ],
+          "hand": [
+            35,
+            23,
+            46,
+            37,
+            11
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 500000,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 500001,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 2
+      },
+      "reference_trace": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/edf377-traces/edf377-1020669-augnative-normal_gi1020669.json",
+      "finding": "Cloudcost2andtwoone-manalandsrefund2. Emielis inhandbutnoTrainingGrounds; Cloudblinkrefund2<=activation3cannotbankmana now. The selectedCloud+Call setup spends the payload outside a go-off turn."
+    }
+  ],
+  "proposal": "Prototype a separate default-off EDFprovider OffersCastNow restriction. Preserve human/globalunpruned inspection. Conservative upper bounds must account for potential land drop, all hand mana enhancers, profitable other payloads, and possible loop startup from visible/outlet/tutor paths. Preserve zero-initial-gain Drake combo and Cloud+TrainingGrounds. Reuse existing helpers; no new live cast-order search. Start with both exact cases and positive gooff/Overgrowth-before-tapped-host controls, then separately compareold/A pluspolicy inonepool. Do not mix this doctrine delta into resourceCPU optimization.",
+  "pending": "Sourcei67PGObuild399LIVE forbidsC++edits. FirstfinishcurrentPGO/parity/wholeHydras401measurement andpublishvalidatedsourcefdbed+evidence. This proposal is next independentqualitywork, not permission to claimexistingqualityfixed.",
+  "checked_card_data": [
+    {
+      "name": "Conservatory",
+      "mana_cost": "",
+      "types": [
+        "Land"
+      ],
+      "parameters": {
+        "produces": [
+          "G",
+          "W"
+        ],
+        "enters_tapped": true,
+        "tap_investigate_cost": "{4}"
+      }
+    },
+    {
+      "name": "Mariposa Military Base",
+      "mana_cost": "",
+      "types": [
+        "Land"
+      ],
+      "parameters": {
+        "produces": [
+          "C"
+        ],
+        "tap_draw_cost": "{5}",
+        "tap_draw_cost_less_per_rad": true,
+        "etb_optional_tapped_rad": 2
+      }
+    },
+    {
+      "name": "Eldrazi Displacer",
+      "mana_cost": "{2}{W}",
+      "types": [
+        "Creature"
+      ],
+      "power": 3,
+      "toughness": 3,
+      "parameters": {
+        "blink_cost": "{2}{C}",
+        "blink_returns_tapped": true,
+        "blink_own_only": false
+      }
+    },
+    {
+      "name": "Emiel the Blessed",
+      "mana_cost": "{2}{W}{W}",
+      "types": [
+        "Creature"
+      ],
+      "power": 4,
+      "toughness": 4,
+      "parameters": {
+        "blink_cost": "{3}",
+        "blink_returns_tapped": false,
+        "blink_own_only": true,
+        "other_creature_etb_counter_cost": "{G/W}",
+        "other_creature_etb_counters": 1,
+        "other_creature_etb_counter_subtype": "Unicorn",
+        "other_creature_etb_counters_subtype": 2
+      }
+    },
+    {
+      "name": "Cloud of Faeries",
+      "mana_cost": "{1}{U}",
+      "types": [
+        "Creature"
+      ],
+      "power": 1,
+      "toughness": 1,
+      "parameters": {
+        "etb_untap_lands": 2,
+        "cycling_cost": "{2}"
+      }
+    },
+    {
+      "name": "Peregrine Drake",
+      "mana_cost": "{4}{U}",
+      "types": [
+        "Creature"
+      ],
+      "power": 2,
+      "toughness": 3,
+      "parameters": {
+        "etb_untap_lands": 5
+      }
+    },
+    {
+      "name": "Wild Growth",
+      "mana_cost": "{G}",
+      "types": [
+        "Enchantment"
+      ],
+      "parameters": {
+        "is_aura": true,
+        "is_land_aura": true,
+        "land_aura_extra_mana": 1,
+        "land_aura_produces": [
+          "G"
+        ]
+      }
+    },
+    {
+      "name": "Fertile Ground",
+      "mana_cost": "{1}{G}",
+      "types": [
+        "Enchantment"
+      ],
+      "parameters": {
+        "is_aura": true,
+        "is_land_aura": true,
+        "land_aura_extra_mana": 1,
+        "land_aura_produces": []
+      }
+    },
+    {
+      "name": "Trace of Abundance",
+      "mana_cost": "{R/W}{G}",
+      "types": [
+        "Enchantment"
+      ],
+      "parameters": {
+        "is_aura": true,
+        "is_land_aura": true,
+        "land_aura_extra_mana": 1,
+        "land_aura_produces": [],
+        "land_aura_grants_shroud": true
+      }
+    },
+    {
+      "name": "Training Grounds",
+      "mana_cost": "{U}",
+      "types": [
+        "Enchantment"
+      ],
+      "parameters": {
+        "reduces_creature_activation": 2
+      }
+    },
+    {
+      "name": "Eladamri's Call",
+      "mana_cost": "{G}{W}",
+      "types": [
+        "Instant"
+      ],
+      "parameters": {
+        "tutor_to_hand": true,
+        "tutor_types": [
+          "Creature"
+        ],
+        "tutor_shuffle_after": true
+      }
+    },
+    {
+      "name": "Aether Hub",
+      "mana_cost": "",
+      "types": [
+        "Land"
+      ],
+      "parameters": {
+        "produces": [
+          "C",
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "etb_energy": 1,
+        "energy_per_colored_tap": 1
+      }
+    }
+  ]
+}

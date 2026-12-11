@@ -1,0 +1,1399 @@
+{
+  "source": "fdbed9595b605de7ac36661799ac90d2705b6032",
+  "source_tree": "d80d5ee54d006827e737784e85ac233cf5fbdd73",
+  "binary": "s8/mtg-i67",
+  "sha256": "1f24344fa24f90271995cb3f2d98dff33da8a731d4a6f9f6995c7d6833809685",
+  "red394": {
+    "session": 11695,
+    "own_exit": 1,
+    "cases": 1,
+    "assertions": 17,
+    "failed": 3,
+    "build_succeeded": true
+  },
+  "green395": {
+    "session": 12993,
+    "own_exit": 0,
+    "cases": 1,
+    "assertions": 17
+  },
+  "validation396": {
+    "session": 83234,
+    "own_exit": 0,
+    "full_unit_cases": 4830,
+    "full_unit_assertions": 3854050,
+    "normal_jobs": 40,
+    "normal_games": 160,
+    "all_means_digests_work_wt_fp_exact": true,
+    "reference_stems": [
+      "hinata365-control",
+      "hydras390-old",
+      "hydras392-old"
+    ]
+  },
+  "keycheck397": {
+    "owning_wrapper": 83234,
+    "own_exit": 0,
+    "jobs": 4,
+    "games": 4,
+    "all_key_or_verdict_mismatches_zero": true,
+    "all_mean_digest_work_exact": true,
+    "rows": [
+      {
+        "job": "hydras392-1020621-off",
+        "gi": "0",
+        "seed": "1020621",
+        "lever": "0",
+        "binds": "18421",
+        "reads": "1189206",
+        "game_ns": "3541577562",
+        "ggi": "1020621",
+        "wt": "7",
+        "fp": "16789433155931336178",
+        "gate": "0/0/0/0/0/0",
+        "rgate": "0/0/0/0/0/0/0/0/0",
+        "tgate": "0/0/0/0/0/0/0/0/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0"
+      },
+      {
+        "job": "hydras392-1020858-off",
+        "gi": "0",
+        "seed": "1020858",
+        "lever": "0",
+        "binds": "0",
+        "reads": "201542",
+        "game_ns": "811315095",
+        "ggi": "1020858",
+        "wt": "5",
+        "fp": "4350063159549854645",
+        "gate": "0/0/0/0/0/0",
+        "rgate": "0/0/0/0/0/0/0/0/0",
+        "tgate": "0/0/0/0/0/0/0/0/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0"
+      },
+      {
+        "job": "hydras392-1020621-augnative",
+        "gi": "0",
+        "seed": "1020621",
+        "lever": "2",
+        "binds": "18421",
+        "reads": "1626880",
+        "game_ns": "5491995303",
+        "ggi": "1020621",
+        "wt": "7",
+        "fp": "16789433155931336178",
+        "gate": "278064/0/661/277403/172896/1015708345",
+        "rgate": "0/6/0/0/0/104715/0/447/0",
+        "tgate": "438899870/95319/0/0/0/576478349/0/234807/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0",
+        "pfu": "0",
+        "unscoped": "0",
+        "kcx": "0",
+        "pf": "278064/447/10668/617",
+        "pc": "0/0/0/0/0/0/0/0",
+        "repair": "0/0/0",
+        "policy": "0/0/0",
+        "policy_native": "0/0/0",
+        "bill": "0/0/0/0/0/0",
+        "scaled": "0/0/0/0",
+        "retire": "0/0/0",
+        "priority": "0/0/0/0"
+      },
+      {
+        "job": "hydras392-1020858-augnative",
+        "gi": "0",
+        "seed": "1020858",
+        "lever": "2",
+        "binds": "0",
+        "reads": "659764",
+        "game_ns": "3868834985",
+        "ggi": "1020858",
+        "wt": "5",
+        "fp": "4350063159549854645",
+        "gate": "457727/0/1861/455866/259483/2119639699",
+        "rgate": "0/1072/0/0/0/196978/0/194/0",
+        "tgate": "685317221/9853142/0/0/0/1424014459/0/454877/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0",
+        "pfu": "0",
+        "unscoped": "0",
+        "kcx": "0",
+        "pf": "457727/194/1467/1500",
+        "pc": "0/0/0/0/0/0/0/0",
+        "repair": "0/0/0",
+        "policy": "0/0/0",
+        "policy_native": "0/0/0",
+        "bill": "0/0/0/0/0/0",
+        "scaled": "0/0/0/0",
+        "retire": "0/0/0",
+        "priority": "0/0/0/0"
+      }
+    ]
+  },
+  "manifest": {
+    "jobs": [
+      {
+        "name": "SeaCreatures",
+        "deck": "decks/Sea Creatures/Sea Creatures.cod",
+        "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+        "games": 16,
+        "seed": 960000,
+        "game_index": 960000
+      },
+      {
+        "name": "JumboCactuar",
+        "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+        "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+        "games": 16,
+        "seed": 960000,
+        "game_index": 960000
+      },
+      {
+        "name": "Elves",
+        "deck": "decks/Elves/Elves.cod",
+        "profile": "decks/Elves/Elves.profile.json",
+        "games": 16,
+        "seed": 960000,
+        "game_index": 960000
+      },
+      {
+        "name": "NivMizzetCombo",
+        "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+        "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+        "games": 16,
+        "seed": 960000,
+        "game_index": 960000
+      },
+      {
+        "name": "EldraziDisplacerFlicker",
+        "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+        "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+        "games": 16,
+        "seed": 960000,
+        "game_index": 960000
+      },
+      {
+        "name": "AccomplishedAlchemist",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 16,
+        "seed": 960000,
+        "game_index": 960000
+      },
+      {
+        "name": "Goblins-off-995403",
+        "deck": "decks/Goblins/Goblins.cod",
+        "profile": "decks/Goblins/Goblins.profile.json",
+        "games": 1,
+        "seed": 995403,
+        "game_index": 995403,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "Goblins-augnative-995403",
+        "deck": "decks/Goblins/Goblins.cod",
+        "profile": "decks/Goblins/Goblins.profile.json",
+        "games": 1,
+        "seed": 995403,
+        "game_index": 995403,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "Bruna-off-995659",
+        "deck": "decks/Bruna/Bruna.cod",
+        "profile": "decks/Bruna/Bruna.profile.json",
+        "games": 1,
+        "seed": 995659,
+        "game_index": 995659,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "Bruna-augnative-995659",
+        "deck": "decks/Bruna/Bruna.cod",
+        "profile": "decks/Bruna/Bruna.profile.json",
+        "games": 1,
+        "seed": 995659,
+        "game_index": 995659,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "FiveColour-off-995356",
+        "deck": "decks/Five Colour/Five Colour.cod",
+        "profile": "decks/Five Colour/Five Colour.profile.json",
+        "games": 1,
+        "seed": 995356,
+        "game_index": 995356,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "FiveColour-augnative-995356",
+        "deck": "decks/Five Colour/Five Colour.cod",
+        "profile": "decks/Five Colour/Five Colour.profile.json",
+        "games": 1,
+        "seed": 995356,
+        "game_index": 995356,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "Gods-off-995463",
+        "deck": "decks/Gods/Gods.cod",
+        "profile": "decks/Gods/Gods.profile.json",
+        "games": 1,
+        "seed": 995463,
+        "game_index": 995463,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "Gods-augnative-995463",
+        "deck": "decks/Gods/Gods.cod",
+        "profile": "decks/Gods/Gods.profile.json",
+        "games": 1,
+        "seed": 995463,
+        "game_index": 995463,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "Minotaur-off-995601",
+        "deck": "decks/Minotaur/Minotaur.cod",
+        "profile": "decks/Minotaur/Minotaur.profile.json",
+        "games": 1,
+        "seed": 995601,
+        "game_index": 995601,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "Minotaur-augnative-995601",
+        "deck": "decks/Minotaur/Minotaur.cod",
+        "profile": "decks/Minotaur/Minotaur.profile.json",
+        "games": 1,
+        "seed": 995601,
+        "game_index": 995601,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "Worldfire-off-995541",
+        "deck": "decks/Worldfire/Worldfire.cod",
+        "profile": "decks/Worldfire/Worldfire.profile.json",
+        "games": 1,
+        "seed": 995541,
+        "game_index": 995541,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "Worldfire-augnative-995541",
+        "deck": "decks/Worldfire/Worldfire.cod",
+        "profile": "decks/Worldfire/Worldfire.profile.json",
+        "games": 1,
+        "seed": 995541,
+        "game_index": 995541,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "AccomplishedAlchemist-off-995463",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 995463,
+        "game_index": 995463,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "AccomplishedAlchemist-augnative-995463",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 995463,
+        "game_index": 995463,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "AccomplishedAlchemist-off-995591",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 995591,
+        "game_index": 995591,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "AccomplishedAlchemist-augnative-995591",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 995591,
+        "game_index": 995591,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "AccomplishedAlchemist-off-995587",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 995587,
+        "game_index": 995587,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "AccomplishedAlchemist-augnative-995587",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 995587,
+        "game_index": 995587,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "AccomplishedAlchemist-off-995951",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 995951,
+        "game_index": 995951,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "AccomplishedAlchemist-augnative-995951",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 995951,
+        "game_index": 995951,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "EldraziDisplacerFlicker-off-995334",
+        "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+        "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+        "games": 1,
+        "seed": 995334,
+        "game_index": 995334,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "EldraziDisplacerFlicker-augnative-995334",
+        "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+        "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+        "games": 1,
+        "seed": 995334,
+        "game_index": 995334,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "Spirits-off-995757",
+        "deck": "decks/Spirits/Spirits.cod",
+        "profile": "decks/Spirits/Spirits.profile.json",
+        "games": 1,
+        "seed": 995757,
+        "game_index": 995757,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "Spirits-augnative-995757",
+        "deck": "decks/Spirits/Spirits.cod",
+        "profile": "decks/Spirits/Spirits.profile.json",
+        "games": 1,
+        "seed": 995757,
+        "game_index": 995757,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "AA-known-off-plain-single",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 995587,
+        "game_index": 995587,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_MANA_PLAN_CERT": false,
+          "MTG_MANA_NATIVE_TAIL": false,
+          "MTG_AA_HOLD_EARLY_LIFE": false
+        }
+      },
+      {
+        "name": "AA-known-off-hold-single",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 995587,
+        "game_index": 995587,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_MANA_PLAN_CERT": false,
+          "MTG_MANA_NATIVE_TAIL": false,
+          "MTG_AA_HOLD_EARLY_LIFE": true
+        }
+      },
+      {
+        "name": "AA-known-augnative-plain-single",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 995587,
+        "game_index": 995587,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true,
+          "MTG_AA_HOLD_EARLY_LIFE": false
+        }
+      },
+      {
+        "name": "AA-known-augnative-hold-single",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 995587,
+        "game_index": 995587,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true,
+          "MTG_AA_HOLD_EARLY_LIFE": true
+        }
+      },
+      {
+        "name": "hydras390-off",
+        "deck": "decks/Hydras/Hydras.cod",
+        "profile": "decks/Hydras/Hydras.profile.json",
+        "games": 16,
+        "seed": 960000,
+        "game_index": 960000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "hydras390-augnative",
+        "deck": "decks/Hydras/Hydras.cod",
+        "profile": "decks/Hydras/Hydras.profile.json",
+        "games": 16,
+        "seed": 960000,
+        "game_index": 960000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "hydras392-1020621-off",
+        "deck": "decks/Hydras/Hydras.cod",
+        "profile": "decks/Hydras/Hydras.profile.json",
+        "games": 1,
+        "seed": 1020621,
+        "game_index": 1020621,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "hydras392-1020621-augnative",
+        "deck": "decks/Hydras/Hydras.cod",
+        "profile": "decks/Hydras/Hydras.profile.json",
+        "games": 1,
+        "seed": 1020621,
+        "game_index": 1020621,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "hydras392-1020858-off",
+        "deck": "decks/Hydras/Hydras.cod",
+        "profile": "decks/Hydras/Hydras.profile.json",
+        "games": 1,
+        "seed": 1020858,
+        "game_index": 1020858,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "hydras392-1020858-augnative",
+        "deck": "decks/Hydras/Hydras.cod",
+        "profile": "decks/Hydras/Hydras.profile.json",
+        "games": 1,
+        "seed": 1020858,
+        "game_index": 1020858,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      }
+    ]
+  },
+  "jobs": {
+    "Goblins-off-995403": {
+      "job": "Goblins-off-995403",
+      "played": "1",
+      "avg": "3.0000",
+      "digest": "91c67f733999593d",
+      "ms": "1264",
+      "units": "52215",
+      "cpu": "1149"
+    },
+    "Goblins-augnative-995403": {
+      "job": "Goblins-augnative-995403",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "329ae3bbe0f45c93",
+      "ms": "1442",
+      "units": "58525",
+      "cpu": "1311"
+    },
+    "FiveColour-augnative-995356": {
+      "job": "FiveColour-augnative-995356",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "7bde8c5393ae21ba",
+      "ms": "2725",
+      "units": "58141",
+      "cpu": "2479"
+    },
+    "FiveColour-off-995356": {
+      "job": "FiveColour-off-995356",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "3c8d99e94d3ec94e",
+      "ms": "3234",
+      "units": "85950",
+      "cpu": "2945"
+    },
+    "Bruna-off-995659": {
+      "job": "Bruna-off-995659",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "fe8ec03772023c02",
+      "ms": "1853",
+      "units": "53044",
+      "cpu": "1709"
+    },
+    "Bruna-augnative-995659": {
+      "job": "Bruna-augnative-995659",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "fe8ec03772023c02",
+      "ms": "2274",
+      "units": "53313",
+      "cpu": "2097"
+    },
+    "Elves": {
+      "job": "Elves",
+      "played": "16",
+      "avg": "4.0625",
+      "digest": "b2c65dbaf3ac5141",
+      "ms": "1273",
+      "units": "45303",
+      "cpu": "1182"
+    },
+    "Gods-off-995463": {
+      "job": "Gods-off-995463",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "5b6360747ab33fb4",
+      "ms": "18526",
+      "units": "20709",
+      "cpu": "16908"
+    },
+    "Gods-augnative-995463": {
+      "job": "Gods-augnative-995463",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "5b6360747ab33fb4",
+      "ms": "18807",
+      "units": "20709",
+      "cpu": "17163"
+    },
+    "Minotaur-off-995601": {
+      "job": "Minotaur-off-995601",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "6bc242858d13d2e4",
+      "ms": "195",
+      "units": "10629",
+      "cpu": "177"
+    },
+    "Minotaur-augnative-995601": {
+      "job": "Minotaur-augnative-995601",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "330469076a4b8e66",
+      "ms": "297",
+      "units": "16198",
+      "cpu": "270"
+    },
+    "Worldfire-off-995541": {
+      "job": "Worldfire-off-995541",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "59c1c94368238fd0",
+      "ms": "742",
+      "units": "32054",
+      "cpu": "675"
+    },
+    "JumboCactuar": {
+      "job": "JumboCactuar",
+      "played": "16",
+      "avg": "4.3750",
+      "digest": "f0715a35887ed71c",
+      "ms": "3751",
+      "units": "197624",
+      "cpu": "3416"
+    },
+    "Worldfire-augnative-995541": {
+      "job": "Worldfire-augnative-995541",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "59c1c94368238fd0",
+      "ms": "862",
+      "units": "32054",
+      "cpu": "784"
+    },
+    "AccomplishedAlchemist-off-995463": {
+      "job": "AccomplishedAlchemist-off-995463",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "666b74348e658633",
+      "ms": "1013",
+      "units": "37239",
+      "cpu": "937"
+    },
+    "AccomplishedAlchemist-augnative-995463": {
+      "job": "AccomplishedAlchemist-augnative-995463",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "94a12ab8915c141f",
+      "ms": "1386",
+      "units": "38817",
+      "cpu": "1282"
+    },
+    "AccomplishedAlchemist-off-995591": {
+      "job": "AccomplishedAlchemist-off-995591",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "ca3bfbccbde79bda",
+      "ms": "98",
+      "units": "6940",
+      "cpu": "90"
+    },
+    "AccomplishedAlchemist-augnative-995591": {
+      "job": "AccomplishedAlchemist-augnative-995591",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "2ff63057914e72c7",
+      "ms": "212",
+      "units": "18126",
+      "cpu": "196"
+    },
+    "AccomplishedAlchemist": {
+      "job": "AccomplishedAlchemist",
+      "played": "16",
+      "avg": "4.5625",
+      "digest": "71040a720bf1ea65",
+      "ms": "9679",
+      "units": "270996",
+      "cpu": "8882"
+    },
+    "AccomplishedAlchemist-off-995587": {
+      "job": "AccomplishedAlchemist-off-995587",
+      "played": "1",
+      "avg": "7.0000",
+      "digest": "3d2fbd3aab061046",
+      "ms": "1974",
+      "units": "86933",
+      "cpu": "1826"
+    },
+    "AccomplishedAlchemist-off-995951": {
+      "job": "AccomplishedAlchemist-off-995951",
+      "played": "1",
+      "avg": "3.0000",
+      "digest": "84a60ae5665da22e",
+      "ms": "542",
+      "units": "35240",
+      "cpu": "501"
+    },
+    "AccomplishedAlchemist-augnative-995587": {
+      "job": "AccomplishedAlchemist-augnative-995587",
+      "played": "1",
+      "avg": "7.0000",
+      "digest": "3d2fbd3aab061046",
+      "ms": "4604",
+      "units": "86996",
+      "cpu": "4254"
+    },
+    "AccomplishedAlchemist-augnative-995951": {
+      "job": "AccomplishedAlchemist-augnative-995951",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "d580775984aeba29",
+      "ms": "2557",
+      "units": "37136",
+      "cpu": "2356"
+    },
+    "AA-known-off-plain-single": {
+      "job": "AA-known-off-plain-single",
+      "played": "1",
+      "avg": "7.0000",
+      "digest": "3d2fbd3aab061046",
+      "ms": "2037",
+      "units": "86933",
+      "cpu": "1851"
+    },
+    "AA-known-off-hold-single": {
+      "job": "AA-known-off-hold-single",
+      "played": "1",
+      "avg": "7.0000",
+      "digest": "2d69abef4c7a64ff",
+      "ms": "2053",
+      "units": "81526",
+      "cpu": "1866"
+    },
+    "AA-known-augnative-plain-single": {
+      "job": "AA-known-augnative-plain-single",
+      "played": "1",
+      "avg": "7.0000",
+      "digest": "3d2fbd3aab061046",
+      "ms": "4573",
+      "units": "86996",
+      "cpu": "4157"
+    },
+    "AA-known-augnative-hold-single": {
+      "job": "AA-known-augnative-hold-single",
+      "played": "1",
+      "avg": "7.0000",
+      "digest": "2d69abef4c7a64ff",
+      "ms": "4873",
+      "units": "74493",
+      "cpu": "4430"
+    },
+    "EldraziDisplacerFlicker": {
+      "job": "EldraziDisplacerFlicker",
+      "played": "16",
+      "avg": "3.8125",
+      "digest": "533b35a05ab12f61",
+      "ms": "8800",
+      "units": "166237",
+      "cpu": "8008"
+    },
+    "EldraziDisplacerFlicker-off-995334": {
+      "job": "EldraziDisplacerFlicker-off-995334",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "6976775c080a29dc",
+      "ms": "918",
+      "units": "24153",
+      "cpu": "834"
+    },
+    "EldraziDisplacerFlicker-augnative-995334": {
+      "job": "EldraziDisplacerFlicker-augnative-995334",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "e2a4748cb6f12496",
+      "ms": "1401",
+      "units": "27911",
+      "cpu": "1273"
+    },
+    "hydras390-off": {
+      "job": "hydras390-off",
+      "played": "16",
+      "avg": "5.3125",
+      "digest": "0a331a08bce24e6b",
+      "ms": "6386",
+      "units": "256543",
+      "cpu": "5811"
+    },
+    "hydras390-augnative": {
+      "job": "hydras390-augnative",
+      "played": "16",
+      "avg": "5.3125",
+      "digest": "0a331a08bce24e6b",
+      "ms": "6735",
+      "units": "268145",
+      "cpu": "6137"
+    },
+    "hydras392-1020621-off": {
+      "job": "hydras392-1020621-off",
+      "played": "1",
+      "avg": "7.0000",
+      "digest": "ff13901522a7ae9c",
+      "ms": "3732",
+      "units": "109196",
+      "cpu": "3397"
+    },
+    "hydras392-1020858-off": {
+      "job": "hydras392-1020858-off",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "5c8bdfb7b07114ca",
+      "ms": "884",
+      "units": "17814",
+      "cpu": "805"
+    },
+    "hydras392-1020621-augnative": {
+      "job": "hydras392-1020621-augnative",
+      "played": "1",
+      "avg": "7.0000",
+      "digest": "ff13901522a7ae9c",
+      "ms": "4930",
+      "units": "109196",
+      "cpu": "4488"
+    },
+    "hydras392-1020858-augnative": {
+      "job": "hydras392-1020858-augnative",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "5c8bdfb7b07114ca",
+      "ms": "1846",
+      "units": "17814",
+      "cpu": "1680"
+    },
+    "NivMizzetCombo": {
+      "job": "NivMizzetCombo",
+      "played": "16",
+      "avg": "4.5625",
+      "digest": "eda33de82c2a39d4",
+      "ms": "13538",
+      "units": "433746",
+      "cpu": "12434"
+    },
+    "Spirits-off-995757": {
+      "job": "Spirits-off-995757",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "6791d32d2ea86d61",
+      "ms": "306",
+      "units": "17832",
+      "cpu": "282"
+    },
+    "SeaCreatures": {
+      "job": "SeaCreatures",
+      "played": "16",
+      "avg": "5.6250",
+      "digest": "b5e6d017f7d74413",
+      "ms": "6252",
+      "units": "172269",
+      "cpu": "5766"
+    },
+    "Spirits-augnative-995757": {
+      "job": "Spirits-augnative-995757",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "a5a81e2ec6c4484a",
+      "ms": "521",
+      "units": "38745",
+      "cpu": "477"
+    }
+  },
+  "performance_scope": {
+    "selection": "Up to16firstbygameindex from complete main351Hydras sample whose native route5 count is between100000and200000; all available cases if fewer16. Cost-diagnostic selection, not unbiased quality/CPU or adoption sample. 390first16normal sample had little overhead. Attempt391 asserted16available before writing input and failed; its nonexistent-input invocation ownexit1 yields no gameplay evidence.",
+    "selected": [
+      1020621,
+      1020858
+    ],
+    "reference_rows": {
+      "1020621": {
+        "job": "Hydras-augnative",
+        "gi": "621",
+        "seed": "1020621",
+        "lever": "2",
+        "binds": "18421",
+        "reads": "1626880",
+        "game_ns": "6359962076",
+        "ggi": "1020621",
+        "wt": "7",
+        "fp": "16789433155931336178",
+        "gate": "278064/0/661/277403/136360/1530340168",
+        "rgate": "0/12/0/0/0/141245/0/447/0",
+        "tgate": "0/236064/0/0/0/1316312916/0/220344/213570844",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0",
+        "pfu": "0",
+        "unscoped": "0",
+        "kcx": "0",
+        "pf": "278064/447/10668/1732",
+        "pc": "0/0/0/0/0/0/0/0",
+        "repair": "0/0/0",
+        "policy": "0/0/0",
+        "policy_native": "0/0/0",
+        "bill": "0/0/0/0/0/0",
+        "scaled": "0/0/0/0",
+        "retire": "0/0/0",
+        "priority": "0/0/0/0"
+      },
+      "1020858": {
+        "job": "Hydras-augnative",
+        "gi": "858",
+        "seed": "1020858",
+        "lever": "2",
+        "binds": "0",
+        "reads": "659764",
+        "game_ns": "4550403510",
+        "ggi": "1020858",
+        "wt": "5",
+        "fp": "4350063159549854645",
+        "gate": "457727/0/1861/455866/259267/2552615422",
+        "rgate": "0/1080/0/0/0/197186/0/194/0",
+        "tgate": "0/21999394/0/0/0/2155595177/0/291653/374729198",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0",
+        "pfu": "0",
+        "unscoped": "0",
+        "kcx": "0",
+        "pf": "457727/194/1467/2782",
+        "pc": "0/0/0/0/0/0/0/0",
+        "repair": "0/0/0",
+        "policy": "0/0/0",
+        "policy_native": "0/0/0",
+        "bill": "0/0/0/0/0/0",
+        "scaled": "0/0/0/0",
+        "retire": "0/0/0",
+        "priority": "0/0/0/0"
+      }
+    }
+  },
+  "cost_cases": {
+    "hydras392-1020621-off": {
+      "old": {
+        "job": "hydras392-1020621-off",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "ms": "3820",
+        "units": "109196",
+        "cpu": "3491"
+      },
+      "new": {
+        "job": "hydras392-1020621-off",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "ms": "3732",
+        "units": "109196",
+        "cpu": "3397"
+      },
+      "old_row": {
+        "job": "hydras392-1020621-off",
+        "gi": "0",
+        "seed": "1020621",
+        "lever": "0",
+        "binds": "18421",
+        "reads": "1189206",
+        "game_ns": "3490983834",
+        "ggi": "1020621",
+        "wt": "7",
+        "fp": "16789433155931336178",
+        "gate": "0/0/0/0/0/0",
+        "rgate": "0/0/0/0/0/0/0/0/0",
+        "tgate": "0/0/0/0/0/0/0/0/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0"
+      },
+      "new_row": {
+        "job": "hydras392-1020621-off",
+        "gi": "0",
+        "seed": "1020621",
+        "lever": "0",
+        "binds": "18421",
+        "reads": "1189206",
+        "game_ns": "3397333199",
+        "ggi": "1020621",
+        "wt": "7",
+        "fp": "16789433155931336178",
+        "gate": "0/0/0/0/0/0",
+        "rgate": "0/0/0/0/0/0/0/0/0",
+        "tgate": "0/0/0/0/0/0/0/0/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0"
+      }
+    },
+    "hydras392-1020858-off": {
+      "old": {
+        "job": "hydras392-1020858-off",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "ms": "889",
+        "units": "17814",
+        "cpu": "808"
+      },
+      "new": {
+        "job": "hydras392-1020858-off",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "ms": "884",
+        "units": "17814",
+        "cpu": "805"
+      },
+      "old_row": {
+        "job": "hydras392-1020858-off",
+        "gi": "0",
+        "seed": "1020858",
+        "lever": "0",
+        "binds": "0",
+        "reads": "201542",
+        "game_ns": "808162872",
+        "ggi": "1020858",
+        "wt": "5",
+        "fp": "4350063159549854645",
+        "gate": "0/0/0/0/0/0",
+        "rgate": "0/0/0/0/0/0/0/0/0",
+        "tgate": "0/0/0/0/0/0/0/0/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0"
+      },
+      "new_row": {
+        "job": "hydras392-1020858-off",
+        "gi": "0",
+        "seed": "1020858",
+        "lever": "0",
+        "binds": "0",
+        "reads": "201542",
+        "game_ns": "805058736",
+        "ggi": "1020858",
+        "wt": "5",
+        "fp": "4350063159549854645",
+        "gate": "0/0/0/0/0/0",
+        "rgate": "0/0/0/0/0/0/0/0/0",
+        "tgate": "0/0/0/0/0/0/0/0/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0"
+      }
+    },
+    "hydras392-1020621-augnative": {
+      "old": {
+        "job": "hydras392-1020621-augnative",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "ms": "5855",
+        "units": "109196",
+        "cpu": "5341"
+      },
+      "new": {
+        "job": "hydras392-1020621-augnative",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "ms": "4930",
+        "units": "109196",
+        "cpu": "4488"
+      },
+      "old_row": {
+        "job": "hydras392-1020621-augnative",
+        "gi": "0",
+        "seed": "1020621",
+        "lever": "2",
+        "binds": "18421",
+        "reads": "1626880",
+        "game_ns": "5341394777",
+        "ggi": "1020621",
+        "wt": "7",
+        "fp": "16789433155931336178",
+        "gate": "278064/0/661/277403/172896/818548121",
+        "rgate": "0/6/0/0/0/104715/0/447/0",
+        "tgate": "0/79784/0/0/0/623516439/0/175515/194776383",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0",
+        "pfu": "0",
+        "unscoped": "0",
+        "kcx": "0",
+        "pf": "278064/447/10668/1746",
+        "pc": "0/0/0/0/0/0/0/0",
+        "repair": "0/0/0",
+        "policy": "0/0/0",
+        "policy_native": "0/0/0",
+        "bill": "0/0/0/0/0/0",
+        "scaled": "0/0/0/0",
+        "retire": "0/0/0",
+        "priority": "0/0/0/0"
+      },
+      "new_row": {
+        "job": "hydras392-1020621-augnative",
+        "gi": "0",
+        "seed": "1020621",
+        "lever": "2",
+        "binds": "18421",
+        "reads": "1626880",
+        "game_ns": "4488402975",
+        "ggi": "1020621",
+        "wt": "7",
+        "fp": "16789433155931336178",
+        "gate": "278064/0/661/277403/277611/10711448",
+        "rgate": "0/6/0/0/0/0/0/447/0",
+        "tgate": "0/135888/0/0/0/0/0/223774/10351786",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0",
+        "pfu": "0",
+        "unscoped": "0",
+        "kcx": "0",
+        "pf": "278064/447/10668/609",
+        "pc": "0/0/0/0/0/0/0/0",
+        "repair": "0/0/0",
+        "policy": "0/0/0",
+        "policy_native": "0/0/0",
+        "bill": "0/0/0/0/0/0",
+        "scaled": "0/0/0/0",
+        "retire": "0/0/0",
+        "priority": "0/0/0/0"
+      }
+    },
+    "hydras392-1020858-augnative": {
+      "old": {
+        "job": "hydras392-1020858-augnative",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "ms": "3736",
+        "units": "17814",
+        "cpu": "3396"
+      },
+      "new": {
+        "job": "hydras392-1020858-augnative",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "ms": "1846",
+        "units": "17814",
+        "cpu": "1680"
+      },
+      "old_row": {
+        "job": "hydras392-1020858-augnative",
+        "gi": "0",
+        "seed": "1020858",
+        "lever": "2",
+        "binds": "0",
+        "reads": "659764",
+        "game_ns": "3396533488",
+        "ggi": "1020858",
+        "wt": "5",
+        "fp": "4350063159549854645",
+        "gate": "457727/0/1861/455866/259483/1694144523",
+        "rgate": "0/1072/0/0/0/196978/0/194/0",
+        "tgate": "0/9953343/0/0/0/1436292950/0/247611/247650619",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0",
+        "pfu": "0",
+        "unscoped": "0",
+        "kcx": "0",
+        "pf": "457727/194/1467/2794",
+        "pc": "0/0/0/0/0/0/0/0",
+        "repair": "0/0/0",
+        "policy": "0/0/0",
+        "policy_native": "0/0/0",
+        "bill": "0/0/0/0/0/0",
+        "scaled": "0/0/0/0",
+        "retire": "0/0/0",
+        "priority": "0/0/0/0"
+      },
+      "new_row": {
+        "job": "hydras392-1020858-augnative",
+        "gi": "0",
+        "seed": "1020858",
+        "lever": "2",
+        "binds": "0",
+        "reads": "659764",
+        "game_ns": "1680078031",
+        "ggi": "1020858",
+        "wt": "5",
+        "fp": "4350063159549854645",
+        "gate": "457727/0/1861/455866/456453/25987710",
+        "rgate": "0/1072/0/0/0/8/0/194/0",
+        "tgate": "0/10137692/0/0/0/303342/0/281640/15265036",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0",
+        "pfu": "0",
+        "unscoped": "0",
+        "kcx": "0",
+        "pf": "457727/194/1467/1494",
+        "pc": "0/0/0/0/0/0/0/0",
+        "repair": "0/0/0",
+        "policy": "0/0/0",
+        "policy_native": "0/0/0",
+        "bill": "0/0/0/0/0/0",
+        "scaled": "0/0/0/0",
+        "retire": "0/0/0",
+        "priority": "0/0/0/0"
+      }
+    }
+  },
+  "interpretation": "Preserves non-answer for a cached hard board model obstruction, not an Unpayable verdict or supported amplifier mechanic. No new order/search/flag/walk ceiling/prune. Selected2costcases only: nativeCPU8737->6168ms(-29.4%), off4299->4202ms(-2.3%). Not whole-deck/population CPU or held-out quality evidence. Full solver key-check still checks known-board answer verdicts; memo-backed answers additionally compare keys."
+}

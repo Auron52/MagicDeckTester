@@ -1,3 +1,98 @@
+# Session46 checkpoint — cached non-answer validated; full Hydras and census complete
+
+- Previous goal turn was PROGRESS (fresh69 evidence published). This turn is
+  PROGRESS: implemented and validated source fdbed9595b605de7ac36661799ac90d2705b6032,
+  src d80d5ee54d006827e737784e85ac233cf5fbdd73. It reuses an existing hard
+  board-model non-answer before building candidates/keys. Empty lines remain
+  payable; unsupported is NOT Unpayable. No flag/order/search/walk-ceiling/prune
+  change. Full solver key-check verifies the empty-key answer's verdict; actual
+  memo answers still require equal keys. Global amplifiers remain unsupported.
+- Red394 owner11695 OWN exit1 after build:1case/17assertions,3intended failures.
+  Green395 owner12993 OWN exit0:1/17. Wrapper396 owner83234 OWN exit0 includes
+  full4830cases/3854050assertions PASS,40jobs/160normalgames all mean/digest/work/
+  wt/fp EXACT, plus397fourkey-check games all kcx0 and exact mean/digest/work.
+  Frozen i67 Release s8/mtg-i67 SHA1f24344fa24f90271995cb3f2d98dff33da8a731d4a6f9f6995c7d6833809685.
+  Release build outputs now match current source; old stale-candidate warning is
+  historical and resolved. Evidence hard396.json. No active src/test dirt.
+- 389 owner30674 OWN exit0: one H3 sample gi1020561, all35sampled nonempty gate
+  UNMODELED reasons name VernalBloom. Physicalwt/fp exact351. Cost probe390
+  owner9395 OWN exit0 first16normalgames/arm had little overhead. Setup391
+  asserted16qualifying cases and failed before input creation; no game evidence.
+  Corrected392 owner38522 OWN exit0 uses both available cases with100k–200k
+  route5misses (1020621/1020858). NativeReleaseCPU8737->6168ms(-29.4%), off
+  4299->4202ms(-2.3%); exact mean/digest/work/wt/fp. Explicit cost selection.
+- PGO386 owner39912 OWN exit0,360trainingjobs/9526games. i65PGO frozen SHA
+  63691d5f87b4fb51318f7dcddfbabb6178455d38ca8e97a9bec7766a328c3627. Parity393
+  owner5628 OWN exit0:34/124 all mean/digest/work/wt/fp exact frozeni65Release.
+- Census387 owner68891 OWN exit0; DONEengine0, all140jobs/1126games/66decks and
+  each expected gi verified. EXACTconv31inputs, i65PGO (NOT lateri67). Selected
+  off/on ENUM25/23, APPLYDROP7/7, ORDER4/4, creature3/3, haste4/4, ORACLE109/109,
+  UNMODELED0/0, CAPPED1/1;57decks/arm without SELECTEDreport, NOTcleandecks.
+  All raw class counts retained inclPHANTOM1456on. Driver placeholders preserve
+  counts but not every non-selected example. Existing tally helper hard-codes
+  augd, while manifest usesaugideal: its augd0 output is INVALID as an on result.
+  Correct actual-name grouping and all per-deck counts in conv387.json.
+- 398 owner84825 OWN exit0: retained normal off/on Cyclone30010002/gi10002 both
+  winT5 and match census387finalfp. All6onAPPLYDROP reports there areT5 and say
+  NO paymentfailed. Retained Ponder->Cyclone->StreetWraith->Emrakul extra-turn
+  line endsopplife-11 while turn remains5. No faster win from these6sampledT5
+  alternatives; no waiver, general dominance or family repair. Full traces and
+  all6reports cyclone398.json. Other lifecycle/reveal cases remain open.
+- Heavy373 owner39325 OWN exit0, DONE6/6; all pairsT6 and samepairdigest. AAholdON
+  botharms. AAopaqueMacro2/2 and CAPPEDDEC98/68; Galadriel236UNMODELED/arm due
+  cappedpaymentenumeration. All classes heavy373.json. AAoracleCPU2257.6/4637.1s,
+  29629aggregate route-trial replay warnings retained; NOTnormalCPU or proved
+  illegal normal play. Do not repeat this expensive case without concrete risk.
+  Omitted heavy populations remain open, not clean from this one-game discovery.
+- PGO399 owner46936 OWN exit0:360/9526training complete, currenti67PGO frozen
+  SHA f24ed923f15a38b0380d5addeffd4727970b5ea5ee8a619f45b2e970dc10353d. Parity403
+  owner89654 OWN exit0:40/160 mean/digest/work/wt/fp exacti67Release. pgo399.json.
+- WholeHydras401 owner16122 OWN exit0:ONEpool80interleaved25-gamejobs/2000games,
+  affinity32/RSS40, same1020000block. EVERY2000wt/fp EXACTmain351. Bothmean5.415;
+  CPU667.786s off /829.078s on (+24.2%); gateelapsed3.738s, route5misses645,
+  addedgateaccept0. Reuseddiagnostic cohort; different batching/compilerprofile
+  from whole69+109.2%, so NOT a controlled before/after percentage. No new CPU
+  flag or source-version waves. All results/scope hydras401.json. No live big job.
+- CURRENT NEXT QUALITY TARGET: apply user's early-untapper doctrine separately
+  in EDFprovider via existing OffersCastNow hook. edf402-doctrine.json records
+  exact bad frames:1020669T2 Cloudcost2/refund2, Emielhand but blink3/noTG;
+  1020480T4 twoneutralDrakes, total landyield5, handONLYtwoDrakes/nooutlet.
+  This policy is NOT IMPLEMENTED. NativeManaTailPolicy already applies commonly
+  to all providers under the current flag; Pirates is not a missing-tail case.
+  Keep positive-mana noncombo lines (user allows considering them), potential
+  hand land/Aura/mana enhancers, zero-initial-gain Drake combo, Cloud+TG, and
+  human/globalunpruned escapes. Use conservative visible-piece/startup bounds,
+  existing helpers and a separate default-off per-job lever, not new orders or
+  payment verdicts. Start exact cases + positive controls before broad4armEDF.
+- Ref400 owner47123 OWN exit0:all145trees SAFE. Windows0165 exact48805137200
+  watcher95375 OWN exit0/PASS now captured. New fdbed source not pushed yet;
+  report59–61, coverage/strategic docs and new JSON evidence also need publish.
+  After push watch exact new HEAD at60s as usual. No builds/engines live now.
+- Goal ACTIVE. Qualitystillfails2decks in measured i63fresh69; no adoption,
+  default, GT, ledger, seed/budget/cap or reference changes. Publish completed
+  source/evidence now, then implement/test the separate untapper strategy prune.
+
+# Session45 post-push runtime pointer
+
+- Published a49452651e9d92356f22a51ac88e4445d8639d3a. Commit36510 OWN exit0;
+  push388 owner1131 OWN exit0. Source tree remains9f40b08fc734cb7db135f09273000d0f7f512a73.
+  All new report57/58, full351 table/data, AA doctrine sample and rejected
+  experiment evidence are on origin. No active source/test changes remain.
+- Ref383 owner24164 OWN exit0: all145checkout/worktrees SAFE. Exact output in
+  s8/references383.log. No reference changes or worktree removals occurred.
+- This push is docs/data ONLY. `.github/workflows/build.yml` path filters exclude
+  it, so no new exact-a494 run is expected; do NOT manually queue a duplicate or
+  wait for a run that cannot exist. The unchanged source/test tree is already
+  being checked by exact0165 run48805137200, watcher95375LIVE. Prior3a85 run
+  48795925574 PASS / watcher62881 OWN exit0 captured. In-flight CI is never canceled.
+- PGO386 owner39912 LIVE, compiled instrumented source and now training9526games/
+  360jobs. Current clean source35cb/src9f40. Big lock held. No C++ edits or second
+  build. After its own completion: freeze/hash/stamp, compiler parity, restore
+  stale candidate Release outputs, then run preparedconv387. Details below.
+- Heavy373 owner39325 LIVE small2, still no complete job at last observation.
+  Six current-source discovery games remain independent of complete normal351.
+  Goal ACTIVE; continuation required for these jobs and remaining coverage/CPU.
+
 # Session45 completion checkpoint — fresh quality fails two decks; weak CPU experiment rejected
 
 - PROGRESS this goal turn: main351 owner73656 OWN exit0, DONE140/140 jobs and

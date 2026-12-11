@@ -1,7 +1,7 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-11): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§57–58 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report §§59–61 and `mana-resource-coverage.md`.
 The original handoff below is historical. Prototype defaults remain off. The
 completed i54 whole69-deck measurement failed quality. Current committed i63
 repairs flashback, breakpoint ordering and recorded-land-tail execution, and
@@ -14,7 +14,14 @@ All seven slower/lost games recover at d8/b0; normal failures remain counted.
 The separate fresh AA hold-fuel sample improves outcomes and reduces work,
 while A remains expensive. A small color-filter experiment was rejected for
 insufficient measured benefit and reverted. Current source i65 also repairs
-oracle observation counters; full mana coverage and per-deck quality remain open.
+oracle observation counters. Current i67 reuses known unsupported-board answers
+cheaply; 4,830 unit cases pass and all 160 comparison games remain exact. A
+whole Hydras diagnostic has identical results/fingerprints in all 2,000 games,
+with current overhead24.2% in its isolated pool. The current66-deck full-game
+census is complete but retains unresolved reports and caps. The next strategy
+prototype targets early mana-neutral EDF untappers using the user's doctrine;
+the captured cases are in `edf402-doctrine.json`. Full mana coverage and
+per-deck quality remain open; no adoption.
 
 You are taking over the mana-payment redesign from a Claude session. This file gives the direction and the
 rules. The detailed engineering state is in the files listed under "Read next".

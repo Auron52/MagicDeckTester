@@ -227,12 +227,19 @@ quality; see `logs/mana-proto-a/fuel355.json`.
 This is a deck strategy restriction, independent of the payment solver's legal
 verdict and its add-only contract. The policy preference is now explicit; quality
 and performance are measured separately. On i63, the native and old arms under
-the hold policy tie their means on 1,000 known and 250 fresh games, with
+the hold policy tie their means on the earlier 1,000 known and 250 fresh games, with
 individual slower games retained. Against original defaults, the fresh combined
 sample is worse. Holding cuts measured work by 15–21%, while A under hold still
 costs +62.3% / +26.2% CPU. These reused cohorts remain diagnostic;
 this policy remains unadopted. Re-derive the argument
 if this pool gains another payoff for early life or a way to spend that banked life.
+
+The later complete fresh 1,000-game four-arm sample is separate. Under the
+prototype, holding fuel gives nine earlier wins and three recovered wins with
+none worse, at 12.4% less CPU. Against old under hold, the prototype gives five
+earlier wins and none worse but costs 78.5% more CPU. Against original defaults,
+the combined change gives thirteen earlier, three recovered and one later win.
+See `aa374-fresh1000.json` and report §57; no individual loss is hidden by a mean.
 
 ## Reporting rule
 
@@ -264,3 +271,20 @@ body is better than holding it for the combo, and does not authorize an addition
 autonomous order or a whole-family prune. Preserve the seven original reports
 for usefulness review. Inputs, exact shadow verdicts and the fixture boundaries
 are in `logs/mana-proto-a/mirror363.json`; report §56 records the measurements.
+
+## Six Cyclone T5 alternatives: a retained T5 win already exists
+
+The current census387 emits six on-arm APPLY-DROP observations for
+seed30010002/global game index10002, all at T5. Each says no engine mana
+payment failed; the departed action belongs to lifecycle/reveal behavior.
+Probe398's ordinary off/on traces have the exact census final fingerprints and
+already win T5. The retained line casts Ponder and Cyclone, cycles Street
+Wraith into Emrakul, then wins on its extra turns. The turn-to-win metric keeps
+those turns numbered T5; the final opponent life is -11.
+
+These six alternatives cannot improve this sampled win-turn result. No payer
+retry or new order is justified solely to remove them. This does not repair
+their legal departure behavior or exclude another case where such a line wins
+earlier. All six observations remain counted; no provider prune, ledger edit
+or oracle waiver is added. Inputs, raw reports and both full retained traces:
+`logs/mana-proto-a/cyclone398.json`.
