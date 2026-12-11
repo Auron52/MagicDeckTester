@@ -922,10 +922,12 @@ rose from 693,435 to 739,677 ms at d3 (+6.7%) and from 787,232 to
 32,768-entry repeat on the same hands finished with the same exact digests,
 turn averages, and units. At d3 it used 655,362 versus 664,452 CPU ms
 (-1.4%); at d5 it used 759,186 versus 897,684 CPU ms (-15.4%). The depth-3
-gain is far short of the reduction needed from the standard PGO 3.62x
-Donate/Hinata ratio, and the two prior samples disagree on its magnitude.
-No deck-scoped cap or suite entry follows this probe; the default remains
-8,192. Files: `build/scratch/codex-donate/bpcap-a{0,1}-{32,64}.{out,err}`.
+gain is small, but the standard PGO 3.62x Donate/Hinata ratio came from the
+depth-5 Donate cell. A 15.4% saving there would approach the 3x threshold,
+although the two Release samples disagree on its magnitude. Keep the default
+at 8,192 pending a same-run PGO gate check of the 32,768 cap, potentially
+combined with the existing Donate-only solve-memo arm. Files:
+`build/scratch/codex-donate/bpcap-a{0,1}-{32,64}.{out,err}`.
 
 ### Combined speed levers and one-ply main-2 probe (2026-12-10)
 
