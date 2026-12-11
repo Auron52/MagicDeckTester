@@ -81407,20 +81407,11 @@ bool keepmanaprune::UlamogFixedTargetOn()
 bool KeepManaProvider::CastTriggerTargetFixedPick() const { return keepmanaprune::UlamogFixedTargetOn(); }
 
 
-// MTG_MANA_NATIVE_TAIL: DEFAULT OFF, measurement only. Keep the native forecast
-// policy in these providers while the actual search/executor still uses A.
-namespace
-{
-bool NativeManaTailVariant()
+// MTG_MANA_NATIVE_TAIL: DEFAULT OFF, measurement only. The common provider
+// forecast policy preserves native generation beyond the horizon while current
+// searched menus and execution retain A. Individual providers may override it.
+bool DecisionProvider::NativeManaTailPolicy(const GameState&) const
 {
     static const bool on = EnvOn("MTG_MANA_NATIVE_TAIL");
     return heurarm::Flag(heurarm::MANA_NATIVE_TAIL, on);
 }
-}
-bool BeastsProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }
-bool GoblinsProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }
-bool MirrorwingProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }
-bool MerfolkTurnsProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }
-bool MazesEndProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }
-
-bool TreefolkProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }

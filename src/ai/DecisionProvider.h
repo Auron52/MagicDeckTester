@@ -5744,8 +5744,9 @@ public:
     virtual void OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const;
 
     // Experimental forecast policy, consulted only beyond the actual search horizon.
-    // Current searched menus and execution keep full mana augmentation. Default false.
-    virtual bool NativeManaTailPolicy(const GameState&) const { return false; }
+    // Current searched menus and execution keep full mana augmentation. The shared
+    // provider default reads MTG_MANA_NATIVE_TAIL (DEFAULT OFF); decks may override it.
+    virtual bool NativeManaTailPolicy(const GameState&) const;
 
 };
 
