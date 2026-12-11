@@ -30,3 +30,12 @@ depth8/budget0/noabandon, and require per-deck aggregate noninferiority. Keep
 quality results separate from the still-pending production guard exception.
 The Coin retained-source release gates continue in their frozen checkouts;
 PRIMARY remains untouched and the viewer must start there only after landing.
+
+The combined v8 protocol aligns the candidate checkout's already-adopted fold
+and Stuffy defaults with retained source de914. Its source differs by exactly
+the four new lines in Hinata's jointON branch. The jointOFF classifier jobs
+cannot execute them. One872-job/26552-game pool combines the unchanged fresh
+quality scope with all808 finite slowdown classifier jobs and12 uncapped
+Creature Giving guard diagnostics. These diagnostics never fill the capped
+production omissions. Source/input/binary proofs and strict full-ID scoring
+are in PRIMARY build/scratch/codex-coin/hinata-red-quality-v8/.
