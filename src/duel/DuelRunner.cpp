@@ -1870,7 +1870,12 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
 static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::WindowSite& site)
 {
     GameState own = *r.owner;
-    (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c) { return FovPitch(r, g, c); });
+    {
+        // A copy of Y's state with the turn's responses applied (a Remand's draw): not the real game's events, and on X's
+        // thread in-process -- unpaused, they went into X's real log (the split runs this on its scratch: never logged).
+        RevealLogPause pause;
+        (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c) { return FovPitch(r, g, c); });
+    }
     const bool x_dead = s.player_lost_on_draw || (r.x_life_counts && s.players[0].HasLost())
                      || (!r.x_life_counts && r.x_window_dmg > 0 && r.x_view_life - r.x_window_dmg <= 0);
     const bool y_dead = own.player_lost_on_draw || (r.y_life_counts && own.players[0].HasLost());
