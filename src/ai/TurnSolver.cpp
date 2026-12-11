@@ -124473,6 +124473,11 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             || DigSecondMainLive(state)                    // per-turn: the Omnitool's attack dig
             || ProviderSecondMainLive(state))              // per-turn: a provider's restricted m2 (Angels' Giada)
         {
+            // The main2-only d0 executor drops its land before choosing spells.
+            // Do the same only beyond the horizon: the searched host keeps its
+            // land dimension, including deliberate declines, in the plan.
+            if (turn_depth <= 0 && ProviderMain2Only(state))
+            { SimulateLandPlay(state); }
             TurnSolver::Plan post_plan;
             if (g_honest_teacher && depth > 0)
             {

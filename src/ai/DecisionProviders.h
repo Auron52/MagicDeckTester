@@ -2179,7 +2179,7 @@ public:
     // DEFAULT OFF -> byte-identical.
     bool ClassifiesMainPhases() const override;
     bool PlaysOnlySecondMain() const override;
-    bool Main1LandDropFolded(const GameState&) const override { return PlaysOnlySecondMain(); }
+    bool Main1LandDropFolded(const GameState&) const override;
     // ...and the per-card doctrine that makes "everything" literal, rather than leaving it to the
     // base template classifier (which sends Draw* to Both and Tier-3 `None` to Main1-by-doubt).
     std::optional<MainPhase> MainPhaseOverride(const GameState&,

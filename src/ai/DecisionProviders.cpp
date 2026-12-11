@@ -18787,6 +18787,13 @@ bool ProviderMain2Only(const GameState& s)
         && ResolveProvider(s).PlaysOnlySecondMain();
 }
 
+bool HinataProvider::Main1LandDropFolded(const GameState& s) const
+{
+    // Use the same effective policy as both phase hosts. The classifier kill
+    // switch must restore ordinary held-land handling as well as spell timing.
+    return ProviderMain2Only(s);
+}
+
 std::optional<DecisionProvider::MainPhase>
 HinataProvider::MainPhaseOverride(const GameState& s, const CardDefinition& def) const
 {

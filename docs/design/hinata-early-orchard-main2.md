@@ -35,3 +35,18 @@ continuation/collection points. The tap fold itself is NOT IMPLEMENTED yet.
 Other-owner files: PRIMARY test/ref_bench.json and untracked Triple Triad files
 belong to the user. No source other than this prototype branch may be edited
 while its jobs are frozen. No GT/default/cap/artifact adoption, no viewer startup.
+
+Independent review of behavior1c287fb9d completed 2026-12-11 20:30 UTC:
+CHANGES REQUIRED. Main1 return bypasses full-depth/hybrid root; horizon M2 land
+is applied after solve while live d0 applies before; classifier kill-switch
+leaves held-land fold on. Full report archived on coin-admit. Root correcting
+source before admitted build. Current prototype remains UNBUILT/UNRUN/default OFF.
+
+Root source correction (UNBUILT/UNRUN): searched main1 now keeps the original
+FullSearchLineHybrid planning host and consumes its idle pre phase before any
+land/cast execution; d0 passes early and both restore staged zones. Horizon
+main2 plays the moved greedy land before solving only at turn_depth<=0. Held-land
+fold derives from ProviderMain2Only so kill switch/no-second-main stand down.
+New meaningful fixtures check finite+unlimited searched committed M2 execution,
+horizon-vs-live lethal funding (held, used, tapped and absent land), and effective
+gate equality. Review/build/runtime verification remains required.

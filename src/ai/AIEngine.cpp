@@ -4192,7 +4192,16 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     if (is_pre_combat_main && t_tail_m2_owner == this) { t_tail_m2_owner = nullptr; t_tail_m2_turn = -1; }
     const bool tail_m2_reentry = !is_pre_combat_main && t_tail_m2_owner == this && t_tail_m2_turn == state.TurnSeq();
     if (!is_pre_combat_main && state.m2_tail) { t_tail_m2_owner = this; t_tail_m2_turn = state.TurnSeq(); }
-    if (is_pre_combat_main && ProviderMain2Only(state)) { return false; }
+    // Searched play still plans from main 1: FullSearchLineHybrid owns the
+    // complete turn, including combat and the post-combat phase. Only the d0
+    // runner can pass before that planning host. Restore staged zones on both
+    // pass paths just as the ordinary end of TakeTurn does.
+    if (is_pre_combat_main && ProviderMain2Only(state) && m_lookahead_depth <= 0)
+    {
+        TurnSolver::StampM1Hand(state, nullptr, false);
+        ReturnStagedFromHand(state);
+        return false;
+    }
     bool play_this_phase =
         observed_native.has_value() || is_pre_combat_main || m_search_post_combat || UntapSecondMainLive(state)
         || DigSecondMainLive(state) || ProviderSecondMainLive(state) || use_external || tail_m2_reentry;
@@ -5571,6 +5580,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 static const bool s_condemn_trace = EnvOn("MTG_CONDEMN_TRACE");
                 TurnSolver::StampM1Hand(state, &plan.actions,
                                         s_condemn_trace && !m_in_rollout);
+            }
+            if (is_pre_combat_main && ProviderMain2Only(state))
+            {
+                // Consume the idle main-1 phase above, keeping its searched
+                // main-2 continuation and the ordinary hybrid/profile telemetry.
+                ReturnStagedFromHand(state);
+                return false;
             }
             split_post_combat_tail();   // after the stamp (the WHOLE m1 decision), before the land / casts
 
