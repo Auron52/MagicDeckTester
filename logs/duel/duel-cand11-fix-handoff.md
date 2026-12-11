@@ -11,7 +11,10 @@ as wip/duel-cand11-fix-nc at b15500157 (CI 48724794304 GREEN). wip/duel-cand11-f
 * 40294e6dc: WM2 made UNCONDITIONAL (macro not offered when g_rollout_nest > 0 || g_greedy_solve_nest > 0), lever
   deleted. NOT ADOPTABLE (see results + USER ruling 2): the landing branch must instead RESTORE cand11 behaviour (macro
   offered everywhere, no lever) -- i.e. revert 40294e6dc's gate to `!HumanPlayActive() && WaveLoopSweepOffered(...)`.
-* b15500157: TEMPORARY lever MTG_DUEL_ROLLOUT_PRECOMBAT_SWEEP (default OFF). Never measured (NG arm cancelled). Drop it.
+* b15500157: TEMPORARY lever MTG_DUEL_ROLLOUT_PRECOMBAT_SWEEP (default OFF). Never measured: the NG arm (binG = WM2 +
+  lever ON) was cancelled because WM2 failed on NC. Per ruling 4 its sweep-before-the-opponent's-attack becomes part of
+  the always-sweep default (unconditional in the duel lookahead, lever deleted), measured on the cand11-behaviour base
+  (WM2 reverted), NOT on top of WM2.
 
 ## USER rulings 12-11 ~10:40 UTC (from the coordinator; verbatim text in docs/design/duel-handoff.md last section,
 ## b63b6a659 on feature/control-mode)
@@ -23,6 +26,13 @@ as wip/duel-cand11-fix-nc at b15500157 (CI 48724794304 GREEN). wip/duel-cand11-f
    identity 23/23 vs binland.
 2. Q7 (WP10e macro fix adopted on net >= 0 per deck) is UNANSWERED -> the default (cand11 behaviour) stands.
 3. Anchor = the FULL 21-deck set (target >= 50%). Report the ALL group first; creature13 is no longer the anchor.
+4. ADDENDUM (coordinator, ~11:00 UTC): b15500157's lever is in the ruled area. USER verbatim: "Always sweep makes sense
+   for any opponent creatures"; earlier: "always sweeping creatures immediately upon combo availability and when new
+   creatures enter". So the LOOKAHEAD's sweep model must match the real policy: sweep as soon as the combo is live and
+   the opponent has a creature, not only at the opponent's end step. A precombat / at-availability sweep in the rollout
+   is PART OF the always-sweep default (not a separate USER question). Measure it (the NG idea: landfall/snow recovery
+   vs merfolkturns), then land it WITH the always-sweep default, no lever left. If it hurts a deck, root-cause it and
+   bring the mechanism; do not drop it.
 Older (verbatim): TP "is NOT rules-correct ... and must never ship." "removing the macro is not an option; it was a
 diagnostic". "Delete, don't lever."
 
@@ -55,8 +65,9 @@ diagnostic". "Delete, don't lever."
   --resume into abF). Marker abF/TAIL.DONE; it then writes abF/batch.err (iters + tail). Re-run pair4.py abF after.
 
 ## Remaining, in order
-1. Implement USER ruling 1 (always-sweep default in EE's provider/deck config, explicit "opponent controls a creature"
-   check at both sites, lever deleted, unit test). Revert 40294e6dc's gate (ruling 2) and drop b15500157.
+1. Implement USER rulings 1 + 4 (always-sweep default in EE's provider/deck config, explicit "opponent controls a
+   creature" check at both sites, lever deleted, unit test; the lookahead sweeps before the opponent's attack too, from
+   b15500157's site, lever deleted). Revert 40294e6dc's gate (ruling 2).
 2. ./build.sh (BOX.lock or lane), units, identity 23/23 vs build/scratch/duel/nc/landid (wp9/identity manifest; script
    pattern in c11fix4/chain.sh). Always-sweep changes duel play: measure it vs binland on the FULL 21-deck gauntlet
    (ab4 manifest, nc/ab4/manifest.json; reuse ab4 as the binland arm) and report ALL first (target >= 50%; ab4 EE 41.2%).
