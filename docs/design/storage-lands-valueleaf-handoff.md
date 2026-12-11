@@ -61,6 +61,17 @@ so none met the automatic adoption rule. E.7 play settings and E.6 escalation sk
 no leaf was installed. E.8 sparse-ladder comparison started at 23:58 UTC (16 jobs, 8,000 games) under the
 same live chain; await its result and the outer `valueleaf rc=` / `DONE` markers before starting builds.
 
+**Codex status 2026-12-11 00:20 UTC:** The full chain exited `rc=0` and wrote `DONE` and the driver
+`COMPLETE` block. E.8 did not adopt sparse: over 4,000 paired games it saved work (0.9606x units)
+but lost four net win turns, with six slower games. Depth-8 recovery was skipped because the net
+quality gate had already failed; the original report incorrectly called the six games "unrecovered".
+Its repro IDs are in `logs/vlq_storage_lands/sparse/report.txt`; root-cause investigation remains. No value sidecar was
+installed. The user has been asked which of the dearer-but-better phase-E arms, if any, to adopt.
+The approved overnight FULL-set baseline is now running with the seven `*.keepmodel.exhaustive.*`
+artifacts saved in `logs/storage-lands/overnight_fullset_20261211/backup` and moved to its `aside`
+directory. Both machine-scaling preparation commits have been cherry-picked into root (`1a5767ec6`,
+`a6f47993d`); a 32-core reference measurement and local comparison are still needed.
+
 **Codex check 2026-12-10 ~22:00 UTC:** The phase-E manifest supplies a `Storage Lands.profile.json` path for
 each arm. `make_variant_deck` links the adopted `.keepmodel.exhaustive.profile.json.gz` into every variant
 directory, and the batch process has no `MTG_EXHAUSTIVE_PROFILE` override. `BatchRunner` calls

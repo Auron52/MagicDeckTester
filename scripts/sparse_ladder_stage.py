@@ -270,12 +270,13 @@ def main():
         for k, p in plan.items():
             d = p['deck']
             r = results[k]
+            recovery_eligible = r['units'] < 1.0 and r['net'] <= 0 and r['ident'] < r['n']
             slower = [(s, gi, old, new) for s, gi, old, new in r['moved'] if new > old]
             unrecovered = [(s, gi, old, recovery.get(f"{k}-recovery_s{s}_gi{gi}"))
                            for s, gi, old, _ in slower
                            if recovery.get(f"{k}-recovery_s{s}_gi{gi}") is None
-                           or recovery[f"{k}-recovery_s{s}_gi{gi}"] > old]
-            adopt = r['units'] < 1.0 and r['net'] <= 0 and r['ident'] < r['n'] and not unrecovered
+                           or recovery[f"{k}-recovery_s{s}_gi{gi}"] > old] if recovery_eligible else []
+            adopt = recovery_eligible and not unrecovered
             base = {'bare': f"sampled gate mode {p['sg']}" if p['sg'] else "the bare heuristic ladder",
                     'emulated': "the emulated ladder"}[p['shape']]
             head = (f"{k}: live = {base} ({'no sidecar' if p['live_doc'] is None else 'sidecar'}); {len(seeds)} seeds x "
@@ -287,7 +288,7 @@ def main():
                             if f"{k}-recovery_s{s}_gi{gi}" in recovery else "")
                          for s, gi, x, y in r['moved'] if y > x)
             rec = (f"; depth-8 recovery {len(slower) - len(unrecovered)}/{len(slower)}"
-                   if slower and r['units'] < 1.0 and r['net'] <= 0 and r['ident'] < r['n'] else "")
+                   if slower and recovery_eligible else "")
             if adopt:
                 if a.write:
                     install(d.value, p['doc'])
