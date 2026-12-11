@@ -1074,3 +1074,17 @@ build/scratch/duel/replays_old/set2_nofd). CI 48774370067 watched in background.
 (~+1.5 pp est.; recommend after fixes M1/M2); (b) Q6 FoV probes stop following EE's private plan (default: do it);
 (c) K and per-sample budget (after the nck A/B). Q7 settled: WM2 failed on NC, reverted.
 **Cron** a1b68fd0 (2-hourly :17, session-only); its prompt text is stale (mentions set1 ident etc.).
+
+## Checkpoint 12-11 ~13:45 UTC (parent 9343bb0f)
+- LANDED: viewer-proc (split driver, opponent server, NC-aware) 7201f1347 by ff; gates units + identity 23/23; CI watch on run 48789421860.
+- viewer-proc gate3_g PASS: gap-free split == inproc 55/55 (respond-off), 50/50 (respond-ON), 15/15 (cand11-21); all differences are `window` gaps.
+  Fidelity owed: Light Up the Stage expired cards vanish from every zone (export misses them).
+- WP10 in-process two-stage window: wip/duel-wp10-nc 5b4b7b248 (units 4661 pass). A/B running under BOX.lock: chain
+  build/scratch/duel/viewer_proc/wp10/chain2.sh PID 3486302, marker wp10/DONE2, report wp10/report.txt (382 nc-on + 100
+  nc-off identity duels). Agent #11 (handoff-v5 in .claude/worktrees/duel-viewer-proc-c11/logs/duel/) writes the split half.
+- c11fix5 (always-sweep + M2): units failed on a WRONG test expectation (wp10e:479; from side 1, side 0's
+  Opalescence-animated Wave IS a Wave target); test fixed d5f8a428b on wip/duel-cand11-fix-as; chain relaunched PID 3481869
+  (units pass; identity, then A/B queued on BOX.lock). At ALL.DONE: fresh agent from duel-cand11-fix-handoff.md.
+- nck: killed when its agent was stopped (chain was a child of the agent shell); relaunched detached 12:10 (build1.sh
+  3467803, ab_chain.sh 3467805); build + units done, smokes running; A/B queued on BOX.lock after it.
+- Both c11fix and nck must rebase onto 7201f1347 before landing.
