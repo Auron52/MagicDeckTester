@@ -178,12 +178,8 @@ choosers add one search per option at each reveal. Cost and win-rate numbers are
 over K samples is the natural quality lever if one sample proves too noisy; its cost is K times the search, and it is
 the USER's call.
 
-**`MTG_BLIND_K` (default 1, inert):** at the main turn search (TakeTurn's `FullSearchLineHybrid`, both mains), K > 1
-searches K independently sampled libraries, each with a fresh decision budget, and plays the root plan most samples
-chose (ties: the lower mean win turn among its samples, then the lower sample; sample 0 is the K=1 sample). A plurality
-vote over searched answers, not a cross-evaluation of every plan on every sample (that would cost K x K searches). The
-other sites (fallback / breakpoint re-solves, reveal choosers) stay at one sample. `[nc-k]` on stderr reports per
-decision how many samples agreed with sample 0. Numbers in section 6.
+**K joint samples (manifest duel `"nc_k"`, default 1 = one sample, byte-identical; `MTG_DUEL_NC_K` sets the default):**
+section 7. It replaced the `MTG_BLIND_K` plurality vote (deleted). K and the per-sample budget are the USER's call.
 
 ## 6. Status / measurements
 Binary under test: `build/scratch/duel/nc/bin5/mtg` (src 989df2116, the sampled-copy shuffle; 6.7-6.8). 6.1-6.6 measured
@@ -375,3 +371,150 @@ under `EnumeratePlansWithLandUncached` -> `EnumeratePlansCore` (the odometer DFS
 does not bound it. `Library::ShuffleKnownIntoUnseen` is 0.01-0.19% of samples: the sampled-copy shuffle is not the cost.
 No fix in this change: it is the existing plan-enumeration pricing/enumeration-cost class, deeper under NC because NC
 lines reach these boards more often (open item).
+
+## 7. K joint samples per decision (wip/duel-nc-k, 2026-12-11)
+
+### 7.0 The USER rulings (verbatim)
+> "it seems to me that our sampling should align with the sampling we do for the library. So, in other words we sample
+> all unknown cards at once a certain number of times in order to make our decisions."
+>
+> "How does one potential future make sense for our decision making? Doesn't that risk relying fully on one situation?
+> So for example, if against a deck with sweepers you might sample a hand with none and assume you can go wide, but the
+> real hand has sweepers. Probably the reason this hasn't caused that much trouble yet is because we knew the opponent's
+> hand?"
+>
+> "we shouldn't read the opponent's hand. We should, however, know how many cards they have and do some rollouts under
+> uncertainty." / "I mean granted assuming their library could also cause some issues, but assuming the hand is even
+> worse." / "We should probably still sample the library somewhat, but if we are already doing hands we could just do the
+> library at the same time."
+
+### 7.1 What one joint sample is
+A side's own-turn search never holds the other side's hand: `PrepareDuelState` removes it, and the other side enters the
+search only through the race lookahead, whose development comes from the **development forecast** (the other side's
+next turns played by its own engine on ONE determinisation of its hidden hand + library, `MakeForecast`). So a joint
+sample k of everything the deciding side cannot see is the pair
+* its own unseen library order: `nclib::BlindCopy` with key k (sample 0 = the existing `blindsearch::View`), and
+* the other side's hidden hand + library: the forecast made on determinisation k (`DeterminiseSample`, sample 0 =
+  `Determinise`, the existing forecast).
+The forecasts are made before the turn, one per sample; `nck::InstallSample(k)` (a hook the duel runner installs on the
+side's thread for its real turn) points the lookahead at forecast k and clears the per-game search caches, which were
+filled under another forecast (the same reason the runner clears them when a turn's forecast changes).
+
+### 7.2 The decision: expected value over the K samples, not a vote
+At the main-phase root (TakeTurn's `FullSearchLineHybrid`; NcK.h, AIEngine.cpp "K JOINT SAMPLES PER DECISION"):
+1. **Propose.** The side's own search runs on each sample (each with the side's per-decision budget). Each returns that
+   sample's best root plan. The candidates are their distinct root keys (sample 0 first) plus the idle pass.
+2. **Score every candidate on every sample** (common random numbers): the same search on sample k with its root
+   restricted to the candidate (`nck::RootFilter`, read at FSLineWin's outermost node: the plan loop, the breakpoint
+   wave loop after its report, the group-wave tranche and Revelation scorers), at the depth sample k's own search
+   reached, with a fresh per-decision budget. A sample's own answer keeps its own value.
+3. **Completeness rounds (budget-staged).** While the cross-evaluation has spent less than K decision budgets, every
+   sample searches again with every scored candidate EXCLUDED; what it finds is scored on all samples (step 2). The
+   rounds stop when no sample finds an unscored root plan. At an unlimited budget they run to exhaustion, so every root
+   plan is scored on every sample and any plan is findable; a finite budget only orders the work (proposals first).
+4. **Pick the best aggregate** (`nck::Pick`). The root key (`nck::RootKey`) is the land decision and the actions with
+   their X and targets; the breakpoint continuation is not part of it, because under NC a continuation after a draw is
+   re-solved when the draw is seen. A candidate one sample cannot play (its key names a card only another sample drew)
+   is not a root decision and is dropped.
+
+**The aggregate, and why.** Per sample the search returns a win turn (no win = max_turns + 1: the plan dies in the race
+lookahead or never wins). Order: (1) the number of samples won, (2) then the mean win turn, (3) then the candidate
+order (sample 0's answer first, so K = 1 is exactly the single-sample engine and exact ties keep it). The duel result is
+win / loss, and the USER's anchor is the win rate, so the estimated win probability comes first; a sample with no win
+is precisely the sweeper-shaped failure ("go wide" in a world where the sweeper is in hand). The mean win turn is the
+search's own scale and the K = 1 objective, so among equally safe plans the faster one is taken. A plain mean with
+no-win = max_turns + 1 would bury a lost sample in turn arithmetic (at max_turns 15 a loss costs 16 turns / K); ordering
+by samples won says the same thing explicitly. The graded leaf tie-break is not in the per-sample value (the search's
+line carries only the win turn); ties go to sample 0's answer.
+
+**Why not the vote.** `MTG_BLIND_K` played the plan most samples chose. A vote compares answers, not values: a plan
+that is second best in every sample (the robust "hold back") never gets a vote, and a plan that wins fast in 3 samples
+and loses in the 4th outvotes one that wins a turn later in all 4. Scoring every candidate on every sample is what
+makes the decision an expectation.
+
+**Strategy fusion, and how this limits it.** A determinised search plans each sample as if it knew that sample's hidden
+cards: its line in sample k "knows" which card it will draw and what the opponent holds, so a value averaged over
+per-sample optimal lines overstates what a player without that knowledge can get. Here (a) the thing compared across
+samples is ONE root decision (the same land and actions in every sample), committed before any hidden card is known;
+(b) a key that only one sample's draw makes playable is dropped; (c) what happens after the root is re-decided in the
+real game as information arrives: NC never replays a line past the phase, the breakpoint continuations re-solve after a
+draw, and every phase searches afresh. The fusion that remains is inside each sample's continuation (it plans the rest
+of the turn and the next turns knowing that sample's future); with K samples that optimism is shared by every
+candidate, so it shifts values rather than ranking them, except where one candidate's value depends on a
+future-specific follow-up much more than another's.
+
+### 7.3 Sites (scope)
+* **The main-phase root search (main 1; TakeTurn's `FullSearchLineHybrid`): K samples.** It decides each turn's land,
+  development and the Wave / Opalescence setup: the decision the USER's example is about. (The old vote ran only here
+  too: TakeTurn reaches `FullSearchLineHybrid` only at a pre-combat main.)
+* **The development forecasts of the other side: one per sample** (that IS the joint sample's opponent part). Inside a
+  forecast the modelled side decides with one sample (K is set only on a side's own thread for its real turn): K inside
+  the forecast would be K x K forecasts and the forecast is a model, not a decision.
+* **Response windows (FoV and the generic windows): `fov_window_k` follows `nc_k`** unless the manifest names it. They
+  already score every option on the same K seeds (`FovDetSeed`, common random numbers); the default was 1.
+* **One sample, for now:** main 2 and the main-1 fallback (`SolveWithLookahead`, whose root has several unscored
+  shortcuts a restricted root would hit), the breakpoint continuation re-solves, the crossing / resolution-fetch / land
+  searches and the reveal choosers (`BlindChooseOutcome` already compares options on one shared sample). Each is a
+  continuation decision made after the K-sample root has committed the turn's plan, and each gets fresher information
+  (a draw, a reveal, combat) than the root had. If K shows a gain, main 2 is the next site (it needs the same root
+  filter in `SolveWithLookahead` plus scored single-candidate returns).
+* **A human side** samples nothing: K is set only for an engine side.
+
+### 7.4 Variance reduction on the opponent's hand (stratified joint samples)
+The coordinator's note, on the USER's "assuming the hand is even worse": with small K, plain random hands can all miss a
+card that is likely in hand. `DeterminiseSample(k)` takes sample 0's permutation of the pooled hidden cards and gives
+sample k the k-th disjoint hand-sized segment of it (wrapping when K hands exceed the pool); the library is the rest,
+shuffled with the sample's own seed (sampled, never fixed). Each sample's hand is marginally a uniformly random hand
+(the true hypergeometric odds; unit test checks the frequency), so the estimate is unbiased; the K hands are as
+disjoint as the pool allows, so a card is in some sample's hand more often. Pool 46, hand 6, K = 4: a card with one
+copy is in none of the 4 hands with probability 0.57 independently vs 0.48 stratified; with two copies 0.32 vs 0.22.
+At K = 4 it helps but does not cover the hand: a single copy is still missed half the time.
+
+### 7.5 Known hand cards (USER: "what we see from discard or other things that reveal the opponents hand should be
+remembered and not resampled")
+See 7.7 for status. Audit (wip/duel-nc-k, from cards.json): EE's Idyllic Tutor reveals into hand; Sterling Grove,
+Enlightened Tutor, Worldly Tutor and the Harbingers reveal onto the library top; Karoo lands (Azorius Chancery, Gruul
+Turf) return a land to hand; Sink into Stupor / Remand return a spell or permanent to its owner's hand; Herald's Horn,
+Frost Augur, Scrying Sheets reveal into hand; Beseech the Queen, Living Wish, Sylvan Scrying, Ranger-Captain of Eos,
+Cultivate reveal a tutored card; Ilharg returns to hand; Haven of the Spirit Dragon / Haunted Fengraf regrow; Goblin
+Guide reveals the defender's top (into hand if a land); Light Up the Stage / Atsushi / Tectonic Giant stage cards
+face-up. `EnterHand` (core/HandEntry.h) is the one choke point and carries the reason (Bounce, Recur, Countered,
+Reveal, Stage, Tutor are public; Draw, Dig, Opening are private). Gaps: `Determinise` pooled every hand card (and the
+staged ones) and dropped every public top; Silvergill Adept's reveal records no card.
+
+### 7.6 Behavioural inference ("if they had it they would have played it"): DESIGN, likelihood weights
+USER: *"The only tricky thing that a real player does that I'm not sure we can fully include is the idea of 'if they
+had this they would have played it previously'. That is usually to see with lands when none were played and sometimes
+with counterspells or something of that nature."* All of it is a **likelihood weight on each joint sample** (`nck::Pick`
+already takes per-sample weights), never a hard exclusion: players sandbag and the engine's model of the opponent can be
+wrong. Evidence applies only to the cards held AT THAT TIME (a snapshot of the hand's card numbers when the evidence
+arose); cards drawn later are unaffected. A sample's weight is the product of its evidence factors; the stratified
+samples are then a self-normalised importance sample (with K = 4 a weight near 0 effectively drops a sample, so the
+factors must stay well above 0).
+* **Missed land drop (first and strongest).** The player had a land drop available and played no land: a sample whose
+  hand still holds a land from the snapshot gets a factor (e.g. 0.1). Bookkeeping: at the end of each turn of the
+  player, if `lands_played_this_turn == 0` and a drop was available, store the hand numbers. Cost: one vector per
+  missed drop on the player's state; one pass over the sample's hand per forecast. Cheap.
+* **Counterspell not cast.** USER: *"if you tapped out for something relevant and they didn't counter and didn't spend
+  their mana in some other way they probably couldn't counter it."* Fires only when ALL hold: (a) the spell was
+  IMPORTANT by the engine's own valuation (a large swing of the race / win-turn estimate, not a card list); (b) the
+  caster tapped out or nearly so, so holding the counter bought the opponent nothing; (c) the opponent had untapped mana
+  of the right colours for a specific counter in their deck; (d) that mana went UNUSED (no instant, ability or other
+  spend before it emptied). Then hands from the snapshot holding that counter are down-weighted. If they spent the
+  mana on something else there is little or no evidence. Needs the importance measure first.
+* **Delayed sweeper.** USER: *"holding a sweeper to wait for more creatures to drop is not usually a good idea if you
+  have 2. So, if they held back it gives some evidence to the one they cast being the only one they had."* The opponent
+  could have swept a real board, WAITED one or more turns while more creatures landed, then swept: down-weight a SECOND
+  sweeper among the cards held during the wait. A sweep at the first good opportunity is no evidence. Weaker than the
+  counter case.
+* **Scale by the cost of the wait, measured as EXPOSURE.** USER: *"Particularly if holding back puts their life total at
+  risk by waiting"* and *"If they have to risk lethal lines from your aggressive deck (say though lord pumps) that makes
+  it very unlikely they have another."* The factor is strong when, during the wait, our board could plausibly have
+  dealt them lethal (attackers plus pumps such as lords, from the hand-size-sampled view they had: the engine's own
+  forecast of our maximum damage at that point), weak when the wait exposed them to little. The same principle applies
+  to the counter case: the more a holding pattern cost them, the more it says about what they lack.
+* **Implementation order:** the land factor first (it needs no importance measure); the counter and sweeper factors
+  after an importance / exposure measure exists. Each is a separate A/B arm.
+
+### 7.7 Status
+See section 6.9 (measurements) when filled.

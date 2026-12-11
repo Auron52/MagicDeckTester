@@ -584,6 +584,13 @@ struct Card
     uint8_t     m_ts_mask        = 0;
     int8_t      m_ts_saved_power = 0;
     int8_t      m_ts_saved_tough = 0;
+    // PUBLICLY KNOWN while hidden (duel NC, docs/design/duel-nc.md 7.5; set only on a duel NC side's thread, so false in
+    // goldfish and control): this card entered its owner's hand by a PUBLIC route (bounced, regrown, countered back,
+    // revealed, staged, tutored with a reveal) or was revealed onto the library top, so the OTHER side knows it is there.
+    // A model of the owner's hidden zones keeps it in place (DeterminiseSample) instead of resampling it. A private entry
+    // into the hand (a draw, a dig, the opening hand) clears it. Sits in padding after the bytes above. Travels with
+    // the card (copied).
+    bool        m_public_known = false;
 
     // The enum value's ordinal is its bit index. CardType/Supertype/Color have < 32 values; Keyword
     // has > 32, so its mask and Bit() are 64-bit (a 32-bit `1u << 32` is UB -- see enum Keyword).

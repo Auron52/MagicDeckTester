@@ -15,6 +15,7 @@
 #include "LandPlay.h"
 #include "Combat.h"
 #include "EngineFlags.h"
+#include "NcK.h"
 #include "TurnSolver.h"
 #include "TranspositionTable.h"
 #include "SearchBudget.h"
@@ -5093,63 +5094,186 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // Per-deck FROZEN cost-per-leaf R for the predicted walk (determinism). <=0 => 120 prior.
                         vp_here ? m_profile.value_play.escalation_r : -1.0,
                         /*allow_chain_tape=*/!m_in_rollout);
-                    // K SAMPLED FUTURES PER DECISION (MTG_BLIND_K, default 1 = the line above, byte-identical; a USER-
-                    // owned cost/quality setting, docs/design/duel-nc.md section 5). One sample plans against ONE imagined
-                    // draw order; K > 1 searches K independently sampled libraries (each with a fresh decision budget:
-                    // K x the cost) and plays the root plan most samples chose (ties: the lower mean win turn among its
-                    // samples, then the lower sample). Sample 0 is the K=1 sample. Every sample is a full search; the vote
-                    // only picks among searched answers. "[nc-k]" on stderr: how many samples agreed with sample 0.
-                    static const int s_blind_k = []{ const char* e = std::getenv("MTG_BLIND_K");
-                                                     const int k = (e && *e) ? std::atoi(e) : 1;
-                                                     return std::max(1, std::min(k, 16)); }();
-                    if (s_blind_k > 1 && blindsearch::On() && !blindsearch::NoopOn() && !m_in_rollout)
+                    // K JOINT SAMPLES PER DECISION (NcK.h, docs/design/duel-nc.md section 7; nck::t_k, set by the duel
+                    // runner for a non-clairvoyant side's real turn; 1 = the line above, byte-identical). Each sample k
+                    // draws everything the side cannot see at once: its own unseen library order (BlindCopy, key k) and the
+                    // other side's hidden hand + library (the development forecast made on determinisation k, installed by
+                    // nck::InstallSample). Stage 1: the side's own search on each sample (each with its per-decision budget)
+                    // proposes that sample's best root plan. Stage 2: every proposed root plan, and the idle pass, is scored
+                    // on EVERY sample by the same search with its root restricted to that plan (common random numbers;
+                    // depth = the depth that sample's search reached), and the best aggregate (nck::Pick: samples won, then
+                    // mean win turn) is played. Stage 3 (budget-staged completeness): while the cross-evaluation has spent
+                    // less than K decision budgets, each sample searches again with every scored root plan EXCLUDED, and the
+                    // plans it finds are scored on every sample too; an unlimited budget runs these rounds until no plan is
+                    // left, so every root plan is findable. A plan whose key one sample cannot play (it names a card only
+                    // that sample drew) is not a root decision and is dropped. "[nc-k]" on stderr reports each decision.
+                    const int s_nck = std::max(1, std::min(nck::t_k, 16));
+                    if (s_nck > 1 && blindsearch::On() && !blindsearch::NoopOn() && !m_in_rollout && _bsv.has_value())
                     {
                         const std::uint64_t tag0 = is_pre_combat_main ? 0x46531ull : 0x46532ull;
-                        const auto sig_of = [](const TurnSolver::SearchLine& l) -> std::string
-                        { return l.phases.empty() ? std::string("(none)") : FdPlanText(l.phases.front().plan); };
+                        const int K = s_nck;
+                        std::vector<GameState> views;
+                        views.reserve(static_cast<std::size_t>(K));
+                        views.push_back(*_bsv);
                         std::vector<TurnSolver::SearchLine> lines;
                         std::vector<int> depths;
-                        std::vector<std::string> sigs;
-                        lines.push_back(line); depths.push_back(searched_depth); sigs.push_back(sig_of(line));
-                        for (int k = 1; k < s_blind_k; ++k)
+                        lines.push_back(line); depths.push_back(searched_depth);
+                        auto run = [&](const GameState& v, int depth, int* out_depth) -> TurnSolver::SearchLine
                         {
                             SearchBudget kb = DecisionBudget();
-                            int kd = m_lookahead_depth;
-                            GameState kv = state;
-                            blindsearch::BlindInPlace(kv, blindsearch::Mix(blindsearch::Key(state, tag0, true),
-                                                                           0x4B53414D50ull + static_cast<std::uint64_t>(k)));
-                            lines.push_back(TurnSolver::FullSearchLineHybrid(
-                                kv, m_lookahead_depth, m_max_turns, m_search_post_combat,
-                                fd_tt, &kb, &kd, escalate_below, m_budget_ms,
+                            TurnSolver::SearchLine r = TurnSolver::FullSearchLineHybrid(
+                                v, depth, m_max_turns, m_search_post_combat,
+                                nullptr, &kb, out_depth, escalate_below, m_budget_ms,
                                 m_profile.value_no_fallback, m_profile.value_fallback_take_at,
                                 vp_beam ? m_profile.value_play.beam_width : -1,
                                 vp_beam ? m_profile.value_play.beam_leafdepth : 2,
                                 vp_here ? m_profile.value_play.escalation_cap : 0,
                                 vp_here ? m_profile.value_play.escalation_r : -1.0,
-                                /*allow_chain_tape=*/!m_in_rollout));
-                            depths.push_back(kd);
-                            sigs.push_back(sig_of(lines.back()));
-                        }
-                        const auto wt = [this](const TurnSolver::SearchLine& l)
-                        { return l.win_turn > 0 ? l.win_turn : m_max_turns + 1; };
-                        int best = 0, best_n = 0;
-                        double best_mean = 0.0;
-                        for (int i = 0; i < s_blind_k; ++i)
+                                /*allow_chain_tape=*/!m_in_rollout);
+                            return r;
+                        };
+                        for (int k = 1; k < K; ++k)
                         {
-                            int n = 0; long long sum = 0;
-                            for (int j = 0; j < s_blind_k; ++j)
-                            { if (sigs[static_cast<std::size_t>(j)] == sigs[static_cast<std::size_t>(i)]) { ++n; sum += wt(lines[static_cast<std::size_t>(j)]); } }
-                            const double mean = static_cast<double>(sum) / n;
-                            if (n > best_n || (n == best_n && mean < best_mean)) { best = i; best_n = n; best_mean = mean; }
+                            nck::InstallSample(k);
+                            GameState kv = state;
+                            blindsearch::BlindInPlace(kv, blindsearch::Mix(blindsearch::Key(state, tag0, true),
+                                                                           0x4B53414D50ull + static_cast<std::uint64_t>(k)));
+                            views.push_back(std::move(kv));
+                            int kd = m_lookahead_depth;
+                            lines.push_back(run(views.back(), m_lookahead_depth, &kd));
+                            depths.push_back(kd);
                         }
+                        std::vector<std::string> own(static_cast<std::size_t>(K));
+                        for (int k = 0; k < K; ++k) { own[static_cast<std::size_t>(k)] = nck::RootKey(lines[static_cast<std::size_t>(k)]); }
+                        std::vector<std::string> cand;   // candidate keys: sample order (sample 0 = the K = 1 answer first)
+                        auto add_cand = [&](const std::string& key)
+                        {
+                            if (key == "<none>") { return false; }
+                            for (const std::string& c : cand) { if (c == key) { return false; } }
+                            cand.push_back(key);
+                            return true;
+                        };
+                        for (const std::string& o : own) { add_cand(o); }
+                        int picked = 0, rounds = 0, dropped = 0;
+                        long long extra = 0;
+                        const int n_prop = static_cast<int>(cand.size());
+                        TurnSolver::SearchLine chosen = line;
+                        int chosen_depth = searched_depth;
+                        if (n_prop > 1)
+                        {
+                            add_cand("<pass>");
+                            // values[c][k]: candidate c's win turn on sample k; lines_ck holds a playable line for c.
+                            std::vector<std::vector<int>> values;
+                            std::vector<TurnSolver::SearchLine> cline;
+                            std::vector<int> cdepth;
+                            const long long pool = DecisionBudget().Unlimited() ? -1
+                                                 : static_cast<long long>(K) * DecisionBudget().Limit();
+                            // Score candidates [from, cand.size()) on every sample, sample-major (one forecast install
+                            // per sample). A candidate some sample cannot play is marked absent (-1).
+                            auto score = [&](std::size_t from)
+                            {
+                                const std::size_t n = cand.size();
+                                values.resize(n, std::vector<int>(static_cast<std::size_t>(K), m_max_turns + 1));
+                                cline.resize(n);
+                                cdepth.resize(n, searched_depth);
+                                std::vector<bool> have(n, false);
+                                for (int k = 0; k < K; ++k)
+                                {
+                                    nck::InstallSample(k);
+                                    for (std::size_t c = from; c < n; ++c)
+                                    {
+                                        const std::size_t kk = static_cast<std::size_t>(k);
+                                        if (own[kk] == cand[c])
+                                        {
+                                            values[c][kk] = lines[kk].win_turn;
+                                            if (!have[c]) { cline[c] = lines[kk]; cdepth[c] = depths[kk]; have[c] = true; }
+                                            continue;
+                                        }
+                                        if (values[c][kk] < 0) { continue; }
+                                        nck::FilterScope _f(true, { cand[c] });
+                                        int pd = depths[kk];
+                                        SearchBudget pb = DecisionBudget();
+                                        TurnSolver::SearchLine pl = TurnSolver::FullSearchLineHybrid(
+                                            views[kk], depths[kk], m_max_turns, m_search_post_combat,
+                                            nullptr, &pb, &pd, escalate_below, m_budget_ms,
+                                            m_profile.value_no_fallback, m_profile.value_fallback_take_at,
+                                            vp_beam ? m_profile.value_play.beam_width : -1,
+                                            vp_beam ? m_profile.value_play.beam_leafdepth : 2,
+                                            vp_here ? m_profile.value_play.escalation_cap : 0,
+                                            vp_here ? m_profile.value_play.escalation_r : -1.0,
+                                            /*allow_chain_tape=*/!m_in_rollout);
+                                        extra += pb.Used();
+                                        if (nck::RootKey(pl) != cand[c]) { values[c][kk] = -1; continue; }
+                                        values[c][kk] = pl.win_turn;
+                                        if (!have[c]) { cline[c] = std::move(pl); cdepth[c] = pd; have[c] = true; }
+                                    }
+                                }
+                            };
+                            score(0);
+                            // Budget-staged completeness rounds (see above).
+                            for (;;)
+                            {
+                                if (pool >= 0 && extra >= pool) { break; }
+                                const std::size_t before = cand.size();
+                                for (int k = 0; k < K; ++k)
+                                {
+                                    nck::InstallSample(k);
+                                    nck::FilterScope _f(false, cand);
+                                    int xd = depths[static_cast<std::size_t>(k)];
+                                    SearchBudget xb = DecisionBudget();
+                                    TurnSolver::SearchLine xl = TurnSolver::FullSearchLineHybrid(
+                                        views[static_cast<std::size_t>(k)], depths[static_cast<std::size_t>(k)], m_max_turns,
+                                        m_search_post_combat, nullptr, &xb, &xd, escalate_below, m_budget_ms,
+                                        m_profile.value_no_fallback, m_profile.value_fallback_take_at,
+                                        vp_beam ? m_profile.value_play.beam_width : -1,
+                                        vp_beam ? m_profile.value_play.beam_leafdepth : 2,
+                                        vp_here ? m_profile.value_play.escalation_cap : 0,
+                                        vp_here ? m_profile.value_play.escalation_r : -1.0,
+                                        /*allow_chain_tape=*/!m_in_rollout);
+                                    extra += xb.Used();
+                                    add_cand(nck::RootKey(xl));
+                                }
+                                if (cand.size() == before) { break; }   // no root plan left unscored on any sample
+                                ++rounds;
+                                score(before);
+                            }
+                            std::vector<std::vector<int>> agg_vals;
+                            std::vector<std::size_t> agg_idx;
+                            for (std::size_t c = 0; c < cand.size(); ++c)
+                            {
+                                bool absent = false;
+                                for (int v : values[c]) { absent = absent || v < 0; }
+                                if (absent || cline[c].phases.empty()) { ++dropped; continue; }
+                                agg_vals.push_back(values[c]);
+                                agg_idx.push_back(c);
+                            }
+                            const int best = nck::Pick(agg_vals, m_max_turns);
+                            if (best >= 0)
+                            {
+                                picked = static_cast<int>(agg_idx[static_cast<std::size_t>(best)]);
+                                chosen = cline[static_cast<std::size_t>(picked)];
+                                chosen_depth = cdepth[static_cast<std::size_t>(picked)];
+                            }
+                            if (s_fd_trace || EnvOn("MTG_NCK_TRACE"))
+                            {
+                                for (std::size_t c = 0; c < cand.size(); ++c)
+                                {
+                                    std::string vs;
+                                    for (int v : values[c]) { vs += " " + std::to_string(v); }
+                                    std::fprintf(stderr, "[nc-k]   cand %zu {%s} wt:%s\n", c, cand[c].c_str(), vs.c_str());
+                                }
+                            }
+                        }
+                        nck::InstallSample(0);
                         int agree0 = 0;
-                        for (const std::string& s : sigs) { agree0 += (s == sigs[0]) ? 1 : 0; }
-                        std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d pick=%d pick_n=%d changed=%d\n",
+                        for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
+                        std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
+                                     "pick=%d changed=%d extra_units=%lld\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
-                                     is_pre_combat_main ? 1 : 0, s_blind_k, agree0, best, best_n,
-                                     sigs[static_cast<std::size_t>(best)] != sigs[0] ? 1 : 0);
-                        line = std::move(lines[static_cast<std::size_t>(best)]);
-                        searched_depth = depths[static_cast<std::size_t>(best)];
+                                     is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
+                                     nck::RootKey(chosen) != own[0] ? 1 : 0, extra);
+                        line = std::move(chosen);
+                        searched_depth = chosen_depth;
                     }
 
                     // Oracle: track the EARLIEST win the search actually FOUND this game --
