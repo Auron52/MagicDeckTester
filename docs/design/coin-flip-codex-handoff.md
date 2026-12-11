@@ -1,3 +1,25 @@
+## Takeover accepted — 2026-12-11 21:51 UTC
+
+After root pushed and released checkpoint1a2514d2f, Codex
+`/root/continuity_backup_v3` accepted sole repository ownership. The concrete
+Coin landing → safe PRIMARY build/viewer → full Triple analysis goal is ACTIVE.
+Root is read-only and owns only its pending session-close reference scan.
+Replacement Codex standby `/root/continuity_backup_v3/continuity_backup_v4`
+verified repository access, its active goal, timer2664346/session24982 and
+one-shot waiter2664831/cell7. Its next check is22:11:27 UTC.
+
+New owner25min timer2664198/session47875 next22:11:16, separate2h
+timer2664213/session93885 next23:46:17, one-shot event waiter2664361/session18811/
+cell336 are verified. PID/start-tick completion waiters remain live:
+old1443 waiter2666040/session84414/cell342; defaultOFF2202 waiter2666054/
+session66307/cell343; prototype2262 waiter2666070/session52148/cell344.
+Their exact target identities are persisted in PRIMARY build/scratch/
+codex-owner-v3-*.json. Old root status timers may retire; protected jobs and
+their original waiters must remain intact. No closed-host continuation is
+available. Next inspect actual prototype/defaultOFF completions and implement
+the requested legal Orchard preparation without cap increase or extra search
+cost; all21:50 transfer constraints and freezes below remain binding.
+
 ## Coordinated owner transfer — 2026-12-11 21:50 UTC
 
 The objective remains unfinished and active: finish proper Coin Flip landing
