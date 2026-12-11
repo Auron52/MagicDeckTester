@@ -259,6 +259,12 @@ Donate pair. Exact-width verification found zero mismatches over 85,572
 resolutions. Its source was removed. The next performance attempt should
 preserve the full Brainstorm decision surface and reduce repeated work.
 
+The existing `MTG_M2_KEY_COARSE=2` memo option was also checked. On a
+20-game Donate sample it preserved every digest and unit count, but gained
+only 13 second-main memo hits out of 723,894 exact-key misses. The verifier
+reported the same 84 mismatches in exact and coarse modes on the targeted
+blind game; they are not caused by this option. The default stays exact.
+
 CMC Burn's ten references were replayed on the shared branch: 0/10 search
 shortfalls, three faster search wins. The three new files are already pushed
 in `71d5a305c`.
