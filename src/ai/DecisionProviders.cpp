@@ -30904,6 +30904,118 @@ bool BuybackProvider::OffersPaidBuyback(const GameState& s, const CardDefinition
     return true;
 }
 
+bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
+{
+    static const bool prune = EnvOn("MTG_BUYBACK_CAPSIZE_PRUNE"); // DEFAULT OFF; =1 tests passive-opponent dominance
+    if (prune && !HumanPlayActive() && !DecisionUnpruned()
+        && def.card.m_name == InternedName("Capsize"))
+    {
+        // Against a passive opponent, bouncing its permanents cannot change our kill.
+        // Bouncing our own Anvil can matter by letting us imprint a different card.
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index == controller && q.card.m_name == InternedName("Semblance Anvil"))
+            { return true; }
+        }
+        return false;
+    }
+    return DeckProvider::OffersCastNow(s, controller, def);
+}
+
+std::vector<int> BuybackProvider::EtbChoiceCandidates(const GameState& s, int controller,
+                                                       const CardDefinition& def) const
+{
+    std::vector<int> out = DeckProvider::EtbChoiceCandidates(s, controller, def);
+    static const bool prune = EnvOn("MTG_BUYBACK_SPRAWL_COLORS"); // DEFAULT OFF; =1 keeps only U/G in search
+    if (!prune || HumanPlayActive() || DecisionUnpruned(UnprunedGate::EtbColor)
+        || def.card.m_name != InternedName("Utopia Sprawl")) { return out; }
+    const int blue = static_cast<int>(Color::Blue) + 1;
+    const int green = static_cast<int>(Color::Green) + 1;
+    out.erase(std::remove_if(out.begin(), out.end(), [&](int c) { return c != blue && c != green; }), out.end());
+    return out;
+}
+
+static bool BuybackBrainstormSingleOn()
+{
+    static const bool on = EnvOn("MTG_BUYBACK_BRAINSTORM_SINGLE"); // DEFAULT OFF; =1 tests Buyback-ranked single putback
+    return on;
+}
+
+std::vector<int> BuybackProvider::PutBackRanking(const GameState& s, int controller) const
+{
+    std::vector<int> order = DeckProvider::PutBackRanking(s, controller);
+    if (!BuybackBrainstormSingleOn() || HumanPlayActive() || DecisionUnpruned()
+        || controller != s.active_player_index) { return order; }
+
+    // The generic cleanup order can shed Sprout ahead of basic lands. That loses a
+    // known T5 kill when two Crystals and three Saprolings are already in play:
+    // Brainstorm must keep the Sprout it just drew to make two paid casts now.
+    int crystals = 0, anvils = 0, lands = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != controller) { continue; }
+        if (q.card.m_name == InternedName("Memory Crystal")) { ++crystals; }
+        else if (q.card.m_name == InternedName("Semblance Anvil")) { ++anvils; }
+        if (q.card.IsLand()) { ++lands; }
+    }
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    std::vector<int> keep(static_cast<std::size_t>(pl.hand.size()), 0);
+    auto keep_copies = [&](InternedName name, int count, int priority)
+    {
+        // Protect the copies the generic rank already valued most. Extra copies
+        // remain available to put back, so duplication does not force a land tuck.
+        for (auto it = order.rbegin(); it != order.rend() && count > 0; ++it)
+        {
+            const int i = *it;
+            if (pl.hand[static_cast<std::size_t>(i)].m_name != name) { continue; }
+            keep[static_cast<std::size_t>(i)] = priority;
+            --count;
+        }
+    };
+    if (crystals > 0 || anvils > 0 || lands >= 2)
+    { keep_copies(InternedName("Sprout Swarm"), 1, 3); }
+    if (lands >= 2)
+    {
+        keep_copies(InternedName("Memory Crystal"), std::max(0, 2 - crystals), 2);
+        if (anvils == 0) { keep_copies(InternedName("Semblance Anvil"), 1, 2); }
+    }
+    // An uncast Anvil needs a nonland imprint. Preserve one otherwise inert
+    // instant before tucking both possible imprint cards.
+    bool anvil_in_hand = false;
+    for (const Card& c : pl.hand)
+    { if (c.m_name == InternedName("Semblance Anvil")) { anvil_in_hand = true; break; } }
+    if (anvil_in_hand && lands >= 2)
+    {
+        for (const InternedName fodder : {InternedName("Spell Burst"), InternedName("Capsize")})
+        {
+            bool found = false;
+            for (auto it = order.rbegin(); it != order.rend(); ++it)
+            {
+                const int i = *it;
+                if (pl.hand[static_cast<std::size_t>(i)].m_name != fodder) { continue; }
+                keep[static_cast<std::size_t>(i)] = 1;
+                found = true;
+                break;
+            }
+            if (found) { break; }
+        }
+    }
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b)
+    { return keep[static_cast<std::size_t>(a)] < keep[static_cast<std::size_t>(b)]; });
+    return order;
+}
+
+bool BuybackProvider::PutBackRankingPerCard(const GameState& s) const
+{
+    (void)s;
+    return BuybackBrainstormSingleOn() && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+bool BuybackProvider::PutBackSingleCandidate(const GameState&) const
+{
+    return BuybackBrainstormSingleOn() && !HumanPlayActive() && !DecisionUnpruned();
+}
+
 // Our own damage is useful whenever a gain engine is on the board (see the class comment). Rules
 // safety is the engine's job (dmgev::PayWithPain / TapPainSourcesIfUseful), not this judgement's.
 bool PreventDamageProvider::SelfDamageUseful(const GameState& s, int controller) const

@@ -5821,6 +5821,12 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Repeated Sprout Swarm can grow combat damage within a main phase." }; }
     bool OffersPaidBuyback(const GameState& s, const CardDefinition& def) const override;
+    bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    std::vector<int> EtbChoiceCandidates(const GameState& s, int controller,
+                                          const CardDefinition& def) const override;
+    bool PutBackRankingPerCard(const GameState& s) const override;
+    std::vector<int> PutBackRanking(const GameState& s, int controller) const override;
+    bool PutBackSingleCandidate(const GameState& s) const override;
 };
 
 class DonateProvider : public DeckProvider
