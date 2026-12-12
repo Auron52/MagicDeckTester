@@ -4401,6 +4401,18 @@ TEST_CASE("Hinata setup transport prepares a recollected Soulfire after the real
         { TokenRfx(entry, 20340 + i, 1, 1, 1, "Spirit").def_absent = true; } }
         for (int i = 0; i < 30; ++i)
         { Card c = DefRfx("Mountain").card; c.m_number = 20400 + i; entry.players[0].library.push_back(c); }
+        // Real goldfish games have passive-opponent lands on this SAME board.
+        // Build one through the production entry route, including the 2HG band.
+        const CardDefinition& enemy_land = DefRfx("Forest");
+        Card entering = enemy_land.card; entering.m_number = spasm ? 110001 : 100001;
+        std::vector<std::string> notes; std::vector<std::pair<std::string, int>> gains;
+        opponentdeck::OpponentLandEnters(entry, entering, enemy_land, false, spasm ? 2 : 1,
+            entry.players[1].hand, &entry.players[1].graveyard, notes, gains);
+        REQUIRE(provider.MayOfferAutomaticOrchardSetup(entry, false));
+        GameState foreign = entry;
+        for (Permanent& permanent : foreign.battlefield)
+        { if (permanent.card.m_number == entering.m_number) { permanent.temp_power_bonus = 1; } }
+        CHECK_FALSE(provider.MayOfferAutomaticOrchardSetup(foreign, false));
         bool generated = false;
         REQUIRE(provider.MayOfferAutomaticOrchardSetup(entry, false));
         const auto searched = TurnSolver::EnumerateM2HostPlansForTest(entry);

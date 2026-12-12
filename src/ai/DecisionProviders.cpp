@@ -7084,8 +7084,18 @@ static bool HinataSetupNativeBoard(const GameState& s)
         else
         {
             if (p.owner_index != p.controller_index) { return false; }
+            // OpponentLandEnters uses the printed LAND face under controller 1
+            // for either passive head. These lands share the battlefield with
+            // our setup; rejecting them disabled every real post-T1 setup menu.
+            const bool passive_land_number = p.card.m_number >= opponentdeck::kNumberBase
+                && p.card.m_number < opponentdeck::kNumberBase2 + opponentdeck::kHeadBandWidth;
+            const CardDefinition* passive_land = !p.is_token && p.controller_index == 1
+                && passive_land_number ? CardDatabase::Instance().LookupCached(p.card) : nullptr;
+            if (passive_land != nullptr && passive_land->card.IsLand()
+                && !passive_land->card.IsCreature())
+            { native.card = passive_land->card; }
             // The two native passive bodies have distinct canonical builders.
-            if (p.is_token && p.card.m_name == "1/1 Spirit Token")
+            else if (p.is_token && p.card.m_name == "1/1 Spirit Token")
             {
                 const TokenProto token = BuildTokenProto(1, 1, {"Spirit"}, "", {});
                 native.card = token.card; native.is_token = true; native.def_absent = token.def_absent;
