@@ -3992,6 +3992,17 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                     { os << ", \"attach_equip_label\": "; JsonStr(os, ael); }
                 }
             }
+            if (ac.ritual_taps)
+            {
+                os << ", \"ritual_taps\": [";
+                bool first_tap = true;
+                for (const auto& tap : *ac.ritual_taps)
+                {
+                    if (!first_tap) { os << ','; } first_tap = false;
+                    os << "{\"source\":" << tap.source_number << ",\"color\":" << static_cast<int>(tap.color) << '}';
+                }
+                os << ']';
+            }
             os << " }";
         }
         os << "]";

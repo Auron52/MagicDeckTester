@@ -2258,6 +2258,8 @@ public:
     // Archetype gates relocated out of the solver (audit B1/B2): the untap-ritual cast variant and
     // Soulfire's own-target branch only earn their keep with Hinata's discount online.
     bool ShouldEmitUntapRitual(const GameState&) const override;
+    std::vector<LiteralManaTapPins> UntapRitualTapChoices(const GameState&,
+        const std::vector<LiteralManaTapSource>&) const override;
     bool BranchSoulfireOwnTargets(const GameState&) const override;
     // Hold mana dorks back from combat: a 0-power, no-trigger creature (Ornithopter of Paradise)
     // deals nothing when it swings and only taps itself -- forfeiting the mana that the (now

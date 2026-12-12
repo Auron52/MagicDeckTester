@@ -7140,7 +7140,7 @@ void HinataProvider::AutomaticOrchardSetupActions(const GameState& s, bool pre,
     out.clear();
     if (!MayOfferAutomaticOrchardSetup(s, pre) || !SpasmUntapLiteralOn()) { return; }
     const bool hinata = HinataInPlay(s);
-    std::vector<InternedName> offered;
+    std::vector<Action> offered;
     for (const Action& a : legal)
     {
         if (a.kind != Action::Kind::CastFromHand || a.hand_index < 0
@@ -7153,15 +7153,27 @@ void HinataProvider::AutomaticOrchardSetupActions(const GameState& s, bool pre,
         const auto first = std::find_if(s.ActivePlayer().hand.begin(), s.ActivePlayer().hand.end(),
             [&](const Card& x) { return x.m_name == c.m_name; });
         if (first == s.ActivePlayer().hand.end() || first->m_number != c.m_number
-            || std::find(offered.begin(), offered.end(), c.m_name) != offered.end()) { continue; }
+            || std::find(offered.begin(), offered.end(), a) != offered.end()) { continue; }
         Action plain;
         plain.kind = a.kind; plain.card_name = a.card_name; plain.def = a.def;
         plain.hand_index = a.hand_index; plain.chosen_x = a.chosen_x;
         plain.cost = a.cost; plain.eval = a.eval; plain.ritual_float = a.ritual_float;
         plain.card_mv = a.card_mv; plain.is_noncreature = a.is_noncreature;
+        plain.ritual_taps = a.ritual_taps;
         // All alternative/free/Remand/recorded/reveal riders remain excluded.
         if (a != plain || (hinata && a.chosen_x <= 0)) { continue; }
-        offered.push_back(c.m_name); out.push_back(std::move(plain));
+        offered.push_back(a);
+        if (hinata)
+        {
+            // The post-setup collector has not selected a tail yet. Keep its
+            // concrete surplus-color alternatives here, instead of multiplying
+            // every ordinary Spasm action throughout unrelated search menus.
+            const auto sources = RitualLiteralSources(s);
+            for (const auto& pins : UntapRitualTapChoices(s, sources))
+            { Action variant = plain; variant.ritual_taps = pins; out.push_back(std::move(variant)); }
+        }
+        else { out.push_back(std::move(plain)); }
+
     }
 }
 
@@ -19814,6 +19826,39 @@ std::vector<int> HinataProvider::CleanupDiscardCandidates(
 // prune) was REMOVED 2026-07-30 with user approval: its recorded outcome was "perf/quality
 // tradeoff, NOT adopted", and its redesign lives on the recovered/hinata-spasm-gate-redesign
 // branch. Emission is back to the pre-gate rule: whenever Hinata is online.
+std::vector<LiteralManaTapPins> HinataProvider::UntapRitualTapChoices(const GameState& s,
+    const std::vector<LiteralManaTapSource>& sources) const
+{
+    if (HumanPlayActive() || DecisionUnpruned())
+    { return DecisionProvider::UntapRitualTapChoices(s, sources); }
+    // Named Hinata policy: W/U/R cover this pool's spells, including unseen
+    // reveals. Retain concrete residual color-count alternatives, never a wildcard.
+    // Same-name source assignments use canonical physical order, a measured
+    // provider restriction (not a generic claim of full-state equivalence).
+    std::vector<LiteralManaTapPins> out;
+    std::vector<LiteralManaTap> taps;
+    const auto source_name = [&](int number) -> InternedName
+    {
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == number) { return p.card.m_name; } }
+        return {};
+    };
+    const auto visit = [&](auto&& self, std::size_t i) -> void
+    {
+        if (i == sources.size()) { out.emplace_back(taps); return; }
+        int lower = -1;
+        for (std::size_t j = 0; j < i; ++j)
+        { if (source_name(sources[j].source_number) == source_name(sources[i].source_number))
+            { lower = static_cast<int>(taps[j].color); } }
+        for (Color color : sources[i].colors)
+        {
+            if (color != Color::White && color != Color::Blue && color != Color::Red) { continue; }
+            if (static_cast<int>(color) < lower) { continue; }
+            taps.push_back({sources[i].source_number, color}); self(self, i + 1); taps.pop_back();
+        }
+    };
+    visit(visit, 0); return out;
+}
+
 bool HinataProvider::ShouldEmitUntapRitual(const GameState& s) const
 {
     // Same-subset credit (MTG_HINATA_SUBSET_CREDIT): the ritual is also emit-worthy when she is

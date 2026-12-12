@@ -4497,3 +4497,256 @@ TEST_CASE("Hinata setup transport prepares a recollected Soulfire after the real
         CHECK(found);
     }
 }
+
+TEST_CASE("Spasm literal float: actual surplus color survives payment in both worlds")
+{
+    for (bool dork : {false, true}) for (Color surplus : {Color::Blue, Color::Red})
+    {
+        GameState initial = ArmedState(); initial.phase = Phase::PostCombatMain;
+        initial.uses_second_main = true; initial.players[0].lands_played_this_turn = 1;
+        PutRfx(initial, "Hinata, Dawn-Crowned", 21000);
+        for (int i = 0; i < 4; ++i)
+        { PutRfx(initial, dork ? "Ornithopter of Paradise" : "Forbidden Orchard", 21010 + i).tapped = i == 0; }
+        HandRfx(initial, "Reality Spasm", 21020);
+        TurnSolver::Plan plan; plan.land_decided = true; plan.searched_order = true;
+        Action spell = HandCastRfx(initial, "Reality Spasm"); spell.chosen_x = 4;
+        spell.ritual_taps = LiteralManaTapPins({{21010,Color::White},{21011,Color::Blue},
+            {21012,Color::Blue},{21013,surplus}});
+        plan.actions.push_back(spell);
+        CHECK(TurnSolver::OrderPaysSequentially(initial, plan.actions, {0}));
+        GameState rollout = initial; TurnSolver::Plan recorded = plan;
+        TurnSolver::ApplyPlanWithRecordsForTest(rollout, recorded, false); ReturnStagedFromHand(rollout);
+        GameState live = initial; AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+        engine.SetSearchPostCombat(true); MtgTestSeam::CommitPhasePlan(engine, recorded, false);
+        engine.TakeTurn(live, false, ResolveStackRfx);
+        CHECK(GyCount(rollout, 0, "Reality Spasm") == 1);
+        CHECK(rollout.floating_mana.Total() == 1);
+        CHECK(rollout.floating_mana.wild == 0);
+        CHECK(LiteralColorHave(rollout.floating_mana, surplus) == 1);
+        CHECK(boardid::BoardsEqual(rollout, live));
+        for (int i = 0; i < 4; ++i) { REQUIRE(Find(rollout, 21010+i)); CHECK_FALSE(Find(rollout,21010+i)->tapped); }
+    }
+}
+
+TEST_CASE("Spasm literal float: fallback commits and exports faces before a later reveal")
+{
+    GameState initial = ArmedState(); initial.phase = Phase::PostCombatMain;
+    PutRfx(initial,"Hinata, Dawn-Crowned",21100);
+    for(int i=0;i<4;++i) { PutRfx(initial,"Forbidden Orchard",21110+i).tapped=i==0; }
+    ManaCost pending; pending.blue=2;
+    ManaCost cumulative; cumulative.blue=4; cumulative.red=2;
+    std::vector<LiteralManaTap> actual;
+    GameState chosen=initial;
+    REQUIRE(RitualTapAheadIntoFloat(chosen,4,&pending,{},&cumulative,&actual));
+    CHECK(chosen.floating_mana.wild==0); CHECK(actual.size()==3);
+    GameState replay=initial;
+    REQUIRE(RitualTapAheadIntoFloat(replay,4,&pending,LiteralManaTapPins(actual),&cumulative));
+    CHECK(boardid::BoardsEqual(chosen,replay));
+    // Changing only the unseen library cannot change any already activated face.
+    Card reveal=DefRfx("Crackle with Power").card;reveal.m_number=21130;
+    replay.players[0].library.push_back(reveal);
+    const ManaPool before=replay.floating_mana;
+    StackEntry draw; draw.type=StackEntry::EntryType::Spell;
+    draw.source=DefRfx("Ponder").card; draw.controller_index=0;
+    EffectHandler::Resolve(replay,draw,DefRfx("Ponder"));
+    CHECK(replay.floating_mana==before); CHECK(replay.floating_mana.wild==0);
+    CHECK(LiteralManaTapPins(actual)==LiteralManaTapPins(actual));
+    auto altered=actual;altered.back().color=Color::Red;
+    CHECK_FALSE(LiteralManaTapPins(actual)==LiteralManaTapPins(altered));
+}
+
+TEST_CASE("Spasm literal float: recipes cover a source untapped by an earlier Spasm")
+{
+    GameState s=ArmedState();s.phase=Phase::PostCombatMain;
+    PutRfx(s,"Hinata, Dawn-Crowned",21200);
+    PutRfx(s,"Forbidden Orchard",21210).tapped=true;
+    PutRfx(s,"Forbidden Orchard",21211);PutRfx(s,"Forbidden Orchard",21212);
+    PutRfx(s,"Island",21213);PutRfx(s,"Island",21214);
+    const auto sources=RitualLiteralSources(s);
+    REQUIRE(sources.size()==3);
+    CHECK(std::any_of(sources.begin(),sources.end(),[](const auto& source){return source.source_number==21210;}));
+    HandRfx(s,"Reality Spasm",21220);HandRfx(s,"Reality Spasm",21221);
+    TurnSolver::Plan p;p.land_decided=true;p.searched_order=true;
+    Action a=HandCastRfx(s,"Reality Spasm");a.chosen_x=5;
+    a.ritual_taps=LiteralManaTapPins({{21210,Color::Red},{21211,Color::Blue},{21212,Color::Blue}});
+    Action b=a;b.hand_index=1;b.ritual_taps=LiteralManaTapPins({{21210,Color::Red},{21211,Color::Red},{21212,Color::Blue}});
+    p.actions={a,b};
+    CHECK(TurnSolver::OrderPaysSequentially(s,p.actions,{0,1}));
+    GameState rollout=s;TurnSolver::Plan recorded=p;
+    TurnSolver::ApplyPlanWithRecordsForTest(rollout,recorded,false);ReturnStagedFromHand(rollout);
+    GameState live=s;AIEngine e(MulliganProfile::DefaultProfile(),3,20);e.SetSearchPostCombat(true);
+    MtgTestSeam::CommitPhasePlan(e,recorded,false);e.TakeTurn(live,false,ResolveStackRfx);
+    CHECK(GyCount(rollout,0,"Reality Spasm")==2);
+    CHECK(rollout.floating_mana.wild==0);
+    CHECK(rollout.floating_mana.red==2);
+    CHECK(boardid::BoardsEqual(rollout,live));
+}
+
+TEST_CASE("Spasm literal float: invalid recipes and failed payment leave no tap or token")
+{
+    GameState s=ArmedState();s.phase=Phase::PostCombatMain;
+    PutRfx(s,"Hinata, Dawn-Crowned",21300);PutRfx(s,"Mystic Monastery",21301);
+    PutRfx(s,"Forbidden Orchard",21302);PutRfx(s,"Forbidden Orchard",21303);
+    ManaCost bill;bill.blue=2;
+    GameState copy=s;
+    CHECK_FALSE(RitualTapAheadIntoFloat(copy,3,&bill,LiteralManaTapPins({{21301,Color::Red}})));
+    CHECK(boardid::BoardsEqual(copy,s));
+    CHECK_FALSE(RitualTapAheadIntoFloat(copy,3,&bill,LiteralManaTapPins({{21302,Color::Red},{21302,Color::Blue}})));
+    CHECK(boardid::BoardsEqual(copy,s));
+    // Two full-rainbow sources fixed red cannot pay UU, and the lone Monastery
+    // is only one blue source. Its speculative tap and both Spirits roll back.
+    HandRfx(s,"Reality Spasm",21310);
+    TurnSolver::Plan p;p.land_decided=true;p.searched_order=true;
+    Action a=HandCastRfx(s,"Reality Spasm");a.chosen_x=3;
+    a.ritual_taps=LiteralManaTapPins({{21302,Color::Red},{21303,Color::Red}});p.actions={a};
+    GameState failed=s;TurnSolver::ApplyPlan(failed,p,false);
+    CHECK(GyCount(failed,0,"Reality Spasm")==0);
+    CHECK(failed.next_token_number==s.next_token_number);
+    CHECK(failed.floating_mana==s.floating_mana);
+    for(int number:{21301,21302,21303}) { REQUIRE(Find(failed,number));CHECK_FALSE(Find(failed,number)->tapped); }
+}
+
+TEST_CASE("Spasm literal float: unpinned payment fallback agrees in live and rollout")
+{
+    GameState s=ArmedState();s.phase=Phase::PostCombatMain;s.uses_second_main=true;
+    s.players[0].lands_played_this_turn=1;
+    PutRfx(s,"Hinata, Dawn-Crowned",21400);
+    for(int i=0;i<4;++i) { PutRfx(s,"Forbidden Orchard",21410+i).tapped=i==0; }
+    HandRfx(s,"Reality Spasm",21420);
+    TurnSolver::Plan p;p.land_decided=true;p.searched_order=true;
+    Action a=HandCastRfx(s,"Reality Spasm");a.chosen_x=4;p.actions={a};
+    GameState rollout=s;TurnSolver::Plan recorded=p;
+    TurnSolver::ApplyPlanWithRecordsForTest(rollout,recorded,false);ReturnStagedFromHand(rollout);
+    GameState live=s;AIEngine e(MulliganProfile::DefaultProfile(),3,20);e.SetSearchPostCombat(true);
+    MtgTestSeam::CommitPhasePlan(e,recorded,false);e.TakeTurn(live,false,ResolveStackRfx);
+    CHECK(GyCount(rollout,0,"Reality Spasm")==1);
+    CHECK(rollout.floating_mana.Total()==1);CHECK(rollout.floating_mana.wild==0);
+    CHECK(boardid::BoardsEqual(rollout,live));
+}
+
+TEST_CASE("Spasm literal float: energy sources remain for the real payer")
+{
+    GameState s = ArmedState(); s.phase = Phase::PostCombatMain;
+    s.uses_second_main = true; s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Hinata, Dawn-Crowned", 21500);
+    PutRfx(s, "Aether Hub", 21510); PutRfx(s, "Aether Hub", 21511);
+    s.players[0].energy_counters = 2;
+    HandRfx(s, "Reality Spasm", 21520);
+    // A Hub's colored activation has a real energy cost. Tap-ahead must leave
+    // it to the ordinary payer rather than treating it as a free rainbow.
+    CHECK(RitualLiteralSources(s).empty());
+    ManaCost bill; bill.blue = 2;
+    GameState ahead = s;
+    REQUIRE(RitualTapAheadIntoFloat(ahead, 2, &bill));
+    CHECK(ahead.floating_mana.Total() == 0);
+    CHECK(ahead.players[0].energy_counters == 2);
+    REQUIRE(Find(ahead, 21510)); REQUIRE(Find(ahead, 21511));
+    CHECK_FALSE(Find(ahead, 21510)->tapped); CHECK_FALSE(Find(ahead, 21511)->tapped);
+    TurnSolver::Plan p; p.land_decided = true; p.searched_order = true;
+    Action a = HandCastRfx(s, "Reality Spasm"); a.chosen_x = 2; p.actions = {a};
+    CHECK(TurnSolver::OrderPaysSequentially(s, p.actions, {0}));
+    GameState rollout = s; TurnSolver::Plan recorded = p;
+    TurnSolver::ApplyPlanWithRecordsForTest(rollout, recorded, false);
+    ReturnStagedFromHand(rollout);
+    GameState live = s; AIEngine e(MulliganProfile::DefaultProfile(), 3, 20);
+    e.SetSearchPostCombat(true); MtgTestSeam::CommitPhasePlan(e, recorded, false);
+    e.TakeTurn(live, false, ResolveStackRfx);
+    CHECK(GyCount(rollout, 0, "Reality Spasm") == 1);
+    CHECK(rollout.players[0].energy_counters == 0);
+    CHECK(rollout.floating_mana.Total() == 0);
+    CHECK(boardid::BoardsEqual(rollout, live));
+}
+
+TEST_CASE("Spasm literal float: restricted and counter activations stay with the payer")
+{
+    for (const char* name : {"Ancient Ziggurat", "Gemstone Mine", "Tendo Ice Bridge",
+                            "Vivid Creek", "Verdant Catacombs", "Accomplished Alchemist"})
+    {
+        CAPTURE(name);
+        GameState s = ArmedState(); s.phase = Phase::PostCombatMain;
+        Permanent& source = PutRfx(s, name, 21600);
+        if (DefRfx(name).params.enters_with_mana_counters > 0) { source.charge_counters = 2; }
+        CHECK(RitualLiteralSources(s).empty());
+        GameState ahead = s; ManaCost bill; bill.blue = 2;
+        REQUIRE(RitualTapAheadIntoFloat(ahead, 1, &bill));
+        REQUIRE(Find(ahead, 21600));
+        CHECK_FALSE(Find(ahead, 21600)->tapped);
+        CHECK(ahead.floating_mana.Total() == 0);
+        CHECK(Find(ahead, 21600)->charge_counters == source.charge_counters);
+    }
+    GameState restricted = ArmedState(); restricted.phase = Phase::PostCombatMain;
+    PutRfx(restricted, "Hinata, Dawn-Crowned", 21610);
+    PutRfx(restricted, "Ancient Ziggurat", 21611); PutRfx(restricted, "Ancient Ziggurat", 21612);
+    HandRfx(restricted, "Reality Spasm", 21620);
+    Action a = HandCastRfx(restricted, "Reality Spasm"); a.chosen_x = 2;
+    CHECK_FALSE(TurnSolver::OrderPaysSequentially(restricted, {a}, {0}));
+}
+
+TEST_CASE("Spasm literal float: mining counters and sacrifice are paid normally")
+{
+    GameState s = ArmedState(); s.phase = Phase::PostCombatMain;
+    s.uses_second_main = true; s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Hinata, Dawn-Crowned", 21700);
+    PutRfx(s, "Gemstone Mine", 21710).charge_counters = 1;
+    PutRfx(s, "Gemstone Mine", 21711).charge_counters = 1;
+    HandRfx(s, "Reality Spasm", 21720);
+    TurnSolver::Plan p; p.land_decided = true; p.searched_order = true;
+    Action a = HandCastRfx(s, "Reality Spasm"); a.chosen_x = 2; p.actions = {a};
+    CHECK(TurnSolver::OrderPaysSequentially(s, p.actions, {0}));
+    GameState rollout = s; TurnSolver::Plan recorded = p;
+    TurnSolver::ApplyPlanWithRecordsForTest(rollout, recorded, false); ReturnStagedFromHand(rollout);
+    GameState live = s; AIEngine e(MulliganProfile::DefaultProfile(), 3, 20);
+    e.SetSearchPostCombat(true); MtgTestSeam::CommitPhasePlan(e, recorded, false);
+    // Exhausting a Mine makes the post-resolution SBA observable. Use the real
+    // resolver, including its depletion sacrifice, rather than the bare effect
+    // resolver used by fixtures that have no state-based actions.
+    GameEngine game(e);
+    e.TakeTurn(live, false, [&](GameState& state) { MtgTestSeam::GeResolveStack(game, state); });
+    CHECK(GyCount(rollout, 0, "Reality Spasm") == 1);
+    CHECK(GyCount(rollout, 0, "Gemstone Mine") == 2);
+    CHECK(Find(rollout, 21710) == nullptr); CHECK(Find(rollout, 21711) == nullptr);
+    CHECK(rollout.floating_mana.Total() == 0);
+    CHECK(GyCount(live, 0, "Reality Spasm") == 1);
+    CHECK(GyCount(live, 0, "Gemstone Mine") == 2);
+    CHECK(Find(live, 21710) == nullptr); CHECK(Find(live, 21711) == nullptr);
+    CHECK(live.floating_mana.Total() == 0);
+    CHECK(boardid::BoardsEqual(rollout, live));
+}
+
+TEST_CASE("Spasm literal float: color frontiers belong to setup derivation")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    static const HinataProvider provider;
+    GameState s = ArmedState(); s.phase = Phase::PostCombatMain; s.m_provider = &provider;
+    PutRfx(s, "Hinata, Dawn-Crowned", 21800);
+    for (int i = 0; i < 4; ++i) { PutRfx(s, "Forbidden Orchard", 21810 + i).tapped = i == 0; }
+    PutRfx(s, "Island", 21815); PutRfx(s, "Island", 21816);
+    HandRfx(s, "Reality Spasm", 21820); HandRfx(s, "Soulfire Eruption", 21821);
+    for (int enabled : {0, 1})
+    {
+        heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = enabled;
+        const auto legal = TurnSolver::CollectActionsForTest(s, false);
+        int ordinary = 0;
+        for (const Action& a : legal)
+        {
+            if (a.kind != Action::Kind::CastFromHand || a.card_name != "Reality Spasm") { continue; }
+            ++ordinary; CHECK_FALSE(a.ritual_taps);
+        }
+        CHECK(ordinary == 1);
+        std::vector<Action> setup;
+        provider.AutomaticOrchardSetupActions(s, false, legal, setup);
+        if (enabled == 0) { CHECK(setup.empty()); continue; }
+        REQUIRE(setup.size() > 1);
+        bool red = false, blue = false;
+        for (const Action& a : setup)
+        {
+            REQUIRE(a.ritual_taps);
+            CHECK(std::any_of(a.ritual_taps.value->begin(), a.ritual_taps.value->end(),
+                [](const LiteralManaTap& tap) { return tap.source_number == 21810; }));
+            for (const auto& tap : *a.ritual_taps.value)
+            { red = red || tap.color == Color::Red; blue = blue || tap.color == Color::Blue; }
+        }
+        CHECK(red); CHECK(blue);
+    }
+}

@@ -3741,6 +3741,7 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         if (a.alt_cost)               { k += "/alt"; }
         if (!a.tutor_target.empty())  { k += "/t" + a.tutor_target; }
         if (!a.chosen_float_color.empty()) { k += "/c" + a.chosen_float_color; }
+        if (a.ritual_taps) { k += a.ritual_taps.Key(); }
         keys.push_back(std::move(k));
     }
     std::sort(keys.begin(), keys.end());
@@ -12050,6 +12051,12 @@ inline std::uint64_t ActSig(const Action& a)
     if (a.emerge) { MixA(h, 0xE3E6ull + static_cast<std::uint64_t>(a.soulfire_own_targets)); }   // emerge + its victim (set-gated)
     if (a.dies_tuck != 0) { MixA(h, 0xD1E5ull + static_cast<std::uint64_t>(a.dies_tuck)); }   // Ilharg's death may (set-gated)
     if (a.legend_keep != 0) { MixA(h, 0x1E6Cull + static_cast<std::uint64_t>(a.legend_keep)); }   // CR 704.5j keep (set-gated)
+    if (a.ritual_taps)
+    {
+        MixA(h, 0x4c495454415053ull); MixA(h, a.ritual_taps->size());
+        for (const auto& tap : *a.ritual_taps)
+        { MixA(h, tap.source_number); MixA(h, static_cast<unsigned>(tap.color)); }
+    }
     return h;
 }
 struct Seen { const GameState* obj; bool verdict; int kind; };
@@ -14443,7 +14450,9 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             AddRemandRiderCost(ec, cp, a.remand_chain_by.str());   // Remand-on-Remand's A (empty = no-op)
             // MTG_SPASM_UNTAP_LITERAL phase 3: same tap-ahead as the apply/executor twins, so
             // this sequential-payability answer prices the chain the way it will really be paid.
-            if (def.params.untap_x_mana_sources) { RitualTapAheadIntoFloat(cp, a.chosen_x); }
+            if (def.params.untap_x_mana_sources
+                && !RitualTapAheadIntoFloat(cp, a.chosen_x, &ec, a.ritual_taps, &g_line_unpaid_cost))
+            { return false; }
         if (def.params.etb_untap_lands > 0)
             {
                 // The line's still-owed coloured pips steer which colour a banked unit commits to
@@ -15192,7 +15201,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord) X(rec_orchard_collection_prefix)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(ritual_taps) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord) X(rec_orchard_collection_prefix)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -24473,6 +24482,12 @@ static std::uint64_t ActionFoldSig(const Action& a)
     FoldMix(h, static_cast<std::uint64_t>(a.chosen_x));
     FoldMix(h, static_cast<std::uint64_t>(a.splice_count));
     FoldMix(h, static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&a.chosen_float_color.str())));
+    if (a.ritual_taps)
+    {
+        FoldMix(h, 0x4c495454415053ull); FoldMix(h, a.ritual_taps->size());
+        for (const auto& tap : *a.ritual_taps)
+        { FoldMix(h, tap.source_number); FoldMix(h, static_cast<unsigned>(tap.color)); }
+    }
     if (!src_is_sac) { FoldMix(h, static_cast<std::uint64_t>(a.sac_source_id)); }
     FoldMix(h, static_cast<std::uint64_t>(a.sac_victim_id));
     FoldMix(h, static_cast<std::uint64_t>(a.sac_count));
@@ -34177,6 +34192,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         fold(static_cast<uint64_t>(a.kind));
         folds(a.card_name.str());
         folds(a.chosen_float_color.str());
+        if (a.ritual_taps) { folds(a.ritual_taps.Key()); }
         folds(a.tutor_target.str());
         fold(static_cast<uint64_t>(a.sacrifice_land) | (static_cast<uint64_t>(a.free_cast) << 1)
              | (static_cast<uint64_t>(a.alt_cost) << 2) | (static_cast<uint64_t>(a.dig_sacrifice) << 3));
@@ -34674,6 +34690,7 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     if (x.tutor_target.str() != y.tutor_target.str()) { add("tutor_target", x.tutor_target.str(), y.tutor_target.str()); }
     if (x.victim_name.str() != y.victim_name.str()) { add("victim_name", x.victim_name.str(), y.victim_name.str()); }
     if (x.chosen_float_color.str() != y.chosen_float_color.str()) { add("chosen_float_color", x.chosen_float_color.str(), y.chosen_float_color.str()); }
+    if (x.ritual_taps != y.ritual_taps) { add("ritual_taps", x.ritual_taps.Key(), y.ritual_taps.Key()); }
     if (x.trick_hand_target != y.trick_hand_target)
     { add("trick_hand_target", x.trick_hand_target, y.trick_hand_target); }
     if (x.trick_put_target != y.trick_put_target)
@@ -46918,6 +46935,11 @@ static std::string SerializeChandraNestedCast(const Action& a)
     out << ' ' << a.cost.green;
     out << ' ' << a.cost.colorless;
     out << ' ' << a.cost.has_x;
+    if (a.ritual_taps)
+    {
+        out << " LT " << a.ritual_taps->size();
+        for (const auto& tap : *a.ritual_taps) { out << ' ' << tap.source_number << ' ' << static_cast<int>(tap.color); }
+    }
     return out.str();
 }
 Action TurnSolver::ChandraNestedCastOption(const std::string& option)
@@ -46958,6 +46980,19 @@ Action TurnSolver::ChandraNestedCastOption(const std::string& option)
     in >> a.cost.colorless;
     in >> a.cost.has_x;
     if (!in) { return Action{}; }
+    std::string extension;
+    if (in >> extension)
+    {
+        std::size_t count = 0; if (extension != "LT" || !(in >> count)) { return Action{}; }
+        std::vector<LiteralManaTap> taps;
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            int source = 0, color = 0;
+            if (!(in >> source >> color) || color < 0 || color > static_cast<int>(Color::Colorless)) { return Action{}; }
+            taps.push_back({source, static_cast<Color>(color)});
+        }
+        a.ritual_taps = LiteralManaTapPins(std::move(taps));
+    }
     a.kind = Action::Kind::CastFromHand; a.hand_index = 0;
     a.def = CardDatabase::Instance().Lookup(a.card_name);
     return a;
@@ -48515,6 +48550,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                                                                        // (under MTG_SPASM_UNTAP_LITERAL an
                                                                        // OPTIMISTIC bound; the apply realises
                                                                        // min(x, tapped-at-resolution))
+                // Ordinary on-cast mana payment commits literal faces through
+                // the shared payer policy. Setup-specific surplus alternatives
+                // are expanded by the provider only while deriving a setup HEAD.
                 actions.push_back(std::move(a));
                 continue;
             }
@@ -84085,6 +84123,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (ti >= 0) { fiery_target_number = state.battlefield[static_cast<std::size_t>(ti)].card.m_number; }
             if (fiery_target_number == 0) { return; }
         }
+        std::vector<LiteralManaTap> realized_ritual_taps;
         if (!free_cast && !alt_cost)
         {
             if (AffordAuditOn()) { g_afford_rollout_attempts.fetch_add(1, std::memory_order_relaxed); }
@@ -84110,16 +84149,22 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             const bool oracle_owns = manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target;
             // A failed untap-ritual payment rolls its tap-ahead back (TapAheadUndo; executor twin: CastSpellFromHand).
             TapAheadUndo _tau;
+            bool ritual_taps_valid = true;
             // (An oracle ENGINE step -- the rollback census -- runs the heuristic as an unhooked apply does.)
             if (def.params.untap_x_mana_sources)
             {
                 _tau.Run(state, state.active_player_index, [&]
                 {
-                if (oracle_owns && !manaoracle::TakeEngineStep(state, chosen_x)
+                if (!riders.ritual_taps && oracle_owns && !manaoracle::TakeEngineStep(state, chosen_x)
                     && manaoracle::ScriptedTapAhead(state, chosen_x, /*lands_only=*/false)) {}
                 else
-                { manaoracle::EngineStepScope _es(state, oracle_owns); RitualTapAheadIntoFloat(state, chosen_x); }
+                {
+                    manaoracle::EngineStepScope _es(state, oracle_owns);
+                    ritual_taps_valid = RitualTapAheadIntoFloat(state, chosen_x, &ec, riders.ritual_taps,
+                        &g_line_unpaid_cost, &realized_ritual_taps);
+                }
                 });
+                if (!ritual_taps_valid) { return; }
             }
             if (def.params.etb_untap_lands > 0)
             {
@@ -84712,6 +84757,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // waves at all, so the deferred waves EXPOSED it rather than caused it.
             // See docs/design/rollout-executor-lockstep.md.
             rec.chosen_float_color = chosen_float_color;
+            rec.ritual_taps = riders.ritual_taps ? riders.ritual_taps
+                : (realized_ritual_taps.empty() ? LiteralManaTapPins{}
+                                              : LiteralManaTapPins(realized_ritual_taps));
             rec.enchant_target     = enchant_target;
             // BESTOW mode must ride the breakpoint record too, or a committed line's replay would
             // re-cast the same card as a CREATURE and realise a different board (the fd-diverge
@@ -94094,6 +94142,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 w.Put(act.card_name);
                 if (act.cast_from_top) { w.Put("#TOP"); }
                 if (!act.chosen_float_color.empty()) { w.Put('#'); w.Put(act.chosen_float_color); }
+                if (act.ritual_taps) { w.Put(act.ritual_taps.Key()); }
                 if (act.free_cast) { w.Put("#FREE"); }
                 if (d && d->params.modal_choose_n > 0)
                 {
@@ -101166,6 +101215,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                         k.assign(act.card_name.str());
                         if (act.cast_from_top) { k += "#TOP"; }
                         if (!act.chosen_float_color.empty()) { k += '#'; k += act.chosen_float_color.str(); }
+                        if (act.ritual_taps) { k += act.ritual_taps.Key(); }
                         if (act.free_cast) { k += "#FREE"; }
                         const CardDefinition* const cd = act.def;
                         if (cd && cd->params.modal_choose_n > 0)
@@ -119735,6 +119785,8 @@ inline std::size_t ApproxReplayTraitsBytes(const std::vector<Action>& records)
         if (a.rec_payment_traits && *a.rec_payment_traits)
         { bytes += sizeof(PlanTraits) + 32; }   // control block / allocation overhead
         if (a.rec_line_hold) { bytes += sizeof(LineHoldStamp) + 32; }
+        if (a.ritual_taps)
+        { bytes += sizeof(std::vector<LiteralManaTap>) + 32 + sizeof(LiteralManaTap) * a.ritual_taps->capacity(); }
         bytes += ApproxReplayTraitsBytes(a.breakpoint_casts);
     }
     return bytes;
@@ -119761,6 +119813,7 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
     {
         b += a.breakpoint_casts.capacity() * sizeof(Action);
         b += a.trick_hand_target.capacity();
+        if (a.ritual_taps) { b += sizeof(std::vector<LiteralManaTap>) + 32 + sizeof(LiteralManaTap) * a.ritual_taps->capacity(); }
         if (a.rec_payment_traits && *a.rec_payment_traits) { b += sizeof(PlanTraits) + 32; }
         if (a.rec_line_hold) { b += sizeof(LineHoldStamp) + 32; }
         b += ApproxReplayTraitsBytes(a.breakpoint_casts);
@@ -119797,6 +119850,16 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
 // TIER-1 PORTABLE SIZE of a plan (core/Tier1Ledger.h): element counts x fixed constants, so a tier-1
 // admission decision is the same on every platform (ApproxPlanBytes above reads capacity() and sizeof(),
 // which differ between libstdc++ and MSVC; it stays the currency of the wall-only shared plan pool).
+inline long long PortableLiteralTapBytes(const std::vector<Action>& actions)
+{
+    long long bytes = 0;
+    for (const Action& a : actions)
+    {
+        if (a.ritual_taps) { bytes += 32 + 8 * static_cast<long long>(a.ritual_taps->size()); }
+        bytes += PortableLiteralTapBytes(a.breakpoint_casts);
+    }
+    return bytes;
+}
 inline long long PortablePlanBytes(const TurnSolver::Plan& p)
 {
     long long n = static_cast<long long>(p.actions.size() + p.breakpoint_actions.size());
@@ -119816,6 +119879,7 @@ inline long long PortablePlanBytes(const TurnSolver::Plan& p)
                          + static_cast<long long>(prefix.hand_numbers.size()) * 4;
     }
     return tier1::kPlanB + n * tier1::kActionB + prefix_bytes
+        + PortableLiteralTapBytes(p.actions) + PortableLiteralTapBytes(p.breakpoint_actions)
         + static_cast<long long>(p.mihail_pay_choice.bits.size());
 }
 namespace plancache
@@ -126386,6 +126450,7 @@ static std::string PlanCopySig(const TurnSolver::Plan& plan)
         s += std::to_string(a.loyalty_ability);
         s += ':';
         s += std::to_string(a.vial_bf_index);
+        if (a.ritual_taps) { s += a.ritual_taps.Key(); }
         s += static_cast<char>('0' + (a.free_cast ? 1 : 0));
         s += ';';
     }
@@ -156413,6 +156478,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
                               a.attach_equip_id, a.convoke_plan_pip, a.convoke_plan_other, a.draw_target,
                               a.trick_redirect, static_cast<int>(a.face_down) };
             for (int v : f) { k += "|" + std::to_string(v); }
+            if (a.ritual_taps) { k += a.ritual_taps.Key(); }
             if (a.seed_pay_split != 0) { k += "|ps" + std::to_string(a.seed_pay_split); }   // Q61, set only when on
             if (a.scry_pin >= 0) { k += "|sc" + std::to_string(a.scry_pin); }   // a trick's own scry (9d), set only when on
             ks.push_back(std::move(k));

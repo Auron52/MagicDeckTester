@@ -1,4 +1,5 @@
 #pragma once
+#include "LiteralManaTaps.h"
 // NOTE ON THE HEADER/SOURCE SPLIT. This header is included by 15 translation units (directly, and
 // transitively via CardDatabase.h / Permanent.h / DecisionProvider.h), so every `inline` body here
 // is parsed AND code-generated in all of them -- one edit recompiles the world. The largest COLD
@@ -40286,21 +40287,12 @@ inline void RitualUntapSources(GameState& state, int count)
     }
 }
 
-// ONE REAL TAP of a mana source into the turn-scoped float (state.floating_mana), with the colour
-// rule every REAL float shares. The caller has already tapped the permanent; this only books its
-// output. Shared by the ritual TAP-AHEAD (RitualTapAheadIntoFloat, below) and the Karoo
-// TAP-IN-RESPONSE (FloatKarooBouncedLand) so the two can never commit colours differently.
-// `perm` selects per-PERMANENT colour resolution (EffectiveProducesFor); the tap-ahead passes
-// nullptr, i.e. the definition's colours, exactly as it always has (byte-identical).
-//
-// EffectiveProduces' thread_local buffer is consumed immediately, before the next call.
-// constrain_partial_choice: this float is REAL spendable mana, so a choice-limited source commits to
-// a colour here rather than floating wild (see AddRefloatContribution). The committed colour is
-// NEED-AWARE: the hand's remaining coloured-pip demand picks it (a first-listed commit measured 4
-// extra d0 losses incl. one unwon -- the greedy committed {U} off a Signet when the hand's casts
-// wanted {R}). Ties keep list order. A FULL-rainbow source (Forbidden Orchard) stays WILD: there the
-// controller genuinely chooses any colour, and wild cannot pay a {C} pip the source could not make
-// either. A lumpy multi-colour source (a Karoo's one-of-each) gives one of each colour.
+// Historical bookkeeping shared by fixed/lumpy ritual sources and Karoo
+// compatibility callers. RitualTapAheadIntoFloat bypasses this helper for
+// unit rainbow choices: those now carry a literal per-cast physical recipe.
+// This legacy helper still has abstract rainbow behavior for its other callers;
+// it is NOT evidence that a real already-floated unit may change color later.
+// Partial-choice callers retain their existing need-aware policy below.
 inline void FloatSourceTapCommitted(GameState& state, int active, const CardDefinition& d,
                                     const Permanent* perm)
 {
@@ -40419,51 +40411,174 @@ inline void LegacyOrchardReplayTap(GameState& state, int card_number = -1)
 // top-X output) EXACT instead of optimistic: realised mana after the cast = float(board) +
 // refreshed board = pool + HinataRitualNetBonus, the same arithmetic the planner uses.
 //
-// Colour per source = AddRefloatContribution (the one shared rule). Filters/signets contribute
-// their engine-wide NET model (ManaProducedPerTap = 1 free) -- the same approximation the
-// refloat credit and AddSourceToPool already carry. Sources whose tap has a SIDE EFFECT
-// (Deathrite's graveyard exile, pain lands, storage bursts, Faeburrow's board-dependent yield,
-// creature-only mana, depletion counters) are skipped: no untap-ritual deck runs one, so the
-// skip is byte-inert today and safe-by-construction if that ever changes. Caps at `chosen_x`
-// TOTAL tapped sources so the resolution's min(X, #tapped) always covers everything tapped here.
-inline void RitualTapAheadIntoFloat(GameState& state, int chosen_x)
+// Unit rainbow sources use owned physical/color recipes; unpinned casts
+// commit a real color from the pending bill and cumulative known line. Neither
+// path may retain wildcard surplus after payment. Fixed/lumpy and existing
+// partial-choice source handling remains below; broad converter/aura transport
+// is outside this recipe's unit-free-source contract. Caps at chosen_x TOTAL
+// tapped sources so min(X,#tapped) covers every activation performed here.
+inline bool RitualTapAheadSource(const GameState& state, const Permanent& p,
+                                 const CardDefinition& d)
 {
-    if (!SpasmUntapLiteralOn() || chosen_x <= 0) { return; }
-    ++g_tap_ahead_calls;   // diagnostic (the mana oracle's unscripted-tap check)
-    const int active = state.active_player_index;
-    auto is_src = [&](const Permanent& p, const CardDefinition& d)
+    if (p.controller_index != state.active_player_index || p.tapped) { return false; }
+    if (!(d.card.IsLand() || d.params.mana_rock
+        || (d.tmpl == CardTemplate::ManaDork && CanTapNow(p, state.battlefield)))) { return false; }
+    const CardParams& q = d.params;
+    if (q.gy_land_exile_mana || q.tap_self_damage > 0 || q.tap_opponent_lifegain > 0
+        || q.tap_mana_damage_each_opponent > 0 || q.storage_land || q.domain_mana
+        || q.colored_creature_only) { return false; }
+    for (const Counter& c : p.counters)
+    { if (c.type == Counter::Type::Depletion) { return false; } }
+    return d.tmpl != CardTemplate::ManaDork || ManaSubtypeGateLive(state, state.active_player_index, d);
+}
+// Only genuinely free unit activations can bypass the ordinary payer here.
+// In particular, a Hub's colored mode spends energy and a converter needs feed.
+inline bool RitualLiteralFreeUnitSource(const GameState& state, const Permanent& p,
+                                       const CardDefinition& d)
+{
+    const CardParams& q = d.params;
+    // Prediction-only fetch colors, restricted mana, counter/fuel costs, and
+    // variable-yield modes are not free unit activations. Keep their real
+    // activation and accounting in the ordinary payer (BankFoldFace's contract).
+    return ManaProducedPerTap(d) == 1 && !IsManaConversionSource(q)
+        && !IsScaledManaDork(d) && !IsScaledManaLand(d)
+        && q.fetch_land_types.empty() && q.sac_for_mana_amount == 0
+        && q.sac_for_mana_victim_land_subtype.empty() && !q.untap_creature_cost.has_value()
+        && !q.storage_land && !q.domain_mana && !q.gy_land_exile_mana
+        && q.energy_per_colored_tap == 0 && q.enters_with_mana_counters == 0
+        && !q.mana_counters_are_mining && !q.sacrifice_when_mana_counters_empty
+        && q.enters_tapped_with_depletion == 0
+        && !q.creature_mana_only && !q.colored_creature_only && q.mana_only_subtype.empty()
+        && q.mana_only_spell_min_mv == 0 && !q.mana_only_spell_or_x
+        && q.tap_self_damage == 0 && !q.tap_is_life_payment && !q.tap_self_damage_any_mode
+        && q.tap_opponent_lifegain == 0 && q.tap_mana_damage_each_opponent == 0
+        && !state.dmg_events_armed && LandAuraBonus(state, p) == 0;
+}
+inline std::vector<LiteralManaTapSource> RitualLiteralSources(const GameState& state)
+{
+    std::vector<LiteralManaTapSource> out;
+    for (const Permanent& p : state.battlefield)
     {
-        return d.card.IsLand()
-            || (d.tmpl == CardTemplate::ManaDork && CanTapNow(p, state.battlefield))
-            || d.params.mana_rock;
-    };
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        Permanent ready = p; ready.tapped = false;
+        // An earlier Spasm can untap this physical source before THIS cast.
+        // Bind its face now too, without inventing a future source or library card.
+        if (d == nullptr || !RitualTapAheadSource(state, ready, *d)
+            || !RitualLiteralFreeUnitSource(state, p, *d)) { continue; }
+        const std::vector<Color> colors = EffectiveProducesFor(state, state.active_player_index, *d, &p);
+        if (colors.size() >= 5) { out.push_back({p.card.m_number, colors}); }
+    }
+    return out;
+}
+inline int LiteralColorNeed(const ManaCost& bill, Color c)
+{
+    switch (c)
+    {
+        case Color::White: return bill.white; case Color::Blue: return bill.blue;
+        case Color::Black: return bill.black; case Color::Red: return bill.red;
+        case Color::Green: return bill.green; case Color::Colorless: return bill.colorless;
+        default: return 0;
+    }
+}
+inline int LiteralColorHave(const ManaPool& pool, Color c)
+{
+    switch (c)
+    {
+        case Color::White: return pool.white; case Color::Blue: return pool.blue;
+        case Color::Black: return pool.black; case Color::Red: return pool.red;
+        case Color::Green: return pool.green; case Color::Colorless: return pool.colorless;
+        default: return 0;
+    }
+}
+inline bool RitualTapAheadIntoFloat(GameState& state, int chosen_x,
+    const ManaCost* pending = nullptr, const LiteralManaTapPins& pins = {},
+    const ManaCost* remaining_line = nullptr, std::vector<LiteralManaTap>* realized = nullptr)
+{
+    if (!SpasmUntapLiteralOn() || chosen_x <= 0) { return true; }
+    ++g_tap_ahead_calls;
+    const int active = state.active_player_index;
+    // Validate the entire immutable recipe before mutating. A source already
+    // tapped by an earlier cast is simply unused; it cannot activate again here.
+    if (pins)
+    {
+        std::vector<int> seen;
+        for (const LiteralManaTap& tap : *pins)
+        {
+            if (std::find(seen.begin(), seen.end(), tap.source_number) != seen.end()) { return false; }
+            seen.push_back(tap.source_number);
+            const auto it = std::find_if(state.battlefield.begin(), state.battlefield.end(),
+                [&](const Permanent& p) { return p.card.m_number == tap.source_number; });
+            if (it == state.battlefield.end() || it->controller_index != active) { return false; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(it->card);
+            if (d == nullptr || !RitualLiteralFreeUnitSource(state, *it, *d)) { return false; }
+            const auto& colors = EffectiveProducesFor(state, active, *d, &*it);
+            if (colors.size() < 5 || std::find(colors.begin(), colors.end(), tap.color) == colors.end()
+                || (!it->tapped && !RitualTapAheadSource(state, *it, *d))) { return false; }
+        }
+    }
     int tapped_n = 0;
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != active || !p.tapped) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && is_src(p, *d)) { ++tapped_n; }
+        if (d != nullptr && (d->card.IsLand() || d->params.mana_rock
+            || (d->tmpl == CardTemplate::ManaDork && CanTapNow(p, state.battlefield)))) { ++tapped_n; }
     }
-    for (Permanent& p : state.battlefield)
+    // Index iteration is intentional: a real Orchard trigger can append a Spirit.
+    for (std::size_t i = 0; i < state.battlefield.size() && tapped_n < chosen_x; ++i)
     {
-        if (tapped_n >= chosen_x) { break; }
-        if (p.controller_index != active || p.tapped) { continue; }
+        Permanent& p = state.battlefield[i];
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d == nullptr || !is_src(p, *d)) { continue; }
-        const CardParams& q = d->params;
-        if (q.gy_land_exile_mana || q.tap_self_damage > 0 || q.tap_opponent_lifegain > 0
-            || q.tap_mana_damage_each_opponent > 0   // Zhur-Taa ping: a side effect, like the drip
-            || q.storage_land || q.domain_mana || q.colored_creature_only) { continue; }
-        bool depletion = false;
-        for (const Counter& c : p.counters)
-        { if (c.type == Counter::Type::Depletion) { depletion = true; break; } }
-        if (depletion) { continue; }
-        if (d->tmpl == CardTemplate::ManaDork && !ManaSubtypeGateLive(state, active, *d))
-        { continue; }
-        p.tapped = true;
-        ++tapped_n;
-        FloatSourceTapCommitted(state, active, *d, nullptr);
+        if (d == nullptr || !RitualTapAheadSource(state, p, *d)) { continue; }
+        const std::vector<Color> colors = EffectiveProducesFor(state, active, *d, &p);
+        const int amount = ManaProducedPerTap(*d);
+        if (colors.empty()) { continue; }
+        if (amount == 1 && colors.size() >= 5)
+        {
+            // NULL/unrecorded casts obey the same free-activation contract as
+            // owned recipes. Leave paid modes to the real ordinary payer.
+            if (!RitualLiteralFreeUnitSource(state, p, *d)) { continue; }
+            Color color = colors.front();
+            if (pins)
+            {
+                const auto pin = std::find_if(pins->begin(), pins->end(), [&](const LiteralManaTap& t)
+                    { return t.source_number == p.card.m_number; });
+                // A recipe binds only its named physical choices. Newly arrived
+                // flexible sources stay untapped for the real ordinary payer.
+                if (pin == pins->end()) { continue; }
+                color = pin->color;
+            }
+            else
+            {
+                // Unrecorded payment fallback commits NOW using only the actual
+                // pending bill and cumulative known line. It never reads library.
+                int best = -1;
+                for (Color c : colors)
+                {
+                    const int have = LiteralColorHave(state.floating_mana, c);
+                    const int own = pending ? std::max(0, LiteralColorNeed(*pending, c) - have) : 0;
+                    const int line = remaining_line ? std::max(0, LiteralColorNeed(*remaining_line, c) - have) : 0;
+                    const int score = own * 100000 + line;
+                    if (score > best) { best = score; color = c; }
+                }
+            }
+            const int number = p.card.m_number;
+            p.tapped = true; ++tapped_n;
+            state.floating_mana.Add(color, 1);
+            if (realized != nullptr) { realized->push_back({number, color}); }
+            if (d->params.taps_spawn_opp_token && !LandNonManaAbilitiesSuppressed(state))
+            { SpawnOpponentSpirit(state); }
+        }
+        else
+        {
+            // Existing fixed/lumpy and partial-choice sources already commit
+            // literal colors. Do not create an ambiguous multi-yield rainbow.
+            if (colors.size() >= 5) { continue; }
+            p.tapped = true; ++tapped_n;
+            FloatSourceTapCommitted(state, active, *d, &p);
+        }
     }
+    return true;
 }
 
 // A FAILED untap-ritual cast leaves NO trace (Blood Sun integration 2, 2026-11-22). RitualTapAheadIntoFloat runs

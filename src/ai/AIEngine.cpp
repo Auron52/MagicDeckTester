@@ -12200,7 +12200,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         TapAheadUndo _tau;
         if (def->params.untap_x_mana_sources && SpasmUntapLiteralOn())
         {
-            _tau.Run(state, state.active_player_index, [&] { RitualTapAheadIntoFloat(state, chosen_x); });
+            bool valid_taps = true;
+            _tau.Run(state, state.active_player_index, [&]
+            { valid_taps = RitualTapAheadIntoFloat(state, chosen_x, &effective, riders.ritual_taps, &g_line_unpaid_cost); });
+            if (!valid_taps) { return; }
             {   // MTG_EXEC_TAP_TRACE: the tap-ahead's float (diagnosis only, default off)
                 static const bool s_tr = EnvOn("MTG_EXEC_TAP_TRACE");
                 if (s_tr)

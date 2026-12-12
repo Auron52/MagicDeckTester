@@ -62,6 +62,7 @@
 #include "../core/EnvFlags.h"   // EnvOn: SearchesWalkerCastActivation's lever
 #include "../core/GameState.h"
 #include "../core/ManaPool.h"
+#include "../core/LiteralManaTaps.h"
 #include "../cards/CardDatabase.h"
 #include "../core/LandAbilityLoss.h"   // Blood Sun: LandNonManaAbilitiesSuppressed
 #include "KeepModel.h"    // KeepGuard (Undecided / ForceKeep / ForceMulligan) for the keep-floor hook
@@ -3382,6 +3383,12 @@ public:
     // `HinataInPlay(state)` check in TurnSolver (audit B2); default false = byte-identical for every
     // non-Hinata deck, HinataProvider returns HinataInPlay(s).
     virtual bool ShouldEmitUntapRitual(const GameState& s) const { (void)s; return false; }
+    // Preserve the ordinary unpinned mana-payment policy for other providers
+    // and manual/oracle play. The shared payer commits/records actual colors.
+    // Named autonomous providers may offer concrete surplus-float alternatives.
+    virtual std::vector<LiteralManaTapPins> UntapRitualTapChoices(const GameState&,
+        const std::vector<LiteralManaTapSource>&) const
+    { return {LiteralManaTapPins{}}; }
 
     // ModalSplitCandidates -- which splits S of a "choose N, repeats allowed" modal spell to EMIT.
     // Unite the Coalition is {2}{W}{U}{B}{R}{G} modelled as S x (2 damage to face) + (N-S) x (draw),

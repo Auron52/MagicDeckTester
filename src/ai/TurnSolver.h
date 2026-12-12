@@ -1,5 +1,6 @@
 #pragma once
 #include "../core/GameState.h"
+#include "../core/LiteralManaTaps.h"
 #include "../cards/CardDatabase.h"
 #include "PlanContext.h"   // PlanTraits (ComputePlanTraits below); header is Action-free on purpose
 #include "SearchBudget.h"
@@ -893,6 +894,7 @@ struct Action
                                        // 2026-09-30), also for a cast after a SAME-PLAN Hatchery
                                        // (MTG_REPLICATE_PENDING) and keyed by the autonomous dedup
                                        // (MTG_REPLICATE_SIG); never offered to the greedy picker.
+    LiteralManaTapPins ritual_taps; // owned literal choices for this untap ritual only
     InternedName remand_by;            // REMAND RIDER (CardParams::counters_target_spell_to_hand). Non-empty
                                        // = this CastFromHand of card_name (X) is immediately answered by a
                                        // Remand-type card of this NAME from hand, targeting X on the stack
@@ -1262,6 +1264,7 @@ struct CastRiders
                                         // AT PAYMENT if the bank holds one (the rollout's apply_one; the
                                         // executor passes Action::free_cast to cast_by_name positionally
                                         // and spends at the same point in CastSpellFromHand)
+    LiteralManaTapPins ritual_taps; // owned literal choices for this untap ritual only
     InternedName remand_by;             // Action::remand_by: answer this cast with a Remand of that name
                                         // (the rollout's apply_one and the executor's CastSpellFromHand)
     int      player_target   = 0;       // Action::player_target (Heroes' Reunion / Rest for the Weary:
@@ -1309,6 +1312,7 @@ struct CastRiders
     {
         CastRiders r;
         r.cast_from_top = a.cast_from_top;
+        r.ritual_taps = a.ritual_taps;
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;
         r.legend_keep       = a.legend_keep;
