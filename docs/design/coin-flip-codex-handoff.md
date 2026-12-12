@@ -1,3 +1,42 @@
+## Material correctness lead — 2026-12-12 00:10 UTC
+
+Same owner/source freezes and active timers remain. Transport v2 compiling,
+TurnSolver and DecisionProviders objects built; no focused/runtime result yet.
+Known next-cut mechanical correction prepared ONLY in PRIMARY scratch
+hinata-main-setup-next/factory-prefix-fix.py: owned Orchard taps also prefix
+TAIL.actions, so factory must validate/strip those exact duplicated prefix taps
+before cast-only flattening, and fixture must count casts rather than actions.
+No executing source changed. Tight follow-up fixture uses liveHinata/life9,
+three initially TAPPED Orchards plus two Islands, SpasmX5 then Soulfire:
+post-Spasm5mana/oldSoulfire8; real3R Orchardprep creates3Spirits→cost2+RRR5.
+Concrete generator fragment generator-candidates.cpp.fragment remains UNAPPLIED;
+provider requests all supported setups, cumulative HEAD replays from original
+entry under final HEAD-only context before each full TAIL recollection.
+
+NEW confirmed inherited Spasm literal-color defect: RitualTapAheadIntoFloat
+SpellEffects40465 calls FloatSourceTapCommitted→AddRefloatContribution, which
+credits full-rainbow Orchard as WILD. Four Orchards/one initially tapped +live
+Hinata/SpasmX4: tap3ready→wild3, payUU→wild1, untap4 leaves uncommitted wild.
+No normalization found. This is distinct from new automatic payoff preparation
+and MUST NOT be called legal literal-color funding. New tight test avoids the
+hole, not waives it. Required fix needs owned ordered per-CAST physical source/
+color pins (PreTap or narrow typed pair), transported through Action/CastRiders/
+records/signatures/memos/bytes and THREE real/payability callers. Do not replace
+with prod[0], choose after reveal, or delete legal optional mana gain. Rainbow
+Ornithopter shares this path; proof scope cannot assume only Orchard. Root
+read-only review preserved exact caller/API findings in messages; no source fix
+implemented yet. User unchanged cost/quality/literal-color rules still bind.
+
+CG already-eligible upkeep response design: select/freeze DotH list ONCE before
+response, because added Spirits change menu rank. Prefer shared hook-free REAL
+selected-resolution helper on scratch (actual literal taps then same sacrifice/
+selected puts/shuffle), provider certified immediate win +ownsurvival under
+closed CG rules/callback context. Repeat real actions on real state; never copy
+predicted state. Queue/ordinal/cover/probes stay in outer Perform; source marker
+consumption must follow response or carry explicit captured identity. Stop if
+Spirit-entry drains already win. This is NOT a mana-payment exemption. Nonlethal
+responses need searched representation. No new source/run/causal waiver yet.
+
 ## Active owner checkpoint — 2026-12-12 00:02 UTC
 
 Same sole writer v3; full Coin landing→PRIMARY/viewer→Triple goal ACTIVE.
