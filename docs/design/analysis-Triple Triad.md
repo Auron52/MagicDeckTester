@@ -1,3 +1,9 @@
+## Physical free-cast primitives ready for fresh verification — 2026-12-12 10:24 UTC
+
+Source13f326445 adds exact physical permission validation, an original-object OWM claim with failure rollback, and free-base additional-mana assembly before taxes/reductions. Four production fixture families cover kicker/entwine/splice/tax/reduction/X0, exact-self reveal, claim failure/phasing/blink/success, and live/stale/mismatched native-exile grants. This slice is UNBUILT; root bounded static review found no remaining blocker after the database-loader and explicit-include corrections. No card entry or casting host is enabled. Major emitter/applier/viewer/owner-route work remains incomplete in PRIMARY scratch; native-exile land transport and repeated upkeep priority remain open.
+
+Fresh two-slot4GiB build: PRIMARY `build/scratch/codex-triple-v4-triad-v5/`, focused+human+routine tests and frozen-input before/after proofs. Source and inputs freeze from launch through actual closure. Owner25m2802979/start51350085 next10:35:51; separate2h2802982/start51350202 next12:05:53; exclusive next-fire393/PID2833166/start52103056 verified. V5 next10:36:54, watcher74/PID2833408/start52112317. Active-host continuity only; no closed-host/crash guarantee. Same objective ACTIVE; Coin remains parked, all four follow-ons held, protected engines untouched.
+
 ## Correction verified; complete casting in progress — 2026-12-12 10:01 UTC
 
 Source2fc61fbf2 pushed, fresh v4 ACTUAL329/d6b0e3 exit0, original persisted95e1ca. Focus10 cases/289 assertions, human10/315 and routine608/2,733,995 all PASS;9,144 signatures, zero mismatches. All3,784 frozen inputs unchanged after completion. Source is unfrozen. Root independently reviewed the narrow internal automatic-route correction and accepted the successful saved-reference replay; no further compatibility change is indicated.
