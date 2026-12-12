@@ -1,6 +1,8 @@
-# Donate: keep buckets and control-spell prune (DRAFT for the USER)
+# Donate: keep buckets and control-spell prune
 
-Status: DRAFT, 2026-12-09. Built behind flags and measured before any default changes.
+Status: Original bucket proposal dated 2026-12-09; updated with the measured
+2026-12-12 defaults. The historical proposal text below records the decisions
+that were tested; `analysis-Donate.md` contains the A/B and blind results.
 Deck: `decks/Donate/Donate.cod`. Ledger: `docs/design/analysis-Donate.md`.
 
 ## USER ruling (verbatim, 2026-12-09 ~22:10 UTC)
@@ -44,7 +46,7 @@ Priority from highest; a card fills the first open slot it qualifies for.
 - **Fodder** (shed first): Thoughtseize, Memory Lapse, copies beyond a cap, a kill spell without a Persecutor, a
   second delve spell, lands beyond 5.
 
-## 3. Where the buckets are used
+## 3. Proposed bucket uses (original 2026-12-09 design)
 
 - Cleanup discard: shed fodder first, then the lowest bucket.
 - Ponder: keep the top three in bucket order if any fills an open bucket; otherwise shuffle.
@@ -95,7 +97,10 @@ and re-measured. Default ON once better or equal under the blind, cheaper, and w
 | `MTG_DONATE_CONTROL_PRUNE` | ON after ab2/rc1; `=0` restores offers | `DonateProvider::OffersCastNow`: Thoughtseize and Memory Lapse never offered; Innocent Blood only while we control an Abyssal Persecutor. Toxic Deluge keeps its existing unflagged rule. Never in human play or under `MTG_UNPRUNED`. |
 | `MTG_DONATE_KEEP_BUCKETS` | OFF | `donatebuckets::DonateBucketRank` drives the cleanup discard's shed order, Ponder's default (keep in bucket order iff a looked card fills an open bucket, else shuffle) and Preordain's default (bucket fillers on top in bucket order, the rest bottomed). |
 | `MTG_DONATE_BUCKET_RESTRICT` | ON under the buckets | The buckets RESTRICT: the cleanup discard is one candidate; Ponder's searched fan is the bucket disposition alone (`ReorderSingleCandidate`); Preordain's per-card verdicts and kept order are firm (`ScryVerdict` / `ScryKeptOrder`). `=0`: ordering only (the bucket pick is candidate 0 of every fan, all still searched). |
-| `MTG_DONATE_PUTBACK_BUCKETS` | OFF (proposed, pending the USER) | Brainstorm's put-back ranking (read per card) and Dig Through Time's take ranking follow the buckets. Ordering only. With the buckets on and this off, the put-back stays on the generic shed order. |
+| `MTG_DONATE_PUTBACK_BUCKETS` | OFF (superseded by the two rows below) | Earlier combined ordering-only proposal for Brainstorm put-backs and Dig takes. The separate measured levers now provide their active rules. |
+| `MTG_DONATE_BRAINSTORM_DISCARD`, `MTG_DONATE_BRAINSTORM_SINGLE` | ON after paired and blind checks | Rank Brainstorm put-backs by the same bucket model and search only the best ordered pair. Human and unpruned play see all pairs. |
+| `MTG_DONATE_DIG_TWO_PAIRS` | ON after paired and blind checks | Rank Dig's distinct take pairs by the bucket model and search the first two. Human and unpruned play see all legal pairs. |
+| `MTG_DONATE_KNOWN_TOP_FETCH`, `MTG_DONATE_BRAINSTORM_NEXT_DRAW` | ON after paired and blind checks | Preserve a non-clairvoyantly known useful top card when another suitable land is in hand; allow a fetch hold when no suitable nonfetch land exists; defer a nonfetch drop until after Brainstorm when an existing blue source pays for it. |
 | `MTG_DONATE_FETCH_FIRST` | ON after paired d3/d5 A/B; `=0` restores hand order | Within a land bucket, rank held fetches before held nonfetch lands; a fetch contributes one expected graveyard card to the delve-fuel test. Inert while `MTG_DONATE_KEEP_BUCKETS=0`. |
 | `MTG_DONATE_ILLUSIONS_PAY` | ON by USER ruling; `=0` offers decline | On our own Illusions upkeep, offer payment while affordable; an earlier Puca exchange avoids the obligation. Never restrict human play or `MTG_UNPRUNED`. |
 
@@ -116,7 +121,8 @@ Implementation notes:
 
 USER clarification (verbatim): *"Sorry yes, I meant delve."* ("Dredge fodder" = delve fodder.)
 
-How this changes the draft (defaults in force until the USER corrects them):
+The following was the original fetch proposal. The later known-top refinement
+below supersedes its no-hold assumption.
 
 - **Lands buckets (3 and 7):** fetch lands (Polluted Delta, Flooded Strand, Bloodstained Mire) rank ahead of other
   lands, so a non-fetch land is shed first. A fetch also counts toward the delve fuel test (it ends up in the graveyard).
@@ -132,6 +138,14 @@ How this changes the draft (defaults in force until the USER corrects them):
   of the report.
 - **Brainstorm put-back with a fetch available:** the put-back ranking should prefer putting back the cards the
   shuffle will remove (the lowest buckets), which is the existing ranking; the hold is what makes them disappear.
+
+**Later user refinement and current default (2026-12-11):** A fetch may be held
+when there is no suitable nonfetch land and a useful top card is known without
+clairvoyance. Crack it when its mana is needed or no awaited useful card
+remains. Brainstorm or another cantrip can first replace the useful top with
+junk, making the shuffle valuable. The provider implements this with
+`LandPlayOffered` and `ConsiderFetchHold`; the PGO and blind checks in
+`analysis-Donate.md` support the default-on search caps above.
 
 ## 6. USER ruling: our own Illusions' cumulative upkeep (verbatim, 2026-12-10 ~06:30 UTC)
 

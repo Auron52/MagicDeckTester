@@ -106,6 +106,7 @@ declare -A DECK_FILE=(
   [mazesend]="decks/Maze's End/Maze's End.cod"
   [worldfire]=decks/Worldfire/Worldfire.cod
   [keepmana]="decks/Keep Mana/Keep Mana.cod"
+  [donate]=decks/Donate/Donate.cod
   [elves]=decks/Elves/Elves.cod
   [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.cod"
   [storagelands]="decks/Storage Lands/Storage Lands.cod"
@@ -182,6 +183,7 @@ declare -A DECK_PROF=(
   [mazesend]="decks/Maze's End/Maze's End.profile.json"
   [worldfire]=decks/Worldfire/Worldfire.profile.json
   [keepmana]="decks/Keep Mana/Keep Mana.profile.json"
+  [donate]=decks/Donate/Donate.profile.json
   [elves]=decks/Elves/Elves.profile.json
   [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.profile.json"
   [storagelands]="decks/Storage Lands/Storage Lands.profile.json"
@@ -258,6 +260,14 @@ SMOKE_CASES=(
   "keepmana     3 1001   10 10"
   "keepmana     5 1001   40 20"
   "keepmana2hg  5 1001   20 20"
+  # Donate: pre-artifact ENTRY set at d5 b20. With the two-pair Dig cap,
+  # the corrected-source pooled PGO regression cost is 2.30x Hinata at its
+  # worst searched shape. The 2HG smoke row checks the Illusions donation
+  # line against a 30-life opposing team.
+  "donate       0 1001 1000 0"
+  "donate       3 1001   10 10"
+  "donate       5 1001   40 20"
+  "donate2hg    5 1001   20 20"
   # elves (Elves, mono-G): ADDED 2026-11-26 by the analysis (docs/design/analysis-Elves.md), all three tiers at
   # once, pre-keep-table ENTRY set, P5 shape (d5 b20 play rows, one small d3 b10 sanity row). ElvesProvider (derives
   # SelesnyaLifegainProvider), no value_play block -> play rows are d5 b20. No keep table / value leaf yet, so GT WILL
@@ -986,6 +996,10 @@ REGRESSION_CASES=(
   "keepmana     5 2002   60 20"
   "keepmana     5 3003   60 20"
   "keepmana2hg  5 2002   30 20"
+  "donate       0 2002 1000 0"
+  "donate       3 2002   15 10"
+  "donate       5 2002   60 20"
+  "donate       5 3003   60 20"
   # elves: see the SMOKE block (2026-11-26 entry set).
   "elves        0 2002 1000 0"
   "elves        3 2002   15 10"
@@ -1169,6 +1183,11 @@ REGRESSION_CASES=(
   "bruna            3 30221   3 0"
   "bruna            5 30221   3 0"
   "burn             3 30001  20 0"
+  # Donate: 16 d5 and 12 d3 three-game blocks screened at budget 0 with
+  # abandon_units 2000000 (2026-12-11). These blocks completed all games;
+  # d3 s30161 used 31.6 core-s, d5 s30301 used 67.4 core-s.
+  "donate           3 30161   3 0"
+  "donate           5 30301   3 0"
   "burn             5 30001  20 0"
   "colossus         3 30001  20 0"
   "colossus         5 30001  20 0"
@@ -1708,6 +1727,20 @@ OVERNIGHT_CASES=(
   "keepmana     5  5005  300 20"
   "keepmana     5  6006  300 20"
   "keepmana     5  7007  300 20"
+  # Donate: overnight pre-artifact ENTRY set. Smoke carries the 2HG canary;
+  # the overnight rows sample four independent play seeds.
+  "donate       0  4004 2000 0"
+  "donate       0  6006 2000 0"
+  "donate       0  8008 2000 0"
+  "donate       0 10010 2000 0"
+  "donate       3  4004  400 10"
+  "donate       3  5005  400 10"
+  "donate       3  6006  400 10"
+  "donate       3  7007  400 10"
+  "donate       5  4004  300 20"
+  "donate       5  5005  300 20"
+  "donate       5  6006  300 20"
+  "donate       5  7007  300 20"
   # elves: overnight FULL set (2026-11-27, resized from the ENTRY set just before the keep-table adoption and
   # accepted with the profile ABSENT). Landfall's shape: similar per-game cost (suite_cost 1499 vs 1352 ms/game).
   # No elves2hg overnight rows (the smoke/regression canary covers the 2HG path).
@@ -1936,6 +1969,10 @@ OVERNIGHT_CASES=(
   "bruna            3 30231   3 0"
   "bruna            5 30231   3 0"
   "burn             3 30101  20 0"
+  # Disjoint Donate budget-0 backstop: s30221 finished all three games at both
+  # depths (67.2 / 78.7 core-s at d3 / d5 in the same screen).
+  "donate           3 30221   3 0"
+  "donate           5 30221   3 0"
   "burn             5 30101  20 0"
   "colossus         3 30301  20 0"
   "colossus         5 30301  20 0"

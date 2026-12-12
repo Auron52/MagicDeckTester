@@ -481,6 +481,16 @@ cyclone_regression_d5_s30031	391797
 cyclone_smoke_d0_s1001	1
 cyclone_smoke_d3_s1001	53203
 cyclone_smoke_d5_s1001	63255
+donate2hg_smoke_d5_s1001	494020
+donate_regression_d0_s2002	1
+donate_regression_d3_s2002	187949
+donate_regression_d3_s30161	203710
+donate_regression_d5_s2002	334512
+donate_regression_d5_s3003	221244
+donate_regression_d5_s30301	425115
+donate_smoke_d0_s1001	1
+donate_smoke_d3_s1001	71629
+donate_smoke_d5_s1001	286721
 dragons2hg_smoke_d3_s1001	5994
 dragons2hg_smoke_d5_s1001	5258
 dragons_overnight_d0_s10010	1

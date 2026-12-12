@@ -166,6 +166,15 @@
    "total_core_ms": 1573519,
    "worst_case": "cyclone_regression_d5_b20"
   },
+  "donate": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 15350.0417,
+   "jobs": 7,
+   "key": "donate",
+   "tier": "regression",
+   "total_core_ms": 3929244,
+   "worst_case": "donate_regression_d5_b20"
+  },
   "dragons": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 134.86,

@@ -3,6 +3,21 @@
 In-flight state for the analyze-deck workflow on `decks/Donate/Donate.cod` (60 cards).
 Branch `donate-analysis`, worktree `.claude/worktrees/donate`. Updated continuously.
 
+**Current status (2026-12-12):** All 22 deck cards are covered and viewer-wired.
+The full Donate cast/ability order and main-2-only restriction were measured
+and remain default off after play-quality losses. The user accepts leaving the
+strict order off for this landing, with a follow-up review. The main-2-only
+root-cause check found a shallow search budget loss, not a missing legal line;
+that lever also remains off. The Brainstorm and two-pair
+Dig caps pass the current-source same-run PGO 3× Hinata cost gate at 2.30×.
+A baseline static-mulligan profile and smoke/regression suite ground truth are
+accepted. The 15-game Codex-play sweep found an upkeep mana-allocation bug,
+fixed in `76707e52d`, and a human Donate-target default error, fixed in
+`129eff019`. The corrected-source six-worker PGO build and regenerated profile
+were used for the accepted smoke/regression runs. The larger Stage 5c2 leaf
+check is complete and favors its default; the overnight tier and final runtime
+verifier remain in progress.
+
 ## User rulings (verbatim where available)
 
 - 2026-12-09 USER: *"the intention is to use 12 cores for landing CMC burn and 6 for the analysis."*
@@ -15,6 +30,11 @@ Branch `donate-analysis`, worktree `.claude/worktrees/donate`. Updated continuou
   in the deck as the only creature Abyssal Persecutor cannot get haste or pumped. However, we might need to kill or
   Donate it in the second main and that is probably why it did worse."* -> build and measure a main-2-only lever; see
   `docs/design/handoff-donate-2026-12-10.md` item 0.
+- 2026-12-12 USER (order): *"We can keep it off to start, but we should follow up on it after. Did I ever review the order?"*
+  No complete-order review is recorded; the user commented on individual placements, including Blood/Deluge before delve.
+- 2026-12-12 USER (main 2): *"Let's figure out why it isn't working. This is probably worth doing before landing the changes.
+  My suspicion is something is wrong with our handling. Maybe we actually do require the order be on for it to work properly?"*
+  The older paired both-on arm was still slower; the current-source 2×2 batch and replay below confirmed this.
 
 ## Deck concept
 
@@ -135,7 +155,7 @@ Donate + Illusions' LTB param; does NOT implement ProvenWinlessThisTurn / PostCo
   permanent is sick (CR 302.6). Trigger order vs our cumulative upkeep: ours to choose (CR 603.3b), Puca's first.
 - Innocent Blood: simultaneous sacrifice from one snapshot; a player with no creature sacrifices nothing. OK.
 
-### PROVISIONAL defaults in force (USER questions, unanswered)
+### Initial defaults and subsequent rulings
 
 - Q1 passive opponent does NOT pay cumulative upkeep on a donated Illusions (`OpponentPaysCumulativeUpkeep` false).
 - Q2 an opponent-turn loss after our turn N credits N in both executor and rollout (rollout fixed).
@@ -146,14 +166,17 @@ Donate + Illusions' LTB param; does NOT implement ProvenWinlessThisTurn / PostCo
 
 ## Verification
 
-(pending)
+See the dated checks below, especially the corrected-source PGO suite and
+completed 15-game Codex-play sweep. The Stage 5c2 leaf check, overnight tier,
+and final runtime verifier remain in progress as of 2026-12-12.
 
 ## Stage 2 research (b) DONE 2026-12-09 -- `logs/donate/simple-cards-drafts.md` (raw Scryfall in logs/donate/scryfall/)
 
 - Delve absent -> Tier 3 (new `delve` param; searched exile COUNT `#DV<k>`, which-cards inert here;
   shared PayDelve both worlds; mana-bound sites like Hollow One; graveyard size into both state keys).
 - Treasure Cruise Tier 1 on delve. Dig Through Time Tier 3 (new look-7-take-2, searched pair variants,
-  viewer `dig` twice). PROVISIONAL deferrals: bottom order = look order; instant timing collapsed to main.
+  viewer `dig` twice). The bottom-order and instant-timing simplifications were
+  explicitly approved by the user for this goldfish landing on 2026-12-12.
 - Dimir Aqueduct Tier 1 (copy Rakdos Carnarium). Bloodstained Mire hold: data fix (Misty precedent
   7c680f8dc, `fetch_hold_human_only`); check antilife/minotaur digests.
 - Toxic Deluge is `goldfish_inert` -> DonateProvider must opt in via `CastsModelledInertCard`.
@@ -2240,3 +2263,274 @@ multiple useful orders, depending on which card needs to be drawn immediately. T
 cantrip-first amendment covers one observed land-versus-cantrip case, but does not prove
 that the remaining order choices are interchangeable. A Ponder quality check should
 compare the earliest kept draw against the full fan before adopting its cost saving.
+
+### Baseline artifact and suite entry (2026-12-11)
+
+The adopted source tree (`f9bf9c49165b6a1af1ad38459f1e05232c293bf7`)
+completed another full-suite PGO+LTO build with six workers (360 training jobs,
+9,526 games). `analyze_deck.py` generated the baseline
+`decks/Donate/Donate.profile.json` from 1,000 depth-5 card-scoring games at seed
+73123. This is a 22-card score profile with the static mulligan policy; it does
+not contain a learned keep table or value leaf. The cost-interaction diagnostic
+found no same-turn cost interactions, so the base mana aggregate suffices.
+
+The new smoke rows use d0 1,000 games, d3 b10 10 games, d5 b20 40 games, and
+a d5 b20 20-game 2HG canary. All four passed and their ground truth was accepted:
+8.0790, 5.2000, 5.4000, and 7.0500 average win turns, respectively. The sole
+unwon 2HG game shares a digest with the base d5 game 19. A replay showed that
+the static mulligan discarded a six-card hand with both combo pieces and kept a
+five-card hand with only Dimir Aqueduct; it did not expose a Dig-cap loss. A
+future user-initiated keep-table pass can address that mulligan decision.
+
+Static card coverage, card fields, costed-card audit (14/14), viewer wiring
+(all ten expected decision types), suite membership, and provider policy pass.
+The full runtime verification and regression/overnight ground truth remain.
+Repository-wide provider audit flags
+pre-existing Landfall and Selesnya Lifegain policy issues outside Donate.
+
+The budget-0 backstop screen ran 16 three-game depth-5 blocks and 12 depth-3
+blocks in the 30001–30301 seed range, with a 2,000,000-unit abandon ceiling
+and per-game slow logs. Unbudgeted Donate has a pronounced heavy tail: many
+blocks abandoned one or more games. The selected regression blocks, d3 s30161
+and d5 s30301, completed 3/3 games in 31.6 and 67.4 core-seconds. The disjoint
+overnight block s30221 completed 3/3 at both depths in 67.2 and 78.7
+core-seconds. Those four rows now cover the unlimited path in both tiers.
+
+### Codex-play payment finding (2026-12-11)
+
+The first four same-type Codex-play games covered seeds 650001–650004. Three
+matched or beat the autonomous win turn. Seed 650004 exposed a real payment
+gap: on turn five, Illusions of Grandeur's age-one `{2}` upkeep tapped both
+Island and Dimir Aqueduct, then discarded the Aqueduct's spare `{B}` at the
+upkeep boundary. The human viewer and rollout therefore had no payable
+same-turn Donate plan. Tapping Aqueduct alone pays the entire upkeep and
+preserves Island for the combo. This is a deterministic mana-allocation error,
+not a clairvoyant cantrip line.
+
+Both upkeep executors now use the same narrowly guarded payer. On Donate's
+exact `{2}` expiring upkeep, if the ordinary payer taps an untapped painless
+Karoo plus a basic land, it trials paying with the Karoo alone and commits
+only when that works without tapping another land. The default-on
+`MTG_UPKEEP_KAROO_EXACT=0` switch restores the former allocation for A/B.
+`test/donate_upkeep_payment_check.py` replays the actual 650004 viewer prefix:
+the old allocation offers no Donate on T5, the new allocation offers the
+Polluted Delta → Island + Donate plan, and donating Illusions wins on the
+opponent's T5 upkeep. It is wired into `test/viewer_checks.sh`.
+
+The old-source discard A/B and interrupted regression processes were stopped
+after this discovery. Current-source profile, regression, cost, and remaining
+Codex-play checks must use the corrected payer.
+
+A current-source Release combined Donate smoke/regression run used six workers,
+11 jobs and 2,241 games. All 724 scenarios passed. The strict viewer sweep
+reported 458 ok, 611 repaired, one beaten, and zero play-drift, board
+divergence, enumeration gaps or contract failures across 1,070 references;
+both suboptimal references remained beaten. The smoke d3/d5/2HG average turns
+were unchanged (5.200/5.400/7.050). Depth zero improved 8.079→8.071, with
+three faster wins and no slower games. Search had no changed win turns, but
+three same-turn line digests moved. The regression entry rows (new, pending
+GT) averaged 8.068 d0, 5.533 d3, 5.333/5.317 d5, and 7.033 for 2HG;
+the two budget-zero backstops completed 3/3 at d3 and d5. This run used
+the pre-fix profile. Regenerate its card scores before accepting GT.
+The smoke audit found three searched games with unchanged win turn but a
+different line: 2HG gi3 T7 and base gi22 T5 diverged at earlier fetch/land
+choices; a longer replay resolved base gi28 T7 as a different land sequence
+with the same opening hand, draws, and T7 Donate win.
+
+The corrected-source PGO+LTO build trained on the full suite (365 jobs,
+9,642 games, six workers) and stamped source tree
+`adbf398069a6cca6b75f2022784430f415ba1d57`. Its pinned-seed 73123
+analyzer completed 1,000 d5 card-scoring games on six cores. Thirteen card
+score entries changed; `hand_score_threshold` remained `-1e18`. The generated
+profile has been updated. The focused seed-650004 viewer replay still passes
+with the new profile. The prior Release suite outcomes were diagnostic only;
+the refreshed profile was used for the final PGO run and GT acceptance below.
+
+### Corrected-source PGO suite and cost gate (2026-12-12)
+
+The six-worker pooled smoke/regression run covered Donate, Donate2HG, Hinata,
+and Hinata2HG together (22 jobs, 4,875 games). All 724 scenarios and the
+current-source regression unit target passed. The strict viewer sweep had
+1,070 references with zero play drift, board divergence, enumeration gaps, or
+contract failures; both suboptimal references were beaten. The smoke audit
+found no searched slower or faster game, three same-turn line changes explained
+above, and three depth-zero faster wins with no slower game.
+
+Accepted Donate smoke means: d0 8.071, d3 5.200, d5 5.400, 2HG d5 7.050.
+Accepted Donate regression means: d0 8.068, d3 5.533, d5 5.333/5.317.
+The selected unlimited-budget d3/d5 backstops also completed without abandon.
+`test/check_gt_logs.py` found zero stale or missing per-game logs after the
+filtered accepts.
+
+The same pooled regression measured Donate's worst searched shape, d5 b20
+across both seeds, at 15,350.042 core-ms/game. Hinata's d5 b30 shape was
+6,679.930 core-ms/game, so Donate is **2.30× Hinata**, below the 3× gate.
+The provisional Donate2HG d5 regression row cost 60,505.367 core-ms/game
+(9.06× Hinata). That optional variant is retained as a smoke canary for
+donation behavior against a 30-life two-headed team, matching the suite's
+smoke-only 2HG policy for most decks; its expensive regression row was removed
+before acceptance. The ordinary Donate deck is cost-gated; 2HG is not being
+claimed to meet the 3× cost limit.
+
+### Codex-play continuation (2026-12-12)
+
+Seeds 650006–650009 matched the autonomous win turn (T5, T5, T7, T5)
+with no legality or state flags. The seed-650008 Preordain line kept a known
+Dig Through Time and bottomed Toxic Deluge; a trial that bottomed both cards
+failed to find Illusions by T8. This is a concrete case against blanket
+"skip useful top cards" pruning.
+
+An exploratory seed-650009 viewer plan queued Brainstorm and Thoughtseize.
+The whole-plan `BatchPrepayMainCasts` path tapped mana for both before
+Brainstorm's put-back choice; putting Thoughtseize back prevented its cast
+but left Watery Grave tapped. The Brainstorm-only plan preserved that mana,
+and `MTG_NO_BATCH_PAY=1` reproduced the same preservation on the combined
+plan. This is legal early mana activation and a plan-quality hazard for an
+optimistic queued cast, not a rules or payment failure. The winning T5 line
+used the Brainstorm-only plan. Further tuning is warranted only if this
+changes winning lines or becomes a recurrent viewer issue.
+
+### Human Donate target default (2026-12-12)
+
+Seed 650014 exposed a viewer recommendation error: Donate's human permanent
+prompt listed every legal target, but its `heuristic_default` was the first
+battlefield entry, Watery Grave. A `-1` default reply gave away that land; an
+explicit Illusions choice won. Autonomous search uses its own pinned Donate
+targets and was unaffected. `ResolveDonate` now keeps the full human menu but
+preselects Illusions when present, or our Persecutor first when the opponent
+is already at nonpositive life and removing the lock releases a win. An
+explicit pinned target retains priority. A focused unit test checks the
+default, the lock-breaking case, and the full legal option count. The seed
+650014 viewer replay on the rebuilt Release binary offered all six legal
+permanents and preselected Illusions (`heuristic_default: 5`). The full unit
+target and final PGO suite still need to run before sign-off.
+
+## Codex-play sweep
+
+- commit: `76707e52d` (current PGO/profile; human target-default fix followed the sweep)
+- seeds: 650001–650015 (distinct one-game seeds)
+- games: 15
+- flags: 0 unresolved
+
+The same-type Codex agents played all 15 games through the stateless viewer
+protocol and compared against autonomous depth-5, 20-ms-budget search. The
+autonomous/Codex win turns were: 650001 5/6, 650002 5/5, 650003 5/5,
+650004 5/8 on the old payer and **5/5 after the focused payer repair**,
+650005 5/5, 650006 5/5, 650007 5/5, 650008 7/7, 650009 5/5,
+650010 5/5, 650011 5/5, 650012 5/5, 650013 5/no win by T8,
+650014 6/6, and 650015 6/7. After the 650004 repair, twelve matched the
+search and three were slower or unwon; no agent found an earlier win.
+
+The sole hard flag was 650004's upkeep mana allocation, fixed and retested in
+`test/donate_upkeep_payment_check.py`. Seed 650013's human kept an opening
+hand that the search mulliganed; the other slower lines were human cantrip or
+land-sequencing choices. All other observed viewer decisions and state changes
+matched the deck's card definitions. The sweep exercised mulligan, bottom,
+main phase, tutor, land entry, bounce, target, discard, scry, dig, reorder,
+and echo decisions. The Puca exchange prompt was separately forced in the
+Stage 5h targeted check above.
+
+### Stage 5c2 leaf tie-break check (2026-12-12)
+
+The fresh eight-block depth-5, budget-20 comparison at seeds 1,200,000–1,900,000
+ran 80 paired Donate games (`donate-stage5c2-escalated-core1`). The tie-break
+bound on two games (2.5%): seed 1,200,000 game 6 changed T6→T7 with it on,
+and seed 1,300,000 game 6 changed T6→T5. The halves and total each have zero
+net turns. The script reports `NO SIGN` because fewer than 20 games changed.
+Its original suggestion of 41 ten-game blocks double-counted the two arms
+in the paired sample size; the corrected estimate is 81 blocks. Both
+changed games still win, and this screen supplied no reason to switch the
+current default off. Its low binding rate prompted the 81-block screen below.
+The sole regressed game's leaf-on unlimited-budget replay (seed 1,200,000,
+game 6, depth 5) recovered T5 from its PLAY-settings T7, so it did not
+structurally delete that winning line.
+
+The 81-block PGO screen (`donate-stage5c2-81blocks-pgo6`, seeds
+11,000,000–19,000,000) completed all 810 paired games on six cores. It changed
+21 games (2.593%): half A, 400 pairs, had six slower and three faster games,
+net +3 turns; half B, 410 pairs, had six slower and six faster games, net -2.
+The overall 12 slower / nine faster games cost +1 turn. The script printed
+`OPT OUT` but explicitly requires a 2–4× fresh-seed rerun when the halves
+disagree. A disjoint 162-block, 1,620-pair PGO check at seeds
+20,000,000–36,100,000 (`donate-stage5c2-162blocks-pgo5`) used five cores.
+Its first 810 pairs had seven slower / nine faster games, net -3 turns; its
+second 810 pairs had 12 slower / nine faster games, net zero. Overall 37 games
+changed (2.284%), 19 slower and 18 faster, net -3 turns. The script's verdict
+is KEEP THE DEFAULT (ON), so Donate does not opt out of the no-win leaf
+tie-break. A focused unlimited-budget replay of seed 13,700,001, game
+index 1 (base T8, leaf loss at PLAY settings) made no output after ten minutes
+of one-core search and was stopped; this structural check is inconclusive.
+A bounded b2000 replay at the same depth also produced no result before a
+120-second wall timeout. Recoverability of this PLAY T8→loss regression is
+therefore still inconclusive, not a proved structural deletion; both replay
+attempts are separate from the valid paired PLAY quality results.
+
+The current-source `verify_deck.py --no-sweep` precheck passed all 22-card
+coverage, Scryfall costs, card-field audit, static viewer surface and ten
+viewer decision types, Codex-play record, suite registration, and provider
+policy. Its expected sole blocking failure is `regression_tiers`: the Donate
+overnight rows have no accepted ground truth yet. Runtime mismatch and viewer
+sweep checks were intentionally skipped by `--no-sweep` and remain pending.
+
+### Stage 6a disclosure draft — shipped Donate choices
+
+The authoritative implementation is `DonateProvider` in
+`src/ai/DecisionProviders.h` and `src/ai/DecisionProviders.cpp`, selected by
+`DetectDecisionProvider` for this list. The table records **active defaults**;
+the measured full cast order and main-2-only experiment remain off. Card-model
+bracket notes are in the `oracle_text` fields of `src/cards/data/cards.json`.
+
+| Assumption or provider hook | Classification | Effect and possible missed line |
+|---|---|---|
+| Passive opponent; known library; d5 b20 with lookahead bottoming | Global model | The opponent does not cast or block and does not pay donated Illusions upkeep. Search uses deterministic known-library draws, so headline win turns can favor clairvoyant cantrip lines. |
+| `DeckUsesSecondMain` for Persecutor plus breaker | Global phase model | A searched second main is available every turn for the Persecutor attack then Donate/Blood/Deluge line. `MTG_DONATE_M2_ONLY` and `MTG_DONATE_M2_ON_DAMAGE` are off after their measured losses. |
+| `RestrictDonateTargets` | Pruning | Searches nonland permanents we control; giving away a land is legal in the human viewer but omitted from autonomous search. It could miss a land-donation line if a future card rewards the control change. |
+| `CastsModelledInertCard`, `OffersCastNow` | Pruning | Enables Deluge but offers it only while we control Persecutor; control pruning omits Thoughtseize and Memory Lapse and offers Innocent Blood only with our Persecutor. This can omit self-Thoughtseize as delve fuel or an interaction line if the passive-opponent model changes. |
+| `LandPlayOffered`, `ConsiderFetchHold` | Pruning / timing | Preserves a known useful top card by favoring a suitable nonfetch land or holding a fetch crack; cantrips can first change the top. With an untapped blue source and Brainstorm in hand, a nonfetch land drop waits until after Brainstorm. These rules can miss a land-first line if the top-card valuation is wrong. |
+| `UpkeepExchangeOrder` | Dominance fold / ordering | Removes a smaller definition-less opponent spawn when a larger one dominates it in power and toughness; puts a lock-breaking Persecutor exchange, then an Illusions exchange, at the front. Other nondominated exchanges remain searched. |
+| `HasExtraLethalModel`, `ExtraLethalDamage` | Correctness shortcut | Credits a Donate-on-Illusions plan with projected 20-life loss on the opponent's upkeep so the search does not dismiss its noncombat win; execution checks the actual line. |
+| `PutBackRanking`, `PutBackRankingPerCard`, `PutBackSingleCandidate` | Pruning | Brainstorm puts back the bucket-ranked two expendable cards in autonomous search. Alternate put-backs can be missed when that ranking is wrong; human and unpruned play retain the full menu. |
+| `LookTakeRanking`, `LookTakeSearchCap` | Pruning | Dig still looks at seven and takes two, but autonomous search keeps only the first two distinct bucket-ranked take pairs. Up to 19 other pairs can be missed; human and unpruned play retain all legal pairs. |
+| `EchoInvertRestrictLive`, `EchoInvertOffered` | Pruning | Search pays our Illusions cumulative upkeep when payable, after Puca's exchange has had its chance to move it. Deliberately declining to lose 20 life for a graveyard card is omitted; human/unpruned play can decline. |
+| `BpEnumCacheEntryCapOptIn` | Performance bound | Donate uses a 32,768-entry breakpoint enumeration cache. It changes cache pressure, not legal choices. |
+
+The default-off `MTG_DONATE_KEEP_BUCKETS` / `MTG_DONATE_BUCKET_RESTRICT`
+leave Ponder, Preordain, and cleanup discard searchable. The default-off full
+cast order remains available as `MTG_DONATE_CAST_ORDER=1` for replay. The viewer
+surfaces target, echo, sacrifice, exchange, dig, reorder, scry, and discard
+choices; the 15-game Codex-play sweep found and repaired the Donate target
+default. Final Stage 5h/runtime verification remains pending.
+
+The user accepted keeping the strict cast order off for this landing and asked
+for a later full-table review. A fresh current-source PGO 2×2 A/B used two
+20-game seeds (81010 and held-out 94010), at d3 b10 and d5 b20, with the
+profile's play settings ignored. Main-2-only lost six net turns at d3 and five
+at d5 across the 40 pairs per depth. Adding the strict cast order produced the
+same net losses, so the order does not repair the phase restriction.
+
+The largest loss, seed 94010 game index 17 (replay seed 94027), was T5→T8 at
+d5 b20. The normal search plays Island T1, uses Preordain to find Brainstorm
+T2, plays Illusions T4 and Donates T5. Main-2-only plays Swamp T1 and never
+finds that cantrip path within its budget. The full-depth trace shows both
+arms commit only searched depth 1 on T1; the main-2-only T1 search costs
+14,946 units versus 6,255 for normal. Its depth-0 second-main scorer does
+enumerate Island (including Island plus Preordain), but scores Island alone
+as a T9 forecast and Swamp as T8. At b100 it still searches depth 1 and wins
+T8; at b200 it reaches depth 3, selects an Island/Preordain line, and wins T5.
+This is a budget and shallow-rollout quality loss, not an absent legal main-2
+land or cast action. Main-2-only remains OFF for landing; revisiting it needs
+a better low-depth policy or cheaper two-phase search, then a fresh paired gate.
+The full cast/ability order stays available for the requested later review.
+
+Card-model simplifications to disclose with the result are the exact Dig note
+fragments **"the rest on the bottom in any order" is look order** and
+**"instant timing collapsed to our main phase"**. The first can matter only
+if play reaches deep bottom cards without a shuffle; the second could matter
+if opponent-turn information or an instant-speed response becomes relevant.
+The current passive opponent has neither. Gitaxian Probe's opponent-hand look
+is information-only in this goldfish, and the opponent is treated as one team
+in 2HG. Donated Illusions' opponent-upkeep nonpayment is the user's accepted
+passive-opponent ruling. The user explicitly approved both Dig simplifications
+for this goldfish landing on 2026-12-12: *"Approve both for this landing"*
+and *"Those are no issue. In Goldfish this won't practically matter."* The
+two `cards.json` notes now record that approval.

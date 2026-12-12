@@ -202,7 +202,10 @@ def report(res, stem, seeds, games, blocks, cells):
               " needed\n  to trust a direction. This is NOT evidence the tie-break is harmless here;"
               " it may simply\n  not have fired enough to measure.")
         if changed:
-            need = int(MIN_CHANGED / rate / (2 * len(cells) * games)) + 1
+            # `n_all` counts PAIRED observations, so one block contributes
+            # `games` comparisons per cell. The two arms do not double that
+            # denominator. Counting them here understated the rerun size 2x.
+            need = int(MIN_CHANGED / rate / (len(cells) * games)) + 1
             print(f"  Re-run at roughly --blocks {max(need, blocks * 2)} to reach a decisive sample.")
         else:
             print(f"  Re-run at --blocks {blocks * 4} before concluding anything.")
