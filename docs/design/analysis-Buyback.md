@@ -163,6 +163,54 @@ hard cost blocker: the fixed 1,000-game Stage 4 analyzer is not yet viable.
 The cohort logs are in `/tmp/buyback7400_base` and
 `/tmp/buyback7400_variant`.
 
+A default-off Brainstorm plan experiment grouped put-backs by visible
+next-draw role (Crystal, Sprout, Anvil, land, mana setup, draw, or junk) and
+scored the deep tuck separately from the top card. Its scores passed the T5
+Sprout fixture but missed seed 7102's full-search T7 win, finishing T8. All
+plan variants chose Heath into Birds on T1 instead of full search's Island
+into Brainstorm. Keeping every Crystal-on-top pair recovered T7 with the exact
+full-search T1 pair (Crystal on top, Exploration deep). The T3 Sprawl and T4
+Sprout draws then followed a T2 fetch shuffle, so that witness was sensitive
+to a search-visible shuffle outcome. A revised score improved seed 7105 from a
+loss to T8, but took 85.37 seconds versus 47.73 seconds for full search.
+
+To separate the shuffle artifact, seed 7102 was replayed with different
+`MTG_SHUFFLE_SALT` and `MTG_SHUFFLE_SALT_SEARCH` values. With salts 1/1001,
+full put-back search won T8 in 29.23 seconds while the role plan lost by T8 in
+13.81 seconds. Full search cast Exploration and developed Growth Chamber on
+T2; the plan instead cast Brainstorm and delayed both, a real search-budget
+quality regression. With salts 2/1002 both won T7 (10.45 and 11.08 seconds).
+The role-plan experiment was rejected and removed. Full Brainstorm put-back
+search remains the default; the separate single-choice flag also remains off.
+The budgeted depth-five branch fan and a stable PGO build are the next cost
+investigations. A winless-turn certificate cannot improve the fixed Stage 4
+analysis because the budgeted search does not call that proof.
+
+On the adopted Capsize/Sprawl settings, a focused seed 4009/game 5
+depth-five/budget-20 trace found the T2 root at 451,292 charged units and
+16.83 seconds instrumented wall, essentially the 25× ceiling on its 18,000
+unit decision budget. That decision opened 1,453 put-back fans. Across T2,
+2,824 base Brainstorm plans made 71,765 ordered-pair variants; T3 made
+557,037 variants from 11,072 bases. Thus the fan remains the largest known
+budgeted-search cost. The existing generic `MTG_PUTBACK_PRICE=1` with two
+extra units per later variant was tested on the same seed. Against the prior
+safe-cut census it moved total charged work from 582,759 to 911,245 units and
+instrumented wall from 24.15 to 32.14 seconds, with the same loss. Although
+the T2 root walk shrank (503,861 to 422,594 visits), later search expanded.
+The price lever was rejected for Buyback; it remains off by default.
+
+A live Stage 5h viewer audit on the committed, default-on Capsize/Sprawl
+binary used six games from seed 9001 through turn 8. It supplied a nonexistent
+temporary profile path, so the engine used its defaults while Stage 4 is
+pending. All seven expected decision types surfaced, with no oracle-text gap
+or driver failure (exit 0). The profile-backed sweep remains due after Stage 4.
+
+The provider audit skipped Buyback because Stage 4 has not yet written a
+profile. A separate one-game depth-1/budget-10 manifest with a nonexistent
+temporary profile printed `provider=Buyback` and exited 0, confirming routing.
+The repository-wide `provider_audit.py --check` still exits 1 on existing,
+unrelated Landfall and Selesnya Lifegain flags.
+
 Fetch policy was reviewed separately. Autonomous Windswept Heath and
 Polluted Delta currently crack on play. Human and unpruned play can hold
 them. Heath might profit from staying on the battlefield to shuffle away
