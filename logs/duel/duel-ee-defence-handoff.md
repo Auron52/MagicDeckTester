@@ -178,3 +178,10 @@ Blaze's creature half dodged" are fixed here. Activated-ability removal (Grim La
 6. Commit fixes in small commits (menu / driver / split / tests), push wip/duel-ee-defence, report. Open items to
    surface to the USER: the opponent-side modelling of the defence (section 4), EtbTrigger saves (stack doc gap #8),
    activated-ability removal windows (Grim Lavamancer, Pyrohemia).
+
+## 8. Update 13:3x UTC: build b1 DONE
+
+b1 built cleanly (389 objects recompiled; the generated headers were not restat-clean). `mtg-test -tc='Duel*'`:
+183/183 passed (5490 assertions); the 8 new "Duel EE defence" cases all pass, and so do the old WP10b/WP10e cases.
+So step 1 of section 7 is done except the FULL unit run. The new binary is `ee_defence/b1/mtg` (copy it to
+`ee_defence/mtg.ev` for the EV arm); mtg-test is `ee_defence/b1/mtg-test`. Commit 6affb9fc5 is now built and tested.
