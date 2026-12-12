@@ -3,6 +3,7 @@
 #include "OpponentDeck.h"
 #include <algorithm>
 #include <vector>
+#include <optional>
 
 // CR 805.10b/e: chosen when this physical creature is declared attacking.
 // The owned declaration is retained even if battlefield indices later move.
@@ -63,3 +64,57 @@ inline bool AttackDefenderDeclarationsLegal(const GameState& state, int controll
     }
     return true;
 }
+
+// The same extra-combat flag occurs on both sides of main 2. A declaration
+// forecast owns its exact remaining turn position, so it cannot invent another
+// regular combat or main phase after a post-main extra combat.
+enum class CombatContinuationPosition
+{
+    BeforeRegularExtra,
+    Regular,
+    AfterSecondMainExtra
+};
+
+// O(N) storage even when N attackers have 2^N legal defending-head products.
+// Standing policy and Human per-attacker menus need only the default declaration.
+inline std::optional<AttackDefenderDeclarations> DefaultAttackDefenderDeclaration(
+    const GameState& state, int controller, const std::vector<int>& attackers)
+{
+    AttackDefenderDeclarations first;
+    for (const int index : attackers)
+    {
+        if (index < 0 || static_cast<std::size_t>(index) >= state.battlefield.size()) { return std::nullopt; }
+        first.push_back({state.battlefield[static_cast<std::size_t>(index)].card.m_number,1});
+    }
+    if (!AttackDefenderDeclarationsLegal(state,controller,attackers,-1,first)) { return std::nullopt; }
+    return first;
+}
+
+class AttackDefenderDeclarationCursor
+{
+    AttackDefenderDeclarations current_;
+    bool second_head_ = false;
+    bool available_ = false;
+public:
+    AttackDefenderDeclarationCursor(const GameState& state, int controller, const std::vector<int>& attackers)
+        : second_head_(opponentdeck::HasSecondHead(state))
+    {
+        if (auto first = DefaultAttackDefenderDeclaration(state,controller,attackers))
+        { current_ = std::move(*first); available_ = true; }
+    }
+    bool Next(AttackDefenderDeclarations& out)
+    {
+        if (!available_) { return false; }
+        out = current_;
+        if (second_head_)
+        {
+            for (auto& declaration : current_)
+            {
+                if (declaration.defender_head == 1) { declaration.defender_head = 2; return true; }
+                declaration.defender_head = 1;
+            }
+        }
+        available_ = false;
+        return true;
+    }
+};

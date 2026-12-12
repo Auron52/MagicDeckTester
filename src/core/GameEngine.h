@@ -134,10 +134,10 @@ private:
     void MainPhase(GameState& state, bool is_pre_combat);
     void BeginMainPhase(GameState& state, bool is_pre_combat);
     // `additional`: an ADDITIONAL combat phase (Moraug, Fury of Akoum) -- untaps our creatures at its beginning.
-    void CombatPhase(GameState& state, bool additional = false);
+    void CombatPhase(GameState& state, bool additional = false, bool after_second_main = false);
     // Moraug: run the additional combats the just-finished main phase queued (GameState::pending_extra_combats).
     // Returns true if one of them won the game.
-    bool RunQueuedExtraCombats(GameState& state);
+    bool RunQueuedExtraCombats(GameState& state, bool after_second_main = false);
     void EndStep(GameState& state);
     void CleanupStep(GameState& state);
 

@@ -1,11 +1,11 @@
 {
-  "utc": "2026-12-12T20:36:13.680454+00:00",
-  "status": "UNADOPTED / UNBUILT; bounded core+Human review requested",
+  "utc": "2026-12-12T20:39:21.163780+00:00",
+  "status": "ADOPTED for fresh V49; UNBUILT/UNRUN",
   "before_source": "0045ea2182ffd8fd11fb22af038ba474522ff6ef",
   "files": {
     "src/ai/AIEngine.cpp": {
       "before": "890282651bc5495b1f261e2a74929c16fd1765cec91f5e588c0a304b265edf0f",
-      "after": "43230fc01a22b6aa6cbed913472d4b7aba22dab7d676b8419dbd9ba8747c2a91"
+      "after": "8c921a84c83d2d7f1d462841c083c1fcbe59e1442c025a000ed7f18d31615e5c"
     },
     "src/ai/AIEngine.h": {
       "before": "d517c501af6acc90386bc0ff1e3d31df573005faad2b4452b9e8dea746d2365e",
@@ -66,5 +66,6 @@
     "post-M2 receipt equality fixture does not independently prove next-turn visibility",
     "no analyzer/profile/play/quality/admission evidence"
   ],
-  "next": "bounded static review, exact before-byte adoption, fresh build/count/default+Human/full guarded checks"
+  "next": "bounded static review, exact before-byte adoption, fresh build/count/default+Human/full guarded checks",
+  "review": "root full packet 25b387/2a69f5/e3a794/a45262/fcc8bd/7de785 static PASS plus native M2 admission b43466/0; DOM b56aeb/0 separate PASS"
 }

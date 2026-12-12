@@ -91372,7 +91372,7 @@ static void CombatPreDeclare(GameState& state, bool additional)
     // Moraug: the rollout keeps GameState::phase faithful for a deck that reads it (the landfall "if it's your
     // main phase" -- Primeval Titan's attack fetch queues no combat). Write-only for every other deck, which
     // keeps the inherited value it always had (MirrorwingProvider reads phase).
-    if (state.deck_has_extra_combat) { state.phase = Phase::Combat; }
+    if (state.deck_has_extra_combat || state.triad_rules_observable) { state.phase = Phase::Combat; }
     // Moraug's delayed trigger: "At the beginning of that combat, untap all creatures you control."
     if (additional) { UntapOwnCreaturesForCombat(state, active); }
 
@@ -91435,16 +91435,42 @@ struct CombatStagedOutScope
     CombatStagedOutScope& operator=(const CombatStagedOutScope&) = delete;
 };
 
-static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vector<int>& atk_idx);
+static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vector<int>& atk_idx,
+    const DeclaredAttackTriggers* captured = nullptr);
+static void SimulateOneCombatAfterDeclaration(GameState& state, int active, std::vector<int>& atk_idx,
+    const DeclaredAttackTriggers* captured);
 
-static void SimulateOneCombat(GameState& state, bool additional)
+static void SimulateOneCombat(GameState& state, CombatContinuationPosition position)
 {
+    const bool additional = position != CombatContinuationPosition::Regular;
     CombatStagedOutScope staged_out(state);   // the executor's combat-time hand (see the scope)
     CombatPreDeclare(state, additional);
     const int active = state.active_player_index;
 
     // Eligible attacker indices BEFORE any token creation (push_back keeps indices stable).
     std::vector<int> atk_idx = DeclareAttackerIndices(state);
+    if (state.triad_rules_observable) { state.step = Step::DeclareAttackers; }
+    DeclaredAttackTriggers captured;
+    if (state.triad_rules_observable)
+    {
+        const int depth = std::max(0,greedywindow::t_depth);
+        if (depth > 0 && opponentdeck::HasSecondHead(state) && !atk_idx.empty()
+            && !t_main_continuation.live)
+        { throw std::logic_error("native combat declaration has no current search context"); }
+        const auto declarations = TurnSolver::ChooseAttackDefenders(state,atk_idx,position,staged_out.held,
+            depth,t_main_continuation.max_turns,TurnSolver::DecisionBudget(),
+            t_main_continuation.second_main,t_main_continuation.tt);
+        auto snapshot = CaptureDeclaredAttackTriggers(state,active,atk_idx,declarations);
+        if (!snapshot) { throw std::logic_error("native combat declaration became invalid"); }
+        captured = std::move(*snapshot);
+    }
+    SimulateOneCombatAfterDeclaration(state,active,atk_idx,
+        state.triad_rules_observable ? &captured : nullptr);
+}
+
+static void SimulateOneCombatAfterDeclaration(GameState& state, int active, std::vector<int>& atk_idx,
+    const DeclaredAttackTriggers* captured)
+{
     // Moraug's "for each time it has attacked this turn": the DECLARED attackers (lockstep w/ CombatPhase).
     NoteAttacksDeclared(state, active, atk_idx);
 
@@ -91470,13 +91496,14 @@ static void SimulateOneCombat(GameState& state, bool additional)
     FireAttackLandSearch(state, active, atk_idx);
     FireCombatLandSearchCracks(state, active, atk_idx);   // the in-combat Khalni crack (lockstep)
 
-    SimulateOneCombatAfterTitan(state, active, atk_idx);
+    SimulateOneCombatAfterTitan(state, active, atk_idx, captured);
 }
 
 // The same post-Titan combat continuation is used by the real resolution search node.
 // Its caller keeps CombatStagedOutScope live until this returns, so the combat-time
 // hand layout is identical to the ordinary rollout.
-static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vector<int>& atk_idx)
+static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vector<int>& atk_idx,
+    const DeclaredAttackTriggers* captured)
 {
 
     int declared_n = static_cast<int>(atk_idx.size());   // CR 508.4: before tokens join (Ilharg's put may shrink it)
@@ -91518,8 +91545,16 @@ static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vecto
     // Mirrors GameEngine::CombatPhase (executor) -- lockstep. Gated inert.
     ApplyBattleCry(state, active, atk_idx, declared_n);
     // Annihilator. Mirrors GameEngine::CombatPhase (lockstep, ONE shared helper). Deck-gated inert.
-    ApplyAnnihilator(state, active, atk_idx, declared_n);
-    ApplyAttackExileDefenderTop(state, active, atk_idx, declared_n);
+    if (captured)
+    {
+        ApplyAnnihilatorToDeclaredHeads(state,active,atk_idx,*captured);
+        ApplyDeclaredAttackExileDefenderTop(state,active,*captured);
+    }
+    else
+    {
+        ApplyAnnihilator(state, active, atk_idx, declared_n);
+        ApplyAttackExileDefenderTop(state, active, atk_idx, declared_n);
+    }
 
     // Two-Headed Hellkite attack-trigger draw (attack_draw_cards): drawn at declare-attackers,
     // so the cards are in hand for the post-combat main. Mirrors GameEngine::CombatPhase.
@@ -91613,6 +91648,7 @@ static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vecto
 
     // Damage, attack triggers, Utvara tokens and the Goblin Lackey cheat are shared with the
     // executor (ResolveCombatDamage, Combat.cpp). The rollout wants no play-viewer descriptions.
+    if (state.triad_rules_observable) { state.step = Step::CombatDamage; }
     ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/false, declared_n);
     // Walking Ballista's post-combat-damage lethal finish (shared; executor twin: GameEngine::CombatPhase).
     CounterPingFinish(state, active);
@@ -91648,24 +91684,8 @@ static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vecto
     if (s_fb_sba) { SacrificeDepletedLands(state); }
 }
 
-// The turn's combat, from the end of main 1 to the head of main 2: the ADDITIONAL combats main 1's landfalls
-// queued (Moraug, Fury of Akoum; GameState::pending_extra_combats) FIRST, each untapping our creatures, then the
-// regular combat, which does not untap (Scryfall ruling 2020-09-25) -- no main phase between them. Lockstep with
-// GameEngine::RunTurnFrom. A queue of 0 (every deck without the card) runs exactly the one combat it always did.
-static void SimulateCombat(GameState& state)
+static void FinishCombatMain2Head(GameState& state)
 {
-    // Stamp the post-combat productivity markers BEFORE anything in combat can move a card
-    // (GameState.h). Two size reads, no allocation. Once per turn's combat, so what an additional
-    // combat produced counts for main 2 too.
-    state.hand_size_at_combat   = static_cast<int>(state.ActivePlayer().hand.size());
-    state.battlefield_at_combat = static_cast<int>(state.battlefield.size());
-    while (state.pending_extra_combats > 0)
-    {
-        --state.pending_extra_combats;
-        SimulateOneCombat(state, /*additional=*/true);
-        if (OpponentHasLost(state)) { state.pending_extra_combats = 0; return; }
-    }
-    SimulateOneCombat(state, /*additional=*/false);
     MergeStagedToHandEnd(state);   // main 2's head: the executor's staged merge (see the helper)
     // THE POST-COMBAT TAIL (TurnSolver::SplitPostCombatTail): the deferred part of this turn's main-1 plan executes
     // here, at the head of the post-combat main, before any post-combat site reads the state -- so every caller of
@@ -91674,6 +91694,22 @@ static void SimulateCombat(GameState& state)
     // continuation, which offers the full menu.
     if (state.m2_tail)
     {
+        if (state.triad_rules_observable)
+        {
+            // The owned tail keeps M2 admitted, but its old pins cannot certify
+            // a declaration that the current combat node rebound independently.
+            if (!t_main_continuation.live)
+            { throw std::logic_error("native deferred M2 has no current search context"); }
+            state.m2_tail.reset(); // admission is now owned by this current-M2 solve
+            if (!OpponentHasLost(state) && !SelfHasLost(state))
+            {
+                const auto fresh = TurnSolver::SolveWithLookahead(state,false,std::max(0,greedywindow::t_depth),
+                    t_main_continuation.max_turns,TurnSolver::DecisionBudget(),false,
+                    t_main_continuation.second_main,t_main_continuation.tt);
+                ApplyPlanDirect(state,fresh,false);
+            }
+            return;
+        }
         TurnSolver::Plan tail;
         int seen0 = 0;
         if (!OpponentHasLost(state) && TurnSolver::TakePostCombatTail(state, tail, &seen0))
@@ -91685,6 +91721,23 @@ static void SimulateCombat(GameState& state)
     }
 }
 
+static void SimulateCombat(GameState& state)
+{
+    // Stamp the post-combat productivity markers BEFORE anything in combat can move a card
+    // (GameState.h). Two size reads, no allocation. Once per turn's combat, so what an additional
+    // combat produced counts for main 2 too.
+    state.hand_size_at_combat   = static_cast<int>(state.ActivePlayer().hand.size());
+    state.battlefield_at_combat = static_cast<int>(state.battlefield.size());
+    while (state.pending_extra_combats > 0)
+    {
+        --state.pending_extra_combats;
+        SimulateOneCombat(state, CombatContinuationPosition::BeforeRegularExtra);
+        if (OpponentHasLost(state)) { state.pending_extra_combats = 0; return; }
+    }
+    SimulateOneCombat(state, CombatContinuationPosition::Regular);
+    FinishCombatMain2Head(state);
+}
+
 // Moraug: the additional combats MAIN 2's landfalls queued, after main 2 and before the end step (no main phase
 // follows them). Called at every site that applies a post-combat main, right after the apply and before its win
 // test; a no-op on a queue of 0. Returns true if one of them won. Lockstep with GameEngine::RunTurnFrom.
@@ -91693,7 +91746,7 @@ static bool RunPostMain2ExtraCombats(GameState& state)
     while (state.pending_extra_combats > 0)
     {
         --state.pending_extra_combats;
-        SimulateOneCombat(state, /*additional=*/true);
+        SimulateOneCombat(state, CombatContinuationPosition::AfterSecondMainExtra);
         if (OpponentHasLost(state)) { state.pending_extra_combats = 0; return true; }
     }
     return false;
@@ -130981,6 +131034,133 @@ std::vector<std::pair<int, int>> TurnSolver::UpkeepLegendBoundaryForTest(const G
     }
     return out;
 }
+// Resume AFTER the current declaration's combat, never from a previous main
+// phase. Restore the forecast host's held staged receipt exactly once, before
+// any subsequent combat/M2 sees it. Actual states carry their own staged zone.
+static int ScoreAfterCurrentCombat(GameState state, CombatContinuationPosition position,
+    const std::vector<Card>& staged_held, int sub, int max_turns, SearchBudget* budget,
+    bool second_main, TranspositionTable* tt, int cutoff)
+{
+    const greedywindow::Frame current_round(sub + 1);
+    const TurnSolver::MainContinuationScope context(max_turns,second_main,tt);
+    for (const auto& card : staged_held) { state.ActivePlayer().hand.push_back(card); }
+    MergeStagedIntoHand(state); // actual owned receipt: also restore after a post-main extra combat
+    if (OpponentHasLost(state)) { return state.turn_number; }
+    if (SelfHasLost(state)) { return max_turns + 1; }
+    if (position == CombatContinuationPosition::BeforeRegularExtra)
+    {
+        while (state.pending_extra_combats > 0 && !OpponentHasLost(state) && !SelfHasLost(state))
+        {
+            --state.pending_extra_combats;
+            SimulateOneCombat(state,CombatContinuationPosition::BeforeRegularExtra);
+        }
+        if (!OpponentHasLost(state) && !SelfHasLost(state))
+        { SimulateOneCombat(state,CombatContinuationPosition::Regular); }
+    }
+    if (OpponentHasLost(state)) { return state.turn_number; }
+    if (SelfHasLost(state)) { return max_turns + 1; }
+    if (position != CombatContinuationPosition::AfterSecondMainExtra)
+    {
+        FinishCombatMain2Head(state);
+        if (second_main || UntapSecondMainLive(state) || DigSecondMainLive(state)
+            || ProviderSecondMainLive(state))
+        {
+            const auto post = TurnSolver::SolveWithLookahead(state,false,sub + 1,max_turns,
+                budget,false,true,tt);
+            ApplyPlanDirect(state,post,false);
+        }
+    }
+    if (OpponentHasLost(state)) { return state.turn_number; }
+    if (SelfHasLost(state)) { return max_turns + 1; }
+    if (RunPostMain2ExtraCombats(state)) { return state.turn_number; }
+    if (SelfHasLost(state)) { return max_turns + 1; }
+    int win = max_turns + 1;
+    BoundaryFan fan(state,true);
+    while (fan.Next())
+    {
+        GameState tail = state;
+        fan.Stamp(tail);
+        const bool crossed = fan.Cross(tail);
+        if (OpponentHasLost(tail)) { win = std::min(win,tail.turn_number); continue; }
+        if (!crossed) { continue; }
+        ExpireStagedCards(tail);
+        win = std::min(win,SimulateToEnd(std::move(tail),sub,max_turns,budget,cutoff,second_main,tt));
+    }
+    return win;
+}
+
+static int ScoreDeclaredCombatContinuation(GameState state, const std::vector<int>& attackers,
+    const AttackDefenderDeclarations& declaration, CombatContinuationPosition position,
+    const std::vector<Card>& staged_held, int sub, int max_turns, SearchBudget* budget,
+    bool second_main, TranspositionTable* tt, int cutoff)
+{
+    const greedywindow::Frame current_round(sub + 1);
+    const TurnSolver::MainContinuationScope context(max_turns,second_main,tt);
+    auto captured = CaptureDeclaredAttackTriggers(state,state.active_player_index,attackers,declaration);
+    if (!captured) { throw std::logic_error("invalid declaration candidate"); }
+    auto attacking = attackers;
+    SimulateOneCombatAfterDeclaration(state,state.active_player_index,attacking,&*captured);
+    return ScoreAfterCurrentCombat(std::move(state),position,staged_held,sub,max_turns,
+        budget,second_main,tt,cutoff);
+}
+
+AttackDefenderDeclarations TurnSolver::ChooseAttackDefenders(const GameState& state,
+    const std::vector<int>& attackers, CombatContinuationPosition position,
+    const std::vector<Card>& staged_held, int depth, int max_turns,
+    SearchBudget* budget, bool second_main, TranspositionTable* supplied_tt,
+    int* selected_subdepth, bool* truncated)
+{
+    if (selected_subdepth) { *selected_subdepth = -1; }
+    if (truncated) { *truncated = false; }
+    const auto fallback = DefaultAttackDefenderDeclaration(state,state.active_player_index,attackers);
+    if (!fallback) { throw std::invalid_argument("invalid physical attack declaration"); }
+    // A policy fallback is legal but is not a completed searched pass (subdepth -1).
+    if (!opponentdeck::HasSecondHead(state) || attackers.empty() || depth <= 0) { return *fallback; }
+    // Actual declaration nodes own a fresh decision budget; forecast nodes retain
+    // the outer root so nested combats/native main continuations charge that root.
+    DecisionBudgetScope declaration_budget(!TurnSolver::DecisionRootOpen(),budget,state);
+    RevealLogPause quiet;
+    TranspositionTable local_tt;
+    auto* tt = supplied_tt ? supplied_tt : &local_tt;
+    AttackDefenderDeclarations chosen = *fallback;
+    for (int sub = 0; sub < depth; ++sub)
+    {
+        CrossingPassCeiling ceiling(budget,sub);
+        const auto trunc_before = g_fs_trunc_events;
+        const auto binds_before = budgetbind::t_binds;
+        auto incomplete = [&]
+        {
+            return (budget && (budget->Exhausted() || budget->Overrun()))
+                || g_fs_trunc_events != trunc_before || budgetbind::t_binds != binds_before
+                || decisionwork::Exceeded() || decisionwork::PricedExceededQuiet() || gamework::Abandoned();
+        };
+        int best_turn = max_turns + 2;
+        AttackDefenderDeclarations best;
+        bool cut = incomplete();
+        AttackDefenderDeclarationCursor options(state,state.active_player_index,attackers);
+        AttackDefenderDeclarations declaration;
+        while (!cut && options.Next(declaration))
+        {
+            const int cutoff = best_turn <= max_turns ? best_turn - 1 : max_turns + 1;
+            const int turn = ScoreDeclaredCombatContinuation(state,attackers,declaration,position,
+                staged_held,sub,max_turns,budget,second_main,tt,cutoff);
+            ConsumeAt(budget,unitsite::kDeadCross);
+            // A last-leaf bind or an internally abandoned rollout also cuts pass 0.
+            cut = incomplete();
+            if (!cut && turn < best_turn) { best_turn = turn; best = declaration; }
+        }
+        if (cut)
+        {
+            ++g_fs_trunc_events;
+            if (truncated) { *truncated = true; }
+            break;
+        }
+        if (!best.empty())
+        { chosen = std::move(best); if (selected_subdepth) { *selected_subdepth = sub; } }
+    }
+    return chosen;
+}
+
 // THE EXECUTOR'S RESOLUTION NODE: a suspended tutor's search the real upkeep
 // meets UNCOVERED -- the committed line's crossing resolved fewer searches, because a ripple free copy (Thrumming
 // Stone revealing the other Profane Tutor) depends on a library top the blind search cannot see, so no crossing
@@ -131138,9 +131318,12 @@ int TurnSolver::ChooseRealResolutionLand(const GameState& state, int controller,
 
 int TurnSolver::ChooseRealAttackLand(const GameState& state, const std::vector<int>& attackers,
                                      bool additional, int depth, int max_turns, SearchBudget* budget,
-                                     bool second_main)
+                                     bool second_main, std::optional<CombatContinuationPosition> position,
+                                     const DeclaredAttackTriggers* captured)
 {
     if (depth <= 0 || !state.deck_has_land_search) { return -1; }
+    DecisionBudgetScope attack_land_budget(state.triad_rules_observable
+        && !TurnSolver::DecisionRootOpen(),budget,state);
     std::vector<int> pins{0};
     int ordinal = 0;
     for (int slot : attackers)
@@ -131195,6 +131378,44 @@ int TurnSolver::ChooseRealAttackLand(const GameState& state, const std::vector<i
 
     RevealLogPause _rlp;
     TranspositionTable tt;
+    if (state.triad_rules_observable && position.has_value())
+    {
+        int chosen = 0; // standing attack-search policy, distinct from a completed scored pass
+        for (int sub = 0; sub < depth; ++sub)
+        {
+            CrossingPassCeiling ceiling(budget,sub);
+            const auto trunc_before = g_fs_trunc_events;
+            const auto binds_before = budgetbind::t_binds;
+            auto incomplete = [&]
+            {
+                return (budget && (budget->Exhausted() || budget->Overrun()))
+                    || g_fs_trunc_events != trunc_before || budgetbind::t_binds != binds_before
+                    || decisionwork::Exceeded() || decisionwork::PricedExceededQuiet() || gamework::Abandoned();
+            };
+            int best_turn = max_turns + 2, best_pin = 0;
+            bool cut = incomplete();
+            for (int pin : pins)
+            {
+                if (cut) { break; }
+                const greedywindow::Frame current_round(sub + 1);
+                const MainContinuationScope context(max_turns,second_main,&tt);
+                GameState copy = state;
+                copy.scripted_attack_land_search = pin;
+                auto attacking = attackers;
+                FireAttackLandSearch(copy,copy.active_player_index,attacking);
+                FireCombatLandSearchCracks(copy,copy.active_player_index,attacking);
+                SimulateOneCombatAfterTitan(copy,copy.active_player_index,attacking,captured);
+                const int cutoff = best_turn <= max_turns ? best_turn - 1 : max_turns + 1;
+                const int turn = ScoreAfterCurrentCombat(std::move(copy),*position,{},sub,max_turns,
+                    budget,second_main,&tt,cutoff);
+                cut = incomplete();
+                if (!cut && turn < best_turn) { best_turn = turn; best_pin = pin; }
+            }
+            if (cut) { ++g_fs_trunc_events; break; }
+            chosen = best_pin;
+        }
+        return chosen;
+    }
     int chosen = 0;
     for (int sub = 0; sub <= depth - 1; ++sub)
     {
@@ -131208,7 +131429,7 @@ int TurnSolver::ChooseRealAttackLand(const GameState& state, const std::vector<i
             std::vector<int> atk = attackers;
             FireAttackLandSearch(ce, ce.active_player_index, atk);
             FireCombatLandSearchCracks(ce, ce.active_player_index, atk);
-            SimulateOneCombatAfterTitan(ce, ce.active_player_index, atk);
+            SimulateOneCombatAfterTitan(ce, ce.active_player_index, atk, captured);
             // Moraug: an additional combat is followed by the remaining queued combats
             // and the regular combat, with no intervening main phase.
             if (additional && !OpponentHasLost(ce))
@@ -131216,9 +131437,9 @@ int TurnSolver::ChooseRealAttackLand(const GameState& state, const std::vector<i
                 while (ce.pending_extra_combats > 0 && !OpponentHasLost(ce))
                 {
                     --ce.pending_extra_combats;
-                    SimulateOneCombat(ce, /*additional=*/true);
+                    SimulateOneCombat(ce, CombatContinuationPosition::BeforeRegularExtra);
                 }
-                if (!OpponentHasLost(ce)) { SimulateOneCombat(ce, /*additional=*/false); }
+                if (!OpponentHasLost(ce)) { SimulateOneCombat(ce, CombatContinuationPosition::Regular); }
             }
             MergeStagedToHandEnd(ce);
             int wt = OpponentHasLost(ce) ? ce.turn_number : max_turns + 1;

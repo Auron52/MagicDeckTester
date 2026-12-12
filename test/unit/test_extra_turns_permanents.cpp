@@ -710,3 +710,279 @@ TEST_CASE("native combat defenders: annihilator follows each physical attacker a
     ApplyAnnihilatorToDeclaredHeads(one,0,source,*empty_head);
     CHECK(one.battlefield.size() == 2); CHECK(one.players[1].graveyard.empty());
 }
+
+
+namespace
+{
+GameState NativeDefenderNodeBoard()
+{
+    GameState state; state.phase = Phase::Combat; state.step = Step::DeclareAttackers;
+    state.turn_number = 2; state.triad_rules_observable = true;
+    state.opponent_library_dealt = true; state.opponent2_slot = 0;
+    state.players[1].life = 100;
+    Put(state,"Ulamog, the Ceaseless Hunger",7);
+    state.players[0].library.push_back(Copy("Forest",12));
+    for (int n = 0; n < 21; ++n)
+    { state.players[1].library.push_back(Copy("Forest",opponentdeck::kNumberBase+n)); }
+    for (int n = 0; n < 20; ++n)
+    {
+        Card card = Copy("Forest",opponentdeck::kNumberBase2+n);
+        card.m_origin_head = Card::OriginHead::Opponent2;
+        state.opponent2_library.push_back(card);
+    }
+    return state;
+}
+}
+
+static std::vector<AttackDefenderDeclarations> DefenderMenusForTest(
+    const GameState& state, int controller, const std::vector<int>& attackers)
+{
+    std::vector<AttackDefenderDeclarations> result;
+    AttackDefenderDeclarationCursor options(state,controller,attackers);
+    AttackDefenderDeclarations current;
+    while (options.Next(current)) { result.push_back(current); }
+    return result;
+}
+
+TEST_CASE("native combat declaration: full owned menus preserve every physical attacker and head")
+{
+    Load(); HumanPlaySuppress autonomous;
+    auto state = NativeDefenderNodeBoard();
+    Put(state,"Arbor Elf",8);
+    const auto menu = DefenderMenusForTest(state,0,{0,1});
+    REQUIRE(menu.size() == 4);
+    for (int a : {1,2}) for (int b : {1,2})
+    {
+        const AttackDefenderDeclarations wanted{{7,a},{8,b}};
+        CHECK(std::find(menu.begin(),menu.end(),wanted) != menu.end());
+    }
+    CHECK(DefenderMenusForTest(state,0,{0,0}).empty());
+    CHECK(DefenderMenusForTest(state,0,{99}).empty());
+    CHECK(state.battlefield.size() == 2); CHECK(state.exile.empty());
+    state.opponent2_slot = opponentdeck::kNoOpponentSlot;
+    const auto solo = DefenderMenusForTest(state,0,{0,1});
+    REQUIRE(solo.size() == 1);
+    CHECK((solo.front() == AttackDefenderDeclarations{{7,1},{8,1}}));
+    // The policy path and cursor use linear storage: never materialize 2^70 products.
+    auto many = NativeDefenderNodeBoard();
+    std::vector<int> attackers{0};
+    for (int n = 0; n < 69; ++n)
+    { Put(many,"Arbor Elf",100+n); attackers.push_back(static_cast<int>(many.battlefield.size())-1); }
+    AttackDefenderDeclarationCursor options(many,0,attackers);
+    AttackDefenderDeclarations first, next;
+    REQUIRE(options.Next(first)); REQUIRE(options.Next(next));
+    CHECK(first.size() == 70); CHECK(next.size() == 70);
+    CHECK(first.front().defender_head == 1); CHECK(next.front().defender_head == 2);
+    CHECK(next.back().defender_head == 1);
+    const auto policy = TurnSolver::ChooseAttackDefenders(many,attackers,
+        CombatContinuationPosition::Regular,{},0,2,nullptr,false);
+    CHECK(policy == first);
+}
+
+TEST_CASE("native combat declaration: actual and forecast choose the head whose next draw fails")
+{
+    Load(); HumanPlaySuppress autonomous;
+    const auto initial = NativeDefenderNodeBoard();
+    const auto selected = TurnSolver::ChooseAttackDefenders(initial,{0},
+        CombatContinuationPosition::Regular,{},1,2,nullptr,false);
+    REQUIRE((selected == AttackDefenderDeclarations{{7,2}}));
+    CHECK(initial.exile.empty()); CHECK(initial.opponent2_library.size() == 20);
+    auto forecast = initial;
+    {
+        const greedywindow::Frame frame(1);
+        const TurnSolver::MainContinuationScope context(2,false,nullptr);
+        RolloutSimulateCombat(forecast);
+    }
+    auto actual = initial;
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0); ai.SetMaxTurns(2);
+    GameEngine game(ai); MtgTestSeam::GeCombatPhase(game,actual);
+    for (const GameState* state : {static_cast<const GameState*>(&actual),static_cast<const GameState*>(&forecast)})
+    {
+        CHECK(state->opponent2_library.empty()); CHECK(state->players[1].library.size() == 21);
+        CHECK(state->exile.size() == 20); CHECK(state->players[1].life == 90);
+        CHECK_FALSE(OpponentHasLost(*state));
+        CHECK(state->battlefield.front().tapped);
+    }
+    opponentdeck::SecondHeadDraw(actual); opponentdeck::SecondHeadDraw(forecast);
+    CHECK(OpponentHasLost(actual)); CHECK(OpponentHasLost(forecast));
+}
+
+TEST_CASE("native combat declaration: a staged receipt reaches main two and post-main extras never invent main two")
+{
+    Load(); HumanPlaySuppress autonomous;
+    auto state = NativeDefenderNodeBoard(); state.players[1].life = 13;
+    Put(state,"Mountain",22);
+    Card staged = Copy("Lightning Bolt",30);
+    staged.m_is_staged = true; staged.m_staged_expiry = state.TurnSeq();
+    const auto missing = TurnSolver::ChooseAttackDefenders(state,{0},
+        CombatContinuationPosition::Regular,{},1,2,nullptr,true);
+    REQUIRE((missing == AttackDefenderDeclarations{{7,2}}));
+    const auto regular = TurnSolver::ChooseAttackDefenders(state,{0},
+        CombatContinuationPosition::Regular,{staged},1,2,nullptr,true);
+    CHECK((regular == AttackDefenderDeclarations{{7,1}})); // both kill; first tie is retained
+    const auto after_main = TurnSolver::ChooseAttackDefenders(state,{0},
+        CombatContinuationPosition::AfterSecondMainExtra,{staged},1,2,nullptr,true);
+    CHECK((after_main == AttackDefenderDeclarations{{7,2}})); // only actual failed draw wins
+    auto executor_shape = state;
+    executor_shape.ActivePlayer().staged_cards.push_back({staged,state.TurnSeq()});
+    const auto owned_zone = TurnSolver::ChooseAttackDefenders(executor_shape,{0},
+        CombatContinuationPosition::Regular,{},1,2,nullptr,true);
+    CHECK(owned_zone == regular);
+    const auto owned_after_main = TurnSolver::ChooseAttackDefenders(executor_shape,{0},
+        CombatContinuationPosition::AfterSecondMainExtra,{},1,2,nullptr,true);
+    CHECK(owned_after_main == after_main);
+    CHECK(state.ActivePlayer().hand.empty()); CHECK(state.ActivePlayer().staged_cards.empty());
+    REQUIRE(executor_shape.ActivePlayer().staged_cards.size() == 1);
+    CHECK(executor_shape.ActivePlayer().staged_cards.front().card.m_number == 30);
+}
+
+TEST_CASE("native combat declaration: finite deepening retains a completed shallow declaration")
+{
+    Load(); HumanPlaySuppress autonomous;
+    const auto initial = NativeDefenderNodeBoard();
+    // No completed pass may be published from an already exhausted pass 0.
+    SearchBudget exhausted(1); exhausted.Consume();
+    int policy_subdepth = 99; bool policy_cut = false;
+    const auto policy = TurnSolver::ChooseAttackDefenders(initial,{0},
+        CombatContinuationPosition::Regular,{},1,2,&exhausted,false,nullptr,&policy_subdepth,&policy_cut);
+    CHECK((policy == AttackDefenderDeclarations{{7,1}}));
+    CHECK(policy_subdepth == -1); CHECK(policy_cut); CHECK(exhausted.Used() == 1);
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget measure(1000000);
+    const auto shallow = TurnSolver::ChooseAttackDefenders(initial,{0},
+        CombatContinuationPosition::Regular,{},1,2,&measure,false);
+    REQUIRE((shallow == AttackDefenderDeclarations{{7,2}}));
+    bool saw_deeper_cut = false;
+    for (long long units = measure.Used(); units < measure.Used()+100; ++units)
+    {
+        TurnSolver::ClearPerGameCaches();
+        SearchBudget budget(units);
+        int selected = -1; bool truncated = false;
+        const auto chosen = TurnSolver::ChooseAttackDefenders(initial,{0},
+            CombatContinuationPosition::Regular,{},3,2,&budget,false,nullptr,&selected,&truncated);
+        CHECK(AttackDefenderDeclarationsLegal(initial,0,{0},-1,chosen));
+        if (truncated && selected == 0)
+        { CHECK(chosen == shallow); saw_deeper_cut = true; break; }
+    }
+    CHECK(saw_deeper_cut);
+    CHECK(initial.stack.empty()); CHECK(initial.exile.empty());
+}
+
+TEST_CASE("native combat declaration: queued pre-main extras retain the remaining regular combat")
+{
+    Load(); HumanPlaySuppress autonomous;
+    auto state = NativeDefenderNodeBoard();
+    // A granted vigilance tag isolates suffix position from tap-readiness policy.
+    state.battlefield.front().card.AddKeyword(Keyword::Vigilance);
+    state.players[1].library = Library{}; state.opponent2_library = Library{};
+    for (int n = 0; n < 61; ++n)
+    { state.players[1].library.push_back(Copy("Forest",opponentdeck::kNumberBase+n)); }
+    for (int n = 0; n < 60; ++n)
+    { auto card = Copy("Forest",opponentdeck::kNumberBase2+n);
+      card.m_origin_head = Card::OriginHead::Opponent2; state.opponent2_library.push_back(card); }
+    state.pending_extra_combats = 1;
+    const auto before = TurnSolver::ChooseAttackDefenders(state,{0},
+        CombatContinuationPosition::BeforeRegularExtra,{},1,2,nullptr,false);
+    const auto after = TurnSolver::ChooseAttackDefenders(state,{0},
+        CombatContinuationPosition::AfterSecondMainExtra,{},1,2,nullptr,false);
+    CHECK((before == AttackDefenderDeclarations{{7,2}}));
+    CHECK((after == AttackDefenderDeclarations{{7,1}})); // two attacks cannot empty either library
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0); ai.SetMaxTurns(2);
+    CHECK(ai.DecideAttackDefenders(state,{0},CombatContinuationPosition::BeforeRegularExtra) == before);
+    auto forecast = state; forecast.pending_extra_combats = 2;
+    { const greedywindow::Frame frame(1); const TurnSolver::MainContinuationScope context(2,false,nullptr);
+      RolloutSimulateCombat(forecast); }
+    CHECK(forecast.pending_extra_combats == 0); CHECK(forecast.exile.size() == 60);
+    CHECK(forecast.opponent2_library.empty()); CHECK(forecast.players[1].library.size() == 61);
+    CHECK(state.pending_extra_combats == 1); CHECK(state.exile.empty());
+}
+
+TEST_CASE("native combat declaration: actual Titan resolution owns its complete prefix context")
+{
+    Load(); HumanPlaySuppress autonomous;
+    auto state = NativeDefenderNodeBoard(); state.deck_has_land_search = true;
+    Put(state,"Primeval Titan",8);
+    state.players[0].library.push_back(Copy("Mountain",14));
+    const auto declarations = AttackDefenderDeclarations{{7,2},{8,1}};
+    const auto captured = CaptureDeclaredAttackTriggers(state,0,{0,1},declarations);
+    REQUIRE(captured.has_value());
+    CHECK_FALSE(TurnSolver::DecisionRootOpen());
+    SearchBudget budget(1000000);
+    const int pin = TurnSolver::ChooseRealAttackLand(state,{0,1},false,1,2,&budget,false,
+        CombatContinuationPosition::Regular,&*captured);
+    CHECK(pin >= 0); CHECK_FALSE(TurnSolver::DecisionRootOpen()); CHECK(budget.Used() > 0);
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0); ai.SetMaxTurns(2);
+    auto actual = state; GameEngine game(ai); MtgTestSeam::GeCombatPhase(game,actual);
+    CHECK(actual.opponent2_library.empty()); CHECK(actual.players[1].library.size() == 21);
+    CHECK(actual.exile.size() == 20); CHECK_FALSE(OpponentHasLost(actual));
+    CHECK_FALSE(TurnSolver::DecisionRootOpen()); CHECK(state.exile.empty());
+}
+
+TEST_CASE("native combat declaration: a deferred tail admits a fresh main two with post-combat search off")
+{
+    Load(); HumanPlaySuppress autonomous;
+    auto initial = NativeDefenderNodeBoard(); initial.players[1].life = 13;
+    Put(initial,"Mountain",22); Put(initial,"Forest",23);
+    initial.players[0].hand = {Copy("Arbor Elf",13),Copy("Lightning Bolt",14)};
+    auto menu_state = initial; menu_state.phase = Phase::PreCombatMain;
+    const auto actions = TurnSolver::CollectActionsForTest(menu_state,true);
+    const auto arbor = std::find_if(actions.begin(),actions.end(),[](const auto& action)
+    { return action.kind == Action::Kind::CastFromHand && action.card_name == "Arbor Elf"; });
+    REQUIRE(arbor != actions.end());
+    TurnSolver::Plan old_tail; old_tail.land_decided = true; old_tail.actions.push_back(*arbor);
+    TurnSolver::AttachPostCombatTail(initial,std::move(old_tail));
+    REQUIRE(initial.m2_tail);
+    auto forecast = initial;
+    { const greedywindow::Frame frame(1); const TurnSolver::MainContinuationScope context(2,false,nullptr);
+      RolloutSimulateCombat(forecast); }
+    auto actual = initial;
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0); ai.SetMaxTurns(2);
+    GameEngine game(ai); MtgTestSeam::GeCombatPhase(game,actual);
+    REQUIRE(actual.m2_tail); REQUIRE_FALSE(OpponentHasLost(actual));
+    actual.phase = Phase::PostCombatMain; actual.step = Step::MainPhase;
+    ai.TakeTurn(actual,false,[&](GameState& state) { MtgTestSeam::GeResolveStack(game,state); });
+    for (const auto* state : {&forecast,&actual})
+    {
+        CHECK(OpponentHasLost(*state)); CHECK_FALSE(state->m2_tail);
+        CHECK(std::any_of(state->players[0].graveyard.begin(),state->players[0].graveyard.end(),
+            [](const auto& card) { return card.m_number == 14; }));
+    }
+    CHECK(initial.m2_tail); CHECK(initial.players[0].hand.size() == 2);
+}
+
+TEST_CASE("native combat declaration: live per-attacker choices stay isolated from copied forecasts")
+{
+    Load(); HumanPlaySuppress autonomous;
+    auto state = NativeDefenderNodeBoard(); Put(state,"Arbor Elf",8);
+    int prompts = 0;
+    AttackDefenderChooser chooser = [&](const GameState&,int number,const std::vector<int>& heads)
+    { ++prompts; CHECK((heads == std::vector<int>{1,2})); return number == 7 ? 1 : 0; };
+    struct HookScope
+    {
+        AttackDefenderChooser* saved = g_play_attack_defender_chooser;
+        explicit HookScope(AttackDefenderChooser* hook)
+        { g_play_hooks_installed = true; g_play_attack_defender_chooser = hook; }
+        ~HookScope() { g_play_attack_defender_chooser = saved; }
+    } hook(&chooser);
+    CHECK_FALSE(AllPlayHooksNull());
+    AIEngine ai(MulliganProfile::DefaultProfile(),0,0);
+    try
+    {
+        RevealLogPause outer; CHECK(g_play_attack_defender_chooser == nullptr);
+        { RevealLogPause inner; CHECK(g_play_attack_defender_chooser == nullptr);
+          auto copy = state;
+          CHECK((ai.DecideAttackDefenders(copy,{0,1},CombatContinuationPosition::Regular)
+              == AttackDefenderDeclarations{{7,1},{8,1}})); }
+        CHECK(prompts == 0);
+        throw std::runtime_error("test exception restoration");
+    }
+    catch (const std::runtime_error&) {}
+    CHECK(g_play_attack_defender_chooser == &chooser);
+    CHECK((ai.DecideAttackDefenders(state,{0,1},CombatContinuationPosition::Regular)
+        == AttackDefenderDeclarations{{7,2},{8,1}}));
+    CHECK(prompts == 2); CHECK(state.exile.empty()); CHECK(state.battlefield.size() == 2);
+    AttackDefenderChooser invalid = [](const GameState&,int,const std::vector<int>&) { return 99; };
+    g_play_attack_defender_chooser = &invalid;
+    CHECK_THROWS_AS(ai.DecideAttackDefenders(state,{0,1},CombatContinuationPosition::Regular),std::runtime_error);
+    CHECK(state.exile.empty()); CHECK_FALSE(state.battlefield.front().tapped);
+}

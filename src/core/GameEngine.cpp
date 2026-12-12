@@ -332,7 +332,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
     if (state.own_death_live && !CheckWinCondition(state) && SelfHasLost(state))
     { NoteOwnDeath(state); return; }
     // ...and the ones main 2 queued run after it, before the end step (no main phase follows them).
-    if (RunQueuedExtraCombats(state)) { return; }
+    if (RunQueuedExtraCombats(state,/*after_second_main=*/true)) { return; }
     // MTG_LANDDRAW_CENSUS (diagnostic only, a no-op unless set): did this turn's dig chain draw a
     // land with the drop open and end with the drop unused? Read before the end step changes nothing.
     AIEngine::LandDrawCensusEndTurn(state);
@@ -1558,18 +1558,18 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     }
 }
 
-bool GameEngine::RunQueuedExtraCombats(GameState& state)
+bool GameEngine::RunQueuedExtraCombats(GameState& state, bool after_second_main)
 {
     while (state.pending_extra_combats > 0)
     {
         --state.pending_extra_combats;
-        CombatPhase(state, /*additional=*/true);
+        CombatPhase(state, /*additional=*/true,after_second_main);
         if (CheckWinCondition(state)) { state.pending_extra_combats = 0; return true; }
     }
     return false;
 }
 
-void GameEngine::CombatPhase(GameState& state, bool additional)
+void GameEngine::CombatPhase(GameState& state, bool additional, bool after_second_main)
 {
     // Mana empties when leaving the pre-combat main phase (CR 500.4): drop any reserve
     // floated this main phase. Mirrors TurnSolver::SimulateCombat (lockstep). Off
@@ -1619,7 +1619,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
 
     if (m_logger) { m_logger->StartPhase(state.turn_number, "COMBAT", state.in_extra_turn ? state.extra_turns_taken : 0); }
 
-    state.step = Step::CombatDamage;
+    if (!state.triad_rules_observable) { state.step = Step::CombatDamage; }
     Player& opp = state.Opponent();
 
     // Convert the declared attackers to stable indices BEFORE any token creation (which
@@ -1630,6 +1630,16 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     for (Permanent* p : declared)
     {
         atk_idx.push_back(static_cast<int>(p - state.battlefield.data()));
+    }
+    const auto position = !additional ? CombatContinuationPosition::Regular
+        : after_second_main ? CombatContinuationPosition::AfterSecondMainExtra
+                            : CombatContinuationPosition::BeforeRegularExtra;
+    std::optional<DeclaredAttackTriggers> captured;
+    if (state.triad_rules_observable)
+    {
+        const auto declarations = m_ai.DecideAttackDefenders(state,atk_idx,position);
+        captured = CaptureDeclaredAttackTriggers(state,state.active_player_index,atk_idx,declarations);
+        if (!captured) { throw std::logic_error("invalid combat defender declaration"); }
     }
     // Moraug's "for each time it has attacked this turn": the DECLARED attackers (before any token joins).
     NoteAttacksDeclared(state, state.active_player_index, atk_idx);
@@ -1662,7 +1672,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // landfall payloads pump attacking Plants this combat. Pick = the searched
     // Plan::attack_land_search_choice pin. Repairs atk_idx (a fetched Karoo's bounce erases a slot).
     // Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared helper). Param-gated inert.
-    m_ai.DecideAttackLand(state, atk_idx, additional);
+    m_ai.DecideAttackLand(state, atk_idx, additional,position,captured ? &*captured : nullptr);
     FireAttackLandSearch(state, state.active_player_index, atk_idx);
     // ...then the IN-COMBAT Khalni Heart Expedition crack: an Expedition the trigger's landfalls
     // filled can be activated before damage (it has no timing restriction), so its two lands' landfall
@@ -1719,8 +1729,16 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     ApplyBattleCry(state, state.active_player_index, atk_idx, declared_n);
     // Annihilator (Emrakul, Ulamog the Infinite Gyre): the defending player sacrifices N permanents.
     // Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared helper). Deck-gated inert.
-    ApplyAnnihilator(state, state.active_player_index, atk_idx, declared_n);
-    ApplyAttackExileDefenderTop(state, state.active_player_index, atk_idx, declared_n);
+    if (captured)
+    {
+        ApplyAnnihilatorToDeclaredHeads(state,state.active_player_index,atk_idx,*captured);
+        ApplyDeclaredAttackExileDefenderTop(state,state.active_player_index,*captured);
+    }
+    else
+    {
+        ApplyAnnihilator(state, state.active_player_index, atk_idx, declared_n);
+        ApplyAttackExileDefenderTop(state, state.active_player_index, atk_idx, declared_n);
+    }
 
     // Two-Headed Hellkite attack-trigger draw (attack_draw_cards): drawn at declare-attackers,
     // so the cards are in hand for the post-combat main. Mirrors TurnSolver::SimulateCombat.
@@ -1850,6 +1868,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Damage, attack triggers, Utvara tokens and the Goblin Lackey cheat are shared with the
     // rollout (ResolveCombatDamage, Combat.cpp) so the two can never disagree on what an attack
     // does. Only the real game collects the per-attacker descriptions for the play viewer.
+    if (state.triad_rules_observable) { state.step = Step::CombatDamage; }
     const CombatDamageResult combat =
         ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/g_play_event_sink != nullptr, declared_n);
     // Walking Ballista's post-combat-damage lethal finish (shared; rollout twin: SimulateOneCombat). Runs

@@ -56,6 +56,21 @@ try {
   win.commitUpkeepPriority(d,991);
   assert.equal(answers.length,7); // stale/unknown selection cannot select another option
   console.log('upkeep priority DOM: 9 exact options; pass/source/untap/shock/mana/miracle handlers PASS');
+  assert(win.__upkeepTypes.includes('attack_defender'));
+  const defender={type:'attack_defender',decision_index:18,turn:3,attacker_number:110007,options:[
+    {index:0,defender_head:1,name:'Ulamog, the Ceaseless Hunger',label:'Ulamog #110007 attacks opponent head 1'},
+    {index:1,defender_head:2,name:'Ulamog, the Ceaseless Hunger',label:'Ulamog #110007 attacks opponent head 2 <b>literal</b>'}
+  ]};
+  win.renderDecisionPanel(defender,'attack_defender');
+  assert.equal(panel.className,'show modal');
+  assert.equal(panel.querySelectorAll('button[data-defender]').length,2);
+  assert(panel.textContent.includes('#110007') && panel.textContent.includes('head 2'));
+  assert.equal(panel.querySelectorAll('b').length,0);
+  panel.querySelector('[data-defender="1"]').click();
+  assert.equal(answers.at(-1).index,1); assert.equal(answers.at(-1).label,defender.options[1].label);
+  const prior=answers.length; win.commitAttackDefender(defender,91); assert.equal(answers.length,prior);
+  console.log('combat defender DOM: exact physical attacker/head choice, escaping and stale-index rejection PASS');
+
 } finally { win.close(); }
 }
 main().catch(error=>{ console.error(error); process.exitCode=1; });

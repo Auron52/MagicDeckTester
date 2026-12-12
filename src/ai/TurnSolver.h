@@ -1,5 +1,6 @@
 #pragma once
 #include "../core/GameState.h"
+#include "../core/AttackDefenders.h"
 #include "../cards/CardDatabase.h"
 #include "PlanContext.h"   // PlanTraits (ComputePlanTraits below); header is Action-free on purpose
 #include "SearchBudget.h"
@@ -3398,6 +3399,13 @@ public:
     // Exact owned pre-cast priority replay; stale/incomplete scripts are rejected.
     static bool ApplyMainPreparation(GameState& state, const Plan& plan, bool is_pre_combat,
                                      bool current_choice_only = false);
+    // Current declaration node, shared by actual combat and forecast combat.
+    // `staged_held` is the forecast host's immutable out-of-hand receipt.
+    static AttackDefenderDeclarations ChooseAttackDefenders(const GameState& state,
+        const std::vector<int>& attackers, CombatContinuationPosition position,
+        const std::vector<Card>& staged_held, int depth, int max_turns,
+        SearchBudget* budget, bool second_main, TranspositionTable* tt = nullptr,
+        int* selected_subdepth = nullptr, bool* truncated = nullptr);
     static UpkeepResponseScriptRef ChooseRealUpkeepResponses(const GameState& state, int depth, int max_turns,
                                                               SearchBudget* budget, bool second_main,
                                                               int* selected_subdepth = nullptr, bool* truncated = nullptr);
@@ -3409,7 +3417,8 @@ public:
                                         SearchBudget* budget, bool second_main);
     static int ChooseRealAttackLand(const GameState& state, const std::vector<int>& attackers,
                                     bool additional, int depth, int max_turns, SearchBudget* budget,
-                                    bool second_main);
+                                    bool second_main, std::optional<CombatContinuationPosition> position = std::nullopt,
+                                    const DeclaredAttackTriggers* captured = nullptr);
     // True inside a horizon playout -- beyond the search window, where a greedy policy is permitted.
     static bool              InRolloutPlayout();
     // Unit-test seam: enter (+1) / leave (-1) a horizon playout's nest, so InRolloutPlayout() reads true for code

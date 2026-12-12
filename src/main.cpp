@@ -5872,6 +5872,27 @@ static void WriteLifegainCountersDecisionJson(std::ostream& os, const GameState&
 // `suggested` (indices into `candidates`) = the provider's narrowed set (Bruna's Glittering Wish
 // candidate rule): emitted as `"suggested": true` on those candidates ONLY, so every other tutor's
 // payload is byte-identical. A badge in the viewer; the order is never changed.
+static void WriteAttackDefenderDecisionJson(std::ostream& os, const GameState& state,
+    int attacker_number, const std::vector<int>& heads, int decision_index)
+{
+    const auto attacker = std::find_if(state.battlefield.begin(),state.battlefield.end(),
+        [&](const auto& p) { return p.controller_index == state.active_player_index
+            && p.card.m_number == attacker_number; });
+    if (attacker == state.battlefield.end()) { throw std::runtime_error("missing declared attacker"); }
+    const std::string name = attacker->card.m_name.str();
+    DecisionJson json(os,decision_index);
+    json.Type("attack_defender").Source(name).Turn(state).Board(state)
+        .Int("attacker_number",attacker_number);
+    json.Array("options",heads.size(),[&](std::size_t i)
+    {
+        const std::string label = name + " #" + std::to_string(attacker_number)
+            + " attacks opponent head " + std::to_string(heads[i]);
+        os << "{\"index\":" << i << ",\"defender_head\":" << heads[i] << ",\"name\":";
+        JsonStr(os,name); os << ",\"label\":"; JsonStr(os,label); os << "}";
+    });
+    json.Note("Choose this creature's defending player before attack triggers resolve.");
+}
+
 static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& state,
                                             const std::vector<UpkeepResponseChoice>& choices,
                                             int decision_index)
@@ -7319,6 +7340,7 @@ g_play_lifegain_counters_chooser = nullptr;
 g_play_fling_chooser = nullptr;
 g_play_tutor_chooser = nullptr;
 g_play_upkeep_response_chooser = nullptr;
+g_play_attack_defender_chooser = nullptr;
 g_play_lightpaws_chooser = nullptr;
 g_play_firebreathe_chooser = nullptr;
 g_play_jitte_chooser = nullptr;
@@ -7713,6 +7735,7 @@ struct ClaudePlayHarness
     BounceChooser         fling_chooser;
     TutorChooser          tutor_chooser;
     UpkeepResponseChooser upkeep_response_chooser;
+    AttackDefenderChooser attack_defender_chooser;
     DragonChooser         dragon_chooser;
     SacTutorChooser       sac_tutor_chooser;
     ReviveChooser         revive_chooser;
@@ -9638,6 +9661,35 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
         }
     };
     g_play_upkeep_response_chooser = &upkeep_response_chooser;
+
+    attack_defender_chooser = [this](const GameState& state,int number,const std::vector<int>& heads)
+    {
+        const int di = static_cast<int>(cursor);
+        for (;;)
+        {
+            if (cursor < choices.size())
+            {
+                const int selected = choices[cursor++];
+                if (selected < 0 || static_cast<std::size_t>(selected) >= heads.size())
+                { throw std::runtime_error("invalid attack defender choice"); }
+                ++decisions_made;
+                if (!log_dir.empty())
+                {
+                    std::ostringstream entry;
+                    entry << "{\"chosen\":" << selected << ",\"decision\":";
+                    WriteAttackDefenderDecisionJson(entry,state,number,heads,di);
+                    entry << "}"; trace.push_back(entry.str());
+                }
+                return selected;
+            }
+            std::cout << "<<<CLAUDE_DECISION>>>\n";
+            WriteAttackDefenderDecisionJson(std::cout,state,number,heads,di);
+            std::cout << "<<<END_DECISION>>>\n"; std::cout.flush();
+            if (!AwaitMoreChoices()) { std::exit(70); }
+        }
+    };
+    g_play_attack_defender_chooser = &attack_defender_chooser;
+
 
     // Tutor pick: the human picks WHICH card to search up, or -1 to decline ("you MAY search").
     // Fires both for an ETB off a PUT (Lackey cheat / Vial deploy / Muxus reveal drops a Goblin
@@ -11624,6 +11676,35 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     // matches every line). Optional per entry: "fetch_target" (exact) narrows the rows counted. Runs on the board
     // as authored, like validate_line, and returns.
     // Test the same owned upkeep menu and JSON writer the interactive hook uses.
+    if (j.contains("expect_attack_defender_menu"))
+    {
+        GameState view = state;
+        view.phase = Phase::Combat; view.step = Step::DeclareAttackers;
+        view.turn_number = turn; view.triad_rules_observable = true;
+        view.opponent2_slot = 0;
+        std::vector<int> attackers;
+        for (std::size_t k = 0; k < view.battlefield.size(); ++k)
+        {
+            const auto& p = view.battlefield[k];
+            if (p.controller_index == view.active_player_index && p.card.IsCreature())
+            { attackers.push_back(static_cast<int>(k)); }
+        }
+        const auto declaration = DefaultAttackDefenderDeclaration(view,view.active_player_index,attackers);
+        if (!declaration) { throw std::runtime_error("invalid scenario attacker declaration"); }
+        json emitted = json::array();
+        int ordinal = 0;
+        for (const auto& attacker : *declaration)
+        {
+            std::ostringstream out;
+            WriteAttackDefenderDecisionJson(out,view,attacker.attacker_number,{1,2},ordinal++);
+            const auto text = out.str();
+            emitted.push_back(json::parse(text.substr(text.find('{'),text.rfind('}')-text.find('{')+1)));
+        }
+        if (emitted.size() != j.at("expect_attack_defender_menu").get<std::size_t>())
+        { std::cerr << "scenario: FAIL attack defender menu count\n"; return 1; }
+        std::cout << emitted.dump() << "\nscenario: PASS (attack defender menu)\n";
+        return 0;
+    }
     if (j.contains("expect_upkeep_menu"))
     {
         GameState view = state;

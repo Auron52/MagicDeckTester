@@ -3526,7 +3526,48 @@ int AIEngine::RealLandNodeThunk(void* owner, GameState& state, int controller, c
     return static_cast<AIEngine*>(owner)->DecideResolutionLand(state, controller, pp, card, ctx);
 }
 
-void AIEngine::DecideAttackLand(GameState& state, const std::vector<int>& attackers, bool additional)
+AttackDefenderDeclarations AIEngine::DecideAttackDefenders(GameState& state,
+    const std::vector<int>& attackers, CombatContinuationPosition position)
+{
+    const auto fallback = DefaultAttackDefenderDeclaration(state,state.active_player_index,attackers);
+    if (!fallback) { throw std::logic_error("invalid physical attacker declaration"); }
+    if (!opponentdeck::HasSecondHead(state) || attackers.empty()) { return *fallback; }
+    // No forecast declaration receipt rides the committed line: every actual
+    // multi-choice declaration rebind invalidates that line, including head-1 fallback.
+    m_committed_line.clear();
+    if (g_play_attack_defender_chooser)
+    {
+        auto chosen = *fallback;
+        const std::vector<int> heads{1,2};
+        for (auto& declaration : chosen)
+        {
+            const int selected = (*g_play_attack_defender_chooser)(state,declaration.attacker_number,heads);
+            if (selected < 0 || static_cast<std::size_t>(selected) >= heads.size())
+            { throw std::runtime_error("invalid defending-head choice"); }
+            declaration.defender_head = heads[static_cast<std::size_t>(selected)];
+        }
+        if (!AttackDefenderDeclarationsLegal(state,state.active_player_index,attackers,-1,chosen))
+        { throw std::logic_error("physical attack declaration changed during choice"); }
+        return chosen;
+    }
+    if (HumanPlayActive() || m_external_chooser)
+    { throw std::logic_error("uncovered human defending-head declaration"); }
+    if (m_in_rollout || m_lookahead_depth <= 0) { return *fallback; }
+    UnbudgetedPlayScope unbudgeted(m_budget_ms <= 0);
+    TurnSolver::SearchLeafDepthScope leaf(m_profile.search_leaf_depth,m_profile.search_leaf_first_turn_depth);
+    DeckShapeScope shape(m_profile);
+    SearchBudget budget = DecisionBudget();
+    std::optional<GameState> blind;
+    const GameState& view = blindsearch::View(state,blind,0x44454648454144ull);
+    auto chosen = TurnSolver::ChooseAttackDefenders(view,attackers,position,{},m_lookahead_depth,
+        m_max_turns,&budget,m_search_post_combat);
+    if (!AttackDefenderDeclarationsLegal(state,state.active_player_index,attackers,-1,chosen))
+    { throw std::logic_error("searched combat declaration became stale"); }
+    return chosen;
+}
+
+void AIEngine::DecideAttackLand(GameState& state, const std::vector<int>& attackers, bool additional,
+    std::optional<CombatContinuationPosition> position, const DeclaredAttackTriggers* captured)
 {
     if (m_in_rollout || m_lookahead_depth <= 0 || HumanPlayActive() || m_external_chooser
         || !state.deck_has_land_search) { return; }
@@ -3537,7 +3578,7 @@ void AIEngine::DecideAttackLand(GameState& state, const std::vector<int>& attack
     std::optional<GameState> _bsv;
     const GameState& view = blindsearch::View(state, _bsv, 0x41544B4Cull);
     const int pin = TurnSolver::ChooseRealAttackLand(view, attackers, additional, m_lookahead_depth,
-                                                     m_max_turns, &budget, m_search_post_combat);
+                                                     m_max_turns, &budget, m_search_post_combat,position,captured);
     if (pin < 0) { return; }
     if (pin != state.scripted_attack_land_search) { m_committed_line.clear(); }
     state.scripted_attack_land_search = pin;
@@ -4132,7 +4173,8 @@ try
     if (!is_pre_combat_main && state.m2_tail) { t_tail_m2_owner = this; t_tail_m2_turn = state.TurnSeq(); }
     bool play_this_phase =
         is_pre_combat_main || m_search_post_combat || UntapSecondMainLive(state)
-        || DigSecondMainLive(state) || ProviderSecondMainLive(state) || use_external || tail_m2_reentry;
+        || DigSecondMainLive(state) || ProviderSecondMainLive(state) || use_external || tail_m2_reentry
+        || (!is_pre_combat_main && state.triad_rules_observable && state.m2_tail);
 
     // External-controller intercept (Claude-play / human-play prototype, opt-in via
     // SetExternalChooser; inert otherwise so the normal autonomous AI path is
@@ -4851,7 +4893,11 @@ try
     };
     TurnSolver::Plan m2_exec_tail;
     int exec_tail_seen0 = 0;
-    const bool exec_tail = !is_pre_combat_main && state.m2_tail
+    // Native defender choices are rebound at the actual declaration node. Keep
+    // the existing tail admission stamp above, then re-solve this M2 rather than
+    // replaying pins forecast before that unpinned choice. Legacy tails are unchanged.
+    const bool native_replan_tail = !is_pre_combat_main && state.triad_rules_observable && state.m2_tail;
+    const bool exec_tail = !native_replan_tail && !is_pre_combat_main && state.m2_tail
                         && TurnSolver::TakePostCombatTail(state, m2_exec_tail, &exec_tail_seen0);
     if (!is_pre_combat_main) { state.m2_tail.reset(); }
     if (exec_tail)

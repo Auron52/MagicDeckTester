@@ -70,3 +70,29 @@ with tempfile.TemporaryDirectory(prefix="upkeep-protocol-") as directory:
     assert all("put into your hand:" in option["label"] for option in tutors)
     assert all("put on top" not in option["label"] for option in tutors)
     print("upkeep engine protocol: Intent current resolution destination label PASS")
+
+    scenario.pop("upkeep_menu_spell")
+    scenario.pop("expect_upkeep_menu")
+    scenario["battlefield"] = [{"name": "Ulamog, the Ceaseless Hunger"},
+                                {"name": "Emrakul, the Aeons Torn"}]
+    scenario["expect_attack_defender_menu"] = 2
+    fixture.write_text(json.dumps(scenario))
+    result = subprocess.run([str(binary), "--scenario", str(fixture)], cwd=root,
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    first, last = result.stdout.index("["), result.stdout.rindex("]")
+    decisions = json.loads(result.stdout[first:last + 1])
+    assert len(decisions) == 2
+    numbers = set()
+    for decision in decisions:
+        assert decision["type"] == "attack_defender"
+        number = decision["attacker_number"]
+        assert number > 0
+        numbers.add(number)
+        assert [option["index"] for option in decision["options"]] == [0, 1]
+        assert [option["defender_head"] for option in decision["options"]] == [1, 2]
+        for option in decision["options"]:
+            assert f"#{number}" in option["label"]
+            assert f'head {option["defender_head"]}' in option["label"]
+    assert len(numbers) == 2
+    print("combat defender engine protocol: exact physical attackers and both defending heads PASS")
