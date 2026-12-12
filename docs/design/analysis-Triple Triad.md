@@ -1,3 +1,9 @@
+## V43 Intent setup diagnosis and fixture correction — 2026-12-12T19:35:46.796325+00:00
+
+V43 default resolve-axis emitter intentionally leaves tutor_target empty; NativeIntentAction wrongly required Forest, so both new families stopped before resolution. Root4618f0/c2c3a2/74fd36 independently confirms the default and source/victim emission. Fixture now selects actual physical source11/victim10, preserves emitted target, and covers both that default and an explicitly assigned legal old Forest hint; pending parent matches the selected action, then current owned resolution must override it. No emitter, payer, flag, or resolver change. Fresh V44 required; V40 remains last combined PASS.
+
+Independent exact V43 built-engine protocol invocation actual1ca761/0 passed physical Arbor/Forest source-target labels and Intent hand-destination label. This separate writer evidence does not replace the stopped V43 combined stages. Owner1942 next19:45:49, root4386 next19:36:57, standby149 next19:46:51; same goal ACTIVE and protected jobs unchanged.
+
 ## V43 genuine isolated RED preserved — 2026-12-12T19:31:26.964492+00:00
 
 Original1933/cb0cdc exit1 saved929482/0. Fresh build PASS;33 registrations;hook audit PASS. Isolated19cases17pass/2fail,872assertions869pass,84signaturecomparisons0mismatch. All prior17 cases pass after fixture corrections; both new Intent families fail finding their NativeIntentAction at helper2439, before resolver expectations. Human/combined/continuation/prune/routine/protocol/DOM stages did not run. After0 verifies3790 source/input+1837 external and3scripts unchanged. Original/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v43. Diagnosis pending, no production defect or Intent runtime pass inferred; V40 remains last combined PASS.

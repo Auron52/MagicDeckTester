@@ -2435,7 +2435,7 @@ Action NativeIntentAction(const GameState& state, bool pre)
     const auto menu = TurnSolver::CollectActionsForTest(state,pre);
     const auto selected = std::find_if(menu.begin(),menu.end(),[](const Action& action)
     { return action.kind == Action::Kind::CastFromHand && action.cast_card_number == 11
-        && action.soulfire_own_targets == 10 && action.tutor_target == "Forest"; });
+        && action.soulfire_own_targets == 10; });
     REQUIRE(selected != menu.end());
     return *selected;
 }
@@ -2447,16 +2447,20 @@ TEST_CASE("native tutor resolution: Intent chooses a newly shuffled sacrifice fr
     HumanPlaySuppress autonomous;
     for (const bool pre : {true,false})
     for (const bool exile : {false,true})
+    for (const bool old_suggestion : {false,true})
     for (const char* victim : {"Emrakul, the Aeons Torn","Kozilek, Butcher of Truth"})
     {
-        INFO("pre=" << pre << " exile=" << exile << " victim=" << victim);
+        INFO("pre=" << pre << " exile=" << exile << " old_suggestion=" << old_suggestion << " victim=" << victim);
         GameState state = NativeIntentBoard(pre,victim,exile);
-        const Action cast = NativeIntentAction(state,pre);
+        Action cast = NativeIntentAction(state,pre);
+        // Resolve-axis casts are normally unbound. A legal old Forest hint
+        // must also yield to the current owned resolution choice after shuffle.
+        if (old_suggestion) { cast.tutor_target = "Forest"; }
         AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
         REQUIRE(ai.CastMainSpell(state,cast,pre));
         REQUIRE(state.stack.size() == 2);
         CHECK(state.stack.front().source.m_number == 11);
-        CHECK(state.stack.front().tutor_target == "Forest");
+        CHECK(state.stack.front().tutor_target == cast.tutor_target);
         CHECK(state.stack.back().source.m_number == 10);
         CHECK(state.players[0].hand.empty());
         CHECK(GameEngine::UpkeepTutorResolutionOptions(state).empty());
