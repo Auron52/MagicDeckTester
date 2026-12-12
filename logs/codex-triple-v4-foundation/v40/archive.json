@@ -1,0 +1,49 @@
+{
+  "original": {
+    "chunk_id": "5ccce9",
+    "wall_time_seconds": 11.266937269,
+    "exit_code": 0,
+    "original_token_count": 0,
+    "output": ""
+  },
+  "after": {
+    "paths": 3790,
+    "external_paths": 1837,
+    "changed": []
+  },
+  "members": {
+    "actual-tool-result.json": "0bd6400715665b04f0063e40e3a64ebd67aa05cbc153043d5bd5db716349a690",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after.json": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430",
+    "before.json": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430",
+    "body.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "build.log.gz": "171f8dec885e802fd015f94e792599b4ba6767b4b8b7a6e27b00e40427117a93",
+    "check-registration.py": "a8048cb5f62454088ffecd52e64e94ae9beceb0445a7315cead06850cb416883",
+    "continuation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "continuation.log.gz": "2a1f98dd140dd34330e493382d576e64721371fa05cc6cb81bafc2d3e0d5fc83",
+    "dom.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "dom.log.gz": "aaae440ddb17108ec5b82dc58235e463e1215abc7158896102c96ba042729d29",
+    "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "focused.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "focused.log.gz": "2685f52554d023b2b2c166c30cf5eea2909c2dd7f764d3ff528a73ecb3ee54f6",
+    "frozen.json": "d958f5827c66b7beaef1e5dadcd40752d85df75e6dc4daec8a51aabfa0bf1ba3",
+    "hook-audit.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "hook-audit.log.gz": "0b67d2f50dc98ed07135e8d8d792c5ae256fe475b6ed4291195d5fa398447268",
+    "human.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "human.log.gz": "819203fd0beab2d18ad68f678ba0cb245c0f1868ed4b8537d1f12ab9163de7e1",
+    "pid": "80694b8b2957c0850e54bbbffdf6484240507c71edd5c6f4a7d7f2246cb8b2a9",
+    "protocol.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "protocol.log.gz": "55ac27b11136ff5c0febdc34f05d86b8ad0c8d35237c01a9c125f42fdf45b89e",
+    "prune.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "prune.log.gz": "d61354517fb1913bd55a54584960db9222d25f963b55db39a993744e969dbdd2",
+    "registration.log.gz": "78a5dd8deb8cbe7016d5e0e5f4911f344223eb69d5f3dd7188106cd22b4a6e6c",
+    "routine.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "routine.log.gz": "397b2e6cd91e9af71b5bdb4b698d5d5561ce0a71cf5278ac262a1627a2267631",
+    "run.sh": "b0fab1d33a8d0c73ce5599f8045a0b6096f153ed1eea2607e5f8fde1d026db85",
+    "setup-changed.json": "57b44890068909e35bb698a7c64467f3ddf8607dfa7b6a11fb6905aa4fa5a708",
+    "verified-launch.json": "f96435203cb09733a69b733b76091f67c343ba626a02b0ace65aa569bd77cdc6",
+    "verify.py": "8e350bfdd1a620e8ba962e0738e79a8e9424cea1c7e891160c525af03e680d27"
+  },
+  "result": "PASS all planned stages"
+}
