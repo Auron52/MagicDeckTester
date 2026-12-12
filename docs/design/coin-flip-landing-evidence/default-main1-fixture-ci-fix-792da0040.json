@@ -1,0 +1,32 @@
+{
+  "status": "Actual private default-on Windows failure diagnosed; test-only correction and new asynchronous CI pending; no simulator delta or adoption",
+  "failed_run": 48933911155,
+  "failed_cases": 4,
+  "failed_assertions": 11,
+  "corrected_commit": "792da00406e44944cace0c23f5008d418df1b96e",
+  "source_tree": "7a6ea0105752073f142e65ebc4cf0326136925e6",
+  "new_async_run": 48943015644,
+  "new_actual_completion_cell": "1509",
+  "pending_ci_nonblocking": true,
+  "old_manual_dispatch_occurred": false,
+  "archive": "default-main1-fixture-ci-fix-792da0040.tar.gz",
+  "archive_bytes": 16332,
+  "archive_sha256": "c483318d11477574e9368c7b989699016af0a32dfa11bcf3b66529208ea786d7",
+  "files": {
+    "ci-fix/failed-ci.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ci-fix/failed-ci.log": "f1f0fee68b2a0bd33be5e4f86eb5fb794d2500b05922f99aa839cd1fb6e33d41",
+    "ci-fix/failed-log-capture.json": "582f7333898dbe63d3d60d49330b85f1c20c24a895dbdfa0e4505d10e76c325c",
+    "ci-fix/scope-receipt.json": "67853bf5d9372758113aa1a2fe2b47842166f6baded78ba632e8af43004ebbdb",
+    "ci-fix/test-only-fix.patch": "5e824c09b46b4c55c2b521f9931372069f55021380e283a3fa29036df44e8fdf",
+    "ci-fix/verify.py": "10da7831e921278583fb7b2f7542c439b06189a7b4741d2c6978a1d8ec96216a",
+    "old-waiting-9c/actual-tool-result.json": "1d3bc0796df007659ea35d732572eae17e5b3796d9c6387c2a1456b7762fc2dd",
+    "old-waiting-9c/exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "old-waiting-9c/queue-freeze.json": "f1894f458c28bc808ee1c8be3613238180916ade29764056963ada09d8797ef7",
+    "old-waiting-9c/queue.py": "b13c6558d397bcc9be7db19dfa50c80b055bb64fb8c864acb004ada8c3b88fd8",
+    "old-waiting-9c/run.sh": "2147b241a17d45fade731ae6e2939537bc5a0e985eec0c06c20c84ef6a0055fb",
+    "old-waiting-9c/queue.log": "ea7a8acf77f791033f69024b841b0d10e59e2a80016c5fea0e53c75f5dcdc07a",
+    "old-waiting-9c/stage": "f4293c5eae56ebf1a501e360b1ac362507e06e74049756c86456e64b2c2dd94a",
+    "new-async-watch/watch.py": "7db19de77f6b69764253485c4a456906823b3227f2b265d2aff804d14d9c06ae",
+    "new-async-watch/command.json": "3a52f99bee7892606db362402a10d09ff9ad06191973f240c90c51cf26d256a8"
+  }
+}

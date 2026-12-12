@@ -1,3 +1,58 @@
+## Genuine PGO complete; private default fixture correction — 2026-12-12 06:47 UTC
+
+Actualowner1206/0/fa2df4 captured06:45:28.421/session9811, persisted5c2df6.
+Combinedd36/SRC490 genuine namedPGO exits outer/pgo/proof all0;5357afterproof
+and finalsource/tracked/script/dependentbuild proofPASS. Frozenmtg SHA073973996d
+1671f46204c36f8cc386ba1bb93e1c361cffceae67a2a73d572a55; analyzerd4a1b629...
+Actualtraining3names48each/144 alreadyindependentlycertified. Complete reconstructive
+build/training/hash archive excludesbinaryduplication; actualELFs retained persistent
+build volume. Mixed43queue2760078 nowruns dependencyverify2790576 before ready
+transition; no manualduplicateengine. Heldout/allslower/standard stillqueued.
+
+ActualWindowsd36 owner1203/0/21bbd5 SUCCESS. Actualprivate3df owner1325/1/a8851e
+FAILURE,4legacyRFXcases/11assertions: tests intentionallyfirstmain+secondmainenabled
+reliedonolddefaultOFF. Pivoted immediately, preservedfailedlog+actualreceipts.
+Newtest-onlyRAII explicitlysets existingMAIN2arm0 inlegacyjointmechanics+standalone
+targetdeclaration, restorespreviousarm; ALLassertions/hostbooleans/dedicatedMAIN2
+fixtures untouched. Rootbounded1e152fPASS; exactreconstruction0d9624PASS. Private
+candidatePUSHED792da00406e44944cace0c23f5008d418df1b96e actual61f6c7, SRC7a
+unchanged; only10testinsertions+accurateadoptiondoc vs9c. Freshverificationpending.
+AutomaticexactHEADWindows48943015644 in_progress; ghwatch2790150/interval60,
+session67291/final-only1509 verifiedcommandreceipt. Old9cwaiting1413 ACTUALexit1/
+258d75 endedwithNOdispatchintent/API call; preserved, no cancellation/retry.
+
+AuthoritativeCLAUDE CIpolicy is NONBLOCKING: pendingCI neverholds landing/report/
+nextstage; actualredrequires investigation. PreviousdraftCI-as-adoption-gate prose
+superseded. All5UNLAUNCHEDnewdefaultconfigsreadyfalse nowexact792; statusstrings
+clarifyasynchronousCI, nofunctionalreadinesspredicate everrequiredpendingCIpass.
+Freshpreparedv2archivebindsfullscripts/configs, same18/1087+2controls+allrefs/
+scenarios/suboptimal/20CLI scope. No newdefaultlocalbuild/PGO/engine oradoption.
+
+Owner1483/session21540 next06:56:14,2h07:46; v4next06:56:25. Root06:42actual
+3235/0/11932f rearmed2789887/session8445/cell3252,next07:07; freshhealthalltimers/
+protectedCG/queuesalive,17,994,344KiBavailable/OOM0. Root/v4remainread-only,
+soleownerunchanged, fullgoalACTIVE. Source490freeze,all2Mguards,PRIMARY/userrefs/
+benchmark/Triplefile/viewer unchanged. NoGTpromotion orCoinartifactgeneration.
+
+## Owner check during final profile-use link — 2026-12-12 06:35 UTC
+
+Owner06:31:14.602156 fire ACTUAL1446/0/f7004a harvested. Fresh health814cb6
+allfour persistenttimers, protectedCG2688203/start48236093 and PGO/mixed/audit/
+standard/CIwait exactPIDstarts alive;14,913,080KiB available/OOMall0. Rearmed
+owner final-only watcher2786755/session21540/completion1483 verified8ef456,
+next06:56:14.602156; separate2h next07:46:15.906623. v4actual06:31:25.288934
+acknowledged/rearmed2786821/cell83, rootnext06:42/3235. Goal refresh1477 ACTUAL returned ACTIVE samefullobjective,3,493,794 cumulative
+goal tokens (notcontextsize), unlimitedbudget; no pendinggoaltool or retry.
+Independent repository/build/tool work responsive; no ownership change.
+
+Real profile-use/LTO links for mtg and mtg-analyze stillrunning after35/37. GCC
+-flto=auto launches multiple ltranschildren despite build-j2; inherited actual
+CPUaffinity[30,31] retained. Compact06:33:33 db3079 measures totalPGOdescendantRSS
+6,079.1MiB/147processes, MemAvailable13,741,296KiB/OOMall0, within10GiB reserved
+build envelope. Do not describe this as exactlytwo compilerprocesses. No frozen
+build command/resource change, no protectedrun cancellation. Owner1206 remains
+sole actualouterPGO completion; dependent43pool stillwaits actualexit+proofs.
+
 ## Genuine combined PGO training milestone — 2026-12-12 06:28 UTC
 
 Actual3named jobs/48each/144 games complete, BATCHdone and immutable manifest/log/
