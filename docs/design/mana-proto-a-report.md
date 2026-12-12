@@ -6524,3 +6524,24 @@ the evidence; the other three final fingerprints match too. These checks prove
 recovery for the four selected witnesses, not full651 convergence, original-d8
 omissions, finite-budget repair or a whole-deck quality verdict. All four finite
 losses remain counted. Evidence: `logs/mana-proto-a/followup673-679/`.
+
+
+## 113. Staged Grove data preserves all affected-deck outcomes
+
+Check670 and its reference-dependent analysis finish with ownexits0, all200
+jobs/2,000games present. Against exact original-data651 chunks, all win turns,
+play digests and final fingerprints match. Work changes in41games per payer,
+with total3,706,983→3,704,532 per payer (-2,451). All82 changed work records
+remain explicit; this is not a cross-pool CPU estimate or a claim that every
+work difference has been isolated from verification settings.
+
+The two FD observations, both1060984 (realizedT6/predictedT5), exactly match
+the original-data controls in both payers. Board and enabler mismatches are
+zero. The initial failed preflight and all raw results are preserved and
+byte-verified in `logs/mana-proto-a/grove670/`.
+
+Actual Grove data remains unchanged until whole651 and its frozen-input
+analysis finish. The next step is the verified C-after-R/G correction,
+fresh focused green and full no-skip unit suite. Neither this staged check
+nor its20-game oracle predecessor claims adoption, defaults/GT changes or
+whole-prototype convergence.

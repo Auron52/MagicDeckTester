@@ -1,0 +1,859 @@
+{
+  "status": "COMPLETE",
+  "driver_pid": 3143608,
+  "source_commit": "98179ab7a",
+  "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+  "cards_sha256": "961c406fbaccdb5b366efa1f613c060585bb5a224545d80d0a1c85737131926d",
+  "started_utc": "2026-12-12T07:40:13.552921+00:00",
+  "workers": 2,
+  "small_lane_slots": 2,
+  "rss_cap_gb": 8,
+  "jobs": 200,
+  "games": 2000,
+  "scope": "Affected Anti-Lifegain full1000/arm quality check with staged corrected Grove data, exact complete source-matched whole651 chunks as reference. Original and trial payers in one pool. No cross-pool CPU claim; repository cards remain frozen.",
+  "engine_pid": 3143611,
+  "engine_own_exit": 0,
+  "completed_engine_utc": "2026-12-12T07:41:39.147227+00:00",
+  "outcome_digest_changes": [],
+  "work_changes": [
+    {
+      "job": "trial__AntiLifegain_reused_standard_c0",
+      "gi": 1060000,
+      "old": [
+        "27945"
+      ],
+      "new": [
+        "27921"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c0",
+      "gi": 1060000,
+      "old": [
+        "27945"
+      ],
+      "new": [
+        "27921"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c1",
+      "gi": 1060018,
+      "old": [
+        "8307"
+      ],
+      "new": [
+        "8293"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c1",
+      "gi": 1060018,
+      "old": [
+        "8307"
+      ],
+      "new": [
+        "8293"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c2",
+      "gi": 1060024,
+      "old": [
+        "22835"
+      ],
+      "new": [
+        "22132"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c2",
+      "gi": 1060024,
+      "old": [
+        "22835"
+      ],
+      "new": [
+        "22132"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c3",
+      "gi": 1060038,
+      "old": [
+        "9238"
+      ],
+      "new": [
+        "9226"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c3",
+      "gi": 1060038,
+      "old": [
+        "9238"
+      ],
+      "new": [
+        "9226"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c11",
+      "gi": 1060113,
+      "old": [
+        "75601"
+      ],
+      "new": [
+        "75254"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c11",
+      "gi": 1060113,
+      "old": [
+        "75601"
+      ],
+      "new": [
+        "75254"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c12",
+      "gi": 1060127,
+      "old": [
+        "9320"
+      ],
+      "new": [
+        "9299"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c12",
+      "gi": 1060127,
+      "old": [
+        "9320"
+      ],
+      "new": [
+        "9299"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c17",
+      "gi": 1060179,
+      "old": [
+        "3360"
+      ],
+      "new": [
+        "3359"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c17",
+      "gi": 1060179,
+      "old": [
+        "3360"
+      ],
+      "new": [
+        "3359"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c18",
+      "gi": 1060187,
+      "old": [
+        "9767"
+      ],
+      "new": [
+        "9713"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c18",
+      "gi": 1060187,
+      "old": [
+        "9767"
+      ],
+      "new": [
+        "9713"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c20",
+      "gi": 1060209,
+      "old": [
+        "4431"
+      ],
+      "new": [
+        "4402"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c20",
+      "gi": 1060209,
+      "old": [
+        "4431"
+      ],
+      "new": [
+        "4402"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c22",
+      "gi": 1060224,
+      "old": [
+        "23299"
+      ],
+      "new": [
+        "23287"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c22",
+      "gi": 1060224,
+      "old": [
+        "23299"
+      ],
+      "new": [
+        "23287"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c25",
+      "gi": 1060257,
+      "old": [
+        "21973"
+      ],
+      "new": [
+        "21936"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c25",
+      "gi": 1060257,
+      "old": [
+        "21973"
+      ],
+      "new": [
+        "21936"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c28",
+      "gi": 1060285,
+      "old": [
+        "21574"
+      ],
+      "new": [
+        "21573"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c28",
+      "gi": 1060286,
+      "old": [
+        "31269"
+      ],
+      "new": [
+        "31236"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c28",
+      "gi": 1060289,
+      "old": [
+        "12713"
+      ],
+      "new": [
+        "12688"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c28",
+      "gi": 1060285,
+      "old": [
+        "21574"
+      ],
+      "new": [
+        "21573"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c28",
+      "gi": 1060286,
+      "old": [
+        "31269"
+      ],
+      "new": [
+        "31236"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c28",
+      "gi": 1060289,
+      "old": [
+        "12713"
+      ],
+      "new": [
+        "12688"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c31",
+      "gi": 1060319,
+      "old": [
+        "1287"
+      ],
+      "new": [
+        "1286"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c31",
+      "gi": 1060319,
+      "old": [
+        "1287"
+      ],
+      "new": [
+        "1286"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c37",
+      "gi": 1060375,
+      "old": [
+        "14863"
+      ],
+      "new": [
+        "14848"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c37",
+      "gi": 1060375,
+      "old": [
+        "14863"
+      ],
+      "new": [
+        "14848"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c42",
+      "gi": 1060421,
+      "old": [
+        "46869"
+      ],
+      "new": [
+        "46791"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c42",
+      "gi": 1060421,
+      "old": [
+        "46869"
+      ],
+      "new": [
+        "46791"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c45",
+      "gi": 1060455,
+      "old": [
+        "33786"
+      ],
+      "new": [
+        "33691"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c45",
+      "gi": 1060455,
+      "old": [
+        "33786"
+      ],
+      "new": [
+        "33691"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c51",
+      "gi": 1060514,
+      "old": [
+        "21513"
+      ],
+      "new": [
+        "21462"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c51",
+      "gi": 1060514,
+      "old": [
+        "21513"
+      ],
+      "new": [
+        "21462"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c53",
+      "gi": 1060534,
+      "old": [
+        "35713"
+      ],
+      "new": [
+        "35803"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c53",
+      "gi": 1060534,
+      "old": [
+        "35713"
+      ],
+      "new": [
+        "35803"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c58",
+      "gi": 1060586,
+      "old": [
+        "10339"
+      ],
+      "new": [
+        "10175"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c58",
+      "gi": 1060586,
+      "old": [
+        "10339"
+      ],
+      "new": [
+        "10175"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c60",
+      "gi": 1060603,
+      "old": [
+        "9303"
+      ],
+      "new": [
+        "9298"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c60",
+      "gi": 1060605,
+      "old": [
+        "6122"
+      ],
+      "new": [
+        "6092"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c60",
+      "gi": 1060603,
+      "old": [
+        "9303"
+      ],
+      "new": [
+        "9298"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c60",
+      "gi": 1060605,
+      "old": [
+        "6122"
+      ],
+      "new": [
+        "6092"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c61",
+      "gi": 1060616,
+      "old": [
+        "10116"
+      ],
+      "new": [
+        "10102"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c61",
+      "gi": 1060617,
+      "old": [
+        "6496"
+      ],
+      "new": [
+        "6493"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c61",
+      "gi": 1060616,
+      "old": [
+        "10116"
+      ],
+      "new": [
+        "10102"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c61",
+      "gi": 1060617,
+      "old": [
+        "6496"
+      ],
+      "new": [
+        "6493"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c64",
+      "gi": 1060640,
+      "old": [
+        "5318"
+      ],
+      "new": [
+        "5304"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c64",
+      "gi": 1060641,
+      "old": [
+        "30689"
+      ],
+      "new": [
+        "30571"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c64",
+      "gi": 1060640,
+      "old": [
+        "5318"
+      ],
+      "new": [
+        "5304"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c64",
+      "gi": 1060641,
+      "old": [
+        "30689"
+      ],
+      "new": [
+        "30571"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c65",
+      "gi": 1060659,
+      "old": [
+        "10853"
+      ],
+      "new": [
+        "10819"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c65",
+      "gi": 1060659,
+      "old": [
+        "10853"
+      ],
+      "new": [
+        "10819"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c66",
+      "gi": 1060669,
+      "old": [
+        "2894"
+      ],
+      "new": [
+        "2892"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c66",
+      "gi": 1060669,
+      "old": [
+        "2894"
+      ],
+      "new": [
+        "2892"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c67",
+      "gi": 1060670,
+      "old": [
+        "65929"
+      ],
+      "new": [
+        "65865"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c67",
+      "gi": 1060670,
+      "old": [
+        "65929"
+      ],
+      "new": [
+        "65865"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c68",
+      "gi": 1060687,
+      "old": [
+        "33891"
+      ],
+      "new": [
+        "33782"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c68",
+      "gi": 1060687,
+      "old": [
+        "33891"
+      ],
+      "new": [
+        "33782"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c71",
+      "gi": 1060717,
+      "old": [
+        "3283"
+      ],
+      "new": [
+        "3224"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c71",
+      "gi": 1060717,
+      "old": [
+        "3283"
+      ],
+      "new": [
+        "3224"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c77",
+      "gi": 1060774,
+      "old": [
+        "32440"
+      ],
+      "new": [
+        "32451"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c77",
+      "gi": 1060774,
+      "old": [
+        "32440"
+      ],
+      "new": [
+        "32451"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c82",
+      "gi": 1060823,
+      "old": [
+        "3065"
+      ],
+      "new": [
+        "3026"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c82",
+      "gi": 1060823,
+      "old": [
+        "3065"
+      ],
+      "new": [
+        "3026"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c87",
+      "gi": 1060876,
+      "old": [
+        "29845"
+      ],
+      "new": [
+        "29820"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c87",
+      "gi": 1060876,
+      "old": [
+        "29845"
+      ],
+      "new": [
+        "29820"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c90",
+      "gi": 1060903,
+      "old": [
+        "18071"
+      ],
+      "new": [
+        "18036"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c90",
+      "gi": 1060903,
+      "old": [
+        "18071"
+      ],
+      "new": [
+        "18036"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c92",
+      "gi": 1060928,
+      "old": [
+        "12325"
+      ],
+      "new": [
+        "12322"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c92",
+      "gi": 1060928,
+      "old": [
+        "12325"
+      ],
+      "new": [
+        "12322"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c93",
+      "gi": 1060933,
+      "old": [
+        "7388"
+      ],
+      "new": [
+        "7386"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c93",
+      "gi": 1060933,
+      "old": [
+        "7388"
+      ],
+      "new": [
+        "7386"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c97",
+      "gi": 1060971,
+      "old": [
+        "46872"
+      ],
+      "new": [
+        "46851"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c97",
+      "gi": 1060971,
+      "old": [
+        "46872"
+      ],
+      "new": [
+        "46851"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c98",
+      "gi": 1060986,
+      "old": [
+        "17859"
+      ],
+      "new": [
+        "17840"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c98",
+      "gi": 1060986,
+      "old": [
+        "17859"
+      ],
+      "new": [
+        "17840"
+      ]
+    },
+    {
+      "job": "old__AntiLifegain_reused_standard_c99",
+      "gi": 1060996,
+      "old": [
+        "68312"
+      ],
+      "new": [
+        "68073"
+      ]
+    },
+    {
+      "job": "trial__AntiLifegain_reused_standard_c99",
+      "gi": 1060996,
+      "old": [
+        "68312"
+      ],
+      "new": [
+        "68073"
+      ]
+    }
+  ],
+  "final_fp_changes": [],
+  "units": {
+    "trial": [
+      3706983,
+      3704532
+    ],
+    "old": [
+      3706983,
+      3704532
+    ]
+  },
+  "fd_observations": [
+    "[fd-diverge] seed=1060984 job=trial__AntiLifegain_reused_standard_c98 gi=4 realized_win=6 predicted_win=5 proven_at_turn=2 leaf_est=4 blind_salt=-1",
+    "[fd-diverge] seed=1060984 job=old__AntiLifegain_reused_standard_c98 gi=4 realized_win=6 predicted_win=5 proven_at_turn=2 leaf_est=4 blind_salt=-1"
+  ],
+  "board_mismatches": 0,
+  "enabler_mismatches": 0,
+  "completed_utc": "2026-12-12T08:14:55.779357+00:00",
+  "fd_exact_baseline": true
+}

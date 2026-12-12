@@ -34,18 +34,16 @@ ground truth, defaults or mana-clean ledger changes.
 
 New test in test_mana_oracle.cpp intentionally reproduces Grove's missing C
 mode. Build6640 /focused test1 (three failures); not yet a passing test.
-Production/cards inputs unchanged. Staged-data oracle665 is COMPLETE, driver/engine exits0. Eight oracle gaps
-and two continuation differences per payer disappear; all20wins/digests
-exact, one work count falls65units. No665FD check. Initial670 preflight rejected before engine launch (wrong assumption that
-Anti-Lifegain651 chunks were complete). Failure/script retained. Corrected
-staged670 engine/driver own0, owner87729 ONLY5420 terminal;2000games
-complete, FD enabled, no quality comparison yet. Reference-dependent
-analysis waiter89704 ONLY5422 runs finish670.py→analyze670.py after all200
-original-data Anti-Lifegain chunks finish, releasing the small lane while
-waiting. No data correction until this comparison and651analysis finish. See
-mana-grove-colorless-mode.md. Apply data correction only after whole651
-analysis finishes and the staged result is inspected; then green focused
-test and validate affected quality. Do not publish a red unit test alone.
+Production/cards inputs unchanged. Staged-data oracle665 COMPLETE: all8gaps
+and2continuation differences per payer disappear,20wins/digests exact, no665FD
+check. Affected670 COMPLETE2000, engine/analyzer own0, owner5422 terminal:
+all2,000outcomes/digests/finalFP exact,82work changes (41/arm), total work
+3,706,983→3,704,532 perarm.2FD1060984 exactly match original-data651 controls;
+0BOARD/ENABLER mismatch. Initial preflight failure before any engine is retained.
+Archivegrove670/ byte-verifies411rawmembers.
+Root data still cannot change until651analysis COMPLETE. Then apply verified
+C-after-R/G correction, rebuild focused green and full no-skip units. Do not
+publish the existing intentional red test without its correction. See Grove doc.
 
 Companion fee reporting is local commit9f0cc88c8. Red667 and green668
 retained;4,849unit cases/3,858,133assertions pass with one intentional Grove

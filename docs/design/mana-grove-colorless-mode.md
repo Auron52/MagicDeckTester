@@ -34,16 +34,19 @@ each variant pools both payers. This is a correctness experiment with no CPU
 comparison. Both batches exit0: eight gaps and two continuation differences per payer
 disappear. All20 win turns/digests remain identical; one work count per payer
 falls8,119→8,054. Four DOMINATED-LAND observations remain. No FD oracle was
-enabled in665. Full affected-deck staged check670 (1000/arm, FD enabled) has completed
-its engine with ownexit0. Its separate finalizer waits for all matching
-original-data651 chunks before comparing; no quality verdict exists yet.
-The initial preflight failed before engine launch because it incorrectly
-assumed those reference chunks were already complete. That failure and the
-original script are retained.
+enabled in665. Full affected-deck staged check670 (1000/arm, FD enabled) and its analyzer
+are COMPLETE with ownexits0. All2,000outcomes, play digests and finalFP
+match the original-data651 controls. Work changes in41games per payer,
+3,706,983→3,704,532 total units per payer. Its two FD1060984 observations
+exactly match the original-data controls. No board/enabler mismatch occurs;
+no cross-pool CPU claim follows. The initial preflight failed before any
+game because it incorrectly assumed matching reference chunks were already
+complete; that failure and script are preserved. Evidence:
+`logs/mana-proto-a/grove670/`. Root data is still frozen until651 analysis.
 
 ## Next steps
 
-1. Collect670 analysis and inspect every class, outcome, digest and work change.
+1. Complete whole651 analysis, retaining every historical-control difference.
 2. After whole651 and670 analyses are terminal, apply only the verified Grove data
    correction. Do not alter its frozen input while the experiment is live.
 3. Run the freshly built focused test against the corrected real data,
