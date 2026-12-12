@@ -192,10 +192,13 @@ TEST_CASE("free cast source: complete emitter branches physical sources before a
             CHECK(action.exile_cast_source_number == 0);
             CHECK(action.cost.ManaValue() == 0);
         }
+        else { CHECK(action.cost.red == 1); }
     }
     CHECK(first);
     CHECK(second);
-    CHECK_FALSE(paid);
+    // The default unpruned emitter retains the ordinary paid option for plan
+    // composition. The separate prune-on run proves free sources survive it.
+    CHECK(paid == !EnvOn("MTG_EMIT_PRUNE"));
 }
 
 TEST_CASE("free cast source: both hosts consume native exile and file foreign spell with its owner")
