@@ -1,0 +1,17 @@
+{
+  "status": "UNADOPTED_UNBUILT_UNRUN",
+  "base_commit": "081ceb62e",
+  "patch_sha256": "0ba1f705081fdd072579c74927314a6d30355e61f17f8caaba481067a940b00d",
+  "changes": [
+    {
+      "path": "src/core/SpellEffects.h",
+      "before_sha256": "088deb960a1ae1989782319d4f13f7fdfb614fb093d055c34c350c0a78a6418a",
+      "after_sha256": "2898bf5b0c4efed565f6f6d269ceefdf1d3a72f8b43ba11e6c31dc3289f04ba2"
+    },
+    {
+      "path": "test/unit/test_cyclone_phase2.cpp",
+      "before_sha256": "fc3c19873155924d3e2cdf6e14096d25606b2e8be837d26728308cc6280fdc8f",
+      "after_sha256": "ccfd5ddb4aa221564033d270aa2c38485b5593b52fdb83935876049fc5f895e9"
+    }
+  ]
+}
