@@ -36,6 +36,7 @@
 #include <optional>
 #include <thread>
 #include <algorithm>
+#include <iterator>
 #include <memory>
 #include <set>
 #include <unordered_map>
@@ -321,6 +322,13 @@ struct RespCtx
         int turn = 0;
         std::size_t at = 0;
         std::shared_ptr<const std::vector<std::string>> pred;
+        // The draw-step probe's ORACLE run: the same engine on X's REAL state (AgreeProbe), so pred vs orc is the
+        // information gap alone and orc vs real is everything that is not information. Null for the windows.
+        std::shared_ptr<const std::vector<std::string>> orc;
+        // What Y knew of X at the record (AgreeKnow): rev = X's hand revealed (Telepathy); hu = X's hand cards Y does
+        // not know; kt = X's library top cards X knows (Ponder / Brainstorm / scry; never public); hm = the probe
+        // model's hand cards that are not X's real ones (-1 for the windows).
+        int rev = -1, hu = -1, kt = -1, hm = -1;
     };
     std::vector<AgreeRec> agree;
     const std::vector<std::pair<int, std::string>>* x_acts = nullptr;
@@ -335,13 +343,14 @@ thread_local RespCtx* t_resp = nullptr;
 // CAST_SPELL / PLAY_LAND actions from that point to the end of the turn: one "[agree]" line per window. Needs full
 // loggers (a game trace directory); play is unchanged (the forecast logger and an observer only record).
 static bool AgreeOn() { static const bool v = EnvOn("MTG_DUEL_AGREE"); return v; }
-// "TYPE card" for a decision line of the metric (CAST_SPELL / PLAY_LAND), else empty.
+// "TYPE card" for a line of the metric: the compared decisions (CAST_SPELL / PLAY_LAND) and the draws (context for the
+// report's classes: a draw inside the turn is a card the model sampled), else empty.
 static std::string AgreeAct(const std::string& type, const std::string& card)
 {
-    if (type != "CAST_SPELL" && type != "PLAY_LAND") { return std::string(); }
+    if (type != "CAST_SPELL" && type != "PLAY_LAND" && type != "DRAW") { return std::string(); }
     return type + " " + card;
 }
-// The decision lines of `lg`'s turn `turn` (ActionLines: "T<turn> <PHASE> <TYPE> <card>[: ...]").
+// The metric's lines of `lg`'s turn `turn` (ActionLines: "T<turn> <PHASE> <TYPE> <card>[: ...]"), as "PHASE TYPE card".
 static std::vector<std::string> AgreeLines(const GameLogger& lg, int turn)
 {
     std::vector<std::string> out;
@@ -357,9 +366,20 @@ static std::vector<std::string> AgreeLines(const GameLogger& lg, int turn)
         const std::size_t colon = card.find(": ");
         if (colon != std::string::npos) { card.resize(colon); }
         const std::string act = AgreeAct(l.substr(a + 1, b - a - 1), card);
-        if (!act.empty()) { out.push_back(act); }
+        if (!act.empty()) { out.push_back(l.substr(pre.size(), a - pre.size()) + " " + act); }
     }
     return out;
+}
+// What the other side knows of the active side of `s` (X's real state) under the NC public-knowledge rule
+// (DeterminiseSample): rev, hu and kt of RespCtx::AgreeRec.
+static void AgreeKnow(const GameState& s, RespCtx::AgreeRec& a)
+{
+    const int x = s.active_player_index;
+    const Player& p = s.players[static_cast<std::size_t>(x)];
+    a.rev = HandRevealed(s, x) ? 1 : 0;
+    a.hu = 0;
+    if (a.rev == 0) { for (const Card& c : p.hand) { if (!c.m_public_known && !c.m_is_staged) { ++a.hu; } } }
+    a.kt = p.library.KnownTopRun();
 }
 // A searched window's decision: Y chose `chose`, scored `sc` (its forecast of X carries x_line when the metric is on).
 static void AgreeNote(RespCtx& r, const std::string& window, const FovScore& sc, const std::string& chose)
@@ -371,6 +391,7 @@ static void AgreeNote(RespCtx& r, const std::string& window, const FovScore& sc,
     a.turn = r.real->turn_number;
     a.at = r.x_acts->size();
     a.pred = sc.x_line;
+    AgreeKnow(*r.real, a);
     r.agree.push_back(std::move(a));
 }
 
@@ -756,7 +777,7 @@ static void AgreeObserve(void* ctx, const GameLogger& g, int ev)
     const nlohmann::json a = nlohmann::json::parse(aj);
     if (!a.is_object()) { return; }
     const std::string act = AgreeAct(a.value("type", std::string()), a.value("cardName", std::string()));
-    if (!act.empty()) { o.acts->emplace_back(g.CurrentPhaseTurn(), act); }
+    if (!act.empty()) { o.acts->emplace_back(g.CurrentPhaseTurn(), g.CurrentPhaseName() + " " + act); }
 }
 
 // START PERMANENTS (manifest duel "start_perms" / "a_start_perms" / "b_start_perms"; the Telepathy information test,
@@ -3202,10 +3223,9 @@ static void AgreeProbe(RespCtx& r, const GameState& s)
 {
     if (r.x_cfg == nullptr || !r.x_ai || r.y_cfg == nullptr) { return; }
     const std::uint64_t seed = FovSeed(r, s, 15, 0x41475245ull);
-    GameState xd = r.y_cfg->nc ? NcModelOf(s, s.active_player_index, seed) : s;
+    const GameState xm = r.y_cfg->nc ? NcModelOf(s, s.active_player_index, seed) : s;
     const SideConfig& xc = *r.x_cfg;
     const int turn = s.turn_number;
-    std::vector<std::string> lines;
     // X's duel switches, read here on X's thread (the race lookahead with X's own development forecast of Y, the land /
     // fetch / gift / Devil / Evening models), installed on the scratch thread for the probe and restored after it (the
     // pooled thread runs other forecasts later).
@@ -3226,6 +3246,10 @@ static void AgreeProbe(RespCtx& r, const GameState& s)
         }
     };
     const Sw xsw = Sw::Read();
+    // Played twice: on Y's model of X (pred) and on X's real state (the oracle, orc) -- same engine, same settings.
+    auto play = [&](GameState xd, bool model) -> std::vector<std::string>
+    {
+    std::vector<std::string> lines;
     PooledThread t;
     t.Run([&]
     {
@@ -3236,7 +3260,7 @@ static void AgreeProbe(RespCtx& r, const GameState& s)
         // per search, known ones kept); the probe's engine searches the same way, so the model differs from X only in
         // what Y knows (a library top X knows and Y does not) and in the random draws.
         if (xc.nc) { gamesetup::t_setup.blind_salt = 1; }
-        if (r.y_cfg->nc) { nclib::RekeySalts(xd, nclib::Mix(seed, 0x58534C54ull)); }
+        if (model && r.y_cfg->nc) { nclib::RekeySalts(xd, nclib::Mix(seed, 0x58534C54ull)); }
         AIEngine ai(*r.x_ai);
         ai.SetLogger(nullptr);
         ai.DropCommittedLineForCtrlInject();
@@ -3263,12 +3287,26 @@ static void AgreeProbe(RespCtx& r, const GameState& s)
         TurnSolver::ClearPerGameCaches();
         saved.Install();
     });
+    return lines;
+    };
     RespCtx::AgreeRec a;
     a.window = "probe draw-step";
     a.chose = "-";
     a.turn = turn;
     a.at = r.x_acts->size();
-    a.pred = std::make_shared<const std::vector<std::string>>(std::move(lines));
+    AgreeKnow(s, a);
+    {
+        // hm: the model's hand cards that are not X's real ones (by card number, as a multiset).
+        std::vector<int> real_h, mod_h, miss;
+        for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand) { real_h.push_back(c.m_number); }
+        for (const Card& c : xm.players[static_cast<std::size_t>(s.active_player_index)].hand) { mod_h.push_back(c.m_number); }
+        std::sort(real_h.begin(), real_h.end());
+        std::sort(mod_h.begin(), mod_h.end());
+        std::set_difference(mod_h.begin(), mod_h.end(), real_h.begin(), real_h.end(), std::back_inserter(miss));
+        a.hm = static_cast<int>(miss.size());
+    }
+    a.pred = std::make_shared<const std::vector<std::string>>(play(xm, true));
+    a.orc = std::make_shared<const std::vector<std::string>>(play(s, false));
     r.agree.push_back(std::move(a));
 }
 
@@ -4394,7 +4432,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // WP10a: the generalised windows (GenericWindow), only at the windows Y named; their scorer is the Force
                 // windows' (FovForecast), so it gets the same copy of X's engine.
                 // AgreeOn (log only): the hook also carries the agreement metric's draw-step probe; with Y's mask
-                // empty every window returns at once, as with no hook.
+                // empty every window returns false, as with no hook.
                 if (Y.resp.win_mask != 0 || Y.resp.x_acts != nullptr)
                 {
                     t_resp = &Y.resp;
@@ -4440,27 +4478,63 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 nck::t_sample_ctx = nullptr;
                 if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }   // TELEPATHY: what X drew this turn was seen
                 // THE AGREEMENT METRIC (log only): each window's forecast of the rest of X's turn vs what X did.
+                // Lines are "PHASE TYPE card". The rest of the turn ends at the next DRAW phase (an extra turn keeps the
+                // turn number: Emrakul); the compared sequence is the CAST_SPELL / PLAY_LAND lines without the phase,
+                // and predx / orcx / realx carry the full lines (draws included) for the report's classes.
+                auto cut = [](const std::vector<std::string>& v)
+                {
+                    std::vector<std::string> o;
+                    for (const std::string& e : v)
+                    {
+                        if (e.compare(0, 5, "DRAW ") == 0) { break; }
+                        o.push_back(e);
+                    }
+                    return o;
+                };
+                auto dec = [](const std::vector<std::string>& v)
+                {
+                    std::vector<std::string> o;
+                    for (const std::string& e : v)
+                    {
+                        const std::size_t sp = e.find(' ');
+                        const std::string act = sp == std::string::npos ? e : e.substr(sp + 1);
+                        if (act.compare(0, 5, "DRAW ") != 0) { o.push_back(act); }
+                    }
+                    return o;
+                };
+                auto join = [](const std::vector<std::string>& v)
+                {
+                    std::string o;
+                    for (const std::string& e : v) { o += (o.empty() ? "" : " ; ") + e; }
+                    return o;
+                };
+                auto agrees = [](const std::vector<std::string>& p, const std::vector<std::string>& q, bool first_only)
+                {
+                    if (!first_only) { return p == q ? 1 : 0; }
+                    return ((p.empty() && q.empty()) || (!p.empty() && !q.empty() && p[0] == q[0])) ? 1 : 0;
+                };
                 for (const RespCtx::AgreeRec& a : Y.resp.agree)
                 {
-                    std::vector<std::string> real;
+                    std::vector<std::string> realx;
                     for (std::size_t i = a.at; i < X.acts.size(); ++i)
-                    { if (X.acts[i].first == a.turn) { real.push_back(X.acts[i].second); } }
-                    auto join = [](const std::vector<std::string>& v)
-                    {
-                        std::string o;
-                        for (const std::string& e : v) { o += (o.empty() ? "" : " ; ") + e; }
-                        return o;
-                    };
-                    const bool have = a.pred != nullptr;
+                    { if (X.acts[i].first == a.turn) { realx.push_back(X.acts[i].second); } }
+                    realx = cut(realx);
                     const std::vector<std::string> none;
-                    const std::vector<std::string>& pred = have ? *a.pred : none;
-                    const int first = !have ? -1 : ((pred.empty() && real.empty())
-                                                    || (!pred.empty() && !real.empty() && pred[0] == real[0])) ? 1 : 0;
-                    const int seq = !have ? -1 : (pred == real ? 1 : 0);
-                    std::fprintf(stderr, "[agree] job=%s gi=%d round=%d active=%s turn=%d window=%s chose=%s first=%d seq=%d "
-                                         "npred=%zu nreal=%zu pred=[%s] real=[%s]\n",
-                                 cfg.job, gi, round, name(X), a.turn, a.window.c_str(), a.chose.c_str(), first, seq,
-                                 pred.size(), real.size(), join(pred).c_str(), join(real).c_str());
+                    const std::vector<std::string> predx = cut(a.pred ? *a.pred : none);
+                    const std::vector<std::string> orcx = cut(a.orc ? *a.orc : none);
+                    const std::vector<std::string> real = dec(realx), pred = dec(predx), orc = dec(orcx);
+                    const bool have = a.pred != nullptr, have_o = a.orc != nullptr;
+                    const int first = !have ? -1 : agrees(pred, real, true);
+                    const int seq = !have ? -1 : agrees(pred, real, false);
+                    const int oseq = !have_o ? -1 : agrees(orc, real, false);
+                    const int mo = !(have && have_o) ? -1 : agrees(pred, orc, false);
+                    std::fprintf(stderr, "[agree] job=%s gi=%d round=%d active=%s turn=%d window=%s chose=%s rev=%d hu=%d "
+                                         "hm=%d kt=%d oseq=%d mo=%d first=%d seq=%d npred=%zu nreal=%zu pred=[%s] real=[%s] "
+                                         "orc=[%s] predx=[%s] orcx=[%s] realx=[%s]\n",
+                                 cfg.job, gi, round, name(X), a.turn, a.window.c_str(), a.chose.c_str(), a.rev, a.hu,
+                                 a.hm, a.kt, oseq, mo, first, seq, pred.size(), real.size(), join(pred).c_str(),
+                                 join(real).c_str(), join(orc).c_str(), join(predx).c_str(), join(orcx).c_str(),
+                                 join(realx).c_str());
                 }
                 duelhook::t_devil = duelhook::DevilDefender{};
                 t_human_devil = nullptr;
