@@ -419,7 +419,7 @@ TEST_CASE("Triple provider: finishing package is one direct legal copy-count cho
             CHECK(orderedtutor::Decode(packages.front()) == (std::vector<std::string>{
                 "Emrakul, the Aeons Torn","Arbor Elf","Emrakul, the Aeons Torn"}));
         }
-        state.players[0].library.clear();
+        state.players[0].library = Library{};
         for (int id : {11,12,13})
         { state.players[0].library.push_back(OrderedCard("Emrakul, the Aeons Torn",id)); }
         const auto triple = OrderedTutorTopPackages(state,0,params);

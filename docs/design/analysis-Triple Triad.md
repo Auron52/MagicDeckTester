@@ -1,3 +1,9 @@
+## V25 genuine fixture compilation failure preserved — 2026-12-12 14:45 UTC
+
+Original1128 ACTUAL802146/exit1 (exact saver a5585e/0); build failed32/43 compiling new test_ordered_tutor.cpp422: custom Library has no clear() method. No registration or tests ran. All3,790 source/input and1,834 external dependency paths unchanged/after.exit0. Full raw receipt/build/commands/proofs preserved under v25. Corrected only that fixture call to the existing Library{} assignment idiom; production behavior unchanged. Require fresh V26 eight-case registration and all combined checks, not a stale-binary result.
+
+Next reviewed priorities/literal-no-autotap and prepared Terastodon owner/cast-trigger legality drafts remain UNADOPTED in scratch. Triple active/Coin parked, same goal ACTIVE; own1101 next14:45:50,2h16:05:51, V5next14:46:52, rootnext15:01:58. No closed-host/crash wake guarantee.
+
 ## Remaining tutor priorities and literal untap correction prepared — 2026-12-12 14:42 UTC
 
 V25 remains live/frozen, compiling16/43; no test result yet. Two concrete next drafts are preserved under logs/codex-triple-v4-foundation with exact before/after and patch SHA certificates, both UNADOPTED/UNBUILT/UNRUN. Tutor-priority draft (three files/two families) implements the USER's absent-Triad and established-enabler/threat priorities, preserves full Human/Unpruned menus and unknown states, and counts only exact live waived native-exile grants as held pieces. Early missing-Arbor at turn<=2 is a heuristic hypothesis for later paired quality verification, not a proven useful-curve predicate. Root bounded corrected review has no remaining blocker; own OWM→Emrakul and no-Emrakul/no-held-threat→Emperion branches are covered. Sprawl/fetch colour restrictions await complete actual untapper recipes.
