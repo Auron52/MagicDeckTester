@@ -79666,6 +79666,7 @@ const char* TurnSolver::HumanStepVerbFor(Action::Kind k)
         // Never a step of a "**" line: the COMBO OFF route is committed alone (its button), and a PlayLand
         // action exists only in breakpoint records.
         case K::ComboRoute:
+        case K::MainPreparation:        // internal owned continuation record, never a legal viewer step
         case K::PlayLand:               return "";
     }
     return "";

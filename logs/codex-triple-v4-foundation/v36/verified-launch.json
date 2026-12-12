@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-12T17:12:59.167942+00:00",
+  "pid": 2924232,
+  "state": "S",
+  "start": 54629453,
+  "session": 82689,
+  "cell": 1592,
+  "source": "05bb77103",
+  "setup_actual": "595e89/0",
+  "push_actual": "f5b245/0",
+  "paths": 3790,
+  "external_paths": 1837,
+  "slots": 2,
+  "cap_gib_per_slot": 4,
+  "reason": "small worktree verification beside protected Coin CG; two-slot per-job lane limit"
+}

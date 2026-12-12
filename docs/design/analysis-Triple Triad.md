@@ -1,3 +1,9 @@
+## V36 compile-only failure preserved; exhaustive record mapping repaired — 2026-12-12 17:23 UTC
+
+Original1592/session82689 terminal ACTUAL0903e7/exit1, exact saverae2225/0. Inspection779225/0 confirms after0/all3790+1837 unchanged. Compilation rejects missing MainPreparation case in HumanStepVerbFor's exhaustive switch; no focused/Human/routine/protocol/DOM tests ran. Exact archive v36 preserves original receipt/log/scripts/proofs. Internal record explicitly maps to empty human verb beside existing PlayLand record; no new legal viewer action. Fresh V37 required. Source now unfrozen after genuine closure.
+
+Owner actual1598/66f183/0 next17:40:49.894790, current1601/session85347/PID2925212/start54658021;2h18:05:51.286425. Standby actual130/ffc5f9/0 next17:41:52.382249, watcher133/session22218/PID2925220/start54658181. Root4158 next17:31:58.261173. Same objective ACTIVE/Coin parked; protected pins unchanged. No closed-host/crash guarantee.
+
 ## Owner continuity check — 2026-12-12 17:17 UTC
 
 Original owner watcher1133 terminal ACTUAL1598/66f183/0 fired17:15:49.894790→17:40:49.894790. New final-only1601/session85347/PID2925212/start54658021 verifiedb4f63c/0; two-hour next18:05:51.286425. Health890173/0 confirms exact owner/root/standby/CG/V36 starts allS, four parked Coin launchers exactT,12,382,736KiB available/OOMall0. V36 remains frozen/building with no runtime result. Standby130 next17:16:52; root4158 next17:31:58. Same full objective ACTIVE; v4 sole writer. No closed-host/crash guarantee.
