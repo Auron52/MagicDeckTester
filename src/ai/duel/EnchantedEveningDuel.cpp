@@ -702,8 +702,11 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
     // Wave leaves. `blink_too`: also the blink form. Grove options for a threatened Grove: alone, and with the Wave
     // saving the rest. `drop`: the spell's permanent targets the save makes illegal while it still resolves for a player
     // (Option::drop_spell_targets). Returns the menu positions of the Wave-save options it added.
+    // `extra_groves`: threatened Groves that are no Wave target (not a creature: no Opalescence), offered only their
+    // sacrifice-for-tutor options (a destroy-all-enchantments sweeper; the Wave saves `targets`, the creatures).
     auto own_saves = [&](std::vector<int> targets, bool all_or_none, bool blink_too, const std::string& why,
-                         Option::Counter counter, const std::vector<int>& drop)
+                         Option::Counter counter, const std::vector<int>& drop,
+                         const std::vector<int>& extra_groves = {})
     {
         std::vector<std::size_t> added;
         OrderByValue(*this, own, targets);
@@ -726,7 +729,8 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
         }
         for (int g : groves)
         {
-            if (std::find(targets.begin(), targets.end(), g) == targets.end()) { continue; }
+            if (std::find(targets.begin(), targets.end(), g) == targets.end()
+                && std::find(extra_groves.begin(), extra_groves.end(), g) == extra_groves.end()) { continue; }
             GroveNow gn;
             if (!GroveReady(*this, act, own, g, gn)) { continue; }
             // The rest, Waved after the sacrifice (the Grove's shroud grant is gone with it).
@@ -860,20 +864,23 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
             // Parallax Wave and Opalescence on board"): the Wave exiles what it would kill -- another threatened Wave
             // included ("with two Parallax wave one can defend the other") -- and they come back when it leaves (the
             // sweeper killing it, a creature under Opalescence, brings them back at once).
-            std::vector<int> threat;
+            std::vector<int> threat, grove_threat;
             for (int n : MassThreat(act, *e, *d))
             {
                 if (n < kProj) { continue; }
                 const int i = FindNum(own, n - kProj);
+                if (i < 0 || own.battlefield[static_cast<std::size_t>(i)].controller_index != 0) { continue; }
                 // Only a creature can be exiled by the Wave: a destroy-all-enchantments sweeper (Reverent Silence)
                 // also threatens Opalescence, which no Wave can save -- listing it made every save sequence illegal.
-                if (i >= 0 && own.battlefield[static_cast<std::size_t>(i)].controller_index == 0
-                    && CreatureNow(own.battlefield[static_cast<std::size_t>(i)]))
-                { threat.push_back(n - kProj); }
+                // A threatened Grove that is no creature still has its own answer (sacrifice it for its tutor).
+                if (CreatureNow(own.battlefield[static_cast<std::size_t>(i)])) { threat.push_back(n - kProj); }
+                else if (std::find(groves.begin(), groves.end(), n - kProj) != groves.end())
+                { grove_threat.push_back(n - kProj); }
             }
-            if (threat.empty()) { return; }
+            if (threat.empty() && grove_threat.empty()) { return; }
             const std::vector<std::size_t> saves =
-                own_saves(threat, /*all_or_none=*/false, /*blink_too=*/false, why, Option::Counter::None, {});
+                own_saves(threat, /*all_or_none=*/false, /*blink_too=*/false, why, Option::Counter::None, {},
+                          grove_threat);
             sweep_then(saves);
             return;
         }
