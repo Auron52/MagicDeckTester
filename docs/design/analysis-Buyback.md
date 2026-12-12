@@ -101,3 +101,49 @@ commit `2e85cfe4e`, because Sprout models convoke through its card parameter.
 Normal work uses six threads. A shared-branch push-lease landing may use
 twelve. Donate landed as `8513f5506`; its full cast-order review and
 main-two-only tuning remain deferred until this deck analysis is complete.
+
+## Stage 4 search cost and policy review (in progress)
+
+The first card-score pass was stopped after depth-five games took 33–79 seconds.
+An exact slow replay, seed 4009/game 5 at depth 5 and 20 ms per decision,
+lost after 102.66 seconds and 1,117,439 search units. Its early Brainstorm
+put-back fan, Capsize target menu, and five-color Utopia Sprawl choice were
+large candidate groups. Three separate, default-off Buyback provider switches
+now support measured comparisons: `MTG_BUYBACK_BRAINSTORM_SINGLE`,
+`MTG_BUYBACK_CAPSIZE_PRUNE`, and `MTG_BUYBACK_SPRAWL_COLORS`. The Capsize switch
+omits autonomous casts against a passive opponent except when an owned
+Semblance Anvil might be bounced for reimprint; human and unpruned play keep
+the full menu. The Sprawl switch offers only blue and green mana choices in
+autonomous search, the two colors this 60-card list spends; the human viewer
+still offers all five colors. Targeted scenarios cover the Capsize exception,
+its no-Anvil prune, and the Sprawl search menu. A live viewer protocol check
+showed the full five-color Sprawl prompt with the switch enabled.
+
+The first Brainstorm single-choice version used the generic cleanup discard
+ranking. A T4 fixture with two Crystals, three Saprolings, and Brainstorm
+drawing Sprout Swarm plus two Forests proved it unsafe: full search kept
+Sprout, made two paid casts, and won T5; the generic choice put Sprout back
+and missed the win. A revised default-off ranking protects a live Sprout,
+needed reducers, and one spare instant for Anvil imprint. It passes that
+fixture, and on seed 4009 with the other two switches enabled it retained the
+loss outcome while reducing wall time from 46.94 to 25.46 seconds.
+
+Held-out games still disagree in both directions. At depth 3/20 ms/max T8,
+with Capsize and Sprawl switches enabled, seed 7102 wins T7 with full
+Brainstorm put-back search (9.24 seconds) and T8 with the revised single
+choice (16.61 seconds). Full search on T1 played Island and Brainstorm,
+drew a second Memory Crystal, Spell Burst, and Polluted Delta, then returned
+Exploration deep and the Crystal on top for a known T2 draw. The single-choice
+run chose Heath and Birds on T1, delayed Brainstorm to T3, and won one turn
+later. This is a known-information planning loss. Seed 7105 went the other
+way: full Brainstorm search lost by T8 (79.21 seconds), while revised single
+won T8 (46.30 seconds). **Keep the Brainstorm switch off by default.** A
+second small candidate for a valuable next draw or a conditional full fan
+needs its own A/B and per-game quality check before adoption.
+
+Fetch policy was reviewed separately. Autonomous Windswept Heath and
+Polluted Delta currently crack on play. Human and unpruned play can hold
+them. Heath might profit from staying on the battlefield to shuffle away
+Brainstorm put-backs, but that needs a measured case. Delta is legacy
+immediate outside Mill, so a provider `ConsiderFetchHold` override alone
+cannot enable its autonomous hold. Both remain pending evidence.
