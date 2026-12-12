@@ -357,7 +357,7 @@ ROW_K=3
 # hours?"). Phase A was the ONLY phase with no tail bound, and on kitty v3 that cost a whole box: two
 # games held 30 of 32 cores for SIX HOURS after the last row was written, one reaching 9.9 h.
 #
-# 4 h, the SOFT end of the range asked for, chosen on a property of the measured distribution rather
+# 4 h ON THE 32-CORE REFERENCE BOX, the SOFT end of the range asked for, chosen on a property of the measured distribution rather
 # than taste: over that run's 346 slow games the worst that actually COMPLETED ran 14,387 s = 3.996 h,
 # so a 4 h cap would have cut NOTHING that finished -- only the two games that never finished at all.
 # It still recovers the wall, which is the point rather than the core-hours: the last row was written
@@ -367,7 +367,11 @@ ROW_K=3
 #     30 min    19           37.0
 #      1 h      10           29.2
 #      2 h       3           20.1
-#      4 h       0          ~12                  <- ADOPTED
+#      4 h       0          ~12                  <- REFERENCE BASELINE
+# The USER (2026-12-11) chose a simple local adjustment: double the phase-A cap on this slow
+# machine and leave other machines at 4 h. The local build/valueleaf_phase_a_wall_scale marker
+# contains 2 only on this machine; its absence keeps the 4 h baseline. The slow bar remains
+# half the resulting cap (4 h here, 2 h elsewhere). An explicit ROWS_WALL_SEC overrides both.
 # NO PREDICTIVE STAGE: the user asked for "just a wall-cap", and stage 1 would make it less soft.
 #
 # THIS ONLY WORKS BECAUSE OF THE WALK LIVENESS POLL (TurnSolver.cpp, kWalkAbandonStride, 2026-10-10).
@@ -385,6 +389,8 @@ ROW_K=3
 # healthy ~4,800), so there is no deterministic option on offer.
 # USER-OWNED NUMBERS. 0 forces a stage off (EnvInt treats -1 as unset, 0 as off).
 ROWS_PREDICT_SEC=${ROWS_PREDICT_SEC:-0}
+ROWS_WALL_EXPLICIT=0
+if [ -n "${ROWS_WALL_SEC+x}" ]; then ROWS_WALL_EXPLICIT=1; fi
 ROWS_WALL_SEC=${ROWS_WALL_SEC:-14400}
 # Fail out when a LOT of games are super slow (user: "if there are a lot of games condemned we should
 # probably fail out" / "if Phase A has a lot of super slow games it is a real signal that we need
@@ -898,6 +904,24 @@ phase_freeze() {
 }
 
 # ------------------------------------------------------- PHASE A: every deck's rows, ONE pooled batch
+configure_rows_wall_sec() {
+    if [ "$ROWS_WALL_EXPLICIT" -eq 1 ]; then
+        log "PHASE A wall policy: explicit ROWS_WALL_SEC=${ROWS_WALL_SEC}s; slow bar $((ROWS_WALL_SEC / 2))s"
+        return 0
+    fi
+    local scale_file="build/valueleaf_phase_a_wall_scale" scale
+    if [ -f "$scale_file" ]; then
+        scale=$(tr -d '[:space:]' < "$scale_file")
+        if [ "$scale" != 2 ]; then
+            log "PHASE A ABORT: $scale_file must contain 2 (or be absent)"
+            return 1
+        fi
+        ROWS_WALL_SEC=$((ROWS_WALL_SEC * 2))
+        log "PHASE A wall policy: local 2x marker at $scale_file; cap ${ROWS_WALL_SEC}s; slow bar $((ROWS_WALL_SEC / 2))s"
+    else
+        log "PHASE A wall policy: default cap ${ROWS_WALL_SEC}s; slow bar $((ROWS_WALL_SEC / 2))s"
+    fi
+}
 phase_rows() {
     done_p A_rows && return 0
     local key dir stem mkey base games row b n
@@ -938,6 +962,7 @@ phase_rows() {
     # SUBSHELL, so a variable incremented there is lost and the line logged "0 games".
     log "PHASE A: $(grep -c '"name"' "$ALL_ROWS.manifest.json") jobs across ${#DECK_TABLE[@]} decks in ONE queue (K=$ROW_K searched labels)."
     log "  One tail, at the very end. Hinata dominates; the other decks fill cores behind its slow games."
+    configure_rows_wall_sec || return 1
     # --threads 0 = let the engine resolve to every logical CPU it is actually allowed to use
     # (affinity-aware), exactly as phases C and E already do. The old literal 24 was the DEV box's
     # core count baked in as a number -- on a 32-thread machine it silently left a quarter of the

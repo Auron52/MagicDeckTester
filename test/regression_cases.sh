@@ -290,8 +290,8 @@ SMOKE_CASES=(
   # second head.
   "storagelands    0 1001 1000 0"
   "storagelands    3 1001   10 10"
-  "storagelands    5 1001   40 20"
-  "storagelands2hg 5 1001   20 20"
+  "storagelands    5 1001   40 30"
+  "storagelands2hg 5 1001   20 30"
   # Mill: provisional entry rows for the same-run suite cost gate; resize after measurement.
   "mill 0 1001 100 0"
   "mill 3 1001   5 10"
@@ -1007,9 +1007,9 @@ REGRESSION_CASES=(
   # storagelands: see the SMOKE block (2026-11-28 entry set).
   "storagelands    0 2002 1000 0"
   "storagelands    3 2002   15 10"
-  "storagelands    5 2002   60 20"
-  "storagelands    5 3003   60 20"
-  "storagelands2hg 5 2002   30 20"
+  "storagelands    5 2002   60 30"
+  "storagelands    5 3003   60 30"
+  "storagelands2hg 5 2002   30 30"
   # Elves unbudgeted backstop (2026-11-26): budget-0 play is CHEAP on this deck -- screened 28 blocks (30001..30541
   # step 20, 3 games each, d3+d5, abandon_units 2000000, MTG_SLOW_GAME_MS=5000, 32 workers): every game finished,
   # 0 SLOW-GAME, slowest 3-game job 4.9 s. 20-game confirmation: 30081 d3 4.9 s / d5 2.8 s here; 30381 (d3 6.2 s /
@@ -1749,17 +1749,19 @@ OVERNIGHT_CASES=(
   "wwelves      5  5005  425 20"
   "wwelves      5  6006  425 20"
   "wwelves      5  7007  425 20"
-  # storagelands: overnight ENTRY set (2026-11-28; Hinata's pre-keep-table shape, P5: one d3 sanity row). No
-  # storagelands2hg overnight rows (the smoke/regression canary covers the second-head X burn).
+  # storagelands: overnight FULL set (2026-12-10; USER 2026-12-09: "yes, I suppose we should do
+  # that when we are done with the value-leaf"): four d5 blocks at 425 games and one d3 block
+  # at 125 games. The d0 controls stay fixed.
+  # No storagelands2hg overnight rows (the smoke/regression canary covers the second-head X burn).
   "storagelands    0  4004 2000 0"
   "storagelands    0  6006 2000 0"
   "storagelands    0  8008 2000 0"
   "storagelands    0 10010 2000 0"
-  "storagelands    3  4004   25 10"
-  "storagelands    5  4004  300 20"
-  "storagelands    5  5005  300 20"
-  "storagelands    5  6006  300 20"
-  "storagelands    5  7007  300 20"
+  "storagelands    3  4004  125 10"
+  "storagelands    5  4004  425 30"
+  "storagelands    5  5005  425 30"
+  "storagelands    5  6006  425 30"
+  "storagelands    5  7007  425 30"
   # Elves unlimited backstop: see the REGRESSION block (screen 2026-11-26).
   "elves        3 30381   20 0"
   "elves        5 30381   20 0"

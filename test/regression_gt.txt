@@ -1,10 +1,9 @@
-# Regression ground truth -- commit f795a00c2  date 2026-12-10
+# Regression ground truth -- commit 969eb8207  date 2026-12-11
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
 # accepted-with-regressions (overnight, 2026-12-07): Walls/Wellwisher Elves/Black Drain exhaustive keep adoption (walls fast K=19, wwelves complete K=16, blackdrain complete K=22): all changed games attributed by keep_adoption_attribution.py to mulligan count / bottom choice / bottom order, except 10 same-hand Walls games (regression 2, overnight 8), each reproducing its table-off play digest when replayed singly with MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue)
 # accepted-with-regressions (overnight, 2026-12-07): Walls sparse ladder (E.8) + Wellwisher Elves / Black Drain leafless nlfit d6b20 (E.5/E.7) value-leaf adoptions: searched slower 11 / faster 9 (smoke 1/0, regression 2/4, overnight 8/5); 10 slower are churn (recover at 4x/16x budget), 1 persists (wwelves overnight s5005 gi232 4->5, same hand+draws); walls moves 1 game (overnight d5 s4004)
-# accepted-with-regressions (smoke, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # accepted-with-regressions (regression, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # accepted-with-regressions (overnight, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
@@ -37,8 +36,8 @@ wwelves_smoke_d5_s1001=4.6250/21aab05cc414aacc
 wwelves2hg_smoke_d5_s1001=4.9500/d44c34e82f299855
 storagelands_smoke_d0_s1001=8.3510/b1c78f1a0d3c18e6
 storagelands_smoke_d3_s1001=6.0000/7fd3799fb2a75a31
-storagelands_smoke_d5_s1001=5.9750/c8c8f49db97698f1
-storagelands2hg_smoke_d5_s1001=5.5500/8aac08680a2d6388
+storagelands_smoke_d5_s1001=5.9250/9aadd47dbdf8a037
+storagelands2hg_smoke_d5_s1001=5.5000/c4278bb08f9c5fb2
 mill_smoke_d0_s1001=6.1200/398fc11e7602c763
 mill_smoke_d3_s1001=4.8000/c97ac4a6805a7c6c
 mill_smoke_d5_s1001=4.6000/1b45ef7ca83aae45
@@ -103,7 +102,7 @@ burn_smoke_d3_s1001=4.4400/66921a2e4aaff4ad
 burn_smoke_d5_s1001=4.2756/d335f0ef0c24a2ff
 cmcburn_smoke_d0_s1001=5.7850/e188409ebb2b94d3
 cmcburn_smoke_d3_s1001=4.5200/6c6f06f6fd77c43f
-cmcburn_smoke_d5_s1001=4.4500/c3da6f44c03b0005
+cmcburn_smoke_d5_s1001=4.4500/3b1bbc2e68e7b596
 th_smoke_d0_s1001=5.5930/365a3e5c14a48e58
 th_smoke_d3_s1001=4.0200/13ea8945ccdd6e93
 th_smoke_d5_s1001=4.1029/df8e8074f8706ec4
@@ -340,8 +339,8 @@ wwelves_regression_d5_s3003=4.4000/f032844d9767e829
 wwelves2hg_regression_d5_s2002=5.0333/f6197d8f8e425828
 storagelands_regression_d0_s2002=8.3440/c92c67df9371f335
 storagelands_regression_d3_s2002=6.0000/cda0c6b0ca7c47b9
-storagelands_regression_d5_s2002=6.1333/50ae8783302328d6
-storagelands_regression_d5_s3003=6.4667/e1b796758b0509ee
+storagelands_regression_d5_s2002=6.0500/51f6ec94e284ebc8
+storagelands_regression_d5_s3003=6.4667/9b1e1a2920982f75
 storagelands2hg_regression_d5_s2002=5.3333/114020fe96bf766f
 elves_regression_d3_s30081=4.3500/cb2d0b425b9c3c2b
 elves_regression_d5_s30081=4.3000/52007abc4cc58555
@@ -832,23 +831,23 @@ wwelves_overnight_d5_s4004=4.4565/08694cfb1f216839
 wwelves_overnight_d5_s5005=4.5129/951a2ea09bab1bc9
 wwelves_overnight_d5_s6006=4.5271/a21961aa2266cdbf
 wwelves_overnight_d5_s7007=4.4871/ba711a308de93553
-storagelands_overnight_d0_s4004=8.5025/6511bc6248061b4f
-storagelands_overnight_d0_s6006=8.5290/c19fb1ae42c9bdda
-storagelands_overnight_d0_s8008=8.5080/8bbae4cf507fef3c
-storagelands_overnight_d0_s10010=8.5080/69047e2b6a4b6fde
-storagelands_overnight_d3_s4004=6.8000/190842fb915d9852
-storagelands_overnight_d5_s4004=6.5167/0a5bd3657e3577e7
-storagelands_overnight_d5_s5005=6.5400/0f4fe38377dd84f3
-storagelands_overnight_d5_s6006=6.5367/1e442c0018d43ea8
-storagelands_overnight_d5_s7007=6.5400/b4aeb2407b1def80
+storagelands_overnight_d0_s4004=8.3455/692ec92736a338c4
+storagelands_overnight_d0_s6006=8.3590/35cd2b3687a7e6d3
+storagelands_overnight_d0_s8008=8.3645/8058bbfe66fd3eea
+storagelands_overnight_d0_s10010=8.3405/7330c5cfce4c3377
+storagelands_overnight_d3_s4004=6.3280/0872a98c71341f30
+storagelands_overnight_d5_s4004=6.1953/6e86987f73c2ded9
+storagelands_overnight_d5_s5005=6.1929/12cef40821941949
+storagelands_overnight_d5_s6006=6.1741/1e47513147715eaf
+storagelands_overnight_d5_s7007=6.2941/db5c035a7050ab71
 elves_overnight_d3_s30381=4.3000/9f181ce892064713
 elves_overnight_d5_s30381=4.3000/81e5c78431ab1a4d
 wwelves_overnight_d3_s30261=4.7500/9998647c8a63285d
 wwelves_overnight_d5_s30261=4.7500/9998647c8a63285d
 worldfire_overnight_d3_s30521=4.0000/058608b1b1fe493a
 worldfire_overnight_d5_s30521=4.0000/058608b1b1fe493a
-storagelands_overnight_d3_s30301=5.0000/fff682daffcb5d2b
-storagelands_overnight_d5_s30301=5.0000/fff682daffcb5d2b
+storagelands_overnight_d3_s30301=6.0000/3ca79a79a0daa926
+storagelands_overnight_d5_s30301=6.0000/3ca79a79a0daa926
 keepmana_overnight_d3_s30201=6.0000/55ccb40b98749c46
 keepmana_overnight_d5_s30201=6.0000/55ccb40b98749c46
 keepmana_overnight_d3_s30181=6.0000/10f58d67ecbbca25

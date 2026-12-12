@@ -840,3 +840,38 @@ work units, 0.9831x CPU, net -3 turn scores** (7 earlier / 4 later, 3,855 of 4,0
 Two later games recovered at depth 8. Seed 7,775,000 game 433 stayed T4 vs the live T3; seed 7,755,000 game 74
 hit the 2M-unit depth-8 backstop. **E.8 did not adopt sparse for Maze's End.** The full record is
 `build/scratch/maze-p18-e8-current/{report.txt,sparse.log,sparse-recovery.log}` in the primary build volume.
+
+## 2026-12-11: Storage Lands cache-cheap aspiration gate
+
+Storage's E.8 sparse screen (8 seed blocks x 500 paired games, 7,705,000..7,775,000) saved work
+at 0.96059x units but had 2 earlier / 6 later games, net +4 turns against the bare ladder.
+The six later games replayed exactly. A second, disjoint 4,000-pair set at 25,705,000..25,775,000
+was 2 earlier / 0 later at 0.95652x units: the aggregate loss did not reproduce, but the original
+six undersearch cases were deterministic.
+
+The bounded first pass can be answered by a game-cache hit for only 3–5 charged units. Its stored
+price informs the next pass's bootstrap, but the later growth ratio divides by the raw cheap cost
+and can refuse pass 3. A cache-price correction (`_pbc`) recovered all six originals but used
+**1.00618x units** on the original set and **1.00339x** on the fresh set, and introduced one new
+later game. It is an opt-in diagnostic, not an adopted fix.
+
+Turning off sparse aspiration (`_xab`) recovered the six losses without a new later game:
+
+| paired set | earlier / later vs ladder | units | CPU |
+| --- | ---: | ---: | ---: |
+| original 4,000 | 1 / 0 | 0.99487x | 0.9860x |
+| independent 4,000 | 0 / 0 | 0.99531x | 1.0915x (contended) |
+
+The shipping-key equivalent is `value_play: {"ladder":"sparse", "sparse_aspiration":false}`.
+The default remains true for the five decks already shipping sparse. Seven focused Storage replays
+with the new sidecar setting matched the `_xab` arm's win and play digest exactly. The Storage
+sidecar still awaits its table-on ground-truth attribution before installation.
+
+The user requested a higher-budget quality comparison at emulated-ladder cost. On fresh seeds
+28,800,000..28,870,000 (eight blocks x 500 paired games), fixed sparse at 30 ms and emulated at
+20 ms used 29,053.9 and 29,075.9 units/game respectively. Sparse averaged 6.23150 turns versus
+emulated 6.23200: 46 games earlier, 47 later, net two turns earlier over 4,000 pairs, with
+0.91649x CPU. The eight-block paired t was -0.135, so this sample supports quality parity but
+does not establish an advantage. At 25 ms, sparse used 0.89368x units and 0.79721x CPU but was
+33 net turns slower (32 earlier, 63 later). The 30 ms setting is the credible equal-cost candidate;
+neither setting has been installed. Reproduce from `logs/storage-lands/sparse_emul_cost_quality/`.

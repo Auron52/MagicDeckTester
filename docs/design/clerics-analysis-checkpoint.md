@@ -547,3 +547,45 @@ Rebased onto origin (src b4e115767). Ran the scoped regression and smoke tiers. 
 Smoke and regression GT accepted with --deck=storagelands,storagelands2hg.
 Overnight rows stay at the ENTRY set, and their keys are left to the periodic overnight run (slow box: overnight once per deck, USER 11-12). The FULL-set resize is surfaced to the USER.
 Next: land through push_queue, then `MTG_BUILD_JOBS=4 bash scripts/valueleaf.sh run "decks/Storage Lands"`, alone on the box.
+
+### USER 2026-12-09: do the storagelands overnight FULL-set resize AFTER the value leaf
+USER: "yes, I suppose we should do that when we are done with the value-leaf."
+Plan:
+1. Edit the storagelands overnight rows to the FULL set: d5 4x425 b20, d3 125 b10, d0 unchanged.
+2. Run `regression.sh --overnight --deck=storagelands,storagelands2hg` with the keep table AND any value sidecar moved aside, so play is as before adoption, and accept the re-defined keys.
+3. Restore the artifacts, re-run the same command, run keep_adoption_attribution overnight, and accept.
+Cost, measured: d5 b20 is about 3.4 core-s/game with the table, so about 10 min of games per run. The overnight tier also builds the full mtg-test, last built 12-04 and 400+ commits stale, so about 1 h at -j4 for the first build, plus the unit suite. Total about 2-3 h.
+
+### Storage Lands value leaf, status 2026-12-09 22:30 UTC
+The keep table LANDED as 60faad9b2. The value-leaf chain was launched 11:54 UTC:
+- driver: logs/storage-lands/valueleaf_chain.sh, pid 724011
+- status: logs/storage-lands/valueleaf.status
+- queue: logs/vlq_storage_lands; frozen at 6f493b95e, src b4e115767
+PGO finished at 13:01. Phase A started 13:52 and is at 1,118/2,500 games, about 155 games/h, ETA about 07:00-09:00 UTC 12-10.
+Phase A labels use unbounded K=3 search, and this deck is degenerate at budget 0.
+- 12 games were abandoned at the 14,400 s wall cap: jobs 00000 (seeds 900003/006/008/061/077/086/104/113 and one more) and 00250.
+- 14 games ran >= 2 h. That projects to about 31/2500, under the ROWS_SLOW_FAIL_PCT 2% bar (50).
+The abandoned games are a lead for later speed work.
+Local commits not yet landed:
+- 6f493b95e: regression.sh --deck overnight builds only mtg-regression-test (USER)
+- the checkpoint commits
+NEXT, after the value leaf finishes:
+1. Read DECISIONS.txt (adopt or staged). If it adopted, run scoped GT, commit and land.
+2. Then do the USER-approved storagelands overnight FULL-set resize (plan above), and land it with 6f493b95e.
+Status cron 61caed15 is session-only, every 2 h.
+
+### 2026-12-10 06:50 UTC -- OWED after Storage Lands phase A: machine-scaled phase-A wall cap + slow bar
+USER 2026-12-10: "Realistically this machine should possibly use a different wall-clock limit for games, since it is
+so much slower." / "I think we could potentially scale it less than the full difference, but it should be scaled
+somewhat either way, especially if this is causing us to fail anything."
+* Why: ROWS_WALL_SEC=14400 and the ROWS_SLOW_FAIL_PCT bar (games >= half the cap) were set on the 32-core box (kitty
+  v3). The 12-thread laptop is ~3.3x slower per worker (overnight tier, regression-testing.md), so here the cap is
+  ~1.2 reference-hours and the bar ~36 reference-min. Storage Lands' 28 capped games all ran at a healthy
+  7.5-12.3K units/s when cut (big games, not the stalled-walk pathology).
+* Plan (default, surfaced to USER): measure a per-box speed factor F with a short fixed all-cores benchmark vs a stored
+  reference-box figure, cached per machine under build/; scale BOTH the cap and the bar by min(F, 2).
+  USER 2026-12-10: "It doesn't have to be the square root. Maybe just something like double it on this machine to
+  minimize the differences, but we don't need to eliminate them entirely." -> here 2x: cap 8 h, bar 4 h.
+  USER: "The other machines in the fleet should be about even per core I believe, but I haven't measured it." -> treat
+  F < 1.25 as 1 (benchmark noise must not move caps on even boxes); log the measured F so the fleet gets measured. Do NOT edit scripts/valueleaf.sh while phase A runs
+  (bash reads scripts incrementally); the benchmark needs the box alone.
