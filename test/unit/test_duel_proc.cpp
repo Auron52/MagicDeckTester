@@ -310,3 +310,67 @@ TEST_CASE("Duel proc: the split's scratch keeps the public hand cards and top ex
     duel::t_nc_canon = canon0;
     duel::t_nc_known = known0;
 }
+
+// TELEPATHY over the split (docs/design/duel-nc.md 7.8; USER: "We do need the duel-viewer to act the same as normal
+// play"): while the other side controls a Telepathy (in the exporter's state: its projection, controller 1), the
+// exporter's WHOLE hand is public. The export carries it whole and in order (known_hand), the scratch import keeps it (its
+// Determinise reads the imported battlefield), and every joint sample of the scratch equals the same sample of a copy of
+// the real state -- including the hand cards never marked m_public_known (e.g. drawn on the other side's turn).
+TEST_CASE("Duel proc: a revealed hand (Telepathy) crosses the split whole, as the in-process model keeps it")
+{
+    CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    GameState s = GoldFishRunner::SetupGame(ee, 33, 2);
+    duel::PrepareDuelState(s);
+    REQUIRE(s.players[0].library.DrawN(7, s.players[0].hand) == 7);
+    const CardDefinition* tp = CardDatabase::Instance().Lookup("Telepathy");
+    REQUIRE(tp != nullptr);
+    Permanent q;
+    q.card = tp->card;
+    q.card.m_number = 900;
+    q.controller_index = 1;   // the other side's: it reveals player 0's hand
+    q.owner_index = 1;
+    s.battlefield.push_back(q);
+    REQUIRE(duel::HandRevealed(s, 0));
+    for (const Card& c : s.players[0].hand) { REQUIRE_FALSE(c.m_public_known); }
+    std::vector<int> real_hand;
+    for (const Card& c : s.players[0].hand) { real_hand.push_back(c.m_number); }
+    const duel::wire::PublicExport e =
+        duel::wire::ExportFromJson(duel::wire::ExportToJson(duel::wire::ExportOf(s, ee.mainboard, "ee")));
+    REQUIRE(e.seat[0].known_hand.size() == 7u);
+    auto nums = [](const GameState& g, bool hand)
+    {
+        std::vector<int> v;
+        if (hand) { for (const Card& c : g.players[0].hand) { v.push_back(c.m_number); } }
+        else { for (std::size_t i = 0; i < g.players[0].library.size(); ++i) { v.push_back(g.players[0].library.RawAt(i).m_number); } }
+        return v;
+    };
+    const bool canon0 = duel::t_nc_canon, known0 = duel::t_nc_known;
+    duel::t_nc_canon = true;
+    duel::t_nc_known = true;
+    std::vector<std::string> fid;
+    const GameState r = duel::proc::ImportScratch(e, ee, 33, 2, 77, std::vector<Card>{}, &fid);
+    CHECK(fid.empty());
+    CHECK(nums(r, true) == real_hand);   // the import's own Determinise kept the revealed hand whole, in order
+    for (int k = 0; k < 4; ++k)
+    {
+        for (std::uint64_t seed : { 5ull, 606ull })
+        {
+            GameState a = s, b = r;
+            duel::DeterminiseSample(a, 0, seed, k);
+            duel::DeterminiseSample(b, 0, seed, k);
+            CHECK(nums(a, true) == real_hand);
+            CHECK(nums(a, true) == nums(b, true));
+            CHECK(nums(a, false) == nums(b, false));
+        }
+    }
+    // The library view of a reader (HiddenLibrary; the split calls it on the real state in the owner's process, as
+    // in-process): no hand card is dealt into it.
+    {
+        const std::vector<Card> va = duel::HiddenLibrary(s, 99);
+        CHECK(va.size() == s.players[0].library.size());
+        for (const Card& c : va) { CHECK(std::find(real_hand.begin(), real_hand.end(), c.m_number) == real_hand.end()); }
+    }
+    duel::t_nc_canon = canon0;
+    duel::t_nc_known = known0;
+}

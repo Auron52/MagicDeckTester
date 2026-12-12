@@ -97,8 +97,10 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
     for (; k < hidden.size() && static_cast<int>(me.library.size()) < e.seat[0].library_n; ++k)
     { me.library.push_back(hidden[k]); }
     if (top_known) { me.library.NoteKnownAt(0); }
-    Determinise(s, 0, det_seed);
+    // The battlefield first: Determinise reads it for HandRevealed (Telepathy, duel-nc.md 7.8: a revealed hand is kept
+    // whole, as on the real state in-process); nothing else in it reads the battlefield.
     s.battlefield = e.perms;
+    Determinise(s, 0, det_seed);
     s.exile = e.exile;
     s.stack.clear();
     for (const wire::json& se : e.stack) { s.stack.push_back(wire::StackEntryFromJson(s, se)); }
