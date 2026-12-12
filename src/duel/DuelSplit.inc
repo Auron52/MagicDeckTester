@@ -2205,11 +2205,12 @@ bool BounceP(Side& X, Peer& Y, std::vector<Msg>& reply, std::vector<std::string>
 void EndStepSyncP(Side& S, Peer& O, int rnd, const DuelConfig& cfg, int& msgs, const std::function<void()>& body,
                   bool& s_lost, bool& o_lost)
 {
-    const PublicView pv2 = O.EndView();
+    PublicView pv2 = O.EndView();
     std::vector<Msg> m2;
     std::vector<std::string> notes2;
     S.thread.Run([&]
     {
+        if (S.reads_lib) { CarryProjectedLibrary(S.st, pv2); }   // E8: a reader keeps its projected library (end_step_sync)
         const Given g2 = Project(S.st, pv2);
         DuelLifeScope life_rec(S.st);
         body();
