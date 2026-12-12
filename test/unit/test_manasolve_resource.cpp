@@ -1120,6 +1120,90 @@ TEST_CASE("resource solver: scaled board cache follows temporary credit and link
     CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
 }
 
+TEST_CASE("resource solver: board cache follows graveyard land fuel in both directions")
+{
+    EnsureCards();
+    GameState s = Board({ "Deathrite Shaman" }, { "Lightning Bolt" });
+    Card fuel;
+    fuel.m_name = "Forest";
+    fuel.RehashName();
+    fuel.m_number = 600;
+    Card spent = fuel;
+    spent.m_name = "Lightning Bolt";
+    spent.RehashName();
+
+    SUBCASE("a newly available land makes the previously inactive source usable")
+    {
+        s.players[0].graveyard.push_back(spent);
+        REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+        s.players[0].graveyard[0] = fuel;
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+    }
+    SUBCASE("consuming the last land removes the previously usable source")
+    {
+        s.players[0].graveyard.push_back(fuel);
+        REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+        s.players[0].graveyard[0] = spent;
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+        // The current engine uses the controller's own graveyard only.
+        s.players[1].graveyard.push_back(fuel);
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+        s.players[0].graveyard[0] = fuel;
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+    }
+}
+
+TEST_CASE("resource solver: board cache follows equipment granting a new mana creature haste")
+{
+    EnsureCards();
+    GameState s = Board({ "Birds of Paradise", "Lightning Greaves" }, { "Lightning Bolt" });
+    s.battlefield[0].entered_this_turn = true;
+    SUBCASE("equipping makes the previously sick source usable")
+    {
+        REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+        s.battlefield[1].equipped_to = 1;
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+    }
+    SUBCASE("moving the equipment removes the haste permission")
+    {
+        s.battlefield[1].equipped_to = 1;
+        REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+        s.battlefield[1].equipped_to = 0;
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+        s.battlefield[0].entered_this_turn = false;
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+    }
+    SUBCASE("derived haste also changes the tap permission")
+    {
+        REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+        s.battlefield[0].cond_haste = true;
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+        s.battlefield[0].cond_haste = false;
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+    }
+}
+
+TEST_CASE("resource solver: board cache follows a charge land's coloured mana availability")
+{
+    EnsureCards();
+    GameState s = Board({ "Tendo Ice Bridge" }, { "Lightning Bolt", "Sol Ring" });
+    SUBCASE("adding a charge restores the coloured face")
+    {
+        REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+        s.battlefield[0].charge_counters = 1;
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+    }
+    SUBCASE("spending the last charge leaves only the colourless face")
+    {
+        s.battlefield[0].charge_counters = 1;
+        REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+        s.battlefield[0].charge_counters = 0;
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+        s.floating_mana.colorless = 1;
+        CHECK(Run(s, { Cast(s, "Sol Ring") }).kind == manasolve::Verdict::Payable);
+    }
+}
+
 TEST_CASE("resource solver: scaled yields arrive after the growing permanent")
 {
     EnsureCards();

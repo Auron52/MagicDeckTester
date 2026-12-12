@@ -1731,20 +1731,40 @@ std::string BoardFingerprint(const LineQuery& q)
     KeyInt(k, static_cast<long long>(q.keep_untapped.size()));
     for (int n : q.keep_untapped) { KeyInt(k, n); }
     KeyInt(k, static_cast<long long>(s.battlefield.size()));
+    bool fuel_keyed = false;
     for (const Permanent& p : s.battlefield)
     {
+        const auto* def = CardDatabase::Instance().LookupCached(p.card);
         KeyInt(k, p.card.m_number);
         KeyInt(k, reinterpret_cast<long long>(&p.card.m_name.str()));   // the interned name (a test board reuses numbers)
-        KeyInt(k, p.temp_haste | (p.is_animated << 1) | (p.pay_sac_eaten << 2) | (p.is_token << 3) | (p.def_absent << 4)
+        // Moving haste Equipment changes tap permission without changing either permanent's other fields.
+        const auto equipped = static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.equipped_to));
+        KeyInt(k, static_cast<long long>(p.temp_haste | (p.is_animated << 1) | (p.pay_sac_eaten << 2) | (p.is_token << 3) | (p.def_absent << 4)
                   | (p.gained_control_this_turn << 5) | (p.card.IsLand() << 6)
-                  | (p.card.HasSupertype(Supertype::Snow) << 7) | (p.mana_tap_mark << 8) | (p.mana_flex << 16));
+                  | (p.card.HasSupertype(Supertype::Snow) << 7) | (p.mana_tap_mark << 8) | (p.mana_flex << 16)
+                  | (p.cond_haste << 24) | (equipped << 32)));
         KeyInt(k, p.controller_index | (p.tapped << 4) | (p.entered_this_turn << 5) | ((p.chosen_color + 1) << 8) | (static_cast<long long>(p.aura_attached_to) << 16));
         KeyInt(k, static_cast<long long>(p.counters.size()) | (static_cast<long long>(p.chosen_subtype_id) << 32));
         for (const auto& c : p.counters) { KeyInt(k, static_cast<int>(c.type) | (c.count << 8)); }
         if (s.deck_has_islandize) { KeyInt(k, p.islandize_target); }
+        // These source counters are stored separately from CounterList. Losing
+        // Tendo's last charge removes coloured faces while leaving its {C} tap.
+        if (def != nullptr && (def->params.enters_with_mana_counters > 0 || def->params.storage_land))
+        {
+            const auto charge = static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.charge_counters));
+            const auto storage = static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.storage_counters));
+            KeyInt(k, static_cast<long long>(charge | (storage << 32)));
+        }
+        // A graveyard-only change can add or remove Deathrite's hand-tap offer.
+        // Key the canonical fuel count once, including name-only zone cards.
+        if (!fuel_keyed && p.controller_index == s.active_player_index
+            && def != nullptr && def->params.gy_land_exile_mana)
+        {
+            KeyInt(k, -4); KeyInt(k, GraveyardLandFuel(s, s.active_player_index));
+            fuel_keyed = true;
+        }
         if (p.card.IsLand())
         {
-            const auto* def = CardDatabase::Instance().LookupCached(p.card);
             const bool scaled = def != nullptr && IsScaledManaLand(*def);
             KeyInt(k, scaled);
             if (scaled)
