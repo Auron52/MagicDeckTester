@@ -1153,3 +1153,5 @@ USER follow-up 12-12 (verbatim): "So they aren't particularly weak against burn 
 against burn is in taking face damage. Also note that Searing Blaze can be confounded this way." (Burn's creature removal
 is answered by the Wave line; Searing Blaze's creature half is dodged, its player half still resolves, CR 608.2b. The
 audit covers the three burn decks and Searing Blaze.)
+USER note 12-12 (verbatim): "You can't exile Auras because they aren't creatures." (Opalescence animates only OTHER
+non-Aura enchantments: Auras are never Wave targets, and an Aura on a blinked creature goes to the graveyard, CR 704.5m.)
