@@ -157,6 +157,7 @@ struct StackEntry
     int                 activation_target_number = 0;
     int                 activation_search_pin = -1; // chosen at resolution, never provider-front implicitly
     int                 activation_entry_pin = -1;
+    int                 activation_shock_choice = -1; // -1 no choice; 0 decline; 1 pay
     int                 controller_index = 0;
     bool                cast_with_flashback = false; // exile if this cast leaves the stack
     std::vector<Target> targets;

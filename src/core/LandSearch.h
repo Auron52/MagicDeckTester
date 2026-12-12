@@ -769,6 +769,9 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
                               const std::string& source, int pin, const char* source_suffix,
                               const ManaPool* put_credit, bool exact_fail_to_find)
 {
+    // This decision belongs to this search only; callbacks/nested searches cannot inherit it.
+    const int shock_choice = g_land_search_shock_choice;
+    g_land_search_shock_choice = -1;
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
     if (spec.count <= 0) { return; }
@@ -961,6 +964,7 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
         bf_defs = bf_defs_big.data();
     }
     int n_bf = 0;
+    const int single_entry_pin = spec.count == 1 ? g_land_entry_pin : -1;
     std::string bf_text, hand_text;
     // ONE land event: a token made by an earlier land's landfall (a Scute Swarm copy) neither triggers for
     // a later land of it nor is offered as a target (LandfallSimultaneousScope). For a single land it only
@@ -976,8 +980,20 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
         if (!TakeLandFromLibraryDef(pl, chosen[i], lc)) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(lc);
         if (d == nullptr) { continue; }   // unreachable: legality read the definition
+        LandEntryTap tap = spec.tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural;
+        // Count-one fetch decisions are validated on the actual resolution state.
+        // Forced tapped and ability suppression take precedence over a shock's cost.
+        const CardDefinition& effective = EffectiveLandDef(state, *d);
+        if (spec.count == 1 && !spec.tapped && shock_choice >= 0
+            && effective.params.etb_pay_life_to_untap > 0
+            && !GateEntersUntappedByGond(state, effective, controller))
+        {
+            const bool untapped = shock_choice == 1
+                && ApplyLandUntapPayment(state, effective, controller);
+            tap = untapped ? LandEntryTap::PreDecidedUntapped : LandEntryTap::PreDecidedTapped;
+        }
         EnterLand(state, *d, lc.m_number, /*resolve_full_etb=*/false, /*fire_landfall=*/true,
-                  spec.tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural, -1, &looks);
+                  tap, -1, &looks);
         // Replay of a pre-correction Orchard reference only (a no-op otherwise; see LegacyOrchardReplayTap).
         if (IsForbiddenOrchard(EffectiveLandDef(state, d))) { LegacyOrchardReplayTap(state, lc.m_number); }
         bf_nums[n_bf] = lc.m_number;
@@ -1008,16 +1024,16 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
             // pick takes the front: one sub-choice per pick, disclosed in land-search-cluster.md).
             ScriptedBounceChoice _sbc(bounce_pin);
             bounce_pin = -1;
-            ResolveLandEnterEtbExtras(state, *bf_defs[i], slot);
+            ResolveLandEnterEtbExtras(state, *bf_defs[i], slot, single_entry_pin);
         }
         else if (slot >= 0 && bf_defs[i]->params.etb_bounce_land)
         {
             // An unpinned fetched Karoo takes the front -- and never spends the PLAN's put pin
             // (ScriptedPutBounce: that one belongs to a non-search put, Genesis Wave's).
             ScriptedPutBounce _spb(-1);
-            ResolveLandEnterEtbExtras(state, *bf_defs[i], slot);
+            ResolveLandEnterEtbExtras(state, *bf_defs[i], slot, single_entry_pin);
         }
-        else if (slot >= 0) { ResolveLandEnterEtbExtras(state, *bf_defs[i], slot); }
+        else if (slot >= 0) { ResolveLandEnterEtbExtras(state, *bf_defs[i], slot, single_entry_pin); }
         else if (EffectiveLandDef(state, *bf_defs[i]).params.etb_lifegain > 0)   // G3: none under Blood Sun
         { GainLife(state, state.active_player_index, bf_defs[i]->params.etb_lifegain); }
         if (probed)

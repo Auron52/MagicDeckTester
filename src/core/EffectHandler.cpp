@@ -359,6 +359,8 @@ bool EffectHandler::Resolve(GameState& state, const StackEntry& entry, const Car
         {
             if (entry.activation_search_pin == -1) { return false; } // no implicit searched choice
             const LandEntryPinScope entry_pin(entry.activation_entry_pin);
+            const LandSearchShockChoiceScope shock(entry.activation_shock_choice);
+            const LandEntryNoFloatScope no_float;
             PerformLandSearch(state, entry.controller_index, LandSearchSpecOf(def.params),
                               entry.source.m_name.str(), entry.activation_search_pin, nullptr, nullptr,
                               entry.activation_search_pin == -2);

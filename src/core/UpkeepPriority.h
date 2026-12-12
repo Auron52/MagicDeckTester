@@ -19,6 +19,7 @@ struct UpkeepResponseChoice
     int card_number = 0;
     int search_pin = -1;
     int entry_pin = -1;
+    int shock_choice = -1;
     bool operator==(const UpkeepResponseChoice&) const = default;
 };
 struct UpkeepResponseScript
@@ -40,13 +41,14 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         out.push_back(std::move(accept));
         return out;
     }
-    const auto searches = GameEngine::UpkeepLandSearchOptions(state);
+    const auto searches = GameEngine::UpkeepLandSearchChoices(state);
     if (searches.empty()) { out.push_back(Choice{}); }
     else
     {
-        for (const auto& [pin, names] : searches)
+        for (const auto& search : searches)
         {
-            Choice choice; choice.kind = Choice::Kind::LandSearch; choice.search_pin = pin;
+            Choice choice; choice.kind = Choice::Kind::LandSearch; choice.search_pin = search.search_pin;
+            choice.entry_pin = search.entry_pin; choice.shock_choice = search.shock_choice;
             out.push_back(std::move(choice));
         }
     }
@@ -120,7 +122,7 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
             case Kind::Mana: ok = ApplyEnginePreTap(state, choice.mana).empty(); break;
             case Kind::MiracleAccept: ok = game.AnnounceUpkeepMiracle(state, choice.card_number); break;
             case Kind::MiracleDecline: ok = game.ChooseUpkeepMiracle(state, choice.card_number, false); break;
-            case Kind::LandSearch: ok = game.ResolveUpkeepLandSearch(state, choice.search_pin, choice.entry_pin); break;
+            case Kind::LandSearch: ok = game.ResolveUpkeepLandSearch(state, choice.search_pin, choice.entry_pin, choice.shock_choice); break;
         }
         if (!ok) { return UpkeepResponseResult::Invalid; }
     }

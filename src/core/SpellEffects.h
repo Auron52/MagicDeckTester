@@ -62110,6 +62110,18 @@ struct LandEntryPinScope
     LandEntryPinScope(const LandEntryPinScope&)            = delete;
     LandEntryPinScope& operator=(const LandEntryPinScope&) = delete;
 };
+// An explicit fetched shock decision is distinct from colour/pay/sacrifice pins.
+// Armed only by the priority resolution host; ordinary search callers stay Natural.
+inline thread_local int g_land_search_shock_choice = -1;
+struct LandSearchShockChoiceScope
+{
+    int previous;
+    explicit LandSearchShockChoiceScope(int choice) : previous(g_land_search_shock_choice)
+    { g_land_search_shock_choice = choice; }
+    ~LandSearchShockChoiceScope() { g_land_search_shock_choice = previous; }
+    LandSearchShockChoiceScope(const LandSearchShockChoiceScope&) = delete;
+    LandSearchShockChoiceScope& operator=(const LandSearchShockChoiceScope&) = delete;
+};
 // Does this land make an as-enters CHOICE that the land-entry pin carries (a colour or pay/sacrifice)?
 // Mariposa's rad choice is NOT included: it keeps its own Plan::rad_mode post-pass and default.
 inline bool LandHasEntryPinChoice(const CardDefinition& def)

@@ -1,3 +1,9 @@
+## Explicit fetched entry and shock choices integrated — 2026-12-12 12:51 UTC
+
+Applied reviewed count-one fetched-land choice slice: owned search/entry/shock pins, current-state exact menu validation, legal pay-to-zero versus decline, ability suppression/forced-tapped precedence, one life payment then PreDecided entry, one-shot choice consumption before callbacks and off-main Amulet float suppression. Count-one entry pins survive PASS2. Shock payload joins state identity and owned response choices. Four production fixture families cover pay/decline/stale/repeat, Emperion/exact-life/BloodSun, two-Amulet and hand destination. Source uses fresh timestamps. UNBUILT until v19; general multi-land per-entry closure remains open. Root bounded static review found no remaining count-one finding.
+
+Parked mixed Coin wrapper genuinely finished: v3 exclusively captured original PTY32091 raw8c89f1/exit0 (capturefef17b; confirmationb78acb). Existing ignored original/confirmation and before/after proofs preserved; no scoped attribution/adoption/resume. All four waiting follow-ons remain held. Triple only active development; same full goal ACTIVE.
+
 ## Upkeep tutor target fan corrected after actual sequence failure — 2026-12-12 12:50 UTC
 
 V18 original795/35ffca ACTUAL exit1 (persist242930): build and all3 new-case registration PASS; focused50/51 and1,343/1,344 assertions PASS,7sig0. Original failure/commands/proofs archived separately; all3,788 frozen inputs unchanged after.exit0. Exact existing-binary successful-step rerun299228 confirms bank→Arbor activation→pass→bank worked, then no named Worldly choice existed.

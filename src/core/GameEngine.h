@@ -8,6 +8,13 @@
 
 class AIEngine;
 struct Action;
+struct UpkeepLandSearchChoice
+{
+    int search_pin = -1;
+    int entry_pin = -1;
+    int shock_choice = -1;
+    bool operator==(const UpkeepLandSearchChoice&) const = default;
+};
 
 // MTG_BOTTOM_TRIAL_TRACE (diagnostic only, default off => no behaviour): AIEngine::BottomCards sets
 // this to the trial's id right before a bottom trial's playout; PlayOutFrom takes it (resetting it
@@ -82,7 +89,9 @@ public:
     bool ActivateUpkeepResponse(GameState& state, const Action& action);
     // Selection is made on the actual resolution state, after intervening responses.
     static std::vector<std::pair<int, std::vector<std::string>>> UpkeepLandSearchOptions(const GameState& state);
-    bool ResolveUpkeepLandSearch(GameState& state, int search_pin, int entry_pin = -1);
+    static std::vector<UpkeepLandSearchChoice> UpkeepLandSearchChoices(const GameState& state);
+    bool ResolveUpkeepLandSearch(GameState& state, int search_pin, int entry_pin = -1,
+                                int shock_choice = -1);
     // Consume this exact outstanding miracle offer; acceptance resolves only
     // objects above the saved upkeep stack, while decline leaves it untouched.
     bool ChooseUpkeepMiracle(GameState& state, int card_number, bool cast);

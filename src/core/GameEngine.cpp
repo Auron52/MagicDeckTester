@@ -949,14 +949,49 @@ std::vector<std::pair<int, std::vector<std::string>>> GameEngine::UpkeepLandSear
     return out;
 }
 
-bool GameEngine::ResolveUpkeepLandSearch(GameState& state, int search_pin, int entry_pin)
+std::vector<UpkeepLandSearchChoice> GameEngine::UpkeepLandSearchChoices(const GameState& state)
+{
+    const auto options = UpkeepLandSearchOptions(state);
+    if (options.empty()) { return {}; }
+    const auto& entry = state.stack.back();
+    const auto* source = CardDatabase::Instance().LookupCached(entry.source);
+    if (!source) { return {}; }
+    const auto spec = LandSearchSpecOf(source->params);
+    const auto& memo = LandSearchMemoSlot(state, entry.controller_index, spec);
+    std::vector<UpkeepLandSearchChoice> out;
+    for (const auto& option : options)
+    {
+        const int pin = option.first;
+        if (pin == -2 || spec.count != 1 || LandSearchBattlefieldCount(spec, 1) == 0 || option.second.empty())
+        { out.push_back({pin, -1, -1}); continue; }
+        const auto& defs = memo.pick_defs[static_cast<std::size_t>(LandSearchPinDecode(memo, pin).pick)];
+        if (defs.empty() || !defs.front()) { continue; }
+        const auto& def = EffectiveLandDef(state, *defs.front());
+        std::vector<int> entries = ResolveProvider(state).LandEntryPinCandidates(state, entry.controller_index, def);
+        if (entries.empty()) { entries.push_back(-1); }
+        std::vector<int> shocks{-1};
+        if (!spec.tapped && def.params.etb_pay_life_to_untap > 0
+            && !GateEntersUntappedByGond(state, def, entry.controller_index))
+        {
+            shocks = {0};
+            if (lifechange::CanPay(state, entry.controller_index, def.params.etb_pay_life_to_untap))
+            { shocks.push_back(1); } // paying down to zero is legal; SBA follows resolution
+        }
+        for (const int ep : entries)
+        { for (const int shock : shocks) { out.push_back({pin, ep, shock}); } }
+    }
+    return out;
+}
+
+bool GameEngine::ResolveUpkeepLandSearch(GameState& state, int search_pin, int entry_pin, int shock_choice)
 {
     if (UpkeepMiracleChoicePending(state)) { return false; }
-    const auto options = UpkeepLandSearchOptions(state);
-    if (std::none_of(options.begin(), options.end(), [&](const auto& p) { return p.first == search_pin; }))
-    { return false; }
+    const auto options = UpkeepLandSearchChoices(state);
+    const UpkeepLandSearchChoice selected{search_pin, entry_pin, shock_choice};
+    if (std::find(options.begin(), options.end(), selected) == options.end()) { return false; }
     state.stack.back().activation_search_pin = search_pin;
     state.stack.back().activation_entry_pin = entry_pin;
+    state.stack.back().activation_shock_choice = shock_choice;
     return PassUpkeepPriority(state);
 }
 

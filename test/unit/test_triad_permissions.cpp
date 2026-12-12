@@ -687,3 +687,142 @@ TEST_CASE("Triad permission: miracle announcement requires a later priority pass
     AppendUpkeepChoice(state, game, script, pass);
     AppendUpkeepChoice(state, game, script, pass, true);
 }
+
+namespace
+{
+GameState PendingShockFetch(GameEngine& game)
+{
+    GameState state;
+    state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    state.battlefield.push_back(UpkeepPermanent("Misty Rainforest", 21));
+    state.players[0].library.push_back(TriadCard("Breeding Pool", 22));
+    state.players[0].library.push_back(TriadCard("Forest", 23));
+    const auto activations = GameEngine::UpkeepActivationOptions(state);
+    REQUIRE(activations.size() == 1);
+    REQUIRE(game.ActivateUpkeepResponse(state, activations.front()));
+    REQUIRE(state.players[0].life == 19);
+    return state;
+}
+int BreedingSearchPin(const GameState& state)
+{
+    const auto picks = GameEngine::UpkeepLandSearchOptions(state);
+    const auto found = std::find_if(picks.begin(), picks.end(), [](const auto& p)
+    { return p.second == std::vector<std::string>{"Breeding Pool"}; });
+    REQUIRE(found != picks.end());
+    return found->first;
+}
+}
+
+TEST_CASE("Triad permission: fetched shock has distinct validated pay and tapped choices")
+{
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0); GameEngine game(ai);
+    const GameState pending = PendingShockFetch(game);
+    const int pin = BreedingSearchPin(pending);
+    const auto choices = GameEngine::UpkeepLandSearchChoices(pending);
+    CHECK(std::find(choices.begin(), choices.end(), UpkeepLandSearchChoice{pin,-1,0}) != choices.end());
+    CHECK(std::find(choices.begin(), choices.end(), UpkeepLandSearchChoice{pin,-1,1}) != choices.end());
+    GameState invalid = pending;
+    CHECK_FALSE(game.ResolveUpkeepLandSearch(invalid, pin)); // no implicit shock default
+    CHECK_FALSE(game.ResolveUpkeepLandSearch(invalid, pin, -1, 2));
+    CHECK_FALSE(game.ResolveUpkeepLandSearch(invalid, pin, 77, 1));
+    CHECK(invalid.players[0].life == 19);
+    CHECK(invalid.battlefield.empty());
+    CHECK(invalid.search_count == 0);
+    REQUIRE(invalid.stack.size() == 1);
+    for (const int pay : {0,1})
+    {
+        GameState state = pending;
+        REQUIRE(game.ResolveUpkeepLandSearch(state, pin, -1, pay));
+        REQUIRE(state.battlefield.size() == 1);
+        CHECK(state.battlefield.front().card.m_number == 22);
+        CHECK(state.battlefield.front().tapped == (pay == 0));
+        CHECK(state.players[0].life == (pay == 0 ? 19 : 17));
+        CHECK(state.players[0].graveyard.size() == 1);
+        CHECK(state.search_count == 1);
+        CHECK_FALSE(game.ResolveUpkeepLandSearch(state, pin, -1, pay));
+    }
+    // The owned response menu retains the same sub-choice, including one-step replay.
+    const auto menu = CollectUpkeepResponses(pending);
+    CHECK(std::count_if(menu.begin(), menu.end(), [&](const auto& c)
+    { return c.kind == UpkeepResponseChoice::Kind::LandSearch && c.search_pin == pin; }) == 2);
+}
+
+TEST_CASE("Triad permission: fetched shock obeys current life lock and allows exact life payment")
+{
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0); GameEngine game(ai);
+    GameState pending = PendingShockFetch(game);
+    const int pin = BreedingSearchPin(pending);
+    GameState locked = pending;
+    locked.battlefield.push_back(UpkeepPermanent("Platinum Emperion", 31));
+    const auto locked_choices = GameEngine::UpkeepLandSearchChoices(locked);
+    CHECK(std::find(locked_choices.begin(), locked_choices.end(), UpkeepLandSearchChoice{pin,-1,1}) == locked_choices.end());
+    CHECK_FALSE(game.ResolveUpkeepLandSearch(locked, pin, -1, 1));
+    REQUIRE(game.ResolveUpkeepLandSearch(locked, pin, -1, 0));
+    CHECK(locked.players[0].life == 19);
+    CHECK(locked.battlefield.back().tapped);
+    GameState exact = pending;
+    exact.players[0].life = 2;
+    exact.own_death_live = true;
+    const auto exact_choices = GameEngine::UpkeepLandSearchChoices(exact);
+    CHECK(std::find(exact_choices.begin(), exact_choices.end(), UpkeepLandSearchChoice{pin,-1,1}) != exact_choices.end());
+    REQUIRE(game.ResolveUpkeepLandSearch(exact, pin, -1, 1));
+    CHECK(exact.players[0].life == 0); // legal payment; the ordinary SBA handles losing
+    CHECK(SelfHasLost(exact));
+    CHECK_FALSE(exact.battlefield.front().tapped);
+    GameState suppressed = pending;
+    suppressed.battlefield.push_back(UpkeepPermanent("Blood Sun", 32));
+    suppressed.deck_has_land_ability_loss = true;
+    REQUIRE(LandNonManaAbilitiesSuppressed(suppressed));
+    const auto suppressed_choices = GameEngine::UpkeepLandSearchChoices(suppressed);
+    CHECK(std::find(suppressed_choices.begin(), suppressed_choices.end(), UpkeepLandSearchChoice{pin,-1,-1}) != suppressed_choices.end());
+    REQUIRE(game.ResolveUpkeepLandSearch(suppressed, pin));
+    CHECK(suppressed.players[0].life == 19);
+    CHECK_FALSE(suppressed.battlefield.back().tapped);
+}
+
+TEST_CASE("Triad permission: fetched shock does not auto float off-main Amulet mana")
+{
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0); GameEngine game(ai);
+    GameState state = PendingShockFetch(game);
+    state.battlefield.push_back(UpkeepPermanent("Amulet of Vigor", 31));
+    state.battlefield.push_back(UpkeepPermanent("Amulet of Vigor", 32));
+    REQUIRE(game.ResolveUpkeepLandSearch(state, BreedingSearchPin(state), -1, 0));
+    CHECK(state.players[0].life == 19);
+    CHECK_FALSE(state.battlefield.back().tapped);
+    CHECK(state.floating_mana.Total() == 0);
+    GameState different = state;
+    StackEntry entry; entry.type = StackEntry::EntryType::Activated;
+    entry.activation_kind = StackEntry::ActivationKind::LandSearch;
+    entry.source = TriadCard("Misty Rainforest", 41);
+    state.stack.push_back(entry); different.stack.push_back(entry);
+    different.stack.back().activation_shock_choice = 1;
+    auto key = [](const GameState& s)
+    { std::vector<std::uint64_t> out; FoldTriadRulesState(s,[&](std::uint64_t v){out.push_back(v);}); return out; };
+    CHECK(key(state) != key(different));
+}
+
+TEST_CASE("Triad permission: hand destination search never pays a fetched shock cost")
+{
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0); GameEngine game(ai);
+    GameState state; state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    state.players[0].library.push_back(TriadCard("Breeding Pool", 22));
+    StackEntry entry; entry.type = StackEntry::EntryType::Activated;
+    entry.activation_kind = StackEntry::ActivationKind::LandSearch;
+    // Existing shared destination vocabulary, independent of a new database entry.
+    const Card misty = TriadCard("Misty Rainforest", 21);
+    CardDefinition to_hand = *CardDatabase::Instance().LookupCached(misty);
+    to_hand.params.land_search_to_hand = 1;
+    entry.source = misty; entry.source.m_def = &to_hand;
+    state.stack.push_back(entry);
+    const auto options = GameEngine::UpkeepLandSearchChoices(state);
+    const int pin = BreedingSearchPin(state);
+    CHECK(std::find(options.begin(), options.end(), UpkeepLandSearchChoice{pin,-1,-1}) != options.end());
+    CHECK(std::none_of(options.begin(), options.end(), [](const auto& c){ return c.shock_choice >= 0; }));
+    REQUIRE(game.ResolveUpkeepLandSearch(state, pin));
+    CHECK(state.battlefield.empty());
+    REQUIRE(state.players[0].hand.size() == 1);
+    CHECK(state.players[0].hand.front().m_number == 22);
+    CHECK(state.players[0].life == 20);
+    CHECK(state.search_count == 1);
+    CHECK(g_land_search_shock_choice == -1);
+}

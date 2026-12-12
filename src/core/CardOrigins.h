@@ -66,6 +66,7 @@ inline void FoldTriadRulesState(const GameState& state, Emit emit)
         emit(static_cast<std::uint64_t>(entry.source.m_origin_head));
         emit(entry.controller_index); emit(entry.activation_target_number);
         emit(entry.activation_search_pin); emit(entry.activation_entry_pin);
+        emit(entry.activation_shock_choice);
     }
     if (!state.triad_rules_observable) { return; }
     emit(0x545249414452554Cull);
