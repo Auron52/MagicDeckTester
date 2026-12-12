@@ -1,3 +1,9 @@
+## Owned attack-trigger primitive remains separate while V51 verifies — 2026-12-12T21:47:36.469652+00:00
+
+Separate PRIMARY scratch build/scratch/codex-triple-v4-attack-priority-v1 contains4 exact-before paths and2 new primitive families (8088e4/0). It expands captured declaration receipts into owned Triggered entries, accepts only a complete explicit resolution-order permutation before mutation, and resolves one captured annihilator/exile count against its selected head after source departure. Source origin and defending head are distinct; malformed queues/payloads preserve zones. Tracked WIP JSON/compressed patch preserve the draft. It is UNADOPTED/UNBUILT and not bound to actual/forecast combat, searched response timing or viewer. No simultaneous/APNAP/priority admission follows. Root bounded review is pending; V51 frozen source is unchanged.
+
+V51 build readbf6a86 at10/43, no runtime result. Original2346/session36922 remains exclusive. Owner2317 next21:50:48.962170, separate2h22:05:50.406669; root4619/session96076/PID2979716/start56248322 next22:06:57.241472; standby165 next21:51:51.457394. Same ACTIVE objective/solewriter and protected jobs unchanged.
+
 ## Next directly shipped-list priority blocker recorded — 2026-12-12 21:44 UTC
 
 V51 remains frozen/running; before.json e25a5b changed[], build currently compiles core with the existing deprecated-enum warning only, no runtime inference. Next target is documented in docs/design/triple-triad-attack-priority-plan.md: actual/forecast native E/K/U attack effects still execute synchronously despite correct physical defender capture. The bounded fix needs declaration-time nonvigilance tapping, owned source/head/count trigger entries, actual and forecast searched response timing, and exact current-combat continuation. V50 defender search is not reopened. General simultaneous watcher LKI/APNAP remain distinct OPEN items; no implementation/admission claim.
