@@ -1,3 +1,27 @@
+## First actual heldout pair and owner check — 2026-12-12 07:23 UTC
+
+Existing mixedpool completed first425-game searchedsolo pair (actual6dbf07):
+OFF16114004 avg5.4918/FNV512530f6a93412a5/29,863,664units/CPU1,059,317ms;
+ON16114004 avg5.5224/FNV789d83ee355e2887/21,212,649units/CPU2,052,925ms.
+ON has13more loss-penalized turns, despite fewerlogicalunits. This is a real
+single-cell adverse quality observation, NOT a pass, waiver, aggregate verdict
+or new-source adoption. Same-source/binary/pool flags verified; raw outputs kept.
+Root requested bounded per-game integrity/faster/slower/loss review; no extra
+engine. Existing exhaustive allsearchedslower paired d8 follows globalcompletion.
+Other heldout seeds/strata and Coin13 remain running; fullscorer/proofs pending.
+
+Owner07:21:14.430465 fire ACTUAL1529/0/e675f9 harvested; new final-only watcher
+2796266/session7747/cell1556 verified LIVE5402b2/6d1f67, next07:46:14.430465.
+Separate2h07:46:15.906623, both durablelogs checked onnextfire. Health6d1f67
+owner-health-20261212-0721.json verifies12exactPIDstarts (allfourtimers/protectedCG/
+mixed/audit/standard/D8/CI/newwatch),16,650,676KiBavailable/OOMall0.
+Standbyv4actual07:21:25.117267 ACK/rearmed2796313/cell89,next07:46:25.117267.
+Root07:07actual3252/0/e2d857 rearmed2794183/session21639/cell3276,next07:32.
+
+Soleowner unchanged; source490 frozen, global1267 solecompletionharvester.
+Private792 CI stillasynchronous; allnewdefaultlocalconfigs readyfalse. All2M/
+quality/cost/references/PRIMARY/Triple protections unchanged; fullgoal ACTIVE.
+
 ## Actual fresh mixed pool launched — 2026-12-12 07:08 UTC
 
 Existing queue1267 advanced normally through all frozen before-proofs and fresh
