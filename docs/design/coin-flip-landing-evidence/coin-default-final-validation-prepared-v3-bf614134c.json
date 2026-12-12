@@ -1,0 +1,78 @@
+{
+  "status": "PREPARED ONLY all5 readyfalse; no compiler/engine/waiting queue launched",
+  "utc": "2026-12-12T08:38:49.486733+00:00",
+  "commit": "bf614134c2800337a16a6e9d8e72afcca0a0d6a2",
+  "source_tree": "7a6ea0105752073f142e65ebc4cf0326136925e6",
+  "predecessor_archive": "coin-default-final-validation-prepared-v2-792.tar.gz",
+  "predecessor_sha256": "efb1d4a027edfac9d362dfa93db47cc6a1f812d8b84d860ce6d0cd47b995a214",
+  "scope": "Only five commit fields retargeted from792 to reviewed test-onlybf614134c. All25 code/declaration files and all other config fields byte/structure-identical; existing18/1087 bridge+2 controls unchanged.",
+  "changes": {
+    "build": {
+      "before_sha256": "2a7dfafde20762f1f8a2b954ad9a9b8a82079ab662ef1d272da367d9fd9b6f5a",
+      "after_sha256": "541e498cc5875a59507646cc56ff21148c7398dcde5ac0e17ab374e5ba4e577c",
+      "only_field_changed": "commit",
+      "ready": false
+    },
+    "pgo": {
+      "before_sha256": "c73d44c2accca002abf91902a0cdd80ff2351ffff665ca00d63a6c7739bf72c1",
+      "after_sha256": "e87f1ed60043a06f95c4a2b73840b720e2aa684dc198198cbc97f82642d534b9",
+      "only_field_changed": "commit",
+      "ready": false
+    },
+    "bridge": {
+      "before_sha256": "3e8a5956c893200b0e0d87042f691904a7d4226270cf363a3a4576cf041d8afe",
+      "after_sha256": "304e207cc7d29fc0edce3974690babfadd695a402a976bc6c5af9e0bf43c95e8",
+      "only_field_changed": "commit",
+      "ready": false
+    },
+    "env-controls": {
+      "before_sha256": "4ecae90e1771116d3741149f214332a5047d84bec9f22891df9a244af32322a8",
+      "after_sha256": "8e6763f1480f14b7ca96fcbd67d327134ead3947c2ebefcfd68f21bbf2c8a74e",
+      "only_field_changed": "commit",
+      "ready": false
+    },
+    "validation": {
+      "before_sha256": "ae2ff5188714a222ebaf2c857e8d3b9d1600221e12f503d05bd530a51b60e8eb",
+      "after_sha256": "326c230429a40736397a37f4407580f8393e43c33603c79d331e9541de555526",
+      "only_field_changed": "commit",
+      "ready": false
+    }
+  },
+  "archive": "coin-default-final-validation-prepared-v3-bf614134c.tar.gz",
+  "archive_bytes": 17839,
+  "archive_sha256": "6bf1bcf21ce6d77c935c54e7d3098dc76cc6384d82383d8e86abe77990276a78",
+  "files": {
+    "bridge/body.sh": "fb12718982238271a83efdd43f86b6b28e66720a17246bb51edae8c95cf89bf1",
+    "bridge/config.json": "304e207cc7d29fc0edce3974690babfadd695a402a976bc6c5af9e0bf43c95e8",
+    "bridge/run-engine.py": "2060c941410347b55e8ea0027561a9e998428e2f75fa4d8ba94abd49b3902d42",
+    "bridge/run.sh": "6011591448746f6937ae4a85de3c9fbd632f56bcbb2a5f700fa7bdb7997cd3f5",
+    "bridge/scope-selftest.py": "9c740eafbc90dae6739a9fc251fa98099e26d0a4d853c84ff7e76b36ebf57f5b",
+    "bridge/scope.py": "20568b130e4b63552dfc8e4f90060b1194d20966887bdec2815b7c80552a0086",
+    "bridge/score.py": "01be5a47057ca09d035b1fa722ae7f231d98ce435b36c0cbbb16d7210c456834",
+    "bridge/summary-check.py": "53cd0a9e36f40a81fa775259f26c3a4902f78abd9594cb30e3531ca76f8cdf7b",
+    "bridge/summary-selftest.py": "fda8bd5ca6537677e2e27e9bad1925c0a8f4ff7d13bfc76a542c113def4cb66f",
+    "bridge/trace-check.py": "5554e976a0b4cf2bc4249b71e2ed3e080689b2c06a68cad5d711ff519f86f099",
+    "bridge/trace-selftest.py": "017a5880908e46cf19aeb770e8ca9ddb84254af1425f94088dda6c7705df06ea",
+    "bridge/verify.py": "d5da8c5c587f83376fdb812080da50801a8909cc2cddd30fdb3818aaf416f4ab",
+    "build/body.sh": "a49a18f6b4b651de1a63d3883a69a8bdda16f2638f49f2c5a79762f8d293b9fd",
+    "build/config.json": "541e498cc5875a59507646cc56ff21148c7398dcde5ac0e17ab374e5ba4e577c",
+    "build/run.sh": "fa2556afc4c5518833f71a52a6d712807ba8f474bc7174c467ec6e712ddea262",
+    "build/verify.py": "87237ddb87b76cc7496b14265b85d1ea0c4b287e6a42c4f1f9772b622e52cd92",
+    "pgo/body.sh": "9c5eb219238ead915b2f701d1c8a2b16d45ac165706bc035450a514aef93521c",
+    "pgo/config.json": "e87f1ed60043a06f95c4a2b73840b720e2aa684dc198198cbc97f82642d534b9",
+    "pgo/run.sh": "ea27dfccd6e95fd5867b23d072898a9b21419459f8e2bc0fa2910e2481f2d041",
+    "pgo/verify.py": "c688b62040bd038a12e08d87029f6df9a686c0e156d9a5f3fd6aac0f8f085d4e",
+    "env-controls/config.json": "8e6763f1480f14b7ca96fcbd67d327134ead3947c2ebefcfd68f21bbf2c8a74e",
+    "env-controls/predeclared.json": "a66bfa7777d2089c34c24da0c6a51f94beb63434277d7c539a64461bdcdaa192",
+    "env-controls/run-controls.py": "e3edc90a5f016c29974273aaeef3762a70c6d3c2f9679d742761cc094e65f562",
+    "env-controls/run.sh": "80708ea9c2e475b393611f46ae42737465f05d9fa4266f725fc7d41450fb5fd9",
+    "env-controls/verify.py": "e8e1c27beb03f0e7a11f2f068f01e4c1ed7faa520fefcf229a887b615f645325",
+    "validation/config.json": "326c230429a40736397a37f4407580f8393e43c33603c79d331e9541de555526",
+    "validation/run-validation.py": "55693543a657ed31c046d3e1961007f5d22f4a81c0e1518f55c1bf6ef69885f5",
+    "validation/run.sh": "531983268718ce433a53a918ebbf45d25e8c1eed43323fae5d6bdcfc38c9d82f",
+    "validation/verify.py": "82b331396144123d133d59a61e60e1941da312cedf6ce439a9f882ed23904140",
+    "validation/viewer-cli-audit.py": "d1c8295a7ec606f6348bf4e7d551a15df862f24098bf7b2bb83452df93854834"
+  },
+  "admission": "All490 review/slower/omission/heldout/cost gates remain. Fresh genuine new-source Release/units/PGO+LTO and actual closed bridge/controls/validation required. Final source/input provenance is frozen only at actual admission; this is only the disabled preparation certificate.",
+  "ci": "Fresh exactbf614134c CI48953072039 asynchronous pending, no inherited Windows pass; genuine792 failure preserved."
+}
