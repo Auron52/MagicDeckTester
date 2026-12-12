@@ -1,0 +1,16 @@
+[
+  "src/ai/AIEngine.cpp",
+  "src/ai/AIEngine.h",
+  "src/ai/SearchBudget.h",
+  "src/ai/TurnSolver.cpp",
+  "src/ai/TurnSolver.h",
+  "src/core/GameEngine.cpp",
+  "src/core/GameEngine.h",
+  "src/core/UpkeepPriority.h",
+  "src/main.cpp",
+  "test/unit/mtg_test_seam.h",
+  "test/unit/test_triad_permissions.cpp",
+  "test/upkeep_priority_protocol_check.py",
+  "test/viewer_upkeep_priority_check.js",
+  "tools/play/index.html"
+]

@@ -1,0 +1,41 @@
+{
+  "source": "0ab7772798c2f3bc899b476951ba159f0b20de7f",
+  "original": "f75528",
+  "exit": 1,
+  "body": 1,
+  "after": 0,
+  "outer": 1,
+  "source_paths": 3791,
+  "external_paths": 1837,
+  "changed": [],
+  "result": "compile-only RED; new fixture discard helper omitted required pointer/reason arguments",
+  "unrun": [
+    "registration",
+    "hook",
+    "isolated-default",
+    "isolated-Human",
+    "continuation",
+    "focused",
+    "Human",
+    "prune",
+    "routine",
+    "protocol",
+    "DOM"
+  ],
+  "sha256": {
+    "actual-tool-result.json": "6ed4821df5ee20cb643e50eb7378bc13051c40470fbd5118dc51879a6c405ab1",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after.json": "756c0e0f798ae289f70d4d6651bf6596e720458d1725ebd9933a4f041546b4f8",
+    "before.json": "756c0e0f798ae289f70d4d6651bf6596e720458d1725ebd9933a4f041546b4f8",
+    "body.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "build.log": "3b28c679f6afd625202ddfc28b7459ed139cc11dcb7b265a9f47281c84ea9a14",
+    "changed-paths.json": "fd216114b097a2e7056e21b4480a31e61cd3ea0a7b9ff99b1f763206c1ea468e",
+    "check-registration.py": "372365c07f830d234beaee4dea0cc89c74c2c1912377cc83b1df8f3afa8179f5",
+    "exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "frozen.json": "91bba1b76a3bf186865cd33b44512ad1ef4c8de5455eebf710c68052e2465671",
+    "pid": "9dcf6f3948ef77fc8001a2ee2f76ef23053ed0910781b6b2031655c7c9a88924",
+    "run.sh": "de29bfb960979224840fe298f0025b6df6bf5e20f7e69052b563d42393b3399e",
+    "verify.py": "37fd939565869a8d59aaa778b4c0948853d6b3b205733f718e94c47c40e3804a",
+    "wrapper-identity.json": "2590487b23cc892a62f0bf46f3354d0c6c0bc1a0414d4dedbb67fb020adf8cf7"
+  }
+}
