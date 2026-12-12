@@ -1,0 +1,5 @@
+{
+  "status": "Corrected prelaunch waiting-only CI packet; durable exclusive fsynced intent before dispatch, no automatic retry",
+  "sha256": "6d9905283bca4da402b8fbc7a6377458d67d3c4292839aa207c51d37fdca13b1",
+  "bytes": 2128
+}

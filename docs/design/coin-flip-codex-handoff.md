@@ -1,3 +1,12 @@
+## Exact-head CI dispatch safety correction — 2026-12-12 05:49 UTC
+
+Private harness certificate/archive predeclared and PUSHEDf78c0e593. Root review
+found restart uncertainty before API receipt: corrected waiting-driver now creates
+exclusive fsynced dispatch-intent BEFORE gh workflow side effect; existing intent
+requires attach/inspection and is never automatically retried/deleted. Final run
+must return0 AND observed conclusion success. Corrected v2 packet archived before
+launch; no CI dispatch yet. Simulator/input freezes unchanged.
+
 ## Private harness applied; owner/two-hour check — 2026-12-12 05:47 UTC
 
 Private defaults branch PUSHED9c055c505ec463e73821ccff6521db2959eccfd9;
