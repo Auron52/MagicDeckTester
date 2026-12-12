@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <deckname></deckname>
+    <comments></comments>
+    <zone name="main">
+        <card number="4" price="0" name="Simic Growth Chamber"/>
+        <card number="3" price="0" name="Island"/>
+        <card number="4" price="0" name="Breeding Pool"/>
+        <card number="1" price="0" name="Exploration"/>
+        <card number="4" price="0" name="Capsize"/>
+        <card number="4" price="0" name="Sprout Swarm"/>
+        <card number="3" price="0" name="Spell Burst"/>
+        <card number="4" price="0" name="Memory Crystal"/>
+        <card number="4" price="0" name="Semblance Anvil"/>
+        <card number="4" price="0" name="Whispers of the Muse"/>
+        <card number="4" price="0" name="Brainstorm"/>
+        <card number="6" price="0" name="Forest"/>
+        <card number="4" price="0" name="Birds of Paradise"/>
+        <card number="4" price="0" name="Windswept Heath"/>
+        <card number="3" price="0" name="Polluted Delta"/>
+        <card number="4" price="0" name="Utopia Sprawl"/>
+    </zone>
+</cockatrice_deck>
