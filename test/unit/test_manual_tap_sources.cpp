@@ -1688,3 +1688,99 @@ TEST_CASE("literal land untappers: an untapped target does not silently tap for 
         }
     }
 }
+
+TEST_CASE("untapper preparation modes: physical source and current subtype select full bare land alternatives")
+{
+    GameState s = FreshMt();
+    PutMt(s,"Arbor Elf",2101);
+    PutMt(s,"Voyaging Satyr",2102);
+    PutMt(s,"Breeding Pool",2111);
+    PutMt(s,"Jetmir's Garden",2112);
+    PutMt(s,"Sacred Foundry",2113);
+    const int foreign = PutMt(s,"Breeding Pool",2114);
+    s.battlefield[foreign].controller_index = 1;
+    for (Permanent& p : s.battlefield) { p.tapped = true; } // intrinsic modes precede readiness
+    const auto arbor = UntapLandManaModesFor(s,0,2101);
+    REQUIRE(arbor.Complete());
+    REQUIRE(arbor.modes.size() == 5);
+    for (const auto& mode : arbor.modes)
+    {
+        CHECK(mode.source_number == 2101);
+        CHECK((mode.land.host_number == 2111 || mode.land.host_number == 2112));
+        CHECK(FixedLandOutputMt(mode.land).Total() == 1);
+    }
+    const auto satyr = UntapLandManaModesFor(s,0,2102);
+    REQUIRE(satyr.Complete());
+    REQUIRE(satyr.modes.size() == 7);
+    CHECK_FALSE(UntapLandManaModesFor(s,1,2101).Complete());
+    CHECK_FALSE(UntapLandManaModesFor(s,0,9999).Complete());
+    s.deck_has_islandize = true;
+    const int shaper = PutMt(s,"Tide Shaper",2115);
+    s.battlefield[shaper].islandize_target = 2111;
+    const auto changed = UntapLandManaModesFor(s,0,2101);
+    REQUIRE(changed.Complete());
+    REQUIRE(changed.modes.size() == 3); // Pool is now only an Island; Garden remains a Forest.
+    for (const auto& mode : changed.modes) { CHECK(mode.land.host_number == 2112); }
+}
+
+TEST_CASE("untapper preparation modes: host output owns base Aura feed and incomplete status")
+{
+    GameState s = FreshMt(); s.deck_has_land_aura = true;
+    PutMt(s,"Voyaging Satyr",2121);
+    PutMt(s,"Sacred Foundry",2122);
+    const int aura = PutMt(s,"Overgrowth",2123);
+    s.battlefield[aura].aura_attached_to = 2122;
+    const auto modes = UntapLandManaModesFor(s,0,2121);
+    REQUIRE(modes.Complete()); REQUIRE(modes.modes.size() == 2);
+    for (const auto& mode : modes.modes)
+    {
+        const ManaPool output = FixedLandOutputMt(mode.land);
+        CHECK(output.green == 2);
+        CHECK(output.red + output.white == 1);
+        CHECK(output.Total() == 3); // no printed-G dork contribution
+    }
+    const auto owned = modes;
+    s.battlefield.clear();
+    CHECK(owned.modes.front().land.host_number == 2122);
+    CHECK(FixedLandOutputMt(owned.modes.front().land).Total() == 3);
+    PutMt(s,"Voyaging Satyr",2121);
+    PutMt(s,"Cascade Bluffs",2125);
+    const auto fed = UntapLandManaModesFor(s,0,2121);
+    REQUIRE(fed.Complete()); REQUIRE(fed.modes.size() == 4);
+    int fed_count = 0;
+    for (const auto& mode : fed.modes)
+    {
+        if (!mode.land.fed) { continue; }
+        ++fed_count;
+        CHECK(mode.source_number == 2121);
+        CHECK(mode.land.host_number == 2125);
+        CHECK(mode.land.hybrid_feed_mask == ((1u << static_cast<unsigned>(Color::Blue))
+                                          | (1u << static_cast<unsigned>(Color::Red))));
+        CHECK(mode.land.Total() == 2);
+    }
+    CHECK(fed_count == 3); // no feed is floating; intrinsic alternatives still exist
+    const int storage = PutMt(s,"Mercadian Bazaar",2124);
+    s.battlefield[storage].storage_counters = 4;
+    const auto incomplete = UntapLandManaModesFor(s,0,2121);
+    REQUIRE_FALSE(incomplete.Complete()); REQUIRE_FALSE(incomplete.missing.empty());
+    CHECK(incomplete.missing.front().host_number == 2124);
+    CHECK(incomplete.missing.front().reason == LandManaModeCatalog::Missing::StorageAmountChoice);
+}
+
+TEST_CASE("untapper preparation modes: no fetch proxy or physical host cap")
+{
+    GameState s = FreshMt(); s.deck_has_land_aura = true;
+    PutMt(s,"Voyaging Satyr",2131);
+    PutMt(s,"Polluted Delta",2132);
+    const int aura = PutMt(s,"Overgrowth",2133);
+    s.battlefield[aura].aura_attached_to = 2132;
+    const auto fetch = UntapLandManaModesFor(s,0,2131);
+    REQUIRE(fetch.Complete()); CHECK(fetch.modes.empty());
+    for (int i = 0; i < 24; ++i) { PutMt(s,"Breeding Pool",2140+i); }
+    const auto many = UntapLandManaModesFor(s,0,2131);
+    REQUIRE(many.Complete()); REQUIRE(many.modes.size() == 48);
+    std::set<int> hosts;
+    for (const auto& mode : many.modes) { hosts.insert(mode.land.host_number); }
+    CHECK(hosts.size() == 24);
+    CHECK(hosts.count(2163) == 1);
+}

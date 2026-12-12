@@ -19565,6 +19565,39 @@ LandManaModeCatalog LandManaModeRecipesFor(const GameState& state,
     return catalog;
 }
 
+UntapLandManaModeCatalog UntapLandManaModesFor(const GameState& state,
+                                               int controller, int source_number)
+{
+    UntapLandManaModeCatalog result;
+    const Permanent* source = nullptr;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.card.m_number == source_number && p.controller_index == controller
+            && !p.def_absent && !p.pay_sac_eaten) { source = &p; break; }
+    }
+    if (source == nullptr || source_number <= 0) { return result; }
+    const CardDefinition* definition = CardDatabase::Instance().LookupCached(source->card);
+    if (definition == nullptr || !definition->params.untap_target_land) { return result; }
+    result.source_valid = true;
+    for (const Permanent& land : state.battlefield)
+    {
+        // We can target an opponent's land, but cannot activate its mana ability.
+        if (land.controller_index != controller || !land.card.IsLand() || land.pay_sac_eaten) { continue; }
+        if (land.def_absent)
+        {
+            result.missing.push_back({land.card.m_number,
+                LandManaModeCatalog::Missing::UnknownLandDefinition});
+            continue;
+        }
+        if (!LiteralUntapLandTargetLegal(state,land,controller,*definition)) { continue; }
+        LandManaModeCatalog host = LandManaModeRecipesFor(state,land);
+        for (const auto reason : host.missing) { result.missing.push_back({land.card.m_number,reason}); }
+        for (LandManaModeRecipe& mode : host.modes)
+        { result.modes.push_back({source_number,std::move(mode)}); }
+    }
+    return result;
+}
+
 std::string HumanPreTapFaces(const GameState& state, const Permanent& p)
 {
     return HumanPreTapOfferFor(state, p).free_faces;

@@ -75,6 +75,14 @@ public:
     // Response host: resolve only entries above the pending upkeep object and
     // return priority without crossing the upkeep mana boundary.
     bool CastUpkeepTutorResponse(GameState& state, int hand_number, const std::string& target);
+    // The owned response machinery is also the pre-cast main-phase preparation
+    // host. Historical Upkeep* API names are retained for existing callers.
+    // Combat/end/cleanup windows are deliberately outside this host.
+    static bool OwnedResponseWindow(const GameState& state)
+    {
+        return (state.phase == Phase::Beginning && state.step == Step::Upkeep)
+            || state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain;
+    }
     static std::vector<Action> UpkeepSpellOptions(const GameState& state);
     bool CastUpkeepSpellResponse(GameState& state, const Action& action);
     // Full priority hosts announce without resolving, so another action may be

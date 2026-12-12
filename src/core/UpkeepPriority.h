@@ -42,7 +42,7 @@ inline std::vector<UpkeepResponseChoice> RankedUpkeepResponses(std::vector<Upkee
 
 inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState& state)
 {
-    if (state.phase != Phase::Beginning || state.step != Step::Upkeep) { return {}; }
+    if (!GameEngine::OwnedResponseWindow(state)) { return {}; }
     using Choice = UpkeepResponseChoice;
     std::vector<Choice> out;
     const int miracle = GameEngine::UpkeepMiracleCard(state);
@@ -130,7 +130,7 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
     std::size_t* cursor = nullptr)
 {
     using Kind = UpkeepResponseChoice::Kind;
-    if (state.phase != Phase::Beginning || state.step != Step::Upkeep)
+    if (!GameEngine::OwnedResponseWindow(state))
     { return UpkeepResponseResult::Invalid; }
     if (cursor && *cursor > script.choices.size()) { return UpkeepResponseResult::Invalid; }
     for (std::size_t i = cursor ? *cursor : 0; i < script.choices.size(); ++i)

@@ -1635,6 +1635,29 @@ LandManaModeCatalog LandManaModeRecipesFor(const GameState& state,
                                            const Permanent& land);
 
 
+// Intrinsic host modes for a physical targeted land untapper. This is an owned
+// choice catalog for pre-cast priority preparation, never a mana-payment activation.
+// Readiness, feed funding and actual stack/host commitment are separate checks.
+struct UntapLandManaModeCatalog
+{
+    struct Mode
+    {
+        int source_number = 0;
+        LandManaModeRecipe land;
+    };
+    struct Missing
+    {
+        int host_number = 0;
+        LandManaModeCatalog::Missing reason;
+    };
+    bool source_valid = false;
+    std::vector<Mode> modes;
+    std::vector<Missing> missing;
+    bool Complete() const { return source_valid && missing.empty(); }
+};
+UntapLandManaModeCatalog UntapLandManaModesFor(const GameState& state,
+                                               int controller, int source_number);
+
 // The faces `p` may be pre-tapped for WITHOUT a feed, as the letters the token format uses ("GU"),
 // or "" when there are none -- HumanPreTapOfferFor's `free_faces`, published as `taps`. Unchanged
 // for every source the first version of the feature offered.

@@ -1,3 +1,9 @@
+## Owned main-priority preparation adopted; fresh V33 required — 2026-12-12 15:55 UTC
+
+Adopted the reviewed seven-file intrinsic catalog + shared main-priority primitive. Root main-priority4file static review PASS5c6533/c964aa/cb75ce/29e7db; prior catalog3families+fed Cascade extension static PASS. OwnedResponseWindow accepts only upkeep and explicit main1/main2; actual stack untap, repeated tutor responses, exact owned rank/payload replay and explicit finish retain phase/float. Historical CastUpkeepTutorResponse remains upkeep-only. Three catalog and three main-priority families require actual registration and runtime in fresh V33. Exact patches/certificates retained under logs/codex-triple-v4-foundation.
+
+This is a real stack/choice host and an intrinsic complete/missing mode query, NOT yet autonomous main Plan/search/viewer or legacy payer migration. Existing priority collector still passes is_pre_combat=true; main2 provider policy remains a separate integration requirement. Next implement owned main preparation transport/fan and same-main re-collection, suppressing legacy synthetic mana only after the real route exists. No analyzer or profile games yet.
+
 ## V32 protection validation complete — 2026-12-12 15:49 UTC
 
 Original final-only1333/session58137 returned ACTUALfdf161/exit0/wall1.798562806/outputempty; immediate store followed by exact durable saver0de112/0 preserves the original result. Archive v32 binds original receipt, commands, logs and frozen input proofs. All build/focused/Human/prune/routine/protocol/DOM/after markers0;3790 source/input and1834 external dependency paths unchanged. Registration22, focused120/4947 and116signatures0mismatch; Human+Unpruned117/5061; prune1/17; routine699/2738063 and9154signatures0mismatch. Actual C++ protocol4physical source×target pairs, enchanted Forest2 and Servant sacrifice2 labels PASS; DOM9options PASS. Source fee2a9750 now unfrozen, no active build.

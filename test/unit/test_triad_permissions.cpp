@@ -1134,3 +1134,97 @@ TEST_CASE("Triad permission: explicit fail to find resolves and shuffles without
     CHECK(state.search_count == before + 1);
     CHECK(state.players[0].hand.empty());
 }
+
+TEST_CASE("main priority preparation: bank untap on stack and retap remain distinct owned choices")
+{
+    using Kind = UpkeepResponseChoice::Kind;
+    for (const Phase phase : {Phase::PreCombatMain,Phase::PostCombatMain})
+    {
+        GameState initial; initial.phase = phase;
+        initial.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
+        initial.battlefield.push_back(UpkeepPermanent("Forest",2));
+        GameState state = initial;
+        AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+        UpkeepResponseScript script;
+        const auto tap_forest = [](const auto& c)
+        { return c.kind == Kind::Mana && c.mana.num == 2 && c.mana.color == static_cast<int>(Color::Green); };
+        const auto pass = [](const auto& c) { return c.kind == Kind::Pass; };
+        AppendUpkeepChoice(state,game,script,tap_forest);
+        CHECK(state.floating_mana.green == 1);
+        CHECK(state.battlefield[1].tapped);
+        AppendUpkeepChoice(state,game,script,[](const auto& c)
+        { return c.kind == Kind::Activation && c.action.ability_mode == Action::AbilityMode::UntapLand
+            && c.action.sac_source_id == 1 && c.action.sac_victim_id == 2; });
+        REQUIRE(state.stack.size() == 1);
+        CHECK(state.stack.back().type == StackEntry::EntryType::Activated);
+        CHECK(state.battlefield[0].tapped);
+        CHECK(state.battlefield[1].tapped); // announcement is not resolution
+        CHECK(state.floating_mana.green == 1);
+        AppendUpkeepChoice(state,game,script,pass);
+        CHECK(state.stack.empty());
+        CHECK_FALSE(state.battlefield[1].tapped);
+        CHECK(state.floating_mana.green == 1);
+        AppendUpkeepChoice(state,game,script,tap_forest);
+        AppendUpkeepChoice(state,game,script,pass,true);
+        CHECK(state.floating_mana.green == 2);
+        CHECK(state.phase == phase);
+        GameState replay = initial;
+        AIEngine replay_ai(MulliganProfile::DefaultProfile(),0); GameEngine replay_game(replay_ai);
+        REQUIRE(ApplyUpkeepResponsePrefix(replay,replay_game,script) == UpkeepResponseResult::Complete);
+        CHECK(replay.floating_mana == state.floating_mana);
+        CHECK(replay.battlefield[0].tapped);
+        CHECK(replay.battlefield[1].tapped);
+        CHECK(replay.stack.empty());
+        CHECK(replay.phase == phase);
+    }
+}
+
+TEST_CASE("main priority preparation: a tutor response resolves above the pending physical untap")
+{
+    using Kind = UpkeepResponseChoice::Kind;
+    GameState state; state.phase = Phase::PreCombatMain;
+    state.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
+    state.battlefield.push_back(UpkeepPermanent("Forest",2));
+    state.players[0].hand.push_back(TriadCard("Worldly Tutor",3));
+    state.players[0].library.push_back(TriadCard("Forest",4));
+    state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn",5));
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    UpkeepResponseScript script;
+    AppendUpkeepChoice(state,game,script,[](const auto& c)
+    { return c.kind == Kind::Mana && c.mana.num == 2 && c.mana.color == static_cast<int>(Color::Green); });
+    AppendUpkeepChoice(state,game,script,[](const auto& c)
+    { return c.kind == Kind::Activation && c.action.ability_mode == Action::AbilityMode::UntapLand
+        && c.action.sac_source_id == 1 && c.action.sac_victim_id == 2; });
+    AppendUpkeepChoice(state,game,script,[](const auto& c)
+    { return c.kind == Kind::Spell && c.action.cast_card_number == 3; });
+    REQUIRE(state.stack.size() == 2);
+    CHECK(state.floating_mana.Total() == 0);
+    CHECK_FALSE(game.PassUpkeepPriority(state)); // actual current tutor choice is still required
+    AppendUpkeepChoice(state,game,script,[](const auto& c)
+    { return c.kind == Kind::TutorResolve && c.action.tutor_target == "Emrakul, the Aeons Torn"; });
+    REQUIRE(state.stack.size() == 1);
+    CHECK(state.players[0].library.front().m_number == 5);
+    CHECK(state.battlefield[1].tapped);
+    const auto pass = [](const auto& c) { return c.kind == Kind::Pass; };
+    AppendUpkeepChoice(state,game,script,pass);
+    CHECK_FALSE(state.battlefield[1].tapped);
+    AppendUpkeepChoice(state,game,script,pass,true);
+    CHECK(state.phase == Phase::PreCombatMain);
+}
+
+TEST_CASE("main priority preparation: explicit finish retains float and rejects unsupported timing windows")
+{
+    GameState state; state.phase = Phase::PostCombatMain;
+    state.floating_mana.red = 2;
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    const auto menu = CollectUpkeepResponses(state);
+    REQUIRE(menu.size() == 1);
+    REQUIRE(menu.front().kind == UpkeepResponseChoice::Kind::Pass);
+    const UpkeepResponseScript script{{menu.front()}};
+    CHECK(ApplyUpkeepResponsePrefix(state,game,script) == UpkeepResponseResult::Complete);
+    CHECK(state.floating_mana.red == 2);
+    state.phase = Phase::Combat;
+    CHECK(CollectUpkeepResponses(state).empty());
+    CHECK(ApplyUpkeepResponsePrefix(state,game,script) == UpkeepResponseResult::Invalid);
+    CHECK(state.floating_mana.red == 2);
+}

@@ -791,13 +791,13 @@ bool GameEngine::CastUpkeepTutorResponse(GameState& state, int hand_number, cons
 
 std::vector<Action> GameEngine::UpkeepSpellOptions(const GameState& state)
 {
-    if (state.phase != Phase::Beginning || state.step != Step::Upkeep) { return {}; }
+    if (!OwnedResponseWindow(state)) { return {}; }
     return TurnSolver::CollectPrioritySpellActions(state);
 }
 
 bool GameEngine::AnnounceUpkeepSpell(GameState& state, const Action& action)
 {
-    if (state.phase != Phase::Beginning || state.step != Step::Upkeep
+    if (!OwnedResponseWindow(state)
         || UpkeepMiracleChoicePending(state)) { return false; }
     return m_ai.CastPrioritySpell(state, action);
 }
@@ -812,7 +812,7 @@ bool GameEngine::CastUpkeepSpellResponse(GameState& state, const Action& action)
 
 bool GameEngine::PassUpkeepPriority(GameState& state)
 {
-    if (state.phase != Phase::Beginning || state.step != Step::Upkeep || state.stack.empty()
+    if (!OwnedResponseWindow(state) || state.stack.empty()
         || UpkeepMiracleChoicePending(state)) { return false; }
     if (state.stack.back().type == StackEntry::EntryType::Activated
         && state.stack.back().activation_kind == StackEntry::ActivationKind::LandSearch
@@ -825,7 +825,7 @@ bool GameEngine::PassUpkeepPriority(GameState& state)
 
 std::vector<Action> GameEngine::UpkeepActivationOptions(const GameState& state)
 {
-    if (state.phase != Phase::Beginning || state.step != Step::Upkeep) { return {}; }
+    if (!OwnedResponseWindow(state)) { return {}; }
     std::vector<Action> out;
     const int controller = state.active_player_index;
     for (const Permanent& source : state.battlefield)
@@ -875,7 +875,7 @@ std::vector<Action> GameEngine::UpkeepActivationOptions(const GameState& state)
 
 bool GameEngine::ActivateUpkeepResponse(GameState& state, const Action& action)
 {
-    if (state.phase != Phase::Beginning || state.step != Step::Upkeep
+    if (!OwnedResponseWindow(state)
         || UpkeepMiracleChoicePending(state) || action.kind != Action::Kind::ActivatePermAbility)
     { return false; }
     const bool untap = action.ability_mode == Action::AbilityMode::UntapLand;
@@ -939,7 +939,7 @@ bool GameEngine::ActivateUpkeepResponse(GameState& state, const Action& action)
 
 std::vector<std::string> GameEngine::UpkeepTutorResolutionOptions(const GameState& state)
 {
-    if (state.phase != Phase::Beginning || state.step != Step::Upkeep || state.stack.empty()) { return {}; }
+    if (!OwnedResponseWindow(state) || state.stack.empty()) { return {}; }
     const StackEntry& entry = state.stack.back();
     if (entry.type != StackEntry::EntryType::Spell || entry.casting_announcement
         || entry.controller_index != state.active_player_index) { return {}; }
@@ -974,7 +974,7 @@ bool GameEngine::ResolveUpkeepTutor(GameState& state, int source_number, const s
 
 std::vector<std::pair<int, std::vector<std::string>>> GameEngine::UpkeepLandSearchOptions(const GameState& state)
 {
-    if (state.phase != Phase::Beginning || state.step != Step::Upkeep || state.stack.empty()) { return {}; }
+    if (!OwnedResponseWindow(state) || state.stack.empty()) { return {}; }
     const StackEntry& entry = state.stack.back();
     if (entry.type != StackEntry::EntryType::Activated
         || entry.activation_kind != StackEntry::ActivationKind::LandSearch) { return {}; }
@@ -1036,7 +1036,7 @@ bool GameEngine::ResolveUpkeepLandSearch(GameState& state, int search_pin, int e
 
 int GameEngine::UpkeepMiracleCard(const GameState& state)
 {
-    if (state.phase != Phase::Beginning || state.step != Step::Upkeep) { return 0; }
+    if (!OwnedResponseWindow(state)) { return 0; }
     const Player& player = state.ActivePlayer();
     const int number = player.pending_miracle_card_number;
     const auto card = std::find_if(player.hand.begin(), player.hand.end(),
