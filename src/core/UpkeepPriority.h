@@ -218,4 +218,3 @@ inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_pr
     state.scripted_upkeep_tutor = -1;
     return true;
 }
-

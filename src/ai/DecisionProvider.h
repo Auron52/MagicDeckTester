@@ -245,7 +245,7 @@ class DecisionProvider
 public:
     // Playout/d0 default only. Searched priority nodes fan every admitted choice.
     virtual int DefaultUpkeepResponse(const GameState&, const std::vector<UpkeepResponseChoice>&) const
-    { return 0; } // explicit pass first; specialized providers may select another legal action
+    { return 0; } // first admitted response; specialized providers may select another legal action
 
     virtual ~DecisionProvider() = default;
 
