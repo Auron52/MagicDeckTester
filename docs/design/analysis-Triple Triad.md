@@ -1,3 +1,9 @@
+## V50 frozen verification launched and owner status fired — 2026-12-12T21:01:50.358535+00:00
+
+Source d59edee52abd7e5303432886882dd8582caf4b75 pushed aec786/0. Setup890960/9e6335 and final83a75b/0 verify3791 source/input+1837external+3scripts unchanged; exactly5 changed paths from V49. Originald64dbe/session67473, exclusive2248 stores true terminal before persistence; wrapper2971717/start56000324 exactS890973/0. Expected48registration/34isolated, including all native combat declaration/defender/horizon and graveyard prefixes in default/Human/focus filters; all prior guarded stages retained. No source/script/input/dependency changes through original terminal+afterproof. Last combined PASS remainsV48; V49 genuine RED is preserved e738c48f5. No deck admission.
+
+Owner2170 actualc3f4b6/0 fired21:00:49.053614→21:25:49.053614; separate2h22:05:50.406669 unchanged. Replacement2251/session57303/PID2971916/start56003055 exactS verifiede3efe9/0. Root4521 next21:16:57.422559; standby158 next21:01:51.638935. All recorded recurring/CG/V50 exactS, four protected launchers exactT, MemAvailable15,381,436KiB/cgroupmax/oom/kill0. Goal ACTIVE/solewriter, no protected-job actions. Next separate research is a specific stale-fallback additional-cost reservation candidate; no new production claim or broad cost expansion.
+
 ## Reviewed trial, Titan setup and mill packet adopted for V50 — 2026-12-12T20:59:19.546453+00:00
 
 After true V49 RED/archive e738c48f5, all5 exact-before checks passed. Sequentially adopted the bounded reviewed trial guard (only the new defender whole-trial bypass removed), Titan fixture correction (two legal pairs and explicit nested M2 search; root2b2b4a) and native opponent-mill owner-entry helper (root2375da). Three new families require48registration/34isolated with all current full gates retained. C++ runtime PENDING; last combined PASS remainsV48. No additional-cost reservation/cleanup/APNAP/simultaneous-event admission follows.
