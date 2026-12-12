@@ -1,0 +1,235 @@
+{
+  "status": "PRELIMINARY READ-ONLY INVENTORY; rerun on actual landed source; no Triple engine/analyzer/profile/build/viewer",
+  "actual": "9265e1 outer preparation0; coverage subprocess1 expected missingcards",
+  "receipt": {
+    "utc": "2026-12-12T08:23:50.252236+00:00",
+    "command": [
+      "python3",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-final-integration/scripts/analyze_deck.py",
+      "/workspaces/MagicDeckTester/decks/Triple Triad/Triple Triad.cod",
+      "--coverage-only",
+      "--offline"
+    ],
+    "exit_code": 1,
+    "deck_sha256": "b395ecaa7fc1b40ec3168136025d20a9baedb1ac31085b021a0d091b013619a7",
+    "source_tree": "490276f9db69eacd078aeab15be597c76c7aaa5f",
+    "cards_json_sha256": "1a68baf2082ef553d8b7176efac848bff6795d8d23eaf0089855b452bf938ae8",
+    "script_sha256": "34bb27bbafa18e98100775e0ed2fb77a0bc51537e1c2e3cee6d522e4ac4a5fd6",
+    "status": "Read-only preliminary coverage inventory; no source/deck/profile edits, analyzer, simulations, builds or viewer. Rerun on actual landed shared source before Triple analysis."
+  },
+  "report": {
+    "deck": "Triple Triad",
+    "cards": [
+      "Enlightened Tutor",
+      "Congregation at Dawn",
+      "Windswept Heath",
+      "Temple Garden",
+      "Forest",
+      "Arbor Elf",
+      "Wild Growth",
+      "Utopia Sprawl",
+      "Overgrowth",
+      "Voyaging Satyr",
+      "Breeding Pool",
+      "Platinum Emperion",
+      "Emrakul, the Aeons Torn",
+      "Kozilek, Butcher of Truth",
+      "Ulamog, the Ceaseless Hunger",
+      "Triple Triad",
+      "Stomping Ground",
+      "Sacred Foundry",
+      "One with the Multiverse",
+      "Jetmir's Garden",
+      "Terastodon",
+      "Wooded Foothills",
+      "Misty Rainforest",
+      "Worldly Tutor"
+    ],
+    "sideboard": {
+      "cards": [],
+      "reachable": false,
+      "reachable_names": [],
+      "unreachable_names": [],
+      "via": [],
+      "reason": "deck has no sideboard"
+    },
+    "missing": [
+      "Congregation at Dawn",
+      "Platinum Emperion",
+      "Triple Triad",
+      "One with the Multiverse"
+    ],
+    "coverage": [
+      {
+        "card": "Enlightened Tutor",
+        "status": "full",
+        "deferred": [
+          "Tutor target: chosen by each deck's provider (TutorCandidates). Anti-Lifegain narrows it to ONE card (AntiLifegainProvider::TutorCandidates, USER 2026-10-10): the lifegain->loss enabler (Tainted Remedy) while no enabler is active or castable from hand, else the cast payoff (Aria of Flame). Creature Giving and Fluctuator search every legal target (Creature Giving's Defense of the Heart, Fluctuator's Fluctuator). Placed on top -> drawn next turn."
+        ]
+      },
+      {
+        "card": "Windswept Heath",
+        "status": "full",
+        "deferred": [
+          "REAL battlefield fetchland (Boars I1, 2026-11-13; the Wooded Foothills / Arid Mesa shape): its entry and searched activation are separate decisions; the activation pays 1 life and sacrifices this land as costs, then searches Forest or Plains (by CURRENT subtype, so a Stomping Ground or a basic Forest qualifies) and shuffles. It cannot tap for mana. Instant-speed activation is collapsed to our searched main-phase activation slots. Keeps a W/B/R/G `produces` ONLY so a copy in HAND counts as a flexible colour source for fixing heuristics (the Scalding Tarn / Misty Rainforest shape; its Forest/Plains-typed targets reach those colours via duals); a fetchland on the battlefield has no mana ability (EffectiveProducesFor). 2026-11-22: Boars I1 had moved the hint to a separate hand_fixing_produces key that only Creature Giving's cleanup-discard cover read, so every other land-drop / fixing reader saw a Heath in hand as colourless and held it behind a dual or basic (Five Colour d0, Anti-Lifegain, Creature Giving regressions; docs/design/heath-produces-2026-11-22.md)."
+        ]
+      },
+      {
+        "card": "Temple Garden",
+        "status": "full"
+      },
+      {
+        "card": "Forest",
+        "status": "full"
+      },
+      {
+        "card": "Arbor Elf",
+        "status": "full",
+        "deferred": [
+          "Modelled as a mana source LIVE only while a controlled Forest exists (mana_requires_land_subtype) whose tap is ONE MORE TAP of a controlled Forest: tap the Forest, untap it, tap it again -- the Forest ends as it started and nothing else changes, so N Arbor Elves + >=1 Forest = N extra Forest taps (several Arbors may all re-tap the same Forest; the ability names no limit). The re-tap is that Forest's FULL yield INCLUDING its land Auras ('whenever enchanted land is tapped for mana' fires again): {G} for a plain Forest, {G}{G} with Wild Growth, {G} + the locked colour with Utopia Sprawl, stacked Auras stacked (UntapLandHostsOf, read through the shared land-Aura helpers by the pool, colour gates, flow oracle, backtracker and the real tap alike). WHICH Forest: only the Aura bonus differs between Forests, and a Forest whose bonus is a sub-multiset of another's is weakly dominated (the other adds everything it adds; a goldfish has no mana burn and surplus floats), so it is folded away; Forests with INCOMPARABLE bonuses (a blue Sprawl's {U} vs a Wild Growth's {G}) stay distinct and the PAYER picks -- the backtracker branches over every class, the greedy payer takes the largest (then first) and falls back to the backtracker, projections credit the over-approximation. Its own {G} is the Forest's own mana (only basic Forests in any list running it). Human play re-taps the default class (no Forest picker)."
+        ]
+      },
+      {
+        "card": "Wild Growth",
+        "status": "full",
+        "deferred": [
+          "Land Aura: the bonus rides the enchanted land's tap, in the aura's own colour, at both the projection and the real tap. WHICH land to enchant is a searched plan variant per legal host."
+        ]
+      },
+      {
+        "card": "Utopia Sprawl",
+        "status": "full",
+        "deferred": [
+          "Land Aura (the Wild Growth shape) with TWO additions. (1) ENCHANT FOREST (land_aura_host_subtype \"Forest\"): only a land with the Forest subtype is a host -- enforced at every host-selection site (LegalEnchantTargets, so the searched host variants; a provider's narrowed host list is intersected with it; ResolveEnchantTarget's searched target AND fallback; the non-targeting attach; the in-loop land-Aura deploy; a same-turn karoo host). The Living Wish sideboard Island is never a host. (2) THE COLOUR IS LOCKED PER OBJECT as it enters (an as-enters REPLACEMENT, CR 614.12 -- etb_choose_color with land_aura_produces as the five-colour MENU) and afterwards the host's tap adds exactly ONE mana of THAT colour (LandAuraProducesFor), never a wild unit. The colour is a SEARCHED choice, not a provider pick: every cast is fanned into one plan variant per colour the provider admits (the ETB CHOICE AXIS; AccomplishedAlchemistProvider restricts it to G/U/W/B, the colours this list can spend -- red has no consumer), the pin rides the cast to resolution in both the executor and the rollout. In HUMAN PLAY the viewer asks (choose_color, the full five-colour list). A re-entering Sprawl is a new object and chooses afresh."
+        ]
+      },
+      {
+        "card": "Overgrowth",
+        "status": "full",
+        "deferred": [
+          "Land Aura -- see Wild Growth. Two GREEN mana, not two wild: an Overgrowth'd land cannot pay Eldrazi Displacer's {C} off the bonus."
+        ]
+      },
+      {
+        "card": "Voyaging Satyr",
+        "status": "full",
+        "deferred": [
+          "Every land in this deck is a Forest, so the Arbor Elf untap-Forest mana model credits the full land tap including Wild Growth, Utopia Sprawl and Overgrowth. Human-play mana payment uses the highest-yield Forest automatically; the exact activated ability remains available to the rules engine."
+        ]
+      },
+      {
+        "card": "Breeding Pool",
+        "status": "full"
+      },
+      {
+        "card": "Emrakul, the Aeons Torn",
+        "status": "full",
+        "deferred": [
+          "Can't be countered: cant_be_countered (inert against the passive opponent; its reader is the self-targeted Remand, which may target Emrakul and draws, Emrakul resolving anyway). Cast trigger: cast_trigger_extra_turns 1 -- pushed above the spell at EVERY cast (EffectHandler::PushCastTriggers for hand casts and PushFreeCast's free casts -- cascade, Unpredictable Cyclone -- and the rollout's inline twin in apply_one), so it resolves first, and two casts give two extra turns. An extra turn is a full turn of ours (untap clears summoning sickness, so an Emrakul cast this turn attacks in it; upkeep; draw; a new land drop; mains; combat; end; cleanup); the passive opponent takes no turn before it (no notional upkeep or draw, no scheduled spawn). EXTRA TURNS DO NOT COUNT TOWARD THE TURN COUNT (USER ruling 2026-10-26): GameState::turn_number is the ROUND, so the reported win turn and every search comparison are in rounds; an extra turn costs no search ply (depth counts rounds), so it is always searched inside the window. Flying inert (no blockers). Annihilator 6: the annihilator param -- at declare attackers the defending player sacrifices six permanents, oldest first (the opponent's choice, a fixed rule); LIVE, because the goldfish opponent's scheduled spawns (8 of 10 games) are the Ulamogs' preferred targets. Protection from spells that are one or more colors: protection_from_colored_spells -- a COLORED SPELL can't target Emrakul (CR 702.16b; SpellTargetBlockedByProtection): the {X} count-target burn order (Crackle with Power, Fall of the Titans -- shared by the search, the rollout, the executor and the viewer menu) and the fixed any-target burn pins skip it. Abilities are not spells and still target it (the Ulamog triggers are colorless abilities anyway; Drop of Honey's upkeep trigger is an enchantment's ability and does not target). Remand targets the SPELL on the stack, where a permanent's protection does not function. Damage prevention from colored spells (CR 702.16e) is implied, not separately modelled: in every list holding Emrakul (Cyclone, Storage Lands) a colored spell can only damage it through a target. NOT modelled (no Emrakul deck reaches them): a colored Aura spell or own-creature pump trick targeting it (CreatureTargetableByAuraSpell / the trick target pickers do not read the param), and enchant / block / equip protection (Emrakul has protection from spells only, so those do not apply). Graveyard trigger: put_into_graveyard_shuffles_graveyard -- a TRIGGER (not Progenitus's replacement): Emrakul reaches the graveyard first, then its owner shuffles the WHOLE graveyard, Emrakul included, into the library (search-salted shuffle), after the whole event that moved it (the cleanup discard, a legend-rule batch); fired from the shared discard hook and every creature death (legend rule, Ulamog the Infinite Gyre's destroy, sacrifice). Exile is not a graveyard (Ulamog the Ceaseless Hunger's exile does not trigger it). Legend rule modelled (keep the oldest: the copies differ only in summoning sickness, and the doomed one fires the same graveyard shuffle)."
+        ]
+      },
+      {
+        "card": "Kozilek, Butcher of Truth",
+        "status": "full",
+        "deferred": [
+          "Cast trigger: cast_trigger_draw 4 -- a CAST trigger (not Magma Opus's on-resolution cast_draw, not an ETB): pushed above the spell at EVERY cast (EffectHandler::PushCastTriggers, hand casts and PushFreeCast's free casts; TriggerKind::CastDraw) and resolved by the shared ResolveCastTriggerDraw, whose rollout twin is apply_one's inline cast-trigger block -- so the four cards are in hand BEFORE Kozilek resolves, whatever the legend rule does to it afterwards (DuplicateCastHasUpside counts it). A draw from an empty library is the draw loss. The drawn cards are a mid-turn hand gain, so the rest of the turn is re-decided (site 10). Annihilator 4: the annihilator param (Emrakul's) -- at declare attackers the defending player sacrifices four permanents. Graveyard trigger: put_into_graveyard_shuffles_graveyard (Emrakul's) -- the whole graveyard, Kozilek included, is shuffled into the library after the event that moved it (legend rule, discard). Legend rule modelled (keep the oldest)."
+        ]
+      },
+      {
+        "card": "Ulamog, the Ceaseless Hunger",
+        "status": "full",
+        "deferred": [
+          "Cast trigger: cast_trigger_exile_target_permanents 2 -- MANDATORY, fires at every cast (hand casts, free casts); the two targets are DISTINCT (CR 115.3) and chosen as the trigger is put on the stack (CR 603.3d) from EVERY permanent on the battlefield, either side (the spell itself is on the stack, not a target): the goldfish opponent's scheduled spawns when present, otherwise our own permanents (lands, Unpredictable Cyclone, creatures) -- forced. With fewer than two legal permanents the trigger is removed (CR 603.3d). SEARCHED: Plan::cast_trigger_target_choice ranks the options (multisets of identity-folded permanents, two identical Islands being one option) in DecisionProvider::CastTriggerTargetOrder's order -- ORDER only, opponent permanents first; the human picks on the board (the target decision, one pick at a time; a forced pick is not prompted). Re-checked on resolution (CR 608.2b): a target that left is skipped, the other is still exiled. Exile ignores indestructible and is not a graveyard (no Emrakul shuffle); a token exiled ceases to exist. Indestructible modelled (destroy does nothing; -X/-X and 0 toughness still kill). Attack trigger: attack_exile_defender_top 20 -- MANDATORY for each declared attack, before combat damage, via opponentdeck::TakeFromTop; it exiles up to the remaining library size and an emptied passive-opponent library is recognized as a same-turn deck-out win. DeckTouchesOpponentZones deals the opponent a real library whenever this card is present. A creature put onto the battlefield attacking does not fire this trigger (CR 508.4). Legend rule modelled (one copy in the list)."
+        ]
+      },
+      {
+        "card": "Stomping Ground",
+        "status": "full"
+      },
+      {
+        "card": "Sacred Foundry",
+        "status": "full"
+      },
+      {
+        "card": "Jetmir's Garden",
+        "status": "full"
+      },
+      {
+        "card": "Terastodon",
+        "status": "full",
+        "deferred": [
+          "The passive opponent controls no noncreature permanents in this sim, so the live mode destroys OUR OWN. USER heuristic 2026-08-20/21 (MTG_TERA_K): K is PROJECTED at resolution for BOTH entry paths (the cast rides the kEtbKxHeuristic sentinel like the puts -- no searched fan, measured identical to one), mid-plan where the board and remaining pool reflect the plan. Earliest winnable horizon, then the smallest K required for it: h=0 a Craterhoof still lands today (hand / live Call of the Wild off the top / Worldly Tutor+Call / Natural Order fetch) and the swing is lethal (sick Elephants only feed the Hoof's X); h=1 plain next-turn swing (an affordable power-4+ hand threat's power folds in, so keep-the-permanents = K 0 falls out); h=1' Craterhoof next turn (mana = all sources' yields minus K eaten plus a land drop) only if h=1 fails; h=2 two swings; else cap. MTG_UNPRUNED/terak or human play = the explicit 0..cap fan. (The v1 engine wired K but never emitted it, so no Elephant was ever made.) Victims widen past Forests ONLY when Forests run out: other lands, then Sol Ring, then other noncreatures, Call of the Wild LAST (Worldly Tutor into a Call activation is a real move). A PUT Terastodon (Natural Order / Call of the Wild / Turntimber / Genesis Wave) picks K at resolution through the SAME ProjectEtbDestroyK as the cast, cap fallback included (kEtbKxHeuristic; no searched axis there)."
+        ]
+      },
+      {
+        "card": "Wooded Foothills",
+        "status": "full",
+        "deferred": [
+          "REAL battlefield fetchland: its entry and searched activation are separate decisions; the activation pays 1 life and sacrifices this land as costs, then searches Mountain or Forest and shuffles. It cannot tap for mana. Instant-speed activation is collapsed to our searched main-phase activation slots. Keeps a W/B/R/G `produces` ONLY so a copy in HAND counts as a flexible colour source for fixing heuristics (its pre-2026-11-06 legacy hint; its Mountain/Forest-typed targets reach those colours via duals); a fetchland on the battlefield has no mana ability (EffectiveProducesFor). Restored 2026-11-22 with Windswept Heath (docs/design/heath-produces-2026-11-22.md)."
+        ]
+      },
+      {
+        "card": "Misty Rainforest",
+        "status": "full",
+        "deferred": [
+          "REAL battlefield fetchland for a HUMAN (Sea Creatures I1, 2026-11-16; the Windswept Heath / Wooded Foothills shape): in the viewer its land drop offers every target to crack on play AND a hold, and a held Misty's activation pays 1 life and sacrifices it as costs, then searches a Forest or Island card by CURRENT subtype (Breeding Pool, Hedge Maze, a basic) and shuffles; it cannot tap for mana. AUTONOMOUS play has NO hold (USER 2026-11-16: 'We don't need the hold option for those decks or for this deck.' '(in searched)' 'The viewer can keep it.'): fetch_hold_human_only keeps the legacy immediate route at every life total (PerformFetch at the land drop: pulls the provider's FetchCandidates pick, that land enters resolving its own shock/tapped choice, pay 1 life, fetchland to graveyard) -- the Scalding Tarn / Polluted Delta shim, per card. Keeps a W/U/B/R/G `produces` ONLY so a copy in HAND counts as a flexible colour source for fixing heuristics (its Forest/Island-typed targets reach all five colours via duals); a fetchland on the battlefield has no mana ability (EffectiveProducesFor). 'Then shuffle' IS modelled (ShuffleAfterSearch, deterministic and lockstep), and a fail-to-find still shuffles (CR 701.19b, WhiffShuffle). Instant-speed activation is collapsed to the searched main-phase activation slots."
+        ]
+      },
+      {
+        "card": "Worldly Tutor",
+        "status": "full",
+        "deferred": [
+          "tutor_to_top, searched target (GenericProvider returns every legal creature; the tutor axis scores them). The search also considers a paid upkeep cast before the draw, so the fetched card can be deployed that turn; 'reveal' is inert (nothing reads reveals)."
+        ]
+      }
+    ],
+    "dependency_map": {
+      "edges": []
+    },
+    "fetch_hold_review": {
+      "required": true,
+      "cards": [
+        {
+          "name": "Windswept Heath",
+          "hold_modelled": true
+        },
+        {
+          "name": "Wooded Foothills",
+          "hold_modelled": true
+        },
+        {
+          "name": "Misty Rainforest",
+          "hold_modelled": true
+        }
+      ],
+      "question": "Does battlefield fetch hold improve this deck over holding the land in hand, and in which states should its provider consider that timing?"
+    }
+  },
+  "deck_counts": {
+    "Enlightened Tutor": 4,
+    "Congregation at Dawn": 4,
+    "Windswept Heath": 4,
+    "Temple Garden": 1,
+    "Forest": 1,
+    "Arbor Elf": 4,
+    "Wild Growth": 4,
+    "Utopia Sprawl": 4,
+    "Overgrowth": 3,
+    "Voyaging Satyr": 4,
+    "Breeding Pool": 2,
+    "Platinum Emperion": 1,
+    "Emrakul, the Aeons Torn": 3,
+    "Kozilek, Butcher of Truth": 1,
+    "Ulamog, the Ceaseless Hunger": 1,
+    "Triple Triad": 4,
+    "Stomping Ground": 3,
+    "Sacred Foundry": 1,
+    "One with the Multiverse": 2,
+    "Jetmir's Garden": 1,
+    "Terastodon": 1,
+    "Wooded Foothills": 4,
+    "Misty Rainforest": 2,
+    "Worldly Tutor": 1
+  },
+  "coverage_sha256": "0fc4e8d19caff5f702cb7365140462630fc2e1439e2375e7610a320175fc1020"
+}
