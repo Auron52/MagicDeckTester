@@ -516,6 +516,14 @@ public:
     virtual bool PostCreatureTutorBreakpoint(const GameState&, const CardDefinition&) const
     { return false; }
 
+    // A closed provider may move a certified immediate-winning Orchard activation
+    // before an already-queued sac-tutor resolves. No trigger is discovered here.
+    // The default declines: nonlethal responses remain real searched decisions.
+    virtual bool CanRespondToSacTutor(const GameState&, const GameState::UpkeepSacTutorTrigger&) const { return false; }
+    virtual std::vector<int> SacTutorResponseTaps(const GameState&,
+        const GameState::UpkeepSacTutorTrigger&, bool,
+        const std::vector<std::string>&) const { return {}; }
+
     // SacTutorPutList -- Defense of the Heart upkeep sac-tutor ("search your library for up to two
     // creature cards, put those cards onto the battlefield"): which creature cards (by NAME, an
     // ordered multiset like TutorToBattlefieldPutOrder -- repeats honour multiplicity) to put, in

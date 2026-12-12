@@ -2614,6 +2614,10 @@ public:
     //   FREE-GAIN: Suture Priest, Soul Warden, Essence Warden, Birds of Paradise, Varchild's War-Riders -- no
     //     enter trigger and nothing on the battlefield that can cost us vs the goldfish, so on the stable shuffle
     //     the put weakly dominates leaving the copy in the library (the mimic argument in the doc).
+    bool CanRespondToSacTutor(const GameState&, const GameState::UpkeepSacTutorTrigger&) const override;
+    std::vector<int> SacTutorResponseTaps(const GameState&,
+        const GameState::UpkeepSacTutorTrigger&, bool,
+        const std::vector<std::string>&) const override;
     bool SacTutorPutsCommute(const CardDefinition& a, const CardDefinition& b) const override;
     bool SacTutorFreeGainPut(const CardDefinition& d) const override;
 };

@@ -34345,9 +34345,105 @@ inline void BeginUpkeepSacTutor(GameState& state)
 // survives its source leaving; the text has no "if you do", so a failed sacrifice
 // does not prevent the search. An original-object marker avoids sacrificing a
 // returned copy of the same physical card. Both executor and rollout use this helper.
+// Installed by the real mana activation host. This makes one literal U mana
+// and the actual Orchard Spirit; it never fabricates a flexible pool credit.
+inline bool (*g_sac_tutor_orchard_tap)(GameState&, int source_number) = nullptr;
+
+// Resolve a frozen put list without selecting a menu, advancing the trigger queue,
+// or invoking a response policy. The caller owns ordinal/cover/chooser bookkeeping.
+// sacrifice_original is only supplied by the closed native response path: it has
+// retained the original-source witness and admits no leave/return interaction.
+inline int ResolveSelectedUpkeepSacTutor(GameState& state,
+    const GameState::UpkeepSacTutorTrigger& trigger, bool sacrifice_original,
+    const std::vector<std::string>& put_list)
+{
+    SearchPutTriggerScope trigger_scope(state);
+    const int active = state.active_player_index;
+    const int max_puts = trigger.source_def->params.upkeep_sac_tutor_creatures;
+    const std::string src_name = trigger.source_def->card.m_name.str();
+    Player& ap = state.players[trigger.controller];
+    if (sacrifice_original)
+    {
+        for (auto it = state.battlefield.begin(); it != state.battlefield.end(); ++it)
+        {
+            if (it->card.m_number != trigger.source_number
+                || it->controller_index != trigger.controller
+                || it->card.m_name != trigger.source_def->card.m_name) { continue; }
+            state.players[it->owner_index].graveyard.push_back(RevealedCard(it->card));
+            state.battlefield.erase(it);
+            break;
+        }
+    }
+    // The chosen creatures enter SIMULTANEOUSLY ("put those cards onto the battlefield"),
+    // then their enter-triggers resolve, in list order. Pass 1 moves every card onto the
+    // battlefield; pass 2 fires the shared cascades. This is what makes a double Massacre
+    // Wurm put drain 4 per swept creature (each death is seen by BOTH Wurms) and lets two
+    // simultaneously-put enter-watchers see each other (the paired-Soul-Warden ruling).
+    // Pass 2 re-finds each put by its per-copy card number: an earlier cascade's sweep can
+    // erase lower battlefield slots (tokens carry no number, so puts are unambiguous).
+    int puts = 0;
+    std::vector<std::pair<std::string, int>> placed;   // (name, per-copy number)
+    // As-enters +1/+1 counters belong to this one event: applied in pass 1 at the PRE-event
+    // doubler shift (a pure read, taken before the first push), and kept from re-applying in
+    // pass 2 by the scope below (EntersWithPreappliedScope).
+    const int enters_with_shift = DoublerShift(state, active, /*for_tokens=*/false);
+    const std::size_t pre_event_board_size = state.battlefield.size();
+    std::vector<int> enters_with_done;
+    for (const std::string& nm : put_list)
+    {
+        if (puts >= max_puts) { break; }
+        int idx = -1;
+        for (int i = 0; i < static_cast<int>(ap.library.size()); ++i)
+        { if (ap.library[i].m_name == nm) { idx = i; break; } }
+        if (idx < 0) { continue; }
+        Card raw = ap.library[idx];
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
+        if (!d || !d->card.IsCreature()) { continue; }
+        ap.library.erase(ap.library.begin() + idx);
+        Permanent perm;
+        perm.card              = d->card;
+        perm.card.m_number     = raw.m_number;
+        perm.controller_index  = active;
+        perm.owner_index       = active;
+        perm.entered_this_turn = true;
+        ApplyEntersWithOnPut(perm, *d, enters_with_shift, enters_with_done,
+                             state, pre_event_board_size);
+        state.battlefield.push_back(perm);
+        placed.emplace_back(nm, raw.m_number);
+        ++puts;
+    }
+    EntersWithPreappliedScope enters_with_scope(enters_with_done.empty() ? g_enters_with_preapplied
+                                                                         : &enters_with_done);
+    for (const auto& pl : placed)
+    {
+        int slot = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[i];
+            if (q.controller_index == active && !q.is_token
+                && q.card.m_number == pl.second && q.card.m_name == pl.first)
+            { slot = i; break; }
+        }
+        if (slot < 0) { continue; }
+        FireEtbWatchers(state, active, slot);   // universal cascade (enter-watchers fire here)
+        FireOwnEtbTriggers(state, active, slot);   // param-gated ETBs: Phantasm gift / Wurm sweep
+    }
+
+    // "...then shuffle" (deterministic + lockstep). ON BY DEFAULT; MTG_NO_SEARCH_SHUFFLE opts out.
+    ShuffleAfterSearch(state, active);
+
+    if (g_play_event_sink)   // nulled by RevealLogPause during search/rollout -> byte-identical
+    {
+        EmitPlayEvent(state.turn_number, "tutor",
+                      "\xF0\x9F\x92\x9A " + src_name + ": " + std::to_string(puts)
+                      + " creature(s) onto the battlefield");
+    }
+    return puts;
+}
+
 using DothSearchNote = void (*)(const GameState&, int ordinal, int pin);
-inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note = nullptr,
-                                  bool real_searched = false)
+inline void PerformUpkeepSacTutorLegacy(GameState& state, DothSearchNote search_note,
+                                        bool real_searched)
 {
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
@@ -34441,71 +34537,77 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
             }
         }
 
-        // The chosen creatures enter SIMULTANEOUSLY ("put those cards onto the battlefield"),
-        // then their enter-triggers resolve, in list order. Pass 1 moves every card onto the
-        // battlefield; pass 2 fires the shared cascades. This is what makes a double Massacre
-        // Wurm put drain 4 per swept creature (each death is seen by BOTH Wurms) and lets two
-        // simultaneously-put enter-watchers see each other (the paired-Soul-Warden ruling).
-        // Pass 2 re-finds each put by its per-copy card number: an earlier cascade's sweep can
-        // erase lower battlefield slots (tokens carry no number, so puts are unambiguous).
-        int puts = 0;
-        std::vector<std::pair<std::string, int>> placed;   // (name, per-copy number)
-        // As-enters +1/+1 counters belong to this one event: applied in pass 1 at the PRE-event
-        // doubler shift (a pure read, taken before the first push), and kept from re-applying in
-        // pass 2 by the scope below (EntersWithPreappliedScope).
-        const int enters_with_shift = DoublerShift(state, active, /*for_tokens=*/false);
-        const std::size_t pre_event_board_size = state.battlefield.size();
-        std::vector<int> enters_with_done;
-        for (const std::string& nm : put_list)
-        {
-            if (puts >= max_puts) { break; }
-            int idx = -1;
-            for (int i = 0; i < static_cast<int>(ap.library.size()); ++i)
-            { if (ap.library[i].m_name == nm) { idx = i; break; } }
-            if (idx < 0) { continue; }
-            Card raw = ap.library[idx];
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
-            if (!d || !d->card.IsCreature()) { continue; }
-            ap.library.erase(ap.library.begin() + idx);
-            Permanent perm;
-            perm.card              = d->card;
-            perm.card.m_number     = raw.m_number;
-            perm.controller_index  = active;
-            perm.owner_index       = active;
-            perm.entered_this_turn = true;
-            ApplyEntersWithOnPut(perm, *d, enters_with_shift, enters_with_done,
-                                 state, pre_event_board_size);
-            state.battlefield.push_back(perm);
-            placed.emplace_back(nm, raw.m_number);
-            ++puts;
-        }
-        EntersWithPreappliedScope enters_with_scope(enters_with_done.empty() ? g_enters_with_preapplied
-                                                                             : &enters_with_done);
-        for (const auto& pl : placed)
-        {
-            int slot = -1;
-            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-            {
-                const Permanent& q = state.battlefield[i];
-                if (q.controller_index == active && !q.is_token
-                    && q.card.m_number == pl.second && q.card.m_name == pl.first)
-                { slot = i; break; }
-            }
-            if (slot < 0) { continue; }
-            FireEtbWatchers(state, active, slot);   // universal cascade (enter-watchers fire here)
-            FireOwnEtbTriggers(state, active, slot);   // param-gated ETBs: Phantasm gift / Wurm sweep
-        }
-
-        // "...then shuffle" (deterministic + lockstep). ON BY DEFAULT; MTG_NO_SEARCH_SHUFFLE opts out.
-        ShuffleAfterSearch(state, active);
-
-        if (g_play_event_sink)   // nulled by RevealLogPause during search/rollout -> byte-identical
-        {
-            EmitPlayEvent(state.turn_number, "tutor",
-                          "\xF0\x9F\x92\x9A " + src_name + ": " + std::to_string(puts)
-                          + " creature(s) onto the battlefield");
-        }
+        // The source has already been sacrificed on this legacy path.
+        ResolveSelectedUpkeepSacTutor(state, trigger, false, put_list);
     }
+    state.upkeep_sac_tutor_triggers.clear();
+    state.next_upkeep_sac_tutor = 0;
+    state.scripted_doth_put = -1;
+}
+
+// The closed native path runs before the legacy all-trigger draw deferral.
+// Unsupported current triggers enter the legacy host without consuming their
+// ordinal/marker/menu. Already completed triggers are never replayed.
+inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note = nullptr,
+    bool real_searched = false, bool note_pre_response_safe = false)
+{
+    bool consumed_native = false;
+    while (state.next_upkeep_sac_tutor < state.upkeep_sac_tutor_triggers.size()
+        && (search_note == nullptr || note_pre_response_safe))
+    {
+        const auto trigger = state.upkeep_sac_tutor_triggers[state.next_upkeep_sac_tutor];
+        if (trigger.source_def == nullptr || trigger.controller != state.active_player_index
+            || !ResolveProvider(state).CanRespondToSacTutor(state, trigger)) { break; }
+        consumed_native = true;
+        const int ordinal = static_cast<int>(state.next_upkeep_sac_tutor++);
+        bool original_source = false;
+        for (Permanent& p : state.battlefield)
+        {
+            if (p.card.m_number != trigger.source_number || !p.upkeep_sac_tutor_source) { continue; }
+            p.upkeep_sac_tutor_source = false;
+            original_source = p.controller_index == trigger.controller;
+            break;
+        }
+        const CardParams& pp = trigger.source_def->params;
+        if (CreatureCount(state, 1 - trigger.controller) < pp.upkeep_sac_tutor_opp_min) { continue; }
+        const int pin = state.scripted_doth_put;
+        NoteDothCover(pin, ordinal);
+        // The sole searched callback is census-only. A custom callback must opt
+        // into this earlier point; otherwise the legacy post-sac call is kept.
+        if (search_note != nullptr) { search_note(state, ordinal, pin); }
+        if (real_searched && DothCensusOn())
+        {
+            g_doth_real_resolutions.fetch_add(1, std::memory_order_relaxed);
+            if (ordinal >= DothPinCover(pin)) { g_doth_real_uncovered.fetch_add(1, std::memory_order_relaxed); }
+        }
+        // DotH itself contributes no input to the native CG menu. Freeze this
+        // exact selected list before any response changes opposing toughnesses.
+        const auto selected = DothUpkeepPutList(state, trigger.controller, pp,
+            pp.upkeep_sac_tutor_creatures, ordinal, pin);
+        const auto taps = ResolveProvider(state).SacTutorResponseTaps(state, trigger, original_source, selected);
+        if (!taps.empty())
+        {
+            const GameState before_response = state;
+            for (int source : taps)
+            {
+                if (!g_sac_tutor_orchard_tap(state, source)) { state = before_response; break; }
+                if (OpponentHasLost(state)) { break; }
+            }
+        }
+        // A Priest can end the game on the response itself: no sacrifice/search
+        // takes place after that. Otherwise replay the real frozen resolution.
+        if (!OpponentHasLost(state))
+        { ResolveSelectedUpkeepSacTutor(state, trigger, original_source, selected); }
+        if (OpponentHasLost(state) || state.ActivePlayer().HasLost() || state.player_lost_on_draw) { break; }
+    }
+    if (!consumed_native)
+    { PerformUpkeepSacTutorLegacy(state, search_note, real_searched); return; }
+    if (state.next_upkeep_sac_tutor < state.upkeep_sac_tutor_triggers.size()
+        && !OpponentHasLost(state) && !state.ActivePlayer().HasLost() && !state.player_lost_on_draw)
+    { PerformUpkeepSacTutorLegacy(state, search_note, real_searched); return; }
+    // Preserve the original empty-queue scan/cache warming as well as cleanup.
+    if (state.upkeep_sac_tutor_triggers.empty())
+    { PerformUpkeepSacTutorLegacy(state, search_note, real_searched); return; }
     state.upkeep_sac_tutor_triggers.clear();
     state.next_upkeep_sac_tutor = 0;
     state.scripted_doth_put = -1;

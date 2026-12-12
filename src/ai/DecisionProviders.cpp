@@ -36,6 +36,8 @@
 #include "ManaPayment.h"            // AvailableManaPool (echo "no gas" check; MTG_LACKEY_RANK=uncast)
 #include "GameWorkMeter.h"          // gamework::t_used (MTG_AA_ROUTE_STATS: the work a route walk runs)
 #include "TurnCensus.h"             // whole-game trial tag for Gods' bottoming-only Loam A/B
+#include "../core/WorkCounters.h" // immediate-win response previews are real work
+#include "../core/RouteTape.h"     // active route replay/recording blocks native response previews
 #include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
 
 int DecisionProvider::ProphetsMerfolkVictimWidth(
@@ -25374,6 +25376,147 @@ bool CreatureGivingProvider::SacTutorPutsCommute(const CardDefinition& a, const 
 bool CreatureGivingProvider::SacTutorFreeGainPut(const CardDefinition& d) const
 {
     return CgPutClassOf(d) == CgPutClass::kFreeGain;
+}
+
+namespace
+{
+bool CgResponseNativeBoard(const GameState& s)
+{
+    static const std::vector<std::string> own_names{
+        "Forbidden Orchard", "Reflecting Pool", "City of Brass", "Windswept Heath", "Temple Garden",
+        "Breeding Pool", "Azorius Chancery", "Stomping Ground", "Tree of Tales", "Forest",
+        "Misty Rainforest", "Overgrown Tomb", "Defense of the Heart", "Hunted Phantasm", "Suture Priest",
+        "Massacre Wurm", "Soul Warden", "Essence Warden", "Varchild's War-Riders", "Birds of Paradise"};
+    std::vector<int> ids;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.card.m_number <= 0 || std::find(ids.begin(), ids.end(), p.card.m_number) != ids.end()) { return false; }
+        ids.push_back(p.card.m_number);
+        Permanent native;
+        native.owner_index = p.owner_index; native.controller_index = p.controller_index;
+        native.tapped = p.tapped; native.entered_this_turn = p.entered_this_turn; native.damage = p.damage;
+        native.attacks_b0 = p.attacks_b0; native.attacks_b1 = p.attacks_b1; native.attacks_b2 = p.attacks_b2;
+        native.mana_flex = p.mana_flex;
+        if (p.controller_index == s.active_player_index)
+        {
+            if (p.owner_index != s.active_player_index || p.is_token
+                || std::find(own_names.begin(), own_names.end(), p.card.m_name.str()) == own_names.end())
+            { return false; }
+            const CardDefinition* d = CardDatabase::Instance().Lookup(p.card.m_name);
+            if (d == nullptr) { return false; }
+            native.card = d->card;
+            if (p.card.m_name == "Varchild's War-Riders") { native.age_counters = p.age_counters; }
+            if (p.card.m_name == "Defense of the Heart")
+            { native.upkeep_sac_tutor_source = p.upkeep_sac_tutor_source; }
+        }
+        else
+        {
+            if (p.controller_index != 1 || p.owner_index != 1) { return false; }
+            const bool land_number = p.card.m_number >= opponentdeck::kNumberBase
+                && p.card.m_number < opponentdeck::kNumberBase2 + opponentdeck::kHeadBandWidth;
+            const CardDefinition* d = !p.is_token && land_number
+                ? CardDatabase::Instance().Lookup(p.card.m_name) : nullptr;
+            if (d != nullptr && d->card.IsLand() && !d->card.IsCreature()) { native.card = d->card; }
+            else if (p.is_token)
+            {
+                std::string subtype;
+                for (const char* sub : {"Spirit", "Goblin", "Survivor"})
+                { if (p.card.m_name == std::string("1/1 ") + sub + " Token") { subtype = sub; break; } }
+                if (subtype.empty()) { return false; }
+                const TokenProto token = BuildTokenProto(1, 1, {subtype}, "", {});
+                native.card = token.card; native.is_token = true; native.def_absent = token.def_absent;
+            }
+            else if (p.card.m_number >= GameState::kFirstOppSpawnNumber)
+            {
+                native.card.m_name = std::to_string(p.card.m_power.value_or(0)) + "/"
+                    + std::to_string(p.card.m_toughness.value_or(0)) + " Creature";
+                native.card.RehashName(); native.card.AddType(CardType::Creature);
+                native.card.m_power = p.card.m_power; native.card.m_toughness = p.card.m_toughness;
+            }
+            else { return false; }
+        }
+        native.card.m_number = p.card.m_number;
+        Permanent actual = p; actual.card.m_def = nullptr; native.card.m_def = nullptr;
+        if (actual != native) { return false; }
+    }
+    return true;
+}
+
+bool CgResponseForeignContext(const GameState& s)
+{
+    return HumanPlayActive() || DecisionUnpruned() || g_honest_teacher || g_play_sac_tutor_chooser
+        || routetape::t_mode != routetape::kOff || g_actual_draw_observer != nullptr
+        || g_triggered_draw_deferral != nullptr || g_deferred_orchard_spirits != nullptr
+        || g_madness_payer != nullptr || g_paid_exile_cast != nullptr || g_etb_optional_payer != nullptr
+        || g_in_blink_loop || g_gy_batch_scope_active || g_enter_from_graveyard
+        || g_own_etb_depth != 0 || g_lifegain_watch_depth != 0 || g_draw_ping_depth != 0
+        || !g_pending_look_top.empty() || !g_pending_self_bounces.empty() || !g_pending_etb_bounces.empty()
+        || !g_pending_etb_free_casts.empty() || !g_pending_saga_enters.empty()
+        || !g_pending_zero_toughness.empty() || !g_draw_ping_stack.empty() || !g_opp_loss_gains.empty()
+        || g_look_top_draining || g_opp_loss_draining || g_enters_with_preapplied != nullptr
+        || PendingScaledEntrants().k != 0 || ScaledEntrantCreditArmed() || !g_dies_counter_lki.empty()
+        || manaoracle::t_hook != nullptr || s.dmg_events_armed || s.reflect_armed || !s.stack.empty()
+        || !s.pending_incinerator_damage.empty() || s.players_cant_gain_life_this_turn
+        || s.cant_gain_life_rest_of_game_mask != 0;
+}
+}
+
+bool CreatureGivingProvider::CanRespondToSacTutor(const GameState& s,
+    const GameState::UpkeepSacTutorTrigger& trigger) const
+{
+    if (trigger.source_def != CardDatabase::Instance().Lookup("Defense of the Heart")
+        || trigger.controller != s.active_player_index || s.active_player_index != 0
+        || s.ActivePlayer().HasLost() || s.player_lost_on_draw
+        || g_sac_tutor_orchard_tap == nullptr
+        || CgResponseForeignContext(s)) { return false; }
+    const bool ready_orchard = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == s.active_player_index && !p.tapped && p.card.m_name == "Forbidden Orchard"; });
+    if (!ready_orchard || !CgResponseNativeBoard(s)) { return false; }
+    // All native puts have no draw trigger. This lets the closed per-trigger host
+    // flush its own search scope without changing foreign multi-trigger deferral.
+    for (const Card& c : s.ActivePlayer().library)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(c.m_name);
+        if (d != nullptr && d->card.IsCreature() && CgPutClassOf(*d) == CgPutClass::kUnproven)
+        { return false; }
+    }
+    return true;
+}
+
+std::vector<int> CreatureGivingProvider::SacTutorResponseTaps(const GameState& s,
+    const GameState::UpkeepSacTutorTrigger& trigger, bool original_source,
+    const std::vector<std::string>& selected) const
+{
+    if (selected.size() != 2 || selected[0] != "Massacre Wurm" || selected[1] != "Massacre Wurm"
+        || !CanRespondToSacTutor(s, trigger) || s.ActivePlayer().HasLost() || s.player_lost_on_draw
+        || OpponentHasLost(s)) { return {}; }
+    int copies = 0;
+    for (const Card& c : s.ActivePlayer().library) { copies += c.m_name == "Massacre Wurm"; }
+    if (copies < 2) { return {}; }
+    std::vector<int> taps;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == s.active_player_index && !p.tapped && p.card.m_name == "Forbidden Orchard")
+        { taps.push_back(p.card.m_number); }
+    }
+    if (taps.empty()) { return {}; }
+    std::sort(taps.begin(), taps.end());
+    workctr::Inc(workctr::kApply); // real production preview, charged like an apply
+    GameState probe = s;
+    {
+        RevealLogPause quiet;
+        for (int source : taps)
+        {
+            if (!g_sac_tutor_orchard_tap(probe, source)) { return {}; }
+            if (OpponentHasLost(probe)) { break; }
+        }
+        if (!OpponentHasLost(probe))
+        { ResolveSelectedUpkeepSacTutor(probe, trigger, original_source, selected); }
+    }
+    // A certified immediate win dominates preserving main-phase mana. This is
+    // not a payment exemption and grants no nonlethal automatic tap-all policy.
+    return OpponentHasLost(probe) && !probe.ActivePlayer().HasLost() && !probe.player_lost_on_draw
+        ? taps : std::vector<int>{};
 }
 
 // ---- FiveColourProvider -----------------------------------------------------

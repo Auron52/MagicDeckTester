@@ -19916,6 +19916,15 @@ struct LockPrefloatInstaller
 } s_lock_prefloat_installer;
 }
 
+namespace
+{
+struct SacTutorOrchardTapInstaller
+{
+    static bool Tap(GameState& state, int source) { return ApplyKruphixBankTap(state, source, 'U'); }
+    SacTutorOrchardTapInstaller() { g_sac_tutor_orchard_tap = &Tap; }
+} s_sac_tutor_orchard_tap_installer;
+}
+
 bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
 {
     bool kruphix = false;

@@ -92560,7 +92560,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     PerformUpkeepCumulativeGifts(state);
     // Defense of the Heart: the searched put list the previous turn's plan pinned (or the fan's crossing stamped),
     // through the same function the executor's upkeep uses; consumes the pin whatever it finds.
-    PerformUpkeepSacTutor(state, &NoteDothUncoveredSearch);
+    PerformUpkeepSacTutor(state, &NoteDothUncoveredSearch, false, true); // census-only pre-response note
     PerformUpkeepSlumber(state);   // Marit Lage's Slumber (lockstep twin in GameEngine's upkeep)
     // Emeria, the Sky Ruin (lockstep twin in GameEngine::UpkeepTail): consumes the searched pin the
     // previous turn's plan left on the state, against the snapshot taken before the upkeep tokens.
