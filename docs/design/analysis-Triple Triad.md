@@ -1,3 +1,9 @@
+## V46 frozen verification launched — 2026-12-12T19:54:36.374903+00:00
+
+Source7097730fa63c86f1d3d1c66dff5208686265858f pushedcd5b61/0. Setup9b0052/f73d35 and terminal48acb5/0 verify3790 source/input+1837 external+3scripts unchanged, exactly2 production/test paths differ from V45. Originalb19487/session36398; exclusive2040 stores true terminal before persistence. Wrapper2957736/start55600421 exactS verified in v46/wrapper-identity.json. Expected34registrations/20isolated, then full guarded Human/continuation/focus/prune/routine/actualwriter/DOM stages. Small2-slot4GiB lane; no source/script/input/dependency changes through genuine terminal+afterproof. V40 remains last combined PASS; V45 default19 PASS/HumanRED preserved7505186dc.
+
+Owner2012 next20:10:49/2h20:05:50; root4413 next20:01:57; standby152 next20:11:51. Goal ACTIVE/solewriter; protected jobs unchanged. Separate native-turn-depth/combat primitive WIP remain UNADOPTED/UNBUILT.
+
 ## Human copied-menu proof repair adopted for fresh verification — 2026-12-12T19:52:51.645948+00:00
 
 Root settled bounded static PASS0820c5 after all3 capture/drop sinks isolate correctly. Exact before-byte checks passed; adopted only TurnSolver.cpp + test_triad_permissions.cpp from human-menu-proof-v1. Single/multi/Karoo label proofs and adjacent attach/Vamp legality proofs catch copied priority transfers locally. Incomplete copies retain proposals and cannot provide end-state dedup/win/known-drop evidence; real actual handler/prompt assertions unchanged. Actual emitted Generator Servant payment replaces invalid Suspend fixture. One new direct Human menu family verifies sink/content restoration, no prompts/mutation, and retained single/two-order/Karoo alternatives. Fresh V46 required:34registration/20isolated before all guarded stages. No production/runtime pass inferred; V40 remains last combined PASS.
