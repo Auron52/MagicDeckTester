@@ -1,0 +1,776 @@
+{
+  "status": "COMPLETE",
+  "driver_own_exit": 0,
+  "source": "c7d647c2e",
+  "binary_sha256": "e551f6a064121b050a0438f1b1304c0eec210cfac11db3d320fefa41d695adca",
+  "games": 104,
+  "variants": [
+    "old",
+    "ideal_only",
+    "augment_only",
+    "certificate_only",
+    "A",
+    "A_full_tail",
+    "A_no_ideal",
+    "A_no_certificate"
+  ],
+  "by_target": {
+    "quality611-AccomplishedAlchemist-1060115": {
+      "old": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "34251dfc6d9c8deb",
+        "units": 36572,
+        "final_fingerprint": "12658326302925155645"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "34251dfc6d9c8deb",
+        "units": 36572,
+        "final_fingerprint": "12658326302925155645"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "4449e7b8b3c5ccb4",
+        "units": 38486,
+        "final_fingerprint": "1192596545839793712"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "34251dfc6d9c8deb",
+        "units": 36572,
+        "final_fingerprint": "12658326302925155645"
+      },
+      "A": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "4449e7b8b3c5ccb4",
+        "units": 38498,
+        "final_fingerprint": "1192596545839793712"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "4449e7b8b3c5ccb4",
+        "units": 38486,
+        "final_fingerprint": "1192596545839793712"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "4449e7b8b3c5ccb4",
+        "units": 38498,
+        "final_fingerprint": "1192596545839793712"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "4449e7b8b3c5ccb4",
+        "units": 38498,
+        "final_fingerprint": "1192596545839793712"
+      }
+    },
+    "quality611-AccomplishedAlchemist-1060505": {
+      "old": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "239405fb653ca072",
+        "units": 81076,
+        "final_fingerprint": "3828887921823209177"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "239405fb653ca072",
+        "units": 81076,
+        "final_fingerprint": "3828887921823209177"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "fa0a7180e408bf86",
+        "units": 85315,
+        "final_fingerprint": "252542931072140113"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "239405fb653ca072",
+        "units": 81076,
+        "final_fingerprint": "3828887921823209177"
+      },
+      "A": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "fa0a7180e408bf86",
+        "units": 84767,
+        "final_fingerprint": "252542931072140113"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "fa0a7180e408bf86",
+        "units": 85367,
+        "final_fingerprint": "252542931072140113"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "fa0a7180e408bf86",
+        "units": 84777,
+        "final_fingerprint": "252542931072140113"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "fa0a7180e408bf86",
+        "units": 84755,
+        "final_fingerprint": "252542931072140113"
+      }
+    },
+    "quality611-AccomplishedAlchemist-1060761": {
+      "old": {
+        "played": 1,
+        "wt": 3.0,
+        "digest": "03694aaccef30e66",
+        "units": 47036,
+        "final_fingerprint": "5763458378267803619"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 3.0,
+        "digest": "03694aaccef30e66",
+        "units": 47036,
+        "final_fingerprint": "5763458378267803619"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "e9a06132fb5d5d5f",
+        "units": 55285,
+        "final_fingerprint": "8919323532660185564"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 3.0,
+        "digest": "03694aaccef30e66",
+        "units": 47036,
+        "final_fingerprint": "5763458378267803619"
+      },
+      "A": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "138dad60697f2348",
+        "units": 64274,
+        "final_fingerprint": "18332743913380615697"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "e9a06132fb5d5d5f",
+        "units": 59104,
+        "final_fingerprint": "8919323532660185564"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "938224f6964cd3b8",
+        "units": 75915,
+        "final_fingerprint": "4080082232211977532"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "938224f6964cd3b8",
+        "units": 75999,
+        "final_fingerprint": "4080082232211977532"
+      }
+    },
+    "quality611-AccomplishedAlchemist-1060958": {
+      "old": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "817dfd1dd3bbc9f7",
+        "units": 34728,
+        "final_fingerprint": "11090244397686572873"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "817dfd1dd3bbc9f7",
+        "units": 34728,
+        "final_fingerprint": "11090244397686572873"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "f9fd14f08d0c6cab",
+        "units": 36925,
+        "final_fingerprint": "10263586542803857677"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "817dfd1dd3bbc9f7",
+        "units": 34728,
+        "final_fingerprint": "11090244397686572873"
+      },
+      "A": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "f9fd14f08d0c6cab",
+        "units": 36925,
+        "final_fingerprint": "10263586542803857677"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "f9fd14f08d0c6cab",
+        "units": 36925,
+        "final_fingerprint": "10263586542803857677"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "f9fd14f08d0c6cab",
+        "units": 36925,
+        "final_fingerprint": "10263586542803857677"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "f9fd14f08d0c6cab",
+        "units": 36925,
+        "final_fingerprint": "10263586542803857677"
+      }
+    },
+    "quality611-AccomplishedAlchemist-1060994": {
+      "old": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "21dce8f64363ba18",
+        "units": 36984,
+        "final_fingerprint": "1970817406146203778"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "21dce8f64363ba18",
+        "units": 36984,
+        "final_fingerprint": "1970817406146203778"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "73c4bbb8bd74631a",
+        "units": 37266,
+        "final_fingerprint": "15878438289314396637"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "21dce8f64363ba18",
+        "units": 36984,
+        "final_fingerprint": "1970817406146203778"
+      },
+      "A": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "44c43c91f23b08e3",
+        "units": 37032,
+        "final_fingerprint": "15878438289314396637"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "44c43c91f23b08e3",
+        "units": 37182,
+        "final_fingerprint": "15878438289314396637"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "73c4bbb8bd74631a",
+        "units": 37056,
+        "final_fingerprint": "15878438289314396637"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "73c4bbb8bd74631a",
+        "units": 37128,
+        "final_fingerprint": "15878438289314396637"
+      }
+    },
+    "quality611-Bruna-1060587": {
+      "old": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "efc3b9664b42c12b",
+        "units": 31362,
+        "final_fingerprint": "12501598977766615371"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "efc3b9664b42c12b",
+        "units": 31362,
+        "final_fingerprint": "12501598977766615371"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "318eca3e4de5e02e",
+        "units": 55984,
+        "final_fingerprint": "4727561649815964996"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "efc3b9664b42c12b",
+        "units": 31362,
+        "final_fingerprint": "12501598977766615371"
+      },
+      "A": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "318eca3e4de5e02e",
+        "units": 56044,
+        "final_fingerprint": "4727561649815964996"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "318eca3e4de5e02e",
+        "units": 56115,
+        "final_fingerprint": "4727561649815964996"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "318eca3e4de5e02e",
+        "units": 56044,
+        "final_fingerprint": "4727561649815964996"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "318eca3e4de5e02e",
+        "units": 55946,
+        "final_fingerprint": "4727561649815964996"
+      }
+    },
+    "quality611-Gods-1060172": {
+      "old": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "afb2f7bda9220c67",
+        "units": 95897,
+        "final_fingerprint": "3615568927813703250"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "afb2f7bda9220c67",
+        "units": 95897,
+        "final_fingerprint": "3615568927813703250"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "afb2f7bda9220c67",
+        "units": 95174,
+        "final_fingerprint": "3615568927813703250"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "afb2f7bda9220c67",
+        "units": 95897,
+        "final_fingerprint": "3615568927813703250"
+      },
+      "A": {
+        "played": 1,
+        "wt": 7.0,
+        "digest": "80ebe6d768ce5a54",
+        "units": 146481,
+        "final_fingerprint": "9547484348650229859"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "afb2f7bda9220c67",
+        "units": 95174,
+        "final_fingerprint": "3615568927813703250"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 7.0,
+        "digest": "80ebe6d768ce5a54",
+        "units": 146481,
+        "final_fingerprint": "9547484348650229859"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 7.0,
+        "digest": "80ebe6d768ce5a54",
+        "units": 146481,
+        "final_fingerprint": "9547484348650229859"
+      }
+    },
+    "quality611-JumboCactuar-1060295": {
+      "old": {
+        "played": 1,
+        "wt": 3.0,
+        "digest": "01c5b3cb282ec53d",
+        "units": 35626,
+        "final_fingerprint": "1170466182744064263"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 3.0,
+        "digest": "01c5b3cb282ec53d",
+        "units": 35626,
+        "final_fingerprint": "1170466182744064263"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "1a3d646abd89aa18",
+        "units": 37348,
+        "final_fingerprint": "8328453074048474514"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 3.0,
+        "digest": "01c5b3cb282ec53d",
+        "units": 35626,
+        "final_fingerprint": "1170466182744064263"
+      },
+      "A": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "1a3d646abd89aa18",
+        "units": 37360,
+        "final_fingerprint": "8328453074048474514"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "1a3d646abd89aa18",
+        "units": 37348,
+        "final_fingerprint": "8328453074048474514"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "1a3d646abd89aa18",
+        "units": 37360,
+        "final_fingerprint": "8328453074048474514"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "1a3d646abd89aa18",
+        "units": 37360,
+        "final_fingerprint": "8328453074048474514"
+      }
+    },
+    "quality611-JumboCactuar-1060337": {
+      "old": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "7f1e2104d344ad10",
+        "units": 14513,
+        "final_fingerprint": "7421611731507724581"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "7f1e2104d344ad10",
+        "units": 14513,
+        "final_fingerprint": "7421611731507724581"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "a96aad35971de9d7",
+        "units": 57327,
+        "final_fingerprint": "2937953078722528999"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "7f1e2104d344ad10",
+        "units": 14513,
+        "final_fingerprint": "7421611731507724581"
+      },
+      "A": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "a96aad35971de9d7",
+        "units": 57327,
+        "final_fingerprint": "2937953078722528999"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "a96aad35971de9d7",
+        "units": 57327,
+        "final_fingerprint": "2937953078722528999"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "a96aad35971de9d7",
+        "units": 57327,
+        "final_fingerprint": "2937953078722528999"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "a96aad35971de9d7",
+        "units": 57327,
+        "final_fingerprint": "2937953078722528999"
+      }
+    },
+    "quality611-LandfallElementals-1060114": {
+      "old": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "4ba493133408f8a0",
+        "units": 29671,
+        "final_fingerprint": "7612484104902246104"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "4ba493133408f8a0",
+        "units": 29671,
+        "final_fingerprint": "7612484104902246104"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "7977238a311e8c68",
+        "units": 29568,
+        "final_fingerprint": "11284773267783082580"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "4ba493133408f8a0",
+        "units": 29671,
+        "final_fingerprint": "7612484104902246104"
+      },
+      "A": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "7977238a311e8c68",
+        "units": 29568,
+        "final_fingerprint": "11284773267783082580"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "7977238a311e8c68",
+        "units": 29568,
+        "final_fingerprint": "11284773267783082580"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "7977238a311e8c68",
+        "units": 29568,
+        "final_fingerprint": "11284773267783082580"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "7977238a311e8c68",
+        "units": 29568,
+        "final_fingerprint": "11284773267783082580"
+      }
+    },
+    "quality611-LandfallElementals-1060397": {
+      "old": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "09a53a7a9bfe20e4",
+        "units": 40398,
+        "final_fingerprint": "16567723794663628106"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "09a53a7a9bfe20e4",
+        "units": 40398,
+        "final_fingerprint": "16567723794663628106"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "3ddb464aaf078b9a",
+        "units": 59327,
+        "final_fingerprint": "13868289785413591143"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "09a53a7a9bfe20e4",
+        "units": 40398,
+        "final_fingerprint": "16567723794663628106"
+      },
+      "A": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "3ddb464aaf078b9a",
+        "units": 59218,
+        "final_fingerprint": "13868289785413591143"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "3ddb464aaf078b9a",
+        "units": 59327,
+        "final_fingerprint": "13868289785413591143"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "3ddb464aaf078b9a",
+        "units": 59218,
+        "final_fingerprint": "13868289785413591143"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 6.0,
+        "digest": "3ddb464aaf078b9a",
+        "units": 59218,
+        "final_fingerprint": "13868289785413591143"
+      }
+    },
+    "quality611-MazesEnd-1060555": {
+      "old": {
+        "played": 1,
+        "wt": 7.0,
+        "digest": "a7fc0f2124ff83a6",
+        "units": 105481,
+        "final_fingerprint": "10383571570272118059"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 7.0,
+        "digest": "a7fc0f2124ff83a6",
+        "units": 105481,
+        "final_fingerprint": "10383571570272118059"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 8.0,
+        "digest": "48d5fcf3700f40dd",
+        "units": 116663,
+        "final_fingerprint": "7743332184027035248"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 7.0,
+        "digest": "a7fc0f2124ff83a6",
+        "units": 105481,
+        "final_fingerprint": "10383571570272118059"
+      },
+      "A": {
+        "played": 1,
+        "wt": 8.0,
+        "digest": "48d5fcf3700f40dd",
+        "units": 116303,
+        "final_fingerprint": "7743332184027035248"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 8.0,
+        "digest": "48d5fcf3700f40dd",
+        "units": 116684,
+        "final_fingerprint": "7743332184027035248"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 8.0,
+        "digest": "48d5fcf3700f40dd",
+        "units": 116303,
+        "final_fingerprint": "7743332184027035248"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 8.0,
+        "digest": "48d5fcf3700f40dd",
+        "units": 116303,
+        "final_fingerprint": "7743332184027035248"
+      }
+    },
+    "quality611-UnpredictableCyclone-1060419": {
+      "old": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "8b59be32b8fd8670",
+        "units": 34755,
+        "final_fingerprint": "11642656793028786787"
+      },
+      "ideal_only": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "8b59be32b8fd8670",
+        "units": 34755,
+        "final_fingerprint": "11642656793028786787"
+      },
+      "augment_only": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "932858468e8eb3f3",
+        "units": 35636,
+        "final_fingerprint": "14810932658000855490"
+      },
+      "certificate_only": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "8b59be32b8fd8670",
+        "units": 34755,
+        "final_fingerprint": "11642656793028786787"
+      },
+      "A": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "c354e2f8f6bd8f79",
+        "units": 60937,
+        "final_fingerprint": "18209253747497011153"
+      },
+      "A_full_tail": {
+        "played": 1,
+        "wt": 4.0,
+        "digest": "932858468e8eb3f3",
+        "units": 35636,
+        "final_fingerprint": "14810932658000855490"
+      },
+      "A_no_ideal": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "c354e2f8f6bd8f79",
+        "units": 60937,
+        "final_fingerprint": "18209253747497011153"
+      },
+      "A_no_certificate": {
+        "played": 1,
+        "wt": 5.0,
+        "digest": "c354e2f8f6bd8f79",
+        "units": 60937,
+        "final_fingerprint": "18209253747497011153"
+      }
+    }
+  },
+  "scope": "Selected normal-settings attribution only; these are existing independent flags, not a population/adoption comparison.",
+  "inert_control_changes": [],
+  "all_104_final_fingerprints_recorded": true
+}

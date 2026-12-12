@@ -1,0 +1,29 @@
+{
+  "status": "RUNNING",
+  "source_commit": "c7d647c2eb88c8bee810a5701f7d49d3621c5a5f",
+  "source_tree": "73a7c1822fe67320d053ff2d886ca48af1bd9c1a",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i83-pgo",
+  "binary_sha256": "e551f6a064121b050a0438f1b1304c0eec210cfac11db3d320fefa41d695adca",
+  "workers": 32,
+  "rss_cap_gb": 28,
+  "jobs": 1800,
+  "games": 18000,
+  "inputs": {
+    "src/cards/data/cards.json": "6ba2299815ac81769cfe0834dee1ce476bd0c73a87250cf5ba59f5e0ed6a7ee9",
+    "src/ai/data/heuristic_defaults.env": "3892412d17225ff0b05eee916c0233e0b92e9682571d69aff7ae3be9020e10bc",
+    "decks/Gods/Gods.buckets.json": "c86a2ade94f60a00076bacc1c612119bfd28c696d14b3fa8460935dd78ef1009",
+    "decks/Gods/Gods.cod": "dfed9e5e10c909492dd92da803d6bb1c65a72113e89fbafcd1073b8ac2bc6a6b",
+    "decks/Gods/Gods.keepmodel.exhaustive.profile.json.gz": "6fb9c997554dd636bc04aacc46ba0dc7088c3814650bed2c884fa842927467d3",
+    "decks/Gods/Gods.keepmodel.exhaustive.raw.json.gz": "c6199affae38a65977b6509e5bcd44c80c9550cd47cae6f40c81cda14ce39dbe",
+    "decks/Gods/Gods.profile.json": "e5fe9f6caad8c5597759d81bd197692192faf73eae35df2a27cf28ba5bdf3bbd",
+    "decks/Gods/Gods.value.json": "ecafa789aedb41f5e94c4f4394dff2cfc413c33a74610cce1fbeb3c74e1646e6",
+    "decks/Unpredictable Cyclone/Unpredictable Cyclone.buckets.json": "8d54582851fa6c31638ee35b7e81eec49c961c74d0930a68fbdce6d57e6256d2",
+    "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod": "42cf2378bb2ccdf0ba955332ec000e54ee368c912964fb5f4185f9df1ae15e33",
+    "decks/Unpredictable Cyclone/Unpredictable Cyclone.keepmodel.exhaustive.profile.json.gz": "95b2cd96eb04ec82f906600605bcd6fde73ae91d0b7cef49815017661a96598a",
+    "decks/Unpredictable Cyclone/Unpredictable Cyclone.keepmodel.exhaustive.raw.json.gz": "28ec6b105f063c7b5222137b61fcaeed022ff7c742adf9af73b2297d798e7eb2",
+    "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json": "4c037b2bd5045f039308a051793f76731ce2fb20a7f55b1a7b1f95edc043681a",
+    "decks/Unpredictable Cyclone/Unpredictable Cyclone.value.json": "36cc79f044fcb455fdd6f6b0134258aa4518d77f55a24fa748f623a605398600"
+  },
+  "scope": "Two-deck forecast-tail policy measurement on frozen i83. Reused 1000 standard plus fresh1000 standard and real2HG per deck/arm. Separate original, A native tail and A full tail; not an adoption or a full69 remeasurement.",
+  "started_utc": "2026-12-12T03:43:05.750758+00:00"
+}

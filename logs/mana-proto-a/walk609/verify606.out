@@ -1,0 +1,43 @@
+walk606 {"exit": 0, "board_mismatches": 0, "enabler_mismatches": 0, "fd": 2}
+full606 {"exit": 0, "board_mismatches": 0, "enabler_mismatches": 0, "fd": 0}
+{
+  "status": "COMPLETE",
+  "base_commit": "22c13aa036dac549d05f496d08f681bf677287d1",
+  "workers": 32,
+  "purpose": "Observe A model refusals above the old walk ceiling; no cut, no quality or CPU adoption claim",
+  "source_hashes": {
+    "src/ai/TurnSolver.cpp": "63e9479b7cb4ccc33da0b411bc999a5cf36142366aca2b85da4f6f12512e8618",
+    "src/ai/manasolve/Play.cpp": "36dab4dd17b9aa05ff1b7cd8a06e2118fcf481e4a8969f2540913c337d661df0",
+    "src/ai/manasolve/Play.h": "15b1621d6517aa53f29dcd43fdea43c83f2647583d4dd640f79d1ddfe9466f3c",
+    "src/ai/manasolve/ResourceSolver.cpp": "9fda5e5f40a393dbeb9c2e04561fac9010e728a479db9442e7acde53328e3f95",
+    "test/unit/test_manasolve_resource.cpp": "f251cb55498dac3abc0d3c38264b00af53eb4d583eb0b6c07c3e36de6c8a6fad"
+  },
+  "mtg-i85-walk-check_sha256": "dad07bf738e292be96cc0a731875082be13afc752a9f406f8e5d53478afb3896",
+  "mtg-test-i85-walk-check_sha256": "0c765c7df1a9b36b7614fecbb2222b15993aa06d2687bda494f36a5c69dba9d0",
+  "walk606": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd": 2
+  },
+  "full606": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd": 0
+  },
+  "known_control_summary_changes": [],
+  "known_control_file_changes": {
+    "wins": [],
+    "units": []
+  },
+  "walk_check_totals": [
+    2133001,
+    1294940,
+    0,
+    0,
+    0
+  ],
+  "engine_completion_games": [],
+  "completed_utc": "2026-12-12T03:31:15.848490+00:00"
+}

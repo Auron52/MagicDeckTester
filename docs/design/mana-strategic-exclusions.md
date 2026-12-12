@@ -77,16 +77,23 @@ against a three-mana blink; Cloud returning two against that blink does not work
 Training Grounds can make Cloud profitable with no initial cast gain too. Cost reductions and enchanted yields must be included in the same calculation.
 The user's clarification does not authorize pruning a combo-starting zero-gain cast.
 
-### Current EDF experiment
+### Initial EDF experiment and subsequent checks
 
 The default-off `MTG_EDF_HOLD_EARLY_UNTAPPERS` collected-action restriction
-implements a conservative subset of this doctrine. Actual collection, human,
-global-unpruned and the full unit suite pass. The selected Cloud loss recovers
-T4, while the Drake loss remains unwon: a hand Aura keeps the casts available,
-and the selected T5 plan spends both neutral Drakes before Overgrowth. This is
-not a general exclusion of all body-only plans. Fresh population measurement
-remains pending; report §62 and `edf409-policy.json` retain both results. No
-oracle waiver or adoption follows.
+implements a conservative subset of this doctrine. The initial collection,
+human, global-unpruned and unit checks pass. Report §62 and
+`edf409-policy.json` retain its early Cloud recovery and then-unresolved Drake
+loss; these are historical results. I79 subsequently identifies the selected
+land-entry-mode mismatch, fixes it and recovers EDF1060398 T5 in all six A
+contexts. Matched continuations favor holding Cloud/Drake in that position
+(T5 versus T6), with either Aura host. This required a payment correction,
+not a new provider prune; report §86.
+
+The completed whole553 refresh measures holding separately: original
+4.019→4.017 and A4.017→4.015. Under A it has two earlier games and none later
+in that block. This supports the conservative experiment's measured scope,
+not a general exclusion of every body-only plan or every mana-positive
+noncombo cast. No oracle waiver or adoption follows.
 
 ## Other reviewed cases
 

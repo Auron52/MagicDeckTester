@@ -1,0 +1,3552 @@
+{
+  "status": "COMPLETE",
+  "base_commit": "22c13aa036dac549d05f496d08f681bf677287d1",
+  "workers": 32,
+  "purpose": "Observe A model refusals above the old walk ceiling; no cut, no quality or CPU adoption claim",
+  "source_hashes": {
+    "src/ai/TurnSolver.cpp": "f6314b0a0c8045072c9942c5d71fa842a50b920bdb27a3a6bd9fe75ac820bc6e",
+    "src/ai/manasolve/Play.cpp": "36dab4dd17b9aa05ff1b7cd8a06e2118fcf481e4a8969f2540913c337d661df0",
+    "src/ai/manasolve/Play.h": "15b1621d6517aa53f29dcd43fdea43c83f2647583d4dd640f79d1ddfe9466f3c",
+    "src/ai/manasolve/ResourceSolver.cpp": "9fda5e5f40a393dbeb9c2e04561fac9010e728a479db9442e7acde53328e3f95",
+    "test/unit/test_manasolve_resource.cpp": "f251cb55498dac3abc0d3c38264b00af53eb4d583eb0b6c07c3e36de6c8a6fad"
+  },
+  "mtg-i86-walk-check_sha256": "3e5564f2f9726e5b96feb46016c1d272c8a9170e76701f492e382578818a4730",
+  "mtg-test-i86-walk-check_sha256": "b660330fdfa40c242cb8a4550a9bca24bda2452f2e27e41c96705f062583b358",
+  "walk609": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd": 2
+  },
+  "full609": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd": 0
+  },
+  "known_control_summary_changes": [],
+  "known_control_file_changes": {
+    "wins": [],
+    "units": []
+  },
+  "walk_check_games": {
+    "witness515-Elves-augnative:1060003": {
+      "job": "witness515-Elves-augnative",
+      "ggi": 1060003,
+      "wt": 3,
+      "counts": [
+        113,
+        50,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-3845-deep-A-1:3845": {
+      "job": "fluct572-3845-deep-A-1",
+      "ggi": 3845,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-7063-deep-A-0:7063": {
+      "job": "fluct572-7063-deep-A-0",
+      "ggi": 7063,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-3845-deep-A-0:3845": {
+      "job": "fluct572-3845-deep-A-0",
+      "ggi": 3845,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-witness-deep-1-1:1060075": {
+      "job": "fluct569-witness-deep-1-1",
+      "ggi": 1060075,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-7623-deep-A-1:7623": {
+      "job": "fluct572-7623-deep-A-1",
+      "ggi": 7623,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-7623-deep-A-0:7623": {
+      "job": "fluct572-7623-deep-A-0",
+      "ggi": 7623,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-7063-deep-A-1:7063": {
+      "job": "fluct572-7063-deep-A-1",
+      "ggi": 7063,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-4461-deep-A-0:4461": {
+      "job": "fluct572-4461-deep-A-0",
+      "ggi": 4461,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "witness515-EldraziDisplacerFlicker-augnative:1060774": {
+      "job": "witness515-EldraziDisplacerFlicker-augnative",
+      "ggi": 1060774,
+      "wt": 3,
+      "counts": [
+        1325,
+        868,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-7885-deep-A-0:7885": {
+      "job": "fluct572-7885-deep-A-0",
+      "ggi": 7885,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-5294-deep-A-0:5294": {
+      "job": "fluct572-5294-deep-A-0",
+      "ggi": 5294,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-7885-deep-A-1:7885": {
+      "job": "fluct572-7885-deep-A-1",
+      "ggi": 7885,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-5294-deep-A-1:5294": {
+      "job": "fluct572-5294-deep-A-1",
+      "ggi": 5294,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-4461-deep-A-1:4461": {
+      "job": "fluct572-4461-deep-A-1",
+      "ggi": 4461,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-witness-deep-1-0:1060075": {
+      "job": "fluct569-witness-deep-1-0",
+      "ggi": 1060075,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "witness515-MerfolkTurns-augnative:1060546": {
+      "job": "witness515-MerfolkTurns-augnative",
+      "ggi": 1060546,
+      "wt": 5,
+      "counts": [
+        14329,
+        1236,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171001": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171001,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171002": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171002,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171006": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171006,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171003": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171003,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171005": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171005,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171008": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171008,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171011": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171011,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171009": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171009,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171010": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171010,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171013": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171013,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171004": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171004,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171007": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171007,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171014": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171014,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171017": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171017,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171019": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171019,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171022": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171022,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171018": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171018,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171000": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171000,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171024": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171024,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171021": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171021,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171026": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171026,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171025": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171025,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171027": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171027,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171023": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171023,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171028": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171028,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171029": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171029,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171016": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171016,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171032": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171032,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171034": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171034,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171030": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171030,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171037": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171037,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171031": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171031,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171036": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171036,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171042": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171042,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171041": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171041,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171040": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171040,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171045": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171045,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171035": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171035,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171046": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171046,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171048": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171048,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171015": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171015,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171043": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171043,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171050": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171050,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171038": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171038,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "witness515-AccomplishedAlchemist-augnative:1060196": {
+      "job": "witness515-AccomplishedAlchemist-augnative",
+      "ggi": 1060196,
+      "wt": 4,
+      "counts": [
+        33768,
+        20227,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171049": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171049,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171033": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171033,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171053": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171053,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171012": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171012,
+      "wt": 6,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171056": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171056,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171054": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171054,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171044": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171044,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171059": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171059,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171055": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171055,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171058": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171058,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171057": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171057,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171063": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171063,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171060": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171060,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171066": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171066,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171067": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171067,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171061": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171061,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171052": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171052,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171070": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171070,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171071": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171071,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171069": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171069,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171068": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171068,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171074": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171074,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171062": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171062,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171077": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171077,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171073": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171073,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171079": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171079,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171080": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171080,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171075": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171075,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171078": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171078,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171047": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171047,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171085": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171085,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171076": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171076,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171086": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171086,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171087": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171087,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171065": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171065,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171089": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171089,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171090": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171090,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171081": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171081,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171082": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171082,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171094": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171094,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171092": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171092,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171093": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171093,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171096": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171096,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171098": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171098,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171084": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171084,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171088": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171088,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171091": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171091,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171001": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171001,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171083": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171083,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171095": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171095,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171002": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171002,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171072": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171072,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171006": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171006,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171005": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171005,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171008": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171008,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171009": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171009,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171097": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171097,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171003": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171003,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171011": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171011,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171010": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171010,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171013": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171013,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171014": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171014,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171017": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171017,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171004": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171004,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171007": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171007,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171018": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171018,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171099": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171099,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171021": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171021,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171022": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171022,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171019": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171019,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171015": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171015,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171024": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171024,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171026": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171026,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171016": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171016,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171027": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171027,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171025": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171025,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171023": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171023,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171028": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171028,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171032": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171032,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171029": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171029,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171034": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171034,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171039": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171039,
+      "wt": 6,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171031": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171031,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171030": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171030,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171020": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171020,
+      "wt": 7,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171037": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171037,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171035": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171035,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171042": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171042,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171041": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171041,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171036": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171036,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171045": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171045,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171040": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171040,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171048": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171048,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171046": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171046,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171050": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171050,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171038": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171038,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171049": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171049,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171044": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171044,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171033": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171033,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171000": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171000,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171053": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171053,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171043": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171043,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171012": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171012,
+      "wt": 6,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171054": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171054,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171059": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171059,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Goblins-augnative-995403:995403": {
+      "job": "Goblins-augnative-995403",
+      "ggi": 995403,
+      "wt": 4,
+      "counts": [
+        6439,
+        2515,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171058": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171058,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171055": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171055,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171057": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171057,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171063": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171063,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171066": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171066,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171061": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171061,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171060": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171060,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171052": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171052,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171067": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171067,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171056": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171056,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171069": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171069,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171071": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171071,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171068": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171068,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171070": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171070,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171074": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171074,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171047": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171047,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171062": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171062,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171077": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171077,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171079": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171079,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171073": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171073,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171075": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171075,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171078": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171078,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171080": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171080,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171084": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171084,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171086": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171086,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171085": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171085,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171087": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171087,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171089": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171089,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171090": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171090,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171076": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171076,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171092": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171092,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171094": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171094,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171088": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171088,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171093": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171093,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171096": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171096,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171083": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171083,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171098": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171098,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171081": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171081,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171082": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171082,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171065": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171065,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171091": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171091,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171095": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171095,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-3845-normal-A-0:3845": {
+      "job": "fluct572-3845-normal-A-0",
+      "ggi": 3845,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-3845-normal-A-1:3845": {
+      "job": "fluct572-3845-normal-A-1",
+      "ggi": 3845,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-witness-normal-1-1:1060075": {
+      "job": "fluct569-witness-normal-1-1",
+      "ggi": 1060075,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171072": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171072,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171099": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171099,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171097": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171097,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-7063-normal-A-1:7063": {
+      "job": "fluct572-7063-normal-A-1",
+      "ggi": 7063,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-7063-normal-A-0:7063": {
+      "job": "fluct572-7063-normal-A-0",
+      "ggi": 7063,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171039": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171039,
+      "wt": 6,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-7623-normal-A-0:7623": {
+      "job": "fluct572-7623-normal-A-0",
+      "ggi": 7623,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-7623-normal-A-1:7623": {
+      "job": "fluct572-7623-normal-A-1",
+      "ggi": 7623,
+      "wt": 3,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-4461-normal-A-0:4461": {
+      "job": "fluct572-4461-normal-A-0",
+      "ggi": 4461,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-4461-normal-A-1:4461": {
+      "job": "fluct572-4461-normal-A-1",
+      "ggi": 4461,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-5294-normal-A-0:5294": {
+      "job": "fluct572-5294-normal-A-0",
+      "ggi": 5294,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-5294-normal-A-1:5294": {
+      "job": "fluct572-5294-normal-A-1",
+      "ggi": 5294,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-7885-normal-A-0:7885": {
+      "job": "fluct572-7885-normal-A-0",
+      "ggi": 7885,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-7885-normal-A-1:7885": {
+      "job": "fluct572-7885-normal-A-1",
+      "ggi": 7885,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-Bruna-augnative-1060587:1060587": {
+      "job": "quality599-Bruna-augnative-1060587",
+      "ggi": 1060587,
+      "wt": 6,
+      "counts": [
+        70538,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171020": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171020,
+      "wt": 7,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-witness-normal-1-0:1060075": {
+      "job": "fluct569-witness-normal-1-0",
+      "ggi": 1060075,
+      "wt": 4,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Bruna-augnative-995659:995659": {
+      "job": "Bruna-augnative-995659",
+      "ggi": 995659,
+      "wt": 5,
+      "counts": [
+        19842,
+        6370,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171064": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171064,
+      "wt": 6,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-JumboCactuar-augnative-1060295:1060295": {
+      "job": "quality599-JumboCactuar-augnative-1060295",
+      "ggi": 1060295,
+      "wt": 4,
+      "counts": [
+        8428,
+        8416,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-4306-deep-A-1:4306": {
+      "job": "fluct572-4306-deep-A-1",
+      "ggi": 4306,
+      "wt": 7,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-JumboCactuar-augnative-1060337:1060337": {
+      "job": "quality599-JumboCactuar-augnative-1060337",
+      "ggi": 1060337,
+      "wt": 6,
+      "counts": [
+        77723,
+        42472,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171064": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171064,
+      "wt": 6,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Minotaur-augnative-995601:995601": {
+      "job": "Minotaur-augnative-995601",
+      "ggi": 995601,
+      "wt": 6,
+      "counts": [
+        3676,
+        2803,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-LandfallElementals-augnative-1060114:1060114": {
+      "job": "quality599-LandfallElementals-augnative-1060114",
+      "ggi": 1060114,
+      "wt": 5,
+      "counts": [
+        5365,
+        3810,
+        0,
+        0,
+        0
+      ]
+    },
+    "rad546-deep8-0-augnative:1060398": {
+      "job": "rad546-deep8-0-augnative",
+      "ggi": 1060398,
+      "wt": 5,
+      "counts": [
+        47570,
+        42953,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-4306-deep-A-0:4306": {
+      "job": "fluct572-4306-deep-A-0",
+      "ggi": 4306,
+      "wt": 7,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "FiveColour-augnative-995356:995356": {
+      "job": "FiveColour-augnative-995356",
+      "ggi": 995356,
+      "wt": 6,
+      "counts": [
+        3420,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rad546-deep8-1-augnative:1060398": {
+      "job": "rad546-deep8-1-augnative",
+      "ggi": 1060398,
+      "wt": 5,
+      "counts": [
+        47570,
+        42953,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-0-fresh:1171051": {
+      "job": "fluct569-A-0-fresh",
+      "ggi": 1171051,
+      "wt": 7,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-LandfallElementals-augnative-1060397:1060397": {
+      "job": "quality599-LandfallElementals-augnative-1060397",
+      "ggi": 1060397,
+      "wt": 6,
+      "counts": [
+        23256,
+        15670,
+        0,
+        0,
+        0
+      ]
+    },
+    "AccomplishedAlchemist-augnative-995591:995591": {
+      "job": "AccomplishedAlchemist-augnative-995591",
+      "ggi": 995591,
+      "wt": 5,
+      "counts": [
+        7967,
+        2535,
+        0,
+        0,
+        0
+      ]
+    },
+    "Worldfire-augnative-995541:995541": {
+      "job": "Worldfire-augnative-995541",
+      "ggi": 995541,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct569-A-1-fresh:1171051": {
+      "job": "fluct569-A-1-fresh",
+      "ggi": 1171051,
+      "wt": 7,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "AccomplishedAlchemist-augnative-995463:995463": {
+      "job": "AccomplishedAlchemist-augnative-995463",
+      "ggi": 995463,
+      "wt": 5,
+      "counts": [
+        26945,
+        8500,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-UnpredictableCyclone-augnative-1060419:1060419": {
+      "job": "quality599-UnpredictableCyclone-augnative-1060419",
+      "ggi": 1060419,
+      "wt": 5,
+      "counts": [
+        67543,
+        42682,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-AccomplishedAlchemist-augnative-1060958:1060958": {
+      "job": "quality599-AccomplishedAlchemist-augnative-1060958",
+      "ggi": 1060958,
+      "wt": 6,
+      "counts": [
+        7658,
+        4831,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-4306-normal-A-0:4306": {
+      "job": "fluct572-4306-normal-A-0",
+      "ggi": 4306,
+      "wt": 7,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-AccomplishedAlchemist-augnative-1060115:1060115": {
+      "job": "quality599-AccomplishedAlchemist-augnative-1060115",
+      "ggi": 1060115,
+      "wt": 5,
+      "counts": [
+        12138,
+        9991,
+        0,
+        0,
+        0
+      ]
+    },
+    "fluct572-4306-normal-A-1:4306": {
+      "job": "fluct572-4306-normal-A-1",
+      "ggi": 4306,
+      "wt": 7,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-AccomplishedAlchemist-augnative-1060994:1060994": {
+      "job": "quality599-AccomplishedAlchemist-augnative-1060994",
+      "ggi": 1060994,
+      "wt": 6,
+      "counts": [
+        34706,
+        24695,
+        0,
+        0,
+        0
+      ]
+    },
+    "AccomplishedAlchemist-augnative-995951:995951": {
+      "job": "AccomplishedAlchemist-augnative-995951",
+      "ggi": 995951,
+      "wt": 4,
+      "counts": [
+        63958,
+        34051,
+        0,
+        0,
+        0
+      ]
+    },
+    "edf407-1020669-augnative-normal-hold:1020669": {
+      "job": "edf407-1020669-augnative-normal-hold",
+      "ggi": 1020669,
+      "wt": 4,
+      "counts": [
+        35596,
+        30607,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-AccomplishedAlchemist-augnative-1060505:1060505": {
+      "job": "quality599-AccomplishedAlchemist-augnative-1060505",
+      "ggi": 1060505,
+      "wt": 6,
+      "counts": [
+        336615,
+        247377,
+        0,
+        0,
+        0
+      ]
+    },
+    "EldraziDisplacerFlicker-augnative-995334:995334": {
+      "job": "EldraziDisplacerFlicker-augnative-995334",
+      "ggi": 995334,
+      "wt": 5,
+      "counts": [
+        65745,
+        41018,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960001": {
+      "job": "hydras390-augnative",
+      "ggi": 960001,
+      "wt": 4,
+      "counts": [
+        834,
+        812,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960002": {
+      "job": "hydras390-augnative",
+      "ggi": 960002,
+      "wt": 5,
+      "counts": [
+        197,
+        197,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960000": {
+      "job": "hydras390-augnative",
+      "ggi": 960000,
+      "wt": 5,
+      "counts": [
+        2414,
+        1196,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960006": {
+      "job": "hydras390-augnative",
+      "ggi": 960006,
+      "wt": 6,
+      "counts": [
+        704,
+        468,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960009": {
+      "job": "hydras390-augnative",
+      "ggi": 960009,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960005": {
+      "job": "hydras390-augnative",
+      "ggi": 960005,
+      "wt": 6,
+      "counts": [
+        2574,
+        2014,
+        0,
+        0,
+        0
+      ]
+    },
+    "edf407-1020480-augnative-normal-plain:1020480": {
+      "job": "edf407-1020480-augnative-normal-plain",
+      "ggi": 1020480,
+      "wt": -1,
+      "counts": [
+        3350,
+        331,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960004": {
+      "job": "hydras390-augnative",
+      "ggi": 960004,
+      "wt": 6,
+      "counts": [
+        111,
+        111,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960008": {
+      "job": "hydras390-augnative",
+      "ggi": 960008,
+      "wt": 6,
+      "counts": [
+        4063,
+        2096,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960012": {
+      "job": "hydras390-augnative",
+      "ggi": 960012,
+      "wt": 5,
+      "counts": [
+        50,
+        32,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960015": {
+      "job": "hydras390-augnative",
+      "ggi": 960015,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960013": {
+      "job": "hydras390-augnative",
+      "ggi": 960013,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960010": {
+      "job": "hydras390-augnative",
+      "ggi": 960010,
+      "wt": 6,
+      "counts": [
+        1141,
+        998,
+        0,
+        0,
+        0
+      ]
+    },
+    "edf407-1020669-augnative-normal-plain:1020669": {
+      "job": "edf407-1020669-augnative-normal-plain",
+      "ggi": 1020669,
+      "wt": 5,
+      "counts": [
+        45196,
+        39577,
+        0,
+        0,
+        0
+      ]
+    },
+    "AA-known-augnative-plain-single:995587": {
+      "job": "AA-known-augnative-plain-single",
+      "ggi": 995587,
+      "wt": 7,
+      "counts": [
+        21763,
+        6832,
+        0,
+        0,
+        0
+      ]
+    },
+    "AccomplishedAlchemist-augnative-995587:995587": {
+      "job": "AccomplishedAlchemist-augnative-995587",
+      "ggi": 995587,
+      "wt": 7,
+      "counts": [
+        21763,
+        6832,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960011": {
+      "job": "hydras390-augnative",
+      "ggi": 960011,
+      "wt": 5,
+      "counts": [
+        18607,
+        14666,
+        0,
+        0,
+        0
+      ]
+    },
+    "edf407-1020480-augnative-normal-hold:1020480": {
+      "job": "edf407-1020480-augnative-normal-hold",
+      "ggi": 1020480,
+      "wt": -1,
+      "counts": [
+        3492,
+        357,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960003": {
+      "job": "hydras390-augnative",
+      "ggi": 960003,
+      "wt": 5,
+      "counts": [
+        643,
+        462,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960007": {
+      "job": "hydras390-augnative",
+      "ggi": 960007,
+      "wt": 5,
+      "counts": [
+        7212,
+        5818,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras390-augnative:960014": {
+      "job": "hydras390-augnative",
+      "ggi": 960014,
+      "wt": 6,
+      "counts": [
+        1523,
+        1322,
+        0,
+        0,
+        0
+      ]
+    },
+    "AA-known-augnative-hold-single:995587": {
+      "job": "AA-known-augnative-hold-single",
+      "ggi": 995587,
+      "wt": 7,
+      "counts": [
+        12633,
+        4249,
+        0,
+        0,
+        0
+      ]
+    },
+    "rad546-normal-0-augnative:1060398": {
+      "job": "rad546-normal-0-augnative",
+      "ggi": 1060398,
+      "wt": 5,
+      "counts": [
+        48414,
+        43880,
+        0,
+        0,
+        0
+      ]
+    },
+    "Spirits-augnative-995757:995757": {
+      "job": "Spirits-augnative-995757",
+      "ggi": 995757,
+      "wt": 5,
+      "counts": [
+        34445,
+        8281,
+        0,
+        0,
+        0
+      ]
+    },
+    "rad546-normal-1-augnative:1060398": {
+      "job": "rad546-normal-1-augnative",
+      "ggi": 1060398,
+      "wt": 5,
+      "counts": [
+        48414,
+        43880,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-MazesEnd-augnative-1060555:1060555": {
+      "job": "quality599-MazesEnd-augnative-1060555",
+      "ggi": 1060555,
+      "wt": 8,
+      "counts": [
+        32477,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-AccomplishedAlchemist-augnative-1060761:1060761": {
+      "job": "quality599-AccomplishedAlchemist-augnative-1060761",
+      "ggi": 1060761,
+      "wt": 4,
+      "counts": [
+        670060,
+        347155,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras392-1020621-augnative:1020621": {
+      "job": "hydras392-1020621-augnative",
+      "ggi": 1020621,
+      "wt": 7,
+      "counts": [
+        111432,
+        88352,
+        0,
+        0,
+        0
+      ]
+    },
+    "rad546-budget0-1-augnative:1060398": {
+      "job": "rad546-budget0-1-augnative",
+      "ggi": 1060398,
+      "wt": 5,
+      "counts": [
+        47570,
+        42953,
+        0,
+        0,
+        0
+      ]
+    },
+    "rad546-budget0-0-augnative:1060398": {
+      "job": "rad546-budget0-0-augnative",
+      "ggi": 1060398,
+      "wt": 5,
+      "counts": [
+        47570,
+        42953,
+        0,
+        0,
+        0
+      ]
+    },
+    "hydras392-1020858-augnative:1020858": {
+      "job": "hydras392-1020858-augnative",
+      "ggi": 1020858,
+      "wt": 5,
+      "counts": [
+        736636,
+        536946,
+        0,
+        0,
+        0
+      ]
+    },
+    "Gods-augnative-995463:995463": {
+      "job": "Gods-augnative-995463",
+      "ggi": 995463,
+      "wt": 5,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "quality599-Gods-augnative-1060172:1060172": {
+      "job": "quality599-Gods-augnative-1060172",
+      "ggi": 1060172,
+      "wt": 7,
+      "counts": [
+        19,
+        19,
+        0,
+        0,
+        0
+      ]
+    },
+    "profile514-Gods-augnative:1060480": {
+      "job": "profile514-Gods-augnative",
+      "ggi": 1060480,
+      "wt": 5,
+      "counts": [
+        11,
+        11,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "walk_check_totals": [
+    2947551,
+    1879430,
+    0,
+    0,
+    0
+  ],
+  "engine_completion_games": [],
+  "completed_utc": "2026-12-12T03:40:16.264625+00:00",
+  "source_commit": "1ff78af8724ba243e9dc9e50b230b5220cfef2a4",
+  "source_tree": "07f5050280259922fe151f1e8cd21b5fdc124959",
+  "build608_own_exit": 0,
+  "driver609_own_exit": 0,
+  "initial_driver606_own_exit": 0
+}

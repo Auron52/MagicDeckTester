@@ -42,6 +42,14 @@ retains every slower game and the unchanged-result CPU partition.
 
 ### Earlier measured checkpoints
 
+Reports §§97–98 add a diagnostic and a quality attribution, without a new
+prune. Across680 games,1,879,430 proposed early model refusals emit no
+native plans; all678 known controls retain exact play/work. All4,847 unit
+cases pass. This is scoped evidence, not a universal engine-impossibility
+proof. The104-game flag comparison isolates the native forecast-tail policy
+in the known Gods/Cyclone losses; a two-deck18,000-game reused/fresh,
+standard/real2HG comparison is running before a provider recommendation.
+
 Fluctuator1060075 supplies a new useful line under the user's criterion: original
 and A both miss T3 at actual d8/b0, while a complete old-payer Codex-play trace
 cycles the Hollow Ones as fuel and wins T3. A small provider cycling-priority

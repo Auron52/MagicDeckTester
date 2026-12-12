@@ -5960,3 +5960,63 @@ negative answer as a legacy-line impossibility proof. The prefilter is
 documented as a bound on A's model. Evaluate ordinary engine completions
 before moving it ahead of legacy payment checks. Evidence:
 `logs/mana-proto-a/power603/` and `mana-resource-cache-dependencies.md`.
+
+## 97. Observe proposed early refusals before removing their work
+
+`MTG_AUGMENT_WALK_CHECK` is a new process-level diagnostic, defaultOFF. It
+checks only selections above the old scalar ceiling when A widened the walk.
+Every selection still goes through its existing checks. After a predicted
+refusal, each emitted main/variant plan is observed before stream compaction;
+the replay hook uses isolated `CheckScript` with ordinary engine payments and
+blocks recursive A asks. No candidate, ordering or plan is pruned.
+
+The first build604 / driver606 covers the plain DFS and plain legacy paths.
+It observes2,133,001 above-old-bound checks and1,294,940 model refusals, with
+no native plan emitted from those refusals. That scope omitted the separate
+ritual/rock driver and observed list growth after compaction. Those limitations
+were identified before using the result for a live cut.
+
+Build608 / driver609 extends the diagnostic to all three walk paths and all
+twelve main/variant push sites before compaction. Its164 jobs /680 games
+observe2,947,551 checks and1,879,430 model refusals. Again, the existing checks
+emit **zero plans** from them. Therefore the engine-replay hook has no emitted
+plan to test in this sample; do not report millions of engine payment proofs.
+Both drivers exit0. In each, all678 previously recorded controls retain exact
+summaries and every per-game outcome/work file. The additional two Gods
+targets retain theirT5 outcomes. All4,847 unit cases /3,858,030 assertions pass
+with zero skips, and there are no board/enabler mismatches. The two known
+flag-off1060075 fidelity observations remain.
+
+This evaluates an optimization lead; it is not a universal proof that the
+model covers every engine payment. Its documented negative guarantee is
+about A's model. In particular, current in-line power/life growth and compound
+activation approximations must not silently become engine-impossibility
+claims. A live early cut still requires a sound condition, beyond a clean
+sample. No new prune is enabled. A separate computational shortcut that needs
+no such negative guarantee is scoped in `mana-nonbinding-walk-bound.md`; it
+is not implemented yet. Evidence: `logs/mana-proto-a/walk609/`.
+
+## 98. Attribute the remaining quality losses by existing flags
+
+Probe611 plays all13 known later games under eight existing flag combinations
+on frozen i83 PGO:104 complete normal-settings games, engine/driver exit0.
+The original, ideal-only and certificate-only configurations keep identical
+outcomes, fingerprints and work across all13 targets. This is an attribution
+experiment, not a held-out population or a new strategic search branch.
+
+With augment, ideal order and certificates retained, changing only
+`MTG_MANA_NATIVE_TAIL` from1 to0 restores Gods1060172 T7→T6 and
+Cyclone1060419 T5→T4, matching their original win turns. The other eleven
+known losses persist in this experiment. Removing certificates or ideal order
+does not provide a general remedy: AA1060761 becomesT5 instead of A'sT4
+(originalT3). The useful certificate/order behavior must stay supported.
+
+This implicates the forecast policy in two concrete losses; it does not prove
+why each decision changed or justify changing the common provider default.
+The forecast remains a single policy beyond the horizon. Before a scoped
+provider recommendation, compare original / A native-tail / A full-tail over
+the complete reused standard blocks and fresh standard/real2HG blocks. Batch614
+is now running those18,000 games for Gods and Cyclone in one32-worker PGO
+pool, with arm order rotated in ten-game chunks and same-seed arms allowed
+side by side. No result, CPU saving, adoption or default change is claimed
+while it is unfinished. Probe inputs/results: `logs/mana-proto-a/quality611/`.

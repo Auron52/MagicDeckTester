@@ -1,0 +1,106 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+quality611-JumboCactuar-1060337-old: played=1 avg=5.0000 digest=7f1e2104d344ad10 ms=191 units=14513 cpu=182
+quality611-JumboCactuar-1060337-ideal_only: played=1 avg=5.0000 digest=7f1e2104d344ad10 ms=236 units=14513 cpu=175
+quality611-JumboCactuar-1060295-old: played=1 avg=3.0000 digest=01c5b3cb282ec53d ms=268 units=35626 cpu=255
+quality611-JumboCactuar-1060295-ideal_only: played=1 avg=3.0000 digest=01c5b3cb282ec53d ms=276 units=35626 cpu=262
+quality611-JumboCactuar-1060295-certificate_only: played=1 avg=3.0000 digest=01c5b3cb282ec53d ms=287 units=35626 cpu=256
+quality611-JumboCactuar-1060295-A: played=1 avg=4.0000 digest=1a3d646abd89aa18 ms=332 units=37360 cpu=309
+quality611-JumboCactuar-1060337-certificate_only: played=1 avg=5.0000 digest=7f1e2104d344ad10 ms=337 units=14513 cpu=186
+quality611-JumboCactuar-1060295-A_no_ideal: played=1 avg=4.0000 digest=1a3d646abd89aa18 ms=347 units=37360 cpu=323
+quality611-JumboCactuar-1060295-A_full_tail: played=1 avg=4.0000 digest=1a3d646abd89aa18 ms=403 units=37348 cpu=316
+quality611-JumboCactuar-1060295-A_no_certificate: played=1 avg=4.0000 digest=1a3d646abd89aa18 ms=408 units=37360 cpu=369
+quality611-JumboCactuar-1060295-augment_only: played=1 avg=4.0000 digest=1a3d646abd89aa18 ms=413 units=37348 cpu=304
+quality611-JumboCactuar-1060337-A_no_certificate: played=1 avg=6.0000 digest=a96aad35971de9d7 ms=551 units=57327 cpu=524
+quality611-JumboCactuar-1060337-A_no_ideal: played=1 avg=6.0000 digest=a96aad35971de9d7 ms=553 units=57327 cpu=527
+quality611-JumboCactuar-1060337-augment_only: played=1 avg=6.0000 digest=a96aad35971de9d7 ms=668 units=57327 cpu=627
+quality611-JumboCactuar-1060337-A: played=1 avg=6.0000 digest=a96aad35971de9d7 ms=794 units=57327 cpu=521
+quality611-LandfallElementals-1060114-augment_only: played=1 avg=5.0000 digest=7977238a311e8c68 ms=665 units=29568 cpu=633
+quality611-LandfallElementals-1060114-A: played=1 avg=5.0000 digest=7977238a311e8c68 ms=750 units=29568 cpu=693
+quality611-JumboCactuar-1060337-A_full_tail: played=1 avg=6.0000 digest=a96aad35971de9d7 ms=1041 units=57327 cpu=641
+quality611-LandfallElementals-1060114-A_no_certificate: played=1 avg=5.0000 digest=7977238a311e8c68 ms=694 units=29568 cpu=649
+quality611-Bruna-1060587-ideal_only: played=1 avg=5.0000 digest=efc3b9664b42c12b ms=1122 units=31362 cpu=1051
+quality611-LandfallElementals-1060114-A_full_tail: played=1 avg=5.0000 digest=7977238a311e8c68 ms=765 units=29568 cpu=699
+quality611-Bruna-1060587-certificate_only: played=1 avg=5.0000 digest=efc3b9664b42c12b ms=1133 units=31362 cpu=1069
+quality611-LandfallElementals-1060114-old: played=1 avg=4.0000 digest=4ba493133408f8a0 ms=978 units=29671 cpu=928
+quality611-LandfallElementals-1060114-certificate_only: played=1 avg=4.0000 digest=4ba493133408f8a0 ms=973 units=29671 cpu=910
+quality611-LandfallElementals-1060114-A_no_ideal: played=1 avg=5.0000 digest=7977238a311e8c68 ms=968 units=29568 cpu=718
+quality611-LandfallElementals-1060114-ideal_only: played=1 avg=4.0000 digest=4ba493133408f8a0 ms=1071 units=29671 cpu=1009
+quality611-Bruna-1060587-old: played=1 avg=5.0000 digest=efc3b9664b42c12b ms=1345 units=31362 cpu=1036
+quality611-LandfallElementals-1060397-ideal_only: played=1 avg=5.0000 digest=09a53a7a9bfe20e4 ms=1192 units=40398 cpu=1105
+quality611-LandfallElementals-1060397-A: played=1 avg=6.0000 digest=3ddb464aaf078b9a ms=1251 units=59218 cpu=1157
+quality611-LandfallElementals-1060397-A_full_tail: played=1 avg=6.0000 digest=3ddb464aaf078b9a ms=1152 units=59327 cpu=1090
+quality611-LandfallElementals-1060397-certificate_only: played=1 avg=5.0000 digest=09a53a7a9bfe20e4 ms=1280 units=40398 cpu=1196
+quality611-LandfallElementals-1060397-old: played=1 avg=5.0000 digest=09a53a7a9bfe20e4 ms=1467 units=40398 cpu=901
+quality611-LandfallElementals-1060397-augment_only: played=1 avg=6.0000 digest=3ddb464aaf078b9a ms=1530 units=59327 cpu=1165
+quality611-Bruna-1060587-A_no_certificate: played=1 avg=6.0000 digest=318eca3e4de5e02e ms=2024 units=55946 cpu=1916
+quality611-LandfallElementals-1060397-A_no_certificate: played=1 avg=6.0000 digest=3ddb464aaf078b9a ms=1149 units=59218 cpu=1073
+quality611-UnpredictableCyclone-1060419-old: played=1 avg=4.0000 digest=8b59be32b8fd8670 ms=1139 units=34755 cpu=1079 free_avg=0.0000 extra_avg=2.0000
+quality611-LandfallElementals-1060397-A_no_ideal: played=1 avg=6.0000 digest=3ddb464aaf078b9a ms=1579 units=59218 cpu=1242
+quality611-Bruna-1060587-augment_only: played=1 avg=6.0000 digest=318eca3e4de5e02e ms=2542 units=55984 cpu=2202
+quality611-Bruna-1060587-A_full_tail: played=1 avg=6.0000 digest=318eca3e4de5e02e ms=2572 units=56115 cpu=2326
+quality611-Bruna-1060587-A_no_ideal: played=1 avg=6.0000 digest=318eca3e4de5e02e ms=2712 units=56044 cpu=2161
+quality611-UnpredictableCyclone-1060419-augment_only: played=1 avg=4.0000 digest=932858468e8eb3f3 ms=1660 units=35636 cpu=1543 free_avg=0.0000 extra_avg=2.0000
+quality611-UnpredictableCyclone-1060419-certificate_only: played=1 avg=4.0000 digest=8b59be32b8fd8670 ms=1640 units=34755 cpu=1173 free_avg=0.0000 extra_avg=2.0000
+quality611-UnpredictableCyclone-1060419-ideal_only: played=1 avg=4.0000 digest=8b59be32b8fd8670 ms=1791 units=34755 cpu=1057 free_avg=0.0000 extra_avg=2.0000
+quality611-UnpredictableCyclone-1060419-A_full_tail: played=1 avg=4.0000 digest=932858468e8eb3f3 ms=1807 units=35636 cpu=1559 free_avg=0.0000 extra_avg=2.0000
+quality611-AccomplishedAlchemist-1060115-ideal_only: played=1 avg=4.0000 digest=34251dfc6d9c8deb ms=1672 units=36572 cpu=1517
+quality611-Bruna-1060587-A: played=1 avg=6.0000 digest=318eca3e4de5e02e ms=3120 units=56044 cpu=2027
+quality611-AccomplishedAlchemist-1060115-old: played=1 avg=4.0000 digest=34251dfc6d9c8deb ms=1792 units=36572 cpu=1621
+quality611-UnpredictableCyclone-1060419-A_no_ideal: played=1 avg=5.0000 digest=c354e2f8f6bd8f79 ms=2244 units=60937 cpu=2138 free_avg=0.0000 extra_avg=1.0000
+quality611-AccomplishedAlchemist-1060115-certificate_only: played=1 avg=4.0000 digest=34251dfc6d9c8deb ms=1852 units=36572 cpu=1707
+quality611-UnpredictableCyclone-1060419-A: played=1 avg=5.0000 digest=c354e2f8f6bd8f79 ms=2383 units=60937 cpu=2106 free_avg=0.0000 extra_avg=1.0000
+quality611-AccomplishedAlchemist-1060115-augment_only: played=1 avg=5.0000 digest=4449e7b8b3c5ccb4 ms=2230 units=38486 cpu=1862
+quality611-AccomplishedAlchemist-1060115-A_full_tail: played=1 avg=5.0000 digest=4449e7b8b3c5ccb4 ms=1843 units=38486 cpu=1746
+quality611-UnpredictableCyclone-1060419-A_no_certificate: played=1 avg=5.0000 digest=c354e2f8f6bd8f79 ms=2486 units=60937 cpu=2190 free_avg=0.0000 extra_avg=1.0000
+quality611-AccomplishedAlchemist-1060115-A_no_ideal: played=1 avg=5.0000 digest=4449e7b8b3c5ccb4 ms=2350 units=38498 cpu=1942
+quality611-AccomplishedAlchemist-1060958-ideal_only: played=1 avg=5.0000 digest=817dfd1dd3bbc9f7 ms=848 units=34728 cpu=804
+quality611-AccomplishedAlchemist-1060958-old: played=1 avg=5.0000 digest=817dfd1dd3bbc9f7 ms=1029 units=34728 cpu=961
+quality611-AccomplishedAlchemist-1060115-A_no_certificate: played=1 avg=5.0000 digest=4449e7b8b3c5ccb4 ms=2687 units=38498 cpu=1746
+quality611-AccomplishedAlchemist-1060958-certificate_only: played=1 avg=5.0000 digest=817dfd1dd3bbc9f7 ms=937 units=34728 cpu=848
+quality611-AccomplishedAlchemist-1060958-augment_only: played=1 avg=6.0000 digest=f9fd14f08d0c6cab ms=1076 units=36925 cpu=943
+quality611-AccomplishedAlchemist-1060958-A: played=1 avg=6.0000 digest=f9fd14f08d0c6cab ms=1063 units=36925 cpu=929
+quality611-AccomplishedAlchemist-1060115-A: played=1 avg=5.0000 digest=4449e7b8b3c5ccb4 ms=3001 units=38498 cpu=1884
+quality611-AccomplishedAlchemist-1060958-A_full_tail: played=1 avg=6.0000 digest=f9fd14f08d0c6cab ms=1153 units=36925 cpu=1023
+quality611-AccomplishedAlchemist-1060958-A_no_ideal: played=1 avg=6.0000 digest=f9fd14f08d0c6cab ms=1084 units=36925 cpu=959
+quality611-AccomplishedAlchemist-1060505-certificate_only: played=1 avg=5.0000 digest=239405fb653ca072 ms=3450 units=81076 cpu=3266
+quality611-AccomplishedAlchemist-1060958-A_no_certificate: played=1 avg=6.0000 digest=f9fd14f08d0c6cab ms=1180 units=36925 cpu=1095
+quality611-AccomplishedAlchemist-1060505-ideal_only: played=1 avg=5.0000 digest=239405fb653ca072 ms=3822 units=81076 cpu=3348
+quality611-AccomplishedAlchemist-1060505-old: played=1 avg=5.0000 digest=239405fb653ca072 ms=3960 units=81076 cpu=3319
+quality611-AccomplishedAlchemist-1060994-ideal_only: played=1 avg=5.0000 digest=21dce8f64363ba18 ms=1569 units=36984 cpu=1401
+quality611-AccomplishedAlchemist-1060994-old: played=1 avg=5.0000 digest=21dce8f64363ba18 ms=1631 units=36984 cpu=1406
+quality611-AccomplishedAlchemist-1060994-certificate_only: played=1 avg=5.0000 digest=21dce8f64363ba18 ms=1509 units=36984 cpu=1379
+quality611-AccomplishedAlchemist-1060994-augment_only: played=1 avg=6.0000 digest=73c4bbb8bd74631a ms=1852 units=37266 cpu=1508
+quality611-AccomplishedAlchemist-1060994-A: played=1 avg=6.0000 digest=44c43c91f23b08e3 ms=2201 units=37032 cpu=2036
+quality611-AccomplishedAlchemist-1060994-A_no_certificate: played=1 avg=6.0000 digest=73c4bbb8bd74631a ms=1521 units=37128 cpu=1435
+quality611-AccomplishedAlchemist-1060994-A_no_ideal: played=1 avg=6.0000 digest=73c4bbb8bd74631a ms=1887 units=37056 cpu=1692
+quality611-AccomplishedAlchemist-1060994-A_full_tail: played=1 avg=6.0000 digest=44c43c91f23b08e3 ms=2132 units=37182 cpu=2012
+quality611-AccomplishedAlchemist-1060505-augment_only: played=1 avg=6.0000 digest=fa0a7180e408bf86 ms=5527 units=85315 cpu=4747
+quality611-AccomplishedAlchemist-1060505-A_no_ideal: played=1 avg=6.0000 digest=fa0a7180e408bf86 ms=5184 units=84777 cpu=4558
+quality611-AccomplishedAlchemist-1060505-A: played=1 avg=6.0000 digest=fa0a7180e408bf86 ms=5541 units=84767 cpu=4982
+quality611-MazesEnd-1060555-old: played=1 avg=7.0000 digest=a7fc0f2124ff83a6 ms=2295 units=105481 cpu=2150
+quality611-AccomplishedAlchemist-1060505-A_no_certificate: played=1 avg=6.0000 digest=fa0a7180e408bf86 ms=5421 units=84755 cpu=4565
+quality611-MazesEnd-1060555-certificate_only: played=1 avg=7.0000 digest=a7fc0f2124ff83a6 ms=2151 units=105481 cpu=1994
+quality611-AccomplishedAlchemist-1060505-A_full_tail: played=1 avg=6.0000 digest=fa0a7180e408bf86 ms=5828 units=85367 cpu=5408
+quality611-MazesEnd-1060555-ideal_only: played=1 avg=7.0000 digest=a7fc0f2124ff83a6 ms=2545 units=105481 cpu=2052
+quality611-AccomplishedAlchemist-1060761-old: played=1 avg=3.0000 digest=03694aaccef30e66 ms=5725 units=47036 cpu=4663
+quality611-AccomplishedAlchemist-1060761-certificate_only: played=1 avg=3.0000 digest=03694aaccef30e66 ms=5631 units=47036 cpu=4680
+quality611-AccomplishedAlchemist-1060761-ideal_only: played=1 avg=3.0000 digest=03694aaccef30e66 ms=5955 units=47036 cpu=4675
+quality611-MazesEnd-1060555-augment_only: played=1 avg=8.0000 digest=48d5fcf3700f40dd ms=2931 units=116663 cpu=2639
+quality611-MazesEnd-1060555-A: played=1 avg=8.0000 digest=48d5fcf3700f40dd ms=2807 units=116303 cpu=2583
+quality611-MazesEnd-1060555-A_no_ideal: played=1 avg=8.0000 digest=48d5fcf3700f40dd ms=2714 units=116303 cpu=2420
+quality611-MazesEnd-1060555-A_no_certificate: played=1 avg=8.0000 digest=48d5fcf3700f40dd ms=2399 units=116303 cpu=2285
+quality611-MazesEnd-1060555-A_full_tail: played=1 avg=8.0000 digest=48d5fcf3700f40dd ms=3237 units=116684 cpu=2856
+quality611-AccomplishedAlchemist-1060761-augment_only: played=1 avg=4.0000 digest=e9a06132fb5d5d5f ms=7669 units=55285 cpu=6422
+quality611-AccomplishedAlchemist-1060761-A_no_certificate: played=1 avg=5.0000 digest=938224f6964cd3b8 ms=8291 units=75999 cpu=7899
+quality611-AccomplishedAlchemist-1060761-A_no_ideal: played=1 avg=5.0000 digest=938224f6964cd3b8 ms=8703 units=75915 cpu=8009
+quality611-AccomplishedAlchemist-1060761-A_full_tail: played=1 avg=4.0000 digest=e9a06132fb5d5d5f ms=9537 units=59104 cpu=8380
+quality611-AccomplishedAlchemist-1060761-A: played=1 avg=4.0000 digest=138dad60697f2348 ms=9991 units=64274 cpu=9065
+quality611-Gods-1060172-old: played=1 avg=6.0000 digest=afb2f7bda9220c67 ms=27210 units=95897 cpu=25565
+quality611-Gods-1060172-certificate_only: played=1 avg=6.0000 digest=afb2f7bda9220c67 ms=27588 units=95897 cpu=25875
+quality611-Gods-1060172-augment_only: played=1 avg=6.0000 digest=afb2f7bda9220c67 ms=28866 units=95174 cpu=27343
+quality611-Gods-1060172-A_full_tail: played=1 avg=6.0000 digest=afb2f7bda9220c67 ms=30546 units=95174 cpu=28413
+quality611-Gods-1060172-ideal_only: played=1 avg=6.0000 digest=afb2f7bda9220c67 ms=32016 units=95897 cpu=30241
+quality611-Gods-1060172-A_no_certificate: played=1 avg=7.0000 digest=80ebe6d768ce5a54 ms=33482 units=146481 cpu=31743
+quality611-Gods-1060172-A_no_ideal: played=1 avg=7.0000 digest=80ebe6d768ce5a54 ms=34343 units=146481 cpu=32281
+quality611-Gods-1060172-A: played=1 avg=7.0000 digest=80ebe6d768ce5a54 ms=36346 units=146481 cpu=34462
+=== BATCH done (104 jobs, 104 games) ===

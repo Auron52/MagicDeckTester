@@ -1,7 +1,7 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-12): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§90–96 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report §§90–98 and `mana-resource-coverage.md`.
 The completed i79 quality/CPU refresh still has five worse means and +12.8%
 CPU; all13 later games retain their results on i83. The funded cycling
 experiment gains13 earlier standard wins and10 earlier2HG wins per1,000
@@ -11,7 +11,12 @@ Four additional Mirrorwing alternatives have evaluated objective bounds.
 Source fb04d473b additionally repairs the demonstrated temporary-power cache
 dependency: all4,847 unit cases pass and all652 control results/work remain
 exact. The next cost experiment only observes proposed earlier refusals; no
-new prune is enabled. The private prototype remains unadopted.
+new prune is enabled. That diagnostic now covers all three walk paths:
+1,879,430 proposed refusals emit no native plans in680 games, while all678
+known controls remain exact. Source1ff78af87 is validated, defaultOFF.
+A separate104-game attribution restores the known Gods/Cyclone losses by
+changing the forecast-tail flag; its18,000-game population check is running.
+The private prototype remains unadopted.
 The original handoff below is historical. Validated i73 global-source and
 capacity work is measured in the completed 142,000-game run: eight better
 main-deck means, 56 ties, five worse means, and +12.2% thread CPU. Thirteen of

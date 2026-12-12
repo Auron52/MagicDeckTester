@@ -1,3 +1,93 @@
+# Live checkpoint: diagnostic validated; two-deck quality614 running
+
+- Goal ACTIVE. Latest source1ff78af87 / src07f5050280259922fe151f1e8cd21b5fdc124959
+  (diagnostic only, DEFAULT OFF). Source/test hashes match the compiled files.
+  Full receipts in logs/mana-proto-a/walk609/validated.json. No adoption,
+  default-on, ground-truth or mana-clean ledger changes.
+- Build608 OWNexit0; driver609 OWNexit0, functions5075 complete/collected.
+  ALL4847cases/3858030assertions,0skips. ALL164jobs/680games, zeroBOARD or
+  ENABLER mismatches; known2FD flag-off1060075. Every678 known control
+  summary, pergamewins and units file EXACT. Two additionalGods targets T5.
+  ALLTHREEwalk paths + all12variantpushes instrumented BEFOREcompaction.
+  2,947,551 checks /1,879,430 model refusals /ZERO native plans emitted;
+  replayhook therefore unexercised here. No general impossibility proof.
+  Initial606 partialscope2plainpaths is archived too. Report97 explicit.
+- Probe611 OWNexit0 (functions5083 collected),104 normalgames /13targets /
+  8flag combinations, frozeni83PGO. ALL26 ideal-only/cert-only controls exact
+  old outcomes, finalFP, digest,units. A_full_tail recovers Gods1060172 T6
+  andCyclone1060419 T4 vs A_native T7/T5. Other11losses persist. AA1060761
+  becomesT5 ifideal/cert removed (A T4/oldT3); do NOTglobally remove those.
+  This is attribution, NOT a population/adoption decision. Report98 /quality611/.
+- Quality614 RUNNING owner89887; ONLYfunctions5096 owns completion. Engine
+  PID2878320. s8/quality614.py, quality614.json, quality614-meta.json and
+  stdout/stderr/wins. Oneheavylock/default32worker PGO pool/RSS28.
+  Sourcefrozenc7d/src73a7, mtg-i83-pgo SHAe551f6a064121b050a0438f1b1304c0eec210cfac11db3d320fefa41d695adca.
+  1800ten-gamejobs /18000games: Gods+Cyclone × original/A_native/A_full ×
+  reused1000standard +fresh1187000–1187999standard +freshsameblock real2HG
+  (30life/2heads). Armorderrotates sixpermutations perchunk,
+  same_seed_inflight0. 03:51UTC initialutilization32runnable/35threads;
+  first10minheartbeat shouldbechecked next. Inputs/deckapparatus hashed
+  before/after. Full614 not complete; NO means/CPU/adoption verdict yet.
+  Runner already invokes scripts/ab_wall.py at completion. Launch metadata,
+  manifest/driver persisted in logs/mana-proto-a/quality614/ (RUNNING snapshot).
+- NEXT when614 exits0: verify all1800/18000, aggregate eachdeck/cohort/arm
+  pergameoutcomes/finalFP/work and allFDobservations; compare A_full against
+  BOTHoriginal and A_native, preserve every later/lost result, check promising
+  provider variants' slowergames at actuald8/b0. Reusedold/current controls
+  compare whole553/quality599; freshcohorts are separate. Read BALANCED
+  CPUfromab_wall; per-deck subset timing if needed. Do not adopt from104cases.
+- Exact CPUlead NOTIMPLEMENTED: docs/design/mana-nonbinding-walk-bound.md.
+  Allselectionweights fitting oldceiling can make added-capacity modeling
+  unnecessary, but secondary index/landgrowth/metalcraft/Lodge consumers need
+  guards. Do not replace soundness with the zero-emission diagnostic sample.
+- EDF565 stillONLYfunctions4806, frozeni79 A-onlyactuald8/b0 hold0/1,
+  two smallslots/RSS16; no completedresult, no cancellation. Old424terminal137
+  is not proof of unrecoverability. Continue bigwork beside it.
+- References610 OWNexit0 (functions5073 complete/collected), ALL145SAFE;
+  no referencefiles touched. Previous602 also OWNexit0 safe.
+- Windowsc7d run48919862395 stillownedONLYfunctions4998; power/docs run
+  48925166412 ownedONLYfunctions5053 pending behindit. Newsourcepush will
+  need its ownwatch; queuedrun may be replaced by the newer push normally.
+  Previous47c0/f255 green. Pivot immediately ifactualCIred.
+
+# Live update: diagnostic606 complete; expanded608/609 chain running
+
+- Published HEAD22c13aa03 (push605 owner36130 OWNexit0 collected), source
+  fb04d473b power-yield cache fix. Windows48925166412 pending behind
+  c7d's48919862395; newwatch owner via functions5053, oldwatch4998.
+- Build604 OWNexit0, controller5054 closed. Driver606 owner51606 OWNexit0
+  collected: all4847/3858030 units pass, zero skips; diagnostic164jobs/680
+  games finish, zeroBOARD/ENABLER mismatch, known2FD. ALL678 known controls'
+  summaries and wins/units exact. Two additionalGods targets record sameT5.
+- Initial606 diagnostic covered plainDFS and plainlegacy walks ONLY. It sees
+  2,133,001 above-old-bound asks,1,294,940 model refusals, ZERO native plans
+  emitted from those refusals. This is scoped observation, not a universal
+  engine-impossibility proof. Ritual/rock driver was not instrumented, and
+  checking newlist size afterstreamcompaction is an avoidable blind spot.
+- Current uncommitted diagnostic now covers ALLTHREEwalk paths and checks
+  each emitted main/variant plan BEFOREcompaction via push_checked_plan.
+  No candidate is dropped. Marker is restored after the callback. API's
+  CheckScript replay isolates native apply and blocks recursive A asks.
+- Build608 owner89057 RUNNING, ONLYfunctions5075 owns completion. Log
+  s8/build608.log; heavylock/defaultnproc32/RSS28. NO C++ EDITS. On exit0
+  this SAMEcell launches verify609.py (frozeni86) and owns its completion.
+  That repeats the680-game/fullunit gate with fullwalk diagnosticcoverage.
+  DO NOT launch duplicate609 or race either unified-exec owner. Inspect
+  s8/verify609.json/out/err and walk609.err counts when it completes.
+- A separate exact CPU lead is written (NOTIMPLEMENTED) in
+  docs/design/mana-nonbinding-walk-bound.md. Maxselectioncost can establish
+  that extra capacity cannot expand a simple scalarwalk, but secondary
+  readers (selectionindex, landgrowth, metalcraft, Lodge) MUST standaside.
+  Unlike an early modelnegativecut, it needs no completeness assumption.
+- References610 running, ONLYfunctions5073 owns scanner completion, log
+  s8/references610.log. Prior602 OWNexit0 ALL145safe. No refs touched.
+- EDF565 remains ONLYfunctions4806, A-onlyactuald8/b0 hold0/1 incomplete;
+  latestheartbeat2.67h/RSS9.8G, two smallslots/RSS16. No verdict/cancel.
+- Next finish609, investigate any ENGINE-COMPLETES, archive/report97 with
+  initialscope/finalscope explicit, commit validated diagnostic separately.
+  Then test exact nonbinding-capacity shortcut and/or prove safe early
+  refusal scope; preserve usefullines and allknowncontrols. No adoption.
+
 # Live checkpoint: power cache validated; diagnostic build604 running
 
 - Goal ACTIVE. Latest source commit fb04d473b / src
