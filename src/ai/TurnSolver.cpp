@@ -95344,6 +95344,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // Evaluate one selected combination (a list of candidate indices) and, if
     // feasible, append the resulting plan. Mirrors the former per-mask body.
     std::function<void(const std::vector<int>&)> eval_and_push_body;
+    bool walk_check_refused = false;
+    auto push_checked_plan = [&](TurnSolver::Plan&& plan)
+    {
+        if (walk_check_refused) { manasolve::play::WalkCheckPlan(state, plan, is_pre_combat); }
+        plans.push_back(std::move(plan));
+    };
     // MTG_LODGE_DEAD_UNTAP_FOLD: filled once mana_bound is known (below, before the walk); read by the body.
     LodgeFoldCtx lodge_fold;
     std::vector<int> lodge_fold_lg_w;   // the selection-scoped land-growth weights (lg_w), copied when live
@@ -98408,80 +98414,80 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 }
             }
         }
-        plans.push_back(std::move(plan));
+        push_checked_plan(std::move(plan));
         if (tutor_variant)
         {
-            plans.push_back(std::move(*tutor_variant));
+            push_checked_plan(std::move(*tutor_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
         }
         if (ponder_overmaster_variant)
         {
-            plans.push_back(std::move(*ponder_overmaster_variant));
+            push_checked_plan(std::move(*ponder_overmaster_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
         }
         if (wf_brainstorm_ponder_variant)
         {
-            plans.push_back(std::move(*wf_brainstorm_ponder_variant));
+            push_checked_plan(std::move(*wf_brainstorm_ponder_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
         }
         if (wf_preordain_brainstorm_variant)
         {
-            plans.push_back(std::move(*wf_preordain_brainstorm_variant));
+            push_checked_plan(std::move(*wf_preordain_brainstorm_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
         }
         if (ponder_brainstorm_tutor_variant)
         {
-            plans.push_back(std::move(*ponder_brainstorm_tutor_variant));
+            push_checked_plan(std::move(*ponder_brainstorm_tutor_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
         }
         if (wf_song_halberdier_variant)
         {
-            plans.push_back(std::move(*wf_song_halberdier_variant));
+            push_checked_plan(std::move(*wf_song_halberdier_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
         }
         if (wf_song_halberdier_brainstorm_variant)
         {
-            plans.push_back(std::move(*wf_song_halberdier_brainstorm_variant));
+            push_checked_plan(std::move(*wf_song_halberdier_brainstorm_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
         }
         if (wf_tutor_song_halberdier_variant)
         {
-            plans.push_back(std::move(*wf_tutor_song_halberdier_variant));
+            push_checked_plan(std::move(*wf_tutor_song_halberdier_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
         }
         if (wf_song_halberdier_two_blue_variant)
         {
-            plans.push_back(std::move(*wf_song_halberdier_two_blue_variant));
+            push_checked_plan(std::move(*wf_song_halberdier_two_blue_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
         }
         if (wf_song_halberdier_vents_variant)
         {
-            plans.push_back(std::move(*wf_song_halberdier_vents_variant));
+            push_checked_plan(std::move(*wf_song_halberdier_vents_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
         }
         if (wf_ponder_preordain_song_variant)
         {
-            plans.push_back(std::move(*wf_ponder_preordain_song_variant));
+            push_checked_plan(std::move(*wf_ponder_preordain_song_variant));
             workctr::Inc(workctr::kPlanEmit);
             if (gefcensus::On()) { gefcensus::g_emitted.fetch_add(1, std::memory_order_relaxed); }
             if (ds_on_push) { ds_on_push(); }
@@ -98812,6 +98818,17 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             return;
         }
         eval_and_push(s);
+    };
+    const bool walk_check = augment_walk_widened && manasolve::play::WalkCheckOn();
+    auto eval_and_check_walk = [&](const std::vector<int>& s, bool exact_gate)
+    {
+        long long cost = 0;
+        for (int j : s) { cost += cands[static_cast<std::size_t>(j)].cost.ManaValue(); }
+        const bool saved = walk_check_refused;
+        walk_check_refused = cost > base_mana_bound && manasolve::play::WalkCheckRefusal(state, cands, s);
+        if (exact_gate) { eval_and_push_gated(s); }
+        else { eval_and_push(s); }
+        walk_check_refused = saved;
     };
     // Precompute the accelerant-prefix order ONCE (choice-independent); per-choice check is a cheap walk.
     std::vector<int> accel_order;
@@ -99432,7 +99449,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                  }
                                  if (fso) { foldsel::g_from_odometer = true; }
                                  if (daf_twin) { dupactfold::t_twin = true; }
-                                 eval_and_push(s);
+                                 if (walk_check) { eval_and_check_walk(s, false); }
+                                 else { eval_and_push(s); }
                                  // MTG_ENUM_WALK_POLL: this walk prunes unpayable branches whole, so its
                                  // visits are its emissions -- poll here.
                                  return enum_priced_stop || enum_void_poll();
@@ -99623,7 +99641,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 // a claim to CHECK at runtime, not to argue.
                 if (FoldSearchOdometerOn(state)) { foldsel::g_from_odometer = true; }
                 if (daf_twin) { dupactfold::t_twin = true; }
-                eval_and_push_gated(sel);   // MTG_SEL_GATE_EXACT
+                if (walk_check) { eval_and_check_walk(sel, true); }
+                else { eval_and_push_gated(sel); }   // MTG_SEL_GATE_EXACT
                 if (enum_priced_stop) { break; }
             }
             // RADIX CUT (MTG_EQUIP_DEP_SKIP): every position until digit `dep_cut` next changes
@@ -99700,7 +99719,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                /*sac_dup_live=*/pre.dup_source && (pre.dup_clause & kDupSacMana) != 0,
                                /*soft_exact=*/red_gate,
                                [](const std::vector<int>&) { return true; },
-                               eval_and_push_gated, [&]   // MTG_SEL_GATE_EXACT
+                               [&](const std::vector<int>& s)
+                               {
+                                   if (walk_check) { eval_and_check_walk(s, true); }
+                                   else { eval_and_push_gated(s); }
+                               }, [&]   // MTG_SEL_GATE_EXACT
                                {
                                    if (!enum_priced_stop && g_bp_enum_depth == 0 && decisionwork::PricedExceeded())
                                    {

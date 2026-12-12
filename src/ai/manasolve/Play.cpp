@@ -112,6 +112,8 @@ struct PlanRepairAcc { long long probes = 0, complete = 0, ns = 0; };
 thread_local PlanRepairAcc t_plan_repair;
 struct PolicyProofAcc { long long asks = 0, pass = 0, ns = 0, native_asks = 0, native_pass = 0, native_ns = 0; };
 thread_local PolicyProofAcc t_policy_proof;
+struct WalkCheckAcc { long long asks = 0, refused = 0, emitted = 0, complete = 0, ns = 0; };
+thread_local WalkCheckAcc t_walk_check;
 thread_local int t_plan_cert_depth = 0;
 
 IPaySolver* Solver()
@@ -572,6 +574,45 @@ int AugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, int c
     return ResourceAugmentWalkExtra(st, acts, pre, tag, credited_mana_bound);
 }
 
+bool WalkCheckOn()
+{
+    static const bool check = EnvOn("MTG_AUGMENT_WALK_CHECK");   // diagnostic, DEFAULT OFF
+    return check && AugmentGenerationOn() && t_depth == 0
+        && !shadow::InShadow() && !manaoracle::t_gate_observe;
+}
+
+bool WalkCheckRefusal(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel)
+{
+    if (t_scope == 0) { return false; }
+    const bool pre = st.phase != Phase::PostCombatMain;
+    const std::uint64_t tag = (t_scope * 4 + (pre ? 1 : 0)) * 0x9E3779B97F4A7C15ULL;
+    ++t_walk_check.asks;
+    const bool refused = !ResourceAugmentMayPay(st, acts, sel, false, pre, tag);
+    if (refused) { ++t_walk_check.refused; }
+    return refused;
+}
+
+void WalkCheckPlan(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat)
+{
+    ++t_walk_check.emitted;
+    // The native gate emitting a plan is not a legal-payment proof. Preserve its
+    // normal execution and isolate the probe's caches, work counters and logging.
+    const long long start = NowNs();
+    ++t_depth;
+    const CertCheck proof = CheckScript(st, plan, pre_combat, {}, /*engine_payments=*/true);
+    --t_depth;
+    t_walk_check.ns += NowNs() - start;
+    if (!proof.ok()) { return; }
+    ++t_walk_check.complete;
+    if (t_walk_check.complete <= 8)
+    {
+        std::string names;
+        for (const Action& action : plan.actions) { names += action.card_name.str() + "|"; }
+        std::fprintf(stderr, "[mana-walk-check] ENGINE-COMPLETES t%d pre=%d [%s]\n",
+                     st.turn_number, pre_combat ? 1 : 0, names.c_str());
+    }
+}
+
 void GameBegin()
 {
     if (!On() && !AugmentOn() && !StatsOn()) { return; }
@@ -579,6 +620,7 @@ void GameBegin()
     t_plan_cert = PlanCertAcc{};
     t_plan_repair = PlanRepairAcc{};
     t_policy_proof = PolicyProofAcc{};
+    t_walk_check = WalkCheckAcc{};
     t_game0 = shadow::ThreadCpuNs();
     t_binds0 = budgetbind::t_binds; t_reads0 = budgetbind::t_reads;
     ResourceAugmentPrefilterStats(t_pf_asks0, t_pf_ref0, t_pf_rb0, t_pf_cb0);
@@ -684,6 +726,12 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
         ResourceAuraPriorityStats(rf, rt, rn, complete);
         line += " priority=" + std::to_string(rf - t_priority_probes0) + "/" + std::to_string(rt - t_priority_hits0)
               + "/" + std::to_string(rn - t_priority_ns0) + "/" + std::to_string(complete - t_priority_complete0);
+        if (WalkCheckOn())
+        {
+            line += " walk_check=" + std::to_string(t_walk_check.asks) + "/" + std::to_string(t_walk_check.refused)
+                  + "/" + std::to_string(t_walk_check.emitted) + "/" + std::to_string(t_walk_check.complete)
+                  + "/" + std::to_string(t_walk_check.ns);
+        }
     }
     std::lock_guard<std::mutex> lk(g_print_mu);
     std::fprintf(stderr, "%s\n", line.c_str());

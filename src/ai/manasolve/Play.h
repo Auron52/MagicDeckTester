@@ -58,6 +58,13 @@ bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action
 // Experimental augment only. Zero when augment is off; INT_MAX when no finite bound is available.
 int AugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, int credited_mana_bound = -1);
 
+// MTG_AUGMENT_WALK_CHECK (diagnostic, default OFF): evaluate moving the model's
+// prefilter ahead of the legacy gate, only for selections above the old ceiling.
+// Never drops a selection. Replay every emitted plan after a predicted refusal.
+bool WalkCheckOn();
+bool WalkCheckRefusal(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel);
+void WalkCheckPlan(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat);
+
 // MTG_MANA_PLAN_CERT=1 (default OFF): re-price a final A-admitted plan, verify its whole-line certificate on a copy,
 // and return the engine-native payment script. The first prototype serves only the plan's existing action order.
 // This proves a witness independently of whether the ordinary payer already completes the plan.
