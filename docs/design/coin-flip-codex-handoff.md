@@ -1,3 +1,66 @@
+## Active owner checkpoint — 2026-12-12 03:10 UTC
+
+Sole v3 writer/integrator; full Coin→proper shared landing→PRIMARY build/viewer→
+Triple objective ACTIVE. Root bounded read-only reviewer, v4 standby unchanged.
+CG source COMMITTED/PUSHED 9dc0abc76d5814c5014b82bfe308bdebf02dfc17 (commit actual
+938ec3, push761e67). Exact2 runtime1037 ACTUAL0/bb3ef7: both seed1001/gi0 and
+1006/gi5 recover WIN4 from currentc934 WIN5; units2,316,608/136,906, physical
+ a0f8eabdefbb5b34/756bd0a7bd81c242,817,732signaturechecks0mismatch/noNCFD.
+7095runtime+537build afterproofPASS, actualchild0/capturedtrue/forcedfalse,
+Releasefcf7c98f6d1bb0b0b91a327bac7e458e396fd1b2b0fc6043b31270973bc2c868.
+Immutable hardlink retained under runtime-v1/frozen-binary/mtg. Candidate traces
+show legal T3 DotH +3Spirits (gi0) /3Spirits+native2/2 (gi5), so beginning
+trigger already eligible; both end T3MAIN2/resultWIN4. Actual GameEngine focused
+fixture establishes priority response timing. This closes these2 measured turns,
+not broaderCG cohort/performance/GT. Build312cases/2,712,713assertions/18,235sig0,
+focused5/105 and537afterproof previously PASS. Archive cg-doth-upkeep-response-
+complete.tar.gz 508353bytes SHA456485a21a2f822eca5820607539f0649a13aedd76bba9346e90d494f3f182f3
+plus JSON binds source/build/runtime evidence; preserve failed v1/v2 receipts.
+Windows48923345860 now in_progress; watcher ci-9dc0abc76 created this checkpoint.
+
+Hinata v6 remains SOURCE/HEAD FROZEN under completion1017/session76323, compiling
+11/34 lastread; no runtime/unit verdict. Exact2 shipped probe PREPARED_ONLY at
+hinata-spasm-literal-v6-shipped-probe (4319closure paths); jobs copied unchanged
+from full16runtime-v3, all source/baseline/build/actualSHA guards retained. Launch
+only actual1017+all5markers0+539afterproof. Full16 remains required after small
+screen; nativebaseline shipped units24,220/47,055 and old turn targets5/6 unchanged.
+Protected CG2688203/start48236093/cell534 still11/180 RUNNING, never touched.
+Owner next03:11:15 watcher1007/session62390;2h03:46:16;standby03:11:26; rootnext
+03:22:01 final-only2876/session97757. Fresh refscan195safe/07f85e. Actual fetch
+555a23 completed; shared tip remains bbf3c52d454f31fa4020f5332ed4fe763cfdd560
+(revparse8ba5af). No cap/default/GT/shared/PRIMARY/viewer adoption. Active-host
+coverage only; no host-failure guarantee.
+
+## Active owner checkpoint — 2026-12-12 03:01 UTC
+
+Owner v3/full goal ACTIVE. CGv2 completion995 ACTUAL1/2f03ab, solefixture compile
+const-Find mutation;537afterproofPASS. Fixed only mutableiterator/REQUIRE.
+Fresh CGv3 completion1029 ACTUAL0/b787dc: build0,focused5/105PASS,allreg312/
+2,712,713PASS,18,235signaturechecks0mismatch,537afterproofPASS. Coreunchanged
+since RouteTape include; two failedattempts preserved, noOOM.
+
+CG exact2case runtime ACTUALLY ACTIVE: PRIMARY
+cg-doth-upkeep-response-runtime-v1/run.sh wrapper2740026/body2740040/session67949/
+completion1037; engine2740150/start49513188, genuine Release
+fcf7c98f6d1bb0b0b91a327bac7e458e396fd1b2b0fc6043b31270973bc2c868.
+7095runtimeclosurePASS,actualargv+sixMTGenvcaptured(oneworker4GiB), exactseed/GI
+1001/0 and1006/5,d8/b0/ignoreprofile/abandon0/maxturn8. PREPARED_ONLY historical;
+LAUNCHED.json records actualadmission. CGsource/HEAD/scripts FROZEN through
+runtimeafterproof. Runtimeexecution0/recover/no-cost/GT are separate conclusions;
+no outcome verdict yet. ProtectedoldCG2688203/cell534 remains11/180 RUNNING.
+
+Hinata v6 wrapper2738641/body2738665/session76323/completion1017 ACTIVE,539frozen,
+onecompiler4GiB. Prepared-only runtime-v3 exact16manifest unchanged, actualv6
+receipt+proof gates andall539sourceinputs, v5runtime16wins/score/proof bound;
+actualengineSHA+manifestSHA crosschecked, always-runafterproof. Rootbounded
+prelaunchPASS; no runtime-v3 launched. Combined protectedCG9+compiler4+CGwitness4+
+host3=20GiB. Source/HEAD remainfrozen; no cap/default/GT/shared/PRIMARY/viewer change.
+
+Docs/evidence80f41925d PUSHED actual78899c. Root next03:22 final-only filewatcher
+2740306/session97757/completion2876; only priorstatuscell2872 retired(noengine/
+timerprocess). Ownernext03:11:15 watcher1007/session62390;2h03:46:16;standby03:11:26.
+Git fetch shared in progress session81730, no source/HEAD update. Active-hostonly.
+
 ## Active owner checkpoint — 2026-12-12 02:54 UTC
 
 Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE. Root remains bounded
