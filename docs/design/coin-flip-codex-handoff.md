@@ -1,3 +1,34 @@
+## Active owner checkpoint — 2026-12-12 00:02 UTC
+
+Same sole writer v3; full Coin landing→PRIMARY/viewer→Triple goal ACTIVE.
+Root read-only reviewer/v4 standby verified; owner23:51:16 and2h23:46:17
+fires checked alltimer/protectedengine PIDs,15GiB available/OOM0. Next owner
+00:16:16,2h01:46:17; nextfire session91382/cell573 verified. No closed-host guarantee.
+Checkpoint94be7c092 pushed v5 runtime archive and new legal upkeep-response lead.
+
+NEW same-head transport draft in hinata-early-float, dirty/defaultOFF entry arm.
+Owned immutable HEAD/semanticTAIL payload, physical hand/remand/pitch remap,
+shared HEAD-only→TAIL-only payment scope, real boundary taps before targets,
+content keys/equality/census/byte accounting, batch-prepay refusal and full-entry
+BP child replay (retaining base pending nodes). Ordinary traits retain their
+original block lifetime. Generator NOT IMPLEMENTED, no adoption/cap/default/GT.
+New actual two-world fixture covers real Spasm untap and newly cast Hinata, then
+recollected Soulfire; this is transport/parity evidence, not newly-affordable
+same-head proof (six existing Spirits saturate generic discount). More tight
+mana and actual-reveal/Crackle/Opus fixtures still required.
+
+Transport v1 session40094/completion586 ACTUAL1/chunkb2a08c: compile only,
+Plan census size pin and ambiguous prefix reset; no runtime tests.538-file
+source/script before/after proofPASS preserved. Corrected only size848 (Xaxes
+already includes content key) and explicit prefix.value.reset(). Fresh v2
+PRIMARY hinata-main-setup-transport-v2 queue2694273/body2694305/session51668/
+completion592 LIVE, one4GiB compiler slot. Fresh nproc32+memory admission
+projection24,264,974,336bytes <25,194,885,120total, includes protectedtail HWM
+7,085,105,152 +CG9GiB +compiler4GiB +host3GiB. Build mtg+regression→focused
+setup/entry fixtures→allregunits; true toolresult/afterproof govern outcome.
+All source/scripts frozen through v2. CurrentCG2688203 and oldtail2553863
+remain protected/unchanged; current genuine d8 only six jobs complete, no verdict.
+
 ## Active owner checkpoint — 2026-12-11 23:47 UTC
 
 Same sole owner v3; full Coin landing→PRIMARY/viewer→Triple objective ACTIVE.
