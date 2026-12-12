@@ -1,3 +1,7 @@
+## Superseded preliminary inventory — user priority change 2026-12-12 08:57 UTC
+
+Coin is explicitly parked and Triple starts NOW. Continue existing implementation in `.claude/worktrees/triple-triad-codex` @f19b923741, canonical `docs/design/analysis-Triple Triad.md`. Congregation at Dawn and Platinum Emperion are already implemented there; only Triple Triad and One with the Multiverse remain absent. The four-missing frozen490 inventory below is historical, not current Triple progress. V4 sole writer, full goal ACTIVE, v5 standby; Coin followon queues reversibly held, active runs preserved. No Coin landing/viewer prerequisite remains.
+
 # Triple Triad analysis ledger
 
 ## Stage: preliminary read-only inventory, 2026-12-12 08:23 UTC

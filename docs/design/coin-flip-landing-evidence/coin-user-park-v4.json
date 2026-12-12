@@ -1,0 +1,121 @@
+{
+  "utc": "2026-12-12T08:57:40.662525+00:00",
+  "user_request": "Park Coin; start Triple Triad now",
+  "jobs": [
+    {
+      "name": "hinata-main2-prep-final-heldout-v1-audit",
+      "expected_start": 50128850,
+      "before": {
+        "pid": 2760531,
+        "state": "S",
+        "ppid": 2760530,
+        "start": 50128850,
+        "cmd": "python3 build/scratch/codex-coin/hinata-main2-prep-final-heldout-v1-audit/queue.py "
+      },
+      "stages": {
+        "stage": "WAITING_EXACT_GLOBAL_POOL_AND_SCOPED_ATTRIBUTION\n"
+      },
+      "descendants": [],
+      "after": {
+        "pid": 2760531,
+        "state": "T",
+        "ppid": 2760530,
+        "start": 50128850,
+        "cmd": "python3 build/scratch/codex-coin/hinata-main2-prep-final-heldout-v1-audit/queue.py "
+      },
+      "action": "SIGSTOP_USER_PARK_COIN"
+    },
+    {
+      "name": "coin-final-combined-standard-v1",
+      "expected_start": 50156020,
+      "before": {
+        "pid": 2761584,
+        "state": "S",
+        "ppid": 2761583,
+        "start": 50156020,
+        "cmd": "python3 build/scratch/codex-coin/coin-final-combined-standard-v1/queue.py "
+      },
+      "stages": {
+        "stage": "WAITING_EXACT_GLOBAL_POOL_ACTUAL_COMPLETION\n"
+      },
+      "descendants": [],
+      "after": {
+        "pid": 2761584,
+        "state": "T",
+        "ppid": 2761583,
+        "start": 50156020,
+        "cmd": "python3 build/scratch/codex-coin/coin-final-combined-standard-v1/queue.py "
+      },
+      "action": "SIGSTOP_USER_PARK_COIN"
+    },
+    {
+      "name": "coin-final-standard-d8-audit-v1",
+      "expected_start": 50428989,
+      "before": {
+        "pid": 2775190,
+        "state": "S",
+        "ppid": 2315867,
+        "start": 50428989,
+        "cmd": "python3 -u /workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-standard-d8-audit-v1/queue.py "
+      },
+      "stages": {
+        "stage": "WAITING_EXACT_STANDARD_ACTUAL_COMPLETION\n"
+      },
+      "descendants": [],
+      "after": {
+        "pid": 2775190,
+        "state": "T",
+        "ppid": 2315867,
+        "start": 50428989,
+        "cmd": "python3 -u /workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-standard-d8-audit-v1/queue.py "
+      },
+      "action": "SIGSTOP_USER_PARK_COIN"
+    },
+    {
+      "name": "hinata-first-pair-cost-diagnostic-queue-v1",
+      "expected_start": 51429537,
+      "before": {
+        "pid": 2805337,
+        "state": "S",
+        "ppid": 2805336,
+        "start": 51429537,
+        "cmd": "python3 /workspaces/MagicDeckTester/build/scratch/codex-coin/hinata-first-pair-cost-diagnostic-queue-v1/queue.py "
+      },
+      "stages": {
+        "stage": "WAITING_EXACT_GLOBAL_POOL_ACTUAL_COMPLETION\n"
+      },
+      "descendants": [],
+      "after": {
+        "pid": 2805337,
+        "state": "T",
+        "ppid": 2805336,
+        "start": 51429537,
+        "cmd": "python3 /workspaces/MagicDeckTester/build/scratch/codex-coin/hinata-first-pair-cost-diagnostic-queue-v1/queue.py "
+      },
+      "action": "SIGSTOP_USER_PARK_COIN"
+    }
+  ],
+  "protected_untouched": [
+    {
+      "pid": 2688203,
+      "state": "S",
+      "ppid": 2688202,
+      "start": 48236093,
+      "cmd": "/workspaces/MagicDeckTester/build/scratch/codex-coin/doth-final-pgo-c9341c59-r2/frozen-pgo/mtg --batch /workspaces/MagicDeckTester/build/scratch/codex-coin/post827-cg-current-d8-c934/manifest.json --threads 3 --game-log-dir /workspaces/MagicDeckTester/build/scratch/codex-coin/post827-cg-current-d8-c934/probe-wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/codex-coin/post827-cg-current-d8-c934/traces "
+    },
+    {
+      "pid": 2794074,
+      "state": "S",
+      "ppid": 2794073,
+      "start": 50993905,
+      "cmd": "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-combined-pgo-v2/frozen-pgo/mtg --batch /workspaces/MagicDeckTester/build/scratch/codex-coin/coin-hinata-final-pool-v1/manifest.json --threads 4 --game-log-dir /workspaces/MagicDeckTester/build/scratch/codex-coin/coin-hinata-final-pool-v1/wins --resume "
+    },
+    {
+      "pid": 2760078,
+      "state": "S",
+      "ppid": 2760077,
+      "start": 50118653,
+      "cmd": "python3 build/scratch/codex-coin/coin-hinata-final-pool-v1/queue.py "
+    }
+  ]
+}
