@@ -1,3 +1,31 @@
+## Active owner checkpoint — 2026-12-12 02:08 UTC
+
+Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE. Root bounded read-only
+reviewer and v4 standby unchanged. Typed v3 completion884 ACTUAL1/chunk82fd25:
+build0, focus12/13 and743/744; soleMine fullstate parityfailed.539after-failure
+proofPASS. Concrete fixture bug: ResolveStackRfx omitted production SBA, leaving
+live depletedMines. ONLY fixture changed to real GameEngine resolver, with explicit
+live Mine graveyard/absence checks and full BoardsEqual retained; no normalization.
+
+Fresh typed v4 completion911 ACTUAL0/chunk34499d: build0, focus13/749 PASS,
+allreg336/3,360,204 PASS,18,390signaturechecks0mismatch,539afterproofPASS.
+Actual receipt persisted in hinata-spasm-literal-v4; source remains dirty typed
+patch + untracked LiteralManaTaps.h, not adopted/committed. New current runtime
+FREEZE: hinata-spasm-literal-runtime-v1 wrapper2724954/body2724989/session57073/
+completion916 LIVE, one4GiB slot beside protectedCG9GiB.4290 closure paths include
+all539 v4 inputs/actual receipts and18native baselines; actual preflightPASS,
+build+runtime beforeproofPASS.16exact pooled jobs, parsed abandon_units0,
+true child capture, strict IDs/FNV/trace/signature/cost/quality checks. Do NOT mutate
+Hinata source, HEAD, scripts or bound inputs until actual completion+afterproof.
+PREPARED_ONLY file is historical; runtime actually launched02:07UTC.
+
+Owner01:56:15 actualfire876 harvested0/chunk2322a0; next02:21:15,2h03:46:16;
+next-fire PID2722918/session43326/cell900 LIVE. V4 standby02:21:26. Root actual
+02:07fire healthchecked alltimers/CG/OOM0, next02:32;2724 toolharvest pending.
+ProtectedCG2688203/cell534 still11physical/180 only, RUNNING/sourcec934 frozen.
+Native CI5ab48913057548 pending/watch858. No cap/default/GT/shared/PRIMARY/viewer
+change. Active-host timers only; no host-death continuation guarantee.
+
 ## Active owner checkpoint — 2026-12-12 01:50 UTC
 
 Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE. Typed-v1 completion831
