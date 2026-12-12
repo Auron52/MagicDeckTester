@@ -1,3 +1,59 @@
+## Active owner checkpoint — 2026-12-12 03:38 UTC
+
+Owner v3 remains sole writer/integrator for the ACTIVE unfinished Coin landing,
+PRIMARY build/viewer, then Triple objective. No cap/default/GT/PRIMARY waiver.
+V7 build1080 actual0/505c1d:15focus/851,338reg/3,360,306,18,336sig0,
+539afterPASS. V7 exact2 probe1087 actual0/a7625b: gi45T6/23,910 versus native
+24,220; gi26T7/47,135 versus native47,055 (+80), exact physical outcomes,
+quality2. V7 census1093 actual0/91f15b:47,135units including2,168 main_setup,
+4341runtime+539build afterPASS,21,195sig0. No native executable/census retained,
+so this does not attribute all+80. Genuine v6/v7 binaries hardlinked in their
+shipped-probe/frozen-binary/mtg; do not substitute current binary for native5ab.
+V7 evidence archive540786bytes SHAa5e9ef3ad0427108f883a3be3ca91036b532690a9e67a7c0eb1711babf199ce1.
+
+V8 build1103 actual0/fdb704:16focus/875,339reg/3,360,330,18,336sig0,
+539afterPASS. First-HEAD per-recipe blue bound applies only chosenX >= global
+ManaSourceCount, where every ready certified pinned source must activate before
+UU. Other sources retain optimistic gross caps; low-X/nonemptyHEAD preserve
+all choices. Actual highUU/lowRR/highRR/floatingUU OPS tests passed. Source
+c502+five WIP files FROZEN through exact2 runtime at PRIMARY
+hinata-spasm-literal-v8-shipped-probe: session77491/completion1114 live,
+one4GiB lane, actual build/proof preflight and4329 closure paths; all539 sources,
+expected native/v5/v6/v7 rows and actual engine/manifest SHA bound. Wait true child,
+score, runtime+build afterproof and actual completion before next source mutation.
+Full16 remains required; no cost/quality conclusion yet. Earlier full runtime-v3/v4
+were UNLAUNCHED historical preparations and must not be launched stale.
+
+Separate integration checkout .claude/worktrees/coin-final-integration branch
+wip/coin-final-integration at c3250e83d combines committed c502 and CG9dc.
+Only adjacent fixture additions conflicted; resolved by exact c502 test plus pure
+CG suffix. Root independently proved all8 CG deltas preserved exactly (ab2759).
+Saved v8 five-file patch now applied there WIP; integration test equals frozen
+Hinata test plus exactCG suffix. No combined build/runtime claim. Original frozen
+Hinata and currentCG source/binaries/scripts untouched. Integration prep inputs at
+PRIMARY codex-coin/coin-final-integration-prep.
+
+Fresh final SAME-source MAIN2+PREP heldout A/B scope PREDECLARED before outcomes:
+PRIMARY hinata-main2-prep-final-heldout-v1 manifest/index/scope,15pairs/30jobs/
+20,462physical, all original15 heldout cells with seed+1,000,000. JOINTfalse both;
+only MAIN2/PREP differ. Both arms use final combined correct-rule PGO, NO oldf66
+baseline carry. Quality-only abandon0 recorded; production2M guards unchanged.
+ManifestSHAf5c70b9125d9203f72806a00afef71578874c646c5f16576073c985c0c881e7b,
+indexSHA2627260f34318358817cebe0a0bb6c98398998c5d5d6405a0745b38faaaab4ed.
+Root independent scope check a7edd1/e9428f PASS. Report/assess d0, d3, solo-b30,
+2HG-b30 separately; d0 gains never justify searched concessions. Every searched
+slower requires exact paired genuine d8 recovery; runners/proofs/audit NOT yet built.
+Coin evidence includes predeclared scope JSON; no games or adoption from it.
+
+Protected currentCG2688203/start48236093 stays11/180 ACTIVE on c934 frozen PGO,
+9GiB/3workers, completion534. Do not cancel/restart or duplicate. CG9dc bounded
+2case legal-response source/evidence pushed; broader current-source gates remain.
+Owner03:36:15.169909 fire1062 actual0; all4timers+CG live,17.4GB available/OOM0.
+Nextowner04:01:15;2h03:46:16; fresh nextfire session14761 verified live.
+V4 actual03:36:25.855207 ACK/rearmed2746892/cell62 next04:01:25.
+Root03:22 actual/rearmed2744484/session36421/cell2923 next03:47. Root remains
+bounded read-only reviewer; no takeover. Reference scan195safe actual07f85e.
+
 ## Active owner checkpoint — 2026-12-12 03:19 UTC
 
 Owner v3/fullgoalACTIVE; source freezes ended only after actual Hinata v6 and

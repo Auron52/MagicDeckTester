@@ -1,0 +1,18 @@
+{
+  "status": "PREDECLARED_NOT_LAUNCHED; final combined-source genuine PGO required; local cost gates remain open",
+  "source_index": "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/index.json",
+  "source_index_sha256": "16fa36a69d4e14c163c53a192abbf2d72a8a19f9671ca6ac532b7407b73f0c24",
+  "source_paired_manifest": "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/quality-paired-manifest.json",
+  "source_paired_manifest_sha256": "9a1559a29de71723a9bfee6804162edd872f3814ea73980435b97a4d10fa18eb",
+  "manifest_sha256": "f5c70b9125d9203f72806a00afef71578874c646c5f16576073c985c0c881e7b",
+  "index_sha256": "2627260f34318358817cebe0a0bb6c98398998c5d5d6405a0745b38faaaab4ed",
+  "cells": 15,
+  "jobs": 30,
+  "physical_games": 20462,
+  "seed_shift": 1000000,
+  "source_corrections": "Literal mana, honest Orchard and eligible Defense response ON in both policy arms; historical old25c never the policy control",
+  "baseline": "MAIN2=false/PREP=false/JOINT=false",
+  "candidate": "MAIN2=true/PREP=true/JOINT=false",
+  "source_adoption": "Independent final full smoke/regression/units/scenarios/strict viewer/Coin13ENTRY and same-pool cost, all slower exact d8, production2M unchanged",
+  "required_report": "Loss-penalized avg; all physical IDs, per-deck plus solo/2HG/depth strata and per-game costs; every searched slower paired d8/b0/ignoreprofile/abandon0; no baseline carry"
+}
