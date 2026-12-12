@@ -1,3 +1,56 @@
+## Combined actual PASS and private default candidate — 2026-12-12 05:04 UTC
+
+Combined build-v2 ACTUAL1191/0/172902 captured04:58:44/session46884; allfive
+exit/build/focused/unit/proof markers0. Focus21/984 PASS,40sig0; ALLfullunits4846/
+3,857,353 PASS,1,395,959sig0/noNCFD/overflow;5357 source/input afterPASS. Completed
+archive+hashreceipt added. Genuine PGO-v2 now ADMITTED body2769059 (wrapper2754772/
+session9811/completion1206 remainsLIVE), BUILDING_GENUINE_NAMED_PGO; actual2CPU/
+2compiler10GiB beside protectedCG9+host3, no competing compiler. Mixed/audit/
+standard queues stillwaiting, no games/outcomes or quality claim. Source490 frozen.
+
+To overlap remoteCI only, NEW private coin-final-defaults checkout/branch prepared
+and PUSHED3df711e80a7302f3467c7e5089a78569234be140/SRC7a6ea0105752073f142e65ebc4cf0326136925e6.
+Exact two actual DP EnvOn default expressions→true, comments plus explanatory doc;
+JOINT/input/artifact/GT/other executable tokens unchanged. Reconstructive script
+and exactpatch receipt PASS c741af and independentroot9a19cb. This is NOT adoption;
+no local new-source compiler/engine launched. All490 gates stillrequired; local
+newbuild/PGO/default bridge follows them. Old490 checkout/binaries/verifiers stay
+unchanged. Actualcheckout1313/0/828770, referencesclean. Exact-newHEAD Windows
+48933911155 alreadyin_progress, watcher1325/session43901 persists actualreceipt.
+Source-equivalence never retags oldbinary or carries CPU/wall timing.
+
+Reference safety root3098 ACTUAL0 all196checkouts safe, stdout/err+receipt at
+root-reference-safety-20261212-045034. Newdefault checkout was created later; its
+refs exactsame d36 and clean, no copied/deleted/relocated user references. Root
+actual05:02/rearmed2769904/session22887/cell3112 next05:27; owner05:16/2h05:46,
+v4standby05:16:25. Roothealth05:03 alltimers/jobs live,18,041,192KiBavailable/OOM0.
+Full concrete Coin→proper shared landing→PRIMARY build/viewer→Triple goalACTIVE.
+
+## Owner status and final default-adoption plan — 2026-12-12 04:52 UTC
+
+Owner timer actual04:51:14.919785/1240/0/42fd33 checked, next05:16:14.919785;
+fresh file watcher2763688/session19583/completion1302 verifiedlive. Healthfbae4c
+all4timers+CG2688203/build2752441/PGO2754772/mixed2760078/audit2760531/standard2761584
+exactstarts live; MemAvailable16,416,476KiB and memory.events all0. v4ACKactual04:51,
+next05:16:25. Rootnext05:02, no takeover. Source490 freeze still applies through
+all actual build/PGO/measurement/audit/standard completions. No result/adoption inferred.
+
+Final authorized default adoption AFTER current gates: actual readers are
+DecisionProviders.cpp HinataPayoffOrchardPrepOn and HinataProvider::ClassifiesMainPhases,
+both EnvOn(key,true); HeuristicArm comments alone do not change defaults. JOINT
+staysOFF, explicit0/1 overrides retained. Keep old490 integration checkout unchanged for reconstructive verifiers; use a NEW
+adoption worktree/branch. Make isolated two-reader+accurate-doc commit, certify every other executable token/input unchanged and old explicitON
+maps exactly to newunset default. Carry490 logical outcomes/units/heldout/d8/refs
+ONLY as transparently mapped old-source evidence; never new-binary CPU/wall claim.
+Freshly build new Release+focused/fullunit targets, genuine newSRC PGO named3×48
+with actualtraining/binaries, no stamp copying/retag. Then actual unsetdefault/0
+escape bridges, scenarios, strictrefs/20CLI and exactnewHEAD WindowsCI. Fresh exact
+12 searched Coin/Hinata/ExtraTurns regression shapes (1,065physical) plus exact6
+unchanged production2M guards (18jobs/1,087physical total, predeclared JSON) can both bridge oldexplicitON turns/digests/units and remeasure
+actual finalPGO cost; no redundant full209,958 standard purely for two defaults.
+If any additional semantics change, this narrow carry is invalid. Rootbounded
+source review5ab2d9/66e569/125a14; no default/source edits made now.
+
 ## CI completion — 2026-12-12 04:49 UTC
 
 Typedc502 Windows48921009891 actual1020/0/d32e39 and CG9dc Windows48923345860

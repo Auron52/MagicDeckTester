@@ -1,0 +1,221 @@
+{
+  "status": "PREDECLARED future default-only adoption bridge; no new source/build/engine/outcomes",
+  "baseline_commit": "d36dbdac2c5c69c416498db96ab9696ac7ee731f",
+  "baseline_source_tree": "490276f9db69eacd078aeab15be597c76c7aaa5f",
+  "baseline": "Exact completed490 standard job dictionaries and pergame outputs; preserve all fields except measured global MAIN2/PREP overrides removed in new clean-default run",
+  "selection": "frozen suite_gate._cases, three decks plus2HG, depth>0; regression budget>0 plus existing budget0guards",
+  "source_matrix_sha256": "23fd8d504813b5c60c19cb2e214281daf14ea9e0bcd6b60f3d81fdc948e843ff",
+  "jobs": [
+    {
+      "name": "coinflip_regression_d3_s2002",
+      "key": "coinflip",
+      "mode": "regression",
+      "depth": 3,
+      "seed": 2002,
+      "games": 15,
+      "budget_ms": 10,
+      "kind": "qualifying_samepool_cost",
+      "abandon_units": null
+    },
+    {
+      "name": "coinflip_regression_d5_s2002",
+      "key": "coinflip",
+      "mode": "regression",
+      "depth": 5,
+      "seed": 2002,
+      "games": 60,
+      "budget_ms": 20,
+      "kind": "qualifying_samepool_cost",
+      "abandon_units": null
+    },
+    {
+      "name": "coinflip_regression_d5_s3003",
+      "key": "coinflip",
+      "mode": "regression",
+      "depth": 5,
+      "seed": 3003,
+      "games": 60,
+      "budget_ms": 20,
+      "kind": "qualifying_samepool_cost",
+      "abandon_units": null
+    },
+    {
+      "name": "coinflip2hg_regression_d5_s2002",
+      "key": "coinflip2hg",
+      "mode": "regression",
+      "depth": 5,
+      "seed": 2002,
+      "games": 30,
+      "budget_ms": 20,
+      "kind": "qualifying_samepool_cost",
+      "abandon_units": null
+    },
+    {
+      "name": "coinflip_regression_d3_s30341",
+      "key": "coinflip",
+      "mode": "regression",
+      "depth": 3,
+      "seed": 30341,
+      "games": 3,
+      "budget_ms": 0,
+      "kind": "production_guard",
+      "abandon_units": 2000000
+    },
+    {
+      "name": "coinflip_regression_d5_s30341",
+      "key": "coinflip",
+      "mode": "regression",
+      "depth": 5,
+      "seed": 30341,
+      "games": 3,
+      "budget_ms": 0,
+      "kind": "production_guard",
+      "abandon_units": 2000000
+    },
+    {
+      "name": "coinflip_regression_d3_s30001",
+      "key": "coinflip",
+      "mode": "regression",
+      "depth": 3,
+      "seed": 30001,
+      "games": 3,
+      "budget_ms": 0,
+      "kind": "production_guard",
+      "abandon_units": 2000000
+    },
+    {
+      "name": "coinflip_regression_d5_s30001",
+      "key": "coinflip",
+      "mode": "regression",
+      "depth": 5,
+      "seed": 30001,
+      "games": 3,
+      "budget_ms": 0,
+      "kind": "production_guard",
+      "abandon_units": 2000000
+    },
+    {
+      "name": "extraturns_regression_d3_s2002",
+      "key": "extraturns",
+      "mode": "regression",
+      "depth": 3,
+      "seed": 2002,
+      "games": 75,
+      "budget_ms": 10,
+      "kind": "qualifying_samepool_cost",
+      "abandon_units": null
+    },
+    {
+      "name": "extraturns_regression_d5_s2002",
+      "key": "extraturns",
+      "mode": "regression",
+      "depth": 5,
+      "seed": 2002,
+      "games": 150,
+      "budget_ms": 20,
+      "kind": "qualifying_samepool_cost",
+      "abandon_units": null
+    },
+    {
+      "name": "extraturns_regression_d5_s3003",
+      "key": "extraturns",
+      "mode": "regression",
+      "depth": 5,
+      "seed": 3003,
+      "games": 150,
+      "budget_ms": 20,
+      "kind": "qualifying_samepool_cost",
+      "abandon_units": null
+    },
+    {
+      "name": "extraturns2hg_regression_d5_s2002",
+      "key": "extraturns2hg",
+      "mode": "regression",
+      "depth": 5,
+      "seed": 2002,
+      "games": 75,
+      "budget_ms": 20,
+      "kind": "qualifying_samepool_cost",
+      "abandon_units": null
+    },
+    {
+      "name": "hinata_regression_d3_s30001",
+      "key": "hinata",
+      "mode": "regression",
+      "depth": 3,
+      "seed": 30001,
+      "games": 5,
+      "budget_ms": 0,
+      "kind": "production_guard",
+      "abandon_units": 2000000
+    },
+    {
+      "name": "hinata_regression_d5_s30001",
+      "key": "hinata",
+      "mode": "regression",
+      "depth": 5,
+      "seed": 30001,
+      "games": 5,
+      "budget_ms": 0,
+      "kind": "production_guard",
+      "abandon_units": 2000000
+    },
+    {
+      "name": "hinata_regression_d3_s2002",
+      "key": "hinata",
+      "mode": "regression",
+      "depth": 3,
+      "seed": 2002,
+      "games": 75,
+      "budget_ms": 10,
+      "kind": "qualifying_samepool_cost",
+      "abandon_units": null
+    },
+    {
+      "name": "hinata_regression_d5_s2002",
+      "key": "hinata",
+      "mode": "regression",
+      "depth": 5,
+      "seed": 2002,
+      "games": 150,
+      "budget_ms": 30,
+      "kind": "qualifying_samepool_cost",
+      "abandon_units": null
+    },
+    {
+      "name": "hinata_regression_d5_s3003",
+      "key": "hinata",
+      "mode": "regression",
+      "depth": 5,
+      "seed": 3003,
+      "games": 150,
+      "budget_ms": 30,
+      "kind": "qualifying_samepool_cost",
+      "abandon_units": null
+    },
+    {
+      "name": "hinata2hg_regression_d5_s2002",
+      "key": "hinata2hg",
+      "mode": "regression",
+      "depth": 5,
+      "seed": 2002,
+      "games": 75,
+      "budget_ms": 30,
+      "kind": "qualifying_samepool_cost",
+      "abandon_units": null
+    }
+  ],
+  "physical_games": 1087,
+  "cost_physical_games": 1065,
+  "requires": [
+    "All490 gates and individual slower reviews before adoption",
+    "Isolated new source worktree preserves old490 verifier paths",
+    "Only actual two DP EnvOn reader defaults changed, all other executable tokens/inputs identical",
+    "Real new Release focused/fullunits and genuine newSRC PGO+3x48training",
+    "Strict pergame turns/digests/units bridge against490 explicitON and actualsamepool cost",
+    "Production2M unchanged; no missing guard completion accepted",
+    "Actual scenarios/strictrefs/20CLI/newHEAD WindowsCI",
+    "Freshprocess unset/empty ON and explicit0/arm0 escape verification"
+  ],
+  "no_wall_or_cpu_timing_carry": true
+}

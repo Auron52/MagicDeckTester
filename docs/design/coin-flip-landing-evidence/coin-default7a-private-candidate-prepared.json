@@ -1,0 +1,44 @@
+{
+  "status": "PRIVATE candidate/preparation only; NO local new-source build/engine/adoption",
+  "commit": "3df711e80a7302f3467c7e5089a78569234be140",
+  "source_tree": "7a6ea0105752073f142e65ebc4cf0326136925e6",
+  "branch": "wip/coin-final-defaults",
+  "worktree": "/workspaces/MagicDeckTester/.claude/worktrees/coin-final-defaults",
+  "equivalence": {
+    "status": "PASS exact two EnvOn default expressions plus comments; NO runtime/adoption verdict",
+    "baseline_commit": "d36dbdac2c5c69c416498db96ab9696ac7ee731f",
+    "candidate_commit": "3df711e80a7302f3467c7e5089a78569234be140",
+    "baseline_source_tree": "490276f9db69eacd078aeab15be597c76c7aaa5f",
+    "candidate_source_tree": "7a6ea0105752073f142e65ebc4cf0326136925e6",
+    "changed": [
+      "docs/design/coin-final-default-adoption.md",
+      "src/ai/DecisionProviders.cpp",
+      "src/ai/HeuristicArm.h"
+    ],
+    "mapping": {
+      "old_explicit_1_new_unset_or_empty": true,
+      "old_0_new_0": true,
+      "old_job_arm0_new_job_arm0": true,
+      "JOINT_unchanged_OFF": true
+    },
+    "runtime_measurements_carried": false,
+    "required": "Fresh actual candidate build/PGO/default bridge/refs/CLI/CI and all490 gates; no CPU or wall carry"
+  },
+  "windows": {
+    "run": 48933911155,
+    "status": "in_progress",
+    "watcher_cell": 1325,
+    "session": 43901
+  },
+  "archive": {
+    "file": "coin-default7a-private-candidate-prepared.tar.gz",
+    "bytes": 5104,
+    "sha256": "d07fad62d4878c7e2937b5fe72181af8bee1a632f8b57be28f5b9845c0781b0c"
+  },
+  "files": {
+    "default-equivalence-7a6ea010/verify.py": "d98fee23d14d6b1e051f45f735ed5a9de25af3bf247b5cd70c82e39f634d9ce4",
+    "default-equivalence-7a6ea010/receipt.json": "1ea5ca181eb7b6e14fa0d2440db73e61844db4a234c23555fa4a702b72b74246",
+    "default-equivalence-7a6ea010/candidate.patch": "6ff707d2c2cca40597ebf7a4e3ebd70dafab0ac3e78e458f115d0a8558ead0e2",
+    "default-candidate-checkout-actual.json": "88713c9127cb507ff974b8840e5b140e6e5f1200c81b9ef18538b159c767c72c"
+  }
+}
