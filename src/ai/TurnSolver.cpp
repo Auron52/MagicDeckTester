@@ -3553,7 +3553,10 @@ static bool HeldLandBarredFromMain2(const GameState& s, const Card& c)
 }
 static bool M2DropLive(const GameState& s)
 {
-    if (ResolveProvider(s).Main1LandDropFolded(s)) { return true; }
+    // Sea Creatures also folds a main-1 land-only plan, but its established second-main
+    // land menu is deliberately narrower. Only the Persecutor/Donate deck needs this
+    // unconditional drop for its main-2-only experiment.
+    if (s.deck_has_cant_lose_lock && ResolveProvider(s).Main1LandDropFolded(s)) { return true; }
     if (Main2DropEnabled()) { return true; }
     if (ExtraCombatMain2Exempt(s)) { return true; }   // Moraug (see ExtraCombatMain2Exempt)
     if (!M2ReconsiderEnabled()) { return false; }
@@ -35849,10 +35852,12 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
                           p.well_combat_pay,
                           p.tapmode_choice,
                           p.freshmode_choice, p.vial_charge_choice, p.atk_dork_release, p.bounce_choice,
-                          p.etbdig_choice, p.etbcounter_choice, p.ponder_choice, p.putback_choice, p.looktake_choice,
+                          p.etbdig_choice, p.etbcounter_choice, p.ponder_choice, p.putback_choice,
                           p.combat_landfall_target_choice, p.combat_crack_choice, p.lackey_choice,
                           p.saga_target_choice, p.saga_ch1_choice, p.sweep_choice, p.le_fire_choice };
     for (int x : extra) { h = Mix(h, static_cast<std::uint64_t>(x + 7)); }
+    if (p.looktake_choice >= 0)
+    { h = Mix(h, 0x4C4B54ull + static_cast<std::uint64_t>(p.looktake_choice)); }
     if (p.mihail_pay_choice.IsPinned() || p.mihail_pay_choice.PaySpare())
     { h = Mix(h, 0x1A630000ull); p.mihail_pay_choice.FoldValues([&](std::uint64_t v) { h = Mix(h, v); }); }
     if (p.early_ondemand_crack >= 0)
@@ -47521,6 +47526,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     std::vector<AttachSpellPair> attach_pairs;
     // Fireblast: the battlefield indices of the Mountains an EARLIER copy's one-pair fold pinned (MTG_FIREBLAST_COPY_PINS).
     std::vector<int> fireblast_claimed;
+    // These post-passes need to inspect the full action list only when a matching
+    // hand cast exists. Record that while the hand loop already has each definition.
+    bool has_delve_hand_cast = false;
+    bool has_donate_hand_cast = false;
+    bool has_blood_hand_cast = false;
 
     // --- Hand casts ---
     for (int i = 0; i < n; ++i)
@@ -47528,6 +47538,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         auto opt = CardDatabase::Instance().LookupCached(ap.hand[i]);
         if (!opt || opt->card.IsLand()) { continue; }
         const CardDefinition& def = *opt;
+        has_delve_hand_cast |= def.params.delve;
+        has_donate_hand_cast |= def.params.donate_own_permanent;
+        has_blood_hand_cast |= def.params.spell_each_player_sacrifice_creature;
         // Goldfish-inert cards (counterspells / "tap target creature" / "bounce target
         // permanent" against a passive opponent that never casts, attacks or blocks): they
         // have no useful target, so the deck genuinely cannot productively cast them. Never
@@ -60934,7 +60947,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // GyR_GraveyardSize; an unstamped state reads 0xFFFFFFFF and never folds), the graveyard is unobservable after
     // the cast, so the max (the most mana left over) weakly dominates every smaller count. Human play and
     // MTG_UNPRUNED keep every count.
-    if (g_search_candidate_enum || g_condemn_root_turn < 0)
+    if (has_delve_hand_cast && (g_search_candidate_enum || g_condemn_root_turn < 0))
     {
         static const bool s_delve_fold = EnvOn("MTG_DELVE_MAX_FOLD", true);   // DEFAULT ON; =0 disables
         static const bool s_unpruned   = EnvOn("MTG_UNPRUNED");
@@ -61446,6 +61459,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // enchant_target carries the permanent (#DN), Action::player_target the player (#PT): autonomous play offers only
     // the OPPONENT (giving a permanent to ourselves is a no-op, dominated by not casting -- a sound fold). No legal
     // target -> no cast (CR 601.2c). Human play keeps the one cast and asks both targets at resolution (apply_one).
+    if (has_donate_hand_cast)
     {
         const std::size_t dn_n = actions.size();
         std::vector<std::size_t> dn_drop;
@@ -61514,6 +61528,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // unpinned cast (only the opponent sacrifices). Human play keeps the one cast and is asked at resolution
     // (`sacrifice`). A creature the same plan casts before it is not pinned: the cast order is the plan's own, and
     // casting a body only to sacrifice it is the same as not casting it (the opponent's sacrifice is unchanged).
+    if (has_blood_hand_cast)
     {
         const std::size_t ib_n = actions.size();
         for (std::size_t i = 0; i < ib_n && !HumanPlayActive(); ++i)
@@ -67686,7 +67701,10 @@ namespace solvememo
         if (explicit_env) { return v; }
         static const bool env_big = EnvOn("MTG_BIG_SOLVE_MEMO");
         if (heurarm::Flag(heurarm::BIG_SOLVE_MEMO, env_big)) { return 262144; }
-        const int deck_cap = ResolveProvider(state).SolveMemoEntryCapOptIn();
+        // The only deck opting in is Donate; keep the fleet's hot memo path
+        // free of a provider call so its budgeted searches retain their order.
+        const int deck_cap = state.deck_has_cant_lose_lock
+                           ? ResolveProvider(state).SolveMemoEntryCapOptIn() : 0;
         return deck_cap > 0 ? static_cast<std::size_t>(deck_cap) : v;
     }
 
@@ -81653,7 +81671,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     // bp_resume: the whole prefix (this land block through the Karoo deferral) is INSIDE the
     // snapshot's state -- skipped.
     if (bp_resume == nullptr && (is_pre_combat || s_human_play || Main2DropEnabled()
-                                 || ResolveProvider(state).Main1LandDropFolded(state)
+                                 || (state.deck_has_cant_lose_lock
+                                     && ResolveProvider(state).Main1LandDropFolded(state))
                                  // Reconsider mode: the executor follows any land the SEARCH
                                  // decided (it only decides one where M2DropLive held); the
                                  // greedy fallback stays pre-combat-only either way.
@@ -81786,7 +81805,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 { if (ra.kind == Action::Kind::ComboRoute) { route_owns_drop = true; break; } }
             }
             // Maze's End P5d: a drop held open for the land the plan returns to hand (GreedyLandDropsHeld).
-            if (!route_owns_drop && !ResolveProvider(state).Main1LandDropFolded(state))
+            if (!route_owns_drop
+                && !(state.deck_has_cant_lose_lock
+                     && ResolveProvider(state).Main1LandDropFolded(state)))
             { SimulateLandPlayHeld(state, GreedyPlanDropsHeld(state, plan)); }
         }
     }
@@ -91368,10 +91389,11 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // executor credits it to OUR turn (CheckWinCondition before the increment), so the rollout must too.
     if (state.opponent_decked || state.won_by_effect) { return true; }
     // ...and an opponent LIFE loss during its own turn (Q2 of docs/design/donate-control-exchange.md, 2026-12-09):
-    // before this fix the counter advanced and the rollout credited N+1 for a kill the executor credits to N (a
-    // pre-existing lockstep gap for Mogis; the Donate deck's main kill). SimulateToEndImpl's loop head returns the
-    // frozen counter on the flag, exactly as for a deck-out.
-    if (!lost_before_opp_turn && OpponentHasLost(state)) { state.opponent_lost_in_own_turn = true; return true; }
+    // before this fix the counter advanced and the rollout credited N+1 for a Donate Illusions kill the executor
+    // credits to N. Keep the credit scoped to decks with cumulative upkeep while other provider timing is audited.
+    // SimulateToEndImpl's loop head returns the frozen counter on the flag, exactly as for a deck-out.
+    if (state.deck_has_cumulative_upkeep_cost && !lost_before_opp_turn && OpponentHasLost(state))
+    { state.opponent_lost_in_own_turn = true; return true; }
 
     // Start of next turn: ++turn_number, or a pending EXTRA turn (the round stays; GameState::
     // AdvanceTurnCounter, shared with GameEngine::RunTurnFrom). ++turn_number for every other deck.
@@ -110215,7 +110237,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // choice is reached when the Brainstorm's draw breakpoint re-solves the rest of the turn). Not width-capped,
     // not in human play (the `dig` chooser asks). Clones are not materialised in a front-only derivation (the
     // put-back axis's argument: the front is never a clone).
-    if (!HumanPlayActive() && t_bp_front_only_depth != g_bp_enum_depth)
+    if (!HumanPlayActive() && t_bp_front_only_depth != g_bp_enum_depth
+        && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(), [](const Card& card) {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+            return d != nullptr && d->params.dig_take > 0;
+        }))
     {
         std::vector<TurnSolver::Plan> extra;
         const std::size_t n_now = all.size();
@@ -116075,7 +116101,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 824;   // +8: Plan::looktake_choice (Dig Through Time's own take axis), keyed in Xaxes below; +8 before: Plan::wf_skerry_ponder_before_brainstorm.
+static constexpr std::size_t kPlanDomAssertedSize = 816;   // Dig's int8 looktake_choice occupies the horizon_leaf padding; +8 before: Plan::wf_skerry_ponder_before_brainstorm.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -123231,7 +123257,8 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             // plan leaves its land undecided, so ApplyPlanDirect would make a
             // greedy land drop but the searched executor would wait for an
             // explicit land_to_play. Freeze that very choice into the tape.
-            if (!pre_plan.land_decided && ResolveProvider(state).Main1LandDropFolded(state))
+            if (!pre_plan.land_decided && state.deck_has_cant_lose_lock
+                && ResolveProvider(state).Main1LandDropFolded(state))
             { pre_plan.land_decided = true; }
             if (!pre_plan.land_decided)
             {
@@ -143522,11 +143549,13 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // the fold on (group, rank), decide it without building it. The bookkeeping is the fold's own.
             // MTG_NESTED_EXH_PUTBACK: a put-back variant at rank >= W, once the decision budget is spent -- read off the
             // lazy clone's rank before it is built (the materialised form is tested after At() below).
-            if (nested_exh_pb_w > 0 && budget->Exhausted())
+            if (nested_exh_pb_w > 0)
             {
                 const Plan* xp = nullptr;
                 int xk = 0;
-                if (cands.PutBackClone(ci, xp, xk) && xk >= nested_exh_pb_w)
+                // Exhausted() records a budget bind. Read it only for a clone this cut can actually skip;
+                // a plain plan must keep the pre-Donate bind count and memo-store eligibility.
+                if (cands.PutBackClone(ci, xp, xk) && xk >= nested_exh_pb_w && budget->Exhausted())
                 {
                     if (s_rollout_stats) { g_nested_exh_pb_skipped.fetch_add(1, std::memory_order_relaxed); }
                     ++candidates_done;

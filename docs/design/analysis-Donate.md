@@ -2533,7 +2533,9 @@ leave Ponder, Preordain, and cleanup discard searchable. The default-off full
 cast order remains available as `MTG_DONATE_CAST_ORDER=1` for replay. The viewer
 surfaces target, echo, sacrifice, exchange, dig, reorder, scry, and discard
 choices; the 15-game Codex-play sweep found and repaired the Donate target
-default. Final Stage 5h/runtime verification remains pending.
+default. The later runtime and verifier passes completed, including 2×60
+d3/d5 mismatches, a 40-game viewer decision sweep, the 10,806-game overnight
+tier, all 4,781 unit tests, and `verify_deck.py --no-sweep`.
 
 The user accepted keeping the strict cast order off for this landing and asked
 for a later full-table review. A fresh current-source PGO 2×2 A/B used two
@@ -2570,3 +2572,34 @@ passive-opponent ruling. The user explicitly approved both Dig simplifications
 for this goldfish landing on 2026-12-12: *"Approve both for this landing"*
 and *"Those are no issue. In Goldfish this won't practically matter."* The
 two `cards.json` notes now record that approval.
+
+### Landing smoke isolation (2026-12-12)
+
+The first full landing smoke exposed same-turn line changes outside Donate.
+The new main-one land fold and memo provider lookup now run only for Donate;
+post-pass action scans run only when the hand contains a matching card. One
+remaining AntiLife 2HG land choice traced to `MTG_NESTED_EXH_PUTBACK` calling
+`SearchBudget::Exhausted()` on ordinary plans. That call records a budget bind
+and changes memo-store eligibility even when no Brainstorm put-back is present.
+Checking that a candidate is an eligible put-back clone before reading the
+budget restored the pinned AntiLife game exactly, including its search units.
+
+The targeted six-worker replay then matched the prior `.wins` files byte for
+byte for Sea Creatures d0/d3/d5/2HG and AntiLife 2HG. Donate d3 (10 games), d5
+(40), and 2HG (20) kept every win turn. Five Donate digests changed on the same
+turn: d3 game 4, d5 games 4/16/23, and 2HG game 4. Accepted smoke-binary versus
+new-binary traces show legal alternate cantrip, land, and fetch sequencing:
+d3 game 4 still Donates on turn 6; d5 games 4 and 23 still Donate on turn 5;
+d5 game 16 still exchanges Illusions on turn 6; 2HG game 4 swaps the first two
+land drops and wins on turn 7. No target, payment, zone, or timing violation
+appeared in these lines. Fresh final-source Donate and Donate2HG smoke runs
+reproduced those lines, and their per-game logs were accepted alongside the
+Donate regression changes. The full landing smoke remains the release gate.
+
+The final-source six-worker pooled regression cost gate then passed at
+**2.33× Hinata**: Donate's worst searched cell cost 13,388.692 core-ms/game
+against Hinata's 5,748.407 in the same run, under the 3× limit. Its 13 jobs
+covered 2,600 games. The regression audit found no changed win turn and 16
+Donate same-turn line changes; the per-game report records each alternate
+land, fetch, cantrip, or Dig path. Only Donate regression ground truth was
+accepted from this run.

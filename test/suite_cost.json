@@ -168,11 +168,11 @@
   },
   "donate": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 12617.7833,
+   "cost_per_game_ms": 13388.6917,
    "jobs": 6,
    "key": "donate",
    "tier": "regression",
-   "total_core_ms": 1751417,
+   "total_core_ms": 1872032,
    "worst_case": "donate_regression_d5_b20"
   },
   "dragons": {
@@ -294,11 +294,11 @@
   },
   "hinata": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 33259.39,
+   "cost_per_game_ms": 5748.4067,
    "jobs": 7,
    "key": "hinata",
    "tier": "regression",
-   "total_core_ms": 14934588,
+   "total_core_ms": 2539433,
    "worst_case": "hinata_regression_d5_b30"
   },
   "hydras": {

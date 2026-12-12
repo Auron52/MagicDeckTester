@@ -1,4 +1,4 @@
-# Regression ground truth -- commit a7236e761  date 2026-12-12
+# Regression ground truth -- commit ad0e318b2  date 2026-12-12
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -28,9 +28,9 @@ keepmana_smoke_d3_s1001=5.7000/93000059794d1ac8
 keepmana_smoke_d5_s1001=5.8000/af932b48cac4866f
 keepmana2hg_smoke_d5_s1001=6.2000/38cddc4d38ddb40b
 donate_smoke_d0_s1001=8.0710/9e3f1685b5790c15
-donate_smoke_d3_s1001=5.2000/15786977f8ce7fc8
-donate_smoke_d5_s1001=5.4000/1f98b3eec42a0482
-donate2hg_smoke_d5_s1001=7.0500/4eb5f0e247680ae5
+donate_smoke_d3_s1001=5.2000/230049776ea90da8
+donate_smoke_d5_s1001=5.4000/e3f12e8e4bb9a47c
+donate2hg_smoke_d5_s1001=7.0500/a8522ba0412837d5
 elves_smoke_d0_s1001=4.8030/d4d09916d3e9038f
 elves_smoke_d3_s1001=4.7000/e6e886d857e00899
 elves_smoke_d5_s1001=4.4500/1845a3a19b2b9224
@@ -339,9 +339,9 @@ keepmana_regression_d5_s2002=5.8333/a1aa425cec3fcb97
 keepmana_regression_d5_s3003=5.9000/8a390098c37b0b0e
 keepmana2hg_regression_d5_s2002=6.2333/17d42002082947cd
 donate_regression_d0_s2002=8.0680/400e719e9fb2b1b9
-donate_regression_d3_s2002=5.5333/5ba2ccf26a63f849
-donate_regression_d5_s2002=5.3333/b5b540e1e06602fa
-donate_regression_d5_s3003=5.3167/e7cbfd73f714f9fe
+donate_regression_d3_s2002=5.5333/5bde334cb901481d
+donate_regression_d5_s2002=5.3333/ddc1fdbd2b8bc12e
+donate_regression_d5_s3003=5.3167/6b45bb03b2ffad20
 elves_regression_d0_s2002=4.7610/c199dfeaa165d7bd
 elves_regression_d3_s2002=4.3333/2085a13fef8fdd6f
 elves_regression_d5_s2002=4.3167/1430d8e99a4344ee

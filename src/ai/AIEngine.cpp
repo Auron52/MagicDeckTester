@@ -4779,7 +4779,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // suppression note below remains true for the flag-off world it describes).
         const bool fold_land = (m_lookahead_depth > 0
                                 && (is_pre_combat_main || Main2DropEnabled()
-                                    || ResolveProvider(state).Main1LandDropFolded(state)
+                                    || (state.deck_has_cant_lose_lock
+                                        && ResolveProvider(state).Main1LandDropFolded(state))
                                     // Reconsider mode (MTG_M2_RECONSIDER): m2 land handling is
                                     // plan-driven -- the solver's M2DropLive opens the land
                                     // dimension per-state and the executor follows the plan's
@@ -4820,7 +4821,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 // T7 win). A full SKIP, not a defer -- the second-main pass would just play it.
                 // The provider's guards (no Stinger deployed yet / no enabler / library cannot
                 // close) are exactly the user's exceptions, so the drop plays normally there.
-                if (!defer_land && !ResolveProvider(state).Main1LandDropFolded(state)
+                if (!defer_land
+                    && !(state.deck_has_cant_lose_lock
+                         && ResolveProvider(state).Main1LandDropFolded(state))
                     && !(GreedyHoldLandEnabled()
                          && ResolveProvider(state).HoldFuelWhileComboing(
                                 state, state.active_player_index)))

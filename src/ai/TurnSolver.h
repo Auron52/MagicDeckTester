@@ -2152,6 +2152,10 @@ public:
         // future-turn rollout combat-swap pin applies to (MTG_ROLLOUT_AURA_SWAP). Never keyed,
         // compared or serialised -- a rollout-local marker.
         bool horizon_leaf = false;
+        // Dig Through Time's first look-seven/take-two choice (0..20; -1 = provider default).
+        // Its own ScriptedLookTake pin is independent of Brainstorm's put-back pin. The
+        // int8 value occupies the byte after horizon_leaf, leaving sizeof(Plan) unchanged.
+        std::int8_t looktake_choice = -1;
         // SEARCHED EMERIA UPKEEP RETURN ("At the beginning of your upkeep, if you control seven or more
         // Plains, you may return target creature card from your graveyard to the battlefield"). PACKED
         // per trigger ordinal (kUpkeepReanimatePinBits bits each, low first; -1 = unpinned = every
@@ -2200,13 +2204,6 @@ public:
         // read by an apply, in no dedup key. Stamped on the variants by the fan and on the base after
         // every axis has cloned, so no later clone inherits it.
         int putback_group = 0;
-        // LOOK-N-TAKE-K (Dig Through Time, CardParams::dig_take): which candidate of LookTakeCandidates
-        // (SpellEffects.h) the FIRST look-take resolution of this plan's apply takes. -1 == candidate 0, the
-        // provider's default (LookTakeRanking order). Its OWN axis and pin (ScriptedLookTake), separate from
-        // putback_choice, so a plan casting Brainstorm and Dig Through Time searches both. A DURING-CAST pin,
-        // so a breakpoint continuation carries its own (ContPins::looktake).
-        int looktake_choice = -1;
-
         // OPTIONAL ETB COUNTER PAYMENT (Emiel the Blessed's "you may pay {G/W}"): -1 (default) ==
         // the provider's answer (DecisionProvider::PaysOptionalEtbCounter); 0 = decline at every
         // such trigger in this plan, 1 = pay whenever affordable. The axis emits the variant
