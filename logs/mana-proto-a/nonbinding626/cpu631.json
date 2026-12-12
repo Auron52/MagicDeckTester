@@ -1,0 +1,581 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "off__AAhold_r0",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 995587,
+      "game_index": 995587,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "on__AAhold_r0",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 995587,
+      "game_index": 995587,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "on__EDFhold_r0",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 1020480,
+      "game_index": 1020480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "off__EDFhold_r0",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 1020480,
+      "game_index": 1020480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "off__Worldfire_r0",
+      "deck": "decks/Worldfire/Worldfire.cod",
+      "profile": "decks/Worldfire/Worldfire.profile.json",
+      "games": 1,
+      "seed": 995541,
+      "game_index": 995541,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "on__Worldfire_r0",
+      "deck": "decks/Worldfire/Worldfire.cod",
+      "profile": "decks/Worldfire/Worldfire.profile.json",
+      "games": 1,
+      "seed": 995541,
+      "game_index": 995541,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "on__Godshot_r0",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 1060480,
+      "game_index": 1060480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "off__Godshot_r0",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 1060480,
+      "game_index": 1060480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "on__AAhold_r1",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 995587,
+      "game_index": 995587,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "off__AAhold_r1",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 995587,
+      "game_index": 995587,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "off__EDFhold_r1",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 1020480,
+      "game_index": 1020480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "on__EDFhold_r1",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 1020480,
+      "game_index": 1020480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "on__Worldfire_r1",
+      "deck": "decks/Worldfire/Worldfire.cod",
+      "profile": "decks/Worldfire/Worldfire.profile.json",
+      "games": 1,
+      "seed": 995541,
+      "game_index": 995541,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "off__Worldfire_r1",
+      "deck": "decks/Worldfire/Worldfire.cod",
+      "profile": "decks/Worldfire/Worldfire.profile.json",
+      "games": 1,
+      "seed": 995541,
+      "game_index": 995541,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "off__Godshot_r1",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 1060480,
+      "game_index": 1060480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "on__Godshot_r1",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 1060480,
+      "game_index": 1060480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "off__AAhold_r2",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 995587,
+      "game_index": 995587,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "on__AAhold_r2",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 995587,
+      "game_index": 995587,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "on__EDFhold_r2",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 1020480,
+      "game_index": 1020480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "off__EDFhold_r2",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 1020480,
+      "game_index": 1020480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "off__Worldfire_r2",
+      "deck": "decks/Worldfire/Worldfire.cod",
+      "profile": "decks/Worldfire/Worldfire.profile.json",
+      "games": 1,
+      "seed": 995541,
+      "game_index": 995541,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "on__Worldfire_r2",
+      "deck": "decks/Worldfire/Worldfire.cod",
+      "profile": "decks/Worldfire/Worldfire.profile.json",
+      "games": 1,
+      "seed": 995541,
+      "game_index": 995541,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "on__Godshot_r2",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 1060480,
+      "game_index": 1060480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "off__Godshot_r2",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 1060480,
+      "game_index": 1060480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "on__AAhold_r3",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 995587,
+      "game_index": 995587,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "off__AAhold_r3",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 995587,
+      "game_index": 995587,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "off__EDFhold_r3",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 1020480,
+      "game_index": 1020480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "on__EDFhold_r3",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 1020480,
+      "game_index": 1020480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "on__Worldfire_r3",
+      "deck": "decks/Worldfire/Worldfire.cod",
+      "profile": "decks/Worldfire/Worldfire.profile.json",
+      "games": 1,
+      "seed": 995541,
+      "game_index": 995541,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    },
+    {
+      "name": "off__Worldfire_r3",
+      "deck": "decks/Worldfire/Worldfire.cod",
+      "profile": "decks/Worldfire/Worldfire.profile.json",
+      "games": 1,
+      "seed": 995541,
+      "game_index": 995541,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "off__Godshot_r3",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 1060480,
+      "game_index": 1060480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_AUGMENT_NONBINDING_BOUND": false
+      }
+    },
+    {
+      "name": "on__Godshot_r3",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 1060480,
+      "game_index": 1060480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_AUGMENT_NONBINDING_BOUND": true
+      }
+    }
+  ]
+}

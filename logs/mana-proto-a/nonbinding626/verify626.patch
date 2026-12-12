@@ -1,0 +1,90 @@
+diff --git a/src/ai/HeuristicArm.h b/src/ai/HeuristicArm.h
+index 2d2c3ba9a..2dc057212 100644
+--- a/src/ai/HeuristicArm.h
++++ b/src/ai/HeuristicArm.h
+@@ -1223,6 +1223,7 @@ enum Slot : int
+     AA_HOLD_EARLY_LIFE,       // MTG_AA_HOLD_EARLY_LIFE  prototype: hold this deck's pure life spells without a tap-eligible Alchemist (DEFAULT OFF)
+     EDF_HOLD_EARLY_UNTAPPERS, // MTG_EDF_HOLD_EARLY_UNTAPPERS prototype provider policy (DEFAULT OFF)
+     FLUCT_HOLLOW_FIRST,       // MTG_FLUCT_HOLLOW_FIRST prototype: cycle Hollow One before spare lands while seeking Stinger (DEFAULT OFF)
++    AUGMENT_NONBINDING_BOUND, // MTG_AUGMENT_NONBINDING_BOUND prototype: skip added-capacity modeling when every walk position fits the old ceiling and its other consumers are inactive (DEFAULT OFF)
+     COUNT
+ };
+ 
+@@ -2390,6 +2391,7 @@ inline const char* Name(int slot)
+         "MTG_AA_HOLD_EARLY_LIFE",
+         "MTG_EDF_HOLD_EARLY_UNTAPPERS",
+         "MTG_FLUCT_HOLLOW_FIRST",
++        "MTG_AUGMENT_NONBINDING_BOUND",
+     };
+     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
+     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
+diff --git a/src/ai/TurnSolver.cpp b/src/ai/TurnSolver.cpp
+index 56ba6a136..127b54867 100644
+--- a/src/ai/TurnSolver.cpp
++++ b/src/ai/TurnSolver.cpp
+@@ -98675,9 +98675,40 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state,
+                          // deliberately does not have; loosening the rollout leaf's bound would buy
+                          // it nothing but positions its own flat gate then rejects.
+                          &state);
++    // Widening also disables this index. Share its existing eligibility test:
++    // the global flag is ON even for candidate lists where no index is built.
++    const bool selection_gate_eligible = SelectionExactManaGateEnabled() && gate_relevant
++        && !any_haste_dork && !augment_haste_chain && !augment_scaled_source
++        && enter_haste_unlock.empty() && growth_bound == 0 && land_growth_bound == 0
++        && !any_hinata_credit && !spec_ctx.live && !any_storied && !manaoracle::t_gate_observe
++        && !sacfod.live;
++    // Every group's largest nonnegative option, plus all independent/automatic
++    // costs, bounds every walk position. If even that fits the old ceiling,
++    // added capacity cannot emit another position. No payment-model verdict is
++    // needed. Stand aside where widening also controls another gate or a
++    // selection-specific ceiling: those consumers need the original number.
++    static const bool s_nonbinding_bound = EnvOn("MTG_AUGMENT_NONBINDING_BOUND");   // experiment, DEFAULT OFF
++    bool augment_bound_nonbinding = false;
++    if (base_mana_bound != std::numeric_limits<int>::max() && manasolve::play::AugmentGenerationOn()
++        && heurarm::Flag(heurarm::AUGMENT_NONBINDING_BOUND, s_nonbinding_bound)
++        && !selection_gate_eligible && land_growth_bound == 0 && !any_metalcraft
++        && std::none_of(cands.begin(), cands.end(), [](const Action& a)
++            { return a.kind == Action::Kind::UntapCreature; }))   // Lodge fold reads the ceiling
++    {
++        long long max_cost = 0;
++        for (const auto& group : groups)
++        {
++            int largest = 0;
++            for (int j : group) { largest = std::max(largest, cands[static_cast<std::size_t>(j)].cost.ManaValue()); }
++            max_cost += largest;
++        }
++        for (int j : independent) { max_cost += std::max(0, cands[static_cast<std::size_t>(j)].cost.ManaValue()); }
++        for (int j : auto_sel) { max_cost += std::max(0, cands[static_cast<std::size_t>(j)].cost.ManaValue()); }
++        augment_bound_nonbinding = max_cost <= base_mana_bound;
++    }
+     // A cannot recover a subset the odometer never emits. Reuse its resource summaries for additional
+     // optimistic capacity; the normal gate still decides every subset and A still only augments refusals.
+-    const int augment_extra = base_mana_bound == std::numeric_limits<int>::max()
++    const int augment_extra = base_mana_bound == std::numeric_limits<int>::max() || augment_bound_nonbinding
+         ? 0 : manasolve::play::AugmentWalkExtra(state, cands, base_mana_bound);
+     const int mana_bound = static_cast<int>(std::min<long long>(std::numeric_limits<int>::max(),
+         static_cast<long long>(base_mana_bound) + augment_extra));
+@@ -98754,7 +98785,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state,
+     // The selection-exact gate models ritual/rock float only, so it cannot see the hasted-dork
+     // unlock -- bail to the (now unlock-aware) scalar bound when one exists, the same way
+     // ManaPruneBound bails on affinity / a same-turn reducer. DEFAULT-OFF gate, so this is inert
+-    // today; it exists so turning MTG_SEL_MANA_GATE=1 on cannot silently re-introduce the bug.
++    // when enabled; it must not silently re-introduce the bug.
+     // The selection-exact gate models ritual/rock float only, so it also cannot see the scaled-dork
+     // growth credit -- bail to the (growth-aware) scalar bound when one is live, exactly like the
+     // haste-dork unlock above.
+@@ -98767,12 +98798,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state,
+     // ...and the spectacle plan credit (its terms bake the printed cost) -- the same bail.
+     // ...and the FIRST-EQUIP WAIVER (Forge Anew / Kili): the gate's terms bake each equip's printed
+     // generic, so the waived equip would be charged in full -- the same bail, to the waiver-aware
+-    // scalar bound (waiver_bound above). The haste-dork precedent; the gate is default OFF.
+-    if (SelectionExactManaGateEnabled() && gate_relevant && !any_haste_dork && !augment_haste_chain && !augment_walk_widened
+-        && !augment_scaled_source
+-        && enter_haste_unlock.empty() && growth_bound == 0 && land_growth_bound == 0
+-        && !any_hinata_credit && !spec_ctx.live && !any_storied && !manaoracle::t_gate_observe
+-        && !sacfod.live)   // MTG_SAC_FODDER_MENU: its terms cannot see plan-made fodder -- the same bail
++    // scalar bound (waiver_bound above). The haste-dork precedent.
++    if (selection_gate_eligible && !augment_walk_widened)
+     {
+         auto idx = std::make_unique<ManaGateIndex>();
+         // `&state`: the ETB-untap refund, per SELECTION (tighter than the scalar bound's whole-list

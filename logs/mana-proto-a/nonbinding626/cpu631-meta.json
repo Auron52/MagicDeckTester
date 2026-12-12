@@ -1,0 +1,246 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-12T05:09:28.867971+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i88-nonbinding",
+  "binary_sha256": "d09fe066744facfda2f6392ae1b2a1cce2825992306a3983a661d97b7194819d",
+  "source_hashes": {
+    "src/ai/TurnSolver.cpp": "f349c21d9b1e3748393cf9593d42f24244a8b275e04db16dc23bd51323597ea0",
+    "src/ai/HeuristicArm.h": "c2516fffd12ad2ca0145e67445bfe4e0c48c9b0b0af563db3346e482e3c330cc"
+  },
+  "compiler": "Release quick development measurement, same frozen binary both arms; not a long PGO run or an all-deck cost claim",
+  "workers": 32,
+  "rss_cap_gb": 28,
+  "games": 32,
+  "co_runner": "EDF565 actuald8/b0 two small slots, about9.6GB; no second heavy job",
+  "cases": {
+    "AAhold": "AA-known-augnative-hold-single",
+    "EDFhold": "edf407-1020480-augnative-normal-hold",
+    "Worldfire": "Worldfire-augnative-995541",
+    "Godshot": "profile514-Gods-augnative"
+  },
+  "inputs": {
+    "src/cards/data/cards.json": "6ba2299815ac81769cfe0834dee1ce476bd0c73a87250cf5ba59f5e0ed6a7ee9",
+    "src/ai/data/heuristic_defaults.env": "3892412d17225ff0b05eee916c0233e0b92e9682571d69aff7ae3be9020e10bc",
+    "decks/Gods/Gods.buckets.json": "c86a2ade94f60a00076bacc1c612119bfd28c696d14b3fa8460935dd78ef1009",
+    "decks/Gods/Gods.cod": "dfed9e5e10c909492dd92da803d6bb1c65a72113e89fbafcd1073b8ac2bc6a6b",
+    "decks/Gods/Gods.keepmodel.exhaustive.profile.json.gz": "6fb9c997554dd636bc04aacc46ba0dc7088c3814650bed2c884fa842927467d3",
+    "decks/Gods/Gods.keepmodel.exhaustive.raw.json.gz": "c6199affae38a65977b6509e5bcd44c80c9550cd47cae6f40c81cda14ce39dbe",
+    "decks/Gods/Gods.profile.json": "e5fe9f6caad8c5597759d81bd197692192faf73eae35df2a27cf28ba5bdf3bbd",
+    "decks/Gods/Gods.value.json": "ecafa789aedb41f5e94c4f4394dff2cfc413c33a74610cce1fbeb3c74e1646e6",
+    "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod": "7d630e251899e8cc4a5655217b49708b3dd73f7a5807020d53645635e691ca98",
+    "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.keepmodel.exhaustive.profile.json.gz": "15b43011cad2d49ef01f8280b7a88299a861da56a20927db9927220dd6cb7345",
+    "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.keepmodel.exhaustive.raw.json.gz": "a1105ff2217a989e5405bada5da378ea7d051d457842195c72b784fbad2d9617",
+    "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json": "b697a9fff756d9773c6f59eb5b6ac6e724d51c200b5e74d3f6c8bea7b677b6e9",
+    "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.value.json": "1ab9c63829b847743d3dd37ea31c309824c32c26ca4820e07aaa09f7a62eb7cf",
+    "decks/Eldrazi Displacer Flicker/screen_sinks.json": "66b2475b3f6045a7b48d15067296adf82c20378eef928215cbb1ba00563a972a",
+    "decks/Worldfire/Worldfire.buckets.json": "369f1c0c909d497090b5175c3491a799aaca216a0673087949bb6b77e558a9db",
+    "decks/Worldfire/Worldfire.cod": "9efda90d0279159fc083ae886c4111026d080838ed85baa2c23397b34fed4567",
+    "decks/Worldfire/Worldfire.keepmodel.exhaustive.profile.json.gz": "2a5ca1a9bd4ef75f942b366d356384ef4d702a465f7c4ab3ebf367380ee079a4",
+    "decks/Worldfire/Worldfire.keepmodel.exhaustive.raw.json.gz": "46468651ef0eb0855b59f9881ba3cc3559530983a84f46e2accec6a93d04cf92",
+    "decks/Worldfire/Worldfire.profile.json": "cc79b3986d66874432e4bfe9b4847c5a0eca862980576e1214baff86a3654476",
+    "decks/Worldfire/Worldfire.value.json": "9f5e4c54ac4922dcd2eebdb024265d764db19ccec3b1a7f39bf5cc50a476cb4d",
+    "decks/Accomplished Alchemist/Accomplished Alchemist.cod": "1cde952eaddbd627331098609e1a5839878a72acb0baff0547534b5a627d4644",
+    "decks/Accomplished Alchemist/Accomplished Alchemist.keepmodel.exhaustive.profile.json.gz": "09640b944086ef40969c91dd2806d9522b4cf53566a6ad5f63c5e144ea7dac2b",
+    "decks/Accomplished Alchemist/Accomplished Alchemist.keepmodel.exhaustive.raw.json.gz": "59eb8cfc5bfd6fa5f2b83860cf094edee8f121c0c7d90fa1c7cf7af7d8d92795",
+    "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json": "da170d638d59841f228dfdb0824abb307c39756469a73bdb756c915367def1e9",
+    "decks/Accomplished Alchemist/Accomplished Alchemist.value.json": "1dfa3fe71d7fc1ff995a41886277ac6d31a2411c7e151cb55c7e4e1ad3d1a00c"
+  },
+  "engine_own_exit": 0,
+  "equivalence_changes": [],
+  "physical": {
+    "on__Worldfire_r2": [
+      5543,
+      5028,
+      8260,
+      2187
+    ],
+    "off__Worldfire_r0": [
+      5543,
+      5028,
+      12649,
+      2585
+    ],
+    "off__Worldfire_r2": [
+      5543,
+      5028,
+      12649,
+      2585
+    ],
+    "on__Worldfire_r1": [
+      5543,
+      5028,
+      8260,
+      2187
+    ],
+    "off__Worldfire_r1": [
+      5543,
+      5028,
+      12649,
+      2585
+    ],
+    "off__Worldfire_r3": [
+      5543,
+      5028,
+      12649,
+      2585
+    ],
+    "on__Worldfire_r3": [
+      5543,
+      5028,
+      8260,
+      2187
+    ],
+    "on__Worldfire_r0": [
+      5543,
+      5028,
+      8260,
+      2187
+    ],
+    "off__EDFhold_r0": [
+      85245,
+      48943,
+      24368,
+      5430
+    ],
+    "on__EDFhold_r3": [
+      85245,
+      48943,
+      18720,
+      5209
+    ],
+    "off__EDFhold_r2": [
+      85245,
+      48943,
+      24368,
+      5430
+    ],
+    "on__EDFhold_r2": [
+      85245,
+      48943,
+      18720,
+      5209
+    ],
+    "on__EDFhold_r0": [
+      85245,
+      48943,
+      18720,
+      5209
+    ],
+    "on__EDFhold_r1": [
+      85245,
+      48943,
+      18720,
+      5209
+    ],
+    "off__EDFhold_r1": [
+      85245,
+      48943,
+      24368,
+      5430
+    ],
+    "off__EDFhold_r3": [
+      85245,
+      48943,
+      24368,
+      5430
+    ],
+    "on__AAhold_r3": [
+      82308,
+      12929,
+      3909,
+      1989
+    ],
+    "on__AAhold_r1": [
+      82308,
+      12929,
+      3909,
+      1989
+    ],
+    "on__AAhold_r2": [
+      82308,
+      12929,
+      3909,
+      1989
+    ],
+    "on__AAhold_r0": [
+      82308,
+      12929,
+      3909,
+      1989
+    ],
+    "off__AAhold_r2": [
+      82308,
+      12929,
+      25098,
+      9177
+    ],
+    "off__AAhold_r3": [
+      82308,
+      12929,
+      25098,
+      9177
+    ],
+    "off__AAhold_r1": [
+      82308,
+      12929,
+      25098,
+      9177
+    ],
+    "off__AAhold_r0": [
+      82308,
+      12929,
+      25098,
+      9177
+    ],
+    "on__Godshot_r2": [
+      238,
+      238,
+      2918888,
+      1123
+    ],
+    "off__Godshot_r1": [
+      238,
+      238,
+      2918888,
+      1123
+    ],
+    "off__Godshot_r3": [
+      238,
+      238,
+      2918888,
+      1123
+    ],
+    "off__Godshot_r2": [
+      238,
+      238,
+      2918888,
+      1123
+    ],
+    "on__Godshot_r1": [
+      238,
+      238,
+      2918888,
+      1123
+    ],
+    "on__Godshot_r3": [
+      238,
+      238,
+      2918888,
+      1123
+    ],
+    "on__Godshot_r0": [
+      238,
+      238,
+      2918888,
+      1123
+    ],
+    "off__Godshot_r0": [
+      238,
+      238,
+      2918888,
+      1123
+    ]
+  },
+  "fd_observations": [],
+  "completed_utc": "2026-12-12T05:10:38.216068+00:00"
+}

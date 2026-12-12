@@ -1,0 +1,21 @@
+{
+  "status": "COMPLETE",
+  "build625_exit": 0,
+  "control626_exit": 0,
+  "unitbuild627_exit": 0,
+  "full627_exit": 0,
+  "full627_cases": 4847,
+  "full627_assertions": 3858030,
+  "full627_skipped": 0,
+  "build633_exit": 0,
+  "build633_scope": "Only two comment lines corrected after the tested source; all three targets rebuilt. Engine binary is byte-identical to the frozen626/631 engine.",
+  "source_hashes_after_comment": {
+    "src/ai/TurnSolver.cpp": "8e87bc879aaeea84b884271c6662ab31d0ce348311b85ad4f9c626a5ca3f34de",
+    "src/ai/HeuristicArm.h": "c2516fffd12ad2ca0145e67445bfe4e0c48c9b0b0af563db3346e482e3c330cc"
+  },
+  "binary_sha256": "d09fe066744facfda2f6392ae1b2a1cce2825992306a3983a661d97b7194819d",
+  "frozen_binary_sha256": "d09fe066744facfda2f6392ae1b2a1cce2825992306a3983a661d97b7194819d",
+  "default": "OFF",
+  "adoption": false,
+  "gt_changes": false
+}

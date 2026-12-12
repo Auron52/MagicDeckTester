@@ -1,0 +1,34 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+on__Worldfire_r2: played=1 avg=5.0000 digest=59c1c94368238fd0 ms=1765 units=32054 cpu=1660 free_avg=1.0000 extra_avg=0.0000
+off__Worldfire_r0: played=1 avg=5.0000 digest=59c1c94368238fd0 ms=1911 units=32054 cpu=1800 free_avg=1.0000 extra_avg=0.0000
+off__Worldfire_r2: played=1 avg=5.0000 digest=59c1c94368238fd0 ms=1926 units=32054 cpu=1816 free_avg=1.0000 extra_avg=0.0000
+on__Worldfire_r1: played=1 avg=5.0000 digest=59c1c94368238fd0 ms=1944 units=32054 cpu=1815 free_avg=1.0000 extra_avg=0.0000
+off__Worldfire_r1: played=1 avg=5.0000 digest=59c1c94368238fd0 ms=2013 units=32054 cpu=1900 free_avg=1.0000 extra_avg=0.0000
+off__Worldfire_r3: played=1 avg=5.0000 digest=59c1c94368238fd0 ms=2021 units=32054 cpu=1872 free_avg=1.0000 extra_avg=0.0000
+on__Worldfire_r3: played=1 avg=5.0000 digest=59c1c94368238fd0 ms=2235 units=32054 cpu=1840 free_avg=1.0000 extra_avg=0.0000
+on__Worldfire_r0: played=1 avg=5.0000 digest=59c1c94368238fd0 ms=2431 units=32054 cpu=1733 free_avg=1.0000 extra_avg=0.0000
+off__EDFhold_r0: played=1 avg=9.0000 digest=185068a783686214 ms=6147 units=85187 cpu=5794
+on__EDFhold_r3: played=1 avg=9.0000 digest=185068a783686214 ms=6221 units=85187 cpu=5762
+off__EDFhold_r2: played=1 avg=9.0000 digest=185068a783686214 ms=6254 units=85187 cpu=5894
+on__EDFhold_r2: played=1 avg=9.0000 digest=185068a783686214 ms=6312 units=85187 cpu=5687
+on__EDFhold_r0: played=1 avg=9.0000 digest=185068a783686214 ms=6354 units=85187 cpu=5994
+on__EDFhold_r1: played=1 avg=9.0000 digest=185068a783686214 ms=6406 units=85187 cpu=6016
+off__EDFhold_r1: played=1 avg=9.0000 digest=185068a783686214 ms=6407 units=85187 cpu=6043
+off__EDFhold_r3: played=1 avg=9.0000 digest=185068a783686214 ms=6548 units=85187 cpu=5673
+on__AAhold_r3: played=1 avg=7.0000 digest=2d69abef4c7a64ff ms=7871 units=74493 cpu=6957
+on__AAhold_r1: played=1 avg=7.0000 digest=2d69abef4c7a64ff ms=7895 units=74493 cpu=7447
+on__AAhold_r2: played=1 avg=7.0000 digest=2d69abef4c7a64ff ms=7993 units=74493 cpu=7537
+on__AAhold_r0: played=1 avg=7.0000 digest=2d69abef4c7a64ff ms=8153 units=74493 cpu=7698
+off__AAhold_r2: played=1 avg=7.0000 digest=2d69abef4c7a64ff ms=8187 units=74493 cpu=7712
+off__AAhold_r3: played=1 avg=7.0000 digest=2d69abef4c7a64ff ms=8191 units=74493 cpu=7721
+off__AAhold_r1: played=1 avg=7.0000 digest=2d69abef4c7a64ff ms=8322 units=74493 cpu=7740
+off__AAhold_r0: played=1 avg=7.0000 digest=2d69abef4c7a64ff ms=8486 units=74493 cpu=7990
+on__Godshot_r2: played=1 avg=5.0000 digest=0d9524feb3be58ba ms=59560 units=314183 cpu=55977
+off__Godshot_r1: played=1 avg=5.0000 digest=0d9524feb3be58ba ms=60078 units=314183 cpu=56771
+off__Godshot_r3: played=1 avg=5.0000 digest=0d9524feb3be58ba ms=60235 units=314183 cpu=56925
+off__Godshot_r2: played=1 avg=5.0000 digest=0d9524feb3be58ba ms=60257 units=314183 cpu=56448
+on__Godshot_r1: played=1 avg=5.0000 digest=0d9524feb3be58ba ms=61685 units=314183 cpu=58297
+on__Godshot_r3: played=1 avg=5.0000 digest=0d9524feb3be58ba ms=62387 units=314183 cpu=58806
+on__Godshot_r0: played=1 avg=5.0000 digest=0d9524feb3be58ba ms=63739 units=314183 cpu=59923
+off__Godshot_r0: played=1 avg=5.0000 digest=0d9524feb3be58ba ms=64537 units=314183 cpu=60984
+=== BATCH done (32 jobs, 32 games) ===

@@ -1,0 +1,16 @@
+{
+  "status": "STOPPED_BEFORE_ENGINE",
+  "engine_run": false,
+  "disposition": {
+    "reason": "Source audit: SelectionExactManaGateEnabled is defaultON, so the initial global-off guard disables the shortcut under the normal unpinned settings. Refine the guard to actual index eligibility before running the comparison.",
+    "targeted_environment": {
+      "MTG_SEL_MANA_GATE": null,
+      "MTG_MANA_PRUNE": null
+    },
+    "source_hashes": {
+      "src/ai/TurnSolver.cpp": "7575fe2a4228d3709277d74745899a554c860e387a9357f681eddc8b94dc6d20",
+      "src/ai/HeuristicArm.h": "c2516fffd12ad2ca0145e67445bfe4e0c48c9b0b0af563db3346e482e3c330cc"
+    },
+    "next": "Wait for build622 own completion, then factor the exact existing index-eligibility predicate and rerun under a new build/gate label. No engine or unit verdict from623."
+  }
+}
