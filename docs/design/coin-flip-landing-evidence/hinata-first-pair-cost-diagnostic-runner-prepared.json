@@ -1,0 +1,23 @@
+{
+  "status": "PREPARED ONLY; no diagnostic queue, engine execution or adoption",
+  "prepared_utc": "2026-12-12T07:53:33.321453+00:00",
+  "source_tree": "490276f9db69eacd078aeab15be597c76c7aaa5f",
+  "archive": "hinata-first-pair-cost-diagnostic-runner-prepared.tar.gz",
+  "bytes": 6350,
+  "sha256": "feb799117a71029d6a895108570caf8ee3731dde3de2139572721aaf2a1dcbe0",
+  "members": {
+    "config.json": "dbbe43da722937dd644980d765786e2459de8c1222eef9b7adc1045f4c152436",
+    "profile.py": "81a5b26e44d51d3167ce43b63ec41913dfedafa1d0b41c948462b054383df6af",
+    "run.sh": "e588b3cc45d4be087cb018fc8f76363c44302f9d6223a1366b4d878b95d353c4",
+    "selftest.py": "f8096b940df3898b707e4bae486b5855740729a7829bc47146fff79ab08851a4",
+    "summary-check.py": "53cd0a9e36f40a81fa775259f26c3a4902f78abd9594cb30e3531ca76f8cdf7b",
+    "trace-check.py": "5554e976a0b4cf2bc4249b71e2ed3e080689b2c06a68cad5d711ff519f86f099"
+  },
+  "actual_engine_free_test": "3ad070 exit0:19 tests PASS; original declaration validation4c7190 PASS",
+  "independent_review": "Root bounded final preparation PASS c6471a/1da973; no root engine execution",
+  "scope_archive": "hinata-first-pair-cost-diagnostic-prepared.tar.gz",
+  "scope_sha256": "2a4950fcc052c4efc3b09efa63795fded0529b9a5a01fe9c472d3dc4ec53a194",
+  "parent_completion": "PENDING global1267",
+  "required_before_execution": "True parent actual0/child0/all afterproofs; source/binary/input closure; reviewed frozen runner; fresh9GiB singlethread heavy-lock resource admission; exact original outcomes/digests/units; nonempty bucket-complete uncontended census for every selected seed",
+  "limits": "Instrumented CPU/wall diagnostic only; no original production guard or complete slower/omission audit waiver"
+}

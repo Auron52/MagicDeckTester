@@ -1,3 +1,17 @@
+## Cost-diagnostic runner prepared and reviewed — 2026-12-12 07:56 UTC
+
+Runner remains readyfalse, NO queue or engine. Root final bounded c6471a/1da973
+preparation PASS. Actual3ad070:19engine-free checksPASS; declared original6request
+validation4c7190PASS. checked_census now requires nonemptyu_* and contended columns,
+complete buckets, exact3seedcoverage, uncontended0 and official chargedbucket sum.
+Actualparent true0/allclosures, frozenELF/source/inputs and freshsinglethread9GiB
+heavy admission remain prerequisites. Exactoriginalfinite outcomes/digests/units
+must match. InstrumentedCPU/wall remains diagnostic only, noadoptioncost evidence.
+
+Reconstructive6file runner archive 6350bytes SHAfeb799117a71029d6a895108570caf8ee3731dde3de2139572721aaf2a1dcbe0
+plus member-hash JSON retained. Prior4file immutable preparedscope archive remains
+unchanged. No source/default/cap/quality/audit/PRIMARY/viewer change; fullgoalACTIVE.
+
 ## Third paired result, two-hour check, and disabled runner — 2026-12-12 07:52 UTC
 
 Mixed43 remains RUNNING, seven completed summaries. Second pair16115005 actual
