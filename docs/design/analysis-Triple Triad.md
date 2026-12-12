@@ -1,3 +1,9 @@
+## V47 frozen verification and two-hour status — 2026-12-12T20:06:40.124436+00:00
+
+Depth sourceb4ea32ef9d80c8ee63a734dc64e5d0dfe5ab1837 pushed5dbc1a/0. Setup6fa035/0 freezes3790 source/input+1837 external+3scripts, exactly2changedpaths from V46; freshverify1b767a/0 unchanged. Original6a0385/session94015, exclusive2071 stores terminal before persistence; wrapper2960003/start55668239 exactS40b05e/0. Expected35registration/21isolated; native rollout horizon:* explicitly included in all5 relevant filters before existing guarded stages. No source/script/input/dependency mutation through true terminal+afterproof. V46 remains last combined PASS; combat primitive/node separate/unadopted.
+
+Owner2012 actuald11f12/0 fired two-hour20:05:50.406669→22:05:50.406669; recurring25m next20:10:49.342731 unchanged. Replacement2074/session96953/PID2960204/start55671421 exactS verifiedb81343/0. Root4458 next20:26:57.616592; standby152 next20:11:51.830678. Health all owner/root/standby/CG/V47 exactS, fourCoin exactT, MemAvailable15,104,700KiB/cgroupOOMall0. Same goal ACTIVE/solewriter; no protected-job actions, active-turn continuation only.
+
 ## Native per-turn depth context adopted for verification — 2026-12-12T20:04:16.403707+00:00
 
 After preserved V46 combined PASS848612552/push893b5e, both current-before byte checks passed and only TurnSolver.cpp/test_triad_permissions.cpp were adopted from native-turn-depth-v2. Root85a5f3 bounded static/API/setup PASS, no runtime: authoritative native turn_depth now spans returned-plan apply/combat/M2 and resets before crossing. Cold-cache free-exile legend fixture covers true0/first override/entry-extra and outer-frame restoration. Fresh V47 required35registration/21isolated with explicit native rollout horizon:* in default/Human/combined filters; all existing guarded stages remain. V46 remains last combined PASS until genuine new closure. Combat primitive/node remain separate UNADOPTED/UNBUILT.
