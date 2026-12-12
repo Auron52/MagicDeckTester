@@ -3323,7 +3323,14 @@ static std::unordered_set<std::string>& Names()
     static std::unordered_set<std::string> s;
     return s;
 }
-void Note(const std::string& name) { if (!name.empty()) { Names().insert(name); } }
+// The other side's projection of the card carries "<name> (opp)" (duel Snapshot: every non-cross-side permanent), and
+// it is the PROJECTION that reveals in a side's duel state, so both names are noted.
+void Note(const std::string& name)
+{
+    if (name.empty()) { return; }
+    Names().insert(name);
+    Names().insert(name + " (opp)");
+}
 bool Any() { return !Names().empty(); }
 bool RevealsOpponentHands(const Card& c)
 {
