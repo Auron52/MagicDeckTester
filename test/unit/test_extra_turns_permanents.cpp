@@ -6,6 +6,8 @@
 #include "ai/ManaPayment.h"
 #include "ai/DecisionProviders.h"
 #include "ai/TurnSolver.h"
+#include "mtg_test_seam.h"
+#include "core/UpkeepPriority.h"
 
 namespace {
 void Load()
@@ -499,4 +501,92 @@ TEST_CASE("Mana cache keys the Extraplanar Lens bonus (no replay across Lens cou
     REQUIRE(TapForCostBacktrack(two, cost, false, ManaPool{}, nullptr, nullptr, &left_two));
     CHECK(tapped_islands(two) == 1);
     CHECK(left_two.Total() == 0);
+}
+
+TEST_CASE("native opponent decking: Ulamog empties a library without an actual failed draw")
+{
+    Load();
+    GameState state; state.triad_rules_observable = true; state.opponent_library_dealt = true;
+    state.players[1].life = 100;
+    for (int n = 0; n < 20; ++n) { state.players[1].library.push_back(Copy("Forest",100+n)); }
+    Put(state,"Ulamog, the Ceaseless Hunger",1);
+    ApplyAttackExileDefenderTop(state,0,{0});
+    CHECK(state.players[1].library.empty()); CHECK(state.exile.size() == 20);
+    CHECK_FALSE(state.opponent_decked); CHECK_FALSE(OpponentHasLost(state));
+    opponentdeck::EndOfTurnDraw(state);
+    CHECK(state.opponent_decked); CHECK(OpponentHasLost(state));
+
+    GameState draw; draw.triad_rules_observable = true; draw.opponent_library_dealt = true;
+    draw.players[1].library.push_back(Copy("Forest",201));
+    CHECK(opponentdeck::ForcedDrawLethalX(draw) == 2);
+    CHECK(opponentdeck::ForcedDraw(draw,1) == 1);
+    CHECK_FALSE(draw.opponent_decked);
+    CHECK(opponentdeck::ForcedDrawLethalX(draw) == 1);
+    CHECK(opponentdeck::ForcedDraw(draw,1) == 0);
+    CHECK(draw.opponent_decked);
+
+    GameState mill; mill.triad_rules_observable = true; mill.opponent_library_dealt = true;
+    mill.players[1].library.push_back(Copy("Forest",301));
+    CHECK(opponentdeck::MillToGraveyard(mill,1) == 1);
+    CHECK(mill.players[1].library.empty()); CHECK_FALSE(mill.opponent_decked);
+}
+
+TEST_CASE("native opponent decking: an extra turn skips the opponent failed draw in both turn hosts")
+{
+    Load(); HumanPlaySuppress autonomous;
+    GameState initial; initial.phase = Phase::Ending; initial.turn_number = 2;
+    initial.triad_rules_observable = true; initial.opponent_library_dealt = true;
+    initial.players[1].life = 100; initial.players[0].life = 100;
+    for (int n = 0; n < 8; ++n) { initial.players[0].library.push_back(Copy("Forest",10+n)); }
+    for (int n = 0; n < 20; ++n) { initial.players[1].library.push_back(Copy("Forest",100+n)); }
+    Put(initial,"Ulamog, the Ceaseless Hunger",1);
+    ApplyAttackExileDefenderTop(initial,0,{0});
+    initial.QueueExtraTurn(0);
+    UpkeepResponseChoice pass;
+    initial.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(UpkeepResponseScript{{pass}});
+    REQUIRE_FALSE(OpponentHasLost(initial));
+    GameState actual = initial;
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    MtgTestSeam::GeRunTurnFromEnd(game,actual);
+    GameState forecast = initial;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(forecast));
+    for (const GameState* state : {static_cast<const GameState*>(&actual),static_cast<const GameState*>(&forecast)})
+    {
+        CHECK_FALSE(state->opponent_decked); CHECK_FALSE(OpponentHasLost(*state));
+        CHECK(state->players[1].library.empty()); CHECK(state->players[1].hand.empty());
+        CHECK(state->exile.size() == 20); CHECK(state->turn_number == 2);
+    }
+}
+
+TEST_CASE("native opponent decking: post-attack foreign Eldrazi legend trigger can refill before the draw")
+{
+    Load(); HumanPlaySuppress autonomous;
+    GameState state; state.phase = Phase::PostCombatMain; state.turn_number = 2;
+    state.triad_rules_observable = true; state.opponent_library_dealt = true;
+    state.deck_has_gy_shuffle = true; state.players[1].life = 100;
+    for (int n = 0; n < 20; ++n) { state.players[1].library.push_back(Copy("Forest",100+n)); }
+    Put(state,"Ulamog, the Ceaseless Hunger",1);
+    ApplyAttackExileDefenderTop(state,0,{0});
+    REQUIRE_FALSE(OpponentHasLost(state));
+    Put(state,"Emrakul, the Aeons Torn",100030);
+    state.battlefield.back().owner_index = 1;
+    state.battlefield.back().card.m_origin_head = Card::OriginHead::Player1;
+    Put(state,"Emrakul, the Aeons Torn",30);
+    state.scripted_legend_keep = 2; // retain newest own object, put foreign old object in its owner's GY
+    LegendRuleSbaCheckpoint(state);
+    REQUIRE(NativeGraveyardPriorityPending(state));
+    CHECK_FALSE(OpponentHasLost(state));
+    REQUIRE(state.players[1].graveyard.size() == 1);
+    CHECK(state.players[1].graveyard.front().m_number == 100030);
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    REQUIRE(game.PassUpkeepPriority(state));
+    CHECK(state.stack.empty()); CHECK(state.players[1].graveyard.empty());
+    REQUIRE(state.players[1].library.size() == 1);
+    CHECK(state.players[1].library.front().m_number == 100030);
+    CHECK(state.players[1].library.front().m_origin_head == Card::OriginHead::Player1);
+    CHECK_FALSE(OpponentHasLost(state));
+    opponentdeck::EndOfTurnDraw(state);
+    CHECK(state.players[1].hand.size() == 1); CHECK_FALSE(OpponentHasLost(state));
+    opponentdeck::EndOfTurnDraw(state);
+    CHECK(OpponentHasLost(state));
 }

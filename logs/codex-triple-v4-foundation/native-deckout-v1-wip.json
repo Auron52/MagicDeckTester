@@ -1,0 +1,25 @@
+{
+  "stage": "Adopted for fresh verification after V41 true closure; UNBUILT/UNRUN",
+  "files": [
+    {
+      "path": "CMakeLists.txt",
+      "before": "c3637f6dc134d821517e443ad79ba27b6810d221b10006ee4fdd42e2e87ddfcd",
+      "after": "50e743d901624680fe3a534fd30efac5653a48a06f5795b7fe7f34d2ff5b9558"
+    },
+    {
+      "path": "src/core/OpponentDeck.h",
+      "before": "771d7549e8cd7dc009bc213b472e35df8ce6d2aa64b5144eb86cf49cfb9061e8",
+      "after": "e04807e20437428f8a4469fad0d2b947a98b2160e2ef9acc183800aae19d41a6"
+    },
+    {
+      "path": "src/core/SpellEffects.h",
+      "before": "4634a8143b317e3b834066a04631df6dacfa43d3f68392d69f884f63ae262723",
+      "after": "68c53f73f50b32e9b60f6d6253c5d247f4e39cdf6df725813eecb016ba1ae74c"
+    },
+    {
+      "path": "test/unit/test_extra_turns_permanents.cpp",
+      "before": "e0638915b0d76f1615eaacbf16e0cd132bae308d73a7e53ec84f9431de11a70c",
+      "after": "904a8f6cd38fc5c68f26d35f9de65dad840cbb999097d277f148f29d80f9edd5"
+    }
+  ]
+}

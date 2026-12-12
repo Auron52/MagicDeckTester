@@ -47668,7 +47668,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     action.cast_from_top = source.top;
                     action.free_mana_source_number = source.free_mana_source;
                     action.exile_cast_source_number = source.exile_source;
-                    if (source.top || source.free_mana_source != 0 || source.exile_source != 0)
+                    if (source.top || source.free_mana_source != 0 || source.exile_source != 0
+                        || (state.triad_rules_observable && action.kind == Action::Kind::CastFromHand))
                     { action.cast_card_number = source.card->m_number; }
                     if (source.top || source.exile_source != 0) { action.hand_index = -1; }
                     if (waived)
@@ -87498,6 +87499,32 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             }
             if (number > 0) { owned->cast_card_number = number; }
             else { owned.reset(); }
+        }
+        // A Human may override the preselected sacrifice at announcement. If
+        // any legal readiness victim can queue the shuffle, ask that live cost
+        // choice only after this old plan's scopes have unwound. The actual
+        // caster owns all riders; this route does not reconstruct a record bill.
+        if (state.triad_rules_observable && owned && HumanPlayActive()
+            && !ResolvingOn(state) && state.stack.empty() && !cascade_free && !ripple_precast
+            && !suppress_cast_record && !bp_truncate
+            && owned->kind == Action::Kind::CastFromHand && owned->gy_cast_source_id < 0)
+        {
+            const auto* definition = CardDatabase::Instance().LookupInterned(owned->card_name);
+            if (definition && SacCreatureCostFoldsByReadiness(definition->params))
+            {
+                const bool shuffle_victim = std::any_of(state.battlefield.begin(),state.battlefield.end(),
+                    [&](const Permanent& permanent)
+                    {
+                        if (permanent.controller_index != state.active_player_index
+                            || !permanent.card.IsCreature() || permanent.def_absent
+                            || permanent.pay_sac_eaten || permanent.unearthed) { return false; }
+                        const auto* victim = CardDatabase::Instance().LookupCached(permanent.card);
+                        return victim && victim->params.put_into_graveyard_shuffles_graveyard
+                            && (state.deck_has_gy_shuffle
+                                || permanent.card.m_origin_head != Card::OriginHead::Legacy);
+                    });
+                if (shuffle_victim) { throw HumanMainPriorityBoundary{*owned,requested_suffix}; }
+            }
         }
         // A selected creature sacrifice can put a mandatory shuffle ABOVE the
         // parent spell. Announce through the real caster before the old inline

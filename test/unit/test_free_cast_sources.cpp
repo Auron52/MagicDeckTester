@@ -3,7 +3,9 @@
 #include "ai/LandPlay.h"
 #include "ai/TurnSolver.h"
 #include "core/EffectHandler.h"
+#include "core/GameEngine.h"
 #include "mtg_test_seam.h"
+#include "core/UpkeepPriority.h"
 #include "core/SpellEffects.h"
 #include "core/CastAnnouncement.h"
 #include "core/HeuristicDefaults.h"
@@ -920,4 +922,124 @@ TEST_CASE("free cast source: Aura protection injection preserves a Human Greaves
         REQUIRE(aura != after.battlefield.end());
         CHECK(aura->aura_attached_to == 71);
     }
+}
+
+TEST_CASE("free cast source: native paid hand copies keep exact physical identity before the cost boundary")
+{
+    HumanPlaySuppress autonomous;
+    GameState initial; initial.phase = Phase::PreCombatMain;
+    initial.triad_rules_observable = true;
+    Card first = FreeCastDef("Arbor Elf").card; first.m_number = 15;
+    Card second = first; second.m_number = 110011; second.m_origin_head = Card::OriginHead::Opponent2;
+    initial.players[0].hand = {first,second};
+    initial.floating_mana.green = 1;
+    const auto menu = TurnSolver::CollectActionsForTest(initial,true);
+    for (const int number : {15,110011})
+    {
+        REQUIRE(std::any_of(menu.begin(),menu.end(),[&](const Action& action)
+        { return action.kind == Action::Kind::CastFromHand && action.card_name == "Arbor Elf"
+            && action.cast_card_number == number && action.free_mana_source_number == 0
+            && action.exile_cast_source_number == 0 && !action.cast_from_top; }));
+    }
+    const auto selected = std::find_if(menu.begin(),menu.end(),[](const Action& action)
+    { return action.kind == Action::Kind::CastFromHand && action.cast_card_number == 110011; });
+    REQUIRE(selected != menu.end());
+    TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(*selected);
+    GameState forecast = initial;
+    TurnSolver::ApplyPlan(forecast,plan,true);
+    GameState actual = initial;
+    AIEngine engine(MulliganProfile::DefaultProfile(),1,20); GameEngine game(engine);
+    MtgTestSeam::CommitPhasePlan(engine,plan,true);
+    engine.TakeTurn(actual,true,[&](GameState& state) { MtgTestSeam::GeResolveStack(game,state); });
+    for (const GameState* state : {static_cast<const GameState*>(&forecast),static_cast<const GameState*>(&actual)})
+    {
+        REQUIRE(state->players[0].hand.size() == 1);
+        CHECK(state->players[0].hand.front().m_number == 15);
+        REQUIRE(state->battlefield.size() == 1);
+        CHECK(state->battlefield.front().card.m_number == 110011);
+        CHECK(state->battlefield.front().card.m_origin_head == Card::OriginHead::Opponent2);
+        CHECK(state->battlefield.front().controller_index == 0);
+        CHECK(state->battlefield.front().owner_index == 1);
+        CHECK(state->floating_mana.green == 0);
+        CHECK(state->spells_cast_this_turn == 1);
+    }
+    GameState legacy = initial; legacy.triad_rules_observable = false;
+    legacy.players[0].hand.back().m_number = 11;
+    legacy.players[0].hand.back().m_origin_head = Card::OriginHead::Legacy;
+    for (const Action& action : TurnSolver::CollectActionsForTest(legacy,true))
+    {
+        if (action.kind == Action::Kind::CastFromHand) { CHECK(action.cast_card_number == 0); }
+    }
+}
+
+TEST_CASE("free cast source: a Human live sacrifice override opens priority before the parent effect")
+{
+    if (!HumanPlayActive()) { return; }
+    GameState state; state.phase = Phase::PreCombatMain;
+    state.triad_rules_observable = true; state.deck_has_gy_shuffle = true;
+    state.battlefield.push_back(FreeCastPermanent("Emrakul, the Aeons Torn",10));
+    state.battlefield.push_back(FreeCastPermanent("Arbor Elf",12));
+    Card ritual = FreeCastDef("Culling the Weak").card; ritual.m_number = 11;
+    Card bolt = FreeCastDef("Lightning Bolt").card; bolt.m_number = 13;
+    Card forest = FreeCastDef("Forest").card; forest.m_number = 14;
+    state.players[0].hand = {ritual,bolt}; state.players[0].library.push_back(forest);
+    state.floating_mana.black = 1; state.floating_mana.red = 1; state.players[1].life = 3;
+    int sacrifice_prompts = 0, priority_prompts = 0, main_prompts = 0;
+    BounceChooser sacrifice = [&](const GameState& current,int,const std::string&,
+                                  const std::vector<int>& candidates,int)
+    {
+        ++sacrifice_prompts;
+        for (std::size_t i = 0; i < candidates.size(); ++i)
+        {
+            if (current.battlefield[static_cast<std::size_t>(candidates[i])].card.m_number == 10)
+            { return static_cast<int>(i); }
+        }
+        FAIL("the live Eldrazi sacrifice was omitted"); return -1;
+    };
+    bool responded = false;
+    UpkeepResponseChooser priority = [&](const GameState& current,const std::vector<UpkeepResponseChoice>& menu)
+    {
+        if (++priority_prompts == 1)
+        {
+            REQUIRE(current.stack.size() == 2);
+            CHECK(current.stack.front().source.m_number == 11);
+            CHECK(current.stack.back().source.m_number == 10);
+            CHECK(current.floating_mana.black == 0);
+            CHECK(std::any_of(current.battlefield.begin(),current.battlefield.end(),[](const Permanent& p)
+            { return p.card.m_number == 12; })); // preselected Arbor survived
+        }
+        const auto chosen = std::find_if(menu.begin(),menu.end(),[&](const auto& choice)
+        { return !responded ? choice.kind == UpkeepResponseChoice::Kind::Spell
+              && choice.action.card_name == "Lightning Bolt"
+            : choice.kind == UpkeepResponseChoice::Kind::Pass; });
+        REQUIRE(chosen != menu.end()); responded = true;
+        return static_cast<int>(chosen-menu.begin());
+    };
+    CastOrderChooser order = [](int) { return std::vector<std::string>{"**","cast=Culling the Weak#11"}; };
+    struct Hooks
+    {
+        BounceChooser* sacrifice = g_play_sacrifice_chooser;
+        UpkeepResponseChooser* priority = g_play_upkeep_response_chooser;
+        CastOrderChooser* order = g_play_cast_order_chooser;
+        ~Hooks()
+        { g_play_sacrifice_chooser = sacrifice; g_play_upkeep_response_chooser = priority;
+          g_play_cast_order_chooser = order; }
+    } hooks;
+    g_play_hooks_installed = true; g_play_sacrifice_chooser = &sacrifice;
+    g_play_upkeep_response_chooser = &priority; g_play_cast_order_chooser = &order;
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    ai.SetExternalChooser([&](const GameState&,std::vector<TurnSolver::Plan>& plans,bool)
+    {
+        ++main_prompts;
+        const auto selected = std::find_if(plans.begin(),plans.end(),[](const auto& plan)
+        { return plan.actions.size() == 1 && plan.land_to_play.empty()
+            && plan.actions.front().kind == Action::Kind::CastFromHand
+            && plan.actions.front().card_name == "Culling the Weak"
+            && plan.actions.front().soulfire_own_targets == 12; });
+        REQUIRE(selected != plans.end()); return static_cast<int>(selected-plans.begin());
+    });
+    ai.TakeTurn(state,true,[&](GameState& current) { MtgTestSeam::GeResolveStack(game,current); });
+    CHECK(OpponentHasLost(state)); CHECK_FALSE(SelfHasLost(state));
+    CHECK(main_prompts == 1); CHECK(sacrifice_prompts == 1); CHECK(priority_prompts == 2);
+    CHECK(state.floating_mana.black == 0); CHECK(state.stack.size() == 2);
 }

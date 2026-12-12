@@ -4365,7 +4365,8 @@ inline void ResolveSurgicalExtraction(GameState& state, int controller, std::str
     exile_zone(target.library, "library", owner != controller);
     // The library was searched even if zero cards were chosen; the owner shuffles.
     ShuffleAfterSearch(state, owner);
-    if (owner == 1 && target.library.empty()) { state.opponent_decked = true; }
+    if (owner == 1 && target.library.empty() && opponentdeck::ProjectsEmptyLibraryLoss(state))
+    { state.opponent_decked = true; }
 }
 
 // A FAIL-TO-FIND library search ("search your library for ..., then shuffle" that finds nothing: no legal
@@ -59890,7 +59891,8 @@ inline void LookTopExileReorder(GameState& state, int target_player, int n, cons
     {
         if (!on_top[static_cast<std::size_t>(i)]) { state.exile.push_back(std::move(looked[static_cast<std::size_t>(i)])); }
     }
-    if (opp && lib.empty()) { state.opponent_decked = true; }
+    if (opp && lib.empty() && opponentdeck::ProjectsEmptyLibraryLoss(state))
+    { state.opponent_decked = true; }
 }
 
 // Mirri's Guile: "At the beginning of your upkeep, you may look at the top three cards of your
