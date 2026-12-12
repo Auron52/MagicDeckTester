@@ -1,3 +1,11 @@
+## Foreign setup and upkeep response verification PASS — 2026-12-12 12:10 UTC
+
+V14 original693/9f9fe6 ACTUAL exit0 (persist47d01a, session23778): build PASS; focused43/1,129, human40/1,145, prune-on1/17 and complete routine628/2,734,375 all PASS;9,144 signature comparisons0mismatch. All3,787 frozen inputs unchanged/after.exit0. Exact actual logs, commands and proofs archived separately under logs/codex-triple-v4-foundation/v14. Source unfrozen only after original closure. Foreign setup, saved-depth tutor/instant responses and free foreign Emrakul cast-versus-put now have this production fixture evidence; full priority/search/viewer closure remains unfinished.
+
+Applied the bounded reviewed explicit upkeep miracle choice: exact pending physical ID, accept/decline, consume old scalar script only on success/decline, retain all lower pending objects and float. One new production family covers Temporal Mastery acceptance/decline, extra turn, payment and stale offer. Added direct SpellEffects include for PCH-off hygiene. UNBUILT until fresh v15 verification. Literal untap/held fetch stack responses are being implemented separately in PRIMARY scratch. Both missing card entries remain absent; no analysis/admission claim. Coin parked; same goal ACTIVE.
+
+Owner2h actual689/a8e1be/0 fired12:05:52→14:05:52; next25m12:15:51. Replacement final-only720/PID2856698/start52808484 verified eeed40; health all exact pins live/four Coin holds T,16.87M KiB available/OOM0. V4 sole writer, root/v5 read-only; no closed-host/crash wake guarantee.
+
 ## Source announcement verified; foreign setup and upkeep hosts integrated — 2026-12-12 11:50 UTC
 
 V13 original626/523a78 ACTUAL exit0 (persist53073f): focused36/956, human33/972, prune-on1/17 and complete routine621/2,734,202 all PASS;9,144 signature comparisons0mismatch. All3,787 frozen inputs unchanged/after.exit0. Exact source-before-cost/owned-entry/copied-visibility slice is verified at this scope. Source unfrozen after actual closure.

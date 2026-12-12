@@ -73,6 +73,9 @@ public:
     // Passive opponents pass too; resolve exactly one stack object, leaving new
     // triggers and all lower objects pending for the next explicit response.
     bool PassUpkeepPriority(GameState& state);
+    // Consume this exact outstanding miracle offer; acceptance resolves only
+    // objects above the saved upkeep stack, while decline leaves it untouched.
+    bool ChooseUpkeepMiracle(GameState& state, int card_number, bool cast);
     bool CastMiracleFromHand(GameState& state, int hand_number);
     // Focused lockstep hook: run the real phase primitives through the next
     // first-main trigger, stopping before the AI chooses a spell to cast.

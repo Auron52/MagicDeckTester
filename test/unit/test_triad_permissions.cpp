@@ -1,3 +1,4 @@
+#include "core/SpellEffects.h"
 #include <doctest/doctest.h>
 #include "core/TriadPermissions.h"
 #include "core/CardOrigins.h"
@@ -345,4 +346,40 @@ TEST_CASE("Triad permission: native exile instant responds while sorcery waits e
     CHECK_FALSE(game.CastUpkeepSpellResponse(state, *instant));
     REQUIRE(game.PassUpkeepPriority(state));
     CHECK(ExilePermissionFor(state, 0, 10) != nullptr);
+}
+
+TEST_CASE("Triad permission: explicit miracle acceptance and decline preserve lower upkeep objects")
+{
+    for (const bool accept : {false, true})
+    {
+        GameState state;
+        state.phase = Phase::Beginning;
+        state.step = Step::Upkeep;
+        state.deck_has_miracle = true;
+        state.players[0].hand.push_back(TriadCard("Temporal Mastery", 7));
+        state.players[0].library.push_back(TriadCard("Forest", 8));
+        state.players[0].pending_miracle_card_number = 7;
+        state.scripted_miracle_choice = accept ? 1 : 0;
+        state.floating_mana.blue = 1;
+        state.floating_mana.colorless = 1;
+        state.stack.push_back(TriadTrigger());
+        AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+        GameEngine game(ai);
+        CHECK_FALSE(game.ChooseUpkeepMiracle(state, 99, accept));
+        CHECK(state.players[0].pending_miracle_card_number == 7);
+        REQUIRE(game.ChooseUpkeepMiracle(state, 7, accept));
+        CHECK(state.players[0].pending_miracle_card_number == 0);
+        CHECK(state.scripted_miracle_choice == -1);
+        REQUIRE(state.stack.size() == 1);
+        CHECK(state.stack.back().trigger_kind == StackEntry::TriggerKind::UpkeepTriad);
+        CHECK(state.exile_play_permissions.empty());
+        CHECK(state.pending_extra_turns == (accept ? 1 : 0));
+        CHECK(state.spells_cast_this_turn == (accept ? 1 : 0));
+        CHECK(state.floating_mana.blue == (accept ? 0 : 1));
+        CHECK(state.floating_mana.colorless == (accept ? 0 : 1));
+        CHECK(state.players[0].hand.size() == (accept ? 0 : 1));
+        CHECK_FALSE(game.ChooseUpkeepMiracle(state, 7, accept));
+        REQUIRE(game.PassUpkeepPriority(state));
+        CHECK(ExilePermissionFor(state, 0, 8) != nullptr);
+    }
 }
