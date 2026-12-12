@@ -1,0 +1,78 @@
+diff --git a/src/core/GameState.h b/src/core/GameState.h
+index 239b96770..fdf06561c 100644
+--- a/src/core/GameState.h
++++ b/src/core/GameState.h
+@@ -599,14 +599,17 @@ struct GameState
+     // executor see the lock alike; reset at the untap step with the two flags above (GameEngine::UntapStep and the
+     // search's turn advance, lockstep). False in every goldfish, control and mulligan game.
+     bool                     noncreature_cast_lock = false;
+-    // DUEL HEXCATCHER IN THE OWN-TURN SEARCH (MTG_DUEL_HEX_SEARCH; docs/design/duel-handoff.md cand11-fix): stamped on a
+-    // duel side's state by PrepareDuelState. The search's cast (TurnSolver apply_one) models the other side's PUBLIC
++    // DUEL HEXCATCHER IN THE OWN-TURN SEARCH (docs/design/duel-handoff.md cand11-fix): stamped true on every duel side's
++    // state by PrepareDuelState (the temporary lever MTG_DUEL_HEX_SEARCH is deleted: it gated a modelling capability,
++    // never a narrowing, so "delete, don't lever" makes it unconditional). The search's cast (TurnSolver apply_one) models the other side's PUBLIC
+     // Vodalian Hexcatcher ("Sacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}"): a
+     // noncreature spell of ours resolves when we can still pay {1} after paying for it (the other side never counters
+     // then: we would pay, and it would lose the Merfolk for nothing -- its response menu's own rule), and is countered
+     // (graveyard; the other side sacrifices a Merfolk) when we cannot. Rules-correct: no extra cost, the {1} stays ours
+     // to spend later in the turn. The executor never applies it (the real counter is the other side's after-cast
+-    // window). A model of the other side's play, so it is measured before it is a default. False outside duels.
++    // window). It removes no option: every cast is still offered, only its predicted outcome is the real one, so a
++    // line that keeps {1} up is findable. Reads only public information (the Hexcatcher on the battlefield, never the
++    // other side's hand). False outside duels.
+     bool                     duel_hex_search = false;
+     // The Vodalian Hexcatchers the opponent's FORECAST added to this lookahead line (duel::DevelopTo, saturating): the
+     // counter model above reads only a Hexcatcher that is really on the other side's battlefield, never one the
+diff --git a/src/core/SpellEffects.h b/src/core/SpellEffects.h
+index f87e05d72..9a82408c5 100644
+--- a/src/core/SpellEffects.h
++++ b/src/core/SpellEffects.h
+@@ -24621,7 +24621,8 @@ inline int PerformWaveOpalSweep(GameState& state, const char* when)
+                         any = true;
+                         if (ExileUntilLeavesOwner(c) == me || !c.IsCreature()) { opp_only = false; break; }
+                     }
+-                    released = any && opp_only;
++                    static const bool s_diag_nom2 = EnvOn("MTG_DIAG_NO_M2");   // DIAG-SCRATCH (agent #7, never committed)
++                    released = any && opp_only && !s_diag_nom2;
+                     if (!released) { continue; }
+                 }
+                 if (!released && w.fade_counters >= d->params.fading_counters) { continue; }
+diff --git a/src/duel/DuelChannel.cpp b/src/duel/DuelChannel.cpp
+index 4f3874837..36771c5dd 100644
+--- a/src/duel/DuelChannel.cpp
++++ b/src/duel/DuelChannel.cpp
+@@ -2246,7 +2246,22 @@ bool LookaheadOpponentCombat(GameState& s)
+     // end step (SimulateEndAndStartNextTurn / RunTurnFrom run the ruled end-step sweep after this hook, for what it cast
+     // after combat). PerformWaveOpalSweep does nothing unless the loop is live. Both rollout twins call this hook, so
+     // they stay in lockstep.
+-    if (s.m_provider != nullptr && s.m_provider->DuelAlwaysSweepsCreatures()
++    // DIAG-SCRATCH (agent #7, never committed): MTG_DIAG_NO_LA_SWEEP=1 skips the call; MTG_DIAG_LA_NEEDWAVE=1 calls it
++    // only while we control a Parallax Wave with a counter.
++    static const bool s_diag_nola = EnvOn("MTG_DIAG_NO_LA_SWEEP");
++    static const bool s_diag_needwave = EnvOn("MTG_DIAG_LA_NEEDWAVE");
++    bool diag_wave = false;
++    if (s_diag_needwave)
++    {
++        for (const Permanent& p : s.battlefield)
++        {
++            if (p.controller_index != s.active_player_index || p.fade_counters < 1) { continue; }
++            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
++            if (d && d->params.fade_exile_target_creature) { diag_wave = true; break; }
++        }
++    }
++    if (!s_diag_nola && (!s_diag_needwave || diag_wave)
++        && s.m_provider != nullptr && s.m_provider->DuelAlwaysSweepsCreatures()
+         && OpponentHasWaveTargetCreature(s, s.active_player_index))
+     { (void)PerformWaveOpalSweep(s, "the opponent's turn, before its attack"); }
+     bool any_attacker = false;
+@@ -2423,8 +2438,7 @@ void PrepareDuelState(GameState& s)
+                         s.battlefield.end());
+     s.own_death_live = true;
+     s.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
+-    // MTG_DUEL_HEX_SEARCH: GameState::duel_hex_search's comment.
+-    static const bool s_hex_search = EnvOn("MTG_DUEL_HEX_SEARCH");
+-    s.duel_hex_search = s_hex_search;
++    // The own-turn search's Hexcatcher counter model: GameState::duel_hex_search's comment.
++    s.duel_hex_search = true;
+ }
+ }  // namespace duel
