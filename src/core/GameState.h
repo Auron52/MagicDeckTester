@@ -599,14 +599,17 @@ struct GameState
     // executor see the lock alike; reset at the untap step with the two flags above (GameEngine::UntapStep and the
     // search's turn advance, lockstep). False in every goldfish, control and mulligan game.
     bool                     noncreature_cast_lock = false;
-    // DUEL HEXCATCHER IN THE OWN-TURN SEARCH (MTG_DUEL_HEX_SEARCH; docs/design/duel-handoff.md cand11-fix): stamped on a
-    // duel side's state by PrepareDuelState. The search's cast (TurnSolver apply_one) models the other side's PUBLIC
+    // DUEL HEXCATCHER IN THE OWN-TURN SEARCH (docs/design/duel-handoff.md cand11-fix): stamped true on every duel side's
+    // state by PrepareDuelState (the temporary lever MTG_DUEL_HEX_SEARCH is deleted: it gated a modelling capability, not
+    // a narrowing -- "Delete, don't lever."). The search's cast (TurnSolver apply_one) models the other side's PUBLIC
     // Vodalian Hexcatcher ("Sacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}"): a
     // noncreature spell of ours resolves when we can still pay {1} after paying for it (the other side never counters
     // then: we would pay, and it would lose the Merfolk for nothing -- its response menu's own rule), and is countered
     // (graveyard; the other side sacrifices a Merfolk) when we cannot. Rules-correct: no extra cost, the {1} stays ours
     // to spend later in the turn. The executor never applies it (the real counter is the other side's after-cast
-    // window). A model of the other side's play, so it is measured before it is a default. False outside duels.
+    // window). It removes no option -- every cast is still offered, only its predicted outcome is the real one, so a line
+    // that keeps {1} up is findable -- and it reads only public information (a Hexcatcher on the other side's
+    // battlefield, never its hand). False outside duels.
     bool                     duel_hex_search = false;
     // The Vodalian Hexcatchers the opponent's FORECAST added to this lookahead line (duel::DevelopTo, saturating): the
     // counter model above reads only a Hexcatcher that is really on the other side's battlefield, never one the

@@ -2423,8 +2423,7 @@ void PrepareDuelState(GameState& s)
                         s.battlefield.end());
     s.own_death_live = true;
     s.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
-    // MTG_DUEL_HEX_SEARCH: GameState::duel_hex_search's comment.
-    static const bool s_hex_search = EnvOn("MTG_DUEL_HEX_SEARCH");
-    s.duel_hex_search = s_hex_search;
+    // The own-turn search's Hexcatcher counter model: GameState::duel_hex_search's comment.
+    s.duel_hex_search = true;
 }
 }  // namespace duel
