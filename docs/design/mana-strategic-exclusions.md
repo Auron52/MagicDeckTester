@@ -461,7 +461,11 @@ by these exact reports alone.
 
 This evaluates usefulness without deleting legal reports, adding a provider
 prune, claiming resource dominance or closing compound companion support on
-other boards. The independent003 checker discrepancy remains open: exact
+other boards. Current-source896 reproduces every one of the472 raw dropped-fee
+reports across both payers. Its ten pump reports match after only the explicit
+676 P/T/oil diagnostic clarification. Six901 replays again match all physical
+root IDs/taps/attachments, hand names and life, and retain T5 wins. Report149
+and analyze900 preserve this current-source confirmation. The independent003 checker discrepancy remains open: exact
 pump diagnostics show engine0/0/oil5 and oracle+2/+2/oil3, so actual
 continuation identity needs proof before any reporting change. Evidence:
 `logs/mana-proto-a/followup673-679/`, report111.

@@ -111,9 +111,9 @@ def main():
         tot = acc[0] + acc[1]
         N = n[0] + n[1]
         if N == 0:
-            print(f"\n{arm}: no paired games")
+            print(f"\n{arm}: no paired jobs")
             continue
-        print(f"\n{arm} vs {base}: {N} paired games ({n[0]} {base}-first, {n[1]} {arm}-first), "
+        print(f"\n{arm} vs {base}: {N} paired jobs ({n[0]} {base}-first, {n[1]} {arm}-first), "
               f"digests differing {dig}")
         ser = sum(1 for p in pairs.values() if p.get(base) in pos and p.get(arm) in pos
                   and 0 < (jobs[pos[p[base]]].get("same_seed_inflight") or 0) < len(p))
@@ -125,7 +125,7 @@ def main():
             print(f"  WARNING: {tiered} pair(s) differ in weight/depth/budget_ms/profile, so the pool's LPT sort, not the"
                   " manifest, decides which arm starts first; the strata (and BALANCED) are approximate for them")
         print(f"  {'metric':6s} {'naive':>7s} {base+'-1st':>10s} {arm+'-1st':>10s} {'BALANCED':>9s} {'order f':>8s}"
-              f"   per-game {base} / {arm}")
+              f"   per-job {base} / {arm}")
         for k in ("ms", "cpu", "units"):
             if tot[k + "_b"] == 0:
                 continue

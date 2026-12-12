@@ -143,3 +143,17 @@ This does not authorize an unhelpful early hand-Cloud fallback.
 - Encode the general rule above as the ideal order, in place of today's plan order plus the rule reorders. Each fallback is a separate, condition-gated step.
 - Re-run the order census (MTG_RESOURCE_ORDER_SEARCH=1 diag) with the new ideal. Report the leftover lines per case and per deck, each with a repro.
 - Give each change its own per-fix regression row.
+
+## Evaluate the exclusion rather than assume it
+
+USER, verbatim:
+> Though the line like the Cloud of Faeries line discussed are still worth evaluating as useful or not. I don't want to skip this step as it is important to ensure we can be confident in the engine.
+
+USER, verbatim:
+> I mean, I expect it to be excluded, but our process should evaluate that rather than assume.
+
+Keep an exact witness open until a retained alternative from the same state has
+been compared. Record resource opportunity and full-game evidence separately,
+with their limits. A candidate restriction is not a payment-impossibility verdict.
+The scoped Cloud/Trace comparison and other dispositions are recorded in
+`docs/design/mana-strategic-exclusions.md`.

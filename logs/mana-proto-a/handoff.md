@@ -4017,3 +4017,69 @@ commit; no broadcascadeparentclosure. No adoptions/defaults/GT/ledger/tier.
 48997809296 ownedONLYfunctions6469/unified65918. Refs845safe16:05.
 Next commitmilestone, canonicalPGOfreeze; focusGods/Cyclonefinitequality and
 classify remainingpairedforecasts. No costly177k rerun before knownfixes.
+
+### Canonical PGO and budget attribution — 2026-12-12 17:21 UTC
+
+Local25c/sourcea1b470 validated4860unitcases; canonical874own0/9526traininggames,
+frozeni115SHA1a30b02f... Parity877all716play/work/finalFPexact/own0; functions6487/
+6502collected. Archive886pgo874-gods875-882 verifies480members. Source25cnotyet
+pushed; publishedremainsd488, Windows868functions6469stillwatchrun48997809296.
+
+875displayedGodsrootmenusmatch (not fullPlan equivalence); sourceoldexact,
+Aplayexact/work-68.876/879/881nativeold/Aallplay/workexact.8794173printed
+recordsagreebeforefirstdifference(#4174).881commonT2priced old44.606870738bns
+versusA45.000159467b against45b ceiling; sourceofextra work remainsopen.882X0
+bothT5/samedigest63708units butT1changes, not sameT2counterfactual/no adoption.
+Analyze878verifiesab_wallnumericoutputexactafterpairedjobs/per-joblabel-onlyfix;
+138absoluteCPUcorrected~612/674msperactualgame,ratio+10.1%unchanged/rawarchives
+untouched.145–146authoritative; no newpopulationmeans/CPU/adoption.
+
+883existingMagusupkeep/mainpolicy4000games, ONLYfunctions6544/unified91752.
+Upkeep2000COMPLETEown0, everywin/digest exactwhole798; two unitfiles differ
+(c72bothpayers; exactper-gamechangesinupkeep-analysis.json). Means5.541/5.542.
+Main2000RUNNING. Not newtimingbranch; userreviewforextraholdchoicepending.
+885Cyclone0419native matcheswhole798win/digest/work (performanceflagsON).
+It DOES NOT matchnormal870Awork because thatcontrolomits threeperformanceflags;
+initialwrong-counterpartassertfailurepreservedintoolhistory, noenginefailure.
+T1P3extra81unitsallfs_bp_wave,sameFSnodes/leaves; oldremaining81thenH2finds4,
+Aremaining0stopsatF1/5. Needclassify81extraappliesbeforepricing/pruning.887wave
+probeCOMPLETEown0/nativesameplay/work; globalshapescannotisolateonepass.
+TemporarygeneralizedP17diag888 adds per-pass price/kinds andFS/LAwave counts,
+existingflagsonly/no seedhardcode. 2slotReleasebuildACTIVE, NO C++ EDITS;
+driverrestores exactsourceafter trueexit/frozenbinary. Then automatic8894native
+games checkplay/work/finalFPbeforeinterpretation. Onlyfunctions6575owns888
+unified79291 and889unified45377. Notshipped/no newstrategy.
+Refs880own0/functions6525collected145treesSAFE17:15. No viewer/reference edits.
+
+### Ready private publication — 2026-12-12 17:46 UTC
+
+Checkpoint rewritten/reports147–149 current. Source remains25c/a1b470, clean.
+Temporary888source reverted after build0; defaultRelease restored validatedi114.
+889engine0/driver1 observerperturbation: GodsAwork-107, all4play/finalFPexact,
+Cyclebothworkexact. P3Cycle +81FSwaveapplies=83moreduppoststates-2retired,
+same703survivors. Counts alone do NOT establish legal-line uselessness.
+Archive903diagnostics885-901 verifies693members; archive886480 verified.
+
+Magus883/890/893 terminate137 at32/16/8workers/28GB. No more broadresumes.
+Only420fullpairedgames selectedbycompletion retained; no policymean/CPUverdict.
+Upkeepbaseline2000complete,5.541/5.542/currenti115; all798wins/digests exact,
+1060728work-1both. Partialwitness0172main5vs6/7, but0023 5→8 and0192 6→unwon.
+895ownedabort143 corrects mistaken2x12GBper-slot request; notsourcefailure.
+897correct2x6/total12GB singleoriginalmain0052 completesT5/3135714units/190011
+CPUms, no comparativeCPUclaim. Hostgdbattach blocked, no hostchanges. Allowned
+local build/diagnostic/memory jobs collected; no newtimingbranch.
+
+896fresh exact597 66deck/140job/1126game rawcensus onPGOi115 completes0,
+no board/enabler mismatch. A ENUM18/APPLY243/ORDER4/CREATURE3/HASTE4/ORACLE63/
+CAPPED14. No rawclean/adoptionclaim. AntiLife8gapsgone afterGroverepair.
+Beasts236drops per payerexactfullraw669; fivepumpgapdetails changedonlyexplicit
+676 P/T/oil text.901sixcurrentrootsphysicalID/tap/attachment/hand/lifeexact and
+retainedT5wins, restores scoping evidence; no payment/checkerwaiver.
+Gate899 maxgate0 auditfive newlygatecappeddecks stillACTIVE; otherscapsretained.
+Onlyfunctions6620 owns unified91227;901alsointhatcellbutalreadyown0.
+891/894censusdependencypreflights failed beforeengine becauseMagusfailed;
+896 ran independently, done0 (functions6602collected). 6544/6575/6594/6596/
+6602/6606 allcollected. Windows868 ONLYfunctions6469/unified65918 stillwatches
+d488run48997809296. Refs880145treesSAFE17:15; freshscan beforeclose.
+Nextprivatepush includesvalidated25c and docs/ab_walllabel-onlyfix+archives,
+then watch actualnewSHA. No defaults/GT/ledger/tier or broaderpolicydecision.

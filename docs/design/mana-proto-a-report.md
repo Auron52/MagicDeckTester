@@ -7323,8 +7323,8 @@ Merfolk5.480→5.478,TreasureHunt4.004→4.002. Every other comparison
 context, including its later games, remains in whole798/result.json.
 
 Canonical balanced main69 timing uses6900paired ten-gamejobs,3451base-first/
-3449trial-first: **CPU1.101,wall1.101,units1.001**. ThreadCPU/game is6119ms
-original versus6739msA. This is +10.1%CPU on this reused population, rather
+3449trial-first: **CPU1.101,wall1.101,units1.001**. ThreadCPU per ten-game job
+is6119ms original versus6739msA (approximately612ms versus674ms per game). This is +10.1%CPU on this reused population, rather
 than a projection from charged units. The quality failures prevent adoption.
 
 All-regret825 finishes38actual8/b0 games across19comparison contexts: everyA
@@ -7516,3 +7516,149 @@ Archive nested867-872-validated verifies1141members, including the complete
 older Grove52fc Windows run48990079401 passes, watchown0/6291collected.
 d488child-certificate push is complete; Windows48997809296 remains watched by
 functions6469. No new strategic choice, defaults/GT/tier/ledger edits.
+
+## 145. Native Gods budget localization and corrected chunk timing labels
+
+875 displays11 main plans,5 action lists and5 post-apply states at the common
+Gods1060172 T2 root in each arm. The displayed blocks match, not a proof of
+full hidden Plan/state equality. PlanDump evaluates copies: original remains
+native play/work exact; trial retains native win/digest with68fewer units.
+
+Print-only876 runs one pooled process/one small slot to attribute otherwise
+untagged root records. Both native wins/digests/work are exact: originalT6/
+95897units andA T7/146481units. T2's first four passes have identical reported
+units/results; both then run a second ladder. Its H1/H2 match. Last H3
+completes in original (36199units/36025leafunits, result6) and overruns inA
+(33331units/33230leafunits, attempted result7). This identifies a finite-budget
+boundary; it does not yet establish why work differs or prove equal deeper
+menus. Final root pass differs only at two pass/no-spell tails (6 versus9).
+Both actual8/b0 roots still win5; no finite-mean waiver follows. Descendant
+rollout diagnostic879 completes native-exact:4173 printed records match before
+the first difference (#4174). This is not full hidden state/menu equivalence.
+
+Analyze878 also catches an absolute timing label error in138: ab_wall divides
+by jobs, and whole798 jobs contain10games. Printed CPU6119ms/6739ms are per
+ten-game job, approximately612ms/674ms per actual game. All ratios (balanced
+CPU1.101/wall1.101/units1.001) and every raw archive remain unchanged.
+The tool now prints paired jobs/per-job; rerunning the canonical whole798
+fixed-policy view is text-identical after only these label substitutions.
+No strategy, enumeration, payment or numeric measurement logic changes.
+
+## 146. Canonical PGO parity passes; Gods reaches its priced ceiling
+
+Canonical874 completes own0 on25c/sourcea1b470:360trainingjobs/9526games.
+Frozen i115 SHA1a30b02ff7fd29b46e1720f55489f49774da4c320ad3cfe8037bedf99ef12563.
+Compiler877 compares all716normal870 games: every win/digest/work/finalFP
+exact, zero board/enabler mismatches, same26paired forecast observations.
+These are compiler controls, not a new population mean or CPU comparison.
+
+Existing turn census881 preserves both nativeGods0172 wins/digests/work.
+The commonT2 census key matches; contended=0. Summing recorded kinds at the
+compiled prices gives original44,606,870,738ns andA45,000,159,467ns against
+the existing45,000,000,000ns priced ceiling. Original completes; A reaches
+that ceiling. This identifies the binding mechanism, not the source of all
+extra work or an equivalence argument for removing policy-key separation.
+The raw type counts and P16/P17 passes remain in analyze884/root881.
+
+Diagnostic882 removes only the existing priced ceiling for both initial-root
+games: both win5 with identical digest and63708units. It changesT1 search
+also, so it is not a matchedT2 counterfactual or a proposed global ceiling
+change. No cross-process CPU claim.
+
+Existing-policy screen883 now measures upkeep-only/main-only Magus on1000
+reused Gods games per payer/policy (4000total), separate processes because
+the flag is process-static. It adds no timing branch; extra timing choice
+remains under user review. Quality/CPU/adoption verdict pending completion.
+
+## 147. Cyclone's extra applies need classification before any exclusion
+
+885 reproduces Cyclone1060419 on current canonical i115: originalT4/34755
+units, A T5/56556units. Both wins/digests/work match frozen whole798 with
+the same three performance flags enabled. The older normal870 control omits
+those flags and is not the correct work comparator. An initial comparison
+to that control fails; it is not an engine failure.
+
+At T1, leafless P3 costs7495 versus7576 units. All81 extra units are in
+fs_bp_wave, with identical reported FS node/leaf counts. After calibration
+and FIT, original has81 units left and runs H1/H2, findingT4. A reaches18000
+and stops at FIT's T5 line. This identifies a budget boundary, not a prune.
+
+Existing wave probes887 preserve both native games. Temporary print-only
+888 adds per-pass work kinds/prices and FS/lookahead wave deltas under the
+existing P17 flag; no seed/card hardcoding or new behavior. It builds own0,
+is frozen as i116, then exact source bytes and default Release i114 are
+restored. 889 engine exits0; its initial strict driver exits1 because Gods A
+work changes146481→146374. All four wins/digests/finalFP remain exact, and
+both Cyclone work counts are exact. Analyze892 preserves that limitation.
+
+Cyclone T1 P3 has4607→4688 wave applies: retired1066→1064, duplicate resulting
+states2838→2921, surviving candidates703→703. Equal counts do not prove equal
+menus. A duplicate resulting state can also follow a failed apply; do not
+label the queried legal line useless from these counts alone. No pricing
+change, strategic exclusion or new branch follows.
+
+## 148. Existing Magus policy screen is incomplete after memory failures
+
+883 completes the2000-game upkeep baseline on i115,1000 per payer: means
+5.541 original and5.542 A. Every win/digest matches whole798; only1060728
+work changes115427→115426 in both payers. This is a current Gods baseline,
+not a new all-deck population measurement.
+
+The existing main-only policy reaches the28GB RSS guard at32 workers; paired
+chunk resumes890 and893 also exit137 at16 and8 workers. All raw attempts
+remain. Only420 fully completed paired games,210 per payer, supply retained
+witnesses. Completion selects this subset: no policy mean, CPU ratio or
+overall quality verdict is valid. The proposed extra timing choice remains
+under user review; no new site or provider setting is adopted or rejected.
+
+Completed witnesses show both directions. Main-only gives1060172 T5 under
+both payers versus native6/7;1060023 moves5→8, and1060192 moves6→unwon.
+These are finite-setting observations, not new original8 omissions. The
+previous commonT2 original8 miss remains the separate useful-state proof.
+
+Single-game897 isolates original main-only1060052: own0,T5,3135714units and
+190011ms thread CPU. It fits the12GB guard (two small slots at6GB per slot);
+no cross-process timing delta is inferred. Earlier895 was stopped only to
+correct a lane-cap mistake (2×12 had requested24GB), owned exit143, not a
+source failure. Read-only gdb attach was blocked by the host; no host setting
+was changed. The broad unfinished screen supplies no permission to dismiss
+useful main-phase timing.
+
+## 149. Refresh the raw census without hiding evaluated or skipped cases
+
+896 completes the exact reused597 manifest on i115:66decks,140jobs,1126games,
+32 requested workers, engine/driver/analyzer0, no board/enabler mismatch.
+Heavy AA/EDF/Galadriel remain separately open. Per-payer selected counts are:
+
+| class | original | A |
+|---|---:|---:|
+| ENUM-GAP |20|18|
+| APPLY-DROP |243|243|
+| APPLY-DROP-ORDER |4|4|
+| DOMINATED-CREATURE |3|3|
+| DOMINATED-HASTE |4|4|
+| ORACLE-GAP |63|63|
+| CAPPED |14|14|
+
+54 decks per arm have no selected report in this sample. This is not a
+clean-deck count or a ledger update. Against597, AntiLife's eight oracle gaps
+disappear after the already validated Grove mode repair. Beasts'236 new
+dropped-fee reports per payer exactly match the complete raw669 witnesses;
+its five pump reports differ only by the explicit676 P/T/oil diagnostics.
+Analyze900 checks those exact multisets, without normalizing other details.
+
+Current-source901 replays all six Beasts roots: physical IDs/taps/attachments,
+hand names and life match896, and all retain the nativeT5 win. Thus these
+exact236 fee alternatives and five pump-report roots retain the evaluated
+same-turn objective bound. Legal payment and the independent pump-checker
+discrepancy are not closed by that bound. Raw reports remain visible.
+
+Goblins' five old ENUM-GAP reports are absent while a gate-limit CAPPED report
+appears. This is not evidence of a fix. The other newly visible gate caps are
+Jumbo6, Melira1, Modern RW Burn3 and Stompy2. Existing gate-limit-zero899 is
+auditing those five decks with other query/decision caps retained. No result
+or exclusion is inferred while it runs. Maze's pre-existing cap remains open.
+
+Archives pgo874-gods875-882 (480 verified members) and diagnostics885-901
+(693 members) preserve the canonical build, red/perturbed diagnostics and
+completed/incomplete measurements. No defaults, GT, ledger or adoption changes.

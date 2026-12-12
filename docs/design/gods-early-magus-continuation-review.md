@@ -89,3 +89,23 @@ pending review. No new site or global provider-policy change is implemented.
 The heuristic-optimization workflow applies to the provider restriction;
 keeping both timings might require a reviewed branch rather than a blind rule.
 Quality and frequency/CPU must be measured before retaining any solution.
+
+## Existing-policy population attempt, 2026-12-12
+
+The current i115 upkeep baseline completes1000 games per payer, preserving
+all whole798 wins/digests: means5.541 original and5.542 A. Main-only attempts
+at32,16 and8 workers each hit the28GB RSS guard. There is no completed
+main-only population mean or comparative CPU result.
+
+Only420 full paired games (210 per payer) survive as witnesses, selected by
+completion. Main timing helps1060172 (6/7→5), but1060023 moves5→8 and1060192
+6→unwon. These finite observations do not establish original8 misses.
+The useful commonT2 proof above remains necessary and is not waived.
+A single original main-only1060052 completesT5 but consumes3135714units and
+190011ms thread CPU in isolation; that is an absolute cost, not a policy ratio.
+
+No extra timing site is implemented. Neither wholesale adoption nor rejection
+of main timing follows from this unfinished screen. A scoped timing proposal
+still needs the user's review and an affordable implementation. Raw attempts,
+completed witnesses and their limits are archived in diagnostics885-901;
+report148 and magus898-partial.json are the measured continuation.

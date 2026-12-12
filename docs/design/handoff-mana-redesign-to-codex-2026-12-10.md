@@ -1,17 +1,20 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
-Latest stage update (2026-12-12): checkpoint and reports138–139 supersede
-pending-population notes below. Whole798 is complete:177000 reused games on
-frozeni106, fixed-policy main69 7better/59tie/3worse and balancedCPU+10.1%.
-Every later context recovers actual8/b0; three finite deck means still fail.
-Paired838 replays reproduce all30forecast observations with source-exact
-play/work. Existing breakpoint-node-OFF diagnostic842 restores threeA-only
-standard-case wins; resumed-versus-complete apply is under investigation,
-not an adopted switch. Grove52fc is validated/pushed independently,4857unit
-cases; no new-source population attribution. User expects each strategic
-exclusion to be evaluated, not assumed. CommonT2Magus original8 miss remains
-useful and its proposed extra timing choice is under user review. Exact
-source/build/process ownership and next steps are in mana-redesign-checkpoint.md.
+Latest stage update (2026-12-12): read mana-redesign-checkpoint.md and
+reports138–149. Local25c/sourcea1b470 validates the child-certificate and
+nested-depletion fixes; full4860 cases/3858403 assertions, no skips. Canonical
+i115 PGO passes all716 compiler controls. Selected EDF/Niv finite mismatches
+are repaired; no refreshed all-deck mean or CPU claim. Current1000-game Gods
+baseline remains5.541 original/5.542 A. The broad existing main-only Magus
+screen is incomplete after32/16/8-worker memory guards; no new timing site or
+policy verdict. CommonT2 original8 useful miss remains under user review.
+Fresh896 raw66-deck census includes truthful companion drops and gate-cap
+reports; evaluated same-turn Beasts alternatives retain exact current901
+root/win evidence. Gate-limit-zero899 is still running, not a closure.
+Temporary generalized888 diagnostic source is reverted; default Release is
+restored and canonical source is clean. User expects each suspected wasteful
+line evaluated against a retained same-state alternative before exclusion.
+Exact publication, Windows ownership and next steps are in the checkpoint.
 
 Latest continuation (2026-12-12): read mana-redesign-checkpoint.md and report
 §§122–129 before the historical handoff. Validated i105 passes 4,856 unit
