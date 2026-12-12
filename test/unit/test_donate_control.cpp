@@ -169,6 +169,46 @@ TEST_CASE("Donate: control moves, the owner and counters are kept, no ETB; a lat
     CHECK(t.battlefield.back().controller_index == 0);
 }
 
+TEST_CASE("Donate human target defaults to Illusions, or to a lock-breaking Persecutor")
+{
+    int offered = 0;
+    int default_number = 0;
+    LoyaltyTargetChooser choose = [&](const GameState& st, int, const std::string& source,
+                                      const std::string&, const std::vector<int>& legal, int dflt) -> int
+    {
+        CHECK(source == "Donate");
+        offered = static_cast<int>(legal.size());
+        default_number = st.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(dflt)])].card.m_number;
+        return dflt;
+    };
+    struct RestoreChooser
+    {
+        LoyaltyTargetChooser* saved = g_play_loyalty_chooser;
+        ~RestoreChooser() { g_play_loyalty_chooser = saved; }
+    } restore;
+    g_play_loyalty_chooser = &choose;
+
+    GameState s = DnBoard();
+    const int land = DnPut(s, "Watery Grave");
+    DnPut(s, "Abyssal Persecutor");
+    const int illusions = DnPut(s, "Illusions of Grandeur");
+    ResolveDonate(s, 0, 1, 0, DnDef("Donate"));
+    CHECK(offered == 3);  // A human can still give away any of the three permanents.
+    CHECK(default_number == illusions);
+    CHECK(DnFind(s, illusions)->controller_index == 1);
+    CHECK(DnFind(s, land)->controller_index == 0);
+
+    GameState t = DnBoard();
+    DnPut(t, "Watery Grave");
+    const int persecutor = DnPut(t, "Abyssal Persecutor");
+    DnPut(t, "Illusions of Grandeur");
+    t.players[1].life = -1;
+    ResolveDonate(t, 0, 1, 0, DnDef("Donate"));
+    CHECK(default_number == persecutor);
+    CHECK(DnFind(t, persecutor)->controller_index == 1);
+    CHECK(OpponentHasLost(t));
+}
+
 TEST_CASE("Illusions: ETB gains 20; leaving under OUR control loses us 20")
 {
     GameState s = DnBoard(4);

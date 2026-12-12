@@ -61381,10 +61381,22 @@ inline void ResolveDonate(GameState& state, int caster, int who, int target_numb
     {
         std::vector<int> legal;
         int dflt = 0;
+        int fallback_rank = -1;
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         {
-            if (state.battlefield[static_cast<std::size_t>(i)].controller_index != caster) { continue; }
+            const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+            if (p.controller_index != caster) { continue; }
             if (i == idx) { dflt = static_cast<int>(legal.size()); }
+            if (idx < 0)
+            {
+                // The human menu stays complete, but its preselected target should be a useful
+                // donation. Giving away Persecutor releases an existing loss before Illusions does.
+                const int rank = p.card.m_name == "Abyssal Persecutor"
+                                     ? (state.players[1 - caster].life <= 0 ? 3 : 1)
+                                     : (p.card.m_name == "Illusions of Grandeur" ? 2 : 0);
+                if (rank > fallback_rank)
+                { dflt = static_cast<int>(legal.size()); fallback_rank = rank; }
+            }
             legal.push_back(i);
         }
         if (!legal.empty())
