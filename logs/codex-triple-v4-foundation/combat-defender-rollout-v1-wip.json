@@ -1,0 +1,19 @@
+{
+  "utc": "2026-12-12T20:43:46.833247+00:00",
+  "status": "UNADOPTED/UNBUILT; waits for genuine V49 closure",
+  "before_source": "e1ad349e639506e186c5dd1336feac5a2acfc914",
+  "review": "root45f5ef/50cd6b/d090b1/fb9cf9 bounded STATIC/API/setup PASS",
+  "files": {
+    "src/ai/AIEngine.cpp": {
+      "before": "8c921a84c83d2d7f1d462841c083c1fcbe59e1442c025a000ed7f18d31615e5c",
+      "after": "d9a5a82702bfe85d8b636981d58699efebd287dbd9b7ffae1f12b14ac88e3818"
+    },
+    "test/unit/test_extra_turns_permanents.cpp": {
+      "before": "d066a45d9ff5dea94b8c6ecb81167d9f50b2687951b1db2c67a8d80ccb7b149f",
+      "after": "0673e802d0891eedf53dec841e5ef351635fcb2bc7ea3ad4487d82a32f92163f"
+    }
+  },
+  "families": 1,
+  "next_expected_registration": 46,
+  "next_expected_isolated": 32
+}

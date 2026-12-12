@@ -1,3 +1,9 @@
+## Positive-depth trial defender follow-up remains separate — 2026-12-12T20:43:46.833247+00:00
+
+V49 sourcee1ad349e6 and original2185 remain frozen. Rootf432c8/4ce04b found that RolloutWinTurnFrom marks the entire GameEngine trial m_in_rollout while TakeTurn still searches at positive depth. New defender node's broad trial guard would therefore choose policy head1 within a searched keep/bottom trial. Separate exact-before two-file defender-rollout-v1 removes only that new guard; d0 policy remains. Public RolloutKeepWinTurn(initial,0,2) versus actual NewTurn trial uses cold equal T1→T2/head1=21/head2=20/life100 and requires the same head2 failed-draw win. Root45f5ef/50cd6b/d090b1/fb9cf9 bounded static/API/setup PASS; WIP JSON/patch preserved UNADOPTED/UNBUILT until genuine V49 terminal+afterproof. Eventual next gate requires46registrations/32isolated. No fresh runtime claim.
+
+Owner2170 next21:00:49.146162/two-hour22:05:50.406669; root4471 next20:51:57.517634; standby158 next21:01:51.638935. Same ACTIVE objective/solewriter/protected jobs unchanged.
+
 ## V49 full declaration verification frozen/launched — 2026-12-12T20:41:09.600600+00:00
 
 Sourcee1ad349e639506e186c5dd1336feac5a2acfc914 pushed754731/0 after all14 exact-before checks00acd6. Setupdf3896 and freshverifyc5901b/0 freeze3791 source/input+1837 external+3scripts unchanged, exactly14changedpaths from V48. Expected45registrations/31isolated; native combat declaration:* explicitly in all5relevant filters; expanded live-defender hook audit and actual writer/DOM retained. Original16bc3e/session59850, exclusive2185 stores true terminal before persistence; wrapper2967107/start55878970 exactS2828c3/0. Small2slot4GiB lane beside protected CG. No source/script/input/dependency changes through genuine terminal+afterproof. V48 remains last actual combined PASS; no new runtime/node/deck admission claim.
