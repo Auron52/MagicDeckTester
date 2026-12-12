@@ -185,3 +185,24 @@ b1 built cleanly (389 objects recompiled; the generated headers were not restat-
 183/183 passed (5490 assertions); the 8 new "Duel EE defence" cases all pass, and so do the old WP10b/WP10e cases.
 So step 1 of section 7 is done except the FULL unit run. The new binary is `ee_defence/b1/mtg` (copy it to
 `ee_defence/mtg.ev` for the EV arm); mtg-test is `ee_defence/b1/mtg-test`. Commit 6affb9fc5 is now built and tested.
+
+## 9. Agent #2: gates PASSED on b1 (sha256 453e4dbf...; = ee_defence/mtg.ev), 2026-12-12 18:21 UTC
+
+* No code change since 6affb9fc5; it compiles clean (only pre-existing warnings).
+* Full units (`mtg-test`, lane 2 slots): 4677/4677 cases, 3,732,822 assertions.
+* Identity (goldfish/control, wp9/identity vs nc/landid): 23/23 identical.
+* Split parity (4 EE duels vs burn e002_g01 / e004_g00n, modernrwburn e001_g04, giants e000_g13; NC on): peer_fb vs
+  inproc 4/4, split vs inproc 4/4, split vs peer_fb 4/4 identical, no gaps, no failures. (None of them opens a save
+  window, so the new `spell_pin` reply field is exercised only by the unit tests.)
+* probe1 = probe0's 12 duels on the new binary: 12/12 byte-identical (winner, round, both digests). No burn spell in them
+  targets an EE permanent; no `from=B` removal message in any of them.
+* Outputs: `ee_defence/gates/{units.log,identity_result.txt,split_result.txt,run/batch.err}`, script `ee_defence/gates.sh`.
+* BS arm DONE (parent chain, 20 threads outside BOX.lock, 15:05-17:08 UTC, 599/599). EV arm started 18:22 UTC (parent
+  chain `ee_defence/parent_chain.sh`, marker `ab/EV.ALL.DONE`). Report: `python3 ee_defence/ab/pair.py EV BS`; burn split:
+  `python3 ee_defence/ab/lossplit.py BS EV`.
+* BS burn split (EE losses; opponent damage events to EE's face; EE permanents the opponent removed):
+  burn 47 losses: 59% noncombat face damage / 41% combat, 3 EE permanents removed in 60 duels;
+  modernrwburn 57 losses: 75% / 25%, 0 removed; onedropburn 57 losses: 75% / 25%, 0 removed;
+  giants 23 losses: 39% / 61%, 3 removed; dragons 28 losses: 34% / 66%, 0 removed.
+  => against burn EE loses to damage, not to lost board or combo pieces (USER: "The only way the deck is weak against
+  burn is in taking face damage"). The burn decks' search almost never aims a burn spell at an EE permanent at all.
