@@ -10,6 +10,7 @@
 #include <vector>
 #include <optional>
 #include <memory>
+#include <utility>
 #include <cstdint>
 #include <stdexcept>
 
@@ -149,7 +150,7 @@ struct Target
 struct StackEntry
 {
     enum class EntryType { Spell, Triggered, Activated };
-    EntryType           type;
+    EntryType           type = EntryType::Spell;
     Card                source;
     bool                casting_announcement = false; // owned spell entry during CR 601.2a-h
     enum class ActivationKind : std::uint8_t { None, UntapLand, LandSearch };
@@ -376,8 +377,27 @@ constexpr int kAttackPutTuckBit = 0x2000;
 // Both explicit; the search fans the keep-new twin only where the put makes a same-name group. Still < INT16_MAX.
 constexpr int kAttackPutKeepNewBit = 0x4000;
 
-// THE POST-COMBAT TAIL of this turn's main-1 plan (TurnSolver.h, struct M2DeferredTail; KeepManaProvider's main-2
-// deferral). Opaque here: core never reads it.
+struct UpkeepResponseScript;
+bool UpkeepResponseScriptsEqual(const UpkeepResponseScript&, const UpkeepResponseScript&);
+std::uint64_t UpkeepResponseScriptKeyOf(const UpkeepResponseScript&);
+// Immutable owned script, with semantic equality even across independent copies.
+// Null (no pin) is distinct from an explicitly empty, uncovered prefix.
+struct UpkeepResponseScriptRef
+{
+    std::shared_ptr<const UpkeepResponseScript> value;
+    UpkeepResponseScriptRef() = default;
+    UpkeepResponseScriptRef(std::shared_ptr<const UpkeepResponseScript> script) : value(std::move(script)) {}
+    explicit operator bool() const { return static_cast<bool>(value); }
+    const UpkeepResponseScript& operator*() const { return *value; }
+    const UpkeepResponseScript* operator->() const { return value.get(); }
+    bool operator==(const UpkeepResponseScriptRef& other) const
+    {
+        if (value == other.value) { return true; }
+        return value && other.value && UpkeepResponseScriptsEqual(*value, *other.value);
+    }
+};
+// THE POST-COMBAT TAIL of this turn's main-1 plan (TurnSolver.h,
+// KeepManaProvider's main-2 deferral). Opaque here: core never reads it.
 struct M2DeferredTail;
 std::uint64_t M2TailKeyOf(const M2DeferredTail& t);   // its key (TurnSolver.cpp): the sim / dominance keys fold it
 
@@ -1764,6 +1784,8 @@ struct GameState
     // Index into GameEngine::UpkeepTutorOptions at the NEXT upkeep: 0 holds, positive
     // choices pay for an instant tutor-to-top before the draw. Cleared at that upkeep.
     std::int16_t             scripted_upkeep_tutor = -1;
+    UpkeepResponseScriptRef   scripted_upkeep_responses;
+    std::size_t               upkeep_response_cursor = 0;
     // HERALD'S HORN's searched upkeep "may" (Boars I1; Plan::upkeep_horn_choice, a BoundaryFan digit): bit k = 1
     // means LEAVE the k-th RESIDUAL take/leave decision of the NEXT upkeep (one whose take is not provably
     // dominant, HornTakeFoldHolds), 0 = take; -1 = unpinned (every residual takes -- the playout default).

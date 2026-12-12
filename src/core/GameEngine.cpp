@@ -1,4 +1,5 @@
 #include "GameEngine.h"
+#include "UpkeepPriority.h"
 #include "OpponentDeck.h"
 #include "EffectHandler.h"
 #include "SpellEffects.h"
@@ -625,6 +626,7 @@ void GameEngine::UntapStep(GameState& state)
 void GameEngine::UpkeepStep(GameState& state)
 {
     state.step = Step::Upkeep;
+    QueueTriadUpkeepTriggers(state); // beginning snapshot, before later entrants
     // KEEP MANA: Awakening at OUR upkeep -- per copy, the bank fold (the trigger is on the stack and we hold
     // priority, so tapping first is a real extra tap) then untap all creatures and lands. Lockstep twin before the
     // rollout's PerformEpharaUpkeep. A no-op without an Awakening.
@@ -1190,10 +1192,20 @@ void GameEngine::UpkeepTail(GameState& state)
     m_ai.ResolveUpkeepRevealTop(state);
     if (state.deck_has_dredge) { PerformProviderUpkeepTapDraw(state); }
 
+    const bool triad_priority = HasTriadPriorityWindow(state);
+    if (triad_priority)
+    {
+        while (!RunUpkeepResponses(state, *this, !m_ai.SearchesTurnsForCensus()))
+        {
+            if (!m_ai.DecideUpkeepResponses(state))
+            { throw std::logic_error("uncovered or invalid upkeep response sequence"); }
+        }
+        CrossManaBoundary(state, state.active_player_index); // actual upkeep/draw boundary
+    }
     // Human-play priority window after upkeep triggers and before the draw. A tutor-to-top
     // instant cast here supplies THIS turn's draw. The ordinary cast path pays mana and fires
     // cast triggers; its normal resolution performs the library search and shuffle.
-    if (g_play_tutor_chooser != nullptr)
+    if (!triad_priority && g_play_tutor_chooser != nullptr)
     {
         ResolveStack(state);  // finish upkeep triggers before offering the priority window
         std::vector<int> tutor_numbers;
@@ -1266,7 +1278,7 @@ void GameEngine::UpkeepTail(GameState& state)
             g_play_tutor_chooser = chooser;
         }
     }
-    else if (state.scripted_upkeep_tutor > 0)
+    else if (!triad_priority && state.scripted_upkeep_tutor > 0)
     {
         ResolveStack(state);  // upkeep triggers resolve before the priority window
         const auto options = UpkeepTutorOptions(state);

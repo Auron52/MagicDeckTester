@@ -871,3 +871,143 @@ TEST_CASE("Triad permission: pending miracle offer distinguishes empty-stack pri
         CHECK(TurnSolver::PriorityStateKeyForTest(state, breakpoint) != TurnSolver::PriorityStateKeyForTest(later, breakpoint));
     }
 }
+
+namespace
+{
+struct PrioritySearchScope
+{
+    bool old = g_searched_play;
+    PrioritySearchScope() { TurnSolver::SetSearchedPlay(true); }
+    ~PrioritySearchScope() { TurnSolver::SetSearchedPlay(old); }
+};
+}
+
+TEST_CASE("Triad permission: owned priority script equality and cursor keys use content")
+{
+    GameState state; state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    const auto menu = CollectUpkeepResponses(state);
+    REQUIRE_FALSE(menu.empty());
+    UpkeepResponseScript script{{menu.front()}};
+    TurnSolver::Plan first, second;
+    first.upkeep_responses = std::make_shared<const UpkeepResponseScript>(script);
+    second.upkeep_responses = std::make_shared<const UpkeepResponseScript>(script);
+    CHECK(first == second);
+    CHECK_FALSE(first.upkeep_responses == UpkeepResponseScriptRef{});
+    state.scripted_upkeep_responses = first.upkeep_responses;
+    GameState other = state; other.upkeep_response_cursor = 1;
+    for (const bool breakpoint : {false,true})
+    { CHECK(TurnSolver::PriorityStateKeyForTest(state, breakpoint) != TurnSolver::PriorityStateKeyForTest(other, breakpoint)); }
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0); GameEngine game(ai);
+    UpkeepResponseScript stale = script;
+    stale.choices.front().card_number = 991; // same ordinal, different payload
+    CHECK(ApplyUpkeepResponsePrefix(state,game,stale) == UpkeepResponseResult::Invalid);
+    CHECK(state.upkeep_response_cursor == 0);
+    CHECK(ApplyUpkeepResponsePrefix(state,game,script) == UpkeepResponseResult::Complete);
+}
+
+TEST_CASE("Triad permission: invalid advertised miracle prefix is separate from terminal loss")
+{
+    GameState state; state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    state.deck_has_miracle = true;
+    state.players[0].hand.push_back(TriadCard("Temporal Mastery", 71));
+    state.players[0].first_draw_card_number_this_turn = 71;
+    state.players[0].pending_miracle_card_number = 71;
+    const auto menu = CollectUpkeepResponses(state);
+    const auto accept = std::find_if(menu.begin(),menu.end(),[](const auto& c)
+    { return c.kind == UpkeepResponseChoice::Kind::MiracleAccept; });
+    REQUIRE(accept != menu.end());
+    state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(UpkeepResponseScript{{*accept}});
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0); GameEngine game(ai);
+    bool invalid = false; std::vector<UpkeepResponseChoice> offer;
+    const auto before = g_upkeep_response_probe;
+    g_upkeep_response_probe = {&state,&offer,&invalid};
+    const bool completed = RunUpkeepResponses(state,game,false);
+    g_upkeep_response_probe = before;
+    CHECK_FALSE(completed);
+    CHECK(invalid);
+    CHECK(offer.empty());
+    CHECK_FALSE(SelfHasLost(state));
+    CHECK(state.players[0].pending_miracle_card_number == 71);
+}
+
+TEST_CASE("Triad permission: finite priority frontier never adopts an uncovered boundary")
+{
+    if (HumanPlayActive()) { return; } // autonomous boundary transport; human exact replay is tested separately
+    PrioritySearchScope searched;
+    CardDefinition def = *CardDatabase::Instance().LookupCached(TriadCard("Platinum Emperion", 1));
+    def.params.upkeep_triad_exile_free_play = true;
+    GameState state; state.turn_number = 1; state.phase = Phase::PostCombatMain;
+    state.triad_rules_observable = true;
+    auto source = UpkeepPermanent("Platinum Emperion", 41); source.card.m_def = &def;
+    state.battlefield.push_back(source);
+    state.players[0].library.push_back(TriadCard("Forest",11));
+    state.players[0].library.push_back(TriadCard("Forest",12));
+    state.players[0].library.push_back(TriadCard("Forest",13));
+    SearchBudget tiny(1);
+    const auto binds = budgetbind::t_binds;
+    GameState cut = state;
+    const auto incomplete = TurnSolver::UpkeepBoundaryForTest(cut,&tiny);
+    CHECK_FALSE(incomplete.first);
+    CHECK(incomplete.second);
+    CHECK_FALSE(cut.scripted_upkeep_responses);
+    CHECK(budgetbind::t_binds > binds);
+    CHECK(cut.turn_number == 1);
+    GameState complete = state;
+    const auto result = TurnSolver::UpkeepBoundaryForTest(complete,nullptr);
+    REQUIRE(result.first); CHECK_FALSE(result.second);
+    REQUIRE(complete.scripted_upkeep_responses);
+    REQUIRE(complete.scripted_upkeep_responses->choices.size() == 2);
+    CHECK(TurnSolver::SimulateEndAndStartNextTurnForTest(complete));
+    CHECK(complete.stack.empty());
+    CHECK(complete.exile.size() == 1);
+    CHECK_FALSE(complete.scripted_upkeep_responses);
+    CHECK(complete.phase == Phase::PreCombatMain);
+}
+
+TEST_CASE("Triad permission: real current priority search replays through the actual upkeep host")
+{
+    if (HumanPlayActive()) { return; }
+    PrioritySearchScope searched;
+    CardDefinition def = *CardDatabase::Instance().LookupCached(TriadCard("Platinum Emperion", 1));
+    def.params.upkeep_triad_exile_free_play = true;
+    GameState state; state.turn_number = 1; state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    state.triad_rules_observable = true;
+    auto source = UpkeepPermanent("Platinum Emperion", 41); source.card.m_def = &def;
+    state.battlefield.push_back(source);
+    state.players[0].library.push_back(TriadCard("Forest",11));
+    state.players[0].library.push_back(TriadCard("Forest",12));
+    state.players[0].library.push_back(TriadCard("Forest",13));
+    AIEngine ai(MulliganProfile::DefaultProfile(), 1, 1); GameEngine game(ai);
+    game.UpkeepStep(state); // snapshot, actual-node backfill, replay, then priority closes
+    REQUIRE(state.exile.size() == 1);
+    CHECK(state.exile.front().m_number == 11);
+    CHECK(state.stack.empty());
+    CHECK_FALSE(state.scripted_upkeep_responses);
+    CHECK(state.players[0].library.front().m_number == 12); // real draw step has NOT run twice
+    CHECK(state.floating_mana.Total() == 0);
+}
+
+TEST_CASE("Triad permission: final priority leaf budget bind retains the shallower node pass")
+{
+    if (HumanPlayActive()) { return; }
+    PrioritySearchScope searched;
+    GameState state; state.turn_number = 1; state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    state.stack.push_back(TriadTrigger());
+    state.players[0].library.push_back(TriadCard("Forest",11));
+    state.players[0].library.push_back(TriadCard("Forest",12));
+    // Three prefixes per pass: empty, resolve the trigger, close empty stack.
+    // There are no alternative actions. At this already-reached horizon the
+    // second pass binds on its FINAL complete leaf with an empty frontier.
+    SearchBudget budget(6);
+    int selected = -1; bool truncated = false;
+    const auto script = TurnSolver::ChooseRealUpkeepResponses(state, 2, 0, &budget, false,
+                                                             &selected, &truncated);
+    REQUIRE(script);
+    CHECK(script->choices.size() == 2);
+    CHECK(budget.Used() >= 6);
+    CHECK(truncated);
+    CHECK(selected == 0);
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0); GameEngine game(ai);
+    CHECK(ApplyUpkeepResponsePrefix(state,game,*script) == UpkeepResponseResult::Complete);
+    CHECK(state.exile.size() == 1);
+}

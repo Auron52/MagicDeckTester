@@ -41,6 +41,12 @@ inline void FoldCardOrigin(const Card& card, Emit emit)
 template<class Emit>
 inline void FoldTriadRulesState(const GameState& state, Emit emit)
 {
+    if (state.scripted_upkeep_responses)
+    {
+        emit(0x55504B5343524950ull);
+        emit(UpkeepResponseScriptKeyOf(*state.scripted_upkeep_responses));
+        emit(state.upkeep_response_cursor);
+    }
     if (state.casting_library_mask != 0)
     {
         emit(0x43415354434F5354ull); emit(state.casting_library_mask);

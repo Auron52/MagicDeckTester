@@ -1,0 +1,56 @@
+CMake Deprecation Warning at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+>>> build: Release on 2 jobs -> build/Release/
+[1/43] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/43] Generating MTG_* flag registry
+[3/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/DecisionProviders.cpp.o
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/src/ai/DecisionProviders.cpp: In function ‘constexpr bool {anonymous}::AaV2EveryStepOnce()’:
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/src/ai/DecisionProviders.cpp:62747:35: warning: arithmetic between different enumeration types ‘{anonymous}::AaOrderSlot’ and ‘{anonymous}::AaV2Act’ is deprecated [-Wdeprecated-enum-enum-conversion]
+62747 |     return kAaV2Steps == kAaSlots + kAaActs;
+      |                          ~~~~~~~~~^~~~~~~~~
+[4/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/core/GameEngine.cpp.o
+[5/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/core/SpellEffects.cpp.o
+[6/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/TurnSolver.cpp.o
+[7/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/core/EffectHandler.cpp.o
+[8/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/AIEngine.cpp.o
+[9/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/ManaPayment.cpp.o
+[10/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/PlanContext.cpp.o
+[11/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/ManaOracle.cpp.o
+[12/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/LandPlay.cpp.o
+[13/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/KeepModel.cpp.o
+[14/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/runner/GoldFishRunner.cpp.o
+[15/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/Combat.cpp.o
+[16/42] Building CXX object CMakeFiles/mtg-core.dir/Release/src/runner/BatchRunner.cpp.o
+[17/42] Linking CXX static library Release/libmtg-core.a
+[18/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/cmake_pch.hxx.gch
+[19/42] Building CXX object CMakeFiles/mtg.dir/Release/src/main.cpp.o
+[20/42] Linking CXX executable Release/mtg
+[21/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_jumbo_cactuar.cpp.o
+[22/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_accomplished_alchemist.cpp.o
+[23/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_manual_tap_sources.cpp.o
+[24/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_courser.cpp.o
+[25/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_mana_payment.cpp.o
+[26/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_tutor_fail_to_find.cpp.o
+[27/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_mana_oracle.cpp.o
+[28/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_provider_heuristic_required.cpp.o
+[29/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_rollout_cut_store.cpp.o
+[30/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_keep_table.cpp.o
+[31/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_ordered_tutor.cpp.o
+[32/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_triad_permissions.cpp.o
+[33/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_free_cast_sources.cpp.o
+[34/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_triad_land.cpp.o
+[35/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_life_changes.cpp.o
+[36/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_searing_legacy_deaths.cpp.o
+[37/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_terastodon_k.cpp.o
+[38/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_rollout_burn_kill.cpp.o
+[39/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_mill_rules.cpp.o
+[40/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_burn_cast_order.cpp.o
+[41/42] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_rfx_pipeline.cpp.o
+[42/42] Linking CXX executable Release/mtg-regression-test
+>>> done: build/Release/  (config=Release, optimized)

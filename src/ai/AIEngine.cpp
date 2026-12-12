@@ -1,3 +1,4 @@
+#include "../core/UpkeepPriority.h"
 #include "../core/OutputHealth.h"
 #include "ValueArm.h"
 #include "HeuristicArm.h"
@@ -778,7 +779,7 @@ inline bool CarriesPostApplyPin(const TurnSolver::Plan& p)
         || p.attack_land_search_choice >= 0 || p.combat_crack_choice >= 0 || p.discard_choice >= 0
         || p.vial_charge_choice >= 0 || p.saga_target_choice >= 0 || p.upkeep_land_search_choice >= 0
         || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
-        || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || p.echo_choice >= 0
+        || p.upkeep_responses || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || p.echo_choice >= 0
         || p.doth_put_choice >= 0 || p.eot_face_up_choice >= 0 || p.crossing_land_choice >= 0
         || p.atk_dork_release >= 0 || p.combat_landfall_target_choice >= 0 || p.landfall_target_choice >= 0
         || p.cast_trigger_target_choice >= 0
@@ -844,6 +845,7 @@ inline void RecordReSolveRealized(const GameState& s, const TurnSolver::Plan& p,
     if (p.grace_choice >= 0            && s.scripted_grace_choice != p.grace_choice)               { ok = false; }
     if (p.upkeep_gy_reanimate_choice >= 0
         && s.scripted_upkeep_gy_reanimate != p.upkeep_gy_reanimate_choice)                       { ok = false; }
+    if (p.upkeep_responses && (s.scripted_upkeep_responses != p.upkeep_responses || s.upkeep_response_cursor != 0)) { ok = false; }
     if (p.upkeep_tutor_choice >= 0 && s.scripted_upkeep_tutor != p.upkeep_tutor_choice)            { ok = false; }
     if (p.upkeep_horn_choice >= 0 && s.scripted_upkeep_horn != p.upkeep_horn_choice)               { ok = false; }
     if (p.miracle_choice >= 0 && s.scripted_miracle_choice != p.miracle_choice)                    { ok = false; }
@@ -3411,6 +3413,36 @@ void AIEngine::DecideCrossingFetch(GameState& state)
 // met by the REAL upkeep is searched there, from the search's view of the real state, under the same scopes and
 // per-decision budget. Installed by GameEngine::UpkeepStep for the real state only (SpellEffects.h,
 // t_real_stut_node); never in a rollout, the d0 runner, or human / claude play. Returns the rank (-1 = the front).
+bool AIEngine::DecideUpkeepResponses(GameState& state)
+{
+    if (m_in_rollout || m_lookahead_depth <= 0 || HumanPlayActive() || m_external_chooser) { return false; }
+    UnbudgetedPlayScope unbudgeted(m_budget_ms <= 0);
+    TurnSolver::SearchLeafDepthScope leaf(m_profile.search_leaf_depth, m_profile.search_leaf_first_turn_depth);
+    DeckShapeScope shape(m_profile);
+    SearchBudget budget = DecisionBudget();
+    std::optional<GameState> blind;
+    const GameState& view = blindsearch::View(state, blind, 0x55504B5052494Full);
+    const auto selected = TurnSolver::ChooseRealUpkeepResponses(view, m_lookahead_depth, m_max_turns,
+                                                               &budget, m_search_post_combat);
+    if (!selected) { return false; }
+    if (selected->choices.empty()) { return false; }
+    // A real node commits only its CURRENT choice. A reveal may expose a
+    // different future from the blind forecast; the next uncovered node then
+    // searches that actual state rather than executing a forecast-only action.
+    const auto menu = CollectUpkeepResponses(state);
+    const auto found = std::find_if(menu.begin(), menu.end(), [&](const auto& candidate)
+    {
+        auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
+        return comparable == candidate;
+    });
+    if (found == menu.end()) { return false; }
+    UpkeepResponseScript current{{*found}};
+    current.root_h1 = selected->root_h1; current.root_h2 = selected->root_h2;
+    state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(std::move(current));
+    state.upkeep_response_cursor = 0;
+    m_committed_line.clear();
+    return true;
+}
 int AIEngine::DecideResolutionFetch(GameState& state, int controller, const CardParams& pp, const Card& card,
                                     const SuspendArrivalCtx& ctx)
 {

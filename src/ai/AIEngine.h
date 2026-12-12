@@ -277,6 +277,7 @@ public:
     void DecideCrossingFetch(GameState& state);
     // ...and the resolution node for an uncovered one met by the real upkeep (a ripple free copy); the thunk is what
     // GameEngine::UpkeepStep installs (SpellEffects.h t_real_stut_node).
+    bool DecideUpkeepResponses(GameState& state);
     int DecideResolutionFetch(GameState& state, int controller, const CardParams& pp, const Card& card,
                               const SuspendArrivalCtx& ctx);
     static int RealStutNodeThunk(void* owner, GameState& state, int controller, const CardParams& pp, const Card& card,

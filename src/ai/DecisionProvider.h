@@ -81,6 +81,7 @@ enum class LookKind;     // core/GameLogger.h
 #include <vector>
 
 struct Action;
+struct UpkeepResponseChoice;
 
 // Mechanics supplied to a provider that ranks an emerge victim for depth-0 play.
 // The solver computes payment and combat; the provider owns the judgement weights.
@@ -242,6 +243,10 @@ struct RankObjectScope
 class DecisionProvider
 {
 public:
+    // Playout/d0 default only. Searched priority nodes fan every admitted choice.
+    virtual int DefaultUpkeepResponse(const GameState&, const std::vector<UpkeepResponseChoice>&) const
+    { return 0; } // explicit pass first; specialized providers may select another legal action
+
     virtual ~DecisionProvider() = default;
 
     // A provider may omit an early on-demand land-payment policy only when its

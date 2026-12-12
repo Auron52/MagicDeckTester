@@ -1,3 +1,4 @@
+#include "../core/UpkeepPriority.h"
 #include "../core/TriadPermissions.h"
 #include "../core/CardOrigins.h"
 #include "../core/WorkCounters.h"
@@ -1788,6 +1789,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("dredge", first.dredge_pins != dup.dredge_pins);
     pl("upkreanim", first.upkeep_gy_reanimate_choice != dup.upkeep_gy_reanimate_choice);
     pl("upktutor", first.upkeep_tutor_choice != dup.upkeep_tutor_choice);
+    pl("upkresponses", first.upkeep_responses != dup.upkeep_responses);
     pl("upkhorn", first.upkeep_horn_choice != dup.upkeep_horn_choice);
     pl("miracle", first.miracle_choice != dup.miracle_choice);
     pl("stut", first.suspend_tutor_choice != dup.suspend_tutor_choice);
@@ -34283,6 +34285,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     // Emeria's packed next-upkeep ranks: the same must-fold, value-gated rule.
     if (p.upkeep_gy_reanimate_choice >= 0)
     { fold(0x454D45524941ull); fold(static_cast<uint64_t>(p.upkeep_gy_reanimate_choice)); }   // "EMERIA"
+    if (p.upkeep_responses)
+    { fold(0x55504B5343524950ull); fold(UpkeepResponseScriptKeyOf(*p.upkeep_responses)); }
     if (p.upkeep_tutor_choice >= 0)
     { fold(0x5550545554ull); fold(static_cast<uint64_t>(p.upkeep_tutor_choice)); }   // "UPTUT"
     if (p.upkeep_horn_choice >= 0)
@@ -34762,7 +34766,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.etbcounter_choice == -1 && p.sweep_choice == -1 && p.le_fire_choice == -1
         && p.vial_charge_choice == -1 && p.saga_target_choice == -1 && p.grace_choice == -1
         && p.athreos_coin_choice == -1
-        && p.upkeep_gy_reanimate_choice == -1 && p.upkeep_tutor_choice == -1 && p.upkeep_horn_choice == -1 && p.miracle_choice == -1 && p.demon_trigger_choice == -1
+        && p.upkeep_gy_reanimate_choice == -1 && !p.upkeep_responses && p.upkeep_tutor_choice == -1 && p.upkeep_horn_choice == -1 && p.miracle_choice == -1 && p.demon_trigger_choice == -1
         && p.suspend_tutor_choice == -1
         && p.next_draw_dredge_choice == -1 && p.next_draw_dredge_pins.empty()
         && p.next_klothys_choice == -1 && p.next_keranos_choice == -1
@@ -34846,7 +34850,7 @@ static bool PlanIsAxisVariantExceptOrder(const TurnSolver::Plan& p)
         || p.grace_choice >= 0
         || p.athreos_coin_choice >= 0
         || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
-        || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0
+        || p.upkeep_responses || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0
         || p.next_draw_dredge_choice >= 0
         || !p.next_draw_dredge_pins.empty()
         || p.next_klothys_choice >= 0
@@ -35855,6 +35859,8 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
     { h = Mix(h, 0xA7E05C01ull + static_cast<std::uint64_t>(p.athreos_coin_choice)); }
     if (p.upkeep_gy_reanimate_choice >= 0)
     { h = Mix(h, 0x454Dull + static_cast<std::uint64_t>(p.upkeep_gy_reanimate_choice)); }   // value-gated
+    if (p.upkeep_responses)
+    { h = Mix(h, 0x55504B5343524950ull); h = Mix(h, UpkeepResponseScriptKeyOf(*p.upkeep_responses)); }
     if (p.upkeep_tutor_choice >= 0)
     { h = Mix(h, 0x555054ull + static_cast<std::uint64_t>(p.upkeep_tutor_choice)); }
     if (p.upkeep_horn_choice >= 0)
@@ -67883,6 +67889,7 @@ namespace solvememo
             || a.grace_choice != b.grace_choice
             || a.athreos_coin_choice != b.athreos_coin_choice
             || a.upkeep_gy_reanimate_choice != b.upkeep_gy_reanimate_choice
+            || a.upkeep_responses != b.upkeep_responses
             || a.upkeep_tutor_choice != b.upkeep_tutor_choice
             || a.upkeep_horn_choice != b.upkeep_horn_choice
             || a.miracle_choice != b.miracle_choice
@@ -91970,6 +91977,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // No-op for every deck without a suspended card -> byte-identical.
     // Asylum Visitor (Vampires A1) FIRST -- lockstep twin of the top of GameEngine::UpkeepStep. An
     // empty-library draw is the draw step's loss (the caller's `return false` convention).
+    if (state.triad_rules_observable || state.scripted_upkeep_responses)
+    { state.phase = Phase::Beginning; state.step = Step::Upkeep; QueueTriadUpkeepTriggers(state); }
     PerformUpkeepUntapAll(state, /*opponent_upkeep=*/false);   // KEEP MANA: per Awakening, bank then untap (executor twin)
     PerformEpharaUpkeep(state);
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
@@ -91983,6 +91992,51 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
 // The rollout's upkeep after the suspend arrivals, through the draw (SimulateEndAndStartNextTurn's second half,
 // split out so the executor's resolution node, TurnSolver::ChooseRealResolutionFetch, can finish an upkeep it
 // interrupted at a suspended tutor's search).
+static bool SimulateAfterUpkeepPriority(GameState& state)
+{
+    Player& ap = state.ActivePlayer();
+    // The upkeep is over: its searched legend keep (Boars LK3) stops deciding (lockstep: the end of UpkeepTail).
+    LegendKeepCloseUpkeep(state);
+
+    // Draw
+    const DrawAttemptResult turn_draw = AttemptDrawIntoHand(state, state.active_player_index,
+                                                            HandEntryReason::DrawStep);
+    if (!turn_draw.satisfied) { return false; }
+    ap.cards_drawn_this_turn += turn_draw.drawn_count;
+    if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
+    ResolvePendingMiracle(state);
+    DrawHowlingMineCards(state, state.active_player_index);
+    if (state.player_lost_on_draw) { return false; }
+    // The Niv draw/damage loop: the draw step's draw pings here, before the Saga lore counter
+    // (lockstep with GameEngine::DrawStep). No-op without the loop.
+    if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
+    // SAGA lore counter + chapter, CR 714.2b -- the lockstep twin of GameEngine::DrawStep's call.
+    // Must stay on THIS side of the draw: a chapter that reads the hand (chapter I's free cast)
+    // would otherwise see a different hand in the two worlds.
+    AdvanceSagas(state);
+    // Match GameEngine::DrawStep: a miracle's over-produced mana expires when
+    // the draw step ends, before the pre-combat main can spend it (CR 500.4) -- unless a retention
+    // permanent keeps it (CrossManaBoundary; lockstep with the executor's identical call).
+    if (FloatLeftoverManaEnabled()) { CrossManaBoundary(state, state.active_player_index); }
+    // Next simulated turn opens on its pre-combat main (partner of the PostCombatMain write at the
+    // end of SimulateCombat; see the note there). Write-only for every other deck.
+    state.phase = Phase::PreCombatMain;
+    state.boundary_dredge_active = false;
+    state.scripted_boundary_dredge.clear();
+    state.scripted_boundary_dredge_cursor = 0;
+    state.scripted_boundary_keranos = -1;
+    // Rad-counter mill, at the beginning of that pre-combat main and therefore AFTER the draw above
+    // -- the same position GameEngine::MainPhase fires it from, which is what keeps the two worlds
+    // in lockstep (the executor's order is draw step, then main phase). Getting this on the wrong
+    // side of the draw would mill a different set of cards in the rollout than in the real game.
+    // No-op at 0 rad counters, i.e. everywhere but a deck holding Mariposa Military Base.
+    ApplyRadMill(state, state.active_player_index);
+    PerformKlothysFirstMain(state);
+    MergeStagedToHandEnd(state);   // main 1's head: the executor's staged merge (see the helper)
+    state.StampMain1Hand(PlayableTopLandNumber(state));   // main-2 land drop: newly arrived lands only (lockstep w/ GameEngine::MainPhase)
+    return true;
+}
+
 static bool SimulateUpkeepAfterArrivals(GameState& state)
 {
     Player& ap = state.ActivePlayer();
@@ -92175,10 +92229,18 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
 
     if (state.deck_has_dredge) { PerformProviderUpkeepTapDraw(state); }
 
+    const bool triad_priority = HasTriadPriorityWindow(state);
+    if (triad_priority)
+    {
+        AIEngine response_ai(MulliganProfile::DefaultProfile(), g_searched_play ? 1 : 0);
+        GameEngine response_game(response_ai);
+        if (!RunUpkeepResponses(state, response_game, !g_searched_play || t_rollout_narrow)) { return false; }
+        CrossManaBoundary(state, state.active_player_index);
+    }
     // The searched paid tutor-to-top cast happens after upkeep obligations and before the draw.
     // Rank 0 is hold; positive ranks are (physical tutor, target) pairs on the LIVE upkeep
     // state. The boundary fan probes that menu and scores every branch through the next turn.
-    if (state.scripted_upkeep_tutor >= 0 || t_upkeep_tutor_width_probe != nullptr)
+    if (!triad_priority && (state.scripted_upkeep_tutor >= 0 || t_upkeep_tutor_width_probe != nullptr))
     {
         const auto options = GameEngine::UpkeepTutorOptions(state);
         if (t_upkeep_tutor_width_probe != nullptr)
@@ -92193,47 +92255,9 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
                                       options[static_cast<std::size_t>(pick)].second);
         }
     }
-    // The upkeep is over: its searched legend keep (Boars LK3) stops deciding (lockstep: the end of UpkeepTail).
-    LegendKeepCloseUpkeep(state);
-
-    // Draw
-    const DrawAttemptResult turn_draw = AttemptDrawIntoHand(state, state.active_player_index,
-                                                            HandEntryReason::DrawStep);
-    if (!turn_draw.satisfied) { return false; }
-    ap.cards_drawn_this_turn += turn_draw.drawn_count;
-    if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
-    ResolvePendingMiracle(state);
-    DrawHowlingMineCards(state, state.active_player_index);
-    if (state.player_lost_on_draw) { return false; }
-    // The Niv draw/damage loop: the draw step's draw pings here, before the Saga lore counter
-    // (lockstep with GameEngine::DrawStep). No-op without the loop.
-    if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
-    // SAGA lore counter + chapter, CR 714.2b -- the lockstep twin of GameEngine::DrawStep's call.
-    // Must stay on THIS side of the draw: a chapter that reads the hand (chapter I's free cast)
-    // would otherwise see a different hand in the two worlds.
-    AdvanceSagas(state);
-    // Match GameEngine::DrawStep: a miracle's over-produced mana expires when
-    // the draw step ends, before the pre-combat main can spend it (CR 500.4) -- unless a retention
-    // permanent keeps it (CrossManaBoundary; lockstep with the executor's identical call).
-    if (FloatLeftoverManaEnabled()) { CrossManaBoundary(state, state.active_player_index); }
-    // Next simulated turn opens on its pre-combat main (partner of the PostCombatMain write at the
-    // end of SimulateCombat; see the note there). Write-only for every other deck.
-    state.phase = Phase::PreCombatMain;
-    state.boundary_dredge_active = false;
-    state.scripted_boundary_dredge.clear();
-    state.scripted_boundary_dredge_cursor = 0;
-    state.scripted_boundary_keranos = -1;
-    // Rad-counter mill, at the beginning of that pre-combat main and therefore AFTER the draw above
-    // -- the same position GameEngine::MainPhase fires it from, which is what keeps the two worlds
-    // in lockstep (the executor's order is draw step, then main phase). Getting this on the wrong
-    // side of the draw would mill a different set of cards in the rollout than in the real game.
-    // No-op at 0 rad counters, i.e. everywhere but a deck holding Mariposa Military Base.
-    ApplyRadMill(state, state.active_player_index);
-    PerformKlothysFirstMain(state);
-    MergeStagedToHandEnd(state);   // main 1's head: the executor's staged merge (see the helper)
-    state.StampMain1Hand(PlayableTopLandNumber(state));   // main-2 land drop: newly arrived lands only (lockstep w/ GameEngine::MainPhase)
-    return true;
+    return SimulateAfterUpkeepPriority(state);
 }
+
 bool TurnSolver::SimulateEndAndStartNextTurnForTest(GameState& state) { return SimulateEndAndStartNextTurn(state); }
 
 // Play a specific named land from hand onto the battlefield, resolving its
@@ -116477,7 +116501,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 816;   // +8: Plan::wf_skerry_ponder_before_brainstorm, keyed in Xaxes below.
+static constexpr std::size_t kPlanDomAssertedSize = 832;   // +8: Plan::wf_skerry_ponder_before_brainstorm, keyed in Xaxes below.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -116665,6 +116689,8 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.grace_choice); add(pl.athreos_coin_choice);
             add(pl.upkeep_gy_reanimate_choice);   // Emeria: in padding, so the size pin cannot catch it
             add(pl.upkeep_tutor_choice);
+            add(static_cast<bool>(pl.upkeep_responses));
+            if (pl.upkeep_responses) { adds(std::to_string(UpkeepResponseScriptKeyOf(*pl.upkeep_responses))); }
             add(pl.upkeep_horn_choice);   // Herald's Horn (Boars I1): in padding, so the size pin cannot catch it
             add(pl.miracle_choice);
             add(pl.suspend_tutor_choice);   // Profane's crossing-recorded fetch: in padding, so the size pin cannot catch it
@@ -116905,6 +116931,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     if (!(a.reflect_targets == b.reflect_targets)) { d += " reflect_targets"; }
     if (a.next_draw_dredge_choice != b.next_draw_dredge_choice) { d += " next_draw_dredge_choice"; }
     if (a.next_draw_dredge_pins != b.next_draw_dredge_pins) { d += " next_draw_dredge_pins"; }
+    if (a.upkeep_responses != b.upkeep_responses) { d += " upkeep_responses"; }
     if (a.next_klothys_choice != b.next_klothys_choice) { d += " next_klothys_choice"; }
     if (a.next_keranos_choice != b.next_keranos_choice) { d += " next_keranos_choice"; }
     if (a.eot_face_up_choice != b.eot_face_up_choice) { d += " eot_face_up_choice"; }
@@ -119330,6 +119357,21 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
     b += p.dredge_pins.capacity() * sizeof(int);
     b += p.keranos_targets.capacity() * sizeof(int);
     b += p.next_draw_dredge_pins.capacity() * sizeof(int);
+    if (p.upkeep_responses)
+    {
+        const auto& script = *p.upkeep_responses;
+        b += sizeof(UpkeepResponseScript) + 32 + script.choices.capacity() * sizeof(UpkeepResponseChoice);
+        for (const auto& choice : script.choices)
+        {
+            b += choice.mana.name.capacity();
+            b += (choice.mana.aura_colors.capacity() + choice.mana.combo.capacity()) * sizeof(int);
+            b += choice.action.trick_hand_target.capacity();
+            b += choice.action.breakpoint_casts.capacity() * sizeof(Action);
+            b += ApproxReplayTraitsBytes(choice.action.breakpoint_casts);
+            if (choice.action.rec_payment_traits && *choice.action.rec_payment_traits) { b += sizeof(PlanTraits) + 32; }
+            if (choice.action.rec_line_hold) { b += sizeof(LineHoldStamp) + 32; }
+        }
+    }
     b += p.incinerator_targets.capacity() * sizeof(int);
     b += p.reflect_targets.capacity() * sizeof(int);
     b += p.bp_pre.capacity() * sizeof(int);   // MTG_BP_DEV_SEQ (empty but on a walker compound variant)
@@ -128997,9 +129039,16 @@ public:
                 if (d && d->params.keranos_first_draw) { keranos_ = true; break; }
             }
         }
+        if (!pre.scripted_upkeep_responses && HasTriadUpkeepSource(pre)
+            && !HumanPlayActive() && !t_rollout_narrow && g_bp_enum_depth == 0 && !EchoEdgeFoldHere(pre))
+        {
+            upkeep_ = true;
+            const auto key = BuildBreakpointKey(pre, true);
+            upkeep_current_.root_h1 = key.h1; upkeep_current_.root_h2 = key.h2;
+        }
         // The menu is learned at upkeep, after untap and all upkeep triggers. A tutor
         // already pinned by main 1 is covered and must not be decided again in main 2.
-        if (pre.scripted_upkeep_tutor < 0 && !HumanPlayActive() && !t_rollout_narrow
+        if (!upkeep_ && pre.scripted_upkeep_tutor < 0 && !HumanPlayActive() && !t_rollout_narrow
             && g_bp_enum_depth == 0 && !EchoEdgeFoldHere(pre))
         {
             for (const Card& c : pre.ActivePlayer().hand)
@@ -129049,7 +129098,12 @@ public:
     }
     // Will the site cross more than once? Decided BEFORE the first crossing, so a live Defense of the Heart counts
     // (its menu is learned on the first crossing): the site then crosses per-crossing copies of its state.
-    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_; }
+    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_ || upkeep_; }
+    bool UpkeepLive() const { return upkeep_; }
+    bool UpkeepIncomplete() const { return upkeep_incomplete_; }
+    bool UpkeepRejected() const { return upkeep_invalid_; }
+    UpkeepResponseScriptRef UpkeepScript() const
+    { return upkeep_ ? UpkeepResponseScriptRef(std::make_shared<const UpkeepResponseScript>(upkeep_current_)) : UpkeepResponseScriptRef{}; }
     bool CrossingLandLive() const { return cl_; }
     bool FaceUpLive() const { return fu_; }
     bool HornLive() const { return horn_; }
@@ -129082,8 +129136,18 @@ public:
     {
         if (!started_)
         {
-            started_ = true; ResetDoth(); ResetDredge();
+            started_ = true; ResetDoth(); ResetDredge(); ResetUpkeep();
             if (!dredge_) { return true; }
+        }
+        if (upkeep_)
+        {
+            upkeep_incomplete_ = false;
+            if (!upkeep_pending_.empty())
+            {
+                upkeep_current_ = std::move(upkeep_pending_.back()); upkeep_pending_.pop_back();
+                return true;
+            }
+            ResetUpkeep();
         }
         if (dredge_incomplete_)
         {
@@ -129234,6 +129298,7 @@ public:
     }
     void Stamp(GameState& sx) const
     {
+        if (upkeep_) { sx.scripted_upkeep_responses = UpkeepScript(); sx.upkeep_response_cursor = 0; }
         if (echo_.size() > 1) { sx.scripted_echo = static_cast<std::int16_t>(echo_[ei_]); }
         if (tutor_) { sx.scripted_upkeep_tutor = static_cast<std::int16_t>(tutor_rank_); }
         if (miracle_) { sx.scripted_miracle_choice = static_cast<std::int8_t>(miracle_rank_); }
@@ -129303,6 +129368,7 @@ public:
     }
     void Record(TurnSolver::Plan& p) const
     {
+        if (upkeep_) { p.upkeep_responses = UpkeepScript(); }
         if (EchoPin() != -2) { p.echo_choice = static_cast<std::int16_t>(EchoPin()); }
         if (DothPin() != -2) { p.doth_put_choice = DothPin(); }
         if (TutorPin() != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(TutorPin()); }
@@ -129324,8 +129390,9 @@ public:
                        int miracle_pin, int grace_pin, int emeria_pin, int land_pin,
                        const std::vector<int>& dredge_pins, int klothys_pin, int keranos_pin,
                        int face_up_pin = -2, std::int64_t horn_pin = -2, int ulk_pin = -2,
-                       std::int64_t cl_pin = -2) const
+                       std::int64_t cl_pin = -2, UpkeepResponseScriptRef upkeep = {}) const
     {
+        if (upkeep) { sx.scripted_upkeep_responses = upkeep; sx.upkeep_response_cursor = 0; }
         if (cl_pin != -2) { sx.scripted_crossing_lands = cl_pin; }
         if (ulk_pin != -2) { SetLegendKeepUpkeepPin(sx, ulk_pin); }
         if (horn_pin != -2) { sx.scripted_upkeep_horn = horn_pin; }
@@ -129431,6 +129498,10 @@ private:
         for (int k = c0_; k < kDothPinMaxOrd; ++k) { ranks_[k] = 0; sizes_[k] = 1; }
         nobs_ = 0;
     }
+    void ResetUpkeep() { upkeep_current_.choices.clear(); upkeep_pending_.clear(); upkeep_incomplete_ = false; }
+    bool upkeep_ = false, upkeep_incomplete_ = false, upkeep_invalid_ = false;
+    UpkeepResponseScript upkeep_current_;
+    std::vector<UpkeepResponseScript> upkeep_pending_;
     void ResetDredge()
     {
         dredge_pending_.clear();
@@ -129496,11 +129567,14 @@ private:
 static std::atomic<long long> g_doth_fans{0}, g_doth_fan_crossings{0};
 static void DothStatsFanCounts(long long* fans, long long* crossings)
 { *fans = g_doth_fans.load(); *crossings = g_doth_fan_crossings.load(); }
+// A pre-advance axis OR an adaptive priority prefix is live (crossing lands,
+// morph, end-step grace, and upkeep responses). An uncovered priority prefix is
+// distinct work and must never be collapsed as an identical failed crossing.
 // A fan axis decided BEFORE the turn advances is live (the crossing lands, the morph flip, the end-step grace; see
 // namespace deadfanfold). Without one, every crossing of the fan has the same pre-advance history: the DEAD-FAN FOLD
 // proves the fan's dead crossings after the first one redundant, and the DEAD-CROSSING UNIT PRICE does not bill it.
 static inline bool FanPreAdvanceLive(const BoundaryFan& fan)
-{ return fan.CrossingLandLive() || fan.FaceUpLive() || fan.GraceLive(); }
+{ return fan.CrossingLandLive() || fan.FaceUpLive() || fan.GraceLive() || fan.UpkeepLive(); }
 // (THE DEAD-FAN FOLD's per-fan state; the argument is at namespace deadfanfold above.)
 struct DeadFanFold
 {
@@ -129561,6 +129635,11 @@ struct DeadCrossMeter
     int w = 0, n = 0;
     DeadCrossMeter(SearchBudget* budget, const BoundaryFan& fan)
     {
+        // Every adaptive priority prefix is real search work. Charge one existing
+        // crossing unit, independent of the legacy dead-fan optimization lever.
+        // Exhausted/Overrun bind the enclosing memo's budget-dependence witness.
+        if (fan.UpkeepLive() && budget != nullptr && !budget->Unlimited())
+        { b = budget; w = 1; return; }
         if (budget != nullptr && !budget->Unlimited() && FanPreAdvanceLive(fan) && DeadCrossUnitsOn())
         { b = budget; w = DeadCrossUnitW(); }
     }
@@ -129577,7 +129656,7 @@ struct DeadCrossMeter
 bool BoundaryFan::Cross(GameState& sx)
 {
     if (!doth_ && !tutor_ && !stut_ && !miracle_ && !land_ && !grace_ && !emeria_ && !dredge_ && !klothys_ && !keranos_ && !fu_
-        && !horn_ && !ulk_ && !cl_)
+        && !horn_ && !ulk_ && !cl_ && !upkeep_)
     { return SimulateEndAndStartNextTurn(sx); }
     // The crossing land puts (I3): the probe records each ordinal's width as this crossing resolves it.
     CrossingLandProbe cl_probe;
@@ -129592,6 +129671,10 @@ bool BoundaryFan::Cross(GameState& sx)
     UpkeepLegendKeepProbe* prior_ulk_probe = t_upkeep_legend_keep_probe;
     if (ulk_) { t_upkeep_legend_keep_probe = &ulk_probe; }
     bool ok = false;
+    std::vector<UpkeepResponseChoice> upkeep_offer;
+    upkeep_invalid_ = false;
+    const auto prior_upkeep_probe = g_upkeep_response_probe;
+    if (upkeep_) { g_upkeep_response_probe = {&sx, &upkeep_offer, &upkeep_invalid_}; }
     std::vector<int> dredge_offer;
     std::vector<int>* saved_dredge_probe = g_dredge_boundary_first_offer;
     if (dredge_)
@@ -129637,6 +129720,17 @@ bool BoundaryFan::Cross(GameState& sx)
         pr = scope.Read();
     }
     else { ok = SimulateEndAndStartNextTurn(sx); }
+    g_upkeep_response_probe = prior_upkeep_probe;
+    if (!upkeep_offer.empty())
+    {
+        upkeep_incomplete_ = true;
+        for (auto it = upkeep_offer.rbegin(); it != upkeep_offer.rend(); ++it)
+        {
+            auto branch = upkeep_current_; branch.choices.push_back(*it);
+            upkeep_pending_.push_back(std::move(branch));
+        }
+        ok = false;
+    }
     t_upkeep_tutor_width_probe = prior_tutor_probe;
     g_klothys_boundary_width_probe = prior_klothys_probe;
     g_eot_face_up_width_probe = prior_fu_probe;
@@ -130295,6 +130389,74 @@ std::vector<std::pair<int, int>> TurnSolver::UpkeepLegendBoundaryForTest(const G
 // iteratively deepened as the crossing node is. The deepest completed pass decides; leaving rank 0 needs a
 // strictly earlier win. The budget only prices the deepening (at an unlimited budget every pass runs). `state`
 // is the search's view of the real state (blind beyond what is known). Returns the rank, or -1 (one candidate).
+UpkeepResponseScriptRef TurnSolver::ChooseRealUpkeepResponses(const GameState& state, int depth, int max_turns,
+                                                              SearchBudget* budget, bool second_main,
+                                                              int* selected_subdepth, bool* truncated)
+{
+    if (selected_subdepth) { *selected_subdepth = -1; }
+    if (truncated) { *truncated = false; }
+    if (depth <= 0 || state.phase != Phase::Beginning || state.step != Step::Upkeep) { return {}; }
+    RevealLogPause pause;
+    TranspositionTable tt;
+    UpkeepResponseScriptRef chosen;
+    GameState root = state;
+    root.scripted_upkeep_responses = {}; root.upkeep_response_cursor = 0;
+    const auto key = BuildBreakpointKey(root, true);
+    for (int sub = 0; sub != depth; ++sub)
+    {
+        if (sub > 0 && budget && (budget->Exhausted() || budget->Overrun())) { break; }
+        CrossingPassCeiling ceiling(budget, sub);
+        UpkeepResponseScript initial; initial.root_h1 = key.h1; initial.root_h2 = key.h2;
+        std::vector<UpkeepResponseScript> pending{std::move(initial)};
+        UpkeepResponseScriptRef best;
+        int best_turn = max_turns + 2;
+        bool cut = false;
+        while (!pending.empty())
+        {
+            auto prefix = std::move(pending.back()); pending.pop_back();
+            GameState copy = root;
+            AIEngine response_ai(MulliganProfile::DefaultProfile(), 1);
+            GameEngine game(response_ai);
+            std::vector<UpkeepResponseChoice> offer;
+            const auto result = ApplyUpkeepResponsePrefix(copy, game, prefix, &offer);
+            ConsumeAt(budget, unitsite::kDeadCross);
+            if (result == UpkeepResponseResult::NeedChoice)
+            {
+                for (auto it = offer.rbegin(); it != offer.rend(); ++it)
+                { auto branch = prefix; branch.choices.push_back(*it); pending.push_back(std::move(branch)); }
+            }
+            else if (result == UpkeepResponseResult::Complete)
+            {
+                int turn = max_turns + 1;
+                if (OpponentHasLost(copy)) { turn = copy.turn_number; }
+                else if (!SelfHasLost(copy))
+                {
+                    CrossManaBoundary(copy, copy.active_player_index);
+                    if (SimulateAfterUpkeepPriority(copy))
+                    {
+                        const int cutoff = best_turn <= max_turns ? best_turn - 1 : max_turns + 1;
+                        turn = SimulateToEnd(std::move(copy), sub, max_turns, budget, cutoff, second_main, &tt);
+                    }
+                }
+                if (turn < best_turn)
+                { best_turn = turn; best = std::make_shared<const UpkeepResponseScript>(std::move(prefix)); }
+            }
+            // Like other real resolution nodes, pass 0 must establish an actual
+            // legal candidate. Before that first completion, the deterministic
+            // pass/decline/fail-find path keeps advancing rather than defaulting.
+            if (best && budget && (budget->Exhausted() || budget->Overrun()))
+            { cut = true; break; }
+        }
+        // Even the LAST rollout can bind the budget. An empty frontier does
+        // not certify that its final score completed; keep the shallower pass.
+        if (cut) { ++g_fs_trunc_events; if (truncated) { *truncated = true; } }
+        if (best && (sub == 0 || !cut))
+        { chosen = best; if (selected_subdepth) { *selected_subdepth = sub; } }
+        if (cut || !best) { break; }
+    }
+    return chosen;
+}
+
 int TurnSolver::ChooseRealResolutionFetch(const GameState& state, int controller, const CardParams& pp,
                                           const Card& card, const SuspendArrivalCtx& ctx, int depth, int max_turns,
                                           SearchBudget* budget, bool second_main)
@@ -131985,6 +132147,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             std::int64_t best_horn = -2;
             int  best_ulk = -2;
             std::vector<int> best_dredge;
+            UpkeepResponseScriptRef best_upkeep;
             bool have      = false;
             if (DeadTailFanSkip(state, cutoff)) { ++g_fs_cut_prunes; return { max_turns + 1, {} }; }
             DeadCrossMeter dcm(budget, fan);
@@ -132030,6 +132193,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     best_horn = fan.HornPin();
                     best_ulk = fan.UpkeepLegendPin();
                     best_dredge = fan.DredgePins();
+                    best_upkeep = fan.UpkeepScript();
                     have      = true;
                     // First VERIFIED win -- the m2 loop's shortcut, same horizon edge.
                     if (FsHorizonExitOn() && best_tail.win_turn <= state.turn_number + depth) { FsHexit(state, best_tail.win_turn); break; }
@@ -132051,6 +132215,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             best_tail.boundary_horn = best_horn;
             best_tail.boundary_ulk = best_ulk;
             best_tail.boundary_dredge_pins = std::move(best_dredge);
+            best_tail.boundary_upkeep_responses = best_upkeep;
             return best_tail;
         }
     }
@@ -132085,12 +132250,14 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
     tail_line.boundary_horn = -2;
     tail_line.boundary_ulk = -2;
     tail_line.boundary_dredge_pins.clear();
+    tail_line.boundary_upkeep_responses = {};
     return tail_line;
 }
 // The caller's half of the single-main boundary fan: the pin the tail chose belongs on the main-1 plan that
 // crossed (WritePostApplyStatePins writes it at that plan's apply, in both worlds).
 static void StampBoundaryPins(TurnSolver::Plan& p, const TurnSolver::SearchLine& tail)
 {
+    if (tail.boundary_upkeep_responses) { p.upkeep_responses = tail.boundary_upkeep_responses; }
     if (tail.boundary_doth != -2) { p.doth_put_choice = tail.boundary_doth; }
     if (tail.boundary_tutor != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(tail.boundary_tutor); }
     if (tail.boundary_miracle != -2) { p.miracle_choice = static_cast<std::int8_t>(tail.boundary_miracle); }
@@ -142282,9 +142449,13 @@ struct BoundaryChoice
     std::int64_t horn = -2;
     std::int64_t crossing_lands = -2;   // Manabond / Burgeoning (I3)
     std::vector<int> dredge;
+    UpkeepResponseScriptRef upkeep;
+    bool complete = true; // false: no fully covered boundary candidate was scored
+    bool truncated = false;
 };
 static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
 {
+    if (bc.upkeep) { p.upkeep_responses = bc.upkeep; }
     if (bc.echo != -2) { p.echo_choice = static_cast<std::int16_t>(bc.echo); }
     if (bc.doth != -2) { p.doth_put_choice = bc.doth; }
     if (bc.tutor != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(bc.tutor); }
@@ -142308,6 +142479,8 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
     BoundaryFan fan(copy, /*with_echo=*/true);
     if (!fan.Copies()) { return best; }
     int best_wt = max_turns + 2;
+    best.complete = !fan.UpkeepLive();
+    DeadCrossMeter upkeep_meter(budget, fan);
     while (fan.Next())
     {
         GameState ce = copy;
@@ -142319,11 +142492,19 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
         const int cut = ((fan.DothLive() || fan.TutorLive() || fan.StutLive() || fan.LandLive()
                           || fan.GraceLive() || fan.EmeriaLive() || fan.DredgeLive() || fan.Copies())
                          && best_wt <= max_turns) ? std::min(cutoff, best_wt - 1) : cutoff;
-        if (fan.Cross(ce))
+        const bool crossed = fan.Cross(ce);
+        if (crossed)
         { wt = SimulateToEnd(std::move(ce), sub_depth, max_turns, budget, cut, second_main, tt); }
+        else if (fan.UpkeepIncomplete() || fan.UpkeepRejected())
+        {
+            if (upkeep_meter.Dead())
+            { best.truncated = true; ++g_fs_trunc_events; break; }
+            continue; // NeedChoice is not a completed loss or a cacheable answer
+        }
         if (wt < best_wt)
         {
             best_wt = wt;
+            best.complete = true;
             best.echo = fan.EchoPin(); best.doth = fan.DothPin(); best.tutor = fan.TutorPin();
             best.stut = fan.StutPin(); best.miracle = fan.MiraclePin(); best.grace = fan.GracePin(); best.emeria = fan.EmeriaPin();
             best.land = fan.LandPin();
@@ -142332,13 +142513,24 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
             best.crossing_lands = fan.CrossingLandPin();
             best.horn = fan.HornPin();
             best.ulk = fan.UpkeepLegendPin();
+            best.upkeep = fan.UpkeepScript();
         }
     }
-    fan.RecordOnState(copy, best.echo, best.doth, best.tutor, best.stut,
-                      best.miracle, best.grace, best.emeria, best.land,
-                      best.dredge, best.klothys, best.keranos, best.face_up, best.horn, best.ulk,
-                      best.crossing_lands);
+    if (best.complete)
+    {
+        fan.RecordOnState(copy, best.echo, best.doth, best.tutor, best.stut,
+                          best.miracle, best.grace, best.emeria, best.land,
+                          best.dredge, best.klothys, best.keranos, best.face_up, best.horn, best.ulk,
+                          best.crossing_lands, best.upkeep);
+    }
     return best;
+}
+
+std::pair<bool, bool> TurnSolver::UpkeepBoundaryForTest(GameState& state, SearchBudget* budget)
+{
+    const auto choice = BoundaryChooseByRollout(state, 0, state.turn_number + 1, budget,
+                                                state.turn_number + 2, false, nullptr);
+    return {choice.complete, choice.truncated};
 }
 
 // MAZE'S END I3b -- the group-wave tranche scorer's crossing (SolveWithLookahead `score_gw`). That host crossed with
@@ -144735,6 +144927,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             const BoundaryChoice sla_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
                                                                   pass_has_best ? pass_best_win : max_turns + 1,
                                                                   second_main, tt);
+            if (!sla_bc.complete || sla_bc.truncated)
+            { pass_ceiling_tripped = true; ++candidates_done; break; }
             if (!SimulateEndAndStartNextTurn(copy)) { ++candidates_done; continue; }
             // EOT dominance. Placed AFTER this turn's win checks above, so a candidate that WINS
             // has already returned and can never be pruned here -- only its (losing-this-turn)
@@ -144887,13 +145081,13 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             if (s_rollout_stats)
             {
                 g_idwaste_passes.fetch_add(1, std::memory_order_relaxed);
-                g_idwaste_units.fetch_add(budget->Used() - used_before, std::memory_order_relaxed);
+                g_idwaste_units.fetch_add((budget ? budget->Used() - used_before : 0), std::memory_order_relaxed);
                 if (better_proven) { g_idwaste_rescuable.fetch_add(1, std::memory_order_relaxed); }
             }
             if (trace_this)
             {
                 std::cerr << "  [T" << state.turn_number << " sub_depth=" << sub_depth
-                          << " OVERRUN ceiling (used=" << budget->Used() << ") -> "
+                          << " OVERRUN ceiling (used=" << (budget ? budget->Used() : 0) << ") -> "
                           << (rescued ? "anytime rescue " : "keeping pass ")
                           << (rescued ? sub_depth : sub_depth - 1) << "]\n";
             }
@@ -145047,6 +145241,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     const BoundaryChoice wave_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
                                                                            pass_has_best ? pass_best_win : max_turns + 1,
                                                                            second_main, tt);
+                    if (!wave_bc.complete || wave_bc.truncated) { break; }
                     if (!SimulateEndAndStartNextTurn(copy)) { continue; }
                     // EXACT TIE PRUNE, wave form: only a STRICTLY earlier win is taken below, and
                     // this rollout cannot return earlier than copy.turn_number.
@@ -145388,6 +145583,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 esc_bc = BoundaryChooseByRollout(copy, committed_sub_depth, max_turns, budget,
                                                  esc_best_win, second_main,
                                                  tt == nullptr ? nullptr : &esc_tt);
+                if (!esc_bc.complete || esc_bc.truncated) { return max_turns + 2; }
                 if (!SimulateEndAndStartNextTurn(copy)) { return max_turns + 1; }
                 return SimulateToEnd(std::move(copy), committed_sub_depth, max_turns, budget,
                                      esc_best_win, second_main, tt == nullptr ? nullptr : &esc_tt);
@@ -145396,7 +145592,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // and not sit in the pool); scored first, so it holds every tie.
             static const bool s_esc_trace = EnvOn("MTG_CONDEMN_ESC_TRACE");
             const int filtered_win = committed_win;
-            esc_best_win = esc_eval(best_plan);
+            const int rescored_winner = esc_eval(best_plan);
+            if (!esc_bc.complete || esc_bc.truncated) { report(committed_win, committed_sub_depth); return best_plan; }
+            esc_best_win = rescored_winner;
             if (s_esc_trace)
             {
                 std::cerr << "[esc] T" << state.turn_number << (is_pre_combat ? " m1" : " m2")
@@ -145409,6 +145607,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             {
                 const Plan& p = cands[static_cast<std::size_t>(committed_esc_pool[oi].idx)];
                 const int   w = esc_eval(p);
+                if (!esc_bc.complete || esc_bc.truncated) { break; }
                 if (s_esc_trace)
                 {
                     std::cerr << "[esc]   cand#" << committed_esc_pool[oi].idx
@@ -155814,6 +156013,8 @@ static std::string PlanDumpApplyLosses(const GameState& state, const TurnSolver:
             {"demon_trigger", copy.scripted_demon_trigger}, {"doth_put", copy.scripted_doth_put},
             {"eot_face_up", copy.scripted_eot_face_up},
             {"fb_hold", copy.scripted_fb_hold}, {"echo", copy.scripted_echo},
+            {"upkeep_responses", copy.scripted_upkeep_responses ? static_cast<long long>(UpkeepResponseScriptKeyOf(*copy.scripted_upkeep_responses)) : 0},
+            {"upkeep_response_cursor", static_cast<long long>(copy.upkeep_response_cursor)},
             {"upkeep_tutor", copy.scripted_upkeep_tutor}, {"upkeep_horn", copy.scripted_upkeep_horn}, {"suspend_tutor", copy.scripted_suspend_tutor},
             {"discard", copy.scripted_discard_choice},
             {"vial", copy.scripted_vial_charge}, {"saga", copy.scripted_saga_target},
@@ -156051,6 +156252,7 @@ void TurnSolver::WritePostApplyStatePins(GameState& s, const Plan& p)
     // worlds) -- write-when-set, so a main-2 plan without the axis leaves main 1's pin standing.
     if (p.upkeep_gy_reanimate_choice >= 0) { s.scripted_upkeep_gy_reanimate = p.upkeep_gy_reanimate_choice; }
     if (p.upkeep_tutor_choice >= 0) { s.scripted_upkeep_tutor = p.upkeep_tutor_choice; }
+    if (p.upkeep_responses) { s.scripted_upkeep_responses = p.upkeep_responses; s.upkeep_response_cursor = 0; }
     if (p.upkeep_horn_choice >= 0) { s.scripted_upkeep_horn = p.upkeep_horn_choice; }
     if (p.miracle_choice >= 0) { s.scripted_miracle_choice = p.miracle_choice; }
     // Profane Tutor's fetch, chosen where the turn's line crossed into the next upkeep (BoundaryFan) -- write-when-set.
@@ -156524,6 +156726,28 @@ std::vector<Action> TurnSolver::CollectPrioritySpellActions(const GameState& sta
         { action.cast_card_number = hand[static_cast<std::size_t>(action.hand_index)].m_number; }
     }
     return options;
+}
+
+bool UpkeepResponseScriptsEqual(const UpkeepResponseScript& a, const UpkeepResponseScript& b)
+{ return a.root_h1 == b.root_h1 && a.root_h2 == b.root_h2 && a.choices == b.choices; }
+
+std::uint64_t UpkeepResponseScriptKeyOf(const UpkeepResponseScript& script)
+{
+    // A deterministic exact-menu rank sequence identifies behavior from an exact
+    // starting state. Every rank is validated against the entire owned payload
+    // before it is applied; a stale payload is never silently reinterpreted.
+    std::uint64_t key = 1469598103934665603ull;
+    auto fold = [&](std::uint64_t value) { key = (key ^ value) * 1099511628211ull; };
+    fold(script.root_h1); fold(script.root_h2); fold(script.choices.size());
+    for (const auto& choice : script.choices)
+    {
+        fold(static_cast<std::uint64_t>(choice.kind)); fold(choice.menu_rank);
+        fold(choice.card_number); fold(choice.search_pin); fold(choice.entry_pin); fold(choice.shock_choice);
+        fold(choice.action.cast_card_number); fold(choice.action.free_mana_source_number);
+        fold(choice.action.exile_cast_source_number); fold(choice.action.sac_source_id);
+        fold(choice.action.sac_victim_id); fold(choice.mana.num);
+    }
+    return key;
 }
 
 std::pair<std::uint64_t, std::uint64_t> TurnSolver::PriorityStateKeyForTest(

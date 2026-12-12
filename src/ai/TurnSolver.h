@@ -2174,6 +2174,7 @@ public:
         // Next upkeep's paid tutor-to-top choice: 0 hold, positive index into the
         // live payable source/target menu. The boundary fan chooses it before draw.
         std::int16_t upkeep_tutor_choice = -1;
+        UpkeepResponseScriptRef upkeep_responses;
         // Herald's Horn's next-upkeep take/leave mask (GameState::scripted_upkeep_horn; -1 = none chosen).
         std::int64_t upkeep_horn_choice = -1;
         std::int8_t miracle_choice = -1; // first-draw optional cast: 0 decline, 1 cast
@@ -3376,6 +3377,10 @@ public:
     static std::vector<std::pair<int, int>> FaceUpBoundaryForTest(const GameState& state);
     // ...and its RESOLUTION node: a suspended tutor's search the real upkeep meets uncovered (a ripple free copy no
     // crossing could foresee) is searched at resolution, one copy per rank; returns the rank (-1 = one candidate).
+    static std::pair<bool, bool> UpkeepBoundaryForTest(GameState& state, SearchBudget* budget);
+    static UpkeepResponseScriptRef ChooseRealUpkeepResponses(const GameState& state, int depth, int max_turns,
+                                                              SearchBudget* budget, bool second_main,
+                                                              int* selected_subdepth = nullptr, bool* truncated = nullptr);
     static int ChooseRealResolutionFetch(const GameState& state, int controller, const CardParams& pp,
                                          const Card& card, const SuspendArrivalCtx& ctx, int depth, int max_turns,
                                          SearchBudget* budget, bool second_main);
@@ -4787,6 +4792,7 @@ public:
         // caller stamps it there (StampBoundaryPins); -2 = nothing chosen. Never set by FSLineWin itself.
         int boundary_doth = -2;
         int boundary_tutor = -2;
+        UpkeepResponseScriptRef boundary_upkeep_responses;
         std::int64_t boundary_horn = -2;    // upkeep reveal pin (Horn and kinship)
         int boundary_ulk = -2;     // ...and the next upkeep's legend keep (Plan::upkeep_legend_keep_choice, LK3)
         int boundary_miracle = -2;

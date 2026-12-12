@@ -742,7 +742,7 @@ static_assert(sizeof(Player) == 232,
 // are a BOUNDARY ASSERTION below; unreachable same-turn history also fails closed.
 // +48 bytes: head2 graveyard and native exile permissions, exact-folded through
 // FoldTriadRulesState below; explicit physical origins also join local hand identity.
-static_assert(sizeof(GameState) == 1976,
+static_assert(sizeof(GameState) == 2000,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
