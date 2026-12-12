@@ -1,0 +1,301 @@
+{
+  "decision_index": 6,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [
+    {
+      "turn": 2,
+      "card": "Tidal Warrior"
+    }
+  ],
+  "events": [
+    {
+      "turn": 1,
+      "kind": "land",
+      "text": "opponent plays Remote Farm (tapped)"
+    }
+  ],
+  "mdfc_backs": [],
+  "me": {
+    "life": 20,
+    "battlefield": [
+      {
+        "name": "Island",
+        "idx": 2,
+        "num": 24,
+        "is_land": true,
+        "taps": "U"
+      },
+      {
+        "name": "Rishadan Dockhand",
+        "idx": 3,
+        "num": 31,
+        "is_land": false,
+        "power": 1,
+        "toughness": 2
+      }
+    ],
+    "vial_counters": [],
+    "hand": [
+      {
+        "num": 7,
+        "name": "Deeproot Pilgrimage",
+        "cost": "{1}{U}",
+        "mv": 2,
+        "kind": "permanent"
+      },
+      {
+        "num": 9,
+        "name": "Emperor Mihail II",
+        "cost": "{1}{U}{U}",
+        "mv": 3,
+        "kind": "permanent",
+        "is_creature": true
+      },
+      {
+        "num": 30,
+        "name": "Merfolk Sovereign",
+        "cost": "{1}{U}{U}",
+        "mv": 3,
+        "kind": "permanent",
+        "is_creature": true
+      },
+      {
+        "num": 49,
+        "name": "Stonybrook Banneret",
+        "cost": "{1}{U}",
+        "mv": 2,
+        "kind": "permanent",
+        "is_creature": true
+      },
+      {
+        "num": 52,
+        "name": "Three Tree City",
+        "cost": "",
+        "mv": 0,
+        "kind": "land"
+      },
+      {
+        "num": 55,
+        "name": "Tidal Warrior",
+        "cost": "{U}",
+        "mv": 1,
+        "kind": "permanent",
+        "is_creature": true
+      }
+    ],
+    "graveyard": [],
+    "library_size": 52,
+    "land_drops_left": 1,
+    "upcoming_draws": [
+      "Island",
+      "Rogue's Passage",
+      "Stonybrook Banneret",
+      "Aether Vial",
+      "Silvergill Douser",
+      "Island",
+      "Lightning Greaves",
+      "Svyelun of Sea and Sky",
+      "Deeproot Pilgrimage",
+      "Tidal Warrior",
+      "Silvergill Douser",
+      "Rishadan Dockhand"
+    ]
+  },
+  "opponent": {
+    "life": 20,
+    "battlefield": [
+      {
+        "name": "Plains",
+        "idx": 0,
+        "num": 100046,
+        "is_land": true
+      },
+      {
+        "name": "Remote Farm",
+        "idx": 1,
+        "num": 100059,
+        "tapped": true,
+        "is_land": true
+      }
+    ],
+    "library_size": 52,
+    "hand_size": 6,
+    "graveyard": []
+  },
+  "plans": [
+    {
+      "index": 0,
+      "summary": "land=Three Tree City; cast: Stonybrook Banneret",
+      "declared_order_payability": "not_verified",
+      "land": "Three Tree City",
+      "casts": [
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "summary": "land=Three Tree City; cast: Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": "Three Tree City",
+      "casts": [
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "summary": "land=Three Tree City; cast: Stonybrook Banneret, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Three Tree City",
+      "casts": [
+        "Stonybrook Banneret",
+        "Rishadan Dockhand"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "summary": "land=Three Tree City; cast: Tidal Warrior, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Three Tree City",
+      "casts": [
+        "Tidal Warrior",
+        "Rishadan Dockhand"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "summary": "land=none; cast: Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "summary": "land=Three Tree City; cast: Deeproot Pilgrimage",
+      "declared_order_payability": "not_verified",
+      "land": "Three Tree City",
+      "casts": [
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "summary": "land=Three Tree City; cast: (nothing)",
+      "declared_order_payability": "not_verified",
+      "land": "Three Tree City",
+      "casts": [],
+      "actions": []
+    },
+    {
+      "index": 7,
+      "summary": "land=Three Tree City; cast: Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Three Tree City",
+      "casts": [
+        "Rishadan Dockhand"
+      ],
+      "actions": [
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "summary": "land=none; cast: (nothing)",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [],
+      "actions": []
+    },
+    {
+      "index": 9,
+      "summary": "land=none; cast: Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Rishadan Dockhand"
+      ],
+      "actions": [
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    }
+  ],
+  "pass": {
+    "index": -1,
+    "summary": "pass -- cast nothing this phase"
+  },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}

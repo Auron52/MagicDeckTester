@@ -1,0 +1,117 @@
+{
+  "status": "COMPLETE",
+  "source_commit": "98179ab7a9731821e372badfefa65b01f9477fd4",
+  "source_tree": "fb18ab50ddd361b49c4938f94a7524a75787c9e6",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i91-pgo",
+  "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+  "workers": 32,
+  "rss_cap_gb": 28,
+  "jobs": 717,
+  "games": 2724,
+  "started_utc": "2026-12-12T06:19:49.437400+00:00",
+  "scope": "All1556Release644 games replayed in PGO plus1168boundON A copies, testing all three flags together. Exact outcomes/work/finalFP/price counters required. No CPU comparison across binaries/batches.",
+  "engine_own_exit": 0,
+  "summary_changes": [],
+  "file_changes": [],
+  "combined_changes": [],
+  "original_driver_own_exit": 1,
+  "analysis_repair": "Missing optional walk_price on original flagOFF statistics; normalize only that absent field to zero and require it on every A game. No engine replay.",
+  "analysis_script": "analyze654.py",
+  "stats_changes": [],
+  "combined_stats_changes": [],
+  "board_mismatches": 0,
+  "enabler_mismatches": 0,
+  "fd_observations": [
+    {
+      "seed": "1060075",
+      "job": "fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "no-plan638-fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "lazy644-fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "bound649-fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "bound649-lazy644-fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "lazy644-no-plan638-fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "bound649-lazy644-no-plan638-fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "fluct569-witness-normal-0-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "bound649-no-plan638-fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    }
+  ],
+  "completed_utc": "2026-12-12T06:31:29.064925+00:00"
+}

@@ -1,0 +1,19 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-12T06:01:38.073221+00:00",
+  "source_commit": "98179ab7a9731821e372badfefa65b01f9477fd4",
+  "source_tree": "fb18ab50ddd361b49c4938f94a7524a75787c9e6",
+  "workers": 32,
+  "compile_workers": 32,
+  "rss_cap_gb": 28,
+  "route": "./build.sh pgo, canonical whole-suite training; no training scope/seed/profile changes",
+  "co_runner": "EDF565 actuald8/b0 two small slots; optional existing-flag diagnostic650 takes other two small slots",
+  "inputs": {
+    "src/cards/data/cards.json": "6ba2299815ac81769cfe0834dee1ce476bd0c73a87250cf5ba59f5e0ed6a7ee9",
+    "src/ai/data/heuristic_defaults.env": "3892412d17225ff0b05eee916c0233e0b92e9682571d69aff7ae3be9020e10bc"
+  },
+  "build_script_own_exit": 0,
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i91-pgo",
+  "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+  "completed_utc": "2026-12-12T06:19:39.318037+00:00"
+}

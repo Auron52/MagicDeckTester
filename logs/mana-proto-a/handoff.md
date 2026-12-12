@@ -1,3 +1,10 @@
+# Current continuation — see docs/design/mana-redesign-checkpoint.md
+
+Source98179 validated; PGO648/parity649 and diagnostic650 complete.
+Merfolk658 usefulness evaluated, original/trial both earliestT5.
+Whole651177000games LIVE, EDF565 LIVE; owners and exact next steps are in
+the short checkpoint. Prior headings below are historical, not live status.
+
 # Live checkpoint: source98179 validated; PGO648/649 and diagnostic650 running
 
 - Source98179ab7a /srcfb18ab50ddd361b49c4938f94a7524a75787c9e6 is committed,

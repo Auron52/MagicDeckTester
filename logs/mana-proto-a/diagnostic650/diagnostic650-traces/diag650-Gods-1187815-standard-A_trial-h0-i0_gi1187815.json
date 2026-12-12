@@ -1,0 +1,1655 @@
+{
+  "cardNumbering": {},
+  "deckId": "diag650-Gods-1187815-standard-A_trial-h0-i0",
+  "gameNumber": 1187815,
+  "mulliganSequence": [
+    {
+      "attempt": 0,
+      "hand": [
+        {
+          "card": 25,
+          "cardName": "Keranos, God of Storms"
+        },
+        {
+          "card": 39,
+          "cardName": "Purphoros, Bronze-Blooded"
+        },
+        {
+          "card": 12,
+          "cardName": "Faithless Looting"
+        },
+        {
+          "card": 57,
+          "cardName": "Vivid Creek"
+        },
+        {
+          "card": 30,
+          "cardName": "Magus of the Bazaar"
+        },
+        {
+          "card": 31,
+          "cardName": "Magus of the Bazaar"
+        },
+        {
+          "card": 53,
+          "cardName": "Tendo Ice Bridge"
+        }
+      ],
+      "kept": true
+    }
+  ],
+  "openingHand": [
+    {
+      "card": 25,
+      "cardName": "Keranos, God of Storms"
+    },
+    {
+      "card": 39,
+      "cardName": "Purphoros, Bronze-Blooded"
+    },
+    {
+      "card": 12,
+      "cardName": "Faithless Looting"
+    },
+    {
+      "card": 57,
+      "cardName": "Vivid Creek"
+    },
+    {
+      "card": 30,
+      "cardName": "Magus of the Bazaar"
+    },
+    {
+      "card": 31,
+      "cardName": "Magus of the Bazaar"
+    },
+    {
+      "card": 53,
+      "cardName": "Tendo Ice Bridge"
+    }
+  ],
+  "result": {
+    "turn": 5,
+    "winner": "player"
+  },
+  "runId": "",
+  "seed": 1187815,
+  "turns": [
+    {
+      "actions": [
+        {
+          "card": 7,
+          "cardName": "City of Brass",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [],
+        "graveyard": [],
+        "hand": [
+          25,
+          39,
+          12,
+          57,
+          30,
+          31,
+          53,
+          7
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 53,
+          "cardName": "Tendo Ice Bridge",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 12,
+          "cardName": "Faithless Looting",
+          "manaPaid": "{R}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 5,
+          "cardName": "Cephalid Coliseum",
+          "type": "DRAW"
+        },
+        {
+          "card": 6,
+          "cardName": "Cephalid Coliseum",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12
+        ],
+        "hand": [
+          57,
+          30,
+          31,
+          7,
+          5,
+          6
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12
+        ],
+        "hand": [
+          57,
+          30,
+          31,
+          7,
+          5,
+          6
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12
+        ],
+        "hand": [
+          57,
+          30,
+          31,
+          7,
+          5,
+          6
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 19,
+          "cardName": "Golgari Grave-Troll",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12
+        ],
+        "hand": [
+          57,
+          30,
+          31,
+          7,
+          5,
+          6,
+          19
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 7,
+          "cardName": "City of Brass",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 30,
+          "cardName": "Magus of the Bazaar",
+          "manaPaid": "{1}{U}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12
+        ],
+        "hand": [
+          57,
+          31,
+          5,
+          6,
+          19
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 19,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12
+        ],
+        "hand": [
+          57,
+          31,
+          5,
+          6,
+          19
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 19,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12
+        ],
+        "hand": [
+          57,
+          31,
+          5,
+          6,
+          19
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 19,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12,
+          1,
+          31,
+          17,
+          32,
+          27,
+          37,
+          49,
+          42
+        ],
+        "hand": [
+          57,
+          5,
+          6,
+          41,
+          19
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 19,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 5,
+          "cardName": "Cephalid Coliseum",
+          "type": "PLAY_LAND"
+        },
+        {
+          "ability": "sacrifice: target player draws three, then discards three",
+          "card": 5,
+          "cardName": "Cephalid Coliseum",
+          "type": "ABILITY"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12,
+          1,
+          31,
+          17,
+          32,
+          27,
+          37,
+          42,
+          5,
+          11,
+          13,
+          33,
+          2,
+          54,
+          45,
+          55,
+          36,
+          60,
+          21,
+          56,
+          23,
+          43,
+          46,
+          50,
+          20,
+          19
+        ],
+        "hand": [
+          57,
+          6,
+          41,
+          49
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 18,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12,
+          1,
+          31,
+          17,
+          32,
+          27,
+          37,
+          42,
+          5,
+          11,
+          13,
+          33,
+          2,
+          54,
+          45,
+          55,
+          36,
+          60,
+          21,
+          56,
+          23,
+          43,
+          46,
+          50,
+          20,
+          19
+        ],
+        "hand": [
+          57,
+          6,
+          41,
+          49
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 18,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12,
+          1,
+          31,
+          17,
+          32,
+          27,
+          37,
+          42,
+          5,
+          11,
+          13,
+          33,
+          2,
+          54,
+          45,
+          55,
+          36,
+          60,
+          21,
+          56,
+          23,
+          43,
+          46,
+          50,
+          20,
+          19
+        ],
+        "hand": [
+          57,
+          6,
+          41,
+          49
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 18,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12,
+          1,
+          31,
+          17,
+          32,
+          27,
+          37,
+          42,
+          5,
+          11,
+          13,
+          33,
+          2,
+          54,
+          45,
+          55,
+          36,
+          60,
+          56,
+          23,
+          43,
+          46,
+          50,
+          3,
+          28,
+          47,
+          14,
+          40,
+          26,
+          44,
+          51,
+          34,
+          29,
+          15,
+          48,
+          20,
+          21,
+          49,
+          8,
+          9,
+          35,
+          16,
+          24,
+          52
+        ],
+        "hand": [
+          57,
+          6,
+          41,
+          19
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 18,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "card": 41,
+          "cardName": "Reflecting Pool",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 35,
+          "cardName": "Mystic Retrieval",
+          "manaPaid": "{2}{R} (flashback)",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            48
+          ],
+          "lookedAt": [
+            {
+              "card": 48,
+              "cardName": "Replenish",
+              "to": "to hand"
+            }
+          ],
+          "source": "Mystic Retrieval (returned from graveyard)",
+          "type": "REVEAL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 41,
+            "cardName": "Reflecting Pool",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12,
+          1,
+          31,
+          17,
+          32,
+          27,
+          37,
+          42,
+          5,
+          11,
+          13,
+          33,
+          2,
+          54,
+          45,
+          55,
+          36,
+          60,
+          56,
+          23,
+          43,
+          46,
+          50,
+          3,
+          28,
+          47,
+          14,
+          40,
+          26,
+          44,
+          51,
+          34,
+          29,
+          15,
+          20,
+          21,
+          49,
+          8,
+          9,
+          16,
+          24,
+          52
+        ],
+        "hand": [
+          57,
+          6,
+          19,
+          48
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 17,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 4
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 41,
+            "cardName": "Reflecting Pool",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12,
+          1,
+          31,
+          17,
+          32,
+          27,
+          37,
+          42,
+          5,
+          11,
+          13,
+          33,
+          2,
+          54,
+          45,
+          55,
+          36,
+          60,
+          56,
+          23,
+          43,
+          46,
+          50,
+          3,
+          28,
+          47,
+          14,
+          40,
+          26,
+          44,
+          51,
+          34,
+          29,
+          15,
+          20,
+          21,
+          49,
+          8,
+          9,
+          16,
+          24,
+          52
+        ],
+        "hand": [
+          57,
+          6,
+          19,
+          48
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 17,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 4
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 41,
+            "cardName": "Reflecting Pool",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12,
+          1,
+          31,
+          17,
+          32,
+          27,
+          37,
+          42,
+          5,
+          11,
+          13,
+          33,
+          2,
+          54,
+          45,
+          55,
+          36,
+          60,
+          56,
+          23,
+          43,
+          46,
+          50,
+          3,
+          28,
+          47,
+          14,
+          40,
+          26,
+          44,
+          51,
+          34,
+          29,
+          15,
+          20,
+          21,
+          49,
+          8,
+          9,
+          16,
+          24,
+          52
+        ],
+        "hand": [
+          57,
+          6,
+          19,
+          48
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 17,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "card": 18,
+          "cardName": "Gemstone Mine",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 41,
+            "cardName": "Reflecting Pool",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          39,
+          25,
+          12,
+          1,
+          31,
+          17,
+          32,
+          27,
+          37,
+          42,
+          5,
+          11,
+          13,
+          33,
+          2,
+          54,
+          45,
+          55,
+          36,
+          60,
+          56,
+          23,
+          43,
+          46,
+          50,
+          3,
+          28,
+          47,
+          14,
+          40,
+          26,
+          44,
+          51,
+          34,
+          29,
+          15,
+          20,
+          21,
+          49,
+          8,
+          9,
+          16,
+          24,
+          52,
+          38,
+          22,
+          19
+        ],
+        "hand": [
+          57,
+          6,
+          48,
+          18
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 17,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 5
+    },
+    {
+      "actions": [
+        {
+          "card": 18,
+          "cardName": "Gemstone Mine",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 48,
+          "cardName": "Replenish",
+          "manaPaid": "{3}{W}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 41,
+            "cardName": "Reflecting Pool",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 18,
+            "cardName": "Gemstone Mine",
+            "counters": [
+              {
+                "count": 2,
+                "kind": "mining"
+              }
+            ],
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Purphoros, Bronze-Blooded",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 25,
+            "cardName": "Keranos, God of Storms",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1,
+            "cardName": "Athreos, God of Passage",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 27,
+            "cardName": "Kruphix, God of Horizons",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 37,
+            "cardName": "Pharika, God of Affliction",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 11,
+            "cardName": "Ephara, God of the Polis",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 2,
+            "cardName": "Athreos, Shroud-Veiled",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 36,
+            "cardName": "Nylea, God of the Hunt",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 60,
+            "cardName": "Xenagos, God of Revels",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 23,
+            "cardName": "Iroas, God of Victory",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 40,
+            "cardName": "Purphoros, God of the Forge",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 26,
+            "cardName": "Klothys, God of Destiny",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 34,
+            "cardName": "Mogis, God of Slaughter",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 24,
+            "cardName": "Karametra, God of Harvests",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 38,
+            "cardName": "Phenax, God of Deception",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          12,
+          31,
+          17,
+          32,
+          42,
+          5,
+          13,
+          33,
+          54,
+          45,
+          55,
+          56,
+          43,
+          46,
+          50,
+          3,
+          28,
+          47,
+          14,
+          44,
+          51,
+          29,
+          15,
+          20,
+          21,
+          49,
+          8,
+          9,
+          16,
+          52,
+          22,
+          19,
+          48
+        ],
+        "hand": [
+          57,
+          6
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Hickory Woodlot",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": -8,
+        "playerLife": 16,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 5
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-12T06:06:30.797710+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i90-lazy-candidate",
+  "binary_sha256": "bdcfa210d044aa91b7ae114af28b48539a8903e52689ae5ce09bbfe3bde933be",
+  "source_commit": "98179ab7a",
+  "games": 46,
+  "workers": 2,
+  "small_lane_slots": 2,
+  "rss_cap_gb": 8,
+  "scope": "Existing policy/cache flags only: three remaining AA losses x hold0/1 x old/base/trial; two known forecast losses x fourpolicies x isolate0/1; two full-tail adverse seeds x twoformats x threepolicies. Normal settings, no CPU comparison beside PGO build.",
+  "controls": {
+    "diag650-AccomplishedAlchemist-1060761-standard-old-h0-i0": "quality599-AccomplishedAlchemist-off-1060761",
+    "diag650-AccomplishedAlchemist-1060761-standard-A_base-h0-i0": "quality599-AccomplishedAlchemist-augnative-1060761",
+    "diag650-AccomplishedAlchemist-1060761-standard-A_trial-h0-i0": "no-plan638-quality599-AccomplishedAlchemist-augnative-1060761",
+    "diag650-AccomplishedAlchemist-1060958-standard-old-h0-i0": "quality599-AccomplishedAlchemist-off-1060958",
+    "diag650-AccomplishedAlchemist-1060958-standard-A_base-h0-i0": "quality599-AccomplishedAlchemist-augnative-1060958",
+    "diag650-AccomplishedAlchemist-1060958-standard-A_trial-h0-i0": "no-plan638-quality599-AccomplishedAlchemist-augnative-1060958",
+    "diag650-AccomplishedAlchemist-1060994-standard-old-h0-i0": "quality599-AccomplishedAlchemist-off-1060994",
+    "diag650-AccomplishedAlchemist-1060994-standard-A_base-h0-i0": "quality599-AccomplishedAlchemist-augnative-1060994",
+    "diag650-AccomplishedAlchemist-1060994-standard-A_trial-h0-i0": "no-plan638-quality599-AccomplishedAlchemist-augnative-1060994",
+    "diag650-Gods-1060172-standard-old-h0-i0": "quality599-Gods-off-1060172",
+    "diag650-Gods-1060172-standard-A_base-h0-i0": "quality599-Gods-augnative-1060172",
+    "diag650-Gods-1060172-standard-A_trial-h0-i0": "no-plan638-quality599-Gods-augnative-1060172",
+    "diag650-UnpredictableCyclone-1060419-standard-old-h0-i0": "quality599-UnpredictableCyclone-off-1060419",
+    "diag650-UnpredictableCyclone-1060419-standard-A_base-h0-i0": "quality599-UnpredictableCyclone-augnative-1060419",
+    "diag650-UnpredictableCyclone-1060419-standard-A_trial-h0-i0": "no-plan638-quality599-UnpredictableCyclone-augnative-1060419"
+  },
+  "engine_own_exit": 0,
+  "control_changes": [],
+  "control_file_changes": [],
+  "fd_observations": [],
+  "results": {
+    "diag650-AccomplishedAlchemist-1060761-standard-old-h0-i0": {
+      "wt": 3,
+      "digest": "7898e2f0fc8d05f1",
+      "units": 47036
+    },
+    "diag650-AccomplishedAlchemist-1060761-standard-A_base-h0-i0": {
+      "wt": 4,
+      "digest": "0453d9f027c5ad78",
+      "units": 64274
+    },
+    "diag650-AccomplishedAlchemist-1060761-standard-A_trial-h0-i0": {
+      "wt": 4,
+      "digest": "0453d9f027c5ad78",
+      "units": 64274
+    },
+    "diag650-AccomplishedAlchemist-1060761-standard-old-h1-i0": {
+      "wt": 3,
+      "digest": "7898e2f0fc8d05f1",
+      "units": 46787
+    },
+    "diag650-AccomplishedAlchemist-1060761-standard-A_base-h1-i0": {
+      "wt": 4,
+      "digest": "0453d9f027c5ad78",
+      "units": 64025
+    },
+    "diag650-AccomplishedAlchemist-1060761-standard-A_trial-h1-i0": {
+      "wt": 4,
+      "digest": "0453d9f027c5ad78",
+      "units": 64025
+    },
+    "diag650-AccomplishedAlchemist-1060958-standard-old-h0-i0": {
+      "wt": 5,
+      "digest": "b7ca308d6540f1ae",
+      "units": 34728
+    },
+    "diag650-AccomplishedAlchemist-1060958-standard-A_base-h0-i0": {
+      "wt": 6,
+      "digest": "0a942d8c082d74d0",
+      "units": 36925
+    },
+    "diag650-AccomplishedAlchemist-1060958-standard-A_trial-h0-i0": {
+      "wt": 6,
+      "digest": "0a942d8c082d74d0",
+      "units": 36880
+    },
+    "diag650-AccomplishedAlchemist-1060958-standard-old-h1-i0": {
+      "wt": 5,
+      "digest": "b7ca308d6540f1ae",
+      "units": 34728
+    },
+    "diag650-AccomplishedAlchemist-1060958-standard-A_base-h1-i0": {
+      "wt": 6,
+      "digest": "0a942d8c082d74d0",
+      "units": 36925
+    },
+    "diag650-AccomplishedAlchemist-1060958-standard-A_trial-h1-i0": {
+      "wt": 6,
+      "digest": "0a942d8c082d74d0",
+      "units": 36880
+    },
+    "diag650-AccomplishedAlchemist-1060994-standard-old-h0-i0": {
+      "wt": 5,
+      "digest": "95bd0ffa7c159fe6",
+      "units": 36984
+    },
+    "diag650-AccomplishedAlchemist-1060994-standard-A_base-h0-i0": {
+      "wt": 6,
+      "digest": "f2c3a50808ad2e75",
+      "units": 37032
+    },
+    "diag650-AccomplishedAlchemist-1060994-standard-A_trial-h0-i0": {
+      "wt": 6,
+      "digest": "f2c3a50808ad2e75",
+      "units": 37151
+    },
+    "diag650-AccomplishedAlchemist-1060994-standard-old-h1-i0": {
+      "wt": 5,
+      "digest": "95bd0ffa7c159fe6",
+      "units": 36933
+    },
+    "diag650-AccomplishedAlchemist-1060994-standard-A_base-h1-i0": {
+      "wt": 6,
+      "digest": "f2c3a50808ad2e75",
+      "units": 37166
+    },
+    "diag650-AccomplishedAlchemist-1060994-standard-A_trial-h1-i0": {
+      "wt": 5,
+      "digest": "95bd0ffa7c159fe6",
+      "units": 35044
+    },
+    "diag650-Gods-1060172-standard-old-h0-i0": {
+      "wt": 6,
+      "digest": "7eb095c9163a1f25",
+      "units": 95897
+    },
+    "diag650-Gods-1060172-standard-A_base-h0-i0": {
+      "wt": 7,
+      "digest": "81c5fbc57e2358c8",
+      "units": 146481
+    },
+    "diag650-Gods-1060172-standard-A_trial-h0-i0": {
+      "wt": 7,
+      "digest": "81c5fbc57e2358c8",
+      "units": 146481
+    },
+    "diag650-Gods-1060172-standard-A_full_trial-h0-i0": {
+      "wt": 6,
+      "digest": "7eb095c9163a1f25",
+      "units": 95174
+    },
+    "diag650-Gods-1060172-standard-old-h0-i1": {
+      "wt": 6,
+      "digest": "7eb095c9163a1f25",
+      "units": 95897
+    },
+    "diag650-Gods-1060172-standard-A_base-h0-i1": {
+      "wt": 7,
+      "digest": "81c5fbc57e2358c8",
+      "units": 132409
+    },
+    "diag650-Gods-1060172-standard-A_trial-h0-i1": {
+      "wt": 7,
+      "digest": "81c5fbc57e2358c8",
+      "units": 132409
+    },
+    "diag650-Gods-1060172-standard-A_full_trial-h0-i1": {
+      "wt": 6,
+      "digest": "7eb095c9163a1f25",
+      "units": 95174
+    },
+    "diag650-UnpredictableCyclone-1060419-standard-old-h0-i0": {
+      "wt": 4,
+      "digest": "420b394b6838ac6e",
+      "units": 34755
+    },
+    "diag650-UnpredictableCyclone-1060419-standard-A_base-h0-i0": {
+      "wt": 5,
+      "digest": "aff1987175d9d95e",
+      "units": 60937
+    },
+    "diag650-UnpredictableCyclone-1060419-standard-A_trial-h0-i0": {
+      "wt": 5,
+      "digest": "aff1987175d9d95e",
+      "units": 56556
+    },
+    "diag650-UnpredictableCyclone-1060419-standard-A_full_trial-h0-i0": {
+      "wt": 4,
+      "digest": "bd55a96073c5d310",
+      "units": 35636
+    },
+    "diag650-UnpredictableCyclone-1060419-standard-old-h0-i1": {
+      "wt": 4,
+      "digest": "420b394b6838ac6e",
+      "units": 35677
+    },
+    "diag650-UnpredictableCyclone-1060419-standard-A_base-h0-i1": {
+      "wt": 5,
+      "digest": "aff1987175d9d95e",
+      "units": 61774
+    },
+    "diag650-UnpredictableCyclone-1060419-standard-A_trial-h0-i1": {
+      "wt": 5,
+      "digest": "aff1987175d9d95e",
+      "units": 61774
+    },
+    "diag650-UnpredictableCyclone-1060419-standard-A_full_trial-h0-i1": {
+      "wt": 4,
+      "digest": "bd55a96073c5d310",
+      "units": 52975
+    },
+    "diag650-Gods-1187815-standard-old-h0-i0": {
+      "wt": 5,
+      "digest": "a77299ced50223c9",
+      "units": 58557
+    },
+    "diag650-Gods-1187815-standard-A_trial-h0-i0": {
+      "wt": 5,
+      "digest": "a77299ced50223c9",
+      "units": 58557
+    },
+    "diag650-Gods-1187815-standard-A_full_trial-h0-i0": {
+      "wt": 8,
+      "digest": "eb12d811f874f7a4",
+      "units": 172415
+    },
+    "diag650-Gods-1187815-2hg-old-h0-i0": {
+      "wt": 5,
+      "digest": "a77299ced50223c9",
+      "units": 58828
+    },
+    "diag650-Gods-1187815-2hg-A_trial-h0-i0": {
+      "wt": 5,
+      "digest": "a77299ced50223c9",
+      "units": 58828
+    },
+    "diag650-Gods-1187815-2hg-A_full_trial-h0-i0": {
+      "wt": 8,
+      "digest": "cff706be1c8df9d6",
+      "units": 170844
+    },
+    "diag650-UnpredictableCyclone-1187092-standard-old-h0-i0": {
+      "wt": 8,
+      "digest": "10ad2ac24d17fd0f",
+      "units": 319738
+    },
+    "diag650-UnpredictableCyclone-1187092-standard-A_trial-h0-i0": {
+      "wt": 8,
+      "digest": "10ad2ac24d17fd0f",
+      "units": 319738
+    },
+    "diag650-UnpredictableCyclone-1187092-standard-A_full_trial-h0-i0": {
+      "wt": -1,
+      "digest": "53fe4b44619f2924",
+      "units": 321800
+    },
+    "diag650-UnpredictableCyclone-1187092-2hg-old-h0-i0": {
+      "wt": 8,
+      "digest": "92f405f06063fa63",
+      "units": 353620
+    },
+    "diag650-UnpredictableCyclone-1187092-2hg-A_trial-h0-i0": {
+      "wt": 8,
+      "digest": "92f405f06063fa63",
+      "units": 353620
+    },
+    "diag650-UnpredictableCyclone-1187092-2hg-A_full_trial-h0-i0": {
+      "wt": -1,
+      "digest": "5c94f88984dfc67c",
+      "units": 323123
+    }
+  },
+  "completed_utc": "2026-12-12T06:14:17.019148+00:00"
+}

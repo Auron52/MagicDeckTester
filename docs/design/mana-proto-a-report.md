@@ -6233,3 +6233,87 @@ compiler/combined gate is pending. Existing-flag diagnostic650 separately
 tests holding the remaining Alchemist cases, decision-cache isolation and
 the two adverse full-tail seeds. Neither a favorable result nor adoption is
 assumed while these jobs are unfinished.
+## 104. PGO and the combined flags preserve all control results
+
+The canonical PGO648 build completes on source98179ab7a /srcfb18ab50,
+including whole-suite training:360jobs/9,526games,32workers. Build-script
+own exit is0. Frozeni91 SHA256 is
+`abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755`.
+
+Parity649 completes717jobs/2,724games in one32-worker pool. It replays all
+1,556 Release644 games and adds1,168 boundON copies, covering the bound,
+price and reset combinations. Every outcome, digest, work file, final
+fingerprint and price counter comparison passes. Board/enabler mismatches
+are zero. Nine known cycling-flagOFF1060075 fidelity observations remain.
+This establishes compiler/combined parity, not a CPU improvement.
+
+The engine's own exit is0; the original driver's exit is1. Its final
+statistics checker incorrectly required `walk_price` on original flagOFF
+records, where the field is legitimately absent. Analysis-only654 fixes
+that checker, normalizing only missing original fields to0/0/0 while
+requiring the field on every A game. Its own exit is0, without replaying
+any game. Both failed and repaired receipts remain archived. Evidence:
+`logs/mana-proto-a/pgo649/`.
+
+## 105. Existing-flag diagnostics narrow the remaining quality problems
+
+Diagnostic650 completes46 normal-setting games, engine/driver exits0,
+with action traces and decision ledgers. Every known638 control result and
+work file is exact; there are no fidelity observations. This is an
+attribution experiment beside a build, with no CPU comparison.
+
+Holding Alchemist life-gain fuel plus the new price restores1060994 toT5
+(originalT5, A_baseT6). Holding alone leaves itT6. The other two targets
+remain later in both holding modes:1060761 originalT3/A_trialT4;
+1060958 originalT5/A_trialT6. Their action traces locate different choices:
+0761 casts Stroke instead of the fetched Galvanic after Weather;0958
+plays Ezuri rather than Boar onT3. These observations are not yet causes.
+
+Between-decision cache isolation does not restore Gods1060172 (T6→T7)
+or Cyclone1060419 (T4→T5). This rules out clearing those caches alone as
+an adequate repair; it does not rule out a cache/context defect within a
+decision. Full-tail mode restores those two targets, but still makes
+Gods1187815T5→T8 and Cyclone1187092T8→unwon in both standard and real2HG.
+It is not a general repair. Evidence: `logs/mana-proto-a/diagnostic650/`.
+No adoption, defaults, ground truth or mana-clean ledger changes.
+
+## 106. Evaluate a reported line before deciding it needs support
+
+User criterion: useful lines matter; expected uselessness is a hypothesis
+to test. A legal payment witness by itself neither demonstrates an earlier
+win nor justifies removing a strategy. Preserve the raw report and record
+what objective was tested, the exact board, an alternative, and the limit
+of the conclusion. If usefulness remains unknown, keep it open. A useful
+line the original cannot recover at actuald8/b0 requires a solution.
+
+Codex-play658 replays Merfolk Turns seed30005001 to the retainedT4 board,
+with exact physical board IDs, hand IDs and opponent life verified against
+native271. CSV: `0,1,4,0,-1,-1,0,194,-1,-1,0,-1,-1`.
+The ready Dockhand/Banneret/Mihail have5power; opponent life is17. Only
+one accessible Sovereign can buff those three to8. Newly cast bodies and
+Mihail/Pilgrimage tokens are sick. Library top Banneret#46 is followed by
+Vial#2, which Mihail cannot cast; no accessible draw, tutor, haste or
+extra-turn source bypasses that block. Therefore this exactT4 state cannot
+win beforeT5, even granting unrestricted mana for accessible spells.
+
+Handing that board to currenti91 normal search with original payer winsT5;
+the trial payer also winsT5. Both exit0. No d8/b0 negative claim is needed:
+the original already reaches the established lower bound. TheseT4 reports
+are evaluated as not demonstrating a missing faster win for this witness.
+They are not deleted, counted as legal-payment agreement, or generalized
+to a prune of Mihail payments/scaled sources in other states. The underlying
+mechanism remains open where a useful counterexample exists.
+
+Evidence: `logs/mana-proto-a/merfolk658/`. The first `t1` exploratory
+invocation accidentally used the distinct Merfolk deck; its output is
+retained and excluded from this conclusion. `turns-t1` and subsequent
+replays use Merfolk Turns. A queued2-slot/8GB-per-slot attempt was stopped
+before engine launch; completed probes use one small slot/3GB. No viewer
+server or reference file was created or modified.
+
+Whole651 is now measuring the combined prototype on177,000games in one
+matchedPGO pool:69reused standard decks plus holding controls, and fresh
+standard/real2HG cohorts for8affected families. Original-Hollow controls
+separate Fluctuator's funded rule from the payer. Its16workers are the
+recorded RSS exception to freshnproc32. No population quality or cost
+verdict is claimed until all groups and controls are analyzed.

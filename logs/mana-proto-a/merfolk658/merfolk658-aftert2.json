@@ -1,0 +1,1619 @@
+{
+  "decision_index": 7,
+  "type": "choose_creature_type",
+  "source": "Three Tree City",
+  "turn": 2,
+  "mdfc_backs": [],
+  "me": {
+    "life": 20,
+    "battlefield": [
+      {
+        "name": "Island",
+        "idx": 2,
+        "num": 24,
+        "is_land": true,
+        "taps": "U"
+      },
+      {
+        "name": "Rishadan Dockhand",
+        "idx": 3,
+        "num": 31,
+        "is_land": false,
+        "power": 1,
+        "toughness": 2
+      },
+      {
+        "name": "Three Tree City",
+        "idx": 4,
+        "num": 52,
+        "is_land": true,
+        "taps": "C"
+      }
+    ],
+    "vial_counters": [],
+    "hand": [
+      {
+        "num": 7,
+        "name": "Deeproot Pilgrimage",
+        "cost": "{1}{U}",
+        "mv": 2,
+        "kind": "permanent"
+      },
+      {
+        "num": 9,
+        "name": "Emperor Mihail II",
+        "cost": "{1}{U}{U}",
+        "mv": 3,
+        "kind": "permanent",
+        "is_creature": true
+      },
+      {
+        "num": 30,
+        "name": "Merfolk Sovereign",
+        "cost": "{1}{U}{U}",
+        "mv": 3,
+        "kind": "permanent",
+        "is_creature": true
+      },
+      {
+        "num": 49,
+        "name": "Stonybrook Banneret",
+        "cost": "{1}{U}",
+        "mv": 2,
+        "kind": "permanent",
+        "is_creature": true
+      },
+      {
+        "num": 52,
+        "name": "Three Tree City",
+        "cost": "",
+        "mv": 0,
+        "kind": "land"
+      },
+      {
+        "num": 55,
+        "name": "Tidal Warrior",
+        "cost": "{U}",
+        "mv": 1,
+        "kind": "permanent",
+        "is_creature": true
+      }
+    ],
+    "graveyard": [],
+    "library_size": 52,
+    "land_drops_left": 1
+  },
+  "opponent": {
+    "life": 20,
+    "battlefield": [
+      {
+        "name": "Plains",
+        "idx": 0,
+        "num": 100046,
+        "is_land": true
+      },
+      {
+        "name": "Remote Farm",
+        "idx": 1,
+        "num": 100059,
+        "tapped": true,
+        "is_land": true
+      }
+    ],
+    "library_size": 52,
+    "hand_size": 6,
+    "graveyard": []
+  },
+  "heuristic_default": 194,
+  "options": [
+    {
+      "index": 0,
+      "name": "Advisor"
+    },
+    {
+      "index": 1,
+      "name": "Aenar"
+    },
+    {
+      "index": 2,
+      "name": "Aetherborn"
+    },
+    {
+      "index": 3,
+      "name": "Alien"
+    },
+    {
+      "index": 4,
+      "name": "Ally"
+    },
+    {
+      "index": 5,
+      "name": "Andorian"
+    },
+    {
+      "index": 6,
+      "name": "Android"
+    },
+    {
+      "index": 7,
+      "name": "Angel"
+    },
+    {
+      "index": 8,
+      "name": "Antelope"
+    },
+    {
+      "index": 9,
+      "name": "Ape"
+    },
+    {
+      "index": 10,
+      "name": "Archer"
+    },
+    {
+      "index": 11,
+      "name": "Archon"
+    },
+    {
+      "index": 12,
+      "name": "Armadillo"
+    },
+    {
+      "index": 13,
+      "name": "Army"
+    },
+    {
+      "index": 14,
+      "name": "Artificer"
+    },
+    {
+      "index": 15,
+      "name": "Assassin"
+    },
+    {
+      "index": 16,
+      "name": "Assembly-Worker"
+    },
+    {
+      "index": 17,
+      "name": "Astartes"
+    },
+    {
+      "index": 18,
+      "name": "Atog"
+    },
+    {
+      "index": 19,
+      "name": "Aurochs"
+    },
+    {
+      "index": 20,
+      "name": "Automaton"
+    },
+    {
+      "index": 21,
+      "name": "Avatar"
+    },
+    {
+      "index": 22,
+      "name": "Azra"
+    },
+    {
+      "index": 23,
+      "name": "Badger"
+    },
+    {
+      "index": 24,
+      "name": "Bajoran"
+    },
+    {
+      "index": 25,
+      "name": "Balloon"
+    },
+    {
+      "index": 26,
+      "name": "Barbarian"
+    },
+    {
+      "index": 27,
+      "name": "Bard"
+    },
+    {
+      "index": 28,
+      "name": "Basilisk"
+    },
+    {
+      "index": 29,
+      "name": "Bat"
+    },
+    {
+      "index": 30,
+      "name": "Bear"
+    },
+    {
+      "index": 31,
+      "name": "Beast"
+    },
+    {
+      "index": 32,
+      "name": "Beaver"
+    },
+    {
+      "index": 33,
+      "name": "Beeble"
+    },
+    {
+      "index": 34,
+      "name": "Beholder"
+    },
+    {
+      "index": 35,
+      "name": "Berserker"
+    },
+    {
+      "index": 36,
+      "name": "Betazoid"
+    },
+    {
+      "index": 37,
+      "name": "Bird"
+    },
+    {
+      "index": 38,
+      "name": "Bison"
+    },
+    {
+      "index": 39,
+      "name": "Blinkmoth"
+    },
+    {
+      "index": 40,
+      "name": "Boar"
+    },
+    {
+      "index": 41,
+      "name": "Bolian"
+    },
+    {
+      "index": 42,
+      "name": "Borg"
+    },
+    {
+      "index": 43,
+      "name": "Brainiac"
+    },
+    {
+      "index": 44,
+      "name": "Brikar"
+    },
+    {
+      "index": 45,
+      "name": "Bringer"
+    },
+    {
+      "index": 46,
+      "name": "Brushwagg"
+    },
+    {
+      "index": 47,
+      "name": "C'tan"
+    },
+    {
+      "index": 48,
+      "name": "Caitian"
+    },
+    {
+      "index": 49,
+      "name": "Camarid"
+    },
+    {
+      "index": 50,
+      "name": "Camel"
+    },
+    {
+      "index": 51,
+      "name": "Capybara"
+    },
+    {
+      "index": 52,
+      "name": "Cardassian"
+    },
+    {
+      "index": 53,
+      "name": "Caribou"
+    },
+    {
+      "index": 54,
+      "name": "Carrier"
+    },
+    {
+      "index": 55,
+      "name": "Cat"
+    },
+    {
+      "index": 56,
+      "name": "Centaur"
+    },
+    {
+      "index": 57,
+      "name": "Chicken"
+    },
+    {
+      "index": 58,
+      "name": "Child"
+    },
+    {
+      "index": 59,
+      "name": "Chimera"
+    },
+    {
+      "index": 60,
+      "name": "Citizen"
+    },
+    {
+      "index": 61,
+      "name": "Cleric"
+    },
+    {
+      "index": 62,
+      "name": "Clown"
+    },
+    {
+      "index": 63,
+      "name": "Cockatrice"
+    },
+    {
+      "index": 64,
+      "name": "Construct"
+    },
+    {
+      "index": 65,
+      "name": "Coward"
+    },
+    {
+      "index": 66,
+      "name": "Coyote"
+    },
+    {
+      "index": 67,
+      "name": "Crab"
+    },
+    {
+      "index": 68,
+      "name": "Crocodile"
+    },
+    {
+      "index": 69,
+      "name": "Custodes"
+    },
+    {
+      "index": 70,
+      "name": "Cyberman"
+    },
+    {
+      "index": 71,
+      "name": "Cyclops"
+    },
+    {
+      "index": 72,
+      "name": "Dalek"
+    },
+    {
+      "index": 73,
+      "name": "Dauthi"
+    },
+    {
+      "index": 74,
+      "name": "Demigod"
+    },
+    {
+      "index": 75,
+      "name": "Demon"
+    },
+    {
+      "index": 76,
+      "name": "Denobulan"
+    },
+    {
+      "index": 77,
+      "name": "Deserter"
+    },
+    {
+      "index": 78,
+      "name": "Detective"
+    },
+    {
+      "index": 79,
+      "name": "Devil"
+    },
+    {
+      "index": 80,
+      "name": "Dinosaur"
+    },
+    {
+      "index": 81,
+      "name": "Djinn"
+    },
+    {
+      "index": 82,
+      "name": "Doctor"
+    },
+    {
+      "index": 83,
+      "name": "Dog"
+    },
+    {
+      "index": 84,
+      "name": "Dragon"
+    },
+    {
+      "index": 85,
+      "name": "Drake"
+    },
+    {
+      "index": 86,
+      "name": "Dreadnought"
+    },
+    {
+      "index": 87,
+      "name": "Drix"
+    },
+    {
+      "index": 88,
+      "name": "Drone"
+    },
+    {
+      "index": 89,
+      "name": "Druid"
+    },
+    {
+      "index": 90,
+      "name": "Dryad"
+    },
+    {
+      "index": 91,
+      "name": "Dwarf"
+    },
+    {
+      "index": 92,
+      "name": "Echidna"
+    },
+    {
+      "index": 93,
+      "name": "Edosian"
+    },
+    {
+      "index": 94,
+      "name": "Efreet"
+    },
+    {
+      "index": 95,
+      "name": "Egg"
+    },
+    {
+      "index": 96,
+      "name": "El-Aurian"
+    },
+    {
+      "index": 97,
+      "name": "Elder"
+    },
+    {
+      "index": 98,
+      "name": "Eldrazi"
+    },
+    {
+      "index": 99,
+      "name": "Elemental"
+    },
+    {
+      "index": 100,
+      "name": "Elephant"
+    },
+    {
+      "index": 101,
+      "name": "Elf"
+    },
+    {
+      "index": 102,
+      "name": "Elk"
+    },
+    {
+      "index": 103,
+      "name": "Employee"
+    },
+    {
+      "index": 104,
+      "name": "Eternal"
+    },
+    {
+      "index": 105,
+      "name": "Excalbian"
+    },
+    {
+      "index": 106,
+      "name": "Eye"
+    },
+    {
+      "index": 107,
+      "name": "Faerie"
+    },
+    {
+      "index": 108,
+      "name": "Ferengi"
+    },
+    {
+      "index": 109,
+      "name": "Ferret"
+    },
+    {
+      "index": 110,
+      "name": "Fish"
+    },
+    {
+      "index": 111,
+      "name": "Flagbearer"
+    },
+    {
+      "index": 112,
+      "name": "Fox"
+    },
+    {
+      "index": 113,
+      "name": "Fractal"
+    },
+    {
+      "index": 114,
+      "name": "Frog"
+    },
+    {
+      "index": 115,
+      "name": "Fungus"
+    },
+    {
+      "index": 116,
+      "name": "Gamer"
+    },
+    {
+      "index": 117,
+      "name": "Gamma"
+    },
+    {
+      "index": 118,
+      "name": "Gargoyle"
+    },
+    {
+      "index": 119,
+      "name": "Germ"
+    },
+    {
+      "index": 120,
+      "name": "Giant"
+    },
+    {
+      "index": 121,
+      "name": "Giraffe"
+    },
+    {
+      "index": 122,
+      "name": "Gith"
+    },
+    {
+      "index": 123,
+      "name": "Glimmer"
+    },
+    {
+      "index": 124,
+      "name": "Gnoll"
+    },
+    {
+      "index": 125,
+      "name": "Gnome"
+    },
+    {
+      "index": 126,
+      "name": "Goat"
+    },
+    {
+      "index": 127,
+      "name": "Goblin"
+    },
+    {
+      "index": 128,
+      "name": "God"
+    },
+    {
+      "index": 129,
+      "name": "Golem"
+    },
+    {
+      "index": 130,
+      "name": "Gorgon"
+    },
+    {
+      "index": 131,
+      "name": "Gorn"
+    },
+    {
+      "index": 132,
+      "name": "Graveborn"
+    },
+    {
+      "index": 133,
+      "name": "Gremlin"
+    },
+    {
+      "index": 134,
+      "name": "Griffin"
+    },
+    {
+      "index": 135,
+      "name": "Guest"
+    },
+    {
+      "index": 136,
+      "name": "Hag"
+    },
+    {
+      "index": 137,
+      "name": "Halfling"
+    },
+    {
+      "index": 138,
+      "name": "Hamster"
+    },
+    {
+      "index": 139,
+      "name": "Harpy"
+    },
+    {
+      "index": 140,
+      "name": "Head"
+    },
+    {
+      "index": 141,
+      "name": "Hedgehog"
+    },
+    {
+      "index": 142,
+      "name": "Hellion"
+    },
+    {
+      "index": 143,
+      "name": "Hero"
+    },
+    {
+      "index": 144,
+      "name": "Hippo"
+    },
+    {
+      "index": 145,
+      "name": "Hippogriff"
+    },
+    {
+      "index": 146,
+      "name": "Hirogen"
+    },
+    {
+      "index": 147,
+      "name": "Homarid"
+    },
+    {
+      "index": 148,
+      "name": "Homunculus"
+    },
+    {
+      "index": 149,
+      "name": "Horror"
+    },
+    {
+      "index": 150,
+      "name": "Horse"
+    },
+    {
+      "index": 151,
+      "name": "Human"
+    },
+    {
+      "index": 152,
+      "name": "Hydra"
+    },
+    {
+      "index": 153,
+      "name": "Hyena"
+    },
+    {
+      "index": 154,
+      "name": "Illusion"
+    },
+    {
+      "index": 155,
+      "name": "Illyrian"
+    },
+    {
+      "index": 156,
+      "name": "Imp"
+    },
+    {
+      "index": 157,
+      "name": "Incarnation"
+    },
+    {
+      "index": 158,
+      "name": "Inhuman"
+    },
+    {
+      "index": 159,
+      "name": "Inkling"
+    },
+    {
+      "index": 160,
+      "name": "Inquisitor"
+    },
+    {
+      "index": 161,
+      "name": "Insect"
+    },
+    {
+      "index": 162,
+      "name": "Jackal"
+    },
+    {
+      "index": 163,
+      "name": "Jellyfish"
+    },
+    {
+      "index": 164,
+      "name": "Jem'Hadar"
+    },
+    {
+      "index": 165,
+      "name": "Juggernaut"
+    },
+    {
+      "index": 166,
+      "name": "Kangaroo"
+    },
+    {
+      "index": 167,
+      "name": "Kavu"
+    },
+    {
+      "index": 168,
+      "name": "Kelpien"
+    },
+    {
+      "index": 169,
+      "name": "Kirin"
+    },
+    {
+      "index": 170,
+      "name": "Kithkin"
+    },
+    {
+      "index": 171,
+      "name": "Klingon"
+    },
+    {
+      "index": 172,
+      "name": "Knight"
+    },
+    {
+      "index": 173,
+      "name": "Kobold"
+    },
+    {
+      "index": 174,
+      "name": "Kor"
+    },
+    {
+      "index": 175,
+      "name": "Kraken"
+    },
+    {
+      "index": 176,
+      "name": "Kree"
+    },
+    {
+      "index": 177,
+      "name": "Kwejian"
+    },
+    {
+      "index": 178,
+      "name": "Lamia"
+    },
+    {
+      "index": 179,
+      "name": "Lammasu"
+    },
+    {
+      "index": 180,
+      "name": "Lanthanite"
+    },
+    {
+      "index": 181,
+      "name": "Leech"
+    },
+    {
+      "index": 182,
+      "name": "Lemur"
+    },
+    {
+      "index": 183,
+      "name": "Leviathan"
+    },
+    {
+      "index": 184,
+      "name": "Lhurgoyf"
+    },
+    {
+      "index": 185,
+      "name": "Licid"
+    },
+    {
+      "index": 186,
+      "name": "Lizard"
+    },
+    {
+      "index": 187,
+      "name": "Llama"
+    },
+    {
+      "index": 188,
+      "name": "Lobster"
+    },
+    {
+      "index": 189,
+      "name": "Manticore"
+    },
+    {
+      "index": 190,
+      "name": "Masticore"
+    },
+    {
+      "index": 191,
+      "name": "Medusan"
+    },
+    {
+      "index": 192,
+      "name": "Melkotian"
+    },
+    {
+      "index": 193,
+      "name": "Mercenary"
+    },
+    {
+      "index": 194,
+      "name": "Merfolk"
+    },
+    {
+      "index": 195,
+      "name": "Metathran"
+    },
+    {
+      "index": 196,
+      "name": "Mindless-One"
+    },
+    {
+      "index": 197,
+      "name": "Minion"
+    },
+    {
+      "index": 198,
+      "name": "Minotaur"
+    },
+    {
+      "index": 199,
+      "name": "Mite"
+    },
+    {
+      "index": 200,
+      "name": "Mole"
+    },
+    {
+      "index": 201,
+      "name": "Monger"
+    },
+    {
+      "index": 202,
+      "name": "Mongoose"
+    },
+    {
+      "index": 203,
+      "name": "Monk"
+    },
+    {
+      "index": 204,
+      "name": "Monkey"
+    },
+    {
+      "index": 205,
+      "name": "Moogle"
+    },
+    {
+      "index": 206,
+      "name": "Moonfolk"
+    },
+    {
+      "index": 207,
+      "name": "Mount"
+    },
+    {
+      "index": 208,
+      "name": "Mouse"
+    },
+    {
+      "index": 209,
+      "name": "Mutant"
+    },
+    {
+      "index": 210,
+      "name": "Myr"
+    },
+    {
+      "index": 211,
+      "name": "Mystic"
+    },
+    {
+      "index": 212,
+      "name": "Na'kuhl"
+    },
+    {
+      "index": 213,
+      "name": "Naga"
+    },
+    {
+      "index": 214,
+      "name": "Nautilus"
+    },
+    {
+      "index": 215,
+      "name": "Necron"
+    },
+    {
+      "index": 216,
+      "name": "Nephilim"
+    },
+    {
+      "index": 217,
+      "name": "Nightmare"
+    },
+    {
+      "index": 218,
+      "name": "Nightstalker"
+    },
+    {
+      "index": 219,
+      "name": "Ninja"
+    },
+    {
+      "index": 220,
+      "name": "Noble"
+    },
+    {
+      "index": 221,
+      "name": "Noggle"
+    },
+    {
+      "index": 222,
+      "name": "Nomad"
+    },
+    {
+      "index": 223,
+      "name": "Nymph"
+    },
+    {
+      "index": 224,
+      "name": "Ocampa"
+    },
+    {
+      "index": 225,
+      "name": "Octopus"
+    },
+    {
+      "index": 226,
+      "name": "Officer"
+    },
+    {
+      "index": 227,
+      "name": "Ogre"
+    },
+    {
+      "index": 228,
+      "name": "Ooze"
+    },
+    {
+      "index": 229,
+      "name": "Orb"
+    },
+    {
+      "index": 230,
+      "name": "Orc"
+    },
+    {
+      "index": 231,
+      "name": "Orgg"
+    },
+    {
+      "index": 232,
+      "name": "Orion"
+    },
+    {
+      "index": 233,
+      "name": "Otter"
+    },
+    {
+      "index": 234,
+      "name": "Ouphe"
+    },
+    {
+      "index": 235,
+      "name": "Ox"
+    },
+    {
+      "index": 236,
+      "name": "Oyster"
+    },
+    {
+      "index": 237,
+      "name": "Pangolin"
+    },
+    {
+      "index": 238,
+      "name": "Peasant"
+    },
+    {
+      "index": 239,
+      "name": "Pegasus"
+    },
+    {
+      "index": 240,
+      "name": "Pentavite"
+    },
+    {
+      "index": 241,
+      "name": "Performer"
+    },
+    {
+      "index": 242,
+      "name": "Pest"
+    },
+    {
+      "index": 243,
+      "name": "Phelddagrif"
+    },
+    {
+      "index": 244,
+      "name": "Phoenix"
+    },
+    {
+      "index": 245,
+      "name": "Phyrexian"
+    },
+    {
+      "index": 246,
+      "name": "Pilot"
+    },
+    {
+      "index": 247,
+      "name": "Pincher"
+    },
+    {
+      "index": 248,
+      "name": "Pirate"
+    },
+    {
+      "index": 249,
+      "name": "Plant"
+    },
+    {
+      "index": 250,
+      "name": "Platypus"
+    },
+    {
+      "index": 251,
+      "name": "Porcupine"
+    },
+    {
+      "index": 252,
+      "name": "Possum"
+    },
+    {
+      "index": 253,
+      "name": "Praetor"
+    },
+    {
+      "index": 254,
+      "name": "Primarch"
+    },
+    {
+      "index": 255,
+      "name": "Prism"
+    },
+    {
+      "index": 256,
+      "name": "Processor"
+    },
+    {
+      "index": 257,
+      "name": "Q"
+    },
+    {
+      "index": 258,
+      "name": "Qu"
+    },
+    {
+      "index": 259,
+      "name": "Rabbit"
+    },
+    {
+      "index": 260,
+      "name": "Raccoon"
+    },
+    {
+      "index": 261,
+      "name": "Ranger"
+    },
+    {
+      "index": 262,
+      "name": "Rat"
+    },
+    {
+      "index": 263,
+      "name": "Rebel"
+    },
+    {
+      "index": 264,
+      "name": "Reflection"
+    },
+    {
+      "index": 265,
+      "name": "Reveler"
+    },
+    {
+      "index": 266,
+      "name": "Rhino"
+    },
+    {
+      "index": 267,
+      "name": "Rigger"
+    },
+    {
+      "index": 268,
+      "name": "Robot"
+    },
+    {
+      "index": 269,
+      "name": "Rogue"
+    },
+    {
+      "index": 270,
+      "name": "Romulan"
+    },
+    {
+      "index": 271,
+      "name": "Rukh"
+    },
+    {
+      "index": 272,
+      "name": "Sable"
+    },
+    {
+      "index": 273,
+      "name": "Salamander"
+    },
+    {
+      "index": 274,
+      "name": "Samurai"
+    },
+    {
+      "index": 275,
+      "name": "Sand"
+    },
+    {
+      "index": 276,
+      "name": "Saproling"
+    },
+    {
+      "index": 277,
+      "name": "Satyr"
+    },
+    {
+      "index": 278,
+      "name": "Scarecrow"
+    },
+    {
+      "index": 279,
+      "name": "Scientist"
+    },
+    {
+      "index": 280,
+      "name": "Scion"
+    },
+    {
+      "index": 281,
+      "name": "Scorpion"
+    },
+    {
+      "index": 282,
+      "name": "Scout"
+    },
+    {
+      "index": 283,
+      "name": "Sculpture"
+    },
+    {
+      "index": 284,
+      "name": "Seal"
+    },
+    {
+      "index": 285,
+      "name": "Serf"
+    },
+    {
+      "index": 286,
+      "name": "Serpent"
+    },
+    {
+      "index": 287,
+      "name": "Servo"
+    },
+    {
+      "index": 288,
+      "name": "Shade"
+    },
+    {
+      "index": 289,
+      "name": "Shaman"
+    },
+    {
+      "index": 290,
+      "name": "Shapeshifter"
+    },
+    {
+      "index": 291,
+      "name": "Shark"
+    },
+    {
+      "index": 292,
+      "name": "Sheep"
+    },
+    {
+      "index": 293,
+      "name": "Shi'ar"
+    },
+    {
+      "index": 294,
+      "name": "Siren"
+    },
+    {
+      "index": 295,
+      "name": "Skeleton"
+    },
+    {
+      "index": 296,
+      "name": "Skrull"
+    },
+    {
+      "index": 297,
+      "name": "Skunk"
+    },
+    {
+      "index": 298,
+      "name": "Slith"
+    },
+    {
+      "index": 299,
+      "name": "Sliver"
+    },
+    {
+      "index": 300,
+      "name": "Sloth"
+    },
+    {
+      "index": 301,
+      "name": "Slug"
+    },
+    {
+      "index": 302,
+      "name": "Snail"
+    },
+    {
+      "index": 303,
+      "name": "Snake"
+    },
+    {
+      "index": 304,
+      "name": "Soldier"
+    },
+    {
+      "index": 305,
+      "name": "Soltari"
+    },
+    {
+      "index": 306,
+      "name": "Sorcerer"
+    },
+    {
+      "index": 307,
+      "name": "Spawn"
+    },
+    {
+      "index": 308,
+      "name": "Specter"
+    },
+    {
+      "index": 309,
+      "name": "Spellshaper"
+    },
+    {
+      "index": 310,
+      "name": "Sphinx"
+    },
+    {
+      "index": 311,
+      "name": "Spider"
+    },
+    {
+      "index": 312,
+      "name": "Spike"
+    },
+    {
+      "index": 313,
+      "name": "Spirit"
+    },
+    {
+      "index": 314,
+      "name": "Splinter"
+    },
+    {
+      "index": 315,
+      "name": "Sponge"
+    },
+    {
+      "index": 316,
+      "name": "Spy"
+    },
+    {
+      "index": 317,
+      "name": "Squid"
+    },
+    {
+      "index": 318,
+      "name": "Squirrel"
+    },
+    {
+      "index": 319,
+      "name": "Starfish"
+    },
+    {
+      "index": 320,
+      "name": "Surrakar"
+    },
+    {
+      "index": 321,
+      "name": "Survivor"
+    },
+    {
+      "index": 322,
+      "name": "Symbiote"
+    },
+    {
+      "index": 323,
+      "name": "Synth"
+    },
+    {
+      "index": 324,
+      "name": "Talaxian"
+    },
+    {
+      "index": 325,
+      "name": "Talosian"
+    },
+    {
+      "index": 326,
+      "name": "Tamarian"
+    },
+    {
+      "index": 327,
+      "name": "Teddy"
+    },
+    {
+      "index": 328,
+      "name": "Tellarite"
+    },
+    {
+      "index": 329,
+      "name": "Tentacle"
+    },
+    {
+      "index": 330,
+      "name": "Tetravite"
+    },
+    {
+      "index": 331,
+      "name": "Thalakos"
+    },
+    {
+      "index": 332,
+      "name": "Tholian"
+    },
+    {
+      "index": 333,
+      "name": "Thopter"
+    },
+    {
+      "index": 334,
+      "name": "Thrull"
+    },
+    {
+      "index": 335,
+      "name": "Tiefling"
+    },
+    {
+      "index": 336,
+      "name": "Time Lord"
+    },
+    {
+      "index": 337,
+      "name": "Tosk"
+    },
+    {
+      "index": 338,
+      "name": "Toy"
+    },
+    {
+      "index": 339,
+      "name": "Treefolk"
+    },
+    {
+      "index": 340,
+      "name": "Tribble"
+    },
+    {
+      "index": 341,
+      "name": "Trill"
+    },
+    {
+      "index": 342,
+      "name": "Trilobite"
+    },
+    {
+      "index": 343,
+      "name": "Triskelavite"
+    },
+    {
+      "index": 344,
+      "name": "Troll"
+    },
+    {
+      "index": 345,
+      "name": "Turtle"
+    },
+    {
+      "index": 346,
+      "name": "Tyranid"
+    },
+    {
+      "index": 347,
+      "name": "Unicorn"
+    },
+    {
+      "index": 348,
+      "name": "Urzan"
+    },
+    {
+      "index": 349,
+      "name": "Utrom"
+    },
+    {
+      "index": 350,
+      "name": "Vampire"
+    },
+    {
+      "index": 351,
+      "name": "Varmint"
+    },
+    {
+      "index": 352,
+      "name": "Vau-N'Akat"
+    },
+    {
+      "index": 353,
+      "name": "Vedalken"
+    },
+    {
+      "index": 354,
+      "name": "Villain"
+    },
+    {
+      "index": 355,
+      "name": "Volver"
+    },
+    {
+      "index": 356,
+      "name": "Vorta"
+    },
+    {
+      "index": 357,
+      "name": "Vulcan"
+    },
+    {
+      "index": 358,
+      "name": "Wall"
+    },
+    {
+      "index": 359,
+      "name": "Walrus"
+    },
+    {
+      "index": 360,
+      "name": "Warlock"
+    },
+    {
+      "index": 361,
+      "name": "Warrior"
+    },
+    {
+      "index": 362,
+      "name": "Weasel"
+    },
+    {
+      "index": 363,
+      "name": "Weird"
+    },
+    {
+      "index": 364,
+      "name": "Werewolf"
+    },
+    {
+      "index": 365,
+      "name": "Whale"
+    },
+    {
+      "index": 366,
+      "name": "Wizard"
+    },
+    {
+      "index": 367,
+      "name": "Wolf"
+    },
+    {
+      "index": 368,
+      "name": "Wolverine"
+    },
+    {
+      "index": 369,
+      "name": "Wombat"
+    },
+    {
+      "index": 370,
+      "name": "Worm"
+    },
+    {
+      "index": 371,
+      "name": "Wraith"
+    },
+    {
+      "index": 372,
+      "name": "Wurm"
+    },
+    {
+      "index": 373,
+      "name": "Xindi"
+    },
+    {
+      "index": 374,
+      "name": "Yeti"
+    },
+    {
+      "index": 375,
+      "name": "Zombie"
+    },
+    {
+      "index": 376,
+      "name": "Zubera"
+    }
+  ],
+  "note": "Reply with the index of any creature type. The chosen type is locked to this permanent."
+}

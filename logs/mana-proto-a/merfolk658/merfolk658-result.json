@@ -1,0 +1,21 @@
+{
+  "status": "COMPLETE",
+  "source_commit": "98179ab7a",
+  "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+  "seed": 30005001,
+  "deck": "Merfolk Turns",
+  "choices": "0,1,4,0,-1,-1,0,194,-1,-1,0,-1,-1",
+  "frame": "T4 pre_main",
+  "matched_historical_physical_board_hand_and_opponent_life": true,
+  "opponent_life": 17,
+  "ready_power": 5,
+  "accessible_lords": 1,
+  "maximum_damage_this_turn": 8,
+  "first_library_spell": "Stonybrook Banneret#46",
+  "next_library_blocker": "Aether Vial#2",
+  "original_normal_win_turn": 5,
+  "trial_normal_win_turn": 5,
+  "bound": "Only the hand Sovereign buffs ready attackers; new bodies and tokens are sick. Mihail cannot cast Vial. No accessible draw/tutor/haste/extra-turn source bypasses it.",
+  "verdict": "Evaluated: no missing earlier win for this exact T4 witness; original normal search already reaches the earliest possible T5. Not a blanket prune or proof the underlying internal-payment mechanism is complete.",
+  "completed_utc": "2026-12-12T07:09:16.215550+00:00"
+}

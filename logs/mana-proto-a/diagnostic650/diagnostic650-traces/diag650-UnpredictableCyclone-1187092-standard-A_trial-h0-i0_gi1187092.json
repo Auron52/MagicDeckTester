@@ -1,0 +1,4364 @@
+{
+  "cardNumbering": {},
+  "deckId": "diag650-UnpredictableCyclone-1187092-standard-A_trial-h0-i0",
+  "gameNumber": 1187092,
+  "mulliganSequence": [
+    {
+      "attempt": 0,
+      "hand": [
+        {
+          "card": 6,
+          "cardName": "Brainsurge"
+        },
+        {
+          "card": 25,
+          "cardName": "Mountain"
+        },
+        {
+          "card": 2,
+          "cardName": "Brainstorm"
+        },
+        {
+          "card": 3,
+          "cardName": "Brainstorm"
+        },
+        {
+          "card": 31,
+          "cardName": "Ponder"
+        },
+        {
+          "card": 43,
+          "cardName": "Seething Song"
+        },
+        {
+          "card": 11,
+          "cardName": "Curator of Mysteries"
+        }
+      ],
+      "kept": true
+    }
+  ],
+  "openingHand": [
+    {
+      "card": 6,
+      "cardName": "Brainsurge"
+    },
+    {
+      "card": 25,
+      "cardName": "Mountain"
+    },
+    {
+      "card": 2,
+      "cardName": "Brainstorm"
+    },
+    {
+      "card": 3,
+      "cardName": "Brainstorm"
+    },
+    {
+      "card": 31,
+      "cardName": "Ponder"
+    },
+    {
+      "card": 43,
+      "cardName": "Seething Song"
+    },
+    {
+      "card": 11,
+      "cardName": "Curator of Mysteries"
+    }
+  ],
+  "result": {
+    "turn": 8,
+    "winner": "player"
+  },
+  "runId": "",
+  "seed": 1187092,
+  "turns": [
+    {
+      "actions": [
+        {
+          "card": 25,
+          "cardName": "Mountain",
+          "type": "PLAY_LAND"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11
+        ],
+        "opponentBattlefield": [],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11
+        ],
+        "opponentBattlefield": [],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11
+        ],
+        "opponentBattlefield": [],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 12,
+          "cardName": "Curator of Mysteries",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 28,
+          "cardName": "Myriad Landscape",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12,
+          28
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 28,
+          "cardName": "Myriad Landscape",
+          "type": "PLAY_LAND"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 28,
+            "cardName": "Myriad Landscape",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 28,
+            "cardName": "Myriad Landscape",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 28,
+            "cardName": "Myriad Landscape",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 35,
+          "cardName": "Remand",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 28,
+            "cardName": "Myriad Landscape",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12,
+          35
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 4
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 28,
+            "cardName": "Myriad Landscape",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12,
+          35
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 4
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 28,
+            "cardName": "Myriad Landscape",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12,
+          35
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 4
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 28,
+            "cardName": "Myriad Landscape",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12,
+          35
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "card": 35,
+          "cardName": "Remand",
+          "type": "DISCARD"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 28,
+            "cardName": "Myriad Landscape",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          35
+        ],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "CLEANUP",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "card": 26,
+          "cardName": "Mountain",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 28,
+            "cardName": "Myriad Landscape",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          35
+        ],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12,
+          26
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 5
+    },
+    {
+      "actions": [
+        {
+          "card": 26,
+          "cardName": "Mountain",
+          "type": "PLAY_LAND"
+        },
+        {
+          "ability": "sacrifice it: search for land(s), put them onto the battlefield",
+          "card": 28,
+          "cardName": "Myriad Landscape",
+          "type": "ABILITY"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          35,
+          28
+        ],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 5
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          35,
+          28
+        ],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 5
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          35,
+          28
+        ],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 5
+    },
+    {
+      "actions": [
+        {
+          "card": 21,
+          "cardName": "Island",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          35,
+          28
+        ],
+        "hand": [
+          6,
+          2,
+          3,
+          31,
+          43,
+          11,
+          12,
+          21
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 6
+    },
+    {
+      "actions": [
+        {
+          "card": 21,
+          "cardName": "Island",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 6,
+          "cardName": "Brainsurge",
+          "manaPaid": "{2}{U}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 9,
+          "cardName": "Brainsurge",
+          "type": "DRAW"
+        },
+        {
+          "card": 42,
+          "cardName": "Scalding Tarn",
+          "type": "DRAW"
+        },
+        {
+          "card": 34,
+          "cardName": "Ponder",
+          "type": "DRAW"
+        },
+        {
+          "card": 53,
+          "cardName": "Ulamog, the Ceaseless Hunger",
+          "type": "DRAW"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            34,
+            53
+          ],
+          "lookedAt": [
+            {
+              "card": 34,
+              "cardName": "Ponder"
+            },
+            {
+              "card": 53,
+              "cardName": "Ulamog, the Ceaseless Hunger"
+            }
+          ],
+          "source": "Brainsurge (put back)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 2,
+          "cardName": "Brainstorm",
+          "manaPaid": "{U}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 47,
+          "cardName": "Street Wraith",
+          "type": "DRAW"
+        },
+        {
+          "card": 34,
+          "cardName": "Ponder",
+          "type": "DRAW"
+        },
+        {
+          "card": 53,
+          "cardName": "Ulamog, the Ceaseless Hunger",
+          "type": "DRAW"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            34,
+            53
+          ],
+          "lookedAt": [
+            {
+              "card": 34,
+              "cardName": "Ponder"
+            },
+            {
+              "card": 53,
+              "cardName": "Ulamog, the Ceaseless Hunger"
+            }
+          ],
+          "source": "Brainstorm (put back)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 3,
+          "cardName": "Brainstorm",
+          "manaPaid": "{U}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 34,
+          "cardName": "Ponder",
+          "type": "DRAW"
+        },
+        {
+          "card": 1,
+          "cardName": "Blood Crypt",
+          "type": "DRAW"
+        },
+        {
+          "card": 53,
+          "cardName": "Ulamog, the Ceaseless Hunger",
+          "type": "DRAW"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            9,
+            53
+          ],
+          "lookedAt": [
+            {
+              "card": 9,
+              "cardName": "Brainsurge"
+            },
+            {
+              "card": 53,
+              "cardName": "Ulamog, the Ceaseless Hunger"
+            }
+          ],
+          "source": "Brainstorm (put back)",
+          "type": "REVEAL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3
+        ],
+        "hand": [
+          31,
+          43,
+          11,
+          12,
+          42,
+          47,
+          34,
+          1
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 6
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3
+        ],
+        "hand": [
+          31,
+          43,
+          11,
+          12,
+          42,
+          47,
+          34,
+          1
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 6
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3
+        ],
+        "hand": [
+          31,
+          43,
+          11,
+          12,
+          42,
+          47,
+          34,
+          1
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 6
+    },
+    {
+      "actions": [
+        {
+          "card": 1,
+          "cardName": "Blood Crypt",
+          "type": "DISCARD"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3,
+          1
+        ],
+        "hand": [
+          31,
+          43,
+          11,
+          12,
+          42,
+          47,
+          34
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "CLEANUP",
+      "turn": 6
+    },
+    {
+      "actions": [
+        {
+          "card": 9,
+          "cardName": "Brainsurge",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3,
+          1
+        ],
+        "hand": [
+          31,
+          43,
+          11,
+          12,
+          42,
+          47,
+          34,
+          9
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 7
+    },
+    {
+      "actions": [
+        {
+          "card": 43,
+          "cardName": "Seething Song",
+          "manaPaid": "{2}{R}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 31,
+          "cardName": "Ponder",
+          "manaPaid": "{U}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            38,
+            14,
+            53
+          ],
+          "lookedAt": [
+            {
+              "card": 53,
+              "cardName": "Ulamog, the Ceaseless Hunger"
+            },
+            {
+              "card": 38,
+              "cardName": "Remand"
+            },
+            {
+              "card": 14,
+              "cardName": "Curator of Mysteries"
+            }
+          ],
+          "source": "Ponder",
+          "type": "REVEAL"
+        },
+        {
+          "card": 38,
+          "cardName": "Remand",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3,
+          1,
+          43,
+          31
+        ],
+        "hand": [
+          11,
+          12,
+          42,
+          47,
+          34,
+          9,
+          38
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 7
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3,
+          1,
+          43,
+          31
+        ],
+        "hand": [
+          11,
+          12,
+          42,
+          47,
+          34,
+          9,
+          38
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 7
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3,
+          1,
+          43,
+          31
+        ],
+        "hand": [
+          11,
+          12,
+          42,
+          47,
+          34,
+          9,
+          38
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 7
+    },
+    {
+      "actions": [
+        {
+          "card": 14,
+          "cardName": "Curator of Mysteries",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3,
+          1,
+          43,
+          31
+        ],
+        "hand": [
+          11,
+          12,
+          42,
+          47,
+          34,
+          9,
+          38,
+          14
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 8
+    },
+    {
+      "actions": [
+        {
+          "card": 9,
+          "cardName": "Brainsurge",
+          "manaPaid": "{2}{U}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 44,
+          "cardName": "Seething Song",
+          "type": "DRAW"
+        },
+        {
+          "card": 22,
+          "cardName": "Island",
+          "type": "DRAW"
+        },
+        {
+          "card": 58,
+          "cardName": "Unpredictable Cyclone",
+          "type": "DRAW"
+        },
+        {
+          "card": 53,
+          "cardName": "Ulamog, the Ceaseless Hunger",
+          "type": "DRAW"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            53,
+            14
+          ],
+          "lookedAt": [
+            {
+              "card": 53,
+              "cardName": "Ulamog, the Ceaseless Hunger"
+            },
+            {
+              "card": 14,
+              "cardName": "Curator of Mysteries"
+            }
+          ],
+          "source": "Brainsurge (put back)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 42,
+          "cardName": "Scalding Tarn",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 44,
+          "cardName": "Seething Song",
+          "manaPaid": "{2}{R}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 58,
+          "cardName": "Unpredictable Cyclone",
+          "manaPaid": "{3}{R}{R}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 47,
+          "cardName": "Street Wraith",
+          "type": "DISCARD"
+        },
+        {
+          "bottomed": [
+            27
+          ],
+          "kept": [
+            17
+          ],
+          "lookedAt": [
+            {
+              "card": 27,
+              "cardName": "Mountain",
+              "to": "bottom (random order)"
+            },
+            {
+              "card": 17,
+              "cardName": "Emrakul, the Aeons Torn",
+              "to": "cast (free)"
+            }
+          ],
+          "source": "Unpredictable Cyclone (cycled Street Wraith: exile until creature)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 17,
+          "cardName": "Emrakul, the Aeons Torn",
+          "manaPaid": "free (Unpredictable Cyclone)",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 45,
+            "cardName": "Steam Vents",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 58,
+            "cardName": "Unpredictable Cyclone",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 17,
+            "cardName": "Emrakul, the Aeons Torn",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3,
+          1,
+          43,
+          31,
+          9,
+          42,
+          44,
+          47
+        ],
+        "hand": [
+          11,
+          12,
+          34,
+          38,
+          22
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 15,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 8
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 45,
+            "cardName": "Steam Vents",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 58,
+            "cardName": "Unpredictable Cyclone",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 17,
+            "cardName": "Emrakul, the Aeons Torn",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3,
+          1,
+          43,
+          31,
+          9,
+          42,
+          44,
+          47
+        ],
+        "hand": [
+          11,
+          12,
+          34,
+          38,
+          22
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 15,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 8
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 45,
+            "cardName": "Steam Vents",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 58,
+            "cardName": "Unpredictable Cyclone",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 17,
+            "cardName": "Emrakul, the Aeons Torn",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3,
+          1,
+          43,
+          31,
+          9,
+          42,
+          44,
+          47
+        ],
+        "hand": [
+          11,
+          12,
+          34,
+          38,
+          22
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 15,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 8
+    },
+    {
+      "actions": [
+        {
+          "card": 13,
+          "cardName": "Curator of Mysteries",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 45,
+            "cardName": "Steam Vents",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 58,
+            "cardName": "Unpredictable Cyclone",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 17,
+            "cardName": "Emrakul, the Aeons Torn",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          35,
+          28,
+          6,
+          2,
+          3,
+          1,
+          43,
+          31,
+          9,
+          42,
+          44,
+          47
+        ],
+        "hand": [
+          11,
+          12,
+          34,
+          38,
+          22,
+          13
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100016,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 15,
+        "staged": []
+      },
+      "extraTurn": 1,
+      "phase": "DRAW",
+      "turn": 8
+    },
+    {
+      "actions": [
+        {
+          "card": 22,
+          "cardName": "Island",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 34,
+          "cardName": "Ponder",
+          "manaPaid": "{U}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            14,
+            54,
+            37
+          ],
+          "lookedAt": [
+            {
+              "card": 14,
+              "cardName": "Curator of Mysteries"
+            },
+            {
+              "card": 54,
+              "cardName": "Ulamog, the Infinite Gyre"
+            },
+            {
+              "card": 37,
+              "cardName": "Remand"
+            }
+          ],
+          "source": "Ponder",
+          "type": "REVEAL"
+        },
+        {
+          "card": 14,
+          "cardName": "Curator of Mysteries",
+          "type": "DRAW"
+        },
+        {
+          "card": 11,
+          "cardName": "Curator of Mysteries",
+          "type": "DISCARD"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            54
+          ],
+          "lookedAt": [
+            {
+              "card": 54,
+              "cardName": "Ulamog, the Infinite Gyre",
+              "to": "cast (free)"
+            }
+          ],
+          "source": "Unpredictable Cyclone (cycled Curator of Mysteries: exile until creature)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 54,
+          "cardName": "Ulamog, the Infinite Gyre",
+          "manaPaid": "free (Unpredictable Cyclone)",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 12,
+          "cardName": "Curator of Mysteries",
+          "type": "DISCARD"
+        },
+        {
+          "bottomed": [
+            37
+          ],
+          "kept": [
+            48
+          ],
+          "lookedAt": [
+            {
+              "card": 37,
+              "cardName": "Remand",
+              "to": "bottom (random order)"
+            },
+            {
+              "card": 48,
+              "cardName": "Street Wraith",
+              "to": "cast (free)"
+            }
+          ],
+          "source": "Unpredictable Cyclone (cycled Curator of Mysteries: exile until creature)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 48,
+          "cardName": "Street Wraith",
+          "manaPaid": "free (Unpredictable Cyclone)",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 13,
+          "cardName": "Curator of Mysteries",
+          "type": "DISCARD"
+        },
+        {
+          "bottomed": [
+            46,
+            33,
+            36,
+            57,
+            55,
+            4,
+            41
+          ],
+          "kept": [
+            15
+          ],
+          "lookedAt": [
+            {
+              "card": 46,
+              "cardName": "Steam Vents",
+              "to": "bottom (random order)"
+            },
+            {
+              "card": 33,
+              "cardName": "Ponder",
+              "to": "bottom (random order)"
+            },
+            {
+              "card": 36,
+              "cardName": "Remand",
+              "to": "bottom (random order)"
+            },
+            {
+              "card": 57,
+              "cardName": "Unpredictable Cyclone",
+              "to": "bottom (random order)"
+            },
+            {
+              "card": 55,
+              "cardName": "Unpredictable Cyclone",
+              "to": "bottom (random order)"
+            },
+            {
+              "card": 4,
+              "cardName": "Brainstorm",
+              "to": "bottom (random order)"
+            },
+            {
+              "card": 41,
+              "cardName": "Scalding Tarn",
+              "to": "bottom (random order)"
+            },
+            {
+              "card": 15,
+              "cardName": "Emrakul, the Aeons Torn",
+              "to": "cast (free)"
+            }
+          ],
+          "source": "Unpredictable Cyclone (cycled Curator of Mysteries: exile until creature)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 15,
+          "cardName": "Emrakul, the Aeons Torn",
+          "manaPaid": "free (Unpredictable Cyclone)",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 14,
+          "cardName": "Curator of Mysteries",
+          "type": "DISCARD"
+        },
+        {
+          "bottomed": [
+            1
+          ],
+          "kept": [
+            49
+          ],
+          "lookedAt": [
+            {
+              "card": 1,
+              "cardName": "Blood Crypt",
+              "to": "bottom (random order)"
+            },
+            {
+              "card": 49,
+              "cardName": "Street Wraith",
+              "to": "cast (free)"
+            }
+          ],
+          "source": "Unpredictable Cyclone (cycled Curator of Mysteries: exile until creature)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 49,
+          "cardName": "Street Wraith",
+          "manaPaid": "free (Unpredictable Cyclone)",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 45,
+            "cardName": "Steam Vents",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 58,
+            "cardName": "Unpredictable Cyclone",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 17,
+            "cardName": "Emrakul, the Aeons Torn",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 54,
+            "cardName": "Ulamog, the Infinite Gyre",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 48,
+            "cardName": "Street Wraith",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 49,
+            "cardName": "Street Wraith",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          14
+        ],
+        "hand": [
+          38
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100013,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100008,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100056,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100011,
+            "cardName": "Swamp",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 15,
+        "staged": []
+      },
+      "extraTurn": 1,
+      "phase": "MAIN_1",
+      "turn": 8
+    },
+    {
+      "actions": [
+        {
+          "damage": 15,
+          "oppLife": 5,
+          "type": "ATTACK"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 45,
+            "cardName": "Steam Vents",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 58,
+            "cardName": "Unpredictable Cyclone",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 17,
+            "cardName": "Emrakul, the Aeons Torn",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 22,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 54,
+            "cardName": "Ulamog, the Infinite Gyre",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 48,
+            "cardName": "Street Wraith",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 49,
+            "cardName": "Street Wraith",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          14
+        ],
+        "hand": [
+          38
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 5,
+        "playerLife": 15,
+        "staged": []
+      },
+      "extraTurn": 1,
+      "phase": "COMBAT",
+      "turn": 8
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 45,
+            "cardName": "Steam Vents",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 58,
+            "cardName": "Unpredictable Cyclone",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 17,
+            "cardName": "Emrakul, the Aeons Torn",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 22,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 54,
+            "cardName": "Ulamog, the Infinite Gyre",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 48,
+            "cardName": "Street Wraith",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 49,
+            "cardName": "Street Wraith",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          14
+        ],
+        "hand": [
+          38
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 5,
+        "playerLife": 15,
+        "staged": []
+      },
+      "extraTurn": 1,
+      "phase": "MAIN_2",
+      "turn": 8
+    },
+    {
+      "actions": [
+        {
+          "card": 10,
+          "cardName": "Cascade Bluffs",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 45,
+            "cardName": "Steam Vents",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 58,
+            "cardName": "Unpredictable Cyclone",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 17,
+            "cardName": "Emrakul, the Aeons Torn",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 54,
+            "cardName": "Ulamog, the Infinite Gyre",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 48,
+            "cardName": "Street Wraith",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 49,
+            "cardName": "Street Wraith",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          14
+        ],
+        "hand": [
+          38,
+          10
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 5,
+        "playerLife": 15,
+        "staged": []
+      },
+      "extraTurn": 2,
+      "phase": "DRAW",
+      "turn": 8
+    },
+    {
+      "actions": [
+        {
+          "card": 10,
+          "cardName": "Cascade Bluffs",
+          "type": "PLAY_LAND"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 45,
+            "cardName": "Steam Vents",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 58,
+            "cardName": "Unpredictable Cyclone",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 17,
+            "cardName": "Emrakul, the Aeons Torn",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 54,
+            "cardName": "Ulamog, the Infinite Gyre",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 48,
+            "cardName": "Street Wraith",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 49,
+            "cardName": "Street Wraith",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 10,
+            "cardName": "Cascade Bluffs",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          14
+        ],
+        "hand": [
+          38
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 5,
+        "playerLife": 15,
+        "staged": []
+      },
+      "extraTurn": 2,
+      "phase": "MAIN_1",
+      "turn": 8
+    },
+    {
+      "actions": [
+        {
+          "damage": 31,
+          "oppLife": -26,
+          "type": "ATTACK"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 25,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 26,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 19,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 20,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 21,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 45,
+            "cardName": "Steam Vents",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 58,
+            "cardName": "Unpredictable Cyclone",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 17,
+            "cardName": "Emrakul, the Aeons Torn",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 22,
+            "cardName": "Island",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 54,
+            "cardName": "Ulamog, the Infinite Gyre",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 48,
+            "cardName": "Street Wraith",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 49,
+            "cardName": "Street Wraith",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 10,
+            "cardName": "Cascade Bluffs",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          14
+        ],
+        "hand": [
+          38
+        ],
+        "opponentBattlefield": [],
+        "opponentLife": -26,
+        "playerLife": 15,
+        "staged": []
+      },
+      "extraTurn": 2,
+      "phase": "COMBAT",
+      "turn": 8
+    }
+  ]
+}

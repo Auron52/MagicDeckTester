@@ -1,0 +1,210 @@
+{
+  "archived_utc": "2026-12-12T07:09:08.400094+00:00",
+  "source_commit": "98179ab7a",
+  "files": [
+    {
+      "source": "merfolk658-old-auto-traces/claude_s30005001_gi0.json",
+      "archive": "merfolk658-old-auto-traces/claude_s30005001_gi0.json",
+      "bytes": 48723,
+      "sha256": "5e7165acdbe8fadf32040e2602dd546219087bc30ee68e351d93bc40e383e5b0"
+    },
+    {
+      "source": "merfolk658-old-auto-traces/then_auto_s30005001_gi0_game.json",
+      "archive": "merfolk658-old-auto-traces/then_auto_s30005001_gi0_game.json",
+      "bytes": 36276,
+      "sha256": "6b6d8037b1d21f86a853ad3c429357a14999a3a4dc0d78a44fb2db89db44e690"
+    },
+    {
+      "source": "merfolk658-t4.err",
+      "archive": "merfolk658-t4.err.gz",
+      "bytes": 396,
+      "sha256": "5e55c7b8794e2113304101a71b34fba1927fb3001d0094eb26d294d95a498343"
+    },
+    {
+      "source": "merfolk658-t1.out",
+      "archive": "merfolk658-t1.out.gz",
+      "bytes": 2730,
+      "sha256": "a6e5c6760a2664f738b37bc7319bb77610b83cb9b6288aff2950c629788121e0"
+    },
+    {
+      "source": "merfolk658-t4.json",
+      "archive": "merfolk658-t4.json",
+      "bytes": 62604,
+      "sha256": "96a2787073ad2eb2e2a9c9b826bd32b7d0480229df7ad88bc97bd6898947210e"
+    },
+    {
+      "source": "merfolk658-turns-t1.out",
+      "archive": "merfolk658-turns-t1.out.gz",
+      "bytes": 2778,
+      "sha256": "7ef2ae4fee33bd73ba32f9fbc3c8bbc4fbd012a58481b9fc78b6a8d7f903c8a6"
+    },
+    {
+      "source": "merfolk658-aftert2.out",
+      "archive": "merfolk658-aftert2.out.gz",
+      "bytes": 15204,
+      "sha256": "0317cfe675af2868a1e5fd1c2c9c530b250a532d4ce3e30f79ba9a07acf2d6aa"
+    },
+    {
+      "source": "merfolk658-aftert1.err",
+      "archive": "merfolk658-aftert1.err.gz",
+      "bytes": 396,
+      "sha256": "5e55c7b8794e2113304101a71b34fba1927fb3001d0094eb26d294d95a498343"
+    },
+    {
+      "source": "merfolk658-trial-auto.err",
+      "archive": "merfolk658-trial-auto.err.gz",
+      "bytes": 942,
+      "sha256": "899ebb432330f77b8a11603556e4a828214fb06d73f011bc0269112f3c1dec69"
+    },
+    {
+      "source": "merfolk658-aftert1.json",
+      "archive": "merfolk658-aftert1.json",
+      "bytes": 2663,
+      "sha256": "0691dc326c5c90e218ecf23cd515eb39e1772a4630ee4cffabbc5f7d3de68614"
+    },
+    {
+      "source": "merfolk658-turns-t1.json",
+      "archive": "merfolk658-turns-t1.json",
+      "bytes": 3569,
+      "sha256": "1fc9a52eb17dc2076afc4d4f52fa86fc017183b334674ec483236b5266066125"
+    },
+    {
+      "source": "merfolk658-old-auto.err",
+      "archive": "merfolk658-old-auto.err.gz",
+      "bytes": 940,
+      "sha256": "0bed9a82ebda4d497a042ab156d7b518d3c1b88c3ef8d54448446a88a6416ad5"
+    },
+    {
+      "source": "merfolk658-turns-t1.err",
+      "archive": "merfolk658-turns-t1.err.gz",
+      "bytes": 396,
+      "sha256": "5e55c7b8794e2113304101a71b34fba1927fb3001d0094eb26d294d95a498343"
+    },
+    {
+      "source": "merfolk658-trial-auto.out",
+      "archive": "merfolk658-trial-auto.out.gz",
+      "bytes": 2788,
+      "sha256": "3a5f9ab0645703dbff3c74ed9b0fe646abdcce0b23a61226bbdf13d8bf20ff0c"
+    },
+    {
+      "source": "merfolk658-t2.out",
+      "archive": "merfolk658-t2.out.gz",
+      "bytes": 5296,
+      "sha256": "98511608fe8c4830a07a07458d54b917d3af81a016e30138fce3e39427472fda"
+    },
+    {
+      "source": "merfolk658-t3.json",
+      "archive": "merfolk658-t3.json",
+      "bytes": 11062,
+      "sha256": "07aafa3ce3cae1b1c02e9fc24790f2f73d2bf4085d6c0e0bb4d0dc6565ec9e71"
+    },
+    {
+      "source": "merfolk658-old-auto.out",
+      "archive": "merfolk658-old-auto.out.gz",
+      "bytes": 2788,
+      "sha256": "3a5f9ab0645703dbff3c74ed9b0fe646abdcce0b23a61226bbdf13d8bf20ff0c"
+    },
+    {
+      "source": "merfolk658-t3.err",
+      "archive": "merfolk658-t3.err.gz",
+      "bytes": 396,
+      "sha256": "5e55c7b8794e2113304101a71b34fba1927fb3001d0094eb26d294d95a498343"
+    },
+    {
+      "source": "merfolk658-aftert1.out",
+      "archive": "merfolk658-aftert1.out.gz",
+      "bytes": 2082,
+      "sha256": "f94d649b46ffbf31588a4f3937fcde3ab10d0bc5aceebc24e9dc46f9d4fe52c1"
+    },
+    {
+      "source": "merfolk658-t3.out",
+      "archive": "merfolk658-t3.out.gz",
+      "bytes": 7952,
+      "sha256": "966eb8b52d33d74066f8edcfcbf6273b2ffd845597002c8e3589253239692ed5"
+    },
+    {
+      "source": "merfolk658-t2.err",
+      "archive": "merfolk658-t2.err.gz",
+      "bytes": 396,
+      "sha256": "5e55c7b8794e2113304101a71b34fba1927fb3001d0094eb26d294d95a498343"
+    },
+    {
+      "source": "merfolk658-t1.err",
+      "archive": "merfolk658-t1.err.gz",
+      "bytes": 384,
+      "sha256": "08be107c91f13bbf2edaa669511d8cbc02c991506b70149e0991774a2349d3ac"
+    },
+    {
+      "source": "merfolk658-aftert2.json",
+      "archive": "merfolk658-aftert2.json",
+      "bytes": 23353,
+      "sha256": "40107c37998da5c2b1ec381400ba568ad56b56d07a5f37b1111a68b0de96e09a"
+    },
+    {
+      "source": "merfolk658-trial-auto-traces/claude_s30005001_gi0.json",
+      "archive": "merfolk658-trial-auto-traces/claude_s30005001_gi0.json",
+      "bytes": 48723,
+      "sha256": "5e7165acdbe8fadf32040e2602dd546219087bc30ee68e351d93bc40e383e5b0"
+    },
+    {
+      "source": "merfolk658-trial-auto-traces/then_auto_s30005001_gi0_game.json",
+      "archive": "merfolk658-trial-auto-traces/then_auto_s30005001_gi0_game.json",
+      "bytes": 36276,
+      "sha256": "6b6d8037b1d21f86a853ad3c429357a14999a3a4dc0d78a44fb2db89db44e690"
+    },
+    {
+      "source": "merfolk658-t1.json",
+      "archive": "merfolk658-t1.json",
+      "bytes": 3497,
+      "sha256": "3f393c28cb158a616181b382d630d6bc3c93570eac1c26936f123aea940591e0"
+    },
+    {
+      "source": "merfolk658.py",
+      "archive": "merfolk658.py",
+      "bytes": 1613,
+      "sha256": "63a19cc75a70e5eb6bac96c7e011bd0dc55e3ae77560b548fa752f3e83f97a17"
+    },
+    {
+      "source": "merfolk658-aftert2.err",
+      "archive": "merfolk658-aftert2.err.gz",
+      "bytes": 396,
+      "sha256": "5e55c7b8794e2113304101a71b34fba1927fb3001d0094eb26d294d95a498343"
+    },
+    {
+      "source": "merfolk658-t2.json",
+      "archive": "merfolk658-t2.json",
+      "bytes": 7155,
+      "sha256": "3af64383204f58d3ae3e2ed0d7585e8fabc58287b18c26d242da858e9d950db5"
+    },
+    {
+      "source": "merfolk658-t4.out",
+      "archive": "merfolk658-t4.out.gz",
+      "bytes": 44483,
+      "sha256": "f160409eee6dceb3fdff0f997e0d31808767dc618b58595a755266bf58adc9c5"
+    },
+    {
+      "source": "merfolk271-logs/20261211_093518_30005001_game_0.json",
+      "archive": "merfolk271-logs/20261211_093518_30005001_game_0.json",
+      "bytes": 37078,
+      "sha256": "8baf133d2285148757a70a32b17fcc71432791bb961cf80670dd4371db00c5c4"
+    },
+    {
+      "source": "merfolk254-shadow.json",
+      "archive": "merfolk254-shadow.json",
+      "bytes": 521,
+      "sha256": "560b7b2c19fc82deba3070d545ebb4649099653ae05bd7235c89f13ee4c46674"
+    },
+    {
+      "source": "merfolk254-shadow.err",
+      "archive": "merfolk254-shadow.err.gz",
+      "bytes": 66936,
+      "sha256": "60fc1b9466e0292796d3efa79ff1311adbdf928b6ed1b790d07d558d86da7774"
+    },
+    {
+      "source": "merfolk658-result.json",
+      "archive": "merfolk658-result.json",
+      "bytes": 1056,
+      "sha256": "9e7c5135ac2e5724bbbab41a39f8691fd8bc3d51c837775b320b5076eb21c146"
+    }
+  ]
+}

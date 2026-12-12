@@ -1,0 +1,117 @@
+{
+  "decision_index": 4,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": {
+    "life": 20,
+    "battlefield": [
+      {
+        "name": "Island",
+        "idx": 1,
+        "num": 24,
+        "tapped": true,
+        "is_land": true
+      },
+      {
+        "name": "Rishadan Dockhand",
+        "idx": 2,
+        "num": 31,
+        "sick": true,
+        "is_land": false,
+        "power": 1,
+        "toughness": 2
+      }
+    ],
+    "vial_counters": [],
+    "hand": [
+      {
+        "num": 7,
+        "name": "Deeproot Pilgrimage",
+        "cost": "{1}{U}",
+        "mv": 2,
+        "kind": "permanent"
+      },
+      {
+        "num": 9,
+        "name": "Emperor Mihail II",
+        "cost": "{1}{U}{U}",
+        "mv": 3,
+        "kind": "permanent",
+        "is_creature": true
+      },
+      {
+        "num": 30,
+        "name": "Merfolk Sovereign",
+        "cost": "{1}{U}{U}",
+        "mv": 3,
+        "kind": "permanent",
+        "is_creature": true
+      },
+      {
+        "num": 49,
+        "name": "Stonybrook Banneret",
+        "cost": "{1}{U}",
+        "mv": 2,
+        "kind": "permanent",
+        "is_creature": true
+      },
+      {
+        "num": 52,
+        "name": "Three Tree City",
+        "cost": "",
+        "mv": 0,
+        "kind": "land"
+      }
+    ],
+    "graveyard": [],
+    "library_size": 53,
+    "land_drops_left": 0,
+    "upcoming_draws": [
+      "Tidal Warrior",
+      "Island",
+      "Rogue's Passage",
+      "Stonybrook Banneret",
+      "Aether Vial",
+      "Silvergill Douser",
+      "Island",
+      "Lightning Greaves",
+      "Svyelun of Sea and Sky",
+      "Deeproot Pilgrimage",
+      "Tidal Warrior",
+      "Silvergill Douser"
+    ]
+  },
+  "opponent": {
+    "life": 20,
+    "battlefield": [
+      {
+        "name": "Plains",
+        "idx": 0,
+        "num": 100046,
+        "is_land": true
+      }
+    ],
+    "library_size": 53,
+    "hand_size": 6,
+    "graveyard": []
+  },
+  "plans": [
+    {
+      "index": 0,
+      "summary": "cast: (nothing)",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [],
+      "actions": []
+    }
+  ],
+  "pass": {
+    "index": -1,
+    "summary": "pass -- cast nothing this phase"
+  },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}

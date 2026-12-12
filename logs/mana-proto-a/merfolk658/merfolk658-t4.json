@@ -1,0 +1,2443 @@
+{
+  "decision_index": 13,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [
+    {
+      "turn": 4,
+      "card": "Rogue's Passage"
+    }
+  ],
+  "events": [
+    {
+      "turn": 3,
+      "kind": "land",
+      "text": "opponent plays Plains"
+    }
+  ],
+  "mdfc_backs": [],
+  "me": {
+    "life": 20,
+    "battlefield": [
+      {
+        "name": "Emperor Mihail II",
+        "idx": 9,
+        "num": 9,
+        "is_land": false,
+        "power": 3,
+        "toughness": 3
+      },
+      {
+        "name": "Island",
+        "idx": 4,
+        "num": 24,
+        "is_land": true,
+        "taps": "U"
+      },
+      {
+        "name": "Island",
+        "idx": 8,
+        "num": 23,
+        "is_land": true,
+        "taps": "U"
+      },
+      {
+        "name": "Rishadan Dockhand",
+        "idx": 5,
+        "num": 31,
+        "is_land": false,
+        "power": 1,
+        "toughness": 2
+      },
+      {
+        "name": "Stonybrook Banneret",
+        "idx": 7,
+        "num": 49,
+        "is_land": false,
+        "power": 1,
+        "toughness": 1
+      },
+      {
+        "name": "Three Tree City",
+        "idx": 6,
+        "num": 52,
+        "is_land": true,
+        "taps": "C",
+        "tap_fed": [
+          "W",
+          "U",
+          "B",
+          "R",
+          "G"
+        ],
+        "tap_feed": "{2}",
+        "tap_note": "its fed mode pays {2} from your floating mana and adds 3 mana of one colour you pick"
+      }
+    ],
+    "vial_counters": [],
+    "hand": [
+      {
+        "num": 7,
+        "name": "Deeproot Pilgrimage",
+        "cost": "{1}{U}",
+        "mv": 2,
+        "kind": "permanent"
+      },
+      {
+        "num": 30,
+        "name": "Merfolk Sovereign",
+        "cost": "{1}{U}{U}",
+        "mv": 3,
+        "kind": "permanent",
+        "is_creature": true
+      },
+      {
+        "num": 35,
+        "name": "Rogue's Passage",
+        "cost": "",
+        "mv": 0,
+        "kind": "land"
+      },
+      {
+        "num": 55,
+        "name": "Tidal Warrior",
+        "cost": "{U}",
+        "mv": 1,
+        "kind": "permanent",
+        "is_creature": true
+      }
+    ],
+    "graveyard": [],
+    "library_size": 50,
+    "library_top": {
+      "name": "Stonybrook Banneret",
+      "number": 46,
+      "kind": "spell",
+      "playable_land": false,
+      "playable_spell": true,
+      "private": true
+    },
+    "land_drops_left": 1,
+    "upcoming_draws": [
+      "Stonybrook Banneret",
+      "Aether Vial",
+      "Silvergill Douser",
+      "Island",
+      "Lightning Greaves",
+      "Svyelun of Sea and Sky",
+      "Deeproot Pilgrimage",
+      "Tidal Warrior",
+      "Silvergill Douser",
+      "Rishadan Dockhand",
+      "Rogue's Passage",
+      "Cavern of Souls"
+    ]
+  },
+  "opponent": {
+    "life": 17,
+    "battlefield": [
+      {
+        "name": "Plains",
+        "idx": 0,
+        "num": 100046,
+        "is_land": true
+      },
+      {
+        "name": "Plains",
+        "idx": 2,
+        "num": 100049,
+        "is_land": true
+      },
+      {
+        "name": "Plains",
+        "idx": 3,
+        "num": 100040,
+        "is_land": true
+      },
+      {
+        "name": "Remote Farm",
+        "idx": 1,
+        "num": 100059,
+        "is_land": true
+      }
+    ],
+    "library_size": 50,
+    "hand_size": 6,
+    "graveyard": []
+  },
+  "plans": [
+    {
+      "index": 0,
+      "summary": "land=Rogue's Passage; cast: Merfolk Sovereign, Stonybrook Banneret (from library top), Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Merfolk Sovereign",
+        "Stonybrook Banneret",
+        "Tidal Warrior"
+      ],
+      "cast_order_canonical": [
+        "Merfolk Sovereign",
+        "Stonybrook Banneret",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "summary": "land=Rogue's Passage; cast: Merfolk Sovereign, Tidal Warrior, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Merfolk Sovereign",
+        "Tidal Warrior",
+        "Stonybrook Banneret"
+      ],
+      "cast_order_canonical": [
+        "Merfolk Sovereign",
+        "Tidal Warrior",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Merfolk Sovereign, Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Merfolk Sovereign",
+        "Tidal Warrior"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Merfolk Sovereign",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Tidal Warrior, Merfolk Sovereign",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Tidal Warrior",
+        "Merfolk Sovereign"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Tidal Warrior",
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Merfolk Sovereign, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Merfolk Sovereign",
+        "Stonybrook Banneret"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Merfolk Sovereign",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Stonybrook Banneret (from library top), Merfolk Sovereign",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Stonybrook Banneret",
+        "Merfolk Sovereign"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Stonybrook Banneret",
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage, Merfolk Sovereign, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "known_drops",
+      "land": "Rogue's Passage",
+      "drops": [
+        "Merfolk Sovereign"
+      ],
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Merfolk Sovereign",
+        "Stonybrook Banneret"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Merfolk Sovereign",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "summary": "land=Rogue's Passage; cast: Merfolk Sovereign, Deeproot Pilgrimage, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "known_drops",
+      "land": "Rogue's Passage",
+      "drops": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret"
+      ],
+      "casts": [
+        "Merfolk Sovereign",
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret"
+      ],
+      "cast_order_canonical": [
+        "Merfolk Sovereign",
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Deeproot Pilgrimage, Merfolk Sovereign",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage",
+        "Merfolk Sovereign"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage",
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Merfolk Sovereign, Deeproot Pilgrimage",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Merfolk Sovereign",
+        "Deeproot Pilgrimage"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Merfolk Sovereign",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage, Merfolk Sovereign, Tidal Warrior",
+      "declared_order_payability": "known_drops",
+      "land": "Rogue's Passage",
+      "drops": [
+        "Merfolk Sovereign"
+      ],
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Merfolk Sovereign",
+        "Tidal Warrior"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Merfolk Sovereign",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "summary": "land=Rogue's Passage; cast: Merfolk Sovereign, Deeproot Pilgrimage, Tidal Warrior",
+      "declared_order_payability": "known_drops",
+      "land": "Rogue's Passage",
+      "drops": [
+        "Deeproot Pilgrimage",
+        "Tidal Warrior"
+      ],
+      "casts": [
+        "Merfolk Sovereign",
+        "Deeproot Pilgrimage",
+        "Tidal Warrior"
+      ],
+      "cast_order_canonical": [
+        "Merfolk Sovereign",
+        "Deeproot Pilgrimage",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Deeproot Pilgrimage, Merfolk Sovereign",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Deeproot Pilgrimage",
+        "Merfolk Sovereign"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Deeproot Pilgrimage",
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Merfolk Sovereign, Deeproot Pilgrimage",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Merfolk Sovereign",
+        "Deeproot Pilgrimage"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Merfolk Sovereign",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "summary": "land=Rogue's Passage; cast: Merfolk Sovereign, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Merfolk Sovereign",
+        "Stonybrook Banneret"
+      ],
+      "cast_order_canonical": [
+        "Merfolk Sovereign",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Merfolk Sovereign",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Merfolk Sovereign"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "summary": "land=Rogue's Passage; cast: Merfolk Sovereign, Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Merfolk Sovereign",
+        "Tidal Warrior"
+      ],
+      "cast_order_canonical": [
+        "Merfolk Sovereign",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Merfolk Sovereign",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Merfolk Sovereign"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "summary": "land=Rogue's Passage; cast: Merfolk Sovereign, Stonybrook Banneret (from library top), Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Merfolk Sovereign",
+        "Stonybrook Banneret",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Merfolk Sovereign",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Merfolk Sovereign, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Merfolk Sovereign",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "summary": "land=Rogue's Passage; cast: Merfolk Sovereign, Tidal Warrior, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Merfolk Sovereign",
+        "Tidal Warrior",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Merfolk Sovereign",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Merfolk Sovereign, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Merfolk Sovereign",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "summary": "land=none; cast: Merfolk Sovereign, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Merfolk Sovereign",
+        "Stonybrook Banneret"
+      ],
+      "cast_order_canonical": [
+        "Merfolk Sovereign",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "summary": "land=none; cast: Stonybrook Banneret (from library top), Merfolk Sovereign",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Stonybrook Banneret",
+        "Merfolk Sovereign"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "summary": "land=none; cast: Merfolk Sovereign, Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Merfolk Sovereign",
+        "Tidal Warrior"
+      ],
+      "cast_order_canonical": [
+        "Merfolk Sovereign",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "summary": "land=none; cast: Tidal Warrior, Merfolk Sovereign",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Tidal Warrior",
+        "Merfolk Sovereign"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "summary": "land=none; cast: Merfolk Sovereign, Stonybrook Banneret (from library top), Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Merfolk Sovereign",
+        "Stonybrook Banneret",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Merfolk Sovereign",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "summary": "land=none; cast: Stonybrook Banneret (from library top), Merfolk Sovereign, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Stonybrook Banneret",
+        "Merfolk Sovereign",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage, Merfolk Sovereign",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Merfolk Sovereign"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Merfolk Sovereign"
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "summary": "land=Rogue's Passage; cast: Merfolk Sovereign, Deeproot Pilgrimage",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Merfolk Sovereign",
+        "Deeproot Pilgrimage"
+      ],
+      "cast_order_canonical": [
+        "Merfolk Sovereign",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage, Stonybrook Banneret (from library top), Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret",
+        "Tidal Warrior"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage, Tidal Warrior, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Tidal Warrior",
+        "Stonybrook Banneret"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Tidal Warrior",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Deeproot Pilgrimage, Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage",
+        "Tidal Warrior"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 33,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Tidal Warrior, Deeproot Pilgrimage",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Tidal Warrior",
+        "Deeproot Pilgrimage"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Tidal Warrior",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        }
+      ]
+    },
+    {
+      "index": 34,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Deeproot Pilgrimage, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Stonybrook Banneret (from library top), Deeproot Pilgrimage",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage, Stonybrook Banneret (from library top), Tidal Warrior, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret",
+        "Tidal Warrior",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 37,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage, Tidal Warrior, Stonybrook Banneret (from library top), Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Tidal Warrior",
+        "Stonybrook Banneret",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Tidal Warrior",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Deeproot Pilgrimage, Tidal Warrior, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage",
+        "Tidal Warrior",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Tidal Warrior, Deeproot Pilgrimage, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Tidal Warrior",
+        "Deeproot Pilgrimage",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Tidal Warrior",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Deeproot Pilgrimage, Stonybrook Banneret (from library top), Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Stonybrook Banneret (from library top), Deeproot Pilgrimage, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 42,
+      "summary": "land=Rogue's Passage; cast: Merfolk Sovereign",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        }
+      ]
+    },
+    {
+      "index": 43,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Tidal Warrior"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 44,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Stonybrook Banneret"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 45,
+      "summary": "land=Rogue's Passage; cast: Merfolk Sovereign, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Merfolk Sovereign",
+        "Rishadan Dockhand"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 46,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Tidal Warrior, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Tidal Warrior",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 47,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Stonybrook Banneret (from library top), Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Stonybrook Banneret",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 48,
+      "summary": "land=none; cast: Merfolk Sovereign",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Merfolk Sovereign"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        }
+      ]
+    },
+    {
+      "index": 49,
+      "summary": "land=none; cast: Stonybrook Banneret (from library top), Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Stonybrook Banneret",
+        "Tidal Warrior"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 50,
+      "summary": "land=none; cast: Tidal Warrior, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Tidal Warrior",
+        "Stonybrook Banneret"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 51,
+      "summary": "land=none; cast: Merfolk Sovereign, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Merfolk Sovereign",
+        "Rishadan Dockhand"
+      ],
+      "actions": [
+        {
+          "card": "Merfolk Sovereign"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 52,
+      "summary": "land=none; cast: Stonybrook Banneret (from library top), Tidal Warrior, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Stonybrook Banneret",
+        "Tidal Warrior",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 53,
+      "summary": "land=none; cast: Tidal Warrior, Stonybrook Banneret (from library top), Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Tidal Warrior",
+        "Stonybrook Banneret",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 54,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 55,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Deeproot Pilgrimage",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        }
+      ]
+    },
+    {
+      "index": 56,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage, Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Tidal Warrior"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 57,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Deeproot Pilgrimage",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Deeproot Pilgrimage"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        }
+      ]
+    },
+    {
+      "index": 58,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage, Stonybrook Banneret (from library top), Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 59,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top), Deeproot Pilgrimage, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 60,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage, Tidal Warrior, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Tidal Warrior",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 61,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Deeproot Pilgrimage, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Deeproot Pilgrimage",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 62,
+      "summary": "land=none; cast: Deeproot Pilgrimage, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 63,
+      "summary": "land=none; cast: Stonybrook Banneret (from library top), Deeproot Pilgrimage",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        }
+      ]
+    },
+    {
+      "index": 64,
+      "summary": "land=none; cast: Deeproot Pilgrimage, Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Tidal Warrior"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 65,
+      "summary": "land=none; cast: Tidal Warrior, Deeproot Pilgrimage",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Tidal Warrior",
+        "Deeproot Pilgrimage"
+      ],
+      "cast_order_canonical": [
+        "Tidal Warrior",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        }
+      ]
+    },
+    {
+      "index": 66,
+      "summary": "land=none; cast: Deeproot Pilgrimage, Stonybrook Banneret (from library top), Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Deeproot Pilgrimage",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 67,
+      "summary": "land=none; cast: Stonybrook Banneret (from library top), Deeproot Pilgrimage, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage",
+        "Rishadan Dockhand"
+      ],
+      "cast_order_canonical": [
+        "Stonybrook Banneret",
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        },
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 68,
+      "summary": "land=Rogue's Passage; cast: Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 69,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 70,
+      "summary": "land=Rogue's Passage; cast: Rishadan Dockhand: tap target land -- X=0 \u2192 Plains, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Rishadan Dockhand",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 71,
+      "summary": "land=Rogue's Passage; cast: Tidal Warrior, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Tidal Warrior",
+        "Rishadan Dockhand"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 72,
+      "summary": "land=none; cast: Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 73,
+      "summary": "land=none; cast: Tidal Warrior",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Tidal Warrior"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        }
+      ]
+    },
+    {
+      "index": 74,
+      "summary": "land=none; cast: Rishadan Dockhand: tap target land -- X=0 \u2192 Plains, Stonybrook Banneret (from library top)",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Rishadan Dockhand",
+        "Stonybrook Banneret"
+      ],
+      "actions": [
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        },
+        {
+          "card": "Stonybrook Banneret",
+          "cast_from_top": true,
+          "verb": "casttop"
+        }
+      ]
+    },
+    {
+      "index": 75,
+      "summary": "land=none; cast: Tidal Warrior, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Tidal Warrior",
+        "Rishadan Dockhand"
+      ],
+      "actions": [
+        {
+          "card": "Tidal Warrior"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 76,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        }
+      ]
+    },
+    {
+      "index": 77,
+      "summary": "land=Rogue's Passage; cast: Deeproot Pilgrimage, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Rishadan Dockhand"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 78,
+      "summary": "land=none; cast: Deeproot Pilgrimage",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Deeproot Pilgrimage"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        }
+      ]
+    },
+    {
+      "index": 79,
+      "summary": "land=none; cast: Deeproot Pilgrimage, Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Deeproot Pilgrimage",
+        "Rishadan Dockhand"
+      ],
+      "actions": [
+        {
+          "card": "Deeproot Pilgrimage"
+        },
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 80,
+      "summary": "land=Rogue's Passage; cast: (nothing)",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [],
+      "actions": []
+    },
+    {
+      "index": 81,
+      "summary": "land=Rogue's Passage; cast: Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": "Rogue's Passage",
+      "casts": [
+        "Rishadan Dockhand"
+      ],
+      "actions": [
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    },
+    {
+      "index": 82,
+      "summary": "land=none; cast: (nothing)",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [],
+      "actions": []
+    },
+    {
+      "index": 83,
+      "summary": "land=none; cast: Rishadan Dockhand: tap target land -- X=0 \u2192 Plains",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Rishadan Dockhand"
+      ],
+      "actions": [
+        {
+          "card": "Rishadan Dockhand",
+          "src_num": 31,
+          "activate": true,
+          "activation_cost": "{1}",
+          "act_label": "tap target land",
+          "pump_target": 100046,
+          "pump_target_name": "Plains",
+          "pump_x": 0
+        }
+      ]
+    }
+  ],
+  "pass": {
+    "index": -1,
+    "summary": "pass -- cast nothing this phase"
+  },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}

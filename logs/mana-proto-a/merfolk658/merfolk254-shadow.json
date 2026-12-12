@@ -1,0 +1,20 @@
+{
+  "jobs": [
+    {
+      "name": "merfolk-drop-shadow",
+      "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+      "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+      "games": 1,
+      "seed": 30005001,
+      "game_index": 5001,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true
+      }
+    }
+  ]
+}

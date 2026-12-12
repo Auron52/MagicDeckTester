@@ -1,0 +1,18 @@
+{
+  "status": "FAILED",
+  "source_commit": "98179ab7a9731821e372badfefa65b01f9477fd4",
+  "source_tree": "fb18ab50ddd361b49c4938f94a7524a75787c9e6",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i91-pgo",
+  "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+  "workers": 32,
+  "rss_cap_gb": 28,
+  "jobs": 717,
+  "games": 2724,
+  "started_utc": "2026-12-12T06:19:49.437400+00:00",
+  "scope": "All1556Release644 games replayed in PGO plus1168boundON A copies, testing all three flags together. Exact outcomes/work/finalFP/price counters required. No CPU comparison across binaries/batches.",
+  "engine_own_exit": 0,
+  "summary_changes": [],
+  "file_changes": [],
+  "combined_changes": [],
+  "error": "KeyError('walk_price')"
+}
