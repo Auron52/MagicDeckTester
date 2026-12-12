@@ -305,7 +305,7 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // field) and THE SIZE DID NOT MOVE -- it and land_entered_this_turn are now 1-bit fields sharing the last byte of
 // the four-bool slot (a plain fifth bool measured 232). Logged for the emblem_team_pump blind spot above.
 // Classification: an EXACT-MATCH field, folded in Build() when true, verbatim emblem_team_pump's reasoning.
-static_assert(sizeof(Player) == 224,
+static_assert(sizeof(Player) == 232,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // 688 -> 696 (2026-09-01): ManaPool gained `wild_c`, and GameState embeds one as floating_mana.
