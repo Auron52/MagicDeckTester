@@ -1,3 +1,27 @@
+## Owner continuity and mixed-pool preflight — 2026-12-12 06:59 UTC
+
+Owner06:56:14.515888 timer ACTUAL1483/0/97721e harvested; final-only watcher
+2792443/session37432/cell1529 verified LIVE, next07:21:14.515888. Separate2h
+next07:46:15.906623. Standbyv4 actual06:56:25.202986 ACKed/rearmed2792440/cell86,
+next07:21:25.202986. Root next07:07/cell3252 remains read-only. Fresh persisted
+owner-health-20261212-0656.json actual8f836f: allfour timers/protectedCG/mixed/
+audits/standard/new792CI exactstarts LIVE,18,122,516KiB available/OOMall0.
+
+Mixed43 queue owns heavy.lock via2791233/body2791234 since06:48:49; stale stage
+WAITING_HEAVY_LOCK is preflight label, not an external blocker. Existing global
+and component freeze checks PASS5357/source/tracked/PGO/43union; existing nested
+before-verifiers still running. No actual engine capture/admission yet, no extra
+verifier or engine launched. Exact global manifest SHAbe02b30f3d756e9480f4218d9adb
+361a1444a76d7cacb821056191ea9f34f127;43unique jobs/29,699 physical. Root independent
+manifest review PASS; actual/proc review waits capture. Genuine490 PGO complete
+and archived; source490 and its running proof inputs remain frozen.
+
+Private792 automatic WindowsCI48943015644 still watched by1509/session67291;
+no newdefault local build/PGO/engine or adoption. Allfive prepared configs remain
+readyfalse/exact792/SRC7a. Pending CI asynchronous/nonblocking; actual red pivots.
+ProtectedCG2688203 and dependent queues unchanged. Fullgoal ACTIVE; PRIMARY,
+user references/benchmark/Triple Triad,2M guards, and closed viewer unchanged.
+
 ## Genuine PGO complete; private default fixture correction — 2026-12-12 06:47 UTC
 
 Actualowner1206/0/fa2df4 captured06:45:28.421/session9811, persisted5c2df6.
