@@ -4,6 +4,12 @@ Sourcefb0478dd05e0cf416085d10cd5b61a17ad4ae591 pushed588a5e/0. Setupc14b9c plus 
 
 Owner2372/session8351/PID2981480/start56300603 next22:15:48.873779; separate2h22:05:50.406669. Standby165 genuine67de52/0 fired21:51:51.369361→22:16:51.369361; replacement168/session81484/PID2981770/start56308353 verified with recurring2803192 intact and fresh access/health ack. Root4619/session96076/PID2979716/start56248322 next22:06:57.241472. Same ACTIVE objective/solewriter/protected jobs unchanged. Next: harvest genuine V52 then afterproof, preserve result, continue directly shipped attack-trigger priority packet without reopening V50 defender selection or expanding general LKI/APNAP.
 
+## V52 genuine runtime RED preserved — 2026-12-12T21:58:59.607938+00:00
+
+Original2380/affe39 exit1 stored before persistence3b51e9/0; body1/after0/outer1, all3791source/input+1837external+3scripts unchanged. Fresh build15/15 PASS, registrations53/39 and hook audit PASS. Default isolated39cases:37pass/2fail,3038assertions/3036pass,118signature comparisons/0mismatch. Actual cleanup current-round kill fixture2938 reports no complete legal response sequence; repeat-cleanup fixture uses absent Ancestral Recall definition. Both require bounded attribution; no production diagnosis yet. Later Human/continuation/focus/prune/routine/writer/DOM UNRUN. Exact originals/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v52. Last combined PASS remainsV50. Root read-only review focuses actual cleanup null, owner handles missing-card fixture.
+
+Owner2372/session8351/PID2981480/start56300603 next25m22:15:48.873779, separate2h22:05:50.406669; root4619/session96076/PID2979716/start56248322 next22:06:57.241472; standby168/session81484/PID2981770/start56308353 next22:16:51.369361. Same ACTIVE objective/solewriter/protected jobs unchanged. Attack queue primitive and combat membership/host remain separate UNADOPTED/UNBUILT.
+
 ## V51 fixture call corrected for fresh V52 — 2026-12-12T21:51:30.787993+00:00
 
 V51 true compile-only RED and unchanged proofs are archived/pushed c62e07a94 (08ed60/0). Changed only PendingCleanupDiscard's call to DiscardCardFromHand(state,0,0,nullptr,"cleanup"), supplying required existing arguments. No production/payer/search/flag/assertion change. Root independently agreed the bounded correction. Fresh V52 retains53registration/39isolated and every full guarded stage; last combined PASS remainsV50. Separate attack-trigger primitive remains unadopted.
