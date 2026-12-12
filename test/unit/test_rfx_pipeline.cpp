@@ -4165,3 +4165,92 @@ TEST_CASE("Orchard prefix state fold leaves speculative-payment trigger observer
     CHECK(observer.count == old_count);
     CHECK(after.size() == before.size());
 }
+
+namespace
+{
+GameState CgUpkeepResponseRfx(int creatures = 3, int opposing_life = 20)
+{
+    EnsureCardsRfx();
+    static const CreatureGivingProvider provider;
+    GameState s; s.m_provider = &provider; s.phase = Phase::Beginning; s.step = Step::Upkeep;
+    s.active_player_index = 0; s.turn_number = 4; s.deck_has_sac_tutor = true;
+    s.players[0].life = 20; s.players[1].life = opposing_life;
+    PutRfx(s, "Defense of the Heart", 22000);
+    PutRfx(s, "Forbidden Orchard", 22001); PutRfx(s, "Forbidden Orchard", 22002);
+    for (int i = 0; i < creatures; ++i)
+    { TokenRfx(s, 22100 + i, 1, 1, 1, "Spirit").def_absent = true; }
+    for (int i = 0; i < 2; ++i)
+    { Card c = DefRfx("Massacre Wurm").card; c.m_number = 22200 + i; s.players[0].library.push_back(c); }
+    BeginUpkeepSacTutor(s);
+    return s;
+}
+}
+
+TEST_CASE("DotH upkeep response: already eligible double Wurm gets real Orchard taps")
+{
+    GameState s = CgUpkeepResponseRfx();
+    REQUIRE(s.upkeep_sac_tutor_triggers.size() == 1);
+    GameState live = s;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 3, 20); GameEngine game(ai);
+    MtgTestSeam::GeUpkeepStep(game, live);
+    CHECK(OpponentHasLost(live)); CHECK_FALSE(live.ActivePlayer().HasLost());
+    CHECK(Find(live, 22001)->tapped); CHECK(Find(live, 22002)->tapped);
+    CHECK(live.floating_mana.blue == 2); CHECK(live.floating_mana.wild == 0);
+    CHECK(Find(live, 22200) != nullptr); CHECK(Find(live, 22201) != nullptr);
+    PerformUpkeepSacTutor(s);
+    CHECK(OpponentHasLost(s)); CHECK_FALSE(s.ActivePlayer().HasLost());
+    REQUIRE(Find(s, 22001)); REQUIRE(Find(s, 22002));
+    CHECK(Find(s, 22001)->tapped); CHECK(Find(s, 22002)->tapped);
+    CHECK(s.floating_mana.blue == 2); CHECK(s.floating_mana.wild == 0);
+    CHECK(GyCount(s, 0, "Defense of the Heart") == 1);
+    CHECK(Find(s, 22200) != nullptr); CHECK(Find(s, 22201) != nullptr);
+    CHECK(s.upkeep_sac_tutor_triggers.empty());
+}
+
+TEST_CASE("DotH upkeep response: gifts cannot create a missed beginning trigger")
+{
+    GameState s = CgUpkeepResponseRfx(2);
+    REQUIRE(s.upkeep_sac_tutor_triggers.empty());
+    for (int i = 0; i < 2; ++i) { CreateToken(s, 1, 1, 1, std::vector<std::string>{"Spirit"}); }
+    PerformUpkeepSacTutor(s);
+    CHECK_FALSE(OpponentHasLost(s));
+    CHECK(Find(s, 22000) != nullptr); CHECK(Find(s, 22200) == nullptr);
+    CHECK_FALSE(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
+    CHECK(s.floating_mana.Total() == 0);
+}
+
+TEST_CASE("DotH upkeep response: rejected preview preserves mana and resolves once")
+{
+    GameState s = CgUpkeepResponseRfx(3, 40);
+    PerformUpkeepSacTutor(s);
+    CHECK(s.players[1].life == 28); // three real bodies, both Wurms see every death
+    CHECK_FALSE(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
+    CHECK(s.floating_mana.Total() == 0);
+    CHECK(GyCount(s, 0, "Defense of the Heart") == 1);
+    CHECK(Find(s, 22200) != nullptr); CHECK(Find(s, 22201) != nullptr);
+}
+
+TEST_CASE("DotH upkeep response: foreign metadata keeps the legacy resolution")
+{
+    GameState s = CgUpkeepResponseRfx();
+    const auto orchard = std::find_if(s.battlefield.begin(), s.battlefield.end(),
+        [](const Permanent& p) { return p.card.m_number == 22001; });
+    REQUIRE(orchard != s.battlefield.end());
+    orchard->temp_power_bonus = 1;
+    PerformUpkeepSacTutor(s);
+    CHECK(s.players[1].life == 8);
+    CHECK_FALSE(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
+    CHECK(s.floating_mana.Total() == 0);
+}
+
+TEST_CASE("DotH upkeep response: Priest lethal stops before sacrifice or search")
+{
+    GameState s = CgUpkeepResponseRfx(3, 1);
+    PutRfx(s, "Suture Priest", 22300);
+    PerformUpkeepSacTutor(s);
+    CHECK(OpponentHasLost(s)); CHECK(Find(s, 22000) != nullptr);
+    CHECK(GyCount(s, 0, "Defense of the Heart") == 0);
+    CHECK(Find(s, 22200) == nullptr); CHECK(Find(s, 22201) == nullptr);
+    CHECK(s.floating_mana.blue == 1);
+    CHECK(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
+}
