@@ -6,13 +6,19 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Current measured checkpoint — 2026-12-12
 
-Isolated executor Aura-host fix (report160) passes fresh full981:4862cases /
-3858466assertions /0skips, and all716control982 win/digest/work/finalFP exact932.
-Explicit payment scripts can tap the Aura host; ordinary/engine reservations
-remain. Exact EDF1060992 T5 now demonstrates a useful original8/b0 miss:
-original6 versus legal prefix-fed5. A still needs that prefix carried through
-its recorded child for normal play to recover5; no coverage closure is claimed.
+Engineadb758cff completes the demonstrated same-state EDF1060992 payment repair:
+original actual8/b0 fromT5 scores6; A normal committed replay now5. Empty-child
+prefix + existing engine suffix passes complete strict/bothSAFE proofs and exact
+record/hold/trait matching. No new strategic branch or Plan/Action field.
+Full9974863cases/3858495assertions/0skips; control994756games changes only the
+two holdingOFF/ON target outcomes6→5/work-2. All other754play/work/finalFP exact,
+original exact; new2FD removed and remaining26 exact. PGO/CPU and population
+coverage remain unmeasured for this source. Reports160–162 and checkpoint apply.
 
+Magus has an authored visible-payoff counterexample to compulsory activation:
+hand1 Replenish + draw2/discard3 loses a known lethal play for any hidden order.
+The original policy comparison changes later two-Magus timing and uses future
+cards; it does not establish the proposed first one-ready delay. No new policy.
 
 Validated engine27ba/src0f099bd0 (published through7d086ab74) adds a useful
 continuation payment recovery: original actual8/budget0 takesT7, the legal

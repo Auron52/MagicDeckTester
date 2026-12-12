@@ -1,3 +1,17 @@
+# Latest continuation — engineadb758cff / reports161–162
+
+Guarded complete-prefix repair validates the useful commonT5 original8 miss:
+EDF1060992 normal A6→5 with both holding policies. Full9974863cases /
+3858495assertions /0skips, own0.756control994 games change only those two targets;
+other754play/work/finalFP exact, every original exact, new2FD gone, remaining26
+exact. Two focused996cases51assertions verify negative metadata/tap guards and
+real land-child execution. All failed attempts preserved in1204member archive.
+No new strategy or Plan/Action data member. CanonicalPGO/cost is next.
+Magus990–991 (34member archive) answers the user's clairvoyance concern in scope:
+authored known-payoff hold is useful independent hidden order; the earlier
+whole-policy seed witness does not isolate firstT3delay. No timing site/policy.
+Source publication, CI/ref ownership and exact next tasks are in checkpoint.
+
 # Current continuation — report160 / checkpoint
 
 Isolated executor Aura-host fix validated: fresh979 and focused41assertions;

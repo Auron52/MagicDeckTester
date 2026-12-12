@@ -1,3 +1,15 @@
+Latest continuation (2026-12-12): reports161–162 supersede earlier prefix status.
+Engineadb758cff/src05d13aa2 completes the recorded-child payment repair after
+ordinary failure: verified prefix + existing engine suffix, exact record/hold/
+trait matching, strict and bothSAFE whole proofs. EDF1060992 normal committed
+play now6→5 under holdingOFF/ON; all other754control games play/work/finalFP
+exact, original exact, two newFD gone and remaining26 exact. Full9974863cases /
+3858495assertions /0skips; negative guards and actual land-child executor pass.
+No new strategic branch or Plan/Action field. CanonicalPGO/cost remains next.
+Magus review separates a real visible known-payoff hold from the clairvoyant
+original policy comparison; firstT3delay is not necessary for thatT5 witness.
+No timing branch implemented. Checkpoint owns publication, CI and live stages.
+
 Latest continuation (2026-12-12): report160 establishes a useful original
 actual8/budget0 miss from the exact EDF1060992 T5 state: original6 versus legal
 prefix-fed5. A scores5 but normal committed replay still6. Isolated executor

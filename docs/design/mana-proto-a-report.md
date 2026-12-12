@@ -7986,3 +7986,83 @@ and preserves the cleaned patch, fresh build, full units and every control.
 The user's exclusion process applies equally to anticipated negatives: compare
 the suspect line against a retained same-state alternative, preserve raw legal
 reports and document the scope. An expected exclusion is not an evaluation.
+
+
+## 161. Complete prefix repair recovers EDF1060992 in normal committed play
+
+Engine **adb758cff117e2cec0286e27b4b67bc3f47f13b0**, src tree
+**05d13aa249401592b75f83181f08d1891bbc930e**, follows the host fix205074f8a.
+It repairs the useful same-state original8/budget0 miss established in §160.
+No new cast order, strategic branch, flag or Plan/Action data member is added.
+
+The ordinary whole apply and existing complete certificate are tried first.
+For a selected recorded child, the fallback certifies the empty-child main
+prefix, then observes only the engine's existing suffix payments. It requires
+the derived records to match every Action field. Payment traits and line holds
+are compared by value, including their sequences; continuation-pin and site9
+segment identities remain strict, so this port may conservatively refuse them.
+Failed prefix entries, abandoned hooks, failed payments, drops, death or record
+mismatch refuse the candidate. The observed suffix is converted to explicit
+engine steps and the complete script must pass strict whole replay and BOTH
+SAFE contexts with exactly every entry consumed. An incomplete prefix never
+becomes a complete certificate by itself.
+
+Offline987 proves the exact T5 plan with7prefix entries and325existing engine
+suffix steps. Integrated988/992 and the final996 regression prove the actual
+committed executor now winsT5 without an externally installed script. Negative
+cases alter the recorded action, payment hold, traits and a tap receipt; all
+refuse. A second existing land-child case now has its own whole proof and real
+executor replay. No new child choice is searched by this repair.
+
+986's first compilation failed on a two-argument CAPTURE macro. Full993 then
+found one obsolete boundary assertion expecting all selected land children to
+be unsupported. Corrected996 checks that child through strict replay and the
+actual executor, retaining altered-land rejection;2cases/51assertions pass.
+Final full997 passes4863cases/3858495assertions, zero skips, own0. Production
+and Release binary are SHA-exact992 throughout the test-only correction.
+All red attempts remain archived, including988's copied driver-scope erratum.
+
+Control994 completes204jobs/756games in one nproc32/RSS28 pool, own0. All716
+prior control982 outcomes, digests, work and final fingerprints remain exact.
+Only EDF1060992 changes in the extra40-game chunk: holdingOFF andON both6→5,
+work-2 each. Every other754 game, including every original-payer game, remains
+exact. The two new A-only forecasts disappear; the other26 raw reports match982
+as a multiset. No board/enabler mismatches. These are Release development checks,
+not refreshed EDF means, all-deck quality or CPU measurements.
+
+Archive `prefix986-997-validated` verifies1204members, preserving both complete
+control traces, fresh builds, full units, failed attempts and exact patches.
+Canonical PGO/parity and incremental CPU measurement are next. The query and
+whole replay costs are retained to support a demonstrated useful original8 miss;
+no claim that this overhead is free or population-neutral is made yet.
+
+## 162. Magus has a visible reason to hold, but the original timing proposal was not isolated
+
+The user requested a clairvoyance test and concrete line details before adding
+a timing branch. The original policy comparison used clairvoyant8/budget0
+search and changed Magus timing onT3/T4/T5, with two Magi on the later turns.
+Its main-policyT3 draws a second Magus before dredging; default upkeep dredging
+mills that card instead. That hidden-order sensitivity prevents treating the
+faster replay alone as a blind-policy justification.
+
+990 forces first-Magus activation inT3upkeep, provider-ranked discards, then a
+natural draw. Original8/budget0 from the resulting identicalT3 state wins6 under
+upkeep future policy and5 under existing main future policy. Delaying the first
+T3activation is therefore not required for the oldT5 witness. These diagnostic
+choices used the earlier revealed trace; CLI reveal omission does not make them
+blind. A receipt erratum preserves the overly strong original wording.
+
+A separate991 tactical fixture establishes a nonclairvoyant reason to decline:
+one known Replenish, four ready lands, one ready Magus and visible lethal Gods
+in the graveyard. Activating with a one-card hand draws two then discards all
+three, necessarily losing Replenish for any hidden order. The engine cannot win
+thatT5 under upkeep policy; main timing casts the known payoff and winsT5,
+opponent-8/ownlife16. It uses the exact60-card deck composition, but is authored,
+not an exact-seed reachability or population proof. The original seed's later
+main sequence also casts Replenish before consuming the second activation;
+its needed fourth land still depends on draws.
+
+Full details are in `gods-early-magus-continuation-review.md`. Archive
+`magus990-991-reviewed` verifies34members. No new timing site/provider policy,
+frequency/CPU estimate or adoption follows. Narrowly evaluate optional
+activation using visible hand/payoff/source information before a revised review.

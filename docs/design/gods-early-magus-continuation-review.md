@@ -109,3 +109,68 @@ of main timing follows from this unfinished screen. A scoped timing proposal
 still needs the user's review and an affordable implementation. Raw attempts,
 completed witnesses and their limits are archived in diagnostics885-901;
 report148 and magus898-partial.json are the measured continuation.
+
+
+## Clairvoyance review990–991, 2026-12-12
+
+The user asks to test whether the proposed timing choice merely exploits hidden
+cards, and to explain the line before adding a branch. The earlier whole-policy
+comparison does not isolate the proposed one-ready-Magus choice. Search in this
+engine is clairvoyant; a legal faster replay alone cannot settle this concern.
+No new timing site or provider change is implemented.
+
+### What happens in the original seed
+
+The preserved main-policy T5 line casts Magus onT2, then:
+
+| Turn | Played sequence |
+|---|---|
+|3|Draw Xenagos; cast Looting, drawing Gemstone Mine and a second Magus; discard dredgers; activate the first Magus to dredge; play Mine and cast the second Magus.|
+|4|Flash back Mystic Retrieval to return Replenish; activate both Magi and finish with Replenish plus a Troll in hand.|
+|5|Use the first Magus to find a fourth land; retain Replenish, play the land, and cast Replenish before the second Magus activation.|
+
+The second Magus really is among the early hidden cards. Default upkeep then
+normal-draw dredging mills it instead of drawing it. That is one hidden-order
+sensitivity, not sufficient evidence that waiting was a good visible-information
+choice onT3. The comparison also changes both Magi's later timing.
+
+990 isolates part of this: force the first Magus to activate inT3upkeep, take
+ordinary provider-ranked discards, and force a natural draw instead of dredging.
+From the resulting identicalT3 state, original actual8/budget0 wins6 under the
+upkeep policy and5 under the existing main-only diagnostic. The latter casts
+Looting and the second Magus onT3, then uses the sameT4/T5 sequence above.
+Thus delaying that firstT3 activation is not necessary for the observedT5 win.
+The later timing restriction remains relevant. This pair does not establish a
+blind natural-draw policy: the investigator had already read the revealed trace.
+CLI reveal was omitted, but the original receipts' wording "no upcoming_draws
+consulted" was too strong; `reveal-erratum.json` explicitly corrects it without
+rewriting raw receipts. Both handbacks still use clairvoyant search.
+
+### A separate benefit with no hidden-card dependency
+
+991 stages an authored tactical board using the exact60-card Gods composition:
+one ready Magus, four ready Cities, Replenish alone in hand, all15 Gods plus two
+dredgers in the graveyard, and the remaining37 deck cards in the library.
+This is a card-valid tactical fixture, not the exact seed's reachable-state proof
+or a population measurement. All needed mana and lethal payoffs are visible.
+
+Upkeep activation draws two and discards three. Starting with one card, every
+card in hand must go, including Replenish. This hand-count fact holds for any
+hidden order. Actual engine replay under the upkeep policy leaves opponent20
+and cannot winT5. The identical fixture under existing main timing casts the
+known Replenish and winsT5, opponent-8/ownlife16. It needs no helpful future draw.
+This establishes a real reason to decline an optional activation when it would
+consume a known payoff. It does not validate a general main-only policy or prove
+that one extra one-ready timing branch repairs the original seed.
+
+The original main-policyT4 endpoint also has a visible hand-count concern:
+two Magi and only Replenish plus a Troll in hand. Two successive draw-two /
+discard-three activations consume that whole hand before the normal draw;
+main timing can cast the payoff before consuming the last card. The exact
+originalT5 line still needs a fourth land, so its turn-five finish is not claimed
+to be independent of hidden draws.
+
+Next evaluate a scoped optional-activation policy from visible hand/payoff and
+ready-source information. Keep the raw original8 miss and the failed upkeep
+continuations. The broad main-only screen remains incomplete; no frequency,
+population quality, CPU or adoption verdict follows from this tactical check.
