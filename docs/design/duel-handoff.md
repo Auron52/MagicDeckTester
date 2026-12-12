@@ -1159,3 +1159,26 @@ USER clarification 12-12 (verbatim): "There are no auras in Enchanted Evening ex
 since when they become creatures (such that parallax wave could target them) they immediately die. The aura thing only
 matters for opponents and there is it is usually a good thing." (A Wave exile of an opponent's enchanted creature sends
 the Aura to the graveyard for good: a gain for EE.)
+
+## Checkpoint 12-12 ~23:10 UTC (parent session 9343bb0f, before compaction)
+S=/workspaces/MagicDeckTester/build/scratch/duel. control-mode = 707b6c85b (CI watch running).
+- **nck LANDED** (0904b0fa6, CI green; no-win fix 64eca3393 + docs 707b6c85b): default K=1, nc_known on. Final NA A/B
+  (nc_known): 1195 pairs +0.5 pp (se 0.5), CPU x1.03. Old NK (K=4) A/B INVALID (root-key bug 79b517020, then no-win bug
+  64eca3393). asflip (pre-no-win fix): EE-only K=4 turns 15 of 26 reproduced always-sweep/HEX losses to EE wins, 0 new
+  losses (selected keys: not a verdict). Details duel-nc.md 6.9 / 7.7.
+- **Valid K A/B queued**: S/nckK/chain.sh PID 4002274, waits parent_chain.DONE then BOX.lock; 3597 jobs (K1 / K4 both
+  sides / KE EE-only K=4) on binary 64eca3393; ~480 core-h (~20 h). Markers nckK/ab/DONE|STOPPED; report
+  `python3 S/nckK/rep.py S/nckK/ab/batch.err`. USER Q (open, numbers pending): K default 1 vs 4 + per-sample budget.
+- **Parent chain** S/ee_defence/parent_chain.sh (log parent_chain.log): BS + EV EE-defence arms DONE; holds BOX.lock for
+  viewer c12 stamps (365/382 at 22:31) then c13 deckab -> c12/DONE, c13/DONE1, parent_chain.DONE. Then launch a fresh
+  viewer agent from .claude/worktrees/duel-viewer-proc-c11/logs/duel/duel-viewer-proc-handoff-v8.md.
+- **EE defence** (wip/duel-ee-defence, agent ade17d3451e56059c ~226K): fixes 6affb9fc5 + 26f84eafd, b3 build + E2 run in
+  flight; land after its report. USER Q to surface with numbers: should the opponent's search model EE's defence.
+- **Telepathy landing** (wip/duel-telepathy-land 74a6965cc, rebased on 707b6c85b; handoff
+  logs/duel/duel-telepathy-land-handoff.md in .claude/worktrees/duel-telepathy-land): gate chain S/tpland/chain.sh PID
+  4031651 (marker chain.DONE) builds, commits the Silvergill DRAW-log fix (own commit, LOCAL until pushed), runs gates +
+  goldfish smoke with/without the fix. Agreement result (12-12): TP 163/214 seq agreed, 90% hand-known; every
+  disagreement information-caused; window-scorer gap is the scorer's model, not its budget. USER Q: Silvergill fix moves
+  the play digest (GT) for merfolk, snow, beasts, stompy, kittyv3, martyr, mazesend (+2HG); default = fix, accept GT.
+- **Then**: set3 (105 seed pairs, identity-checked) after EE defence lands -> tell the USER; then stack plan M1 + S0
+  (docs/design/duel-stack-priority.md; USER Qs Q1-Q4 there, defaults stated).
