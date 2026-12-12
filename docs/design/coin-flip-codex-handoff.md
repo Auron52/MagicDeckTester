@@ -1,3 +1,35 @@
+## V4 prepared and certified diagnostic dependency queue — 2026-12-12 08:25 UTC
+
+Full Coin proper landing → PRIMARY build/viewer → Triple objective remains ACTIVE,
+v4 sole writer, v3 exclusively owns six legacy actual receipts, root read-only.
+Mixed43 still RUNNING10 complete summaries. Root independent fourth solo pair
+1c2280/0 PASS:425 exactGIs/units/FNV/average; OFF2309turns/3loss vsON2321/2loss,
+33slower/21faster/371ties, recovered248. Four shipped pairs total121slower/+53
+penalizedturns; separate d3 pair12slower/+8. ALL searched slower remain pairedD8,
+no default/cap/quality/cost waiver. CPU remains a measured diagnostic concern.
+
+New ignored PRIMARY hinata-first-pair-cost-diagnostic-queue-v1 packet prepared,
+readytrue ONLY for waiting; runner remainsreadyfalse, NO queue/engine launched
+at this archival checkpoint. Exact parent2760078/start50118653 must terminate,
+then actual GLOBAL1267 exit0+child0+fourmarkers0+verify, reviewed frozen14inputs,
+original6 declarations and exact source490/ELF0739 before admitted config change.
+Only ready/status change allowed; before AND after hashes asserted. Existing
+run.sh heavy.lock serializes against unchanged heldout/standard queues with
+nondeterministic order accepted. No retry; parentquality2 remains diagnostic
+input, not acceptance. Five immutable codefiles+config and all4scopefiles frozen;
+queue-freeze anchored in tracked15member archive/JSON. Root13ebd2 boundedPASS;
+requested explicit after_sha assertion added. Source490 freeze now extends through
+this diagnostic closure. Original19enginefree checks+exact6 validation retained;
+newqueue syntax/declaration PASS, no engine was used. InstrumentedCPU/wall never
+adoption evidence. See landing-evidence/hinata-first-pair-cost-diagnostic-queue-v1.json.
+
+Owner25m next08:30:51.895960/cell97,2h10:05:53; verified replacementv5 next08:31:54/
+cell8; active-host only/no closed-host guarantee. Old standby2664346 safely retired
+at08:11:58 after actual08:11:24 fire (receipt scratch/codex-coin/v4-standby-timer-retired.json),
+new owner timers remain live. Dirtysuitecost/PRIMARY/userrefs/benchmark/Triple preserved.
+Next push prepared archive, launch ONLY waitingqueue with own final-only completion
+waiter and verifiedPID/start, then continue parent completion/audits/diagnosis.
+
 ## V4 takeover accepted and health verified — 2026-12-12 08:10 UTC
 
 After pushed release2395e6115, v4 accepted sole writer/integrator and user-progress
