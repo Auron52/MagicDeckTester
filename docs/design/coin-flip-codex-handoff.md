@@ -1,3 +1,27 @@
+## Actual fresh mixed pool launched — 2026-12-12 07:08 UTC
+
+Existing queue1267 advanced normally through all frozen before-proofs and fresh
+memory admission; actual engine2794074/start50993905 is RUNNING, fourworkers,
+9GiBcap, exact43jobs/29,699physical, freshwins. --resume reports ZERO reused games,
+ZERO partials/conflicts; this is fresh execution, no inherited results. Actual
+ELF073973996d1671f46204c36f8cc386ba1bb93e1c361cffceae67a2a73d572a55 andmanifest
+be02b30f3d756e9480f4218d9adb361a1444a76d7cacb821056191ea9f34f127 captured with
+PID/start, argv and exact12-key MTGenvironment. MAIN2/PREP globals0; exact15OFF+
+15ON Hinata jobflags retained; Coin13 flags absent. Source490/d36 genuinePGO.
+
+Root independent actualbc2b4b at07:06:50.673638 rechecked LIVE /proc PID/start,
+realexe/SHA/argv/environment and full43union, PASS. Owneractual7e71e6 confirms
+stageRUNNING_ONE_FRESH43_JOB_POOL and no partial reuse. Admission nproc32,
+workers4 explicit memoryexception;21GiB envelope (pool9+protectedCG9+host3),
+MemAvailable19,013,373,952bytes. No compiler overlap or cap/default/scope change.
+
+Owner1267/session32091 remains sole trueglobalcompletion harvester; persist raw
+actualreturn first, then explicit nonindependent scoped-attribution receipts.
+Heldout allsearchedslower/standard767/allstandardd8 remain dependent queues.
+Execution/quality/proofs stillpending, no adoption/GT/PRIMARY/viewer claim.
+Owner07:21/cell1529,2h07:46; root07:07/cell3252 and standbyv4read-only. Fullgoal
+ACTIVE; source490 frozen, no extra engine or protected-run interruption.
+
 ## Owner continuity and mixed-pool preflight — 2026-12-12 06:59 UTC
 
 Owner06:56:14.515888 timer ACTUAL1483/0/97721e harvested; final-only watcher
