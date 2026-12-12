@@ -694,4 +694,6 @@ bool LookaheadOpponentCombat(GameState& s);
 // Prepare a freshly set-up goldfish state for a duel (3.3): the pool opponent's library and hand removed, its land
 // turn and spawns off, our own death live, blocking armed (the attacker's lookahead models the defender with RulePlan).
 void PrepareDuelState(GameState& s);
+// Option::drop_spell_targets (ai/duel/DuelResponse.h) applied to a spell's fixed-burn pin (DuelChannel.cpp).
+void DropPinTargets(StackEntry& e, const std::vector<int>& drop);
 }  // namespace duel

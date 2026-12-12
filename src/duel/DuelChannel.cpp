@@ -2426,4 +2426,20 @@ void PrepareDuelState(GameState& s)
     // The own-turn search's Hexcatcher counter model: GameState::duel_hex_search's comment.
     s.duel_hex_search = true;
 }
+// Option::drop_spell_targets on the spell `e` (CR 608.2b, a spell with several targets some of which became illegal):
+// the dropped card numbers leave its fixed-burn pin, so it resolves for the rest only (ResolveFixedBurnPin checks each
+// half independently: a first of -3 and a second of -2 hit nothing). A blinked permanent keeps its card number here,
+// so without this the spell would still find it (CR 400.7: it is a new object). GenericWindow (DuelRunner.cpp) and the split
+// (DuelSplit.inc) apply it.
+void DropPinTargets(StackEntry& e, const std::vector<int>& drop)
+{
+    if (drop.empty()) { return; }
+    FixedBurnPin pin;
+    if (!DecodeFixedBurnPin(e.tutor_target, pin)) { return; }
+    const auto in = [&](int n) { return n > 0 && std::find(drop.begin(), drop.end(), n) != drop.end(); };
+    if (in(pin.first)) { pin.first = -3; }
+    if (in(pin.second)) { pin.second = -2; }
+    e.tutor_target = WithFixedBurnPin(e.tutor_target, pin);
+}
+
 }  // namespace duel

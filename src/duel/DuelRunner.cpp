@@ -2056,6 +2056,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         }
     }
     bool remap_now = false;
+    std::vector<int> drop_now;   // Option::drop_spell_targets of the applied option (apply_pair -> the continuation)
     auto remap = [&tgt_nums](StackEntry& e, const GameState& g)
     {
         for (std::size_t k = 0; k < e.targets.size() && k < tgt_nums.size(); ++k)
@@ -2074,6 +2075,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
                           int* x_dmg = nullptr) -> bool
     {
         remap_now = false;
+        drop_now.clear();
         if (y == 0) { return false; }
         std::vector<int> before;
         if (added != nullptr)
@@ -2110,6 +2112,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         if (!y_countered)
         {
             const int life0 = g.players[0].life;
+            drop_now = yo.drop_spell_targets;
             if (yo.resolve) { yo.resolve(g); }
             if (x_dmg != nullptr && g.players[0].life < life0) { *x_dmg += life0 - g.players[0].life; }
             spell_countered = site.window == duelhook::Window::AfterCast && site.spell != nullptr
@@ -2153,6 +2156,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
                 {
                     g.stack.push_back(*site.spell);
                     if (remap_now) { remap(g.stack.back(), g); }
+                    DropPinTargets(g.stack.back(), drop_now);
                 }
                 return FovResumeAfter(g);
             case duelhook::Window::DrawStep:
@@ -2191,6 +2195,12 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         }
     }
     const bool forced_sweep = force_y > 0;
+    // SEVERAL sweep variants (EE's loop sweep, and the sweep followed by a Wave save of what the spell would remove:
+    // USER 2026-12-12, "The combo can be used defensively"): the hold stays pruned, but WHICH sweep is searched -- every
+    // wins_ties option is a candidate, pass and the unflagged options score below every leaf. One variant: taken
+    // unsearched as before.
+    const bool sweep_choice = forced_sweep
+        && std::count_if(menu.begin(), menu.end(), [](const Option& o) { return o.wins_ties; }) > 1;
     RespSearchResult res;
     // X's ANSWER to the option `hy` Y fixed: SearchResponse over that one option and X's REAL answers (pass first), with
     // pass scored below every leaf so the answer is the one returned. X's own decision: it reads X's real hand. NC, the
@@ -2243,6 +2253,8 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
             },
             [&](GameState& probe, int resume, int y, int x, int det)
             {
+                if (sweep_choice && (y == 0 || !menu[static_cast<std::size_t>(y - 1)].wins_ties))
+                { FovScore worst; worst.outcome = -1; return worst; }
                 r.probe_owner_ops.clear();
                 r.probe_after = duelhook::AfterResolve{};
                 if (y > 0)
@@ -2284,7 +2296,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
             res.scored = ax.scored;
         }
     }
-    else if (forced_sweep)
+    else if (forced_sweep && !sweep_choice)
     {
         // ALWAYS-SWEEP: Y's option is the provider's prune (taken unsearched); X's answer to it is X's own decision,
         // searched on X's real answers (or asked of a human X), exactly as stage 2 of the two-stage window below.
@@ -2345,7 +2357,8 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         r.lines.push_back(std::string("window ") + duelhook::WindowName(site.window) + ": " + what + " [options="
                           + std::to_string(menu.size()) + " leaves=" + std::to_string(res.scored)
                           + (res.demoted != 0 ? " race-tie kept pass" : "")
-                          + (forced_sweep ? " always-sweep forced" : "")
+                          + (forced_sweep ? (sweep_choice ? " always-sweep forced (variant searched)"
+                                                          : " always-sweep forced") : "")
                           // cand11 (log only): a wins_ties option (EE's WP10e loop sweep) was on the menu, so a pass
                           // here is a window where the loop was live and the responder held.
                           + (std::any_of(menu.begin(), menu.end(), [](const Option& o) { return o.wins_ties; })
@@ -2357,6 +2370,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     if (apply_pair(s, res.y, res.x, &r.added_perms, &r.x_window_dmg)) { site.countered = true; }
     // WP10e: the engine's own copy of the spell (ResolveStack's local entry, handed in read-only) keeps its targets.
     if (remap_now && !site.countered && site.spell != nullptr) { remap(*const_cast<StackEntry*>(site.spell), s); }
+    if (!site.countered && site.spell != nullptr) { DropPinTargets(*const_cast<StackEntry*>(site.spell), drop_now); }
     const Option& yo = menu[static_cast<std::size_t>(res.y - 1)];
     if (site.window == duelhook::Window::EtbTrigger && yo.after_resolve) { site.after_resolve = yo.after_resolve; }
     if (yo.pay) { r.owner_ops.push_back(yo.pay); r.owner_ops_at.push_back(r.wave_ex.size()); }

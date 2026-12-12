@@ -5,6 +5,7 @@
 #include "../../core/SpellEffects.h"
 #include "../../duel/DuelChannel.h"
 #include <algorithm>
+#include <optional>
 #include <utility>
 // Enchanted Evening duel overrides (see EnchantedEveningDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 
@@ -56,13 +57,21 @@ int EnchantedEveningDuel::DefenderPermanentValue(const GameState& s, int owner, 
 //       shroud (CR 702.18a) stops our own Wave too: its grant sources are exiled first, exactly as the end-step loop
 //       does (WaveSelfTargetEnablers), and come back with the rest. A targeted Sterling Grove may instead be
 //       sacrificed for its tutor (CR 602.2: the sacrifice is a cost), which also leaves the spell no target.
+//       THE DEFENSIVE COMBO (USER 2026-12-12, "The combo can be used defensively"): the targets are read from the
+//       StackEntry AND from a fixed-burn pin (a duel burn deck's Lightning Bolt carries its target there; SpellTargetsOf)
+//       -- without the pin every Bolt at our creature looked target-less and went unanswered. A targeted Wave is saved
+//       by its own blink, and any Wave by another Wave ("with two Parallax wave one can defend the other"). A pinned
+//       spell with a player target too (Searing Blaze) is not countered: its creature half is dodged and it resolves
+//       at the player (CR 608.2b; Option::drop_spell_targets drops the blinked creature from the pin). Auras are never
+//       targets (Opalescence animates only non-Aura enchantments, so FadeExileTargetLegal refuses them).
 //   (2) It TARGETS only the active side's creatures (a pump, an Aura): the Wave exiles them; the spell has no legal
 //       target. One counter each.
 //   (3) It targets no permanent but would REMOVE some of ours as it resolves (a sweeper; read from its card data:
 //       damage to each creature, X damage to each creature, Call Forth the Tempest's mana-value damage, destroy each
 //       enchantment): the Wave exiles the threatened ones (the most valuable first, as many as the counters pay). If
 //       the wipe also kills the Wave (a creature under Opalescence) they come back right after it resolves; else they
-//       wait for the Wave to leave. A threatened Sterling Grove may be sacrificed for its tutor instead (each tutor
+//       wait for the Wave to leave. Another threatened Wave is among them (it comes back with fresh counters), so
+//       a creature sweeper leaves only the acting Wave and the (non-creature) Opalescence to hit. A threatened Sterling Grove may be sacrificed for its tutor instead (each tutor
 //       name a separate option; with the rest still Waved, or alone).
 //  AFTER BLOCKERS (CR 509.6): our blockers that the attacker they block would kill (its power reaches their toughness
 //   less damage, or deathtouch) are exiled by the Wave: the attacker REMAINS BLOCKED (CR 509.1h / 506.4) and deals no
@@ -206,28 +215,34 @@ void OrderByValue(const EnchantedEveningDuel& prov, const GameState& own, std::v
 // Groves whose shroud grant covers the targets, exiled first and back with the rest), then as many targets as the
 // counters pay (`all_or_none`: every target or no option). Returns the sequence (empty = none), checked on a copy of
 // our state. `blink`: the Wave then exiles itself (needs one more counter).
-std::vector<int> SaveSeq(const GameState& own, const OwnWave& w, std::vector<int> targets, bool blink, bool all_or_none)
+// `self`: the Wave itself is one of the permanents to save (a removal spell targets it): only the blink saves it (CR 400.7:
+// the Wave that comes back is a new object), and that blink counts as saving something.
+std::optional<std::vector<int>> SaveSeq(const GameState& own, const OwnWave& w, std::vector<int> targets, bool blink,
+                                       bool all_or_none, bool self = false)
 {
+    if (self && !blink) { return std::nullopt; }
     const std::vector<int> orig = targets;
     std::vector<int> en;
-    if (!WaveSelfTargetEnablers(own, 0, w.idx, en)) { return {}; }   // the Wave is no creature, or shroud is permanent
+    if (!WaveSelfTargetEnablers(own, 0, w.idx, en)) { return std::nullopt; }   // no creature Wave, or permanent shroud
     targets.erase(std::remove_if(targets.begin(), targets.end(), [&](int n)
                   { return n == w.num || std::find(en.begin(), en.end(), n) != en.end(); }), targets.end());
     const int room = w.counters - static_cast<int>(en.size()) - (blink ? 1 : 0);
-    if (room < 0) { return {}; }
+    if (room < 0) { return std::nullopt; }
     if (static_cast<int>(targets.size()) > room)
     {
-        if (all_or_none) { return {}; }
+        if (all_or_none) { return std::nullopt; }
         targets.resize(static_cast<std::size_t>(room));
     }
     std::vector<int> seq = en;
     seq.insert(seq.end(), targets.begin(), targets.end());
-    // At least one permanent we set out to save is in it (exiling only enablers saves nothing).
-    if (std::none_of(seq.begin(), seq.end(), [&](int n) { return std::find(orig.begin(), orig.end(), n) != orig.end(); }))
-    { return {}; }
+    // At least one permanent we set out to save is in it (exiling only enablers saves nothing) -- or the Wave itself,
+    // saved by its own blink.
+    if (!self && std::none_of(seq.begin(), seq.end(),
+                              [&](int n) { return std::find(orig.begin(), orig.end(), n) != orig.end(); }))
+    { return std::nullopt; }
     TapSpeculationScope spec;   // a legality probe: no play events
     GameState g = own;
-    if (!OwnWaveSeq(g, w.num, seq, blink, /*check=*/true)) { return {}; }
+    if (!OwnWaveSeq(g, w.num, seq, blink, /*check=*/true)) { return std::nullopt; }
     return seq;
 }
 
@@ -239,11 +254,12 @@ std::vector<int> ToProj(const std::vector<int>& own_nums)
 }
 
 duelresp::Option OwnSaveOption(const OwnWave& w, const std::vector<int>& seq, bool blink, const std::string& label,
-                               duelresp::Option::Counter counter)
+                               duelresp::Option::Counter counter, const std::vector<int>& drop = {})
 {
     duelresp::Option o;
     o.label = label;
     o.counter = counter;
+    o.drop_spell_targets = drop;
     const int wave = w.num, fading = w.fading;
     const std::vector<int> act_seq = ToProj(seq);
     o.resolve = [wave, act_seq, blink, fading](GameState& s) { ActiveWaveSeq(s, wave, act_seq, blink, fading); };
@@ -415,6 +431,55 @@ std::vector<int> OwnNonWave(const GameState& own, const std::vector<int>& act_nu
     return out;
 }
 
+// Own numbers of active-state projections of ours, Waves included (a Wave is saved by its own blink or by another
+// Wave); empty when any of them is not ours.
+std::vector<int> OwnOf(const GameState& own, const std::vector<int>& act_nums)
+{
+    std::vector<int> out;
+    for (int n : act_nums)
+    {
+        if (n < kProj) { return {}; }
+        const int i = FindNum(own, n - kProj);
+        if (i < 0 || own.battlefield[static_cast<std::size_t>(i)].controller_index != 0) { return {}; }
+        out.push_back(n - kProj);
+    }
+    return out;
+}
+
+// THE SPELL'S TARGETS as the window sees them (active-state card numbers): its StackEntry targets, and -- for a fixed-
+// target burn spell (Lightning Bolt, Chain Lightning, Searing Blaze ...; SpellEffects.h FixedTargetedBurn) -- the
+// FIXED-BURN PIN, which carries its targets by card number in `tutor_target` instead (the duel burn providers search
+// them: SearchesFixedBurnTargets). Without the pin a Bolt at our creature looked target-less and nothing answered it.
+struct SpellTargets
+{
+    std::vector<int> perm;   // permanent targets (unique)
+    bool player = false;     // a player (or other non-permanent) target as well
+    bool pin = false;        // the targets came from a fixed-burn pin (dropped by number: Option::drop_spell_targets)
+    bool bad = false;        // a target index the window cannot read
+};
+SpellTargets SpellTargetsOf(const GameState& act, const StackEntry& e)
+{
+    SpellTargets out;
+    auto add = [&](int n) { if (std::find(out.perm.begin(), out.perm.end(), n) == out.perm.end()) { out.perm.push_back(n); } };
+    for (const Target& t : e.targets)
+    {
+        if (t.type != Target::Type::Permanent) { out.player = true; continue; }
+        if (t.permanent_index < 0 || t.permanent_index >= static_cast<int>(act.battlefield.size())) { out.bad = true; continue; }
+        add(act.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number);
+    }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+    FixedBurnPin pin;
+    if (d != nullptr && FixedTargetedBurn(*d) && DecodeFixedBurnPin(e.tutor_target, pin))
+    {
+        out.pin = true;
+        if (pin.first > 0) { add(pin.first); }
+        else if (pin.first == 0 || pin.first == -1) { out.player = true; }
+        if (pin.second > 0) { add(pin.second); }
+        for (int n : out.perm) { if (FindNum(act, n) < 0) { out.bad = true; } }
+    }
+    return out;
+}
+
 std::string SpellName(const duelresp::MenuCtx& c)
 {
     return c.site != nullptr && c.site->spell != nullptr ? c.site->spell->source.m_name.str() : std::string("the spell");
@@ -534,28 +599,31 @@ void LoopSweepOption(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& 
     Option o;
     o.wins_ties = true;
     // The spell's permanent targets against what the loop removes (their creatures; our Wave and enablers blinked).
+    // Read from its StackEntry targets or its fixed-burn pin (SpellTargetsOf).
     if (e != nullptr)
     {
+        const SpellTargets st = SpellTargetsOf(act, *e);
+        if (st.bad) { return; }
         std::vector<int> removed = t;
         removed.push_back(kProj + ln.w.num);
         for (int n : ln.en) { removed.push_back(kProj + n); }
-        int perm_n = 0, hit = 0;
-        bool other = false;
-        for (const Target& tg : e->targets)
-        {
-            if (tg.type != Target::Type::Permanent) { other = true; continue; }
-            if (tg.permanent_index < 0 || tg.permanent_index >= static_cast<int>(act.battlefield.size())) { return; }
-            ++perm_n;
-            const int n = act.battlefield[static_cast<std::size_t>(tg.permanent_index)].card.m_number;
-            if (std::find(removed.begin(), removed.end(), n) != removed.end()) { ++hit; }
-        }
-        if (hit > 0 && (hit < perm_n || other)) { return; }   // partly illegal: the next window sweeps
+        std::vector<int> hits;
+        for (int n : st.perm) { if (std::find(removed.begin(), removed.end(), n) != removed.end()) { hits.push_back(n); } }
+        const int perm_n = static_cast<int>(st.perm.size()), hit = static_cast<int>(hits.size());
+        if (hit > 0 && hit < perm_n) { return; }   // partly illegal permanent targets: the next window sweeps
         if (hit > 0)
         {
             if (c.window != Window::AfterCast) { return; }
-            o.counter = Option::Counter::Graveyard;   // every target gone: it does not resolve (CR 608.2b)
+            if (st.player)
+            {
+                // A pinned spell with a player target too (Searing Blaze): it still resolves at the player (CR 608.2b);
+                // the blinked permanents are dropped from its pin. Index targets cannot be dropped: no option.
+                if (!st.pin) { return; }
+                o.drop_spell_targets = hits;
+            }
+            else { o.counter = Option::Counter::Graveyard; }   // every target gone: it does not resolve (CR 608.2b)
         }
-        else if (perm_n > 0) { o.remap_spell_targets = true; }
+        else if (perm_n > 0 && !st.pin) { o.remap_spell_targets = true; }
     }
     o.label = LoopLabel(act, t) + (entrant != 0 ? " and " + e->source.m_name.str() + " after its enters trigger" : "")
             + " (" + duelhook::WindowName(c.window) + ")";
@@ -627,25 +695,34 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
     }
     if (waves.empty() && groves.empty()) { return; }
 
-    // Wave saves of `targets` (own numbers, ordered), each Wave in turn until one can (a restriction: two Waves at once
-    // are rare). `blink_too`: also the blink form. Grove options for a threatened Grove: alone, and with the Wave
-    // saving the rest.
+    // Wave saves of `targets` (own numbers, ordered). EVERY live Wave of ours is offered as the one acting (USER
+    // 2026-12-12: "with two Parallax wave one can defend the other"): a Wave among the targets is saved by its own blink
+    // (it must leave; CR 400.7: it comes back a new object with fresh counters) or by another Wave exiling it; a Wave
+    // exiled by another Wave returns what IT held at once (its own leave trigger), and comes back itself when the acting
+    // Wave leaves. `blink_too`: also the blink form. Grove options for a threatened Grove: alone, and with the Wave
+    // saving the rest. `drop`: the spell's permanent targets the save makes illegal while it still resolves for a player
+    // (Option::drop_spell_targets). Returns the menu positions of the Wave-save options it added.
     auto own_saves = [&](std::vector<int> targets, bool all_or_none, bool blink_too, const std::string& why,
-                         Option::Counter counter)
+                         Option::Counter counter, const std::vector<int>& drop)
     {
+        std::vector<std::size_t> added;
         OrderByValue(*this, own, targets);
         for (const OwnWave& w : waves)
         {
-            bool any = false;
+            // A TARGETED Wave must leave (all_or_none: the targeted case); a Wave a sweeper threatens may stay and die
+            // to it -- its leave trigger is what brings the others back -- so there it is simply not its own target.
+            const bool self = all_or_none && std::find(targets.begin(), targets.end(), w.num) != targets.end();
             for (int b = 0; b < (blink_too ? 2 : 1); ++b)
             {
-                const std::vector<int> seq = SaveSeq(own, w, targets, b == 1, all_or_none);
-                if (seq.empty()) { continue; }
-                out.push_back(OwnSaveOption(w, seq, b == 1, std::string("Parallax Wave exiles ") + NamesOf(own, seq)
-                                            + (b == 1 ? " then itself (blink)" : "") + " " + why, counter));
-                any = true;
+                const std::optional<std::vector<int>> seq = SaveSeq(own, w, targets, b == 1, all_or_none, self);
+                if (!seq) { continue; }
+                const std::string wname = "Parallax Wave";
+                std::string label = wname + (seq->empty() ? std::string("") : " exiles " + NamesOf(own, *seq)
+                                                                                   + (b == 1 ? " then" : ""));
+                if (b == 1) { label += seq->empty() ? " exiles itself (blink)" : " itself (blink)"; }
+                added.push_back(out.size());
+                out.push_back(OwnSaveOption(w, *seq, b == 1, label + " " + why, counter, drop));
             }
-            if (any) { break; }
         }
         for (int g : groves)
         {
@@ -666,8 +743,9 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
                     OwnWave w2 = w;
                     w2.idx = FindNum(after, w.num);
                     if (w2.idx < 0) { continue; }
-                    rseq = SaveSeq(after, w2, rest, false, all_or_none);
-                    if (!rseq.empty()) { rw = &w; break; }
+                    const bool self = all_or_none && std::find(rest.begin(), rest.end(), w.num) != rest.end();
+                    const std::optional<std::vector<int>> r = SaveSeq(after, w2, rest, false, all_or_none, self);
+                    if (r) { rseq = *r; rw = &w; break; }
                 }
             }
             // A targeted spell must lose EVERY target (all_or_none): the Grove alone only when it is the only one.
@@ -676,16 +754,52 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
             {
                 if (alone_ok)
                 {
-                    out.push_back(GroveOption(gn, t, nullptr, {}, "Sterling Grove sacrificed (tutor " + t + ") " + why,
-                                              counter));
+                    duelresp::Option o = GroveOption(gn, t, nullptr, {}, "Sterling Grove sacrificed (tutor " + t + ") "
+                                                     + why, counter);
+                    o.drop_spell_targets = drop;
+                    out.push_back(std::move(o));
                 }
                 if (rw != nullptr)
                 {
-                    out.push_back(GroveOption(gn, t, rw, rseq, "Sterling Grove sacrificed (tutor " + t
-                                              + "), Parallax Wave exiles " + NamesOf(own, rseq) + " " + why, counter));
+                    duelresp::Option o = GroveOption(gn, t, rw, rseq, "Sterling Grove sacrificed (tutor " + t
+                                                     + "), Parallax Wave exiles " + NamesOf(own, rseq) + " " + why,
+                                                     counter);
+                    o.drop_spell_targets = drop;
+                    out.push_back(std::move(o));
                 }
             }
             break;   // one Grove (identical Groves: an identity fold)
+        }
+        return added;
+    };
+
+    // WP10e x USER 2026-12-12 (the combo is DEFENSIVE): with the opponent controlling a creature our Wave can target,
+    // the driver's always-sweep takes a loop-sweep option unsearched over the hold. So every Wave save below is ALSO
+    // offered after the loop sweep, in one option (the sweep exiles their creatures for good and blinks our Wave back
+    // with fresh counters; then the save, on the fresh Wave). Flagged wins_ties like the sweep: the driver SEARCHES
+    // among the sweep variants (DuelRunner GenericWindow), so the plain sweep stays a candidate -- a removal spell may
+    // still be let through when that scores better.
+    auto sweep_then = [&](const std::vector<std::size_t>& saves)
+    {
+        if (out.empty() || !out.front().wins_ties || out.front().counter != Option::Counter::None
+            || !out.front().drop_spell_targets.empty())
+        { return; }
+        const Option sweep = out.front();
+        for (std::size_t k : saves)
+        {
+            const Option save = out[k];
+            Option o;
+            o.label = sweep.label + ", then " + save.label;
+            o.wins_ties = true;
+            o.counter = save.counter;
+            o.drop_spell_targets = save.drop_spell_targets;
+            o.remap_spell_targets = sweep.remap_spell_targets && save.counter == Option::Counter::None
+                                 && save.drop_spell_targets.empty();
+            const auto r1 = sweep.resolve, r2 = save.resolve;
+            o.resolve = [r1, r2](GameState& g) { if (r1) { r1(g); } if (r2) { r2(g); } };
+            const auto p1 = sweep.pay, p2 = save.pay;
+            o.pay = [p1, p2](GameState& g) { if (p1) { p1(g); } if (p2) { p2(g); } };
+            out.push_back(std::move(o));
         }
     };
 
@@ -696,31 +810,32 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
             const StackEntry* e = c.site->spell;
             if (e == nullptr) { return; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(e->source);
-            std::vector<int> perm_t;   // active-state numbers of its permanent targets
-            bool other_t = false;
-            for (const Target& t : e->targets)
-            {
-                if (t.type != Target::Type::Permanent) { other_t = true; continue; }
-                if (t.permanent_index < 0 || t.permanent_index >= static_cast<int>(act.battlefield.size()))
-                { other_t = true; continue; }
-                const int n = act.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number;
-                if (std::find(perm_t.begin(), perm_t.end(), n) == perm_t.end()) { perm_t.push_back(n); }
-            }
+            const SpellTargets st = SpellTargetsOf(act, *e);
+            if (st.bad) { return; }
+            const std::vector<int>& perm_t = st.perm;   // active-state numbers of its permanent targets
             const std::string why = std::string("in response to ") + SpellName(c);
             if (!perm_t.empty())
             {
-                // Only a spell all of whose targets the response makes illegal: a partly-legal spell would resolve
-                // against battlefield indices our exile moved (the engine's targets are indices).
-                if (other_t) { return; }
                 const bool all_ours = std::all_of(perm_t.begin(), perm_t.end(), [&](int n)
                     { return n >= kProj && ProjLive(act, n - kProj); });
                 if (all_ours)
                 {
-                    const std::vector<int> ours = OwnNonWave(own, perm_t);
-                    if (ours.size() != perm_t.size()) { return; }   // a Wave is a target: not answered here
-                    own_saves(ours, /*all_or_none=*/true, /*blink_too=*/true, why, Option::Counter::Graveyard);
+                    // Every permanent target ours. Alone: the save makes every target illegal and the spell does not
+                    // resolve (CR 608.2b; the graveyard route). With a player target too (Searing Blaze, USER
+                    // 2026-12-12: "Searing Blaze can be confounded this way"): its creature half is dodged and it
+                    // still resolves at the player -- only a pinned spell, whose targets are card numbers (an index
+                    // target would resolve against indices our exile moved).
+                    if (st.player && !st.pin) { return; }
+                    const std::vector<int> ours = OwnOf(own, perm_t);
+                    if (ours.size() != perm_t.size()) { return; }
+                    const std::vector<std::size_t> saves =
+                        own_saves(ours, /*all_or_none=*/true, /*blink_too=*/true, why,
+                                  st.player ? Option::Counter::None : Option::Counter::Graveyard,
+                                  st.player ? perm_t : std::vector<int>{});
+                    sweep_then(saves);
                     return;
                 }
+                if (st.player) { return; }
                 // Its own creatures, each one our Wave may target (hexproof / shroud: CR 702.11b, 702.18a).
                 const bool all_theirs = std::all_of(perm_t.begin(), perm_t.end(), [&](int n)
                 {
@@ -741,9 +856,25 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
                 return;
             }
             if (d == nullptr) { return; }
-            const std::vector<int> threat = OwnNonWave(own, MassThreat(act, *e, *d));
+            // A sweeper (USER 2026-12-12: "Parallax Wave can guard other enchantments leaving only the two cards
+            // Parallax Wave and Opalescence on board"): the Wave exiles what it would kill -- another threatened Wave
+            // included ("with two Parallax wave one can defend the other") -- and they come back when it leaves (the
+            // sweeper killing it, a creature under Opalescence, brings them back at once).
+            std::vector<int> threat;
+            for (int n : MassThreat(act, *e, *d))
+            {
+                if (n < kProj) { continue; }
+                const int i = FindNum(own, n - kProj);
+                // Only a creature can be exiled by the Wave: a destroy-all-enchantments sweeper (Reverent Silence)
+                // also threatens Opalescence, which no Wave can save -- listing it made every save sequence illegal.
+                if (i >= 0 && own.battlefield[static_cast<std::size_t>(i)].controller_index == 0
+                    && CreatureNow(own.battlefield[static_cast<std::size_t>(i)]))
+                { threat.push_back(n - kProj); }
+            }
             if (threat.empty()) { return; }
-            own_saves(threat, /*all_or_none=*/false, /*blink_too=*/false, why, Option::Counter::None);
+            const std::vector<std::size_t> saves =
+                own_saves(threat, /*all_or_none=*/false, /*blink_too=*/false, why, Option::Counter::None, {});
+            sweep_then(saves);
             return;
         }
         case Window::AfterBlockers:
@@ -770,8 +901,8 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
             }
             const std::vector<int> ours = OwnNonWave(own, threat);
             if (ours.empty()) { return; }
-            own_saves(ours, /*all_or_none=*/false, /*blink_too=*/false, "after blockers (the attacker stays blocked)",
-                      Option::Counter::None);
+            (void)own_saves(ours, /*all_or_none=*/false, /*blink_too=*/false, "after blockers (the attacker stays blocked)",
+                            Option::Counter::None, {});
             return;
         }
         case Window::AfterAttackers:

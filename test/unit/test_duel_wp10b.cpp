@@ -407,3 +407,280 @@ TEST_CASE("Duel WP10b: the windows EE names before the opponent's turn follow it
     CHECK(prov.DuelResponseWindows(g) == (WindowBit(Window::AfterCast) | WindowBit(Window::AfterBlockers)));
     CHECK(prov.DuelResponseWindows(Fresh10()) == 0u);
 }
+
+// ==== THE COMBO IS DEFENSIVE (USER 2026-12-12) ======================================================================
+// "Removal cannot hit any enchantment creature with Parallax Wave and Opalescence out because you can exile in response
+// and after exile parallax wave to bring it back. Even sweepers are not capable of fully wiping the board ... Also, with
+// two Parallax wave one can defend the other." and "Searing Blaze can be confounded this way."
+namespace
+{
+// A fixed-target burn spell as the duel burn providers cast it: its targets in the FIXED-BURN PIN (card numbers in
+// tutor_target; SearchesFixedBurnTargets), not in StackEntry::targets. The caster is the active side (player 0).
+StackEntry PinnedBurn(const std::string& name, int number, int first, int second = -2, int paired = -1)
+{
+    StackEntry e;
+    e.type = StackEntry::EntryType::Spell;
+    e.source = C10(name, number);
+    e.controller_index = 0;
+    e.tutor_target = EncodeFixedBurnPin(FixedBurnPin{ first, second, paired });
+    return e;
+}
+duelhook::WindowSite AfterCastSite(const StackEntry& e)
+{
+    duelhook::WindowSite site;
+    site.window = duelhook::Window::AfterCast;
+    site.spell = &e;
+    return site;
+}
+const duelresp::Option* LabelledExact(const std::vector<duelresp::Option>& m, const std::string& part, bool ties)
+{
+    for (const duelresp::Option& o : m)
+    { if (o.label.find(part) != std::string::npos && o.wins_ties == ties) { return &o; } }
+    return nullptr;
+}
+}  // namespace
+
+TEST_CASE("Duel EE defence (a): a PINNED Lightning Bolt at our Opalescence creature is answered by the Wave")
+{
+    Board b = MakeBoard(/*grove=*/false);
+    ProjectOwn(b);
+    const StackEntry bolt = PinnedBurn("Lightning Bolt", 60, kP + 3);
+    REQUIRE(bolt.targets.empty());   // the real cast's shape: nothing in StackEntry::targets
+    const duelhook::WindowSite site = AfterCastSite(bolt);
+    const std::vector<duelresp::Option> m = Menu(b, site);
+    INFO(Labels(m));
+    const duelresp::Option* save = Labelled(m, "Parallax Wave exiles Enchantress's Presence", false);
+    const duelresp::Option* blink = Labelled(m, "Parallax Wave exiles Enchantress's Presence", true);
+    REQUIRE(save != nullptr);
+    REQUIRE(blink != nullptr);
+    CHECK(save->counter == duelresp::Option::Counter::Graveyard);   // its only target gone: it does not resolve
+    CHECK(blink->counter == duelresp::Option::Counter::Graveyard);
+    CHECK(blink->drop_spell_targets.empty());
+    GameState a = b.act, o = b.own;
+    blink->resolve(a);
+    blink->pay(o);
+    CHECK(At(a, kP + 3) != nullptr);
+    CHECK(At(o, 3) != nullptr);
+    CHECK(At(o, 2)->fade_counters == 5);
+    // Bolt at the opponent's own face: nothing to save.
+    const StackEntry face = PinnedBurn("Lightning Bolt", 61, 0);
+    CHECK(Menu(b, AfterCastSite(face)).empty());
+}
+
+TEST_CASE("Duel EE defence (a'): removal at the Wave itself -- the Wave exiles itself in response and comes back fresh")
+{
+    Board b = MakeBoard(/*grove=*/false);
+    b.own.battlefield[static_cast<std::size_t>(Idx(b.own, 2))].fade_counters = 2;
+    ProjectOwn(b);
+    const StackEntry bolt = PinnedBurn("Lightning Bolt", 60, kP + 2);
+    const std::vector<duelresp::Option> m = Menu(b, AfterCastSite(bolt));
+    INFO(Labels(m));
+    const duelresp::Option* self = Labelled(m, "Parallax Wave exiles itself (blink)", true);
+    REQUIRE(self != nullptr);
+    CHECK(self->counter == duelresp::Option::Counter::Graveyard);
+    // No exile-only form: the Wave cannot stay and be safe.
+    for (const duelresp::Option& o : m) { CHECK(o.label.find("(blink)") != std::string::npos); }
+    GameState a = b.act, o = b.own;
+    self->resolve(a);
+    self->pay(o);
+    REQUIRE(At(o, 2) != nullptr);
+    CHECK(At(o, 2)->fade_counters == 5);
+    REQUIRE(At(a, kP + 2) != nullptr);
+    CHECK(At(a, kP + 2)->fade_counters == 5);
+}
+
+TEST_CASE("Duel EE defence (c): two Waves -- one defends the other from targeted removal")
+{
+    Board b = MakeBoard(/*grove=*/false);
+    Put(b.own, "Parallax Wave", 7);
+    b.own.battlefield[static_cast<std::size_t>(Idx(b.own, 2))].fade_counters = 0;   // Wave #2 cannot act
+    RefreshTypeStatics(b.own);
+    ProjectOwn(b);
+    const StackEntry bolt = PinnedBurn("Lightning Bolt", 60, kP + 2);
+    const std::vector<duelresp::Option> m = Menu(b, AfterCastSite(bolt));
+    INFO(Labels(m));
+    const duelresp::Option* hold = Labelled(m, "Parallax Wave exiles Parallax Wave in response", false);
+    const duelresp::Option* both = Labelled(m, "Parallax Wave exiles Parallax Wave then itself (blink)", true);
+    REQUIRE(hold != nullptr);
+    REQUIRE(both != nullptr);
+    CHECK(hold->counter == duelresp::Option::Counter::Graveyard);
+    {   // held by Wave #7 until it leaves, then back with five counters
+        GameState o = b.own;
+        hold->pay(o);
+        CHECK(At(o, 2) == nullptr);
+        CHECK(InExile(o, 2));
+        CHECK(At(o, 7)->fade_counters == 4);
+        ctrlinject::ApplyOwnerOp(o, ctrlinject::OwnerOp::Destroy, { 7 });
+        REQUIRE(At(o, 2) != nullptr);
+        CHECK(At(o, 2)->fade_counters == 5);
+    }
+    {   // the blink: both back at once, both with five
+        GameState o = b.own, a = b.act;
+        both->pay(o);
+        both->resolve(a);
+        REQUIRE(At(o, 2) != nullptr);
+        REQUIRE(At(o, 7) != nullptr);
+        CHECK(At(o, 2)->fade_counters == 5);
+        CHECK(At(o, 7)->fade_counters == 5);
+        CHECK(At(a, kP + 2) != nullptr);
+        CHECK(At(a, kP + 7) != nullptr);
+    }
+}
+
+TEST_CASE("Duel EE defence (b, c): a creature sweeper -- the Wave guards everything else, the other Wave included; "
+          "Opalescence (no creature) is never at risk")
+{
+    Board b = MakeBoard(/*grove=*/false);
+    Put(b.own, "Parallax Wave", 7);
+    RefreshTypeStatics(b.own);
+    ProjectOwn(b);
+    StackEntry quake = Spell("Rolling Earthquake", 71, {});
+    quake.chosen_x = 4;   // kills every creature of ours: both 4/4 Waves, Presence 3/3, Exploration 1/1
+    const std::vector<duelresp::Option> m = Menu(b, AfterCastSite(quake));
+    INFO(Labels(m));
+    const duelresp::Option* guard = nullptr;
+    for (const duelresp::Option& o : m)
+    {
+        CHECK(o.label.find("Opalescence") == std::string::npos);
+        CHECK(o.counter == duelresp::Option::Counter::None);   // a sweeper is not countered
+        if (o.label.find("Parallax Wave exiles Parallax Wave") != std::string::npos
+            && o.label.find("Enchantress's Presence") != std::string::npos
+            && o.label.find("Exploration") != std::string::npos)
+        { guard = &o; }
+    }
+    REQUIRE(guard != nullptr);
+    // The sweeper then kills the acting Wave (a 4/4 creature): its leave trigger returns the rest, the other Wave with
+    // five fresh counters. Only Opalescence stayed on the battlefield throughout.
+    GameState o = b.own;
+    guard->pay(o);
+    int acting = At(o, 2) != nullptr ? 2 : 7;
+    REQUIRE(At(o, acting) != nullptr);
+    CHECK(At(o, 1) != nullptr);
+    CHECK(At(o, 3) == nullptr);
+    CHECK(At(o, 4) == nullptr);
+    CHECK(At(o, acting == 2 ? 7 : 2) == nullptr);
+    ctrlinject::ApplyOwnerOp(o, ctrlinject::OwnerOp::Destroy, { acting });
+    CHECK(At(o, 3) != nullptr);
+    CHECK(At(o, 4) != nullptr);
+    REQUIRE(At(o, acting == 2 ? 7 : 2) != nullptr);
+    CHECK(At(o, acting == 2 ? 7 : 2)->fade_counters == 5);
+    CHECK(At(o, 1) != nullptr);
+}
+
+TEST_CASE("Duel EE defence: Searing Blaze -- the creature half is dodged, the player half still resolves (CR 608.2b)")
+{
+    Board b = MakeBoard(/*grove=*/false);
+    ProjectOwn(b);
+    const CardDefinition& blaze = D10("Searing Blaze");
+    // At us (the active side's opponent: pin first 0) and our Presence (a creature we control: paired controller 1).
+    const StackEntry e = PinnedBurn("Searing Blaze", 62, 0, kP + 3, 1);
+    const std::vector<duelresp::Option> m = Menu(b, AfterCastSite(e));
+    INFO(Labels(m));
+    const duelresp::Option* save = Labelled(m, "Parallax Wave exiles Enchantress's Presence", false);
+    const duelresp::Option* blink = Labelled(m, "Parallax Wave exiles Enchantress's Presence", true);
+    REQUIRE(save != nullptr);
+    REQUIRE(blink != nullptr);
+    CHECK(save->counter == duelresp::Option::Counter::None);   // not countered: it still has its player
+    CHECK(blink->counter == duelresp::Option::Counter::None);
+    REQUIRE(blink->drop_spell_targets == std::vector<int>{ kP + 3 });
+    FixedBurnPin pin;
+    {   // the blink: Presence is back under the same number, so the pin must drop it (a new object, CR 400.7)
+        GameState a = b.act;
+        blink->resolve(a);
+        StackEntry s2 = e;
+        duel::DropPinTargets(s2, blink->drop_spell_targets);
+        REQUIRE(DecodeFixedBurnPin(s2.tutor_target, pin));
+        CHECK(pin.first == 0);
+        CHECK(pin.second == -2);
+        const int life0 = a.players[1].life;
+        CHECK(ResolveFixedBurnPin(a, 0, blaze, pin, 1));
+        CHECK(a.players[1].life == life0 - 1);
+        REQUIRE(At(a, kP + 3) != nullptr);
+        CHECK(At(a, kP + 3)->damage == 0);
+    }
+    {   // without the drop the blinked Presence would still be hit: the defect the drop closes
+        GameState a = b.act;
+        blink->resolve(a);
+        REQUIRE(DecodeFixedBurnPin(e.tutor_target, pin));
+        (void)ResolveFixedBurnPin(a, 0, blaze, pin, 1);
+        CHECK(At(a, kP + 3)->damage == 1);
+    }
+    {   // the exile alone: Presence is gone, so only the player is hit
+        GameState a = b.act;
+        save->resolve(a);
+        REQUIRE(DecodeFixedBurnPin(e.tutor_target, pin));
+        const int life0 = a.players[1].life;
+        CHECK(ResolveFixedBurnPin(a, 0, blaze, pin, 1));
+        CHECK(a.players[1].life == life0 - 1);
+    }
+}
+
+TEST_CASE("Duel EE defence: with an opponent creature (always-sweep), every save is also offered after the loop sweep")
+{
+    Board b = MakeBoard(/*grove=*/false);
+    Put(b.act, "Goblin Guide", 50);
+    ProjectOwn(b);
+    const StackEntry bolt = PinnedBurn("Lightning Bolt", 60, kP + 3);
+    const std::vector<duelresp::Option> m = Menu(b, AfterCastSite(bolt));
+    INFO(Labels(m));
+    REQUIRE(!m.empty());
+    CHECK(m.front().wins_ties);   // the plain loop sweep: Bolt then resolves at Presence
+    CHECK(m.front().counter == duelresp::Option::Counter::None);
+    const duelresp::Option* combo = LabelledExact(m, ", then Parallax Wave exiles Enchantress's Presence then itself (blink)",
+                                                  true);
+    REQUIRE(combo != nullptr);
+    CHECK(combo->counter == duelresp::Option::Counter::Graveyard);
+    GameState a = b.act, o = b.own;
+    combo->resolve(a);
+    combo->pay(o);
+    CHECK(At(a, 50) == nullptr);        // their creature exiled by the loop
+    CHECK(At(a, kP + 3) != nullptr);    // ours back, a new object Bolt cannot reach
+    CHECK(At(o, 3) != nullptr);
+    CHECK(At(o, 2)->fade_counters == 5);
+}
+
+TEST_CASE("Duel EE defence: Auras are never Wave targets; an opponent's Aura falls off for good (CR 704.5m)")
+{
+    Board b = MakeBoard(/*grove=*/false);
+    Put(b.act, "Goblin Guide", 50);
+    Put(b.act, "Rancor", 51);
+    b.act.battlefield[static_cast<std::size_t>(Idx(b.act, 51))].aura_attached_to = 50;
+    // Our own land Aura (Utopia Sprawl on the Plains): Opalescence animates only OTHER NON-AURA enchantments.
+    Put(b.own, "Utopia Sprawl", 8);
+    b.own.battlefield[static_cast<std::size_t>(Idx(b.own, 8))].aura_attached_to = 6;
+    RefreshTypeStatics(b.own);
+    ProjectOwn(b);
+    for (const int i : FadeExileLegalTargets(b.own, 0, 2, /*fold=*/false))
+    { CHECK(b.own.battlefield[static_cast<std::size_t>(i)].card.m_name.str() != "Utopia Sprawl"); }
+    for (const int i : FadeExileLegalTargets(b.act, 1, kP + 2, /*fold=*/false))
+    { CHECK(b.act.battlefield[static_cast<std::size_t>(i)].card.m_name.str() != "Rancor"); }
+    // The Wave (projection) exiles the enchanted Goblin Guide until it leaves: Rancor goes to the graveyard and stays
+    // there when the Guide comes back.
+    GameState a = b.act;
+    REQUIRE(FadeExilePermanent(a, 1, kP + 2, "Parallax Wave", 50, /*linked=*/true));
+    CHECK(At(a, 51) == nullptr);
+    const auto in_gy = [&](const GameState& g)
+    {
+        for (const Card& c : g.players[0].graveyard) { if (c.m_number == 51) { return true; } }
+        return false;
+    };
+    CHECK(in_gy(a));
+    REQUIRE(FadeExilePermanent(a, 1, kP + 2, "Parallax Wave", kP + 2, /*linked=*/true));   // the Wave blinks
+    CHECK(At(a, 50) != nullptr);
+    CHECK(At(a, 51) == nullptr);
+    CHECK(in_gy(a));
+}
+
+TEST_CASE("Duel EE defence (b): Reverent Silence (destroy all enchantments) -- the Wave still guards our creatures")
+{
+    Board b = MakeBoard(/*grove=*/false);
+    ProjectOwn(b);
+    const StackEntry silence = Spell("Reverent Silence", 72, {});
+    const std::vector<duelresp::Option> m = Menu(b, AfterCastSite(silence));
+    INFO(Labels(m));
+    // Opalescence is threatened too but is no creature: it is not a target, and its presence must not void the save.
+    const duelresp::Option* save = Labelled(m, "Parallax Wave exiles Enchantress's Presence, Exploration", false);
+    REQUIRE(save != nullptr);
+    CHECK(save->counter == duelresp::Option::Counter::None);
+    for (const duelresp::Option& o : m) { CHECK(o.label.find("Opalescence") == std::string::npos); }
+}

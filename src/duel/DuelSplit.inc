@@ -980,6 +980,8 @@ bool ApplyWindowResult(GameState& s, duelhook::WindowSite& site, const json& r,
             }
         }
     }
+    if (r.contains("spell_pin") && site.spell != nullptr)
+    { const_cast<StackEntry*>(site.spell)->tutor_target = r["spell_pin"].get<std::string>(); }
     if (r.contains("after")) { site.after_resolve = after_fn(r["after"].get<int>()); }
     if (r.value("turn_over", false))
     {
@@ -1510,7 +1512,8 @@ public:
             duelhook::WindowSite& site = h.site;
             const GameState pristine = xs;
             std::vector<Target> tg0;
-            if (site.spell != nullptr) { tg0 = site.spell->targets; }
+            std::string pin0;   // the spell's fixed-burn pin before the window (Option::drop_spell_targets rewrites it)
+            if (site.spell != nullptr) { tg0 = site.spell->targets; pin0 = site.spell->tutor_target; }
             std::vector<Card> real_hand;
             bool fetched = false;
             int miss = 0;
@@ -1572,6 +1575,7 @@ public:
                 }
                 out["spell_targets"] = std::move(nums);
             }
+            if (site.spell != nullptr && site.spell->tutor_target != pin0) { out["spell_pin"] = site.spell->tutor_target; }
             if (site.after_resolve)
             {
                 out["after"] = static_cast<int>(after_fns_.size());
