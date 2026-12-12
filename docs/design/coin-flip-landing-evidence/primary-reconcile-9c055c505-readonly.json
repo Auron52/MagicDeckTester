@@ -1,0 +1,27 @@
+{
+  "status": "PASS READ-ONLY patchcheck and preservation inventory; NOT PRIMARY update or landing",
+  "primary_head": "af3038fa6ad73e66303550ead9726e42c8ba18b6",
+  "candidate": "9c055c505ec463e73821ccff6521db2959eccfd9",
+  "source_tree": "7a6ea0105752073f142e65ebc4cf0326136925e6",
+  "patch_sha256": "dd322a58a51f802c899863a09433615f440cec4836a8d9cf646f661cfc36edf6",
+  "check_exit": 0,
+  "existing_candidate_references_identical": 1074,
+  "user_file_sha256": {
+    "test/ref_bench.json": "fbc4412feb2a250e56b60c2153c7a19ff0c06ef048faec3439098c378dc8955a",
+    "build.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run4.pid": "cc3546f421e724b9e7e90615fb243ddfd42929f932cc2189ba5f8dbcb87d255b",
+    "decks/Triple Triad/Triple Triad.cod": "b395ecaa7fc1b40ec3168136025d20a9baedb1ac31085b021a0d091b013619a7"
+  },
+  "limits": "Repeat against ACTUAL landed shared tip and fresh safety scan immediately before PRIMARY update; entire references and benchmark excluded from patch, only exclusive create missing incoming references. Existing originals/userfiles remain unchanged. No index/HEAD/worktree mutation.",
+  "archive": "primary-reconcile-9c055c505-readonly.tar.gz",
+  "archive_bytes": 50017,
+  "archive_sha256": "4949f97bc3fec7dee84a348cf50e548af4df5948d9fb324d87d8dbd0f2f10410",
+  "missing_incoming_references": 21,
+  "actual_tool": {
+    "cell": "1455",
+    "exit_code": 0,
+    "chunk_id": "714c1f",
+    "wall_time_seconds": 53.019010383
+  },
+  "patch_storage": "Exact immutable commit-to-commit reconstruction and verified SHA; full 65,311,431-byte patch remains scratch, not duplicated in tracked archive"
+}

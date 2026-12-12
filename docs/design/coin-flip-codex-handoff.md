@@ -1,3 +1,24 @@
+## PRIMARY preservation proof and training milestone watcher — 2026-12-12 06:21 UTC
+
+Read-only PRIMARY reconciliation actual1455/0/714c1f completed: candidate9c patch
+checks cleanly excluding ALLreferences and benchmark; all1,074 existing candidate
+references byte-identical,21incoming reference additions absent. Existing reference
+and user-file SHA inventory archived with exact patch; benchmark hash fbc4412f...
+and TripleTriad b395ecaa... preserved. PRIMARY remains af3038fa6 with original
+four dirty/untracked paths; no index, HEAD, source, reference or viewer mutation.
+Repeat against actual landed shared tip with fresh reference safety scan before
+update; do not apply this prelanding proof as an adoption instruction.
+
+Parent root06:17 actual3192/0/992d25 health/rearm: next06:42, final-only watcher
+2783645/session95344/cell3235. Separate read-only real-training milestone watcher
+2784300/session91144/cell3238 verifies captured2772240/start50320736, exact GEN
+binary SHA15f25518... and manifestSHAa648a9a7..., then real3names48each/BATCHdone.
+It cannot capture direct childexit or claim outerbuild success; owner1206/session
+9811 remains sole true PGO harvester. Training forward progress now reaches Coin
+GI47 and CreatureGiving GI12, no actual fulltraining completion yet. Current490
+source/inputs frozen and newdefault validation packets remain readyfalse. Active
+owner1446 next06:31,2h07:46; v4 standby and root read-only, no ownership change.
+
 ## Owner check and complete default validation preparation — 2026-12-12 06:10 UTC
 
 Owner06:06:14.684219 fire ACTUAL1408/0/277163 harvested; fresh health07c738
