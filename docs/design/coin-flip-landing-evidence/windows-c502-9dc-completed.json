@@ -1,0 +1,41 @@
+{
+  "status": "ACTUAL completed SUCCESS; final combined d36 CI still pending",
+  "runs": [
+    {
+      "conclusion": "success",
+      "headSha": "c5020e91a72a58e9efeb01f9870cd776aa6362f2",
+      "status": "completed",
+      "url": "https://github.com/Auron52/MagicDeckTester/actions/runs/48921009891",
+      "capture_tool_chunk": "4103d4"
+    },
+    {
+      "conclusion": "success",
+      "headSha": "9dc0abc76d5814c5014b82bfe308bdebf02dfc17",
+      "status": "completed",
+      "url": "https://github.com/Auron52/MagicDeckTester/actions/runs/48923345860",
+      "capture_tool_chunk": "4103d4"
+    }
+  ],
+  "watchers": [
+    {
+      "cell": 1020,
+      "actual_tool_result": {
+        "chunk_id": "d32e39",
+        "wall_time_seconds": 36.541784099,
+        "exit_code": 0,
+        "original_token_count": 0,
+        "output": ""
+      }
+    },
+    {
+      "cell": 1055,
+      "actual_tool_result": {
+        "chunk_id": "1fda41",
+        "wall_time_seconds": 1.6301e-05,
+        "exit_code": 0,
+        "original_token_count": 0,
+        "output": ""
+      }
+    }
+  ]
+}
