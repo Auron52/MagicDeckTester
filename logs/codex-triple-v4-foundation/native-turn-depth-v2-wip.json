@@ -1,6 +1,6 @@
 {
-  "utc": "2026-12-12T20:00:58.743874+00:00",
-  "status": "UNADOPTED / UNBUILT; V46 source remains frozen",
+  "utc": "2026-12-12T20:04:16.403707+00:00",
+  "status": "ADOPTED for fresh V47 verification; UNBUILT",
   "files": {
     "src/ai/TurnSolver.cpp": {
       "before": "b263d2819af108d47517bd32cbc8e8f2d2520a5a7b195cf98a404c03cb815b1e",
@@ -12,6 +12,6 @@
     }
   },
   "reason": "Bind authoritative native per-turn search depth across returned-plan application, combat and M2; restore before crossing. Cold-cache free-exile legend continuation fixture covers first-turn override and entry extra-round cases.",
-  "root_static_review": "6348d5/6fc348/e373ac production bounded static PASS; cache-clearing fixture correction1b3a12 sent for final read",
+  "root_static_review": "85a5f3/0 bounded static/API/setup PASS after cold-cache correction; no runtime",
   "registration_next": "35; isolated21; include native rollout horizon:* explicitly"
 }

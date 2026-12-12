@@ -2647,3 +2647,43 @@ TEST_CASE("native human priority: incomplete menu proofs preserve proposals with
         if (karoo) { CHECK(karoo_position); }
     }
 }
+
+TEST_CASE("native rollout horizon: returned plans keep this turn's depth through legend priority and combat on an extra turn")
+{
+    HumanPlaySuppress autonomous;
+    for (const bool entry_extra : {false,true})
+    {
+        GameState initial; initial.phase = Phase::PreCombatMain; initial.turn_number = 2;
+        initial.triad_rules_observable = true; initial.deck_has_gy_shuffle = true;
+        initial.deck_has_extra_turn = true;
+        initial.in_extra_turn = entry_extra; initial.extra_turns_taken = entry_extra ? 1 : 0;
+        initial.battlefield.push_back(UpkeepPermanent("Emrakul, the Aeons Torn",10));
+        initial.battlefield.front().tapped = true; // no immediate board-lethal shortcut
+        initial.exile.push_back(TriadCard("Emrakul, the Aeons Torn",11));
+        initial.exile_play_permissions.push_back({11,0,initial.TurnSeq(),true});
+        initial.players[0].library.push_back(TriadCard("Forest",12));
+        initial.players[0].library.push_back(TriadCard("Forest",14));
+        initial.players[1].life = 15;
+        initial.casts_remaining_this_turn = 1;
+        {
+            const greedywindow::Frame root(0);
+            const auto plan = TurnSolver::SolveWithLookahead(initial,true,0,2,nullptr,false);
+            REQUIRE(std::any_of(plan.actions.begin(),plan.actions.end(),[](const Action& action)
+            { return action.kind == Action::Kind::CastFromHand && action.exile_cast_source_number == 11; }));
+        }
+        for (const int first_depth : {-1,0,1})
+        for (const int outer_depth : {greedywindow::kNoSearch,2})
+        {
+            INFO("entry_extra=" << entry_extra << " first_depth=" << first_depth << " outer_depth=" << outer_depth);
+            TurnSolver::ClearPerGameCaches(); // each outer-frame case must execute the rollout body
+            const greedywindow::Frame outer(outer_depth);
+            TurnSolver::SearchLeafDepthScope leaf(0,first_depth);
+            int win = -1;
+            CHECK_NOTHROW(win = TurnSolver::SimulateToEndForTest(initial,0,2,2,false));
+            CHECK(win == 2);
+            CHECK(greedywindow::t_depth == outer_depth);
+        }
+        CHECK(initial.stack.empty()); CHECK(initial.spells_cast_this_turn == 0);
+        CHECK(initial.battlefield.front().tapped); CHECK(initial.exile.size() == 1);
+    }
+}

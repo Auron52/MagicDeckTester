@@ -1,3 +1,9 @@
+## Native per-turn depth context adopted for verification — 2026-12-12T20:04:16.403707+00:00
+
+After preserved V46 combined PASS848612552/push893b5e, both current-before byte checks passed and only TurnSolver.cpp/test_triad_permissions.cpp were adopted from native-turn-depth-v2. Root85a5f3 bounded static/API/setup PASS, no runtime: authoritative native turn_depth now spans returned-plan apply/combat/M2 and resets before crossing. Cold-cache free-exile legend fixture covers true0/first override/entry-extra and outer-frame restoration. Fresh V47 required35registration/21isolated with explicit native rollout horizon:* in default/Human/combined filters; all existing guarded stages remain. V46 remains last combined PASS until genuine new closure. Combat primitive/node remain separate UNADOPTED/UNBUILT.
+
+Owner2012 next20:10:49/2h20:05:50; root4458 next20:26:57; standby152 next20:11:51. Same ACTIVE goal/solewriter; protected jobs unchanged.
+
 ## V46 genuine combined PASS preserved — 2026-12-12T20:03:38.554247+00:00
 
 Original2040/e2dfdc exit0 stored before persistence6fab4b/0; read1fb32b confirms fresh build/34registration/hookaudit PASS. Default20cases/1610assertions and Human+Unpruned20/1874 PASS; continuation1/41(sig18/0); focus160/7873(sig290/0); Human157/8251(sig174/0); prune1/17; routine755/2,741,338(sig9330/0). Actual writer verifies Arbor/Forest physical pairs and Intent hand label; DOM9 options PASS. Body/after/outer0, all3790 source/input+1837 external+3scripts unchanged. Exact original/logs/scripts/proofs archived logs/codex-triple-v4-foundation/v46. This supersedes V40 as last combined PASS; Human copied-menu boundary repair is validated. No deck-analysis/combat-node admission.

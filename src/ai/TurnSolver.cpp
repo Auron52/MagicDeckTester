@@ -124222,6 +124222,12 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                              : ((first_turn_depth >= 0 && state.turn_number == roll_start)
                                 ? first_turn_depth
                                 : depth + ((roll_entry_extra && state.turn_number == roll_start) ? 1 : 0));
+        // The plan solve's own frame unwinds before its returned plan is
+        // applied. Native priority continuations and combat decisions must see
+        // THIS turn's horizon, including its override / extra-round refund,
+        // rather than an outer caller's depth (or no search frame at all).
+        std::optional<greedywindow::Frame> native_turn_window;
+        if (state.triad_rules_observable) { native_turn_window.emplace(turn_depth); }
         t_echo_rollout_turn_depth = turn_depth;   // the echo census's playout test (NoteEchoUncoveredSearch)
         static const bool s_et_rollout_preland = EnvOn("MTG_ET_ROLLOUT_PRELAND", true); // DEFAULT ON; =0 disables
         if (s_et_rollout_preland && turn_depth <= 0 && !chain_only && chain_steps == nullptr
@@ -124462,6 +124468,10 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             { leafeval::Publish(leafeval::kInvalid); leafeval::t_inf = state.inf_life_turn;
               return state.turn_number; }
         }
+
+        // Crossing owns the next turn's choices; do not carry this main /
+        // combat horizon into its separate boundary host.
+        native_turn_window.reset();
 
         // End of turn + start of next. The next turn's land drop is searched as part
         // of that turn's plan (folded into SolveWithLookahead / played by
