@@ -1,3 +1,32 @@
+## V4 takeover accepted and health verified — 2026-12-12 08:10 UTC
+
+After pushed release2395e6115, v4 accepted sole writer/integrator and user-progress
+ownership for the SAME ACTIVE unfinished Coin proper landing → PRIMARY build/viewer
+→ full Triple analysis objective. Existing concrete goal remains ACTIVE; no goal
+completion or replacement was inferred from this handoff. V3 owns ONLY the six
+legacy actual-completion/attribution cells in coin-flip-owner-v3-to-v4.md. Root is
+read-only reviewer; neither their PTYs nor v3's PTYs will be polled by v4.
+
+V4 owner25m2802979/start51350085/session67847 next08:30:51.895960; independent
+2h2802982/start51350202/session24687 next10:05:53.027691; final-only watcher
+2803065/start51352082/cell97 verifiedLIVE. Replacement Codex v5 explicitly ACKed
+access/readinstructions/ACTIVEgoal/read-only role, timer2803192/start51356334/
+session17518 next08:31:54.381297 and one-shot2803210/start51357034/session6219/
+cell8 verifiedLIVE. Active-host coverage only; no closed-host/crash guarantee.
+
+Actual takeover health08:09:13 verifies all12 exactPID/start identities live,
+including protectedCG2688203 and mixed2794074,16,247,812KiB available/OOMall0.
+Receipt PRIMARY build/scratch/codex-coin/owner-v4-health-20261212-takeover.json.
+Mixed10/43 summaries now include fourth soloON, awaiting independent fullpair
+join. Root d3pair actual30beec PASS:125 exactGIs/units/FNV/avg; OFF705turns/3loss
+vsON713/3loss,12slower/5faster/108ties; newloss83/recovered100. ALL12d3slowers
+join every prior88 shippedslowers in required exhaustivepairedD8; no subset or
+quality/CPU/cap waiver. Existing runs/queues/source490/private792 remain frozen;
+all disableddefault/diagnostic packets stayreadyfalse. Dirtysuitecost excluded;
+PRIMARY/userrefs/benchmark/Triple/viewer untouched. Next actual complete mixed
+pool/proofs, legacyreceipt harvest by v3, allslower/standard stages and reviewed
+CPU diagnosis; then measured fixes and full remaining adoption/landing gates.
+
 ## Sole writer transferred to v4 — 2026-12-12T08:08:14.454346+00:00
 
 Controlled release documented in coin-flip-owner-v3-to-v4.md. After successful
