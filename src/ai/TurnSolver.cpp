@@ -105630,7 +105630,20 @@ bool TurnSolver::BpResumeLineHoldForTest(const GameState& state, const Plan& pla
     BpPrefixSnap snap;
     std::vector<Action> bp;
     ApplyPlanDirect(s1, plan, is_pre_combat, &bp, &snap);
-    if (!snap.pending) { return false; }
+    if (!snap.pending)
+    {
+        // A capturable apply can finish without pending (for example, its ordinary
+        // payer dropped the tutor). Compare that result with the complete apply too.
+        if (resumed_state != nullptr) { *resumed_state = s1; }
+        if (complete_state != nullptr)
+        {
+            GameState whole = state;
+            std::vector<Action> whole_bp;
+            ApplyPlanDirect(whole, plan, is_pre_combat, &whole_bp);
+            *complete_state = std::move(whole);
+        }
+        return false;
+    }
     at_capture = snap.line_unpaid;
     Plan v = plan;
     v.bp_choice = child_choice;
@@ -138285,6 +138298,28 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             else { std::cerr << "{land=undecided}"; }
         }
         std::cerr << "\n";
+
+        int phase_index = 0;
+        for (const PhasePlan& pp : line.phases)
+        {
+            const Plan& p = pp.plan;
+            std::cerr << "[fd-plan] T" << state.turn_number << " phase=" << phase_index++
+                      << " " << FsPlanText(p) << " ordered=" << p.searched_order
+                      << " land_slot=" << static_cast<int>(p.land_slot)
+                      << " tutor=" << p.tutor_choice << " rad=" << p.rad_mode
+                      << " bp=" << p.bp_choice << "@" << p.bp_at
+                      << " mana_added=" << p.mana_solver_added
+                      << " pre_taps=" << p.human_pre_taps.size()
+                      << " untap_need=" << p.human_untap_need
+                      << " records=" << p.breakpoint_actions.size() << "\n";
+            for (const Action& a : p.actions)
+            {
+                std::cerr << "[fd-plan]   " << a.card_name << " kind=" << static_cast<int>(a.kind)
+                          << " hand=" << a.hand_index << " cost=" << a.cost.ToString()
+                          << " tutor=" << a.tutor_target << " float=" << a.chosen_float_color
+                          << " traits=" << a.rec_payment_traits.has_value() << "\n";
+            }
+        }
 
         // Replay the committed line on a copy and print the search's PREDICTED opp
         // life after each phase, mirroring FSLineWin/FSLineTail's own simulation. Diff
