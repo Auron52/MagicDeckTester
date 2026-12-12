@@ -447,6 +447,11 @@ struct GameState
     bool deck_has_opp_discard_watcher = true;
     std::array<int, 2> noncombat_damage_received_this_turn{};
     std::vector<IncineratorDamageTrigger> pending_incinerator_damage;
+    // One declare-attackers priority segment. Physical declaration numbers keep
+    // the window open even after the last stack object/source has left. Waiting
+    // triggered abilities are owned event-time receipts, placed before priority.
+    std::vector<int> declared_attack_priority_numbers;
+    std::vector<StackEntry> waiting_declared_attack_triggers;
     int noncombat_trigger_depth = 0;
     // Sticky rules observability, in the following alignment padding. Setup arms
     // it for Triad decks; entering/triggering Triad also arms it for stolen sources.

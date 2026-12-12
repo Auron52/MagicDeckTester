@@ -5899,9 +5899,10 @@ static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& s
 {
     const bool cleanup = state.phase == Phase::Ending && state.step == Step::Cleanup;
     const bool main_phase = state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain;
-    const char* window = cleanup ? "cleanup" : main_phase ? "main" : "upkeep";
+    const bool attack = state.phase == Phase::Combat && state.step == Step::DeclareAttackers;
+    const char* window = attack ? "attack" : cleanup ? "cleanup" : main_phase ? "main" : "upkeep";
     DecisionJson json(os, decision_index);
-    json.Type("upkeep_priority").Source(cleanup ? "Cleanup" : main_phase ? "Main phase" : "Upkeep")
+    json.Type("upkeep_priority").Source(attack ? "Declare attackers" : cleanup ? "Cleanup" : main_phase ? "Main phase" : "Upkeep")
         .Turn(state).Board(state).Str("priority_window", window)
         .Int("stack_size", static_cast<int>(state.stack.size()));
     static constexpr const char* colors[]{"white", "blue", "black", "red", "green", "colorless"};
@@ -5915,10 +5916,18 @@ static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& s
         using Kind = UpkeepResponseChoice::Kind;
         switch (choice.kind)
         {
+            case Kind::AttackTrigger:
+                kind = "attack_trigger"; card = choice.attack_trigger.source.m_name.str();
+                label = "Put on top: " + card + " #" + std::to_string(choice.attack_trigger.source.m_number)
+                    + (choice.attack_trigger.trigger_kind == StackEntry::TriggerKind::DeclaredAnnihilator
+                        ? " — defending head sacrifices " : " — defending head exiles top ")
+                    + std::to_string(choice.attack_trigger.chosen_x.value_or(0))
+                    + " (head " + std::to_string(choice.attack_trigger.player_target) + ")";
+                break;
             case Kind::Pass:
                 kind = "pass";
                 label = state.stack.empty()
-                    ? cleanup ? "Pass — start another cleanup" : main_phase ? "Pass — continue main phase" : "Pass — end upkeep"
+                    ? attack ? "Pass — continue combat" : cleanup ? "Pass — start another cleanup" : main_phase ? "Pass — continue main phase" : "Pass — end upkeep"
                     : "Pass — resolve " + state.stack.back().source.m_name.str();
                 break;
             case Kind::Spell:
@@ -6056,19 +6065,27 @@ static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& s
         os << "{\"index\":" << i << ",\"kind\":"; JsonStr(os,kind);
         os << ",\"name\":"; JsonStr(os,card);
         os << ",\"label\":"; JsonStr(os,label);
-        os << ",\"card_number\":" << (choice.kind == Kind::Mana ? choice.mana.num : choice.card_number)
+        os << ",\"card_number\":" << (choice.kind == Kind::Mana ? choice.mana.num : choice.kind == Kind::AttackTrigger
+               ? choice.attack_trigger.source.m_number : choice.card_number)
            << ",\"activation_source_number\":" << choice.action.sac_source_id
            << ",\"activation_target_number\":" << choice.action.sac_victim_id
            << ",\"cast_card_number\":" << choice.action.cast_card_number
            << ",\"exile_card_number\":" << choice.action.exile_cast_source_number
            << ",\"free_source_number\":" << choice.action.free_mana_source_number
            << ",\"search_pin\":" << choice.search_pin << ",\"entry_pin\":" << choice.entry_pin
+           << ",\"defender_head\":" << (choice.kind == Kind::AttackTrigger ? choice.attack_trigger.player_target : 0)
+           << ",\"trigger_count\":" << (choice.kind == Kind::AttackTrigger ? choice.attack_trigger.chosen_x.value_or(0) : 0)
            << ",\"shock_choice\":" << choice.shock_choice
            << ",\"mana_amount\":" << mana_amount
            << ",\"mana_sacrifice\":" << (mana_sacrifice ? "true" : "false")
            << ",\"mana_note\":"; JsonStr(os, mana_note); os << "}";
     });
-    json.Note("Choose a response, or pass to resolve the next stack object. Passing with an empty stack ends upkeep.");
+    json.Note(!state.waiting_declared_attack_triggers.empty()
+        ? "Place every waiting attack trigger before taking priority. Each selected trigger goes on top."
+        : attack ? "Choose a response, or pass to resolve one object. An empty-stack pass continues combat."
+        : cleanup ? "Choose a response, or pass to resolve one object. An empty-stack pass starts another cleanup."
+        : main_phase ? "Choose a response, or pass to resolve one object. An empty-stack pass continues main phase."
+        : "Choose a response, or pass to resolve one object. An empty-stack pass ends upkeep.");
 }
 
 static void WriteTutorDecisionJson(std::ostream& os, const GameState& s, const std::string& source,
@@ -11727,6 +11744,22 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             entry.controller_index = view.active_player_index;
             view.stack.push_back(std::move(entry));
             view.triad_rules_observable = true;
+        }
+        if (j.value("upkeep_menu_window", std::string("upkeep")) == "attack")
+        {
+            view.phase = Phase::Combat; view.step = Step::DeclareAttackers;
+            view.triad_rules_observable = true;
+            std::vector<int> attackers;
+            for (std::size_t i = 0; i != view.battlefield.size(); ++i)
+            { if (view.battlefield[i].controller_index == view.active_player_index
+                    && view.battlefield[i].card.IsCreature()) { attackers.push_back(static_cast<int>(i)); } }
+            const auto declaration = DefaultAttackDefenderDeclaration(view,view.active_player_index,attackers);
+            const auto captured = declaration ? CaptureDeclaredAttackTriggers(view,view.active_player_index,attackers,*declaration)
+                                              : std::nullopt;
+            if (!captured || !OpenDeclaredAttackPriority(view,view.active_player_index,attackers,*captured))
+            { throw std::runtime_error("invalid attack-menu declaration"); }
+            if (j.value("attack_menu_resolved",false))
+            { view.waiting_declared_attack_triggers.clear(); } // writer-only already-resolved open-window seam
         }
         const auto choices = CollectUpkeepResponses(view);
         std::ostringstream emitted;

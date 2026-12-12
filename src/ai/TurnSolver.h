@@ -3406,6 +3406,12 @@ public:
         const std::vector<Card>& staged_held, int depth, int max_turns,
         SearchBudget* budget, bool second_main, TranspositionTable* tt = nullptr,
         int* selected_subdepth = nullptr, bool* truncated = nullptr);
+    // Current declaration-trigger segment; the returned script completes this
+    // segment before the exact current-combat suffix, never a future crossing script.
+    static UpkeepResponseScriptRef ChooseDeclaredAttackResponses(const GameState& state,
+        CombatContinuationPosition position, const std::vector<Card>& staged_held,
+        int depth, int max_turns, SearchBudget* budget, bool second_main,
+        TranspositionTable* tt = nullptr, int* selected_subdepth = nullptr, bool* truncated = nullptr);
     // Current native cleanup-priority node; the remainder repeats cleanup before crossing.
     static UpkeepResponseScriptRef ChooseRealCleanupResponses(const GameState& state, int depth, int max_turns,
         SearchBudget* budget, bool second_main, int* selected_subdepth = nullptr, bool* truncated = nullptr);

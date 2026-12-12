@@ -742,7 +742,9 @@ static_assert(sizeof(Player) == 232,
 // are a BOUNDARY ASSERTION below; unreachable same-turn history also fails closed.
 // +48 bytes: head2 graveyard and native exile permissions, exact-folded through
 // FoldTriadRulesState below; explicit physical origins also join local hand identity.
-static_assert(sizeof(GameState) == 2000,
+// +48 bytes: owned current declaration numbers and waiting trigger entries;
+// exact-folded by FoldTriadRulesState and refused by AtCleanBoundary.
+static_assert(sizeof(GameState) == 2048,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -944,6 +946,8 @@ inline bool AtCleanBoundary(const GameState& s)
     for (const Permanent& p : s.phased_out_permanents)
     { if (p.delayed_death_head != 0) { return false; } }
     if (!s.stack.empty())                     { return false; }
+    if (!s.declared_attack_priority_numbers.empty() || !s.waiting_declared_attack_triggers.empty())
+    { return false; }
     if (s.floating_mana.Total() > 0)          { return false; }
     if (s.floating_creature_mana.Total() > 0) { return false; }   // creature-only float: same class
     if (s.floating_bigspell_mana.Total() > 0) { return false; }   // big-spell-only float (Troyan): same class

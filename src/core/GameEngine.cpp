@@ -800,7 +800,7 @@ std::vector<Action> GameEngine::UpkeepSpellOptions(const GameState& state)
 
 bool GameEngine::AnnounceUpkeepSpell(GameState& state, const Action& action)
 {
-    if (!OwnedResponseWindow(state)
+    if (!OwnedResponseWindow(state) || !state.waiting_declared_attack_triggers.empty()
         || UpkeepMiracleChoicePending(state)) { return false; }
     return m_ai.CastPrioritySpell(state, action);
 }
@@ -815,7 +815,7 @@ bool GameEngine::CastUpkeepSpellResponse(GameState& state, const Action& action)
 
 bool GameEngine::PassUpkeepPriority(GameState& state)
 {
-    if (!OwnedResponseWindow(state) || state.stack.empty()
+    if (!OwnedResponseWindow(state) || state.stack.empty() || !state.waiting_declared_attack_triggers.empty()
         || UpkeepMiracleChoicePending(state)) { return false; }
     if (state.stack.back().type == StackEntry::EntryType::Activated
         && state.stack.back().activation_kind == StackEntry::ActivationKind::LandSearch
@@ -878,7 +878,7 @@ std::vector<Action> GameEngine::UpkeepActivationOptions(const GameState& state)
 
 bool GameEngine::ActivateUpkeepResponse(GameState& state, const Action& action)
 {
-    if (!OwnedResponseWindow(state)
+    if (!state.waiting_declared_attack_triggers.empty() || !OwnedResponseWindow(state)
         || UpkeepMiracleChoicePending(state) || action.kind != Action::Kind::ActivatePermAbility)
     { return false; }
     const bool untap = action.ability_mode == Action::AbilityMode::UntapLand;
@@ -968,6 +968,7 @@ std::vector<std::string> GameEngine::UpkeepTutorResolutionOptions(const GameStat
 
 bool GameEngine::ResolveUpkeepTutor(GameState& state, int source_number, const std::string& pin)
 {
+    if (!state.waiting_declared_attack_triggers.empty()) { return false; }
     if (UpkeepMiracleChoicePending(state)) { return false; }
     const auto menu = UpkeepTutorResolutionOptions(state);
     if (menu.empty() || state.stack.back().source.m_number != source_number
@@ -1029,6 +1030,7 @@ std::vector<UpkeepLandSearchChoice> GameEngine::UpkeepLandSearchChoices(const Ga
 
 bool GameEngine::ResolveUpkeepLandSearch(GameState& state, int search_pin, int entry_pin, int shock_choice)
 {
+    if (!state.waiting_declared_attack_triggers.empty()) { return false; }
     if (UpkeepMiracleChoicePending(state)) { return false; }
     const auto options = UpkeepLandSearchChoices(state);
     const UpkeepLandSearchChoice selected{search_pin, entry_pin, shock_choice};
@@ -1068,6 +1070,7 @@ bool GameEngine::CanAnnounceUpkeepMiracle(const GameState& state, int card_numbe
 
 bool GameEngine::AnnounceUpkeepMiracle(GameState& state, int card_number)
 {
+    if (!state.waiting_declared_attack_triggers.empty()) { return false; }
     if (card_number <= 0 || UpkeepMiracleCard(state) != card_number) { return false; }
     if (!m_ai.CastMiracleFromHand(state, card_number)) { return false; }
     state.scripted_miracle_choice = -1;
@@ -1078,6 +1081,7 @@ bool GameEngine::AnnounceUpkeepMiracle(GameState& state, int card_number)
 
 bool GameEngine::ChooseUpkeepMiracle(GameState& state, int card_number, bool cast)
 {
+    if (!state.waiting_declared_attack_triggers.empty()) { return false; }
     if (card_number <= 0 || UpkeepMiracleCard(state) != card_number) { return false; }
     if (!cast)
     {
@@ -1647,7 +1651,66 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
         if (!captured) { throw std::logic_error("invalid combat defender declaration"); }
     }
     // Moraug's "for each time it has attacked this turn": the DECLARED attackers (before any token joins).
+    // Tap declaration is a rule action, before any attack-trigger response.
+    const auto declaration_entries = captured
+        ? DeclaredAttackTriggerEntries(state,state.active_player_index,*captured)
+        : std::optional<std::vector<StackEntry>>{};
+    if (captured && !declaration_entries) { throw std::logic_error("invalid captured attack triggers"); }
+    if (state.triad_rules_observable)
+    {
+        const bool marked = declaration_entries && !declaration_entries->empty()
+            ? OpenDeclaredAttackPriority(state,state.active_player_index,atk_idx,*captured)
+            : MarkDeclaredAttackersForPriority(state,state.active_player_index,atk_idx);
+        if (!marked) { throw std::logic_error("invalid current-combat membership"); }
+    }
     NoteAttacksDeclared(state, state.active_player_index, atk_idx);
+    if (state.triad_rules_observable && (SelfHasLost(state) || OpponentHasLost(state)))
+    {
+        state.declared_attack_priority_numbers.clear(); state.waiting_declared_attack_triggers.clear();
+        ClearDeclaredAttackMembership(state); return;
+    }
+    if (captured)
+    {
+        const auto entries = DeclaredAttackTriggerEntries(state,state.active_player_index,*captured);
+        if (!entries) { throw std::logic_error("invalid captured attack triggers"); }
+        if (!entries->empty())
+        {
+            for (;;)
+            {
+                const auto menu = CollectUpkeepResponses(state);
+                if (menu.empty()) { throw std::logic_error("empty declaration priority menu"); }
+                UpkeepResponseChoice selected;
+                if (g_play_upkeep_response_chooser)
+                {
+                    const int rank = (*g_play_upkeep_response_chooser)(state,menu);
+                    if (rank < 0 || static_cast<std::size_t>(rank) >= menu.size())
+                    { throw std::logic_error("invalid declaration priority choice"); }
+                    selected = menu[static_cast<std::size_t>(rank)];
+                }
+                else if (!HumanPlayActive() && !m_ai.SearchDepthActive())
+                {
+                    const int rank = ResolveProvider(state).DefaultUpkeepResponse(state,menu);
+                    if (rank < 0 || static_cast<std::size_t>(rank) >= menu.size())
+                    { throw std::logic_error("invalid declaration priority policy"); }
+                    selected = menu[static_cast<std::size_t>(rank)];
+                }
+                else if (!m_ai.DecideDeclaredAttackResponse(state,position,selected))
+                {
+                    if (gamework::Abandoned()) { return; }
+                    throw std::logic_error("no complete declaration priority response");
+                }
+                const UpkeepResponseScript one{{selected}};
+                const auto result = ApplyUpkeepResponsePrefix(state,*this,one);
+                if (result == UpkeepResponseResult::Invalid)
+                { throw std::logic_error("stale declaration priority response"); }
+                if (result == UpkeepResponseResult::Complete) { break; }
+            }
+            atk_idx = CloseDeclaredAttackPriority(state,state.active_player_index);
+            captured->clear(); // their independent owned entries already resolved
+            if (SelfHasLost(state) || OpponentHasLost(state))
+            { ClearDeclaredAttackMembership(state); return; }
+        }
+    }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
     // declare-attackers step so the +5/+5 applies to this same combat. Fired BEFORE the Adeline
@@ -1914,6 +1977,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
     CheckStateBasedActions(state);
     ResolveStack(state);
 
+    if (state.triad_rules_observable) { ClearDeclaredAttackMembership(state); }
     state.step = Step::EndCombat;
     // "Exile that token at end of combat" (Geist of Saint Traft; CR 511.2). Lockstep twin in
     // TurnSolver's SimulateOneCombatAfterTitan. Empty for every deck without such a source.

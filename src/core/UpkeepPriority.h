@@ -17,12 +17,14 @@
 // decision, and an empty prefix never silently supplies a default pass.
 struct UpkeepResponseChoice
 {
-    enum class Kind { Pass, Spell, Activation, Mana, MiracleAccept, MiracleDecline, LandSearch, TutorResolve };
+    enum class Kind { Pass, Spell, Activation, Mana, MiracleAccept, MiracleDecline, LandSearch, TutorResolve, AttackTrigger };
     Kind kind = Kind::Pass;
     int menu_rank = -1; // exact ordinal in the deterministic current menu
     Action action;
     TurnSolver::PreTap mana;
     int card_number = 0;
+    int waiting_trigger_index = -1;
+    StackEntry attack_trigger;
     int search_pin = -1;
     int entry_pin = -1;
     int shock_choice = -1;
@@ -45,6 +47,19 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
     if (!GameEngine::OwnedResponseWindow(state)) { return {}; }
     using Choice = UpkeepResponseChoice;
     std::vector<Choice> out;
+    // All simultaneously captured abilities must be placed before anyone gets
+    // priority. Each choice puts this exact receipt on top; every order remains.
+    if (!state.waiting_declared_attack_triggers.empty())
+    {
+        for (std::size_t i = 0; i != state.waiting_declared_attack_triggers.size(); ++i)
+        {
+            Choice choice; choice.kind = Choice::Kind::AttackTrigger;
+            choice.waiting_trigger_index = static_cast<int>(i);
+            choice.attack_trigger = state.waiting_declared_attack_triggers[i];
+            out.push_back(std::move(choice));
+        }
+        return RankedUpkeepResponses(std::move(out));
+    }
     const int miracle = GameEngine::UpkeepMiracleCard(state);
     if (miracle != 0)
     {
@@ -144,6 +159,15 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
         bool ok = false;
         switch (choice.kind)
         {
+            case Kind::AttackTrigger:
+                if (choice.waiting_trigger_index < 0
+                    || static_cast<std::size_t>(choice.waiting_trigger_index) >= state.waiting_declared_attack_triggers.size()
+                    || state.waiting_declared_attack_triggers[static_cast<std::size_t>(choice.waiting_trigger_index)] != choice.attack_trigger)
+                { return UpkeepResponseResult::Invalid; }
+                state.stack.push_back(choice.attack_trigger);
+                state.waiting_declared_attack_triggers.erase(state.waiting_declared_attack_triggers.begin()
+                    + choice.waiting_trigger_index);
+                ok = true; break;
             case Kind::Pass:
                 if (state.stack.empty())
                 { return segment_complete || i + 1 == script.choices.size()
@@ -158,6 +182,8 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
             case Kind::LandSearch: ok = game.ResolveUpkeepLandSearch(state, choice.search_pin, choice.entry_pin, choice.shock_choice); break;
         }
         if (!ok) { return UpkeepResponseResult::Invalid; }
+        if (!state.declared_attack_priority_numbers.empty())
+        { RefreshDeclaredAttackMembership(state, state.active_player_index); }
         if (SelfHasLost(state) || OpponentHasLost(state))
         { return i + 1 == script.choices.size() ? UpkeepResponseResult::Complete
                                                : UpkeepResponseResult::Invalid; }

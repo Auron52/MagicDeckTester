@@ -56,7 +56,7 @@ try {
   win.commitUpkeepPriority(d,991);
   assert.equal(answers.length,7); // stale/unknown selection cannot select another option
   console.log('upkeep priority DOM: 9 exact options; pass/source/untap/shock/mana/miracle handlers PASS');
-  for(const [window,title,finish] of [['cleanup','Cleanup','another cleanup'],['main','Main phase','continue your main phase']]){
+  for(const [window,title,finish] of [['cleanup','Cleanup','another cleanup'],['main','Main phase','continue your main phase'],['attack','Declare attackers','continue combat']]){
     const segment={...d,priority_window:window,stack_size:0};
     win.renderDecisionPanel(segment,'upkeep_priority');
     assert(panel.querySelector('h3').textContent.startsWith(title));
@@ -66,6 +66,22 @@ try {
     assert.equal(answers.at(-1).index,0);
   }
   console.log('priority DOM: cleanup repeat and main-phase labels retain exact choice handlers PASS');
+  const triggers={...d,priority_window:'attack',stack_size:0,options:[
+    {index:0,kind:'attack_trigger',name:'Emrakul, the Aeons Torn',card_number:110007,defender_head:2,trigger_count:6,
+      label:'Put on top: Emrakul #110007 — defending head sacrifices 6 (head 2) <b>literal</b>'},
+    {index:1,kind:'attack_trigger',name:'Ulamog, the Ceaseless Hunger',card_number:100009,defender_head:1,trigger_count:20,
+      label:'Put on top: Ulamog #100009 — defending head exiles top 20 (head 1)'}
+  ]};
+  win.renderDecisionPanel(triggers,'upkeep_priority');
+  assert.equal(panel.querySelector('h3').textContent,'Order attack triggers');
+  assert(!panel.textContent.includes('Pass to continue combat'));
+  assert(panel.textContent.includes('#110007') && panel.textContent.includes('head 2'));
+  assert.equal(panel.querySelectorAll('b').length,0);
+  assert.equal(panel.querySelectorAll('[data-upkeep]').length,2);
+  panel.querySelector('[data-upkeep="1"]').click();
+  assert.equal(answers.at(-1).index,1); assert.equal(answers.at(-1).label,triggers.options[1].label);
+  const answered=answers.length; win.commitUpkeepPriority(triggers,91); assert.equal(answers.length,answered);
+  console.log('attack priority DOM: physical trigger order choices and response handlers PASS');
   assert(win.__upkeepTypes.includes('attack_defender'));
   const defender={type:'attack_defender',decision_index:18,turn:3,attacker_number:110007,options:[
     {index:0,defender_head:1,name:'Ulamog, the Ceaseless Hunger',label:'Ulamog #110007 attacks opponent head 1'},

@@ -30666,6 +30666,32 @@ inline bool QueueDeclaredAttackTriggers(GameState& state, int controller,
     return true;
 }
 
+inline bool MarkDeclaredAttackersForPriority(GameState&, int, const std::vector<int>&);
+inline std::vector<int> RebuildDeclaredAttackersAfterPriority(GameState&, int, const std::vector<int>&);
+
+// Open only this declaration's supported E/K/U trigger segment. Validate all
+// captured entries and physical participants before changing the state.
+inline bool OpenDeclaredAttackPriority(GameState& state, int controller,
+    const std::vector<int>& attackers, const DeclaredAttackTriggers& captured)
+{
+    const auto entries = DeclaredAttackTriggerEntries(state,controller,captured);
+    if (!entries || entries->empty() || !state.declared_attack_priority_numbers.empty()
+        || !state.waiting_declared_attack_triggers.empty()
+        || !MarkDeclaredAttackersForPriority(state,controller,attackers)) { return false; }
+    for (const int index : attackers)
+    { state.declared_attack_priority_numbers.push_back(state.battlefield[static_cast<std::size_t>(index)].card.m_number); }
+    state.waiting_declared_attack_triggers = *entries;
+    return true;
+}
+
+inline std::vector<int> CloseDeclaredAttackPriority(GameState& state, int controller)
+{
+    auto attackers = RebuildDeclaredAttackersAfterPriority(state,controller,state.declared_attack_priority_numbers);
+    state.declared_attack_priority_numbers.clear();
+    state.waiting_declared_attack_triggers.clear();
+    return attackers;
+}
+
 inline void ApplyAnnihilatorToDeclaredHeads(GameState& state, int controller,
     std::vector<int>& attackers, const DeclaredAttackTriggers& triggers)
 {
@@ -32435,7 +32461,16 @@ inline void TapDeclaredAttackers(GameState& state, const std::vector<int>& attac
 inline void TapDeclaredAttackersBeforePump(GameState& state, const std::vector<int>& attackers)
 {
     static const bool s_tap_before_pump = EnvOn("MTG_ATTACK_TAP_BEFORE_PUMP", true);
-    if (s_tap_before_pump) { TapDeclaredAttackers(state, attackers); }
+    if (!s_tap_before_pump) { return; }
+    if (!state.triad_rules_observable) { TapDeclaredAttackers(state, attackers); return; }
+    std::vector<int> unpaid;
+    for (const int index : attackers)
+    {
+        if (index >= 0 && static_cast<std::size_t>(index) < state.battlefield.size()
+            && !state.battlefield[static_cast<std::size_t>(index)].declared_attack_member)
+        { unpaid.push_back(index); }
+    }
+    TapDeclaredAttackers(state, unpaid);
 }
 
 inline void ClearDeclaredAttackMembership(GameState& state)
@@ -32453,9 +32488,16 @@ inline bool MarkDeclaredAttackersForPriority(GameState& state, int controller,
         || state.step != Step::DeclareAttackers
         || !DefaultAttackDefenderDeclaration(state,controller,attackers)) { return false; }
     ClearDeclaredAttackMembership(state);
+    bool merfolk_tapped = false;
     for (const int index : attackers)
-    { state.battlefield[static_cast<std::size_t>(index)].declared_attack_member = true; }
+    {
+        auto& permanent = state.battlefield[static_cast<std::size_t>(index)];
+        permanent.declared_attack_member = true;
+        if (!CreatureHasVigilance(permanent,state))
+        { merfolk_tapped |= PilgrimageTapSource(permanent,controller); }
+    }
     TapDeclaredAttackers(state,attackers);
+    if (merfolk_tapped) { ResolveDeeprootPilgrimageTap(state,controller); }
     return true;
 }
 
@@ -36493,7 +36535,8 @@ inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<
             const int i = atk_idx[static_cast<std::size_t>(k)];
             if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
             Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
-            if (!CreatureHasVigilance(p, state)) { p.tapped = true; }
+            if (!(state.triad_rules_observable && p.declared_attack_member)
+                && !CreatureHasVigilance(p, state)) { p.tapped = true; }
         }
         std::vector<int> atk_nums;
         atk_nums.reserve(atk_idx.size());

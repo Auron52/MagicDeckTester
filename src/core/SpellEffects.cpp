@@ -2218,7 +2218,12 @@ void FireAttackAttachEquipment(GameState& state, int controller, std::vector<int
         {
             Permanent& q = state.battlefield[static_cast<std::size_t>(qi)];
             if (q.card.IsCreature() || q.is_animated) { repaired.push_back(qi); }
-            else if (!q.card.HasKeyword(Keyword::Vigilance)) { q.tapped = true; }
+            else
+            {
+                if (!(state.triad_rules_observable && q.declared_attack_member)
+                    && !q.card.HasKeyword(Keyword::Vigilance)) { q.tapped = true; }
+                q.declared_attack_member = false;
+            }
         }
         atk_idx.swap(repaired);
         if (declared_n != nullptr) { *declared_n = RecountDeclared(state, atk_idx, decl_nums); }
@@ -2564,7 +2569,9 @@ void ApplyCombatAuraSwap(GameState& state, int controller, std::vector<int>& atk
         {
             if (ai < 0 || ai >= static_cast<int>(state.battlefield.size())) { continue; }
             Permanent& ap = state.battlefield[static_cast<std::size_t>(ai)];
-            if (ap.controller_index == controller && !CreatureHasVigilance(ap, state)) { ap.tapped = true; }
+            if (ap.controller_index == controller
+                && !(state.triad_rules_observable && ap.declared_attack_member)
+                && !CreatureHasVigilance(ap, state)) { ap.tapped = true; }
         }
     }
     for (const int wnum : wings_list)

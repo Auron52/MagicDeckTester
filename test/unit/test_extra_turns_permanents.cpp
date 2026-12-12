@@ -1205,3 +1205,266 @@ TEST_CASE("native attack priority: malformed explicit orders and captured entrie
     CHECK_FALSE(handler.Resolve(initial,bad,Def("Ulamog, the Ceaseless Hunger")));
     CHECK(initial.opponent2_library.size() == 20); CHECK(initial.exile.empty());
 }
+
+namespace {
+struct DeclaredPriorityHookScope
+{
+    UpkeepResponseChooser* saved = g_play_upkeep_response_chooser;
+    explicit DeclaredPriorityHookScope(UpkeepResponseChooser* chooser) { g_play_upkeep_response_chooser = chooser; }
+    ~DeclaredPriorityHookScope() { g_play_upkeep_response_chooser = saved; }
+};
+GameState DeclaredPriorityBoard()
+{
+    GameState state; state.triad_rules_observable = true; state.turn_number = 2;
+    state.deck_tracks_attacks = true;
+    state.phase = Phase::Combat; state.step = Step::DeclareAttackers;
+    state.players[0].life = 100; state.players[1].life = 3;
+    Put(state,"Emrakul, the Aeons Torn",7); Put(state,"Mountain",8);
+    state.players[0].hand.push_back(Copy("Lightning Bolt",9));
+    for (int n = 0; n != 8; ++n) { state.players[0].library.push_back(Copy("Forest",100+n)); }
+    return state;
+}
+bool OpenDeclaredPriorityBoard(GameState& state)
+{
+    const auto captured = CaptureDeclaredAttackTriggers(state,0,{0},{{7,1}});
+    return captured && OpenDeclaredAttackPriority(state,0,{0},*captured);
+}
+}
+
+TEST_CASE("native attack responses: owned placement precedes all priority and preserves future crossing choices")
+{
+    Load(); auto state = DeclaredPriorityBoard(); Put(state,"Ulamog, the Ceaseless Hunger",10);
+    const auto captured = CaptureDeclaredAttackTriggers(state,0,{0,2},{{7,1},{10,1}});
+    REQUIRE(captured); REQUIRE(OpenDeclaredAttackPriority(state,0,{0,2},*captured));
+    UpkeepResponseScript future;
+    future.root_h1 = 123; future.root_h2 = 456;
+    state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(future);
+    state.upkeep_response_cursor = 0;
+    const auto future_receipt = state.scripted_upkeep_responses;
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    const auto menu = CollectUpkeepResponses(state); REQUIRE(menu.size() == 2);
+    for (const auto& choice : menu) { CHECK(choice.kind == UpkeepResponseChoice::Kind::AttackTrigger); }
+    CHECK_FALSE(game.PassUpkeepPriority(state));
+    auto altered = state;
+    altered.waiting_declared_attack_triggers.front().player_target = 2;
+    CHECK(TurnSolver::PriorityStateKeyForTest(state,false) != TurnSolver::PriorityStateKeyForTest(altered,false));
+    auto malformed = menu.front(); malformed.attack_trigger.chosen_x = 99;
+    const auto before = state;
+    CHECK(ApplyUpkeepResponsePrefix(state,game,UpkeepResponseScript{{malformed}}) == UpkeepResponseResult::Invalid);
+    CHECK(state == before);
+    REQUIRE(ApplyUpkeepResponsePrefix(state,game,UpkeepResponseScript{{menu.back()}}) == UpkeepResponseResult::NeedChoice);
+    CHECK(state.stack.back().source.m_number == 10);
+    auto current = CollectUpkeepResponses(state); REQUIRE(current.size() == 1);
+    REQUIRE(ApplyUpkeepResponsePrefix(state,game,UpkeepResponseScript{{current.front()}}) == UpkeepResponseResult::NeedChoice);
+    CHECK(state.stack.back().source.m_number == 7);
+    current = CollectUpkeepResponses(state);
+    CHECK(std::any_of(current.begin(),current.end(),[](const auto& choice)
+    { return choice.kind == UpkeepResponseChoice::Kind::Spell && choice.action.cast_card_number == 9; }));
+    CHECK(state.scripted_upkeep_responses == future_receipt); CHECK(state.upkeep_response_cursor == 0);
+    CHECK(state.players[1].life == 3); CHECK(state.stack.size() == 2);
+}
+
+TEST_CASE("native attack responses: real declaration taps once and permits Bolt above unresolved annihilator")
+{
+    Load();
+    for (const int depth : {0,1})
+    {
+        auto state = DeclaredPriorityBoard();
+        state.phase = Phase::PreCombatMain; state.step = Step::MainPhase;
+        int calls = 0;
+        UpkeepResponseChooser chooser = [&](const GameState& current,const std::vector<UpkeepResponseChoice>& menu)
+        {
+            ++calls;
+            REQUIRE(current.phase == Phase::Combat); REQUIRE(current.step == Step::DeclareAttackers);
+            REQUIRE(current.battlefield.front().tapped);
+            CHECK(current.battlefield.front().AttacksThisTurn() == 1);
+            if (!current.waiting_declared_attack_triggers.empty())
+            {
+                CHECK(current.stack.empty()); CHECK(calls == 1);
+                return 0;
+            }
+            if (calls == 2)
+            {
+                REQUIRE(current.stack.size() == 1);
+                const auto bolt = std::find_if(menu.begin(),menu.end(),[](const auto& choice)
+                { return choice.kind == UpkeepResponseChoice::Kind::Spell && choice.action.cast_card_number == 9; });
+                REQUIRE(bolt != menu.end()); return bolt->menu_rank;
+            }
+            const auto pass = std::find_if(menu.begin(),menu.end(),[](const auto& choice)
+            { return choice.kind == UpkeepResponseChoice::Kind::Pass; });
+            REQUIRE(pass != menu.end()); return pass->menu_rank;
+        };
+        DeclaredPriorityHookScope hook(&chooser);
+        AIEngine ai(MulliganProfile::DefaultProfile(),depth,0); ai.SetMaxTurns(2);
+        GameEngine game(ai); MtgTestSeam::GeCombatPhase(game,state);
+        CHECK(calls == 3); CHECK(OpponentHasLost(state));
+        REQUIRE(state.stack.size() == 1);
+        CHECK(state.stack.back().trigger_kind == StackEntry::TriggerKind::DeclaredAnnihilator);
+        CHECK(state.stack.back().source.m_number == 7);
+        CHECK(state.battlefield.front().AttacksThisTurn() == 1);
+        CHECK_FALSE(static_cast<bool>(state.battlefield.front().declared_attack_member));
+        CHECK(state.declared_attack_priority_numbers.empty()); CHECK(state.waiting_declared_attack_triggers.empty());
+        CHECK(state.spells_cast_this_turn == 1);
+    }
+    // Without a viewer override, only Bolt can win this round: combat is fogged.
+    // This exercises the real fresh-choice search/rebind adapter at depth 1.
+    HumanPlaySuppress autonomous;
+    DeclaredPriorityHookScope no_viewer(nullptr);
+    auto current = DeclaredPriorityBoard(); current.combat_damage_prevented_this_turn = true;
+    current.phase = Phase::PreCombatMain; current.step = Step::MainPhase;
+    TurnSolver::ClearPerGameCaches();
+    AIEngine searched(MulliganProfile::DefaultProfile(),1,0); searched.SetMaxTurns(2);
+    GameEngine real(searched); MtgTestSeam::GeCombatPhase(real,current);
+    CHECK(OpponentHasLost(current)); CHECK(current.turn_number == 2);
+    CHECK(current.spells_cast_this_turn == 1);
+    CHECK(std::any_of(current.players[0].graveyard.begin(),current.players[0].graveyard.end(),[](const Card& card)
+    { return card.m_number == 9; }));
+    // A real instant response can remove the attacking source. Its captured
+    // annihilator remains pending, while that incarnation never deals damage.
+    auto departed = DeclaredPriorityBoard(); departed.players[1].life = 100;
+    departed.deck_has_gy_shuffle = true;
+    departed.battlefield[0].card.m_origin_head = Card::OriginHead::Player0;
+    departed.battlefield[1].card = Copy("Swamp",8);
+    departed.players[0].hand = {Copy("Culling the Weak",11)};
+    for (int n = 0; n != 6; ++n)
+    {
+        Put(departed,"Forest",opponentdeck::kNumberBase+n);
+        auto& land = departed.battlefield.back(); land.controller_index = land.owner_index = 1;
+        land.card.m_origin_head = Card::OriginHead::Player1;
+    }
+    bool sacrificed = false, observed_cost_trigger = false;
+    UpkeepResponseChooser remove_source = [&](const GameState& board,const std::vector<UpkeepResponseChoice>& menu)
+    {
+        if (!board.waiting_declared_attack_triggers.empty()) { return 0; }
+        if (!sacrificed)
+        {
+            const auto culling = std::find_if(menu.begin(),menu.end(),[](const auto& choice)
+            { return choice.kind == UpkeepResponseChoice::Kind::Spell && choice.action.cast_card_number == 11
+                && choice.action.soulfire_own_targets == 7; });
+            REQUIRE(culling != menu.end()); sacrificed = true; return culling->menu_rank;
+        }
+        if (board.stack.size() == 3)
+        {
+            CHECK(board.stack.back().trigger_kind == StackEntry::TriggerKind::GraveyardShuffle);
+            CHECK(board.stack.front().trigger_kind == StackEntry::TriggerKind::DeclaredAnnihilator);
+            CHECK(board.stack.front().source.m_number == 7); observed_cost_trigger = true;
+        }
+        const auto pass = std::find_if(menu.begin(),menu.end(),[](const auto& choice)
+        { return choice.kind == UpkeepResponseChoice::Kind::Pass; });
+        REQUIRE(pass != menu.end()); return pass->menu_rank;
+    };
+    DeclaredPriorityHookScope departure_hook(&remove_source);
+    AIEngine literal(MulliganProfile::DefaultProfile(),0); GameEngine departure_game(literal);
+    MtgTestSeam::GeCombatPhase(departure_game,departed);
+    CHECK(sacrificed); CHECK(observed_cost_trigger); CHECK(departed.stack.empty());
+    CHECK(departed.players[1].life == 100); CHECK(departed.players[1].graveyard.size() == 6);
+    CHECK(std::none_of(departed.battlefield.begin(),departed.battlefield.end(),[](const auto& permanent)
+    { return permanent.card.m_number == 7; }));
+    CHECK(std::any_of(departed.players[0].library.begin(),departed.players[0].library.end(),[](const Card& card)
+    { return card.m_number == 7; }));
+}
+
+TEST_CASE("native attack responses: complete shallow search owns its prefix and rejects inherited hard cuts")
+{
+    Load(); HumanPlaySuppress autonomous;
+    auto state = DeclaredPriorityBoard(); REQUIRE(OpenDeclaredPriorityBoard(state));
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget tiny(1); int subdepth = -1; bool truncated = true;
+    const auto selected = TurnSolver::ChooseDeclaredAttackResponses(state,CombatContinuationPosition::Regular,{},1,2,
+        &tiny,false,nullptr,&subdepth,&truncated);
+    REQUIRE(selected); CHECK(subdepth == 0); CHECK_FALSE(truncated); CHECK(tiny.Limit() == 1);
+    REQUIRE_FALSE(selected->choices.empty());
+    CHECK(selected->choices.front().kind == UpkeepResponseChoice::Kind::AttackTrigger);
+    auto forecast = state; AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    CHECK(ApplyUpkeepResponsePrefix(forecast,game,*selected) == UpkeepResponseResult::Complete);
+    CHECK((OpponentHasLost(forecast) || (forecast.stack.empty() && forecast.waiting_declared_attack_triggers.empty())));
+    CHECK(state.stack.empty()); REQUIRE(state.waiting_declared_attack_triggers.size() == 1);
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget hard(1); hard.SetOverrunLimit(1); hard.Consume(1);
+    subdepth = 42; truncated = false;
+    const auto cut = TurnSolver::ChooseDeclaredAttackResponses(state,CombatContinuationPosition::Regular,{},1,2,
+        &hard,false,nullptr,&subdepth,&truncated);
+    CHECK_FALSE(cut); CHECK(subdepth == -1); CHECK(truncated); CHECK(hard.OverrunLimit() == 1);
+}
+
+TEST_CASE("native attack responses: actual and forecast resolve one captured exile without redeclaring")
+{
+    Load(); HumanPlaySuppress autonomous;
+    auto initial = NativeDefenderNodeBoard(); initial.opponent2_slot = 0xFF;
+    initial.deck_tracks_attacks = true;
+    UpkeepResponseScript future; future.root_h1 = 123;
+    const auto receipt = std::make_shared<const UpkeepResponseScript>(future);
+    initial.scripted_upkeep_responses = receipt;
+    auto forecast = initial;
+    { const greedywindow::Frame frame(0); const TurnSolver::MainContinuationScope context(2,false,nullptr);
+      RolloutSimulateCombat(forecast); }
+    auto actual = initial;
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    MtgTestSeam::GeCombatPhase(game,actual);
+    for (const auto* state : {&forecast,&actual})
+    {
+        CHECK(state->players[1].library.size() == 1); CHECK(state->exile.size() == 20);
+        CHECK(state->players[1].life == 90); CHECK_FALSE(OpponentHasLost(*state));
+        CHECK(state->battlefield.front().AttacksThisTurn() == 1);
+        CHECK_FALSE(static_cast<bool>(state->battlefield.front().declared_attack_member));
+        CHECK(state->declared_attack_priority_numbers.empty()); CHECK(state->waiting_declared_attack_triggers.empty());
+        CHECK(state->stack.empty()); CHECK(state->scripted_upkeep_responses == receipt);
+        CHECK(state->upkeep_response_cursor == 0);
+    }
+}
+
+TEST_CASE("native attack responses: an untapped declared land stays untapped through both damage pipelines")
+{
+    Load();
+    for (const bool double_strike : {false,true})
+    {
+        GameState state; state.triad_rules_observable = true; state.turn_number = 2;
+        state.deck_tracks_attacks = true;
+        state.players[0].life = state.players[1].life = 100;
+        Put(state,"Emrakul, the Aeons Torn",7); Put(state,"Forest",8);
+        state.battlefield[0].temp_double_strike = double_strike;
+        state.battlefield[1].is_animated = true;
+        Put(state,"Arbor Elf",12); Put(state,"Deeproot Pilgrimage",13);
+        const std::vector<std::string> declared{"Emrakul, the Aeons Torn","Forest"};
+        AttackersChooser attackers = [&](int) { return &declared; };
+        struct AttackerHook
+        {
+            AttackersChooser* saved = g_play_attackers_chooser;
+            explicit AttackerHook(AttackersChooser* hook) { g_play_attackers_chooser = hook; }
+            ~AttackerHook() { g_play_attackers_chooser = saved; }
+        } attacker_hook(&attackers);
+        bool activated = false, resolved_untap = false;
+        UpkeepResponseChooser chooser = [&](const GameState& current,const std::vector<UpkeepResponseChoice>& menu)
+        {
+            if (!current.waiting_declared_attack_triggers.empty()) { return 0; }
+            const auto forest = std::find_if(current.battlefield.begin(),current.battlefield.end(),[](const auto& permanent)
+            { return permanent.card.m_number == 8; });
+            REQUIRE(forest != current.battlefield.end());
+            if (!activated)
+            {
+                CHECK(forest->tapped);
+                const auto untap = std::find_if(menu.begin(),menu.end(),[](const auto& choice)
+                { return choice.kind == UpkeepResponseChoice::Kind::Activation
+                    && choice.action.sac_source_id == 12 && choice.action.sac_victim_id == 8; });
+                REQUIRE(untap != menu.end()); activated = true; return untap->menu_rank;
+            }
+            if (!forest->tapped) { resolved_untap = true; }
+            const auto pass = std::find_if(menu.begin(),menu.end(),[](const auto& choice)
+            { return choice.kind == UpkeepResponseChoice::Kind::Pass; });
+            REQUIRE(pass != menu.end()); return pass->menu_rank;
+        };
+        DeclaredPriorityHookScope hook(&chooser);
+        AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+        MtgTestSeam::GeCombatPhase(game,state);
+        CHECK(activated); CHECK(resolved_untap); CHECK(state.stack.empty());
+        const auto forest = std::find_if(state.battlefield.begin(),state.battlefield.end(),[](const auto& permanent)
+        { return permanent.card.m_number == 8; });
+        REQUIRE(forest != state.battlefield.end()); CHECK_FALSE(forest->tapped);
+        CHECK(forest->AttacksThisTurn() == 1);
+        const auto arbor = std::find_if(state.battlefield.begin(),state.battlefield.end(),[](const auto& permanent)
+        { return permanent.card.m_number == 12; });
+        REQUIRE(arbor != state.battlefield.end()); CHECK(arbor->tapped); CHECK(arbor->AttacksThisTurn() == 0);
+        CHECK(std::count_if(state.battlefield.begin(),state.battlefield.end(),[](const auto& permanent)
+        { return permanent.is_token && CardHasSubtype(permanent.card,"Merfolk"); }) == 1);
+    }
+}

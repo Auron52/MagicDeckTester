@@ -78700,6 +78700,8 @@ inline std::size_t ApproxStateKb(const GameState& st)
     }
     b += st.battlefield.capacity() * sizeof(Permanent) + st.exile.capacity() * sizeof(Card);
     b += st.delayed_death_nodes.capacity() * sizeof(DelayedDeathNode);
+    b += st.declared_attack_priority_numbers.capacity() * sizeof(int)
+        + st.waiting_declared_attack_triggers.capacity() * sizeof(StackEntry);
     b += st.scripted_mihail_pay_choice.bits.capacity();
     return (b >> 10) + 1;
 }
@@ -91442,10 +91444,45 @@ struct CombatStagedOutScope
     CombatStagedOutScope& operator=(const CombatStagedOutScope&) = delete;
 };
 
+struct MainPreparationContextScope
+{
+    const std::vector<int> empty;
+    const TurnSolver::Plan neutral;
+    PlanContextScope context{nullptr};
+    PlanTraitsScope traits{nullptr};
+    PlanSourceReserveScope sources{std::vector<int>{}};
+    LineUnpaidCostScope unpaid{ManaCost{}};
+    LineOpensUnseenScope unseen{false};
+    LineHasteTakersScope haste{0};
+    TapKeepLastScope keep{0};
+    PlanPaymentPinScope payment{neutral};
+    PlanPutBackKeepScope putback_keep{empty};
+    ScriptedEtbDig etbdig{-1};
+    ScriptedSagaCh1 saga{-1};
+    ScriptedReorder reorder{-1};
+    ScriptedPutBack putback{-1};
+    ScriptedEtbCounter etbcounter{-1};
+    ScriptedTutor tutor{-1};
+    ScriptedSacLand sacrifice{empty};
+    ScriptedLandSearch search{empty};
+    ScriptedProphetsChampion champion{empty};
+    ScriptedLookTop look{empty};
+    ScriptedDredge dredge{empty};
+    ScriptedPutBounce put_bounce{-1};
+    ScriptedTopChoice top{-1};
+    ScriptedBounceChoice bounce{-1};
+    IncineratorPinScope incinerator{empty};
+    dmgrx::PinScope reflection{empty};
+    ScriptedKeranosTargets keranos{empty};
+};
+
 static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vector<int>& atk_idx,
     const DeclaredAttackTriggers* captured = nullptr);
-static void SimulateOneCombatAfterDeclaration(GameState& state, int active, std::vector<int>& atk_idx,
+static void SimulateOneCombatAfterAttackPriority(GameState& state, int active, std::vector<int>& atk_idx,
     const DeclaredAttackTriggers* captured);
+static void SimulateOneCombatAfterDeclaration(GameState& state, int active, std::vector<int>& atk_idx,
+    const DeclaredAttackTriggers* captured, CombatContinuationPosition position,
+    const std::vector<Card>& staged_held);
 
 static void SimulateOneCombat(GameState& state, CombatContinuationPosition position)
 {
@@ -91472,14 +91509,80 @@ static void SimulateOneCombat(GameState& state, CombatContinuationPosition posit
         captured = std::move(*snapshot);
     }
     SimulateOneCombatAfterDeclaration(state,active,atk_idx,
-        state.triad_rules_observable ? &captured : nullptr);
+        state.triad_rules_observable ? &captured : nullptr,position,staged_out.held);
 }
 
 static void SimulateOneCombatAfterDeclaration(GameState& state, int active, std::vector<int>& atk_idx,
+    const DeclaredAttackTriggers* captured, CombatContinuationPosition position,
+    const std::vector<Card>& staged_held)
+{
+    const auto declaration_entries = captured ? DeclaredAttackTriggerEntries(state,active,*captured)
+        : std::optional<std::vector<StackEntry>>{};
+    if (captured && !declaration_entries) { throw std::logic_error("invalid forecast attack triggers"); }
+    if (state.triad_rules_observable)
+    {
+        const bool marked = declaration_entries && !declaration_entries->empty()
+            ? OpenDeclaredAttackPriority(state,active,atk_idx,*captured)
+            : MarkDeclaredAttackersForPriority(state,active,atk_idx);
+        if (!marked) { throw std::logic_error("invalid forecast current-combat membership"); }
+    }
+    NoteAttacksDeclared(state, active, atk_idx);
+    if (state.triad_rules_observable && (SelfHasLost(state) || OpponentHasLost(state)))
+    {
+        state.declared_attack_priority_numbers.clear(); state.waiting_declared_attack_triggers.clear();
+        ClearDeclaredAttackMembership(state); return;
+    }
+    if (captured)
+    {
+        const auto entries = DeclaredAttackTriggerEntries(state,active,*captured);
+        if (!entries) { throw std::logic_error("invalid forecast attack triggers"); }
+        if (!entries->empty())
+        {
+            AIEngine response_ai(MulliganProfile::DefaultProfile(),1);
+            GameEngine game(response_ai);
+            const int depth = std::max(0,greedywindow::t_depth);
+            if (depth > 0)
+            {
+                if (!t_main_continuation.live)
+                { throw std::logic_error("declaration priority has no current horizon"); }
+                const auto selected = TurnSolver::ChooseDeclaredAttackResponses(state,position,staged_held,depth,
+                    t_main_continuation.max_turns,TurnSolver::DecisionBudget(),
+                    t_main_continuation.second_main,t_main_continuation.tt);
+                if (!selected)
+                { ++g_fs_trunc_events; return; } // incomplete; enclosing searched pass cannot certify it
+                const MainPreparationContextScope neutral;
+                if (ApplyUpkeepResponsePrefix(state,game,*selected) != UpkeepResponseResult::Complete)
+                { throw std::logic_error("incomplete searched declaration priority"); }
+            }
+            else
+            {
+                for (;;)
+                {
+                    const auto menu = CollectUpkeepResponses(state);
+                    const int rank = ResolveProvider(state).DefaultUpkeepResponse(state,menu);
+                    if (rank < 0 || static_cast<std::size_t>(rank) >= menu.size())
+                    { throw std::logic_error("invalid forecast declaration policy"); }
+                    const MainPreparationContextScope neutral;
+                    const auto result = ApplyUpkeepResponsePrefix(state,game,UpkeepResponseScript{{menu[static_cast<std::size_t>(rank)]}});
+                    if (result == UpkeepResponseResult::Invalid)
+                    { throw std::logic_error("stale forecast declaration policy"); }
+                    if (result == UpkeepResponseResult::Complete) { break; }
+                }
+            }
+            atk_idx = CloseDeclaredAttackPriority(state,active);
+            if (SelfHasLost(state) || OpponentHasLost(state))
+            { ClearDeclaredAttackMembership(state); return; }
+            const DeclaredAttackTriggers resolved;
+            SimulateOneCombatAfterAttackPriority(state,active,atk_idx,&resolved);
+            return;
+        }
+    }
+    SimulateOneCombatAfterAttackPriority(state,active,atk_idx,captured);
+}
+
+static void SimulateOneCombatAfterAttackPriority(GameState& state, int active, std::vector<int>& atk_idx,
     const DeclaredAttackTriggers* captured)
 {
-    // Moraug's "for each time it has attacked this turn": the DECLARED attackers (lockstep w/ CombatPhase).
-    NoteAttacksDeclared(state, active, atk_idx);
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
     // declare-attackers step so the +5/+5 applies to this same combat. Fired BEFORE the Adeline
@@ -91674,6 +91777,7 @@ static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vecto
     // the turn boundary. Write-only for every other deck -> byte-identical. (An additional combat
     // before the regular one re-stamps Combat at the regular one's head; one after main 2 is followed
     // by the end step, which the rollout stamps for a Moraug deck.)
+    if (state.triad_rules_observable) { ClearDeclaredAttackMembership(state); }
     CrossManaBoundary(state, state.active_player_index);
     state.phase = Phase::PostCombatMain;
 
@@ -121588,37 +121692,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansM2MemoizedBase(const GameStat
 // A preparation is a new actual priority decision. Its forecast must not borrow
 // a parent plan's unpaid bill, reserved sources or resolution-choice cursors.
 // These ordinary scoped setters restore the parent when the prefix completes.
-struct MainPreparationContextScope
-{
-    const std::vector<int> empty;
-    const TurnSolver::Plan neutral;
-    PlanContextScope context{nullptr};
-    PlanTraitsScope traits{nullptr};
-    PlanSourceReserveScope sources{std::vector<int>{}};
-    LineUnpaidCostScope unpaid{ManaCost{}};
-    LineOpensUnseenScope unseen{false};
-    LineHasteTakersScope haste{0};
-    TapKeepLastScope keep{0};
-    PlanPaymentPinScope payment{neutral};
-    PlanPutBackKeepScope putback_keep{empty};
-    ScriptedEtbDig etbdig{-1};
-    ScriptedSagaCh1 saga{-1};
-    ScriptedReorder reorder{-1};
-    ScriptedPutBack putback{-1};
-    ScriptedEtbCounter etbcounter{-1};
-    ScriptedTutor tutor{-1};
-    ScriptedSacLand sacrifice{empty};
-    ScriptedLandSearch search{empty};
-    ScriptedProphetsChampion champion{empty};
-    ScriptedLookTop look{empty};
-    ScriptedDredge dredge{empty};
-    ScriptedPutBounce put_bounce{-1};
-    ScriptedTopChoice top{-1};
-    ScriptedBounceChoice bounce{-1};
-    IncineratorPinScope incinerator{empty};
-    dmgrx::PinScope reflection{empty};
-    ScriptedKeranosTargets keranos{empty};
-};
+
 static void RunNativeMainContinuation(const GameState& state, bool pre,
     const std::function<void(const TurnSolver::Plan&)>& apply)
 {
@@ -131149,6 +131223,110 @@ static int ScoreAfterCurrentCombat(GameState state, CombatContinuationPosition p
     return win;
 }
 
+UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameState& state,
+    CombatContinuationPosition position, const std::vector<Card>& staged_held,
+    int depth, int max_turns, SearchBudget* budget, bool second_main,
+    TranspositionTable* supplied_tt, int* selected_subdepth, bool* truncated)
+{
+    if (selected_subdepth) { *selected_subdepth = -1; }
+    if (truncated) { *truncated = false; }
+    if (depth <= 0 || !state.triad_rules_observable || state.phase != Phase::Combat
+        || state.step != Step::DeclareAttackers || state.declared_attack_priority_numbers.empty())
+    { return {}; }
+    DecisionBudgetScope root_budget(!TurnSolver::DecisionRootOpen(),budget,state);
+    RevealLogPause quiet;
+    TranspositionTable local_tt;
+    auto* tt = supplied_tt ? supplied_tt : &local_tt;
+    const auto priority_key = [&](const GameState& board)
+    { MainPreparationContextScope neutral; return BuildBreakpointKey(board,true); };
+    const auto root_key = priority_key(state);
+    UpkeepResponseScriptRef chosen;
+    for (int sub = 0; sub < depth; ++sub)
+    {
+        if (sub > 0 && budget && (budget->Exhausted() || budget->Overrun()))
+        { if (truncated) { *truncated = true; } break; }
+        SearchBudget::ShallowPassCompletionScope shallow_completion(budget,sub == 0);
+        CrossingPassCeiling ceiling(budget,sub);
+        const auto trunc_before = g_fs_trunc_events;
+        const auto binds_before = budgetbind::t_binds;
+        auto incomplete = [&]
+        {
+            return (budget && (budget->Exhausted() || budget->Overrun()))
+                || g_fs_trunc_events != trunc_before || budgetbind::t_binds != binds_before
+                || decisionwork::Exceeded() || decisionwork::PricedExceededQuiet() || gamework::Abandoned();
+        };
+        const greedywindow::Frame current_round(sub + 1);
+        const MainContinuationScope continuation(max_turns,second_main,tt);
+        struct Node { GameState state; UpkeepResponseScript script; };
+        UpkeepResponseScript initial;
+        initial.root_h1 = root_key.h1; initial.root_h2 = root_key.h2;
+        std::vector<Node> pending{{state,std::move(initial)}};
+        std::unordered_set<TranspositionTable::Key,TranspositionTable::KeyHash> visited,completed;
+        visited.insert(root_key);
+        UpkeepResponseScriptRef best;
+        int best_turn = max_turns + 2;
+        bool cut = incomplete();
+        while (!cut && !pending.empty())
+        {
+            auto node = std::move(pending.back()); pending.pop_back();
+            const auto menu = [&]
+            { MainPreparationContextScope neutral; return CollectUpkeepResponses(node.state); }();
+            for (auto it = menu.rbegin(); it != menu.rend() && !cut; ++it)
+            {
+                GameState child = node.state;
+                AIEngine response_ai(MulliganProfile::DefaultProfile(),1);
+                GameEngine game(response_ai);
+                const auto result = [&]
+                {
+                    MainPreparationContextScope neutral;
+                    return ApplyUpkeepResponsePrefix(child,game,UpkeepResponseScript{{*it}});
+                }();
+                ConsumeAt(budget,unitsite::kDeadCross);
+                cut = incomplete();
+                if (cut || result == UpkeepResponseResult::Invalid) { continue; }
+                auto script = node.script; script.choices.push_back(*it);
+                const auto key = priority_key(child);
+                if (result == UpkeepResponseResult::NeedChoice)
+                {
+                    if (visited.insert(key).second)
+                    { pending.push_back({std::move(child),std::move(script)}); }
+                    continue;
+                }
+                if (!completed.insert(key).second) { continue; }
+                int turn = max_turns + 1;
+                if (!SelfHasLost(child))
+                {
+                    if (OpponentHasLost(child)) { turn = child.turn_number; }
+                    else
+                    {
+                        if (!child.stack.empty() || !child.waiting_declared_attack_triggers.empty())
+                        { throw std::logic_error("incomplete declaration priority candidate"); }
+                        auto attackers = CloseDeclaredAttackPriority(child,child.active_player_index);
+                        const DeclaredAttackTriggers resolved;
+                        SimulateOneCombatAfterAttackPriority(child,child.active_player_index,attackers,&resolved);
+                        const int cutoff = best_turn <= max_turns ? best_turn - 1 : max_turns + 1;
+                        turn = ScoreAfterCurrentCombat(std::move(child),position,staged_held,sub,max_turns,
+                            budget,second_main,tt,cutoff);
+                    }
+                }
+                cut = incomplete();
+                if (!cut && turn < best_turn)
+                { best_turn = turn; best = std::make_shared<const UpkeepResponseScript>(std::move(script)); }
+            }
+        }
+        if (cut)
+        {
+            ++g_fs_trunc_events;
+            if (truncated) { *truncated = true; }
+            break;
+        }
+        if (!best) { break; }
+        chosen = best;
+        if (selected_subdepth) { *selected_subdepth = sub; }
+    }
+    return chosen;
+}
+
 static int ScoreDeclaredCombatContinuation(GameState state, const std::vector<int>& attackers,
     const AttackDefenderDeclarations& declaration, CombatContinuationPosition position,
     const std::vector<Card>& staged_held, int sub, int max_turns, SearchBudget* budget,
@@ -131159,7 +131337,7 @@ static int ScoreDeclaredCombatContinuation(GameState state, const std::vector<in
     auto captured = CaptureDeclaredAttackTriggers(state,state.active_player_index,attackers,declaration);
     if (!captured) { throw std::logic_error("invalid declaration candidate"); }
     auto attacking = attackers;
-    SimulateOneCombatAfterDeclaration(state,state.active_player_index,attacking,&*captured);
+    SimulateOneCombatAfterDeclaration(state,state.active_player_index,attacking,&*captured,position,staged_held);
     return ScoreAfterCurrentCombat(std::move(state),position,staged_held,sub,max_turns,
         budget,second_main,tt,cutoff);
 }
@@ -157711,6 +157889,8 @@ std::uint64_t UpkeepResponseScriptKeyOf(const UpkeepResponseScript& script)
     {
         fold(static_cast<std::uint64_t>(choice.kind)); fold(choice.menu_rank);
         fold(choice.card_number); fold(choice.search_pin); fold(choice.entry_pin); fold(choice.shock_choice);
+        if (choice.kind == UpkeepResponseChoice::Kind::AttackTrigger)
+        { fold(choice.waiting_trigger_index); FoldOwnedStackEntry(choice.attack_trigger, fold); }
         fold(choice.action.cast_card_number); fold(choice.action.free_mana_source_number);
         fold(choice.action.exile_cast_source_number); fold(choice.action.sac_source_id);
         fold(choice.action.sac_victim_id); fold(choice.mana.num);

@@ -35,6 +35,56 @@ inline void FoldCardOrigin(const Card& card, Emit emit)
     emit(static_cast<std::uint64_t>(card.m_number));
 }
 
+// Entire owned ability payload, shared by stack and not-yet-placed attack triggers.
+template<class Emit>
+inline void FoldOwnedStackEntry(const StackEntry& entry, Emit emit)
+{
+    emit(static_cast<std::uint64_t>(entry.type));
+    auto optional = [&](const std::optional<int>& value)
+    { emit(value.has_value()); if (value) { emit(*value); } };
+    auto text = [&](const std::string& value)
+    { emit(value.size()); for (const unsigned char ch : value) { emit(ch); } };
+    const Card& card = entry.source;
+    text(card.m_name.str()); emit(card.m_number);
+    emit(static_cast<std::uint64_t>(card.m_origin_head));
+    emit(card.m_type_mask); emit(card.m_supertype_mask); emit(card.m_color_mask);
+    emit(card.m_keyword_mask); optional(card.m_power); optional(card.m_toughness);
+    const ManaCost& cost = card.m_mana_cost;
+    emit(cost.generic); emit(cost.white); emit(cost.blue); emit(cost.black);
+    emit(cost.red); emit(cost.green); emit(cost.colorless); emit(cost.has_x); emit(cost.x_pips);
+    emit(cost.hybrid_count); for (const auto x : cost.hybrid_pair) { emit(x); }
+    emit(cost.phyrexian_count); for (const auto x : cost.phyrexian_color) { emit(x); }
+    emit(cost.twobrid_count); for (const auto x : cost.twobrid_color) { emit(x); }
+    emit(cost.snow_pips);
+    emit(card.m_subtypes.size()); for (const auto& subtype : card.m_subtypes) { text(subtype); }
+    emit(card.m_is_staged); emit(card.m_impulse_no_land); emit(card.m_staged_expiry);
+    emit(card.m_ts_mask); emit(card.m_ts_saved_power); emit(card.m_ts_saved_tough);
+    emit(entry.casting_announcement);
+    emit(static_cast<std::uint64_t>(entry.activation_kind));
+    emit(entry.activation_target_number); emit(entry.activation_search_pin);
+    emit(entry.activation_entry_pin); emit(entry.activation_shock_choice);
+    emit(entry.controller_index); emit(entry.cast_with_flashback);
+    emit(entry.targets.size());
+    for (const auto& target : entry.targets)
+    {
+        emit(static_cast<std::uint64_t>(target.type)); emit(target.player_index);
+        emit(target.permanent_index); emit(target.stack_index);
+    }
+    optional(entry.chosen_x); optional(entry.devour_count); optional(entry.soulfire_own_targets);
+    optional(entry.crackle_targets); optional(entry.ponder_keep); optional(entry.splice_count);
+    text(entry.tutor_target); emit(entry.tutor_resolution_selected); text(entry.chosen_float_color);
+    emit(entry.cast_from_hand); emit(entry.enchant_target); emit(entry.awaken);
+    emit(entry.attach_equip_id); emit(entry.bestow);
+    const ManaPool& pool = entry.land_put_credit;
+    emit(pool.white); emit(pool.blue); emit(pool.black); emit(pool.red); emit(pool.green);
+    emit(pool.colorless); emit(pool.wild); emit(pool.wild_c); emit(pool.wild_phantom);
+    emit(pool.wild_conv); emit(pool.snow_units);
+    emit(entry.evoke); emit(entry.face_up_on_resolve); emit(entry.trick_redirect);
+    emit(entry.dies_tuck); emit(entry.legend_keep); emit(entry.scry_pin); emit(entry.browbeat_flip);
+    emit(entry.modal_opp_draw_picks); emit(entry.player_target); emit(entry.haste_from_mana);
+    emit(static_cast<std::uint64_t>(entry.trigger_kind)); emit(entry.is_copy);
+}
+
 // Exact additional state shared by dominance, plan/rollout caches and provider
 // identity. Empty legacy stacks/zones emit nothing. The ordered zone positions deliberately
 // over-distinguish origin-bearing objects rather than merging distinct owners.
@@ -46,6 +96,16 @@ inline void FoldTriadRulesState(const GameState& state, Emit emit)
         const auto& permanent = state.battlefield[index];
         if (!permanent.declared_attack_member) { continue; }
         emit(0x4445434C4D454D42ull); emit(index); emit(permanent.card.m_number);
+    }
+    if (!state.declared_attack_priority_numbers.empty())
+    {
+        emit(0x41545441434B574Eull); emit(state.declared_attack_priority_numbers.size());
+        for (const int number : state.declared_attack_priority_numbers) { emit(number); }
+    }
+    if (!state.waiting_declared_attack_triggers.empty())
+    {
+        emit(0x41545441434B504Eull); emit(state.waiting_declared_attack_triggers.size());
+        for (const auto& entry : state.waiting_declared_attack_triggers) { FoldOwnedStackEntry(entry, emit); }
     }
     if (state.scripted_upkeep_responses)
     {
@@ -85,50 +145,7 @@ inline void FoldTriadRulesState(const GameState& state, Emit emit)
     {
         const auto& entry = state.stack[i];
         emit(0x5052494F53544143ull); emit(i);
-        emit(static_cast<std::uint64_t>(entry.type));
-        auto optional = [&](const std::optional<int>& value)
-        { emit(value.has_value()); if (value) { emit(*value); } };
-        auto text = [&](const std::string& value)
-        { emit(value.size()); for (const unsigned char ch : value) { emit(ch); } };
-        const Card& card = entry.source;
-        text(card.m_name.str()); emit(card.m_number);
-        emit(static_cast<std::uint64_t>(card.m_origin_head));
-        emit(card.m_type_mask); emit(card.m_supertype_mask); emit(card.m_color_mask);
-        emit(card.m_keyword_mask); optional(card.m_power); optional(card.m_toughness);
-        const ManaCost& cost = card.m_mana_cost;
-        emit(cost.generic); emit(cost.white); emit(cost.blue); emit(cost.black);
-        emit(cost.red); emit(cost.green); emit(cost.colorless); emit(cost.has_x); emit(cost.x_pips);
-        emit(cost.hybrid_count); for (const auto x : cost.hybrid_pair) { emit(x); }
-        emit(cost.phyrexian_count); for (const auto x : cost.phyrexian_color) { emit(x); }
-        emit(cost.twobrid_count); for (const auto x : cost.twobrid_color) { emit(x); }
-        emit(cost.snow_pips);
-        emit(card.m_subtypes.size()); for (const auto& subtype : card.m_subtypes) { text(subtype); }
-        emit(card.m_is_staged); emit(card.m_impulse_no_land); emit(card.m_staged_expiry);
-        emit(card.m_ts_mask); emit(card.m_ts_saved_power); emit(card.m_ts_saved_tough);
-        emit(entry.casting_announcement);
-        emit(static_cast<std::uint64_t>(entry.activation_kind));
-        emit(entry.activation_target_number); emit(entry.activation_search_pin);
-        emit(entry.activation_entry_pin); emit(entry.activation_shock_choice);
-        emit(entry.controller_index); emit(entry.cast_with_flashback);
-        emit(entry.targets.size());
-        for (const auto& target : entry.targets)
-        {
-            emit(static_cast<std::uint64_t>(target.type)); emit(target.player_index);
-            emit(target.permanent_index); emit(target.stack_index);
-        }
-        optional(entry.chosen_x); optional(entry.devour_count); optional(entry.soulfire_own_targets);
-        optional(entry.crackle_targets); optional(entry.ponder_keep); optional(entry.splice_count);
-        text(entry.tutor_target); emit(entry.tutor_resolution_selected); text(entry.chosen_float_color);
-        emit(entry.cast_from_hand); emit(entry.enchant_target); emit(entry.awaken);
-        emit(entry.attach_equip_id); emit(entry.bestow);
-        const ManaPool& pool = entry.land_put_credit;
-        emit(pool.white); emit(pool.blue); emit(pool.black); emit(pool.red); emit(pool.green);
-        emit(pool.colorless); emit(pool.wild); emit(pool.wild_c); emit(pool.wild_phantom);
-        emit(pool.wild_conv); emit(pool.snow_units);
-        emit(entry.evoke); emit(entry.face_up_on_resolve); emit(entry.trick_redirect);
-        emit(entry.dies_tuck); emit(entry.legend_keep); emit(entry.scry_pin); emit(entry.browbeat_flip);
-        emit(entry.modal_opp_draw_picks); emit(entry.player_target); emit(entry.haste_from_mana);
-        emit(static_cast<std::uint64_t>(entry.trigger_kind)); emit(entry.is_copy);
+        FoldOwnedStackEntry(entry, emit);
     }
     if (!state.triad_rules_observable) { return; }
     emit(0x545249414452554Cull);

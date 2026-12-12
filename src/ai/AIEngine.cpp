@@ -3515,6 +3515,32 @@ bool AIEngine::DecideCleanupResponses(GameState& state)
     m_committed_line.clear();
     return true;
 }
+bool AIEngine::DecideDeclaredAttackResponse(GameState& state, CombatContinuationPosition position,
+                                           UpkeepResponseChoice& choice)
+{
+    if (m_lookahead_depth <= 0 || HumanPlayActive() || m_external_chooser) { return false; }
+    UnbudgetedPlayScope unbudgeted(m_budget_ms <= 0);
+    TurnSolver::SearchLeafDepthScope leaf(m_profile.search_leaf_depth, m_profile.search_leaf_first_turn_depth);
+    DeckShapeScope shape(m_profile);
+    SearchBudget budget = DecisionBudget();
+    std::optional<GameState> blind;
+    const GameState& view = blindsearch::View(state, blind, 0x41545441434B5052ull);
+    const auto selected = TurnSolver::ChooseDeclaredAttackResponses(view,position,{},m_lookahead_depth,
+        m_max_turns,&budget,m_search_post_combat);
+    if (!selected || selected->choices.empty()) { return false; }
+    const auto menu = CollectUpkeepResponses(state);
+    const auto found = std::find_if(menu.begin(),menu.end(),[&](const auto& candidate)
+    {
+        auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
+        return comparable == candidate;
+    });
+    if (found == menu.end()) { return false; }
+    choice = *found;
+    m_committed_line.clear();
+    // Combat owns a local prefix; future crossing/upkeep scripts are not consumed here.
+    return true;
+}
+
 int AIEngine::DecideResolutionFetch(GameState& state, int controller, const CardParams& pp, const Card& card,
                                     const SuspendArrivalCtx& ctx)
 {

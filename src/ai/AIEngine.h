@@ -284,6 +284,8 @@ public:
     // GameEngine::UpkeepStep installs (SpellEffects.h t_real_stut_node).
     bool DecideUpkeepResponses(GameState& state);
     bool DecideCleanupResponses(GameState& state);
+    bool DecideDeclaredAttackResponse(GameState& state, CombatContinuationPosition position,
+                                      UpkeepResponseChoice& choice);
     int DecideResolutionFetch(GameState& state, int controller, const CardParams& pp, const Card& card,
                               const SuspendArrivalCtx& ctx);
     static int RealStutNodeThunk(void* owner, GameState& state, int controller, const CardParams& pp, const Card& card,

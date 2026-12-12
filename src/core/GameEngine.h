@@ -77,12 +77,15 @@ public:
     bool CastUpkeepTutorResponse(GameState& state, int hand_number, const std::string& target);
     // The owned response machinery is also the pre-cast main-phase preparation
     // host. Historical Upkeep* API names are retained for existing callers.
-    // Combat/end/cleanup windows are deliberately outside this host.
+    // Only explicitly opened declaration and native cleanup segments join it;
+    // other combat/end-step priority windows remain outside this host.
     static bool OwnedResponseWindow(const GameState& state)
     {
         return (state.phase == Phase::Beginning && state.step == Step::Upkeep)
             || state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain
-            || (state.triad_rules_observable && state.phase == Phase::Ending && state.step == Step::Cleanup);
+            || (state.triad_rules_observable && state.phase == Phase::Ending && state.step == Step::Cleanup)
+            || (state.triad_rules_observable && state.phase == Phase::Combat && state.step == Step::DeclareAttackers
+                && !state.declared_attack_priority_numbers.empty());
     }
     static std::vector<Action> UpkeepSpellOptions(const GameState& state);
     bool CastUpkeepSpellResponse(GameState& state, const Action& action);

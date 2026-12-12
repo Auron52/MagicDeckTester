@@ -5563,11 +5563,12 @@ function commitAttackDefender(d,index){
   if(option) pushChoice(d,index,option.label);
 }
 function upkeepPriorityPanelHtml(d){
-  const cleanup=d.priority_window==='cleanup', main=d.priority_window==='main';
-  const title=cleanup?'Cleanup':main?'Main phase':'Upkeep';
-  const finish=cleanup?'Pass to start another cleanup step.':main?'Pass to continue your main phase.':'You may act now, or pass to move to the draw step.';
-  let html=`<h3>${title} — choose a response</h3>`+
-    `<div class="sub">${d.stack_size ? 'You may respond before the next stack object resolves.' : finish}</div>`;
+  const attack=d.priority_window==='attack', cleanup=d.priority_window==='cleanup', main=d.priority_window==='main';
+  const ordering=attack && (d.options||[]).length>0 && d.options.every(option=>option.kind==='attack_trigger');
+  const title=ordering?'Order attack triggers':attack?'Declare attackers':cleanup?'Cleanup':main?'Main phase':'Upkeep';
+  const finish=attack?'Pass to continue combat.':cleanup?'Pass to start another cleanup step.':main?'Pass to continue your main phase.':'You may act now, or pass to move to the draw step.';
+  let html=`<h3>${title}${ordering?'':' — choose a response'}</h3>`+
+    `<div class="sub">${ordering?'Choose which waiting trigger goes on top next. Place all triggers before taking priority.':d.stack_size ? 'You may respond before the next stack object resolves.' : finish}</div>`;
   html+='<div class="tutgrid">';
   for(const option of d.options||[]){
     html+=`<button type="button" data-upkeep="${option.index}" class="${option.kind==='pass'?'primary':'ghost'}">`+

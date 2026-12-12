@@ -315,7 +315,8 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
     for (std::size_t k = 0; k < n; ++k)
     {
         Permanent& p = state.battlefield[atk_idx[k]];
-        if (!CreatureHasVigilance(p, state, &bs_in.vigilance))
+        if (!(state.triad_rules_observable && p.declared_attack_member)
+            && !CreatureHasVigilance(p, state, &bs_in.vigilance))
         {
             merfolk_tapped |= PilgrimageTapSource(p, active);
             p.tapped = true;
@@ -604,7 +605,8 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         for (int idx : atk_idx)
         {
             Permanent& p = state.battlefield[idx];
-            if (CreatureHasVigilance(p, state, &bs.vigilance)) { continue; }
+            if ((state.triad_rules_observable && p.declared_attack_member)
+                || CreatureHasVigilance(p, state, &bs.vigilance)) { continue; }
             merfolk_tapped |= PilgrimageTapSource(p, active);
             p.tapped = true;
         }
@@ -702,7 +704,8 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         // Vigilance: own printed keyword OR an attached Equipment that grants it (the shields).
         // This is the single site in the engine that reads vigilance for anything, and it is
         // shared executor+rollout, so the grant stays lockstep by construction.
-        if (!CreatureHasVigilance(p, state, &bs.vigilance)) { p.tapped = true; }
+        if (!(state.triad_rules_observable && p.declared_attack_member)
+            && !CreatureHasVigilance(p, state, &bs.vigilance)) { p.tapped = true; }
         attackers.push_back(&p);
     }
 
