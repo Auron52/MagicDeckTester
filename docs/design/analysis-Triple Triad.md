@@ -2,6 +2,12 @@
 
 Current ownership is the first checkpoint below. Historical checkpoints retain their original run identifiers and are not live-job instructions. Coin remains parked; Triple Triad remains active.
 
+## V55 genuine combined PASS preserved — 2026-12-12T22:39:39.946896+00:00
+
+Original2476/f6b882 exit0 stored before persistence5e14a1/0; independenta8e351/0 verifies every stage/body/after/outer0 and3791source/input+1837external+3scripts unchanged. Fresh46/46build and58registration/44isolated; hook PASS. Default44/3624 and Human44/3888 PASS(sig118/0each); continuation1/41(sig18/0); focus184/9895(sig324/0); Human181/10273(sig208/0); prune1/17; routine779/2,743,360(sig9364/0); actual writer/protocol and DOM allPASS. Exact original/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v55. Last combinedPASS nowV55/sourcee9f3b519161f2ddb04a3b4dabd6b0488de35f49d. This validates queue/membership prerequisites only, not attack-trigger response host or deck admission. No analyzer/profile/decksimulation/Codex-play yet.
+
+Separate attack-host-v1 scratch has18changed files/5families under root final review, UNBUILT/UNADOPTED; deferred-tap fixes and direct waiting-stage guards included, mixed other attack triggers/general simultaneous/APNAP/LKI/regeneration remain OPEN. Next complete root review/fixtures then exact-byte adoption/fresh V56; no live source changes yet. Owner2458/session86484/PID2987239/start56453217 next25m22:40:48.786183/twohour00:05:49.959439; root4679/session75682/PID2990280/start56548652 next22:56:57.064279; standby171 next22:41:51.281047. Same ACTIVE objective/solewriter/protected jobs unchanged.
+
 ## V55 attack prerequisite validation frozen/launched — 2026-12-12T22:24:42.024329+00:00
 
 Sourcee9f3b519161f2ddb04a3b4dabd6b0488de35f49d pushed8934f0/0. Setup6179ef/a8ff62 and freshverifyd8f4cf/0 establish3791source/input+1837external+3scripts unchanged; exactly12 reviewed prerequisite paths differ fromV54. Original1c6414/session14178 exclusively awaited by2476, stores v55-original-terminal immediately before terminal persistence. Wrapper2988780/start56501074 exactS at launch. Small2slot/4GiB lane, expected58registration/44isolated, both new native attack priority:* and native attack membership:* included in all6 registration/runtime filter loci; full prior hook/continuation/focus/Human/prune/routine/writer/DOM checks retained. No source/input/script/dependency mutations through genuine original+afterproof. Last combinedPASS remainsV54; this is prerequisite-only, no combat response host or deck admission.
