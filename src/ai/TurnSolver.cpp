@@ -147015,10 +147015,12 @@ static void AppendMainSetupCandidates(const GameState& entry, bool pre,
     visit = [&](const GameState& before_next, const TurnSolver::Plan& prefix)
     {
         // Same decision budget as the enclosing host; no separate branch cap.
-        if (MainSetupShouldStop(greedy)) { return; }
+        if (MainSetupShouldStop(greedy)
+            || !ResolveProvider(before_next).MayOfferAutomaticOrchardSetup(before_next, pre)) { return; }
         const auto legal = CollectActions(before_next, pre);
         std::vector<Action> extensions;
-        ResolveProvider(before_next).AutomaticOrchardSetupActions(before_next, pre, legal, extensions);
+        ResolveProvider(before_next).AutomaticOrchardSetupActions(before_next, pre, legal, extensions,
+            prefix.actions.empty());
         const auto current_numbers = TurnSolver::HandCardNumbers(before_next);
         for (Action action : extensions)
         {

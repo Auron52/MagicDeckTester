@@ -7121,7 +7121,7 @@ static bool HinataSetupNativeBoard(const GameState& s)
     return true;
 }
 
-bool HinataProvider::MayOfferAutomaticOrchardSetup(const GameState& s, bool pre) const
+static bool HinataAutomaticOrchardSetupBoard(const GameState& s, bool pre)
 {
     if (!HinataPayoffOrchardPrepOn() || pre || !HinataSetupNativeBoard(s)) { return false; }
     const bool orchard = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
@@ -7136,8 +7136,23 @@ bool HinataProvider::MayOfferAutomaticOrchardSetup(const GameState& s, bool pre)
     return false;
 }
 
+bool HinataProvider::MayOfferAutomaticOrchardSetup(const GameState& s, bool pre) const
+{
+    if (!HinataPayoffOrchardPrepOn() || pre) { return false; }
+    // No setup menu exists without its first physical hand cast. In particular,
+    // do not disable the ordinary memo hosts merely for a held payoff. This is
+    // an entry test; a completed HEAD may have consumed the last setup card.
+    const bool hinata = HinataInPlay(s);
+    const bool setup = std::any_of(s.ActivePlayer().hand.begin(), s.ActivePlayer().hand.end(),
+        [&](const Card& c)
+        {
+            return !c.m_is_staged && c.m_name == (hinata ? "Reality Spasm" : "Hinata, Dawn-Crowned");
+        });
+    return setup && HinataAutomaticOrchardSetupBoard(s, pre);
+}
+
 void HinataProvider::AutomaticOrchardSetupActions(const GameState& s, bool pre,
-    const std::vector<Action>& legal, std::vector<Action>& out) const
+    const std::vector<Action>& legal, std::vector<Action>& out, bool first_setup) const
 {
     out.clear();
     if (!MayOfferAutomaticOrchardSetup(s, pre) || !SpasmUntapLiteralOn()) { return; }
@@ -7164,15 +7179,78 @@ void HinataProvider::AutomaticOrchardSetupActions(const GameState& s, bool pre,
         plain.ritual_taps = a.ritual_taps;
         // All alternative/free/Remand/recorded/reveal riders remain excluded.
         if (a != plain || (hinata && a.chosen_x <= 0)) { continue; }
+        if (hinata && first_setup
+            && plain.cost.blue > s.floating_mana.blue + s.floating_mana.wild)
+        {
+            // No earlier setup spell can fund the first cast. This deliberately
+            // optimistic test counts gross output even from unusable/conditional
+            // sources. A first cast cannot borrow blue from its own untap, and
+            // a loose upper bound cannot discard a payable literal recipe.
+            int blue_cap = s.floating_mana.blue + s.floating_mana.wild;
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.controller_index != s.active_player_index || p.tapped) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d == nullptr) { blue_cap = plain.cost.blue; break; }
+                std::uint8_t mask = 0; int amount = 0;
+                SourceColorCapLive(s, p, *d, mask, amount);
+                if ((mask & (1u << static_cast<int>(Color::Blue))) != 0) { blue_cap += amount; }
+                if (blue_cap >= plain.cost.blue) { break; }
+            }
+            if (blue_cap < plain.cost.blue) { continue; }
+        }
         offered.push_back(a);
         if (hinata)
         {
             // The post-setup collector has not selected a tail yet. Keep its
             // concrete surplus-color alternatives here, instead of multiplying
             // every ordinary Spasm action throughout unrelated search menus.
-            const auto sources = RitualLiteralSources(s);
+            auto sources = RitualLiteralSources(s);
+            if (first_setup)
+            {
+                // A source tapped at setup entry cannot activate before this
+                // first Spasm untaps it. Its unused recipe face is not a choice.
+                // Later setup casts recollect their own sources on the real
+                // post-prefix board and retain the conservative full recipe.
+                std::erase_if(sources, [&](const LiteralManaTapSource& source)
+                {
+                    const auto p = std::find_if(s.battlefield.begin(), s.battlefield.end(),
+                        [&](const Permanent& p) { return p.card.m_number == source.source_number; });
+                    return p != s.battlefield.end() && p->tapped;
+                });
+            }
+            // When X reaches every source, the tap-ahead visits each ready
+            // pinned source before paying UU. Its literal face, rather than its
+            // potential colors, bounds that contribution. Below this threshold
+            // a pin may be unused and the ordinary payer can choose another face.
+            const bool pin_blue_bound = first_setup && a.chosen_x >= ::ManaSourceCount(s);
+            int other_blue_cap = s.floating_mana.blue + s.floating_mana.wild;
+            if (pin_blue_bound)
+            {
+                for (const Permanent& p : s.battlefield)
+                {
+                    if (p.controller_index != s.active_player_index || p.tapped) { continue; }
+                    if (std::any_of(sources.begin(), sources.end(), [&](const LiteralManaTapSource& source)
+                        { return source.source_number == p.card.m_number; })) { continue; }
+                    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                    if (d == nullptr) { other_blue_cap = plain.cost.blue; break; }
+                    std::uint8_t mask = 0; int amount = 0;
+                    SourceColorCapLive(s, p, *d, mask, amount);
+                    if ((mask & (1u << static_cast<int>(Color::Blue))) != 0) { other_blue_cap += amount; }
+                    if (other_blue_cap >= plain.cost.blue) { break; }
+                }
+            }
             for (const auto& pins : UntapRitualTapChoices(s, sources))
-            { Action variant = plain; variant.ritual_taps = pins; out.push_back(std::move(variant)); }
+            {
+                if (pin_blue_bound && pins)
+                {
+                    int blue_cap = other_blue_cap;
+                    for (const LiteralManaTap& tap : *pins)
+                    { if (tap.color == Color::Blue) { ++blue_cap; } }
+                    if (blue_cap < plain.cost.blue) { continue; }
+                }
+                Action variant = plain; variant.ritual_taps = pins; out.push_back(std::move(variant));
+            }
         }
         else { out.push_back(std::move(plain)); }
 
@@ -7182,7 +7260,7 @@ void HinataProvider::AutomaticOrchardSetupActions(const GameState& s, bool pre,
 bool HinataProvider::AutomaticOrchardSetupTailAllowed(const GameState& s,
     const std::vector<Action>& actions, bool pre) const
 {
-    if (!MayOfferAutomaticOrchardSetup(s, pre)) { return false; }
+    if (!HinataAutomaticOrchardSetupBoard(s, pre)) { return false; }
     for (const Action& a : actions)
     {
         if (a.kind != Action::Kind::CastFromHand) { continue; }

@@ -4448,6 +4448,9 @@ TEST_CASE("Hinata setup transport prepares a recollected Soulfire after the real
         head.actions.push_back(setup);
         GameState post_head = entry;
         TurnSolver::ApplyPlan(post_head, head, false);
+        // The last setup card has resolved. No further HEAD can start, while
+        // its freshly recollected prepared payoff must remain admissible.
+        CHECK_FALSE(provider.MayOfferAutomaticOrchardSetup(post_head, false));
         REQUIRE(GyCount(post_head, 0, "Reality Spasm") == (spasm ? 1 : 0));
         REQUIRE(Find(post_head, 20322) != nullptr);
         REQUIRE_FALSE(Find(post_head, 20322)->tapped);
@@ -4468,6 +4471,7 @@ TEST_CASE("Hinata setup transport prepares a recollected Soulfire after the real
             const Action& payoff = *first;
             if (payoff.card_name != "Soulfire Eruption" || payoff.soulfire_own_targets != 0
                 || !payoff.remand_by.empty() || !payoff.remand_chain_by.empty()) { continue; }
+            CHECK(provider.AutomaticOrchardSetupTailAllowed(post_head, tail.actions, false));
             const auto flat = TurnSolver::ComposeMainSetupPlan(entry, head, post_head, tail);
             if (!flat) { continue; }
             REQUIRE(flat->actions.size() == 2);
@@ -4747,8 +4751,114 @@ TEST_CASE("Spasm literal float: color frontiers belong to setup derivation")
             for (const auto& tap : *a.ritual_taps.value)
             { red = red || tap.color == Color::Red; blue = blue || tap.color == Color::Blue; }
         }
-        CHECK(red); CHECK(blue);
+        CHECK(blue); CHECK(red);
+        std::vector<Action> entry_setup;
+        provider.AutomaticOrchardSetupActions(s, false, legal, entry_setup, true);
+        REQUIRE_FALSE(entry_setup.empty());
+        CHECK(entry_setup.size() < setup.size());
+        for (const Action& a : entry_setup)
+        {
+            REQUIRE(a.ritual_taps);
+            CHECK(std::none_of(a.ritual_taps.value->begin(), a.ritual_taps.value->end(),
+                [](const LiteralManaTap& tap) { return tap.source_number == 21810; }));
+        }
     }
+}
+
+TEST_CASE("Spasm literal float: first setup cannot borrow blue from its own untap")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+    static const HinataProvider provider;
+    GameState s = ArmedState(); s.phase = Phase::PostCombatMain; s.m_provider = &provider;
+    PutRfx(s, "Hinata, Dawn-Crowned", 21900);
+    PutRfx(s, "Forbidden Orchard", 21910).tapped = true;
+    PutRfx(s, "Island", 21911).tapped = true;
+    PutRfx(s, "Sol Ring", 21912);
+    HandRfx(s, "Reality Spasm", 21920); HandRfx(s, "Soulfire Eruption", 21921);
+    const auto legal = TurnSolver::CollectActionsForTest(s, false);
+    REQUIRE(std::any_of(legal.begin(), legal.end(),
+        [](const Action& a) { return a.card_name == "Reality Spasm"; }));
+    std::vector<Action> setup;
+    provider.AutomaticOrchardSetupActions(s, false, legal, setup, true);
+    CHECK(setup.empty());
+    // A nonempty cumulative HEAD can be repaid differently when extended.
+    // Its extension must not inherit an entry-only impossibility conclusion.
+    provider.AutomaticOrchardSetupActions(s, false, legal, setup, false);
+    CHECK_FALSE(setup.empty());
+    s.floating_mana.blue = 1;
+    provider.AutomaticOrchardSetupActions(s, false, legal, setup, true);
+    CHECK(setup.empty());
+    s.floating_mana.blue = 2;
+    provider.AutomaticOrchardSetupActions(s, false, legal, setup, true);
+    CHECK_FALSE(setup.empty());
+
+    GameState one_blue = s; one_blue.floating_mana.blue = 0;
+    for (Permanent& p : one_blue.battlefield)
+    { if (p.card.m_number == 21911) { p.tapped = false; } }
+    provider.AutomaticOrchardSetupActions(one_blue, false, legal, setup, true);
+    CHECK(setup.empty()); // One ready Island still cannot pay UU before untap.
+    one_blue.floating_mana.blue = 1;
+    provider.AutomaticOrchardSetupActions(one_blue, false, legal, setup, true);
+    CHECK_FALSE(setup.empty());
+
+    GameState filter = s; filter.floating_mana.blue = 0;
+    PutRfx(filter, "Cascade Bluffs", 21913);
+    provider.AutomaticOrchardSetupActions(filter, false, legal, setup, true);
+    // Credit gross output two, not net one; ignoring the absent feeder is an
+    // intentional over-count, so this necessary gate must retain the recipe.
+    CHECK_FALSE(setup.empty());
+}
+
+TEST_CASE("Spasm literal float: first full-source recipe must fund UU before untap")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+    static const HinataProvider provider;
+    GameState s = ArmedState(); s.phase = Phase::PostCombatMain; s.m_provider = &provider;
+    PutRfx(s, "Hinata, Dawn-Crowned", 21930);
+    PutRfx(s, "Forbidden Orchard", 21931); PutRfx(s, "Forbidden Orchard", 21932);
+    PutRfx(s, "Island", 21933).tapped = true;
+    PutRfx(s, "Sol Ring", 21934).tapped = true;
+    HandRfx(s, "Reality Spasm", 21940); HandRfx(s, "Soulfire Eruption", 21941);
+    auto legal = TurnSolver::CollectActionsForTest(s, false);
+    std::vector<Action> high;
+    provider.AutomaticOrchardSetupActions(s, false, legal, high, true);
+    REQUIRE(high.size() == 1);
+    REQUIRE(high.front().chosen_x == 4);
+    REQUIRE(high.front().ritual_taps);
+    CHECK(std::all_of(high.front().ritual_taps->begin(), high.front().ritual_taps->end(),
+        [](const LiteralManaTap& tap) { return tap.color == Color::Blue; }));
+    CHECK(TurnSolver::OrderPaysSequentially(s, {high.front()}, {0}));
+
+    for (Action& a : legal)
+    { if (a.card_name == "Reality Spasm") { a.chosen_x = 1; } }
+    std::vector<Action> low;
+    provider.AutomaticOrchardSetupActions(s, false, legal, low, true);
+    const auto rr = std::find_if(low.begin(), low.end(), [](const Action& a)
+    {
+        return a.ritual_taps && a.ritual_taps->size() == 2
+            && std::all_of(a.ritual_taps->begin(), a.ritual_taps->end(),
+                [](const LiteralManaTap& tap) { return tap.color == Color::Red; });
+    });
+    REQUIRE(rr != low.end());
+    // Two sources are already tapped: X1 does not use either recipe face,
+    // so the ordinary payer can tap both ready Orchards for the required UU.
+    CHECK(TurnSolver::OrderPaysSequentially(s, {*rr}, {0}));
+    Action impossible = *rr; impossible.chosen_x = 4;
+    CHECK_FALSE(TurnSolver::OrderPaysSequentially(s, {impossible}, {0}));
+
+    s.floating_mana.blue = 2;
+    legal = TurnSolver::CollectActionsForTest(s, false);
+    provider.AutomaticOrchardSetupActions(s, false, legal, high, true);
+    CHECK(std::any_of(high.begin(), high.end(), [](const Action& a)
+    {
+        return a.ritual_taps && a.ritual_taps->size() == 2
+            && std::all_of(a.ritual_taps->begin(), a.ritual_taps->end(),
+                [](const LiteralManaTap& tap) { return tap.color == Color::Red; });
+    }));
 }
 
 namespace

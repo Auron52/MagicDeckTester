@@ -3745,11 +3745,13 @@ public:
     // prices; it never interprets a colour mask as floated mana. False defers the
     // choice to the ordinary menu. No mutation of the entry board is permitted.
     virtual bool UsesAutomaticOrchardPreparations() const { return false; }
-    // Provider-requested, fully materialized no-reveal setup casts. The host
+    // Materialized, provider-requested no-reveal setup casts. The host
     // replays each cumulative prefix before recollecting complete payoff tails.
+    // first_setup means no earlier setup cast precedes this action. A false
+    // default preserves conservative coverage for callers without that proof.
     virtual bool MayOfferAutomaticOrchardSetup(const GameState&, bool) const { return false; }
     virtual void AutomaticOrchardSetupActions(const GameState&, bool,
-        const std::vector<Action>&, std::vector<Action>&) const {}
+        const std::vector<Action>&, std::vector<Action>&, bool first_setup = false) const {}
     virtual bool AutomaticOrchardSetupTailAllowed(const GameState&,
         const std::vector<Action>&, bool) const { return false; }
 
