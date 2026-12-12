@@ -10470,7 +10470,19 @@ catch (const MainPreparationRestart& restart)
     {
         if (!restart.script || restart.script->choices.empty())
         { throw std::logic_error("empty current main preparation"); }
-        const UpkeepResponseScript one{{restart.script->choices.front()}};
+        // Rebind the owned current payload after the old plan scopes unwind.
+        // Its ordinal belongs to that forecast menu; all semantic fields must
+        // still match a freshly offered actual choice.
+        const auto menu = CollectUpkeepResponses(state);
+        const auto found = std::find_if(menu.begin(), menu.end(), [&](const auto& candidate)
+        {
+            auto comparable = restart.script->choices.front();
+            comparable.menu_rank = candidate.menu_rank;
+            return comparable == candidate;
+        });
+        if (found == menu.end())
+        { throw std::logic_error("unavailable current main preparation choice"); }
+        const UpkeepResponseScript one{{*found}};
         GameEngine game(*this); game.SetLogger(m_logger);
         if (ApplyUpkeepResponsePrefix(state, game, one) == UpkeepResponseResult::Invalid)
         { throw std::logic_error("invalid current main preparation choice"); }

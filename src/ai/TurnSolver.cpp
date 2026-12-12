@@ -121209,10 +121209,21 @@ static bool MainPreparationLive(const GameState& state)
     if (!state.stack.empty() || GameEngine::UpkeepMiracleCard(state) != 0) { return true; }
     for (const auto& source : state.battlefield)
     {
-        if (source.controller_index != state.active_player_index || source.tapped
-            || source.def_absent || source.pay_sac_eaten || !CanTapNow(source, state.battlefield)) { continue; }
+        if (source.controller_index != state.active_player_index || source.card.m_number <= 0
+            || source.def_absent || source.pay_sac_eaten) { continue; }
         const auto* def = CardDatabase::Instance().LookupCached(source.card);
-        if (def && def->params.untap_target_land) { return true; }
+        if (!def) { continue; }
+        if (def->params.untap_target_land && !source.tapped && CanTapNow(source, state.battlefield))
+        { return true; }
+        const auto& params = def->params;
+        if (params.land_search_count > 0 && (params.land_search_activation_cost.has_value()
+            || params.land_search_activation_remove_quest > 0))
+        {
+            const auto mode = params.land_search_activation_remove_quest > 0
+                ? Action::AbilityMode::QuestSacLandSearch : Action::AbilityMode::SacLandSearch;
+            if (PermAbilitySourceLive(state, state.active_player_index, source.card.m_number, mode))
+            { return true; }
+        }
     }
     return false;
 }

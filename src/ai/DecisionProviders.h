@@ -470,6 +470,7 @@ class TripleTriadProvider : public DeckProvider
 public:
     const char* Name() const override { return "TripleTriad"; }
     std::vector<std::string> TutorCandidates(const GameState&, int, const CardParams&) const override;
+    bool ConsiderFetchHold(const GameState&, const CardDefinition&) const override { return true; }
     CertStance Certificate() const override
     { return {CertState::NotAssessed, "Extra turns, upkeep exile and free top/hand casts require reachable-state verification."}; }
     std::optional<std::vector<std::string>> OrderedTutorTopSinglePackage(

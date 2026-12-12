@@ -63782,7 +63782,7 @@ inline void PerformFetch(GameState& state, int controller_index,
         std::vector<std::string> cands;
         // A fetch_hold_human_only fetchland (Misty Rainforest) keeps the legacy list in autonomous play.
         if (fetch_pp.land_search_activation_cost.has_value() && !LegacyFetchImmediateOn()
-            && !(fetch_pp.fetch_hold_human_only && !HumanPlayActive()))
+            && !(fetch_pp.fetch_hold_human_only && !HumanPlayActive() && !state.triad_rules_observable))
         {
             for (const std::vector<std::string>& pick : LandSearchPicksMemo(state, controller_index, LandSearchSpecOf(fetch_pp)))
             { if (!pick.empty()) { cands.push_back(pick.front()); break; } }

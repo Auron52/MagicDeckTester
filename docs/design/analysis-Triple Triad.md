@@ -1,3 +1,9 @@
+## Native held fetch and current-choice admission adopted — 2026-12-12 16:48 UTC
+
+Adopted seven-file follow-up after V34 actual closure. Triple provider keeps held fetch alternatives, native Misty follows the same named search list, and fetch-only main states enter the owned priority fan. Actual TakeTurn catch now matches the owned current full payload against a fresh menu after old scopes unwind, rebinding only its ordinal; strict forecast/APD prefix admission remains unchanged. Three new families cover all three deck fetches and both response orders, plus synthetic forecast ordinal mismatch through strict and real hosts. Doctest boolean condition parenthesized without changing semantics. Five card descriptions updated only for adopted behavior; every other field identical.
+
+Root bounded reviews f52699/0, supplemental description1f3bd5/0 and rebind/fixture189e85/0 PASS statically. Exact patch/hashes under logs/codex-triple-v4-foundation/native-fetch-priority-v1.*. Fresh V35 must register all10 new native-main/held-fetch/admission families, focused PREPLAN_SHARE_VERIFY+signatures, Human+Unpruned, prune, routine and actual writer/DOM. UNBUILT/UNRUN; no analyzer/profile/Codex-play games or admission yet. Same ACTIVE objective; timers and protected Coin state retained below.
+
 ## V34 compilation failure preserved — 2026-12-12 16:45 UTC
 
 Original session22748 terminal ACTUALf2e8ad/exit1, exact saverf86d5b/0. Earlier1492 returned nonterminal9c36f2/session22748; the next original-session wait returned the genuine final result. Build reached the new fixture TU; doctest rejected an unparenthesized boolean OR expression at test_triad_permissions.cpp1299. Engine/core linked, but no focused/Human/routine/protocol tests ran. After-proof PASS:3790 source/input+1837 external unchanged. Fourteen-member archive under logs/codex-triple-v4-foundation/v34 preserves receipt/log/frozen inputs. Source now unfrozen after actual closure.

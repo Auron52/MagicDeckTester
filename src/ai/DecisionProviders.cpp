@@ -29008,6 +29008,9 @@ static bool ModernFetchCollapsible(const GameState& state, const CardParams& p)
 // in every deck: the battlefield model (and its hold) is the viewer's; the search keeps the immediate route.
 static bool LegacyImmediateOutsideMill(const GameState& state, const CardDefinition& land)
 {
+    // Native Triad priority can respond with this actual battlefield activation.
+    // Its provider owns whether the hold is useful; old decks keep their shim.
+    if (state.triad_rules_observable) { return false; }
     if (land.params.fetch_hold_human_only && !HumanPlayActive()) { return true; }
     const std::string& name = land.card.m_name.str();
     return (name == "Scalding Tarn" || name == "Polluted Delta")

@@ -1,0 +1,38 @@
+{
+  "review_actuals": [
+    "f52699/0",
+    "1f3bd5/0",
+    "189e85/0"
+  ],
+  "files": {
+    "src/ai/AIEngine.cpp": {
+      "before": "8632cf344d0fd2f62401fc55140e600ad7dfc2ab6f9563100354f2982e7b0214",
+      "after": "d4734bee541db27bc89b848390db113b8231865f8d0ef2c29ed50e5cea32602a"
+    },
+    "src/ai/DecisionProviders.cpp": {
+      "before": "e3d31ecb5efc2d6f43b4b46016529ec043bfa777dede8ca2a073cbbf5ea9b41d",
+      "after": "60c4a479b9f876aa66f45cbd342b28e7a3484b019e00e08a264d36a704b377a2"
+    },
+    "src/ai/DecisionProviders.h": {
+      "before": "128574d4b858d13bb2fb923489115887f21b26b8a84f87378a86ac55aceb9760",
+      "after": "220ab5ea4d34b7a9fc0cedb776885ef59532513ecbd1c60d3239eaafcfa5b6c8"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "before": "00218d5a7db046898c07078ac905b37e1117a4be91af21dd7498a63b756df50b",
+      "after": "c85aa6afea8d05e300871ca78ca088ff940c44d95f9184b4ad735c81ed1f8dac"
+    },
+    "src/cards/data/cards.json": {
+      "before": "4cba7f78e5548800f406ddd5ea4ff0d67b5712422bbd76bb79b92c60367a7ff9",
+      "after": "fe2a05bac1d5ee1b31b2fb47ad6745e93b7d48b70083a0fa60abbc16a8e98ece"
+    },
+    "src/core/SpellEffects.h": {
+      "before": "b508f98808e5a6e547885a79bcd0786f7925dbe80b2ece92d9f2b73997999ba8",
+      "after": "0614807e4257a9b814838d29d66b1c4704e8671d15e8ae40a7d233483791dc2b"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before": "c333bdb6a9b9ef742bedafa6ce068fba023f3b90972285e012ae9b3fddf38425",
+      "after": "30e49e8c3aeee4d66a6d710bb5e9d0ed37642b46be13b784ffe9b0bd2b966e43"
+    }
+  },
+  "scope": "native held fetch, actual current choice rebinding, fixture syntax; unbuilt/unrun"
+}

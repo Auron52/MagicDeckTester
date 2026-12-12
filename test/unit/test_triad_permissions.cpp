@@ -1296,7 +1296,7 @@ TEST_CASE("native main preparation: complete physical prefixes retain the unchan
             if (!plan.main_preparation) { continue; }
             GameState replay = initial;
             REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,pre));
-            CHECK(SelfHasLost(replay) || OpponentHasLost(replay) || replay.stack.empty());
+            CHECK((SelfHasLost(replay) || OpponentHasLost(replay) || replay.stack.empty()));
             if (!OpponentHasLost(replay)) { continue; }
             const auto& choices = plan.main_preparation->choices;
             CHECK(std::any_of(choices.begin(),choices.end(),[](const auto& c) {
@@ -1471,4 +1471,111 @@ TEST_CASE("native main preparation: a new land aura re-arms a same-main literal 
     CHECK(actual.battlefield[0].tapped);
     CHECK(actual.spells_cast_this_turn == 2);
     CHECK(actual.players[0].hand.empty());
+}
+
+TEST_CASE("native held fetch: each Triple fetch keeps both held and crack-on-play choices")
+{
+    HumanPlaySuppress autonomous;
+    TripleTriadProvider provider;
+    for (const char* name : {"Windswept Heath","Wooded Foothills","Misty Rainforest"})
+    {
+        GameState state; state.phase = Phase::PreCombatMain; state.turn_number = 2;
+        state.triad_rules_observable = true; state.m_provider = &provider;
+        state.players[0].hand.push_back(TriadCard(name,1));
+        state.players[0].library.push_back(TriadCard("Forest",2));
+        state.players[0].library.push_back(TriadCard("Temple Garden",3));
+        const auto* def = CardDatabase::Instance().Lookup(name); REQUIRE(def != nullptr);
+        CHECK_FALSE(FetchResolvesOnPlay(state,*def));
+        CHECK(FetchCrackOnPlayOffered(state,*def));
+        const auto plans = TurnSolver::EnumerateMainPlans(state,true);
+        bool held = false, cracked = false;
+        for (const auto& plan : plans)
+        {
+            if (plan.land_to_play != name) { continue; }
+            held |= plan.fetch_target.empty();
+            cracked |= !plan.fetch_target.empty();
+        }
+        CHECK(held); CHECK(cracked);
+        state.players[0].life = 1; // held drop remains legal; losing activation is not collapsed
+        CHECK_FALSE(FetchResolvesOnPlay(state,*def));
+        CHECK_FALSE(FetchCrackOnPlayOffered(state,*def));
+        state.players[0].life = 20; state.triad_rules_observable = false;
+        if (std::string(name) == "Misty Rainforest")
+        { CHECK(FetchResolvesOnPlay(state,*def)); CHECK_FALSE(FetchCrackOnPlayOffered(state,*def)); }
+    }
+}
+
+TEST_CASE("native held fetch: fetch-only main roots search both tutor and fetch orderings without an untapper")
+{
+    HumanPlaySuppress autonomous;
+    TripleTriadProvider provider;
+    using Kind = UpkeepResponseChoice::Kind;
+    for (const bool pre : {true,false})
+    {
+        GameState state; state.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        state.turn_number = 2; state.triad_rules_observable = true; state.m_provider = &provider;
+        state.battlefield.push_back(UpkeepPermanent("Misty Rainforest",21));
+        state.players[0].hand.push_back(TriadCard("Worldly Tutor",1));
+        state.players[0].library.push_back(TriadCard("Forest",22));
+        state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn",23));
+        state.players[0].library.push_back(TriadCard("Platinum Emperion",24));
+        state.floating_mana.green = 1;
+        const auto plans = TurnSolver::EnumerateMainPreparationForTest(state,pre,nullptr);
+        bool tutor_first = false, fetch_first = false;
+        for (const auto& plan : plans)
+        {
+            if (!plan.main_preparation) { continue; }
+            const auto& choices = plan.main_preparation->choices;
+            auto spell = std::find_if(choices.begin(),choices.end(),[](const auto& c) {
+                return c.kind == Kind::Spell && c.action.cast_card_number == 1; });
+            auto fetch = std::find_if(choices.begin(),choices.end(),[](const auto& c) {
+                return c.kind == Kind::Activation && c.action.sac_source_id == 21; });
+            if (spell == choices.end() || fetch == choices.end()) { continue; }
+            GameState replay = state;
+            REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,pre));
+            CHECK(replay.stack.empty());
+            CHECK(replay.players[0].life == 19);
+            CHECK(replay.players[0].hand.empty());
+            CHECK(replay.search_count == 2);
+            CHECK(std::count_if(replay.players[0].graveyard.begin(),replay.players[0].graveyard.end(),
+                [](const Card& c) { return c.m_number == 21; }) == 1);
+            tutor_first |= spell < fetch;
+            fetch_first |= fetch < spell;
+        }
+        CHECK(tutor_first); CHECK(fetch_first);
+    }
+}
+
+TEST_CASE("native priority admission: actual current payload rebinds after old plan scopes unwind")
+{
+    HumanPlaySuppress autonomous;
+    GameState state;
+    state.phase = Phase::PreCombatMain;
+    state.triad_rules_observable = true;
+    state.turn_number = 2;
+    state.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
+    state.battlefield.push_back(UpkeepPermanent("Forest",2,true));
+    const auto menu = CollectUpkeepResponses(state);
+    const auto activation = std::find_if(menu.begin(),menu.end(),[](const auto& choice) {
+        return choice.kind == UpkeepResponseChoice::Kind::Activation
+            && choice.action.sac_source_id == 1 && choice.action.sac_victim_id == 2;
+    });
+    REQUIRE(activation != menu.end());
+    auto forecast = std::make_shared<UpkeepResponseScript>();
+    forecast->choices.push_back(*activation);
+    // Model a different forecast enumeration context without changing payload.
+    forecast->choices.front().menu_rank += 100;
+    TurnSolver::Plan plan; plan.land_decided = true;
+    plan.main_preparation = std::shared_ptr<const UpkeepResponseScript>(forecast);
+    GameState strict = state;
+    CHECK_FALSE(TurnSolver::ApplyMainPreparation(strict,plan,true,true));
+    CHECK(strict.stack.empty()); CHECK_FALSE(strict.battlefield[0].tapped);
+    CHECK(strict.battlefield[1].tapped);
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,2);
+    MtgTestSeam::CommitPhasePlan(ai,plan,true);
+    ai.TakeTurn(state,true,ResolvePreparationStack);
+    CHECK(state.battlefield[0].tapped);
+    CHECK_FALSE(state.battlefield[1].tapped);
+    CHECK(state.stack.empty());
+    CHECK(state.phase == Phase::PreCombatMain);
 }
