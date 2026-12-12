@@ -92080,6 +92080,9 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
             }
 
     }
+    // Resuming an already-open priority segment still requires an explicit
+    // empty-stack pass. A fresh cleanup with no queued trigger opens no window.
+    const bool resumed_priority = priority_ready;
     priority_ready = false;
     if (!state.triad_rules_observable) { break; }
     AIEngine cleanup_ai(MulliganProfile::DefaultProfile(), 1);
@@ -92089,7 +92092,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
     if (SelfHasLost(state)) { ResponseCrossingConsumed(state); return false; }
     // Queued-trigger scope only: SBA activity without a queued trigger remains
     // an explicit separate cleanup-priority obligation.
-    if (state.stack.empty()) { break; }
+    if (state.stack.empty() && !resumed_priority) { break; }
     if (!RunUpkeepResponses(state, cleanup_game, !g_searched_play || t_rollout_narrow, true)) { return false; }
     if (OpponentHasLost(state)) { return ResponseCrossingConsumed(state); }
     if (SelfHasLost(state)) { ResponseCrossingConsumed(state); return false; }
@@ -131231,7 +131234,9 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealCleanupResponses(const GameState& 
     if (selected_subdepth) { *selected_subdepth = -1; }
     if (truncated) { *truncated = false; }
     if (depth <= 0 || !state.triad_rules_observable || state.phase != Phase::Ending
-        || state.step != Step::Cleanup || state.stack.empty()) { return {}; }
+        || state.step != Step::Cleanup) { return {}; }
+    // The caller resumes an open cleanup priority window. Resolving its last
+    // object does not close priority; another action or explicit pass remains.
     DecisionBudgetScope cleanup_budget(!TurnSolver::DecisionRootOpen(), budget, state);
     RevealLogPause quiet;
     TranspositionTable tt;

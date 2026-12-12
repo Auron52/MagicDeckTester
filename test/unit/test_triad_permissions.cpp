@@ -2929,6 +2929,17 @@ TEST_CASE("native cleanup priority: a current-round response kill stops before o
     TurnSolver::ClearPerGameCaches();
     const auto selected = TurnSolver::ChooseRealCleanupResponses(pending,1,2,nullptr,false);
     REQUIRE(selected); REQUIRE_FALSE(selected->choices.empty());
+    // Actual play commits one current choice, then re-solves. After resolving
+    // the last trigger, the still-open empty-stack window must remain searched.
+    auto empty_stack = pending;
+    AIEngine empty_ai(MulliganProfile::DefaultProfile(),0); GameEngine empty_game(empty_ai);
+    REQUIRE(empty_game.PassUpkeepPriority(empty_stack)); REQUIRE(empty_stack.stack.empty());
+    TurnSolver::ClearPerGameCaches();
+    const auto resumed = TurnSolver::ChooseRealCleanupResponses(empty_stack,1,2,nullptr,false);
+    REQUIRE(resumed); REQUIRE_FALSE(resumed->choices.empty());
+    REQUIRE(ApplyUpkeepResponsePrefix(empty_stack,empty_game,*resumed,nullptr,nullptr,true)
+        == UpkeepResponseResult::Complete);
+    CHECK(OpponentHasLost(empty_stack)); CHECK(empty_stack.turn_number == 2);
     auto forecast = initial; forecast.scripted_upkeep_responses = selected;
     REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(forecast));
     CHECK(OpponentHasLost(forecast)); CHECK(forecast.turn_number == 2);
@@ -2957,14 +2968,18 @@ TEST_CASE("native cleanup priority: a draw response repeats hand-size cleanup be
     using Kind = UpkeepResponseChoice::Kind;
     for (const bool triad : {false,true})
     {
-        auto initial = NativeCleanupBoard("Ancestral Recall");
+        auto initial = NativeCleanupBoard("Visions of Beyond");
+        // The supported instant draws three while the Eldrazi trigger waits.
+        // Its threshold is met before that trigger shuffles the graveyard.
+        for (int n = 60; n != 80; ++n)
+        { initial.players[0].graveyard.push_back(CleanupPhysicalCard("Forest",n)); }
         initial.battlefield.push_back(UpkeepPermanent("Mercadian Bazaar",2));
         if (triad) { initial.battlefield.push_back(UpkeepPermanent("Triple Triad",3)); }
         auto model = PendingCleanupDiscard(initial);
         AIEngine step_ai(MulliganProfile::DefaultProfile(),0); GameEngine step_game(step_ai);
         UpkeepResponseScript script;
         AppendUpkeepChoice(model,step_game,script,[](const auto& choice)
-        { return choice.kind == Kind::Spell && choice.action.card_name == "Ancestral Recall"; });
+        { return choice.kind == Kind::Spell && choice.action.card_name == "Visions of Beyond"; });
         AppendUpkeepChoice(model,step_game,script,[](const auto& choice) { return choice.kind == Kind::Pass; });
         REQUIRE(model.players[0].hand.size() == 9);
         AppendUpkeepChoice(model,step_game,script,[](const auto& choice) { return choice.kind == Kind::Pass; });
