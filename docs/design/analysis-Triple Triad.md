@@ -1,3 +1,9 @@
+## V42 genuine isolated RED preserved — 2026-12-12T19:10:55.764361+00:00
+
+Original1881/f0bef2 exit1 saved49e5e0/0. Fresh build0,31 registrations, hook audit0. Isolated default17 cases15pass/2fail,437assertions435pass,17signaturecomparisons0mismatch. Native extra-turn boundary fixture552 returnsfalse; paid/taxed cost forecast2080 does not report opponent loss. Human/combined/prune/routine/protocol/DOM stages did not run. After0 verifies3790 source/input+1837 external unchanged, including frozen scripts. Exact raw receipt/logs/scripts/proofs archived under logs/codex-triple-v4-foundation/v42. Diagnosing before inferring production failure; V40 remains last genuine combined PASS.
+
+Separate native-intent-resolution-v1 five-file scratch now has root bounded static/API/setup PASS (ce33d0/3a25f8/e33c82/a09f6c/ff3eaf/f12803), still UNADOPTED/UNBUILT. Defending-head declaration map is complete and remains next implementation after these reds and Intent validation. Owner1891 next19:20:49.551673, root4341 next19:11:57.918967, standby146 next19:21:52.039415; same ACTIVE goal/solewriter, protected jobs unchanged.
+
 ## Intent current-resolution WIP and owner status — 2026-12-12 19:04 UTC
 
 V42 source51ab remains frozen/live under exclusive1881; build has reached9/44, no test result. Separate5file native-intent-resolution-v1 WIP patch/JSON preserve exact current-before and authored-after hashes; no adoption or C++ runtime. It extends only native single-card library→hand spell resolution through the current owned tutor picker, preserves cast/sacrifice variant generation, labels hand destination, and adds2 actual/forecast/owner/no-double-prompt families plus real writer protocol evidence. Root bounded review pending; defending-head actual-node chooser is the next concrete map, not broad admission.
