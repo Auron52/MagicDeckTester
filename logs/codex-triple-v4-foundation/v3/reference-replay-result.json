@@ -1,0 +1,10 @@
+{
+  "chunk_id": "805c8d",
+  "exit_code": 0,
+  "command": "MTG_BIN=./build/Release/mtg python3 test/viewer_protocol_check.py --strict --only claude_s12345681_gi12345680",
+  "matched": 2,
+  "interactive_steps": 95,
+  "Accomplished_Alchemist": "repaired T3",
+  "Maze_s_End": "repaired T5",
+  "failures": 0
+}

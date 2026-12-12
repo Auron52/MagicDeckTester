@@ -1,0 +1,17 @@
+  * Acclaimed Contender [etb_dig_count]: "look at the top N, you may put a <subtype> card into your hand" -- WHICH match to take. Running: the searched ETB-dig axis over EVERY legal match (it was the 3 front matches in LIBRARY order); beyond the horizon the playout still takes the first match in library order. Implement: DecisionProvider::EtbDigCandidates (rank / restrict the matches; EtbDigSearchWidth to cap the axis), then ImplementsRequiredHeuristic(EtbDigPick).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[provider-required] RED-FLAG (unnamed) provider=Generic: Trench Gorger [etb_exile_library_lands_set_base_pt] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck (unnamed) holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'Generic' has none, so the ENGINE DEFAULT runs:
+  * Trench Gorger [etb_exile_library_lands_set_base_pt]: "search your library for any number of land cards, exile them" -- WHICH lands to exile. Running: the engine's searched menu: every count, but for 3+ kept lands WHICH lands is one round-robin prefix per count, capped at 62 entries (the full keep-subset product is combinatorially huge). Implement: DecisionProvider::RestrictExileLibraryLandsMenu, then ImplementsRequiredHeuristic(ExileLibraryLands).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+===============================================================================
+[doctest] test cases:     608 |     607 passed | 1 failed | 0 skipped
+[doctest] assertions: 2733995 | 2733993 passed | 2 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[rollout-game-cache] lookups=2 hits=0 win_hits=0 stores=1 full_refusals=0
+[enum-memo] hits=0 misses=0 clears=0
+[plan-sig-fast] verified=9144 MISMATCH=0
+[solve-memo] hits=0 misses=6 clears=0 bind_refusals=3
+
+=== PAY-ROLLBACK: tried=6 fired=0   REAL play: tried=0 fired=0 ===
