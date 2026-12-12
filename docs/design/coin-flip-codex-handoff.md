@@ -1,3 +1,52 @@
+## Active owner checkpoint — 2026-12-12 02:54 UTC
+
+Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE. Root remains bounded
+read-only reviewer, v4 standby. Typed v5 source COMMITTED/PUSHED c5020e91a72a58e9e
+(actualpush2371ca). Runtime-v2 completion969 ACTUAL0/e47a76;4298runtime+539build
+AFTERproofPASS;6,878,845signaturecomparisons0mismatch/noNCFD. TenOFF exact old
+outcomes+units and fourON unlimited/canonical/heldout exactnative; two shippedON
+remain gi45T6/26,140units(vs24,220) andgi26T7/47,426(vs47,055). quality.exit2,
+NO adoption/no cost waiver. Complete source/build/runtime evidence archive
+hinata-literal-spasm-v5-complete.tar.gz 325096bytes,
+SHA3a60ca275afd33d4c5a3f6dd9f0b7a3982e977080b128e7e24544104c6799aea;
+JSON manifest alongside. Preserve stopped runtime-v1 and all earlier attempts.
+
+Fresh Hinata v6 SOURCE/INPUT FROZEN, PRIMARY hinata-spasm-literal-v6/run.sh:
+wrapper2738641/body2738665/session76323/final-only completion1017 ACTIVE;
+539beforeproofPASS. Onecompiler4GiB beside protectedCG9+CGbuild/runtime4+host3=20.
+Explicit first_setup bit only prefix.actions.empty(); optimistic absence-of-blue
+entry impossibility gate; firstHEAD removes only already-tapped source recipe
+faces (unused before its own untap), laterHEAD fullrecipe unchanged. Newtests
+entry/nonentry/floatU1-U2 and omittedunusedpin, root prebuild boundedPASS. Test
+apply_patch1008 hung without writes, explicitlyterminated; unique-anchor shell
+edit6347ff completed. NO protected job stopped. Sourcefrozen untilactualafterproof;
+no v6 compile/runtime verdict yet.
+
+CGv1 completion976 ACTUAL1/553dcf: compiler missing RouteTape namespace include,
+build.exit1,537afterproofPASS. NO tests ran/noOOM. Added ONLY RouteTape.h include.
+Fresh CGv2 SOURCE/INPUTS FROZEN PRIMARY cg-doth-upkeep-response-v2/run.sh:
+wrapper2736258/body2736280/session37940/completion995 ACTIVE,1compiler4GiB,
+537beforeproofPASS. Builds mtg+regressiontarget, fivefixtures,allreg; actualcodes
+and afterproof retained on failure. Root full bounded reviewPASS. Prepared-only
+cg-doth-upkeep-response-runtime-v1 exact2 jobs sourcecurrentd8 indices0/2,
+seed1001/gi0+1006/gi5,b0/depth8/ignoreprofile/abandon0/maxturn8. Oldturn4,current5
+wins+traces bound; resolved executable path also bound. Retargeted buildproof to
+CGv2 actual4e9f24/scopePASS. NOT LAUNCHED: requires actual995+build/focus/reg/
+proof/outer0. One4GiBslot; real6MTGenv/process/childcapture, strictGI/seed/FNV/
+trace/signature checks. Upkeep win mayreturn beforeDRAW, so JSON alone doesnot
+prove response timing; actualGeUpkeepStep focused fixtures establish that seam.
+No PGO performance comparison/GT/costclassification from this bounded witness.
+
+Protected currentCG2688203/start48236093/session6708/completion534 remainsactive,
+11physical/180 only; sourcec934/inputs frozen. Neverrestart/cancel/duplicate.
+Owner actual02:46:15.324644 fire958 harvested0/087adc, healthall4timers+CGjobs,
+OOMall0. New nextfire watcher2737553/session62390/cell1007 verifiedLIVE,nextowner
+03:11:15,2h03:46:16. Standby actual02:46:26 checked/rearmed2737538/cell56,next
+03:11:26; root next02:57:01/cell2829. Reference scanner root2826 ACTUAL0/07f85e:
+all195trees safe on origin/autosave. CIc502 Windows48921009891 pending, watcher
+session9657/completion1020; native5ab48913057548 watch858 remainslive. No cap/
+default/GT/shared/PRIMARY/viewer change. Active-host timer coverage only.
+
 ## Active owner checkpoint — 2026-12-12 02:33 UTC
 
 Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE; root bounded read-only
