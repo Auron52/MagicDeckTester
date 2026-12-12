@@ -31,7 +31,11 @@ Grove665 uses current frozeni91PGO and the exact retained20-game manifest
 per payer, then tests the staged data copy with --cards-json. The database is
 process-global, so these input variants require separate batch processes;
 each variant pools both payers. This is a correctness experiment with no CPU
-comparison. Its status and results are in scratch grove665-meta.json.
+comparison. Both batches exit0: eight gaps and two continuation differences per payer
+disappear. All20 win turns/digests remain identical; one work count per payer
+falls8,119→8,054. Four DOMINATED-LAND observations remain. No FD oracle was
+enabled in665. Full affected-deck staged check670 (1000/arm, FD enabled) is
+now running, comparing to completed exact source-matched651 chunks.
 
 ## Next steps
 

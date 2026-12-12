@@ -26,7 +26,7 @@ ground truth, defaults or mana-clean ledger changes.
   Alchemist holdingON; native-tailON throughout. Normal finite losses still
   open. Cold human handoff660 is not native finite-result attribution.
 - Published before this checkpoint: ca1383a85 (source98179). Windows run
-  48940967495 is still building; CI watch owner98044, functions5300.
+  48940967495 SUCCESS verified by gh run view; watch98044/5300 own0 CLOSED.
   Previous95bed run48935815240 SUCCESS verified; queued94550 cancelled by
   replacement normally. No red verdict currently observed.
 
@@ -34,12 +34,23 @@ ground truth, defaults or mana-clean ledger changes.
 
 New test in test_mana_oracle.cpp intentionally reproduces Grove's missing C
 mode. Build6640 /focused test1 (three failures); not yet a passing test.
-Production/cards inputs unchanged. Staged-data oracle665 is LIVE, unified
-owner51368 ONLYfunctions5385. Two small slots, two sequential process-global
-card-data variants,20games each; noCPUcomparison. See
+Production/cards inputs unchanged. Staged-data oracle665 is COMPLETE, driver/engine exits0. Eight oracle gaps
+and two continuation differences per payer disappear; all20wins/digests
+exact, one work count falls65units. No665FD check. Staged full-deck670 is
+queued/running, owner53562 ONLYfunctions5411,2000games total/2small slots,
+compared to complete Anti-Lifegain651 chunks; FD enabled, noCPUcomparison. See
 mana-grove-colorless-mode.md. Apply data correction only after whole651
 analysis finishes and the staged result is inspected; then green focused
 test and validate affected quality. Do not publish a red unit test alone.
+
+Companion fee reporting: red test667 reproduces an unpaid fee with zero
+drop reports (build6670/test1). Initial build666 failed on CAPTURE macro
+arity and was corrected. Two source sites now report the unpaid fee without
+changing payment/application. Build668 is LIVE, owner77871 ONLYfunctions5406
+(build plus focused green test). NO C++ EDITS until build terminal.
+Source production is DIRTY in AIEngine.cpp/TurnSolver.cpp, and new Beasts
+test is uncommitted; no passing new-source claim yet. Full unit suite still
+contains the intentional Grove red test pending actual data correction.
 
 ## Running — captured owners, do not duplicate or cancel
 

@@ -1,0 +1,59 @@
+{
+  "status": "COMPLETE",
+  "driver_pid": 3127039,
+  "source_commit": "98179ab7a",
+  "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+  "started_utc": "2026-12-12T07:25:13.922724+00:00",
+  "workers": 2,
+  "small_lane_slots": 2,
+  "rss_cap_gb": 8,
+  "scope": "Current PGO oracle red/green on exact retained Anti-Lifegain20-game manifest, original/A payer. Both data copies are scratch; root cards/deck inputs remain frozen. No CPU comparison.",
+  "two_pools_reason": "The card database is process-global and cannot vary by batch job. Each data input uses one pooled20-game batch; baseline is checked before the staged data run.",
+  "arms": {
+    "baseline": {
+      "engine_own_exit": 0,
+      "cards_sha256": "6ba2299815ac81769cfe0834dee1ce476bd0c73a87250cf5ba59f5e0ed6a7ee9",
+      "all_classes": {
+        "anti_lifegain@off__g95000": {
+          "DECISION": 76,
+          "ORACLE-GAP": 8,
+          "CONTINUATION-DIFFERS": 2,
+          "DOMINATED-LAND": 4
+        },
+        "anti_lifegain@augideal__g95000": {
+          "DECISION": 76,
+          "ORACLE-GAP": 8,
+          "CONTINUATION-DIFFERS": 2,
+          "DOMINATED-LAND": 4
+        }
+      },
+      "board_mismatches": 0,
+      "enabler_mismatches": 0,
+      "fd_observations": []
+    },
+    "staged": {
+      "engine_own_exit": 0,
+      "cards_sha256": "961c406fbaccdb5b366efa1f613c060585bb5a224545d80d0a1c85737131926d",
+      "all_classes": {
+        "anti_lifegain@off__g95000": {
+          "DECISION": 76,
+          "DOMINATED-LAND": 4
+        },
+        "anti_lifegain@augideal__g95000": {
+          "DECISION": 76,
+          "DOMINATED-LAND": 4
+        }
+      },
+      "board_mismatches": 0,
+      "enabler_mismatches": 0,
+      "fd_observations": []
+    }
+  },
+  "active_engine_pid": 3127275,
+  "active_arm": "staged",
+  "outcome_work_changes": [
+    "anti_lifegain@off__g95000.units",
+    "anti_lifegain@augideal__g95000.units"
+  ],
+  "completed_utc": "2026-12-12T07:25:29.789067+00:00"
+}

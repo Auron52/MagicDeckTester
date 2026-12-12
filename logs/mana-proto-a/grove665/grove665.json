@@ -1,0 +1,37 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "anti_lifegain@off__g95000",
+      "deck": "decks/Anti-Lifegain/Anti-Lifegain.cod",
+      "profile": "decks/Anti-Lifegain/Anti-Lifegain.profile.json",
+      "games": 10,
+      "seed": 30095000,
+      "game_index": 95000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      }
+    },
+    {
+      "name": "anti_lifegain@augideal__g95000",
+      "deck": "decks/Anti-Lifegain/Anti-Lifegain.cod",
+      "profile": "decks/Anti-Lifegain/Anti-Lifegain.profile.json",
+      "games": 10,
+      "seed": 30095000,
+      "game_index": 95000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true
+      }
+    }
+  ]
+}

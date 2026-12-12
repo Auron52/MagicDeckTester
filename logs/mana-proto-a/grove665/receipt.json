@@ -1,0 +1,119 @@
+{
+  "source_commit": "98179ab7a",
+  "files": [
+    {
+      "source": "grove664-red.log",
+      "archive": "grove664-red.log.gz",
+      "bytes": 1596,
+      "sha256": "93a64d7db8ba2946628713e9bae73d9af3f2f556e590e9c16e04adc9d89faeb9"
+    },
+    {
+      "source": "grove664-build.log",
+      "archive": "grove664-build.log.gz",
+      "bytes": 753,
+      "sha256": "1923557e92a24d7794be68b09dfc76f49124d01934377e222d2ea4ca4261348f"
+    },
+    {
+      "source": "grove665-original-cards.json",
+      "archive": "grove665-original-cards.json.gz",
+      "bytes": 1505797,
+      "sha256": "6ba2299815ac81769cfe0834dee1ce476bd0c73a87250cf5ba59f5e0ed6a7ee9"
+    },
+    {
+      "source": "grove665-baseline.out",
+      "archive": "grove665-baseline.out.gz",
+      "bytes": 308,
+      "sha256": "217bd29b7045e9365a900413b937eb8a7ffea176a22e0f67637cf076c0685675"
+    },
+    {
+      "source": "grove665-staged.out",
+      "archive": "grove665-staged.out.gz",
+      "bytes": 308,
+      "sha256": "b600c1ec43a00a6f1029100747985318a22303f6154d777c535b2a54bf001ef7"
+    },
+    {
+      "source": "grove665-baseline.err",
+      "archive": "grove665-baseline.err.gz",
+      "bytes": 43388,
+      "sha256": "f43bf2e4263f9cdee730fb6dbd0af366f576897b326bd0d82a87d6ae6534d4a6"
+    },
+    {
+      "source": "grove665-baseline-wins/anti_lifegain@augideal__g95000.units",
+      "archive": "grove665-baseline-wins/anti_lifegain@augideal__g95000.units.gz",
+      "bytes": 106,
+      "sha256": "4d757db1992976af7f953cf489e1850d5456efa6aaf6789215a576bfd80e21ba"
+    },
+    {
+      "source": "grove665-baseline-wins/anti_lifegain@augideal__g95000.wins",
+      "archive": "grove665-baseline-wins/anti_lifegain@augideal__g95000.wins.gz",
+      "bytes": 250,
+      "sha256": "11cfb599b7bb727f7b659d4865a093852425c9b78384356dbf61467e27fb8288"
+    },
+    {
+      "source": "grove665-baseline-wins/anti_lifegain@off__g95000.units",
+      "archive": "grove665-baseline-wins/anti_lifegain@off__g95000.units.gz",
+      "bytes": 106,
+      "sha256": "4d757db1992976af7f953cf489e1850d5456efa6aaf6789215a576bfd80e21ba"
+    },
+    {
+      "source": "grove665-baseline-wins/anti_lifegain@off__g95000.wins",
+      "archive": "grove665-baseline-wins/anti_lifegain@off__g95000.wins.gz",
+      "bytes": 250,
+      "sha256": "11cfb599b7bb727f7b659d4865a093852425c9b78384356dbf61467e27fb8288"
+    },
+    {
+      "source": "grove665-meta.json",
+      "archive": "grove665-meta.json",
+      "bytes": 1994,
+      "sha256": "e35c7768695bd759b62f46708830ed58b8259b76ee780661bbea9eedc1257245"
+    },
+    {
+      "source": "grove665-staged-wins/anti_lifegain@augideal__g95000.units",
+      "archive": "grove665-staged-wins/anti_lifegain@augideal__g95000.units.gz",
+      "bytes": 106,
+      "sha256": "c22bb5f5e50fdc1f7a78d9810aa630d6cfce75b050f0a801256b14c2c2baf013"
+    },
+    {
+      "source": "grove665-staged-wins/anti_lifegain@augideal__g95000.wins",
+      "archive": "grove665-staged-wins/anti_lifegain@augideal__g95000.wins.gz",
+      "bytes": 250,
+      "sha256": "11cfb599b7bb727f7b659d4865a093852425c9b78384356dbf61467e27fb8288"
+    },
+    {
+      "source": "grove665-staged-wins/anti_lifegain@off__g95000.units",
+      "archive": "grove665-staged-wins/anti_lifegain@off__g95000.units.gz",
+      "bytes": 106,
+      "sha256": "c22bb5f5e50fdc1f7a78d9810aa630d6cfce75b050f0a801256b14c2c2baf013"
+    },
+    {
+      "source": "grove665-staged-wins/anti_lifegain@off__g95000.wins",
+      "archive": "grove665-staged-wins/anti_lifegain@off__g95000.wins.gz",
+      "bytes": 250,
+      "sha256": "11cfb599b7bb727f7b659d4865a093852425c9b78384356dbf61467e27fb8288"
+    },
+    {
+      "source": "grove665.json",
+      "archive": "grove665.json",
+      "bytes": 1075,
+      "sha256": "ab4a79b69491ae8e1eb629cb82930b48f2535f89ddb3ac9d9d348202dd7547f6"
+    },
+    {
+      "source": "grove665.py",
+      "archive": "grove665.py",
+      "bytes": 3581,
+      "sha256": "cb16dc2407f582ba9d0c1cc0cc7c9fc2e5f6f90eac331959df0f38a27263a8ab"
+    },
+    {
+      "source": "grove665-staged.err",
+      "archive": "grove665-staged.err.gz",
+      "bytes": 29017,
+      "sha256": "28053ad2890629778a7e2a4a75573de03803f5c9cedd50712cf3a54bf7859af9"
+    },
+    {
+      "source": "grove665-cards.json",
+      "archive": "grove665-cards.json.gz",
+      "bytes": 1505830,
+      "sha256": "961c406fbaccdb5b366efa1f613c060585bb5a224545d80d0a1c85737131926d"
+    }
+  ]
+}

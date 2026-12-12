@@ -6349,3 +6349,35 @@ recovery evidence. Human proposal counts are not native search-menu counts.
 
 Evidence: `logs/mana-proto-a/recovery661-663/`. No source, defaults, strategy,
 ground truth, mana-clean ledger or adoption changes.
+
+## 108. Grove's oracle gap is a missing mana mode, not a strategic exclusion
+
+Eight Anti-Lifegain ORACLE-GAP reports per payer remain in the retained
+census. Their source definition lists onlyR/G despite its own rules text
+including a separate colorless ability. The existing ordinary generic payer
+already uses that no-gift mode; manual taps and oracle source enumeration
+read the incomplete produced list.
+
+Test664 is explicitly rebuilt, build exit0. Its focused run exits1 on the
+missing manualC face, missing literal-C oracle payment and refused manual
+C tap. This is a red regression test, not a passing validation. The proposed
+data change appendsC afterR/G, retaining the colored-first preference for
+beneficial drips. Repository cards remain unchanged while whole651 runs.
+
+Staged-data experiment665 first reproduces all eight gaps per payer on the
+exact retained20-game manifest with currenti91PGO. It then supplies a separate
+corrected data copy through --cards-json. Both batches/drivers exit0. The
+staged copy removes all eight ORACLE-GAP and both CONTINUATION-DIFFERS
+observations in each payer; the four DOMINATED-LAND observations remain.
+All20 win turns and play digests are identical. Work changes only at gi95004,
+8,119→8,054 in both payers; totals48,565→48,500 per payer. Board/enabler
+checks find zero mismatches. This run did not enable the separate FD oracle.
+
+Card data is process-global, so the two data inputs require separate pooled
+processes; both payers share each pool. No cross-pool CPU comparison follows.
+The larger affected-deck check670 now compares staged-data1,000games per
+payer against the completed exact source-matched Anti-Lifegain chunks of
+whole651, with FD checking enabled. It is pending. Apply the actual data
+correction only after whole651 analysis is terminal, then obtain the green
+focused test and inspect every affected quality change. Evidence:
+`logs/mana-proto-a/grove665/`; plan: `mana-grove-colorless-mode.md`.

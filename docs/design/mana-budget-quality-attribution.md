@@ -70,3 +70,22 @@ must not share answers without an equivalence argument.
 Zero paid admits does not prove identical menus: A may widen a walk, disable
 the index, or use a haste bailout. The separate nonbinding-capacity shortcut
 preserves exact play/work and does not change prices.
+
+## Native-policy key placement: an untested follow-up
+
+The current two cache-policy discriminators use NativeManaTailActive: A's
+root has the old untagged key and native forecasting gets the tag. A possible
+experiment is to discriminate AugmentGenerationOn instead: original/native
+policy remains untagged, A's changed generation policy gets the tag. Within
+an A job this reverses the two domains while preserving their separation;
+original jobs remain untagged. No cached answers from different policies
+may be merged.
+
+This would change physical hash placement and possibly bounded-cache reuse,
+not add a strategy or payment branch. Native forecasting would retain the
+original policy's key values. It is not an established fix: cache collisions,
+replacement and root entries can still change finite work. Full-tail policy
+would also rename its keys. Any trial needs its own finite quality checks,
+unlimited recovery and whole-deck means, with a same-pool CPU measurement.
+No source change or flag implements this hypothesis yet. Between-decision
+isolation650 alone has already failed to restore the Gods/Cyclone targets.
