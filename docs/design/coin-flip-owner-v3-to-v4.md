@@ -1,3 +1,11 @@
+## EXPLICIT SOLE-WRITER RELEASE — 2026-12-12T08:08:14.454346+00:00
+
+v3 releases the repository writer/integrator role to /root/continuity_backup_v3/continuity_backup_v4 upon this commit's successful push. v4 explicitly accepted the SAME full unfinished objective, verified tools/repository and ACTIVE goal, read the transfer/current ledger, and has verified the required timers and replacement standby. v4 owns all new source/ledger/stage actions and user progress. v3 becomes READ-ONLY except verbatim actual completion/attribution receipts for the six original cells listed below; it may be idle between notifications. v4/root use followup_task on v3 when one of those actual processes/stages ends; they do not poll its PTYs. No task completion or engine restart is implied. The full goal remains ACTIVE.
+
+Verified v4 owner25m2802979/start51350085/session67847 next08:30:51.895960; independent2h2802982/start51350202/session24687 next10:05:53.027691; one-shot watcher2803065/start51352082/cell97 LIVE. Same-type replacement /root/continuity_backup_v3/continuity_backup_v4/continuity_backup_v5 explicitly ACKed tools/AGENTS/CLAUDE/transfer/ACTIVE standby goal and READ-ONLY role. Its timer2803192/start51356334/session17518 next08:31:54.381297, exclusive final-only watcher2803210/start51357034/session6219/cell8 LIVE; verification build/scratch/codex-standby-v5-verification.json. These are active-host guarantees, not closed-host recovery.
+
+Writable ledger/evidence checkout is /workspaces/MagicDeckTester/.claude/worktrees/coin-admit, branch wip/coin-admit. Existing dirty test/suite_cost.json MUST remain excluded from every commit. Source490 integration and private792 checkouts/inputs remain frozen as stated below. Last measured mixed progress9/43, three complete shipped pairs plus125-game d3 pair; every searched slower remains mandatory. Disabled diagnostic ready=false, no queue/engine. Existing v3 old status/2h timers now serve receipt-monitor health only; new v4 timers own task progression.
+
 # Controlled Coin owner transfer: v3 to v4
 
 Prepared 2026-12-12 08:03 UTC. This document is a transfer proposal until v4 explicitly acknowledges sole ownership and records its verified timers and replacement backup. Until then v3 remains the owner. No engine restart, cancellation, source change, or acceptance is authorized by the transfer itself.

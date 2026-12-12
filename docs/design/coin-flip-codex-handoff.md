@@ -1,3 +1,30 @@
+## Sole writer transferred to v4 — 2026-12-12T08:08:14.454346+00:00
+
+Controlled release documented in coin-flip-owner-v3-to-v4.md. After successful
+push of this checkpoint, v4 is the sole new writer/integrator and user-progress
+owner for the SAME unfinished full Coin→sharedlanding→PRIMARYbuild/viewer→Triple
+objective, ACTIVE. Verified v4 owner25m2802979/start51350085/session67847 next08:30,
+2h2802982/start51350202/session24687 next10:05, watcher2803065/start51352082/cell97.
+Verified SAME-type replacement v5 explicitaccess/readinstructions/ACTIVEgoal ACK,
+timer2803192/start51356334/session17518 next08:31, exclusive final-only
+watcher2803210/start51357034/session6219/cell8 LIVE. No closed-host guarantee.
+
+v3 is receipt-monitor ONLY for original534/1267/1272/1286/1382/1509; it retains
+sole PTY harvesting and may persist verbatim actual/explicitattribution receipts
+in ignoredscratch, then notify v4. v4/root must followup_task v3 on terminal
+markers rather than polling those PTYs. No source/ledger/manifest/default/GT/ref
+writes or engines by v3 afterrelease. Root remainsread-only reviewer. Existing
+runs/queues continue, norestart/cancel. Writableledger/evidence coin-admit/wip
+branch; dirtytest/suite_cost.json excluded. Source490/private792 frozen, allfive
+newdefaultpacketsreadyfalse, reviewed diagnosticreadyfalse/nolaunch. PRIMARY,
+references/benchmark/Triple andclosedviewer preserved; noadoption/cap/qualitywaiver.
+
+Mixed9/43 currently includesd3OFF125 avg5.6400/5552174u/CPU158491 andd3ON125
+avg5.7040/2977564u/CPU247844. Fourth shippedON incomplete; no fourthpair inference.
+Root requested bounded d3 pergame integrity/slower/loss join to v4. All88 previous
+shippedslowers plus EVERY new searchedslower remain exhaustivepairedD8 cases.
+Full scopes/provenance/2M/completion/cost/sourceequivalence/replay gates unchanged.
+
 ## Bounded duplicate-query review, no source amendment — 2026-12-12 08:00 UTC
 
 Root source review confirms a CONDITIONAL future exact redundancy fold for the
