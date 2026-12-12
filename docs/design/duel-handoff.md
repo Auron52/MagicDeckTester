@@ -1155,3 +1155,7 @@ is answered by the Wave line; Searing Blaze's creature half is dodged, its playe
 audit covers the three burn decks and Searing Blaze.)
 USER note 12-12 (verbatim): "You can't exile Auras because they aren't creatures." (Opalescence animates only OTHER
 non-Aura enchantments: Auras are never Wave targets, and an Aura on a blinked creature goes to the graveyard, CR 704.5m.)
+USER clarification 12-12 (verbatim): "There are no auras in Enchanted Evening except land auras and those aren't relevant
+since when they become creatures (such that parallax wave could target them) they immediately die. The aura thing only
+matters for opponents and there is it is usually a good thing." (A Wave exile of an opponent's enchanted creature sends
+the Aura to the graveyard for good: a gain for EE.)
