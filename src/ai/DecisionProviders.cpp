@@ -30881,6 +30881,7 @@ namespace
 
 bool BuybackProvider::OffersPaidBuyback(const GameState& s, const CardDefinition& def) const
 {
+    if (DecisionUnpruned()) { return true; }
     if (def.card.m_name != InternedName("Sprout Swarm") || s.Opponent().life <= 0)
     { return true; }
     // The passive opponent cannot remove or block our creatures. Ignore current taps and
