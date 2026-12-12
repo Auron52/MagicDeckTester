@@ -1,3 +1,11 @@
+## V35 focused runtime failures preserved — 2026-12-12 17:08 UTC
+
+Original session51253 terminal ACTUAL1557/9423b6/exit1; immediate store and saverb18520/0 preserve the genuine result. Build44/44 and registration10 PASS. Focused136 cases:132 pass,4 fail,5930 assertions/17 fail;175 plan signatures/0 mismatch. Human/prune/routine/protocol/DOM did not run. After-proof PASS:3790 source/input+1837 external unchanged. Exact archive logs/codex-triple-v4-foundation/v35; sourcec292abc9e is now UNFROZEN after actual closure.
+
+Failed families concern unchanged baseline in both mains, actual d0/searched M2 fixture execution, same-main Overgrowth continuation, and fetch/tutor order coverage. Root identified a concrete forecast internal continuation-prefix omission plus direct actual site9 admissions that skip the prefix before ordinary land/tail. Corrections remain scratch; M2 host configuration and fetch-order dedup still under diagnosis. No result is waived and no production diagnosis follows solely from the assertions.
+
+Same full objective ACTIVE; Coin parked, CG and all four held launchers preserved. Owner1525/session1133/PID2919741/start54502907 next17:15:49.980870,2h18:05:51.286425; standby130/session4220/PID2919941/start54507735 next17:16:52.468164. Root actual4117/ea1cd1/0 fired17:06:58, replacement4158/session18770/PID2922898/start54598306 next17:31:58.261173. Root read-only; v5 standby; v4 sole writer. No closed-host/crash guarantee.
+
 ## V35 combined native preparation verification live — 2026-12-12 16:50 UTC
 
 Sourcec292abc9e PUSHED8223c7/0. Setup ACTUAL2ca39c/0 finished BEFORE launch:3790 source/input+1837 external unchanged, exact7 changed source/fixture paths. Original session51253, exclusive final-only1516 (immediate store before saver). Verified wrapper pin is retained in PRIMARY build/scratch/codex-triple-v4-triad-v35/verified-launch.json. Two compiler slots/4GiB per slot in small lane beside protected CG. Source/scripts/inputs FROZEN through genuine terminal+after-proof.
