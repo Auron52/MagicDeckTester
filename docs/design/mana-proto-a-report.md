@@ -6630,6 +6630,13 @@ the skipped corrected-audit candidates remain open. Archive
 `logs/mana-proto-a/staged688-697/` verifies380 members, including failed attempts,
 all raw classes, original cards pinned, source hashes and patches.
 
+
+The separate MAX_PLANS=10 probe700 finishes both games with exact native
+wins/digests/work versus691. It emits two menu-truncation and two gate-limit
+CAPPED observations. Archive `logs/mana-proto-a/capped700/` byte-verifies11
+members. A small printed menu limit does not imply the independent gate audit
+completed; both active limits are reported.
+
 ## 116. Full177,000-game PGO comparison: quality bar still fails
 
 Whole651 and its analyzer are COMPLETE, engine/analysis ownexit0:17,700
@@ -6692,8 +6699,120 @@ byte-verifies35,595 members and preserves all raw results, analysis, input
 receipts, source/binary hashes and derived views. No defaults, GT or ledger change.
 
 
-The separate MAX_PLANS=10 probe700 finishes both games with exact native
-wins/digests/work versus691. It emits two menu-truncation and two gate-limit
-CAPPED observations. Archive `logs/mana-proto-a/capped700/` byte-verifies11
-members. A small printed menu limit does not imply the independent gate audit
-completed; both active limits are reported.
+## 117. Remaining selected d8 replays: eight recover, Maze remains open
+
+Recovery695 finishes27jobs/27games on frozeni91PGO with original cards pinned:
+18 exact normal controls and9 full-game actualdepth8/budget0 prototype games.
+The actual CLI settings are verified. All normal wins/digests/work match651;
+no board/enabler mismatches occur. Eight targets recover or beat the original
+normal win, with their actual format/holding settings preserved:
+
+| target | original normal | A normal | A actuald8/b0 |
+|---|---:|---:|---:|
+| AA1060994, holdingOFF |5|6|5|
+| Maze1060884 |6|7|7|
+| AA1199101, actual2HG |5|6|5|
+| AA1199728, actual2HG |4|5|4|
+| AA1199914, actual2HG |4|5|4|
+| EDF1199239, standard |4|7|4|
+| EDF1199992, standard |6|7|5|
+| EDF1199239, actual2HG |4|7|4|
+| EDF1199992, actual2HG |6|7|5|
+
+AA1199101 recovers the original play digest but has a different finalFP;
+1199992 EDF beats the original normal win rather than matching its digest.
+All raw fingerprints are retained. The four normal EDF FD observations exactly
+match651 (including both severe239cases); none is emitted for the9deep games.
+Recovery does not fix those normal executions or clear their reports.
+
+Maze isolation699 adds seven exact actuald8/b0 probes. Originald8 also winsT7
+with the same digest/work as A. All three CPU optimizations off, each one off,
+and native-tailOFF still chooseT7 (tailOFF alone changes work). Both engines
+commit aT1 forecast whoseT6 land is duplicate Manor Gate; the original normal
+line instead plays Simic Guildgate then Cliffgate and winsT6. This is a real
+retained useful earlier line and a depth-dependent search-quality finding;
+it is not yet a demonstrated payment-model refusal. Do not waive the failed
+recovery requirement or “fix” it with speculative cache salts.
+
+Evidence `logs/mana-proto-a/recovery695-699/` verifies114members. Initial695
+launch126 used a non-executable lane-script path and failed before an engine;
+corrected bash launch is the measured run. No adoption or aggregate claim.
+
+## 118. Additional Elves and Mirrorwing witnesses have explicit objective bounds
+
+Native684/685 verifies12 root/class/arm groups across eight correctly selected
+native games. The initial684Elvesg0 pair is a different game, retained and
+excluded; corrected685 uses exact30000001/gi1. Goblins hand provenance is
+checked against both the old4-card prefix and canonical11-card691diagnostic;
+its six physical permanents/taps/attachments match. No FD/cache mismatch.
+
+At Elves30000001T3, two Forests plus Priest’s initial two-mana yield provide
+net at most4: every additional Elf costs at least1 and raises one Priest tap
+by at most1. Shepherd and Clancaller’s six-mana activations cannot be funded.
+Warcaller’s1+2K bill therefore permits at mostK=1. Even generously granting all
+three other lords, WarcallerK1 and keeping both ready1/1s for combat gives at
+most10damage against20life. No accessible haste/draw/untap removes that bound.
+The retainedT4 win is earliest for these exactT3orders; its threeT4 creature
+resource reports are already on that winning turn.
+
+At Mirrorwing30024003T3, the only own permanent is Gruul Turf. The hand can
+add Forest for3total mana. The exact Gold Rush/Anger/Fists words have net
+cost at least2, leaving at most1; Heroism, the deck’s haste-producing token
+spell, costs3. The possible1mana Elf is summoning sick. Those exact words
+cannot winT3; ordinary native winsT4. The30024004T4 order witness is already
+on its retainedT4winning turn. Cantrips may legally target the opponent under
+the actual engine; no obsolete card annotation is used as an illegality claim.
+
+Goblins’s exact mergedT3root already has its nativeT3win. Its old five reports
+therefore cannot improve that turn, but the corrected oracle is capped; this
+is no claim that every corrected-audit alternative was checked. These are
+scoped objective evaluations, with no new provider prune or legal waiver.
+Evidence `logs/mana-proto-a/useful684-685/` verifies42members.
+
+## 119. Long historical EDF unlimited replay completes on its original source
+
+EDF565 retains full two-job/two-game completion, both .wins/.units files,
+final game records and traces. Its original waiter’s engine-own-exit receipt
+was not retained; the archived result says unknown, without inferring exit0.
+Launch output verifies FD enabled and actuald8/b0, holdOFF andON, seed1040818.
+Both winT7 with finalFP17585995970440440117 and equal per-game play digests.
+No FD observation is emitted. Units251,309,919/251,309,917; wall30,583,059/
+30,609,654ms and CPU28,481,958/28,490,582ms (about8.5h wall each).
+
+This is frozen oldi79PGO, src5936c66c0ddf730b11edd2a910ecb000d9b617eb,
+SHA256b59ae3fa4f1e277f97563c18fe042b59d45e7ec5a6a8fdda147b5f8d0db784a4.
+It recovers the historical normalT7 versus A T8 target. It is neither a
+current-source recovery nor a CPU comparison. The9raw members are byte-verified
+in `logs/mana-proto-a/edf565/`; no repetition solely to manufacture an exit receipt.
+
+
+## 120. Fresh EDF severe loss isolates a host-sensitive execution disagreement
+
+Trace704 retains four exact normal control games, original/A on standard
+1199239 and1199992, with the existing FD, EDF-turn and executor-tap diagnostics.
+All wins/digests/work match695; engine ownexit0. At239, original’sT3 line casts
+Cloud and Displacer, then winsT4. A adds Eladamri’s Call toT3, tutors Cloud and
+shuffles; the returned forecast still claimsT4, but even its print-only direct
+replay has noT4kill and native execution reachesT7. The actual early Call
+must not be excluded before this scoring/recording disagreement is understood.
+
+Host-isolation706 runs both finite trial targets with BP_NODE on/off in one
+four-game pool, engine ownexit0. Base controls remain exact. NodeOFF restores
+239 toT4 with the original normal play digest, and removes its severe FD.
+992 staysT7 with a different digest and its same one-turn FD. Thus the two
+losses are not one proven mechanism, and disabling the host globally is not
+an established repair. No board/enabler mismatch occurs.
+
+Initial705 put the process-global NO_BP_PREFIX_CACHE flag in per-job flags;
+the parser rejects it before a game. Its ownexit1 and failed artifacts remain
+retained. Corrected706 uses only the supported BP_NODE job lever. Evidence
+`logs/mana-proto-a/edf704-706/` retains all attempts and native traces.
+
+Source inspection identifies a testable lead: capturable applies suppress
+AddedPlanPaymentScript when a plan could host a breakpoint, while complete
+replays can repair its payment. An ordinary prefix that drops Call can then
+score a different hand/library than the returned complete certificate applies.
+This is a hypothesis until a reduced captured/complete-state test demonstrates
+it. A fix must keep the same payment/continuation in both paths and measure
+cost; it must not simply remove the extra Call line. Canonical PGO703 is still
+building the preceding clean source, so no C++ edit is made during that build.

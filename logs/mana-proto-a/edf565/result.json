@@ -1,0 +1,34 @@
+{
+  "status": "COMPLETE_RESULTS",
+  "engine_own_exit": null,
+  "engine_own_exit_reason": "Original waiter terminal but own-exit receipt not retained; full batch footer, both result files and final game records verified. Do not infer an exit code.",
+  "source_tree": "5936c66c0ddf730b11edd2a910ecb000d9b617eb",
+  "binary_sha256": "b59ae3fa4f1e277f97563c18fe042b59d45e7ec5a6a8fdda147b5f8d0db784a4",
+  "actual_depth8_budget0": true,
+  "fd_enabled_verified_from_launch": true,
+  "fd_observations": 0,
+  "results": {
+    "edf565-native-plain-deep": {
+      "per_game_wins": [
+        "1040818",
+        "7",
+        "0dc27d60ee89c734"
+      ],
+      "units": 251309919,
+      "final_fp": "17585995970440440117",
+      "game_cpu_ns": 28481958033840
+    },
+    "edf565-native-hold-deep": {
+      "per_game_wins": [
+        "1040818",
+        "7",
+        "0dc27d60ee89c734"
+      ],
+      "units": 251309917,
+      "final_fp": "17585995970440440117",
+      "game_cpu_ns": 28490582373883
+    }
+  },
+  "scope": "Historical oldi79 exact seed1040818 full-game d8/b0, holdOFF/ON. BothT7; no current-source or wall/CPU comparison claim.",
+  "collected_utc": "2026-12-12T09:42:25.005070+00:00"
+}

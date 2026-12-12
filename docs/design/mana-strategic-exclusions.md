@@ -456,3 +456,21 @@ reported states. Raw legal reports stay visible; no broad card/provider
 prune or clean-deck assertion follows. Mirrorwing's Forest-versus-Crag bounce
 and the independent Merfolk internal-payment distinctions remain checker/
 model boundaries elsewhere. Evidence: `logs/mana-proto-a/useful683/`, report114.
+
+
+## Additional exact-state objective reviews (report118)
+
+Native684/685 rechecks the retained Elves, Goblins and Mirrorwing states on
+current frozeni91. ElvesT3 has at most4net mana for additions/Warcaller and
+at most10ready damage even under generous lord assumptions, versus20life;
+retainedT4 is earliest for those orders. Mirrorwing003T3 has no ready body,
+3total mana and at most1remaining after its exact words, so cannot pay the
+3mana haste producer; nativeT4 meets that bound. Mirror004T4 and GoblinsT3
+already have native wins on the reported turn. Goblins requires the canonical
+11-card playable-exile hand, independently matched to the new stage diagnostic.
+
+These findings cover the exact retained witnesses. Initial wrong Elvesg0
+replays are excluded from the comparison and retained. Goblins’s corrected
+audit is capped; no checked-population or general token-chain closure follows.
+Raw legal reports remain visible. Report118 and useful684-685 preserve the
+state matching, resource arguments and limits; no provider prune is added.

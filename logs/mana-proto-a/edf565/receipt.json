@@ -1,0 +1,18 @@
+{
+  "status": "COMPLETE",
+  "verified_members": 9,
+  "members_sha256": {
+    "edf565.json": "cb19a04e56e4da0d26f85e38a3598687a29d34199e3ae2338f5c70ee0c50b0f6",
+    "edf565.out": "a93e7aa2638feb63285422580ecfbb9c2b304e788ce6cd7257b782c0c3d1f3c9",
+    "edf565.err": "6a2578d1dcbc41acd12b053067c1e25feb16cec57797b6d82cc20b6cb3906b8e",
+    "edf565-wins/edf565-native-hold-deep.units": "cc0fcd38da8e0f9e0f9aee2c46b7eee8a510a895d1751ee2b858a322e4643364",
+    "edf565-wins/edf565-native-hold-deep.wins": "d8fcbddd053e962df9a5b2085877809b6048efa63de60456067e4fe01fe2967f",
+    "edf565-wins/edf565-native-plain-deep.units": "e2304eb714602abb4b094fc9283546993c4fe28afdf84866d3201b30123f3651",
+    "edf565-wins/edf565-native-plain-deep.wins": "d8fcbddd053e962df9a5b2085877809b6048efa63de60456067e4fe01fe2967f",
+    "edf565-traces/edf565-native-hold-deep_gi1040818.json": "9c96e26f4fd208d0bd07255af703de878c3eee7ee5d103a0470345aed5f82baf",
+    "edf565-traces/edf565-native-plain-deep_gi1040818.json": "fc30f0f8848ddfce957d257578b1aca1e8f1816687fa00f5b35d0163ec99f549"
+  },
+  "archive_sha256": "38d118458ddcf8200a468d9129d18657f854fe6fb31dfbd0e9c93bb4011d243d",
+  "scope": "Historical oldi79 exact seed1040818 full-game d8/b0, holdOFF/ON. BothT7; no current-source or wall/CPU comparison claim.",
+  "engine_own_exit": null
+}

@@ -1,149 +1,117 @@
 # Mana redesign checkpoint — 2026-12-12
 
-Worktree: `.claude/worktrees/mana-proto-a`, branch
-`wip/mana-proto-a-20261210`. Goal ACTIVE; prototype only. No adoption,
+Worktree `.claude/worktrees/mana-proto-a`, branch
+`wip/mana-proto-a-20261210`. Goal ACTIVE; private prototype. No adoption,
 ground truth, defaults or mana-clean ledger changes.
 
-## Completed
+## Last completed stage
 
-- Source98179ab7a, src treefb18ab50ddd361b49c4938f94a7524a75787c9e6.
-  Bound/price/lazy-reset flags remain defaultOFF. Full645:4,848cases /
-  3,858,055assertions,0skips; test-only fortification646:1case/29assertions.
-- PGO648 build exit0, training360jobs/9,526games. Frozeni91 SHA256
-  abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755.
-- Parity649:2,724games exact outcomes/work/finalFP/price;0BOARD/ENABLER
-  mismatch. Engine0, original checker1 (optional original walk_price),
-  repaired analysis6540, no engine replay. Retains9known cyclingOFF FD.
-- Diagnostic650:46games/control files exact638,0FD. Holding+price restores
-  AA1060994. AA0761/0958 remain later; between-decision cache isolation
-  alone does not fix Gods/Cyclone. Full-tail retains known adverse seeds.
-- Merfolk658: exact retainedT4 board replay. Ready damage bounded8 vs17life;
-  library Banneret→Vial blocks further access. Original and trial normal
-  search both achieve earliest possibleT5. Evaluated for this witness only;
-  raw payment reports retained, no universal prune or mana-clean claim.
-- Recovery661/663: current-source full-game actuald8/b0 restores AA0761T3,
-  AA0958T5, Gods0172T5 and Cyclone0419T4. Both drivers/engines0,0FD.
-  Alchemist holdingON; native-tailON throughout. Normal finite losses still
-  open. Cold human handoff660 is not native finite-result attribution.
-- Published before this checkpoint: ca1383a85 (source98179). Windows run
-  48940967495 SUCCESS verified by gh run view; watch98044/5300 own0 CLOSED.
-  Previous95bed run48935815240 SUCCESS verified; queued94550 cancelled by
-  replacement normally. No red verdict currently observed.
+- whole651 COMPLETE: engine own exit0; 17,700 ten-game jobs /177,000 games,
+  87 groups. Frozen i91 PGO, source98179ab7a, src tree
+  fb18ab50ddd361b49c4938f94a7524a75787c9e6. All71,000 historical original
+  outcomes/digests exact;26 work-only differences retained. With Hollow policy
+  held equal, main69:8 better/58 tied/3 worse (Gods, Maze’s End, Cyclone).
+  Balanced same-pool CPU +10.5%. Timing rows are ten-game chunks; divide
+  absolute printed times by10, not ratios. Adoption bar FAILS.
+- Fresh AA standard/2HG improve in mean but each has3 slower games. EDF
+  standard/2HG worsen; Jumbo standard worsens. All later cases retained in
+  whole651/all-later.json. No lost wins. Individual d8 recovery does not settle
+  finite losses or deck means. Fixed-policy attribution separates Hollow policy.
+- EDF565 COMPLETE, old i79 PGO only: actuald8/b0 seed1040818 winsT7 with
+  holdOFF andON. About8.5h wall per game. Full two-job completion footer and
+  results retained; engine-own-exit receipt unavailable, never fabricate it.
+  No current-source or cross-run CPU claim.
+- Source fixes committed locally:9f0cc88c8 fee-drop reporting, cd9a5f991
+  pump/oil diagnostics,78c8c71d0 canonical playable-exile audit normalization.
+  Normalization i94 SHA256c72a0ec7405de4b38ad2dfc727b579dc0db4b89976cf33ee50457213ee45b269.
+  Explicit build688 own0;4,849 unit cases/3,858,133assertions pass except the
+  intentional Grove skip. Normal690:680 control outcomes/digests/work exact;
+  two prior Fluctuator FD unchanged. Normalization changes no native play.
+- Goblins691 normalized audit COMPLETE own0, original T3 native wins and
+  digest/work exact old686. Effective hand11 includes7 parked cards.835plans
+  per arm;400 checked,1,246 gate checks skipped per arm. No reported selected
+  gap is NOT clean evidence: limits must be made explicit. Initial689 own137
+  at3GB/default pool preserved;691 uses64MB physical plan cache.
+- Grove670 COMPLETE,2,000 affected controls outcomes/digests/finalFP exact;
+ 82 work changes,2 prior FD unchanged. Grove665 staged data removes the8
+  literal-C gaps and2 continuation differences per payer. Actual cards.json
+  correction now applied only after651/670/690 COMPLETE. Still needs fresh
+  focused green and full no-skip units before publication.
+- Retained native utility evaluations and legal-audit findings remain distinct:
+  reports106–114; artifacts recovery661-663,grove665,grove670,
+  companion669,followup673-679,chunks681,pool682,useful683. No universal prune
+  or legal-payment waiver inferred from a witness that cannot win sooner.
+- Actuald8/b0 restores AA1060761/0958, Gods1060172, Cyclone1060419;
+  fresh standard AA1199101/9728/9914 and Jumbo1199785. Standard is not2HG proof.
+- Historical unchanged-source work differences persist in681; forced cache
+  pressure682 did not reproduce a change. No speculative cache fix justified.
+- Last pushed ca1383a85; Windows48940967495 verified SUCCESS. Later commits
+  still local. Reference scan all145trees SAFE; no references modified.
 
-## Pending data correction
+## Latest validated source and findings
 
-New test in test_mana_oracle.cpp intentionally reproduces Grove's missing C
-mode. Build6640 /focused test1 (three failures); not yet a passing test.
-Production/cards inputs unchanged. Staged-data oracle665 COMPLETE: all8gaps
-and2continuation differences per payer disappear,20wins/digests exact, no665FD
-check. Affected670 COMPLETE2000, engine/analyzer own0, owner5422 terminal:
-all2,000outcomes/digests/finalFP exact,82work changes (41/arm), total work
-3,706,983→3,704,532 perarm.2FD1060984 exactly match original-data651 controls;
-0BOARD/ENABLER mismatch. Initial preflight failure before any engine is retained.
-Archivegrove670/ byte-verifies411rawmembers.
-Root data still cannot change until651analysis COMPLETE. Then apply verified
-C-after-R/G correction, rebuild focused green and full no-skip units. Do not
-publish the existing intentional red test without its correction. See Grove doc.
+- d9a80366d applies actual Grove C-after-R/G data after frozen runs completed.
+  Explicit build694/i95, focused1case/18assertions; full696 passes4,850cases /
+  3,858,151assertions,0skips. Exact dirty-source patch/hashes retained in grove696.
+- f1c611952 commits observer cap reports.697 gate probe emits1CAPPED/arm with
+  1,246skips each;700menu limit10 emits both menu and gate caps. All native
+  wins/digests/work remain exact691. No Goblins clean claim. Staged688-697
+  archive verifies380members, capped70011; whole65135,595members verified.
+- Recovery695 COMPLETE own0:18 exact normal controls,9 actuald8/b0 A games.
+  Eight recover: AA0994holdOFF, three fresh AA2HG, four EDF standard/2HG.
+  Maze1060884 staysT7 vs original normalT6.699 COMPLETE own0: originald8 also
+  T7 with exact A digest/work; three CPU opts off/each off and tailOFF do not
+  restoreT6. This remains a useful earlier line and depth-dependent quality
+  defect, not a proved payment refusal. Four normal EDF FD match651, none deep.
+- Native684/685 COMPLETE with12 root/class/arm groups matched; initial wrong
+  Elvesg0 pair retained/excluded. Goblins old hand4prefix and canonical11cards
+  verified. ElvesT3 bound4netmana/10readypower vs20; Mirror003T3 lacks haste
+  funding. Scoped review only. Archives useful684-685 and recovery695-699.
+- EDF565 archived with nine verified raw members; launch proves FD enabled,
+  zero observed. Both oldi79d8/b0 gamesT7. Own-engine-exit receipt unavailable
+  explicitly; complete footer/results are verified. Do not infer exit0.
+- Trace704 COMPLETE own0 with four exact native controls.239 adds earlyCall,
+  forecastsT4, but direct returned-line replay has noT4kill and native winsT7.
+  Isolation706 COMPLETE own0: BP_NODE0 restores239T4/exact original digest;
+  992stillT7.705parser rejected a process-global prefix-cache flag in a job
+  before a game; failed attempt retained. edf704-706 verifies39members.
+- Hypothesis to TEST: node-capable ApplyPlanDirect skips payment repair when
+  PlanOpensBreakpoint matches hosted sites. Its ordinary prefix may dropCall,
+  while complete returned replay uses a strict/SAFE certificate and castsCall,
+  changing hand/library. Do not pruneCall or disableBP_NODE generally. Compare
+  exact captured and complete outcomes before any implementation.
 
-Companion fee reporting is local commit9f0cc88c8. Red667 and green668
-retained;4,849unit cases/3,858,133assertions pass with one intentional Grove
-skip. Source/control669 COMPLETE: all680 controls exact, two prior cyclingOFF
-FD observations unchanged. Per payer:43ORACLE-GAP→5,236APPLY-DROP now visible,
-90CONTINUATION-DIFFERS→4; every class retained. Archivecompanion669/.
+## Running — captured owner
 
-Affected Beasts673 COMPLETE, engine/analyzer own0 (5446/5448 terminal):
-all2,000outcomes/digests/finalFP exact,0FD/cache mismatch. Work differs in
-3original/71trial games; totals+198/+2549, not cross-poolCPU evidence.
-Work679 six selected source/compiler/check pools COMPLETE own0: oldRelease
-andPGO agree, checkOFF/ON agrees; original3differences and A0350decrease
-also occur on unchanged binary. A0008+104 follows the fee fix. CheckScript
-consumes dropped-action reports, so do not call the fix universally
-work-neutral. Historical/main-pool work accounting remains open. Same-source681 repeats
-the exact five ten-game chunks with2workers:50outcomes/digests exact, four
-work differences persist. Chunk size alone is not the explanation.681own0
-collected5826/functions5526; archivechunks681/ retains all raw records.
-Forced-pool682 also COMPLETE own0:1KB versus unbounded gives identical
-selected outcomes/digests/work, no basis for a cache fix. Archivepool682/. In main651,
-three original Beasts work counts already differ from whole553; do not
-claim all71000 original work controls exact before final analysis.
+Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
 
-Forensic674 COMPLETE own0,5455 terminal. Six exactT5 roots match669 board
-IDs/taps/attachments, hand names and life, retaining originalT5 wins. The
-236 dropped-fee and five003pump alternatives cannot beat those same-turn
-wins. Scoped usefulness evaluated; no universal prune or raw-report waiver.
-Five003checker gaps remain independently open. Diagnostics675/676 print
-enginepump0/0/oil5 versus oracle+2/+2/oil3, Forest13 tapped by oracle;
-continuation identity needs proof before reclassification.
-
-Print-only ManaOracle.cpp change is DIRTY, source-specific build675 own0,
-focused1case74assertions0. Frozeni93SHA256
- dee6a55b3157902f69efbdae973360f5925285b38c251e81400d9acd3bcbe835.
-Diagnostic676 corrected own0, all retained play/work/FP exact,0FD/cache.
-Initial676 CLI argument order failed before a game; preserved attempt0.
-Old owner5487 was stopped before any tool/engine launch because cross-cell
-load/store is snapshot based; replacement5495 correctly stopped on676's
-first failure. Corrected676 owner98017/functions5499 terminal0.
-
-Recovery678 COMPLETE own0,8957/functions5503 terminal. Eight exact normal
-replays plus four full-game actuald8/b0 A checks. FreshAA1199101/1199728/
-1199914 restore5/4/4; Jumbo1199785 restores3. All deep digests match original
-normal wins; AA1199101 finalFP differs (retained), other3 match.0FD/cache.
-These and selected earlier recoveries do not settle finite losses or means.
-Archivefollowup673-679/ byte-verifies568rawmembers; reports111–112.
-
-Native683 COMPLETE own0: four normal full games, both payers, Merfolk001T5
-andMirrorwing006T4. Six printed root/arm matches verify IDs/taps/attachments,
-hand names/life;0FD/cache. All48MerfolkT5 and sixMirrorwingT4 reports cannot
-beat retained same-turn wins; fourMerfolkT4 reports use report106 bound.
-Historical109ORACLE-GAP/arm now have scoped evaluated dispositions in
-report114, not a new census/clean-ledger/legal-payment closure. Archiveuseful683/.
-
-## Running — captured owners, do not duplicate or cancel
-
-Scratch root `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
-
-- **whole651**:17700ten-game jobs/177000games, one matchedPGO pool;
-  69reused standard decks+AA/EDF hold controls; fresh1000/arm standard and
-  actual30life/2heads across8affected families. Fluctuator also has separate
-  original-Hollow arm. Seed1199000–1199999 fresh; reused1060000–1060999.
-  Driver3081422 /engine3081534, unified owner92614 ONLYfunctions5285.
-  `whole651/{meta.json,manifest.json,batch.out,batch.err,wins/}`.
-  Freshnproc32;16workers/RSS28 is recorded exception after actual32worker
-  RSS137 failures on whole553/614. Actual16busy verified, not assumed.
-- Analysis waiter: unified owner11357 ONLYfunctions5290, `finish651.py`
-  waits captured driver PID, requires engine0/ENGINE_COMPLETE, then invokes
-  `analyze651.py`. Requires all177000 records, all87groups and71000 reused
-  original controls; computes same-pool balancedCPU and retains every
-  later/lost result. Final meta COMPLETE only after analysis. No partial
-  means are final evidence. Analyzer now also computes paired mean SE and fixed-Hollow-policy payer
-  attribution via explicit raw-job aliases (original bytes unchanged); current
-  analyzer enhancement is syntaxchecked. whole651-prep archive refreshed; previous analyzer/receipt preserved.
-- **EDF565**: actuald8/b0 seed1040818, A-only hold0/1 on OLD frozeni79PGO.
-  Engine2680249 /unified37184 ONLYfunctions4806. Two small slots;
-  last heartbeat7h,2/2busy,~12GB, neither game complete. Do not infer a
-  negative result from runtime or call it a currenti91 result.
-- Reference safety scan COMPLETE, own0,74267/functions5519 terminal:
-  all145checkouts/worktrees safe. No references modified by this work.
-- Independent session-only two-hour status655: owner8112 ONLYfunctions5286,
-  captured main/EDF PIDs. Handles overnight window too. Both waits verified
-  live after compaction. Never replace this with a self-matching pgrep loop.
+- **PGO703 LIVE**, canonical `scripts/heavy_run.sh ./build.sh pgo`, freshnproc32,
+  clean src a06a7cfdf15aed33b86ff0ca639757ed352ef6e9 at f1c611952.
+  Driver3276953 /build3276994; unified83822 owned ONLY by functions5643.
+  Metadata pgo703.json/log. Instrumented build complete, whole-suite training
+  360jobs/9,526games running, followed by optimized rebuild. No C++ edits until
+  the full build ends. Freeze this version even if a later fix supersedes it.
+- All694/695/696/697/698/699/700/704/706 engines and earlier monitors terminal.
+  Original695lane launch126 failed before engine; corrected bash launch measured.
+  New long continuations require owned waits, not detached assumptions.
 
 ## Next
 
-1. Collect whole651 engine and analysis OWN exits from their existing
-   owners; repair analysis only if necessary, preserving failed receipts.
-2. Inspect every deck mean, every later/lost game, all71000 original controls,
-   fresh standard/2HG results and balancedCPU before recommending changes.
-   Fluctuator payer gains must be separated from Hollow policy gains.
-3. Root-cause remaining useful gaps and normal losses. Actuald8/b0 is
-   required for claimed unrecoverability; no model refusal alone proves an
-   engine impossibility. Evaluate usefulness before excluding a report.
-4. Windowsca138 is verified green. Collect EDF565 and timer; retain source/version scope.
-   Preserve all historical original control differences; separate work-only
-   from outcome/digest changes. Correct actual Grove data only after651 and
-   670 analyses are terminal, then rebuild focused/full no-skip units.
-5. Archive final results, update report/checkpoint, push validated prototype
-   batch to its private branch. Do not adopt or change defaults/GT/ledger.
+1. Finish703 and freeze i96/source receipts; inspect actual own exits/training,
+   run focused current Release/PGO parity. No C++ edits while build live.
+2. Reduce239 to captured-vs-complete state equality. Existing test hook only
+   fills outcomes when pending: a nonpending capture can also differ from a
+   complete apply, so cover that case. Test candidate rule: if an added plan
+   needs a verified whole-line payment repair, use complete apply rather than
+   capture an ordinary-payment prefix. No new branches or general host disable.
+   Prove red/green, inspect cost and broad controls; hypothesis may be wrong.
+3. Independently diagnose EDF992’s one-turn FD and Maze1060884’s retainedT6.
+   Verify strict identical holding flags for every claimed deep recovery;
+   earlier AA0761/0958 recoveries used holdON, whereas main651 is holdOFF.
+4. Keep every raw selected/capped finding visible. Extend coverage only for
+   useful unrecoverable lines with measured cost. No assumed exclusions.
+5. Push the validated private batch and watch Windows; no adoption/default/GT/
+   mana-clean ledger change. Last published ca1383a85, Windows48940967495green.
 
-Detailed evidence: `docs/design/mana-proto-a-report.md` §§104–114;
-`logs/mana-proto-a/{pgo649,diagnostic650,merfolk658,whole651-prep}/`.
+Detailed evidence `docs/design/mana-proto-a-report.md` through §120;
+`logs/mana-proto-a/`. Active goal remains incomplete.
