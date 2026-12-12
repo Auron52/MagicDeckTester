@@ -24,8 +24,10 @@ Keep the source490 checkout and frozen binaries unchanged.
 No local compiler or engine is launched for this candidate yet. Required actual
 new-source work is Release/focused/full unit builds, genuine PGO with actual
 three-deck 48-game training receipts, clean-default/explicit-zero bridge checks,
-scenarios, strict references, 20 actual Coin CLI terminal games and exact-head
-Windows CI. The predeclared same-pool default bridge is 18 jobs / 1,087 games:
+scenarios, strict references and 20 actual Coin CLI terminal games. Exact-head
+Windows CI is watched asynchronously: a pending run does not delay landing or
+the next stage, while an actual failure is investigated before continuing. The
+predeclared same-pool default bridge is 18 jobs / 1,087 games:
 12 searched cost shapes (1,065 games) plus six unchanged 2M production guards
 (22 games). Preserve the exact completed490 job dictionaries and compare every
 physical turn/digest/unit; no stale stamp copying or PGO retag is permitted.
@@ -45,4 +47,13 @@ reconstruction helper then adds actual490 replay pins only to the COPIED baselin
 metadata, binding the measured child ELF/environment and original metadata hashes.
 It refuses raw aliases/hard links and replaces copied metadata atomically. This
 is still source490 execution evidence; source7a never claims to have produced the
-full209,958-game standard run. Fresh source7a build/PGO/bridge/refs/CI are required.
+full209,958-game standard run. Fresh source7a build/PGO/bridge/refs are required;
+CI is reported separately under the repository's nonblocking CI policy.
+
+The first private default-on Windows run exposed four legacy RFX fixtures that
+intentionally cast in main one while enabling second-main support. Those tests
+now explicitly select the existing main-one escape arm and retain every payment,
+target, search and live-executor assertion. The dedicated main-two policy and
+automatic preparation fixtures keep their existing policy settings. This is a
+test-only adjustment; simulator source7a is unchanged, and validation of the
+corrected tests remains pending.

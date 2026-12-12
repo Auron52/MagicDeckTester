@@ -3797,8 +3797,17 @@ TEST_CASE("Orchard prefix admission: a required fetch remains before the bank an
 
 namespace
 {
+// These mechanics fixtures deliberately exercise an already selected first-main
+// cast. Keep that explicit escape arm independent of the shipped main-two policy.
+struct HinataFirstMainMechanicsArm
+{
+    std::int8_t saved = heurarm::t_arm[heurarm::HINATA_ALL_MAIN2];
+    HinataFirstMainMechanicsArm() { heurarm::t_arm[heurarm::HINATA_ALL_MAIN2] = 0; }
+    ~HinataFirstMainMechanicsArm() { heurarm::t_arm[heurarm::HINATA_ALL_MAIN2] = saved; }
+};
 struct HinataOrchardJointArm
 {
+    const HinataFirstMainMechanicsArm first_main;
     std::int8_t saved = heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL];
     HinataOrchardJointArm() { heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 1; }
     ~HinataOrchardJointArm() { heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = saved; }
@@ -3916,6 +3925,7 @@ TEST_CASE("Hinata Orchard prefix affordability: new Spirit enables pinned own-ta
 
 TEST_CASE("Soulfire target declaration: a payment Spirit is too late, a pre-cast Spirit is legal")
 {
+    const HinataFirstMainMechanicsArm first_main;
     bool bank_first = false;
     SUBCASE("Spirit created during payment") { bank_first = false; }
     SUBCASE("Spirit created before target declaration") { bank_first = true; }
