@@ -1,0 +1,195 @@
+{
+  "status": "COMPLETE",
+  "scope": "Current native normal full-game replays match printed retained census roots. MerfolkT4 four reports use report106 ready-damage bound; MerfolkT5 48reports and MirrorwingT4 six reports already attain current-turn native wins. No payment theorem, broad prune, raw-report waiver, clean-ledger or population convergence claim.",
+  "engine_own_exit": 0,
+  "results": [
+    {
+      "family": "merfolk_turns",
+      "arm": "off",
+      "root_turn": 4,
+      "retained_reports": 4,
+      "native_win_turn": 5,
+      "board_taps_attachments_exact": true,
+      "hand_names_exact": true,
+      "own_life_exact": true,
+      "opponent_life": 17,
+      "board_ids": [
+        24,
+        31,
+        52,
+        49,
+        23,
+        9
+      ],
+      "hand_ids": [
+        7,
+        30,
+        55,
+        35
+      ],
+      "hand_names": [
+        "Deeproot Pilgrimage",
+        "Merfolk Sovereign",
+        "Tidal Warrior",
+        "Rogue's Passage"
+      ]
+    },
+    {
+      "family": "merfolk_turns",
+      "arm": "off",
+      "root_turn": 5,
+      "retained_reports": 48,
+      "native_win_turn": 5,
+      "board_taps_attachments_exact": true,
+      "hand_names_exact": true,
+      "own_life_exact": true,
+      "opponent_life": 9,
+      "board_ids": [
+        24,
+        31,
+        52,
+        49,
+        23,
+        9,
+        35,
+        46,
+        30,
+        55
+      ],
+      "hand_ids": [
+        7,
+        2
+      ],
+      "hand_names": [
+        "Deeproot Pilgrimage",
+        "Aether Vial"
+      ]
+    },
+    {
+      "family": "merfolk_turns",
+      "arm": "augideal",
+      "root_turn": 4,
+      "retained_reports": 4,
+      "native_win_turn": 5,
+      "board_taps_attachments_exact": true,
+      "hand_names_exact": true,
+      "own_life_exact": true,
+      "opponent_life": 17,
+      "board_ids": [
+        24,
+        31,
+        52,
+        49,
+        23,
+        9
+      ],
+      "hand_ids": [
+        7,
+        30,
+        55,
+        35
+      ],
+      "hand_names": [
+        "Deeproot Pilgrimage",
+        "Merfolk Sovereign",
+        "Tidal Warrior",
+        "Rogue's Passage"
+      ]
+    },
+    {
+      "family": "merfolk_turns",
+      "arm": "augideal",
+      "root_turn": 5,
+      "retained_reports": 48,
+      "native_win_turn": 5,
+      "board_taps_attachments_exact": true,
+      "hand_names_exact": true,
+      "own_life_exact": true,
+      "opponent_life": 9,
+      "board_ids": [
+        24,
+        31,
+        52,
+        49,
+        23,
+        9,
+        35,
+        46,
+        30,
+        55
+      ],
+      "hand_ids": [
+        7,
+        2
+      ],
+      "hand_names": [
+        "Deeproot Pilgrimage",
+        "Aether Vial"
+      ]
+    },
+    {
+      "family": "mirrorwing_dragon",
+      "arm": "off",
+      "root_turn": 4,
+      "retained_reports": 6,
+      "native_win_turn": 4,
+      "board_taps_attachments_exact": true,
+      "hand_names_exact": true,
+      "own_life_exact": true,
+      "opponent_life": 17,
+      "board_ids": [
+        13,
+        39,
+        52,
+        14,
+        57
+      ],
+      "hand_ids": [
+        21,
+        10,
+        54,
+        43,
+        1
+      ],
+      "hand_names": [
+        "Fortifying Draught",
+        "Fists of Flame",
+        "Sandstone Needle",
+        "Mirrorwing Dragon",
+        "Ancestral Anger"
+      ]
+    },
+    {
+      "family": "mirrorwing_dragon",
+      "arm": "augideal",
+      "root_turn": 4,
+      "retained_reports": 6,
+      "native_win_turn": 4,
+      "board_taps_attachments_exact": true,
+      "hand_names_exact": true,
+      "own_life_exact": true,
+      "opponent_life": 17,
+      "board_ids": [
+        13,
+        39,
+        52,
+        14,
+        57
+      ],
+      "hand_ids": [
+        21,
+        10,
+        54,
+        43,
+        1
+      ],
+      "hand_names": [
+        "Fortifying Draught",
+        "Fists of Flame",
+        "Sandstone Needle",
+        "Mirrorwing Dragon",
+        "Ancestral Anger"
+      ]
+    }
+  ]
+}

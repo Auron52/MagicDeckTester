@@ -1,0 +1,30 @@
+{
+  "status": "COMPLETE",
+  "engine_own_exit": 0,
+  "driver_own_exit": 0,
+  "analysis_own_exit": 0,
+  "verified_members": 19,
+  "members_sha256": {
+    "analyze683.py": "072ba9e6854d6feebeaac9608915ef96a803cfc0d77c2a86d92112b3e1082924",
+    "useful683/batch.err": "67052547a508ab8be33fed1446c3ecd008b977cc64e922070dcdb7539d323f24",
+    "useful683/batch.out": "c88993abba35c26844e34a9b35a81db697655da0c0df5a0d655383905a817da7",
+    "useful683/manifest.json": "ebc639d5f1dc1864efa0975d43dff99c7bd041ca0ead4f9f71eaaaaef79d6ad9",
+    "useful683/meta.json": "241e783b3adceec417d55957d07dfdc268d75b524d748293aeb8ae8c9e814686",
+    "useful683/traces/useful683-merfolk_turns-augideal_gi5001.json": "266d0592170481732ee456620069f48e5e41ee985e605339d427936f10cc62a6",
+    "useful683/traces/useful683-merfolk_turns-off_gi5001.json": "5aceeaafc6ae5e0dfc228f1665587ba3bf951995639d5c9a6e5346e7d1bf00d7",
+    "useful683/traces/useful683-mirrorwing_dragon-augideal_gi24006.json": "5e3df7dc39993966eddf03dcb19f2e4d4fb14fb2fe99489c8a16f35b7bad4c07",
+    "useful683/traces/useful683-mirrorwing_dragon-off_gi24006.json": "94f53eee6d4aed019663f1f004e6da88f1a71e5b4c58626f79ce1a43b9d93734",
+    "useful683/usefulness.json": "9918795ce7188db61fddd503bb4faeaeb200753a84347d9082588f37411f57de",
+    "useful683/wins/useful683-merfolk_turns-augideal.units": "efef9890c5922936d64a079d5c5df915fb766178ea98ec969a4ca97f2264228e",
+    "useful683/wins/useful683-merfolk_turns-augideal.wins": "c796a0a7be929eccf33b212ae0f0427c2d03b514b79b259a3b717961501a456f",
+    "useful683/wins/useful683-merfolk_turns-off.units": "efef9890c5922936d64a079d5c5df915fb766178ea98ec969a4ca97f2264228e",
+    "useful683/wins/useful683-merfolk_turns-off.wins": "c796a0a7be929eccf33b212ae0f0427c2d03b514b79b259a3b717961501a456f",
+    "useful683/wins/useful683-mirrorwing_dragon-augideal.units": "02a225151efddf1e9eec281dac6b7901439a1b128c74153ba79217be34b14c92",
+    "useful683/wins/useful683-mirrorwing_dragon-augideal.wins": "55eb7b0fe4aa9a0240f2a0657a176fd62d61ff9802e93fea29c5101986fa6ff0",
+    "useful683/wins/useful683-mirrorwing_dragon-off.units": "02a225151efddf1e9eec281dac6b7901439a1b128c74153ba79217be34b14c92",
+    "useful683/wins/useful683-mirrorwing_dragon-off.wins": "55eb7b0fe4aa9a0240f2a0657a176fd62d61ff9802e93fea29c5101986fa6ff0",
+    "useful683.py": "a118d1f10a62ea8397e8c1001bf26dba04f545555e124f984f43de7f4239ef55"
+  },
+  "archive_sha256": "54955811dfc005c91ee9cb72d22d3dbd45d027932ef73436c74dc0dafdf916d7",
+  "scope": "Four normal current-source native games and six exact printed census root/arm matches,58retained ORACLE-GAP reports per arm evaluated for the win-turn objective. No raw waiver, general prune or population convergence claim."
+}

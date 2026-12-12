@@ -1,0 +1,38 @@
+{
+  "status": "COMPLETE",
+  "source_commit": "98179ab7a",
+  "driver_pid": 3219829,
+  "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+  "started_utc": "2026-12-12T08:47:49.476060+00:00",
+  "workers": 2,
+  "rss_cap_gb": 8,
+  "scope": "Four native normal full games at exact retained census seeds/indices, Merfolk30005001 and Mirrorwing30024006, both payers. No oracle observer, original cards pinned, full traces/FD/cache checks. Evaluate objective before new machinery; no broad closure/CPU claim.",
+  "engine_pid": 3219831,
+  "engine_own_exit": 0,
+  "results": {
+    "useful683-merfolk_turns-off": {
+      "gi": 5001,
+      "wt": 5,
+      "digest": "922fc0c985ca7923"
+    },
+    "useful683-merfolk_turns-augideal": {
+      "gi": 5001,
+      "wt": 5,
+      "digest": "922fc0c985ca7923"
+    },
+    "useful683-mirrorwing_dragon-off": {
+      "gi": 24006,
+      "wt": 4,
+      "digest": "eeaa75a92bdc5413"
+    },
+    "useful683-mirrorwing_dragon-augideal": {
+      "gi": 24006,
+      "wt": 4,
+      "digest": "eeaa75a92bdc5413"
+    }
+  },
+  "fd": [],
+  "board_mismatches": 0,
+  "enabler_mismatches": 0,
+  "completed_utc": "2026-12-12T08:47:50.717993+00:00"
+}

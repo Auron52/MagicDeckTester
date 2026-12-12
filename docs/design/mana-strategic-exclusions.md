@@ -439,3 +439,20 @@ other boards. The independent003 checker discrepancy remains open: exact
 pump diagnostics show engine0/0/oil5 and oracle+2/+2/oil3, so actual
 continuation identity needs proof before any reporting change. Evidence:
 `logs/mana-proto-a/followup673-679/`, report111.
+
+
+## Merfolk30005001T5 and Mirrorwing30024006T4: same-turn native wins
+
+Native683 replays both payers on the exact census seeds/indices and matches
+every printed permanent ID/tap/attachment, hand name and own life. Merfolk
+already winsT5 from theT5 root of its48 reports; Mirrorwing already winsT4
+from theT4 root of its six reports. Both pairwise digests match, with no FD
+or board/enabler mismatch. No payment alternative at one of those decisions
+can win on an earlier turn. The four MerfolkT4 reports retain the separate
+ready-damage/library bound in report106.
+
+This supports no additional machinery for an earlier win from those exact
+reported states. Raw legal reports stay visible; no broad card/provider
+prune or clean-deck assertion follows. Mirrorwing's Forest-versus-Crag bounce
+and the independent Merfolk internal-payment distinctions remain checker/
+model boundaries elsewhere. Evidence: `logs/mana-proto-a/useful683/`, report114.

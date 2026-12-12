@@ -6553,3 +6553,42 @@ analysis finish. The next step is the verified C-after-R/G correction,
 fresh focused green and full no-skip unit suite. Neither this staged check
 nor its20-game oracle predecessor claims adoption, defaults/GT changes or
 whole-prototype convergence.
+
+
+## 114. Remaining Merfolk and Mirrorwing oracle clusters evaluated before adding machinery
+
+Native replay683 runs both payers on Merfolk30005001/gi5001 and
+Mirrorwing30024006/gi24006 under frozeni91PGO, original card data and the
+census's baseline performance settings. Engine/driver/analysis ownexits0;
+no FD, board or enabler mismatch. Both Merfolk games winT5 with matching
+play digests; both Mirrorwing games winT4 with matching digests.
+
+The traces match all printed root permanent IDs/taps/attachments, hand names
+and own life in the retained reports. The Merfolk reports occupy two roots:
+fourT4 reports already bounded belowT5 by report106's ready-damage/library
+argument, and48T5 reports where the original already wins that turn.
+Mirrorwing's six reports share aT4 root where the original already winsT4.
+None of these exact alternatives can beat the retained earliest win.
+
+The Mirrorwing reports differ in which land Gruul Turf's continuation returns
+(Forest versus Rootbound Crag), a checker/continuation-identity lead, not an
+established missing payment. The six reports are retained; the finding does
+not waive legal Karoo choices, remove an explicit human payment or declare
+its independent checker complete.
+
+The109 ORACLE-GAP reports per payer in the historical66-deck audit597 sample
+now have scoped evaluated dispositions:
+
+| cluster | retained reports/arm | evaluated disposition |
+|---|---:|---|
+| Anti-Lifegain/Grove |8|Real missingC data mode; staged oracle/2,000-game validation passes; actual data fix waits for651analysis.|
+| Beasts |43|38were silently dropped companion fees; reporting corrected. The actualT5 fee/pump witnesses cannot improve nativeT5; independent pump checker remains open.|
+| Merfolk Turns |52|FourT4 alternatives cannot win beforeT5;48T5 alternatives already have a nativeT5 win.|
+| Mirrorwing |6|ExactT4 root already has nativeT4 win; bounce-choice checker lead remains open.|
+
+This is a review of that retained sample, not a new census, legal-payment
+agreement, clean-deck count, mana-clean ledger update or proof about every
+state of these cards. Heavy/capped populations and useful counterexamples
+on other boards remain open. It gives no reason to add expensive machinery
+solely to clear these sampled counters. Evidence:
+`logs/mana-proto-a/useful683/`, plus reports106/108/110–113.

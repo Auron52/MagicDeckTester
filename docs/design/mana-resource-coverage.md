@@ -405,6 +405,14 @@ Merfolk30005001T4 board is also bounded belowT5, which both current payers
 achieve. These are scoped objective conclusions; all raw legal reports remain
 available and no general card/haste prune follows (reports106/109).
 
+Native683 also verifies all48MerfolkT5 and sixMirrorwingT4 oracle reports
+against printed census roots and same-turn ordinary wins. Together with the
+fourMerfolkT4 objective bounds,43Beasts fee/pump reviews and eightGrove data
+findings, the historical109ORACLE-GAP reports/arm have scoped dispositions.
+This is a retained-sample usefulness/checker review, not legal-payment closure
+or a new clean census. No expensive addition is justified solely by those
+counters (report114); other useful states and heavy/capped populations remain.
+
 ## Implementation sequence
 
 - Policy control source306/i46 proves potentially held-source policy and avoids duplicate walk credit.

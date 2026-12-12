@@ -91,6 +91,13 @@ normal wins; AA1199101 finalFP differs (retained), other3 match.0FD/cache.
 These and selected earlier recoveries do not settle finite losses or means.
 Archivefollowup673-679/ byte-verifies568rawmembers; reports111–112.
 
+Native683 COMPLETE own0: four normal full games, both payers, Merfolk001T5
+andMirrorwing006T4. Six printed root/arm matches verify IDs/taps/attachments,
+hand names/life;0FD/cache. All48MerfolkT5 and sixMirrorwingT4 reports cannot
+beat retained same-turn wins; fourMerfolkT4 reports use report106 bound.
+Historical109ORACLE-GAP/arm now have scoped evaluated dispositions in
+report114, not a new census/clean-ledger/legal-payment closure. Archiveuseful683/.
+
 ## Running — captured owners, do not duplicate or cancel
 
 Scratch root `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
@@ -138,5 +145,5 @@ Scratch root `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
 5. Archive final results, update report/checkpoint, push validated prototype
    batch to its private branch. Do not adopt or change defaults/GT/ledger.
 
-Detailed evidence: `docs/design/mana-proto-a-report.md` §§104–113;
+Detailed evidence: `docs/design/mana-proto-a-report.md` §§104–114;
 `logs/mana-proto-a/{pgo649,diagnostic650,merfolk658,whole651-prep}/`.
