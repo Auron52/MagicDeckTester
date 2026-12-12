@@ -1,3 +1,9 @@
+## Next directly shipped-list priority blocker recorded — 2026-12-12 21:44 UTC
+
+V51 remains frozen/running; before.json e25a5b changed[], build currently compiles core with the existing deprecated-enum warning only, no runtime inference. Next target is documented in docs/design/triple-triad-attack-priority-plan.md: actual/forecast native E/K/U attack effects still execute synchronously despite correct physical defender capture. The bounded fix needs declaration-time nonvigilance tapping, owned source/head/count trigger entries, actual and forecast searched response timing, and exact current-combat continuation. V50 defender search is not reopened. General simultaneous watcher LKI/APNAP remain distinct OPEN items; no implementation/admission claim.
+
+Root4587 genuine949c7f/0 fired21:41:57.241472→22:06:57.241472; replacement4619/session96076/PID2979716/start56248322 exactS verified60f6a6/0. Owner2317 next21:50:48.962170, separate2h22:05:50.406669; standby165 next21:51:51.457394. Root health all exactS current timers/V51/CG, four protected launchers exactT, MemAvailable11,622,528KiB/cgroupOOMall0. Same ACTIVE objective/solewriter and protected jobs unchanged.
+
 ## V51 frozen cleanup verification launched — 2026-12-12T21:39:24.424585+00:00
 
 Source0ab7772798c2f3bc899b476951ba159f0b20de7f pushed1d4475/0. Setup6d1128 and freshverify3065f2/0 freeze3791 source/input+1837external+3scripts unchanged, exactly14changedpaths from V50. Original1c4b11/session36922, exclusive2346 stores exact terminal before persistence; wrapper2978922/start56227911 exactS09f4f7/0. Expected53registration/39isolated are both count-gated, native cleanup priority:* explicitly included in all5relevant filters. Small2slot/4GiB lane; all prior guarded full stages/writer/DOM retained. No source/input/script/dependency changes until original terminal+afterproof. Last combined PASS remainsV50; no new runtime/deck-admission claim.
