@@ -4366,3 +4366,95 @@ TEST_CASE("Hinata automatic payoff preparation restricts pre-Hinata banks to sel
     CHECK(provider.SelectedPrefixActionsAllowed(s, cands, {0}, false));
     CHECK(provider.CollectedOrchardTailAllowed(s, {}, false));
 }
+
+TEST_CASE("Hinata setup transport prepares a recollected Soulfire after the real setup cast")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+    static const HinataProvider provider;
+    for (const bool spasm : {false, true})
+    {
+        GameState entry = ArmedState();
+        entry.m_provider = &provider; entry.phase = Phase::PostCombatMain;
+        if (spasm)
+        {
+            entry.players[0].life = 9; // no optional self target
+            PutRfx(entry, "Island", 20310);
+            PutRfx(entry, "Island", 20311);
+            for (const int id : {20322, 20324, 20325})
+            { PutRfx(entry, "Forbidden Orchard", id).tapped = true; }
+            PutRfx(entry, "Hinata, Dawn-Crowned", 20323);
+        }
+        else
+        {
+            for (int i = 0; i < 5; ++i) { PutRfx(entry, "Mountain", 20301 + i); }
+            for (int i = 0; i < 3; ++i) { PutRfx(entry, "Island", 20310 + i); }
+            PutRfx(entry, "Plains", 20320);
+            PutRfx(entry, "Sol Ring", 20321);
+            PutRfx(entry, "Forbidden Orchard", 20322);
+        }
+        const char* setup_name = spasm ? "Reality Spasm" : "Hinata, Dawn-Crowned";
+        HandRfx(entry, setup_name, 20330);
+        HandRfx(entry, "Soulfire Eruption", 20331);
+        if (!spasm) { for (int i = 0; i < 6; ++i) { TokenRfx(entry, 20340 + i, 1, 1, 1, "Spirit"); } }
+        for (int i = 0; i < 30; ++i)
+        { Card c = DefRfx("Mountain").card; c.m_number = 20400 + i; entry.players[0].library.push_back(c); }
+        TurnSolver::Plan head;
+        head.land_decided = true; head.searched_order = true;
+        Action setup; setup.kind = Action::Kind::CastFromHand;
+        setup.card_name = setup_name; setup.def = &DefRfx(setup_name); setup.hand_index = 0;
+        setup.chosen_x = spasm ? 5 : 0;
+        setup.cost = EffectiveSpellCost(*setup.def, entry);
+        head.actions.push_back(setup);
+        GameState post_head = entry;
+        TurnSolver::ApplyPlan(post_head, head, false);
+        REQUIRE(GyCount(post_head, 0, "Reality Spasm") == (spasm ? 1 : 0));
+        REQUIRE(Find(post_head, 20322) != nullptr);
+        REQUIRE_FALSE(Find(post_head, 20322)->tapped);
+        if (spasm)
+        {
+            CHECK(post_head.floating_mana.wild == 0);
+            CHECK(AvailableManaPool(post_head).Total() == 5);
+            CHECK(EffectiveSpellCost(DefRfx("Soulfire Eruption"), post_head).ManaValue() == 8);
+        }
+        bool found = false;
+        for (const auto& tail : TurnSolver::EnumerateMainPlans(post_head, false))
+        {
+            if (!tail.orchard_collection_prefix) { continue; }
+            const auto first = std::find_if(tail.actions.begin(), tail.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand; });
+            if (first == tail.actions.end() || std::count_if(tail.actions.begin(), tail.actions.end(), [](const Action& a)
+                { return a.kind == Action::Kind::CastFromHand; }) != 1) { continue; }
+            const Action& payoff = *first;
+            if (payoff.card_name != "Soulfire Eruption" || payoff.soulfire_own_targets != 0
+                || !payoff.remand_by.empty() || !payoff.remand_chain_by.empty()) { continue; }
+            const auto flat = TurnSolver::ComposeMainSetupPlan(entry, head, post_head, tail);
+            if (!flat) { continue; }
+            REQUIRE(flat->actions.size() == 2);
+            CHECK(flat->actions[1].hand_index == 1); // post-head slot0 is original physical slot1
+            GameState expected = post_head;
+            TurnSolver::ApplyPlan(expected, tail, false);
+            GameState rollout = entry;
+            TurnSolver::Plan recorded = *flat;
+            TurnSolver::ApplyPlanWithRecordsForTest(rollout, recorded, false);
+            // TakeTurn closes the phase's staged-card view. ApplyPlan's caller
+            // owns this boundary, so close the identical view before comparing.
+            ReturnStagedFromHand(rollout);
+            ReturnStagedFromHand(expected);
+            GameState live = entry;
+            AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+            engine.SetSearchPostCombat(true);
+            MtgTestSeam::CommitPhasePlan(engine, recorded, false);
+            engine.TakeTurn(live, false, ResolveStackRfx);
+            CHECK(GyCount(rollout, 0, "Soulfire Eruption") == 1);
+            CHECK(GyCount(live, 0, "Soulfire Eruption") == 1);
+            CHECK(boardid::BoardsEqual(rollout, live));
+            CHECK(boardid::BoardsEqual(rollout, expected));
+            CHECK(rollout.floating_mana.wild == 0);
+            found = true;
+            break;
+        }
+        CHECK(found);
+    }
+}

@@ -9,6 +9,7 @@ struct SuspendArrivalCtx;   // SpellEffects.h (the executor's suspended-tutor re
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -1508,6 +1509,16 @@ public:
         }
     };
 
+    struct MainSetupPrefix;
+    struct MainSetupPrefixRef
+    {
+        std::shared_ptr<const MainSetupPrefix> value;
+        explicit operator bool() const { return static_cast<bool>(value); }
+        const MainSetupPrefix* operator->() const { return value.get(); }
+        const MainSetupPrefix& operator*() const { return *value; }
+        bool operator==(const MainSetupPrefixRef& other) const;
+    };
+
     struct Plan
     {
         // The set of plays to execute this main phase. Execution order is canonical
@@ -1515,6 +1526,9 @@ public:
         // Land's Edge discards), applied by ApplyPlanDirect / AIEngine::TakeTurn.
         std::vector<Action> actions;
         OrchardCollectionPrefixRef orchard_collection_prefix;
+        // A fully materialized, no-reveal setup followed by a recollected tail.
+        // Actions execute flat, while payment context switches exactly once.
+        MainSetupPrefixRef main_setup_prefix;
         int  value          = -1;   // -1 = nothing castable
         // EnumeratePlansWithLand scratch: the provider's land-drop key among equal plans
         // (DecisionProvider::LandPlanTieKey), stamped just before that function's final sort and read
@@ -2460,6 +2474,16 @@ public:
         bool operator==(const Plan&) const = default;
     };
 
+    struct MainSetupPrefix
+    {
+        Plan head;
+        Plan tail; // semantic post-head indices; never owns another setup
+        std::vector<int> entry_hand_numbers;
+        std::vector<int> post_head_hand_numbers;
+        std::string content_key;
+        bool operator==(const MainSetupPrefix&) const = default;
+    };
+
     // ============================================================================================
     // THE GREEDY PERMIT -- USER HARD RULE 2026-09-30 (docs/design/no-greedy-in-search-window.md):
     // "We need to make sure all of them are purged ... the code that calls that way should be
@@ -3224,6 +3248,10 @@ public:
     // flips run at their queued steps). Read by both plan summaries (LineSummaryOfPlan, main.cpp SummarizePlan).
     static std::vector<std::size_t> FaceUpDisplayOrder(const GameState* state, const Plan& plan);
     static void              ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat);
+    // Mechanical transport only; callers must certify the no-reveal setup before
+    // recollection. A tail with a new phase-entry action is not a flat cast tail.
+    static std::optional<Plan> ComposeMainSetupPlan(const GameState& entry, const Plan& head,
+                                                   const GameState& post_head, const Plan& tail);
     // Observe an ordinary scoring apply without changing its choices, timing or work.
     // complete covers this apply's BREAKPOINT records only, not implicit root land,
     // combat, turn boundaries or a complete future winning certificate. Unsupported
@@ -5200,3 +5228,8 @@ extern thread_local std::vector<std::string>* g_human_step_fail_sink;
 
 // The kick-count cap CollectActions offers multikicker / squad casts up to (the opponent's starting life; TurnSolver.cpp).
 int MultikickCountCap();
+
+inline bool TurnSolver::MainSetupPrefixRef::operator==(const MainSetupPrefixRef& other) const
+{
+    return value == other.value || (value && other.value && *value == *other.value);
+}

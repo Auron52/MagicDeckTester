@@ -15,6 +15,7 @@
 #include "PayLedger.h"   // MTG_PAY_ROLLBACK_AUDIT: the dig-gate half of the count-only instrument
 #include "PayRollback.h" // MTG_PAY_ROLLBACK: the dig-gate rescue (lockstep with AIEngine's twin)
 #include "PlanContext.h"
+#include "MainSetupPayment.h"
 #include "LandPlay.h"
 #include "Combat.h"
 #include "EngineFlags.h"
@@ -34426,6 +34427,11 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     else if (p.land_search_act_slot <= -2)
     { fold(0x1A62AC75ull); fold(static_cast<uint64_t>(TurnSolver::LandSearchActFirstMask(p.land_search_act_slot))); }
     if (p.land_search_before_land) { fold(0x1A60AC76ull); }
+    if (p.main_setup_prefix)
+    {
+        fold(0x5345545550505246ull);
+        for (unsigned char c : p.main_setup_prefix->content_key) { fold(c); }
+    }
     if (p.orchard_collection_prefix)
     {
         fold(0x4f524350524546ull);
@@ -81291,6 +81297,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     std::optional<TurnSolver::Plan> orchard_working_plan;
     if (entry_plan.orchard_collection_prefix) { orchard_working_plan = entry_plan; }
     const TurnSolver::Plan& plan = orchard_working_plan ? *orchard_working_plan : entry_plan;
+    const TurnSolver::Plan& payment_plan = plan.main_setup_prefix ? plan.main_setup_prefix->head : plan;
+    if (plan.main_setup_prefix && bp_resume != nullptr)
+    { throw std::logic_error("setup child must replay from original entry"); }
 
     // A passive recorder observes the ordinary scoring world. Its metadata stack
     // must never make a scoring branch think it is in the legacy recorded world.
@@ -81568,7 +81577,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // see the same pair, or one plan would be scored under two payment policies; the deferred-
     // breakpoint re-solve after a mint prices under the same world as the prepay. ONE body with the
     // executor's committed plan and its searched breakpoint re-solve (PlanPaymentPinScope).
-    PlanPaymentPinScope _pay(plan);
+    PlanPaymentPinScope _pay(payment_plan);
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
     WorldfirePonderDoubleBlueBankScope _ponder_double_blue(plan.tapmode_choice == 6);
@@ -81584,31 +81593,39 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // the SAME numbers the subset math afforded the plan with -- and decremented in apply_one as each
     // cast pays. Scoped, so a nested breakpoint re-solve gets its own hold and restores this one.
     // Empty (zero) for every plan without a hand cast, and inert for every deck with no mid-line sink.
-    LineUnpaidCostScope _luc(LineCastCostTotal(plan.actions));
+    LineUnpaidCostScope _luc(LineCastCostTotal(payment_plan.actions));
     // ...and the generic the line's own same-turn reducers take off its later casts (MTG_LINE_REDUCER_KEEP; the
     // executor's twin in AIEngine::TakeTurn). 0 -> the line-keep rung is inert.
-    const int _lrc_credit = LineReducerCredit(state, plan.actions);
-    const int _lrc_bound = LineKeepBound(plan.actions);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
-    LineReducerCreditScope _lrc(_lrc_credit, (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(plan.actions) : 0,
+    const int _lrc_credit = LineReducerCredit(state, payment_plan.actions);
+    const int _lrc_bound = LineKeepBound(payment_plan.actions);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
+    LineReducerCreditScope _lrc(_lrc_credit, (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(payment_plan.actions) : 0,
                                 _lrc_bound);
     // ...and whether this line casts a breakpoint opener, so the hold above is incomplete (see
     // g_line_opens_unseen). Same scope, same nesting: a continuation's nested apply binds its own.
-    LineOpensUnseenScope _lou(LineOpensUnseenCasts(state, plan.actions));
+    LineOpensUnseenScope _lou(LineOpensUnseenCasts(state, payment_plan.actions));
     // ...and the creature casts that can take Generator Servant's haste (MTG_SERVANT_HASTE_KEEP), same seed
     // as the executor's (AIEngine::TakeTurn).
-    LineHasteTakersScope _lht(LineHasteTakerCount(plan.actions));
+    LineHasteTakersScope _lht(LineHasteTakerCount(payment_plan.actions));
     // ...and the line's noncreature casts still to pay (MTG_LINE_NC_LEFT), same seed; counted down at the cast site.
-    LineNoncreatureLeftScope _lnl(LineNoncreatureLeftCount(plan.actions));
+    LineNoncreatureLeftScope _lnl(LineNoncreatureLeftCount(payment_plan.actions));
     // ...and the line's casts in order (MTG_LINE_SEQ_REST), same seed; stepped at the cast site (NoteLineSeqCast).
-    LineSeqScope _lsq(plan.actions);
+    LineSeqScope _lsq(payment_plan.actions);
     // ...and the plan's TRAIL flips, for the cast-time largest-attacker pick's look-ahead (Morph INT-6; same
     // builder and the same point as the executor's twin in AIEngine::TakeTurn).
-    PlanTrailFlipsScope _ptf(TurnSolver::PlanTrailFlipsFor(state, plan.actions));
+    PlanTrailFlipsScope _ptf(TurnSolver::PlanTrailFlipsFor(state, payment_plan.actions));
     // What the human's REMAINING QUEUE wants (docs/design/viewer-line-macros.md). Unlike the hold
     // above it is not derived from this plan's costs -- the continuation is in the NEXT committed
     // segment, which this process cannot see, so the viewer declares it. 0 for every plan that
     // declared none, i.e. every rollout and every autonomous apply.
     HumanUntapNeedScope _hun(plan.human_untap_need);
+    PlanTraits _plan_traits;
+    std::optional<PlanTraitsScope> setup_root_traits;
+    std::optional<TapKeepLastScope> setup_root_keep;
+    std::vector<Action> setup_tail_execution;
+    std::unique_ptr<MainSetupPaymentScope> setup_tail_payment;
+    if (plan.main_setup_prefix)
+    { setup_tail_execution.assign(plan.actions.begin() + plan.main_setup_prefix->head.actions.size(), plan.actions.end()); }
+
 
     // The plan's post-apply STATE pins (combat triggers, next draw / upkeep), write-when-set -- the
     // shared body (TurnSolver::WritePostApplyStatePins), which the executor runs for its committed plan
@@ -82491,7 +82508,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // ...and WHICH list the hold being carried belongs to (the section now casting), so the bind can take the
     // continuation's re-named casts off it (ContinuationLineOwed). The main plan's outside any section: a
     // deferred continuation runs after the main section's cast loop, under the main plan's hold.
-    const std::vector<Action>* line_section_acts = &plan.actions;
+    const std::vector<Action>* line_section_acts = &payment_plan.actions;
     // Every breakpoint CONTINUATION apply goes through here, never a bare apply_plan_actions(extra..),
     // so a continuation is applied under the same plan-level scopes it was scored with.
     // THE SEARCHED CYCLE CHAIN's one step (Unpredictable Cyclone phase 3; assigned after apply_one and
@@ -88153,6 +88170,27 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // canonical order batches wrong are reachable. See Plan::searched_order.
             for (const Action& a : acts)
             {
+                if (plan.main_setup_prefix && &acts == &plan.actions && !setup_tail_payment
+                    && static_cast<std::size_t>(&a - acts.data()) == plan.main_setup_prefix->head.actions.size())
+                {
+                    const auto& setup = *plan.main_setup_prefix;
+                    if (TurnSolver::HandCardNumbers(state) != setup.post_head_hand_numbers)
+                    { throw std::logic_error("setup physical hand diverged"); }
+                    if (setup.tail.orchard_collection_prefix
+                        && !TurnSolver::ApplyOrchardPreCastTaps(state, setup.tail.orchard_collection_prefix->taps))
+                    { throw std::logic_error("setup Orchard preparation failed"); }
+                    if (setup.tail.orchard_collection_prefix && out_breakpoint && !sink_stack.empty())
+                    {
+                        for (const Action& tap : setup.tail.orchard_collection_prefix->taps)
+                        {
+                            sink_stack.back()->push_back(tap);
+                            sink_stack.back()->back().rec_orchard_collection_prefix = true;
+                        }
+                    }
+                    setup_tail_payment = std::make_unique<MainSetupPaymentScope>(state, setup.tail, setup_tail_execution);
+                    line_section_acts = &setup_tail_execution;
+                }
+
                 if (is_put(a))
                 {
                     if (inline_taps) { flush_pre_taps(pre_tap_slot++); }
@@ -90062,14 +90100,25 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // PLAN TRAITS for the payment layer (mana-order-and-reserve-overhaul.md layer 3): computed
     // once, in scope over the prepay AND the casts below. Mirrored in AIEngine::TakeTurn through
     // the same builder -> lockstep. Null scope (levers off) = every consumer behaves as before.
-    PlanTraits _plan_traits;
-    if (PlanTraitsWanted()) { _plan_traits = TurnSolver::ComputePlanTraits(state, plan.actions); }
+    if (PlanTraitsWanted()) { _plan_traits = TurnSolver::ComputePlanTraits(state, payment_plan.actions); }
     if (CycleSeedOf(plan.actions) != nullptr) { root_cycle_traits = _plan_traits; }
     // MTG_ACT_DROP_AUDIT diagnostic: per-apply record of which sources a breakpoint CONTINUATION
     // activated, so the drop site can join on it exactly (see t_cont_act_srcs).
     if (ActDropAuditOn()) { t_cont_act_srcs.clear(); }
-    PlanTraitsScope _plan_traits_scope(PlanTraitsWanted() ? &_plan_traits : nullptr);
-    TapKeepLastScope _keep_last(PumpTargetHoldEnabled() ? _plan_traits.pump_target_card : 0);
+    std::optional<PlanTraitsScope> ordinary_plan_traits_scope;
+    std::optional<TapKeepLastScope> ordinary_keep_last;
+    if (plan.main_setup_prefix)
+    {
+        setup_root_traits.emplace(PlanTraitsWanted() ? &_plan_traits : nullptr);
+        setup_root_keep.emplace(PumpTargetHoldEnabled() ? _plan_traits.pump_target_card : 0);
+    }
+    else
+    {
+        // Keep the ordinary scopes block-local, including their destruction
+        // order relative to every later cast-section guard.
+        ordinary_plan_traits_scope.emplace(PlanTraitsWanted() ? &_plan_traits : nullptr);
+        ordinary_keep_last.emplace(PumpTargetHoldEnabled() ? _plan_traits.pump_target_card : 0);
+    }
 
     // A Lavamancer activation in the trailing pass cannot enable a spectacle
     // cast that has already happened. Run the one face-targeted activation now
@@ -90148,7 +90197,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // prepayment can spend a Mine earmarked for a later Loam before an earlier
     // spell's SBA, making that Mine appear to be a legal target. Pay this plan
     // in cast order so the target snapshot is the actual declaration snapshot.
-    if (!loam_target_plan && bp_capture != nullptr && BpPrefixPrepayEnabled())
+    if (!plan.main_setup_prefix && !loam_target_plan && bp_capture != nullptr && BpPrefixPrepayEnabled())
     {
         TurnSolver::BatchPrepayMainCasts(state, TurnSolver::DoublerPrepayActs(state, BpPrepayPrefix(state, plan),
                                                                               dbl_prepay_scratch),
@@ -90157,10 +90206,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // HUMAN LINE JOINT PAY (Plan::human_joint_pay, set only by PrepareHumanCommit after a trial proved it pays
     // every step the as-queued payment could not): the whole line's mana in one joint solve, replacing the
     // casts-only prepay below. Falls through to it when the joint solve declines.
-    else if (!loam_target_plan && human_v2 && plan.human_joint_pay && HumanPlayActive()
+    else if (!plan.main_setup_prefix && !loam_target_plan && human_v2 && plan.human_joint_pay && HumanPlayActive()
              && !HumanLinePaysAsItGoes(plan, human_v2, !pre_taps.empty())
              && TurnSolver::HumanLineJointPrepay(state, plan)) {}
-    else if (!loam_target_plan && !HumanLinePaysAsItGoes(plan, human_v2, !pre_taps.empty()))
+    else if (!plan.main_setup_prefix && !loam_target_plan && !HumanLinePaysAsItGoes(plan, human_v2, !pre_taps.empty()))
     {
         // HUMAN PLAY: hold what the rest of the hand needs (MTG_HUMAN_PREPAY_DEMAND). HumanPlayActive()
         // is false in every rollout (HumanPlaySuppress) and every autonomous game -> byte-identical.
@@ -90202,6 +90251,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     land_slot_top_armed = true;   // the plan's land position counts THIS section's casts (consumed at entry)
     human_v2_armed      = human_v2;   // the whole-sequence walk, TOP-LEVEL section only (consumed at entry)
     apply_plan_actions(plan.actions, plan.searched_order);
+    if (setup_tail_payment) { line_section_acts = &setup_tail_execution; }
     land_slot_top_armed = false;
     human_v2_armed   = false;
     pre_taps_armed   = false;
@@ -93946,6 +93996,8 @@ static bool CastKeysX(const CardDefinition* d) { return d != nullptr && d->card.
 
 static void AppendOrchardCollectionSignature(std::string& sig, const TurnSolver::Plan& p)
 {
+    if (p.main_setup_prefix)
+    { sig += "|setup=" + p.main_setup_prefix->content_key; }
     if (!p.orchard_collection_prefix) { return; }
     const auto& owned = *p.orchard_collection_prefix;
     sig += "|orchard-prefix=";
@@ -116815,7 +116867,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 832;   // +16: owned Orchard prefix, content-keyed in Xaxes below.
+static constexpr std::size_t kPlanDomAssertedSize = 848;   // +16: setup prefix, content-keyed by AppendOrchardCollectionSignature in Xaxes.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -117212,6 +117264,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     AppendOrchardCollectionSignature(ap, a);
     AppendOrchardCollectionSignature(bp, b);
     if (ap != bp) { d += " orchard_collection_prefix"; }
+    if (!(a.main_setup_prefix == b.main_setup_prefix)) { d += " main_setup_prefix"; }
     if (!(a.human_action_order == b.human_action_order)) { d += " human_action_order"; }
     if (!(a.human_sequence == b.human_sequence)) { d += " human_sequence"; }
     if (!(a.human_land_step == b.human_land_step)) { d += " human_land_step"; }
@@ -119621,6 +119674,13 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
 {
     std::size_t b = sizeof(TurnSolver::Plan);
     b += p.actions.capacity() * sizeof(Action);
+    if (p.main_setup_prefix)
+    {
+        const auto& setup = *p.main_setup_prefix;
+        b += sizeof(TurnSolver::MainSetupPrefix) + ApproxPlanBytes(setup.head) + ApproxPlanBytes(setup.tail)
+           + (setup.entry_hand_numbers.capacity() + setup.post_head_hand_numbers.capacity()) * sizeof(int)
+           + setup.content_key.capacity();
+    }
     if (p.orchard_collection_prefix)
     {
         const auto& prefix = *p.orchard_collection_prefix;
@@ -119673,10 +119733,17 @@ inline long long PortablePlanBytes(const TurnSolver::Plan& p)
     long long n = static_cast<long long>(p.actions.size() + p.breakpoint_actions.size());
     for (const Action& a : p.actions) { n += static_cast<long long>(a.breakpoint_casts.size()); }
     long long prefix_bytes = 0;
+    if (p.main_setup_prefix)
+    {
+        const auto& setup = *p.main_setup_prefix;
+        prefix_bytes += 128 + PortablePlanBytes(setup.head) + PortablePlanBytes(setup.tail)
+            + 4 * static_cast<long long>(setup.entry_hand_numbers.size() + setup.post_head_hand_numbers.size())
+            + static_cast<long long>(setup.content_key.size());
+    }
     if (p.orchard_collection_prefix)
     {
         const auto& prefix = *p.orchard_collection_prefix;
-        prefix_bytes = 64 + static_cast<long long>(prefix.taps.size()) * tier1::kActionB
+        prefix_bytes += 64 + static_cast<long long>(prefix.taps.size()) * tier1::kActionB
                          + static_cast<long long>(prefix.hand_numbers.size()) * 4;
     }
     return tier1::kPlanB + n * tier1::kActionB + prefix_bytes
@@ -132223,7 +132290,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                 }
                 const TranspositionTable::Key pend_key = BuildDedupKey(node_snap.state);
                 if (dupe_trace) { bpnode::PendTraceRecord(pend_key, DupeSig(q), node_snap.state); }
-                if (!node_prefix_seen.insert(pend_key).second)
+                if (!q.main_setup_prefix && !node_prefix_seen.insert(pend_key).second)
                 {
                     if (s_rollout_stats) { bpnode::g_prefix_dupes.fetch_add(1, std::memory_order_relaxed); }
                     if (beam_here) { --_beam_i; }   // beam refund: a duplicate is not a scored slot
@@ -132299,7 +132366,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     v.bp_at     = node_snap.bp_seen;
                     std::chrono::steady_clock::time_point t0, t1, t2;
                     if (ct) { t0 = std::chrono::steady_clock::now(); }
-                    LoadPlanState(s3_buf, node_snap.state, reuse_s2);
+                    LoadPlanState(s3_buf, v.main_setup_prefix ? state : node_snap.state, reuse_s2);
                     if (ct) { t1 = std::chrono::steady_clock::now(); }
                     GameState& s3 = s3_buf;
                     std::vector<Action> bp3;
@@ -132307,7 +132374,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     g_bp_demoted_last = 0;
                     cantripattr::t_last_cont_axis = -1;
                     if (m2_devseq) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }   // the resume seeds g_bp_seen_last itself
-                    ApplyPlanDirect(s3, v, false, &bp3, nullptr, &node_snap);
+                    ApplyPlanDirect(s3, v, false, &bp3, nullptr, v.main_setup_prefix ? nullptr : &node_snap);
                     if (m2_devseq && DevSeqSeedWorth(v.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
                     { m2_dvs_seeds.push_back(DevSeqSeed{ static_cast<std::size_t>(&q - post.data()), v.bp_at, v.bp_choice, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask }); }
                     if (k == 0) { pb_node.TakeChannel(); }
@@ -132624,7 +132691,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     if (s_rollout_stats)
                     { g_interior_nodes.fetch_add(1, std::memory_order_relaxed); }
                     const uint64_t ck = walker.LastCacheKey();   // (base, bp_at); a compound slot's own key
-                    auto hit = s_m2w_prefix_cache ? prefix_cache.find(ck) : prefix_cache.end();
+                    auto hit = s_m2w_prefix_cache && !v.main_setup_prefix ? prefix_cache.find(ck) : prefix_cache.end();
                     GameState s = (hit != prefix_cache.end()) ? hit->second.state : state;
                     std::vector<Action> bp;
                     g_bp_cands_last = 0;          // 0 == this apply reached no eligible breakpoint
@@ -132633,7 +132700,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     if (m2w_fix) { g_bp_fired_last = 0; }   // the fixpoint gate reads THIS apply's count
                     if (hit != prefix_cache.end())
                     { ApplyPlanDirect(s, v, false, &bp, nullptr, &hit->second); }
-                    else if (s_m2w_prefix_cache && prefix_cache.size() < BpPrefixCacheEntryCap(state))
+                    else if (s_m2w_prefix_cache && !v.main_setup_prefix && prefix_cache.size() < BpPrefixCacheEntryCap(state))
                     {
                         BpPrefixSnap snap;
                         ApplyPlanDirect(s, v, false, &bp, &snap, nullptr);
@@ -135275,7 +135342,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // F5 (MTG_PB_XBASE_FOLD): a rank of a fan whose base's prefix collapsed onto an earlier base's -- its
         // pend collapses onto that base's same rank. The bookkeeping of a collapsed pend: the probe's no-win
         // value and the beam refund.
-        if (xbase_on && !xbase_verify && p.putback_choice >= 1 && p.bp_choice < 0 && xbase_of.count(p.putback_group) != 0)
+        if (xbase_on && !p.main_setup_prefix && !xbase_verify && p.putback_choice >= 1 && p.bp_choice < 0 && xbase_of.count(p.putback_group) != 0)
         {
             pbxbase::g_folded.fetch_add(1, std::memory_order_relaxed);
             if (rec_vals) { node_vals.push_back(max_turns + 1); }
@@ -135576,9 +135643,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             }
             const TranspositionTable::Key pend_key = BuildDedupKey(node_snap.state);
             if (dupe_trace_pre) { bpnode::PendTraceRecord(pend_key, DupeSig(p), node_snap.state); }
-            const bool node_fresh = node_prefix_seen.insert(pend_key).second;
+            const bool node_fresh = p.main_setup_prefix || node_prefix_seen.insert(pend_key).second;
             // F5 (MTG_PB_XBASE_FOLD): learn which fan bases collapse onto an earlier base's prefix; verify the ranks.
-            if (xbase_on && p.putback_group != 0 && p.bp_choice < 0 && g_apd_last_putback_w > 0)
+            if (xbase_on && !p.main_setup_prefix && p.putback_group != 0 && p.bp_choice < 0 && g_apd_last_putback_w > 0)
             {
                 if (p.putback_choice < 0)
                 {
@@ -135663,13 +135730,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     TurnSolver::Plan v = p;
                     v.bp_choice = (node_n >= 0 && k == node_n) ? kBpEmptyChoice : k;
                     v.bp_at     = node_snap.bp_seen;
-                    LoadPlanState(s3_buf, node_snap.state, reuse_s);
+                    LoadPlanState(s3_buf, v.main_setup_prefix ? state : node_snap.state, reuse_s);
                     GameState& s3 = s3_buf;
                     std::vector<Action> bp3;
                     g_bp_cands_last   = 0;
                     g_bp_demoted_last = 0;
                     if (m1_devseq) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }   // the resume seeds g_bp_seen_last itself
-                    ApplyPlanDirect(s3, v, true, &bp3, nullptr, &node_snap);
+                    ApplyPlanDirect(s3, v, true, &bp3, nullptr, v.main_setup_prefix ? nullptr : &node_snap);
                     if (m1_devseq && DevSeqSeedWorth(v.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
                     { m1_dvs_seeds.push_back(DevSeqSeed{ static_cast<std::size_t>(p_pos), v.bp_at, v.bp_choice, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask }); }
                     if (k == 0) { pb_node.TakeChannel(); }
@@ -136325,7 +136392,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     if (g_force_heuristic_leaf) { g_interior_nodes_esc.fetch_add(1, std::memory_order_relaxed); }
                 }
                 const uint64_t ck = walker.LastCacheKey();   // (base, bp_at); a compound slot's own key
-                auto hit = s_prefix_cache ? prefix_cache.find(ck) : prefix_cache.end();
+                auto hit = s_prefix_cache && !v.main_setup_prefix ? prefix_cache.find(ck) : prefix_cache.end();
                 GameState s = (hit != prefix_cache.end()) ? hit->second.state : state;
                 std::vector<Action> bp;
                 g_bp_cands_last = 0;              // 0 == this apply reached no eligible breakpoint
@@ -136333,7 +136400,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;             // ... nor one it could reach only by targeting it (MTG_BP_DEV_SEQ)
                 if (hit != prefix_cache.end())
                 { ApplyPlanDirect(s, v, true, &bp, nullptr, &hit->second); }
-                else if (s_prefix_cache && prefix_cache.size() < BpPrefixCacheEntryCap(state))
+                else if (s_prefix_cache && !v.main_setup_prefix && prefix_cache.size() < BpPrefixCacheEntryCap(state))
                 {
                     BpPrefixSnap snap;
                     ApplyPlanDirect(s, v, true, &bp, &snap, nullptr);
@@ -146011,7 +146078,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     nodekind::Scope _nk(v);   // MTG_NODE_KIND_ATTRIB (diagnostic)
                     PROF_INC(gamestate_copies);
                     const uint64_t ck = walker.LastCacheKey();   // (base, bp_at); a compound slot's own key
-                    auto hit = s_prefix_cache ? prefix_cache.find(ck) : prefix_cache.end();
+                    auto hit = s_prefix_cache && !v.main_setup_prefix ? prefix_cache.find(ck) : prefix_cache.end();
                     ObservedContinuation candidate_observed;
                     GameState copy = (hit != prefix_cache.end()) ? hit->second.state : state;
                     g_bp_cands_last = 0;
@@ -146021,7 +146088,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     {
                         if (hit != prefix_cache.end())
                         { ApplyPlanDirect(copy, v, true, nullptr, nullptr, &hit->second); }
-                        else if (s_prefix_cache && prefix_cache.size() < BpPrefixCacheEntryCap(state))
+                        else if (s_prefix_cache && !v.main_setup_prefix && prefix_cache.size() < BpPrefixCacheEntryCap(state))
                         {
                             BpPrefixSnap snap;
                             PrePlanShareArm(la_pps, copy);   // no hit: a fresh copy of `state`
@@ -157944,4 +158011,66 @@ TurnSolver::LeaflessReadProbe TurnSolver::LeaflessReadProbeForTest(const GameSta
     r.read_win = leafless(1, r.read_leaves, r.read_reads);
     ClearPerGameCaches();
     return r;
+}
+
+std::optional<TurnSolver::Plan> TurnSolver::ComposeMainSetupPlan(
+    const GameState& entry, const Plan& head, const GameState& post_head, const Plan& tail)
+{
+    // First transport slice deliberately admits cast-only, land-free sections.
+    // The provider's setup generator is responsible for no-reveal certification;
+    // this helper binds physical references and never chooses a setup or tail.
+    if (head.main_setup_prefix || tail.main_setup_prefix || head.actions.empty() || tail.actions.empty()
+        || head.orchard_collection_prefix || !head.land_to_play.empty() || !tail.land_to_play.empty()
+        || !head.breakpoint_actions.empty() || head.bp_choice >= 0) { return std::nullopt; }
+    auto cast_only = [](const Plan& p)
+    {
+        return std::all_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && !a.sacrifice_land && !a.alt_cost
+              && a.convoke_green == 0 && a.convoke_other == 0; });
+    };
+    Plan cast_tail = tail;
+    if (cast_tail.orchard_collection_prefix)
+    {
+        const auto& taps = cast_tail.orchard_collection_prefix->taps;
+        if (cast_tail.actions.size() < taps.size()
+            || !std::equal(taps.begin(), taps.end(), cast_tail.actions.begin())) { return std::nullopt; }
+        cast_tail.actions.erase(cast_tail.actions.begin(), cast_tail.actions.begin() + taps.size());
+    }
+    if (!cast_only(head) || !cast_only(cast_tail) || cast_tail.actions.empty()) { return std::nullopt; }
+    auto setup = std::make_shared<MainSetupPrefix>();
+    setup->head = head;
+    setup->tail = cast_tail;
+    setup->entry_hand_numbers = HandCardNumbers(entry);
+    setup->post_head_hand_numbers = HandCardNumbers(post_head);
+    Plan result = cast_tail;
+    result.actions = head.actions;
+    result.orchard_collection_prefix.value.reset();
+    auto remap = [&](int& slot)
+    {
+        if (slot < 0) { return true; }
+        if (static_cast<std::size_t>(slot) >= setup->post_head_hand_numbers.size()) { return false; }
+        const int number = setup->post_head_hand_numbers[static_cast<std::size_t>(slot)];
+        auto found = std::find(setup->entry_hand_numbers.begin(), setup->entry_hand_numbers.end(), number);
+        if (found == setup->entry_hand_numbers.end()) { return false; }
+        slot = static_cast<int>(found - setup->entry_hand_numbers.begin());
+        return true;
+    };
+    for (Action a : cast_tail.actions)
+    {
+        if (!remap(a.hand_index) || !remap(a.remand_slot) || !remap(a.pitch_slot)
+            || !remap(a.haste_rider_hand) || !a.attach_equip_hand.empty()) { return std::nullopt; }
+        result.actions.push_back(std::move(a));
+    }
+    result.value += head.value;
+    result.searched_order = true;
+    result.land_decided = true; // the certified land-free sections cannot acquire an implicit drop
+    // Compute nested signatures BEFORE any outer builder uses its thread-local
+    // arena. Length framing prevents a nested delimiter from joining fields.
+    const std::string h = PlanSignatureFast(head, false, true, true, true);
+    const std::string t = PlanSignatureFast(tail, false, true, true, true);
+    setup->content_key = std::to_string(h.size()) + ":" + h + std::to_string(t.size()) + ":" + t;
+    for (int number : setup->entry_hand_numbers) { setup->content_key += "/e" + std::to_string(number); }
+    for (int number : setup->post_head_hand_numbers) { setup->content_key += "/p" + std::to_string(number); }
+    result.main_setup_prefix.value = std::move(setup);
+    return result;
 }

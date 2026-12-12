@@ -10,6 +10,7 @@
 #include "EscStats.h"   // escstats::t_job / t_gi: fidelity diagnostics name their batch job + game
 #include "Dominance.h"   // ModelFeatureMask (stamped onto GameState::m_model_feat_mask)
 #include "ManaPayment.h"
+#include "MainSetupPayment.h"
 #include "ManaOracle.h"   // MTG_MANA_ORACLE: the real-decision audit hook
 #include "PayRollback.h"   // MTG_PAY_ROLLBACK: the dig-gate rescue (lockstep with TurnSolver's twin)
 #include "LandPlay.h"
@@ -5875,7 +5876,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // TapReserve choice re-priced under default rules would make any sweep measure a chimera, so the
     // replay pays in the world the line was scored in. A searched breakpoint re-solve replaces the
     // pair for the rest of the phase (rs_pay, below).
-    PlanPaymentPinScope _pay_exec(plan);
+    const TurnSolver::Plan& payment_plan = plan.main_setup_prefix ? plan.main_setup_prefix->head : plan;
+    PlanPaymentPinScope _pay_exec(payment_plan);
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
     WorldfirePonderDoubleBlueBankScope _ponder_double_blue(plan.tapmode_choice == 6);
@@ -7089,7 +7091,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // The list whose line hold the executor is carrying (ExecBindContinuationLine's `invoker`): the plan's,
     // and a re-derived continuation's own while its cast loop runs (a nested breakpoint takes over from it).
     // Twin of ApplyPlanDirect's line_section_acts.
-    const std::vector<Action>* exec_line_invoker = &plan.actions;
+    const std::vector<Action>* exec_line_invoker = plan.main_setup_prefix ? &plan.main_setup_prefix->head.actions : &plan.actions;
     bool observed_deferred_dispatch = false;
     std::function<void(int)> resolve_draw_breakpoint = [&](int bp_depth)
     {
@@ -9535,23 +9537,23 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // Under the shipped flags no autonomous payment reads the hold -- its readers are human-play
     // gated or behind MTG_HOLD_C_FOR_LINE -- so this move is byte-identical by construction for
     // every default-flag game; it is what makes that lever's executor half exist at all.
-    LineUnpaidCostScope _luc(LineCastCostTotal(plan.actions));
+    LineUnpaidCostScope _luc(LineCastCostTotal(payment_plan.actions));
     // ...and the line's same-turn reducer credit (MTG_LINE_REDUCER_KEEP), the twin of ApplyPlanDirect's scope.
-    const int _lrc_credit = LineReducerCredit(state, plan.actions);
-    const int _lrc_bound = LineKeepBound(plan.actions);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
-    LineReducerCreditScope _lrc(_lrc_credit, (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(plan.actions) : 0,
+    const int _lrc_credit = LineReducerCredit(state, payment_plan.actions);
+    const int _lrc_bound = LineKeepBound(payment_plan.actions);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
+    LineReducerCreditScope _lrc(_lrc_credit, (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(payment_plan.actions) : 0,
                                 _lrc_bound);
     // ...and whether the line casts a breakpoint opener (g_line_opens_unseen), seeded at the same point
     // and from the same actions as ApplyPlanDirect's scope (lockstep).
-    LineOpensUnseenScope _lou(LineOpensUnseenCasts(state, plan.actions));
+    LineOpensUnseenScope _lou(LineOpensUnseenCasts(state, payment_plan.actions));
     // ...and the creature casts that can take Generator Servant's haste (MTG_SERVANT_HASTE_KEEP), same seed.
-    LineHasteTakersScope _lht(LineHasteTakerCount(plan.actions));
+    LineHasteTakersScope _lht(LineHasteTakerCount(payment_plan.actions));
     // ...and the line's noncreature casts still to pay (MTG_LINE_NC_LEFT), same seed; counted down at the cast site.
-    LineNoncreatureLeftScope _lnl(LineNoncreatureLeftCount(plan.actions));
+    LineNoncreatureLeftScope _lnl(LineNoncreatureLeftCount(payment_plan.actions));
     // ...and the line's casts in order (MTG_LINE_SEQ_REST), ApplyPlanDirect's twin; stepped in CastSpellFromHand.
-    LineSeqScope _lsq(plan.actions);
+    LineSeqScope _lsq(payment_plan.actions);
     // ...and the plan's TRAIL flips for the cast-time largest-attacker pick (Morph INT-6; ApplyPlanDirect's twin).
-    PlanTrailFlipsScope _ptf(TurnSolver::PlanTrailFlipsFor(state, plan.actions));
+    PlanTrailFlipsScope _ptf(TurnSolver::PlanTrailFlipsFor(state, payment_plan.actions));
     // ORDER (2026-11-13, Shadowborn s7007 gi183): these scopes are installed BEFORE the Lotus / suspend /
     // convoke pre-pass below, as ApplyPlanDirect installs them (its entry) before its own pre-pass. The
     // pre-pass PAYS (ApplySuspend's suspend cost, a Lake on-demand crack) and the payer reads this hold:
@@ -9631,7 +9633,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // PLAN TRAITS -- executor mirror of ApplyPlanDirect (lockstep, same builder): in scope over the
     // prepay and every cast payment below. Null scope (levers off) changes nothing.
     PlanTraits _plan_traits;
-    if (PlanTraitsWanted()) { _plan_traits = TurnSolver::ComputePlanTraits(state, plan.actions); }
+    if (PlanTraitsWanted()) { _plan_traits = TurnSolver::ComputePlanTraits(state, payment_plan.actions); }
     PlanTraitsScope _plan_traits_scope(PlanTraitsWanted() ? &_plan_traits : nullptr);
     TapKeepLastScope _keep_last(PumpTargetHoldEnabled() ? _plan_traits.pump_target_card : 0);
     // Lockstep twin of ApplyPlanDirect: the face-targeted Lavamancer activation
@@ -9670,7 +9672,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         for (const Action& a : plan.actions)
         { if (TurnSolver::IsOrchardPreCastTap(a)) { exec_trailing_activations({a}); } }
     }
-    if (!loam_target_plan)
+    if (!plan.main_setup_prefix && !loam_target_plan)
     {
         // MTG_OWED_ACTS_JOINT_PAY (Maze's End F5; lockstep twin of ApplyPlanDirect's): when the usual payment
         // would strand the trailing activations' mana and one joint solve pays the whole line, pay it jointly.
@@ -9711,6 +9713,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // realises the same line ApplyPlanDirect's explicit-order path produced. Without this
     // the executor would re-bucket enabler-first and diverge from the committed ordering.
     std::vector<int> mihail_precast_sources;
+    std::vector<Action> setup_tail_execution;
+    std::unique_ptr<MainSetupPaymentScope> setup_tail_payment;
+    if (plan.main_setup_prefix)
+    { setup_tail_execution.assign(plan.actions.begin() + plan.main_setup_prefix->head.actions.size(), plan.actions.end()); }
     if (plan.searched_order)
     {
         if (UserOrderTraceOn() && !m_in_rollout)   // MTG_USER_ORDER_TRACE (diagnostic)
@@ -9725,6 +9731,19 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         }
         for (const Action& a : plan.actions)
         {
+            if (plan.main_setup_prefix && !setup_tail_payment
+                && static_cast<std::size_t>(&a - plan.actions.data()) == plan.main_setup_prefix->head.actions.size())
+            {
+                const auto& setup = *plan.main_setup_prefix;
+                if (TurnSolver::HandCardNumbers(state) != setup.post_head_hand_numbers)
+                { throw std::logic_error("setup physical hand diverged"); }
+                if (setup.tail.orchard_collection_prefix
+                    && !TurnSolver::ApplyOrchardPreCastTaps(state, setup.tail.orchard_collection_prefix->taps))
+                { throw std::logic_error("setup Orchard preparation failed"); }
+                setup_tail_payment = std::make_unique<MainSetupPaymentScope>(state, setup.tail, setup_tail_execution);
+                exec_line_invoker = &setup_tail_execution;
+            }
+
             if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
             if (a.kind == Action::Kind::ActivatePermAbility
                 && a.ability_mode == Action::AbilityMode::TapTutorPut
