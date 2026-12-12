@@ -211,6 +211,14 @@ temporary profile printed `provider=Buyback` and exited 0, confirming routing.
 The repository-wide `provider_audit.py --check` still exits 1 on existing,
 unrelated Landfall and Selesnya Lifegain flags.
 
+The paid-Sprout saturation rule was corrected to preserve every legal option
+under `MTG_UNPRUNED`, as it already did in human play. The targeted
+`buyback_sprout_unpruned_paid.json` menu fixture stages an already-lethal
+next-attack board with Memory Crystal. The pre-fix Release binary offered zero
+paid-buyback Sprout rows and failed; the corrected profile-use binary offered
+three and passed. An autonomous win trace is not a suitable assertion for
+this case because the search need not choose an extra legal cast.
+
 Fetch policy was reviewed separately. Autonomous Windswept Heath and
 Polluted Delta currently crack on play. Human and unpruned play can hold
 them. Heath might profit from staying on the battlefield to shuffle away
