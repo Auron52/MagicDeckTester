@@ -1,3 +1,7 @@
+## Owner continuity check — 2026-12-12 17:17 UTC
+
+Original owner watcher1133 terminal ACTUAL1598/66f183/0 fired17:15:49.894790→17:40:49.894790. New final-only1601/session85347/PID2925212/start54658021 verifiedb4f63c/0; two-hour next18:05:51.286425. Health890173/0 confirms exact owner/root/standby/CG/V36 starts allS, four parked Coin launchers exactT,12,382,736KiB available/OOMall0. V36 remains frozen/building with no runtime result. Standby130 next17:16:52; root4158 next17:31:58. Same full objective ACTIVE; v4 sole writer. No closed-host/crash guarantee.
+
 ## V36 continuation verification live — 2026-12-12 17:14 UTC
 
 Source05bb77103 PUSHEDf5b245/0. Setup genuine595e89/0 completed BEFORE launch, all3790 source/input+1837 external unchanged; four changed source/fixture files. Original session82689, exclusive final-only1592 with immediate store before persistence; verified PID/start in PRIMARY build/scratch/codex-triple-v4-triad-v36/verified-launch.json. Two compiler4GiB slots in small lane beside protected CG. Source/scripts/inputs FROZEN through genuine terminal+after-proof. Requires11 families then combined focused PREPLAN_SHARE_VERIFY+signature, Human+Unpruned, prune, routine, actual writer/DOM. No V36 result yet.
