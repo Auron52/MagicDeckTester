@@ -7663,7 +7663,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                                a.sac_source_id)) { continue; }
             ManaCost fee; fee.generic = 3;
             ManaPool avail = AvailableManaPool(state);
-            if (!TapForCost(state, fee, avail, /*for_creature=*/false)) { continue; }
+            if (!TapForCost(state, fee, avail, /*for_creature=*/false))
+            {
+                if (g_act_drop_sink != nullptr || ActDropAuditOn())
+                { NoteActDrop(3, a.card_name.str().c_str(), state.turn_number, 3); }
+                continue;
+            }
             if (PutCompanionIntoHand(state, state.active_player_index, a.sac_source_id)
                 && a.chosen_x == 1)
             { cast_by_name(a.card_name); resolve_now(); }

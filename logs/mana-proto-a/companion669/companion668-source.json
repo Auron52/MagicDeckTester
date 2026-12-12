@@ -1,0 +1,25 @@
+{
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i92-companion-report",
+  "binary_sha256": "feb13f46fb5811e100f98c5e88d638ec168422b9554ca72f16709b147fa29e93",
+  "files": {
+    "src/ai/TurnSolver.cpp": "d32d00550ff72022d5f7191987decfbd02b54311cd82d5a762b8433fb536543d",
+    "src/ai/AIEngine.cpp": "5b226ce7a62bd528063a0fcaa4bf990736d9f03725b48e1be7c2e4831042f67f",
+    "test/unit/test_beasts_cards.cpp": "a2ef6a522f4b64f9c36a606e6f1e2c6b43317c54391d9982aba8ace92c7c38cf",
+    "test/unit/test_mana_oracle.cpp": "7b1083376ed7a1f34275da137282d97af70ac25ee68fcdec58bdc9019b1a0da7",
+    "src/cards/data/cards.json": "6ba2299815ac81769cfe0834dee1ce476bd0c73a87250cf5ba59f5e0ed6a7ee9"
+  },
+  "scope": "Two guarded companion fee-drop reports only. Grove data remains original; its new regression test is intentionally red until data correction.",
+  "base_source_commit": "98179ab7a9731821e372badfefa65b01f9477fd4",
+  "base_source_tree": "fb18ab50ddd361b49c4938f94a7524a75787c9e6",
+  "working_head": "c86f6bac5250de759f34ef7ebeeeb0fb8c29548c",
+  "build_own_exit": 0,
+  "focused_test_own_exit": 0,
+  "focused_cases": 1,
+  "focused_assertions": 74,
+  "remaining_unit_own_exit": 0,
+  "remaining_unit_cases": 4849,
+  "remaining_unit_assertions": 3858133,
+  "intentional_skips": 1,
+  "intentional_skip": "Grove missing colorless mode; data remains frozen, red664 retained. Full no-skip suite required after data correction.",
+  "uncommitted_patch_sha256": "ce7e0ff0f849c90eeb3cdb9a7040afd21fe62d384dbcc5593ddd9299bb7da240"
+}

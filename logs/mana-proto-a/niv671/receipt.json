@@ -1,0 +1,64 @@
+{
+  "files": [
+    {
+      "source": "niv671-wins/niv671-augideal.units",
+      "archive": "niv671-wins/niv671-augideal.units.gz",
+      "bytes": 11,
+      "sha256": "98ff9e11b0b68d328b77b3cf94fe3661958528aae6a0d9eaacc97489dde994ba"
+    },
+    {
+      "source": "niv671-wins/niv671-augideal.wins",
+      "archive": "niv671-wins/niv671-augideal.wins.gz",
+      "bytes": 24,
+      "sha256": "b5cac871342f1ad2ca09c783d5c66428734482d863956b5bd45ea896e426eb8d"
+    },
+    {
+      "source": "niv671-wins/niv671-off.units",
+      "archive": "niv671-wins/niv671-off.units.gz",
+      "bytes": 11,
+      "sha256": "98ff9e11b0b68d328b77b3cf94fe3661958528aae6a0d9eaacc97489dde994ba"
+    },
+    {
+      "source": "niv671-wins/niv671-off.wins",
+      "archive": "niv671-wins/niv671-off.wins.gz",
+      "bytes": 24,
+      "sha256": "b5cac871342f1ad2ca09c783d5c66428734482d863956b5bd45ea896e426eb8d"
+    },
+    {
+      "source": "niv671.err",
+      "archive": "niv671.err.gz",
+      "bytes": 2480,
+      "sha256": "e3eb0a7c772d00e84a27dcc1e3e8b06a0821d4647e297006e231bfbf1cb7d1e2"
+    },
+    {
+      "source": "niv671.out",
+      "archive": "niv671.out.gz",
+      "bytes": 271,
+      "sha256": "add0602fd7dd37fb74d5e1eb9e1b701acdde2f2bc786c4666cd4fbbb2b626776"
+    },
+    {
+      "source": "niv671-traces/niv671-augideal_gi5001.json",
+      "archive": "niv671-traces/niv671-augideal_gi5001.json",
+      "bytes": 28408,
+      "sha256": "d734c35f49492d22e0fc554ab27deecf2eb485a3a2a3291966a26eae860f1eb3"
+    },
+    {
+      "source": "niv671-traces/niv671-off_gi5001.json",
+      "archive": "niv671-traces/niv671-off_gi5001.json",
+      "bytes": 28403,
+      "sha256": "444ef8dfaa4917074dced67ba1ecc5308d113b05ecd321215a85a7fa76287375"
+    },
+    {
+      "source": "niv671-result.json",
+      "archive": "niv671-result.json",
+      "bytes": 4726,
+      "sha256": "d75af1abd6c6f84897b8233c895f5b5cec1ce379e7019959ebecdeb6ba7f7713"
+    },
+    {
+      "source": "niv671.json",
+      "archive": "niv671.json",
+      "bytes": 1093,
+      "sha256": "499e6c56151911204cb4057bbac8f55c2a112831d63cf936d6d15110baee57d5"
+    }
+  ]
+}

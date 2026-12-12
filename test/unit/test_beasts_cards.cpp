@@ -13,6 +13,7 @@
 #include "ai/DecisionProviders.h"
 #include "ai/Dominance.h"
 #include "ai/ManaPayment.h"
+#include "ai/ManaOracle.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
@@ -2805,6 +2806,68 @@ TEST_CASE("Kaheera companion: searched hand and same-turn cast choices match exe
         CHECK(BeOnBf(ex, "Kaheera, the Orphanguard") == static_cast<bool>(cast));
         CHECK(roll.players[0].hand.size() == static_cast<std::size_t>(cast ? 0 : 1));
         CHECK(ex.players[0].hand.size() == roll.players[0].hand.size());
+    }
+    ManaCacheClearPerGame();
+}
+
+TEST_CASE("Kaheera companion: an unpaid hand-entry fee is reported in both apply worlds")
+{
+    BeastsProvider provider;
+    BeSearchedScope on(true);
+    Decklist deck;
+    deck.mainboard.push_back(BeZone("Krosan Warchief", 1));
+    deck.sideboard.push_back(BeZone("Kaheera, the Orphanguard", 61));
+    for (bool funded : { false, true })
+    {
+        GameState s = BeState();
+        s.players[0].lands_played_this_turn = 1;
+        for (int i = 0; i < (funded ? 3 : 1); ++i) { BeAdd(s, "Forest", 10 + i); }
+        GoldFishRunner::DealWishPool(s, deck);
+        s.m_provider = &provider;
+        Action fee;
+        fee.kind = Action::Kind::CompanionToHand;
+        fee.card_name = "Kaheera, the Orphanguard";
+        fee.sac_source_id = 300000;
+        fee.cost.generic = 3;
+        TurnSolver::Plan plan;
+        plan.land_decided = true;
+        plan.actions = { fee };
+        for (bool executor : { false, true })
+        {
+            CAPTURE(funded);
+            CAPTURE(executor);
+            ManaCacheClearPerGame();
+            GameState after = s;
+            std::vector<std::string> drops;
+            std::vector<std::string>* const saved = g_act_drop_sink;
+            g_act_drop_sink = &drops;
+            if (executor)
+            {
+                AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+                MtgTestSeam::CommitPhasePlan(engine, plan, true);
+                engine.TakeTurn(after, true, BeResolveAll);
+            }
+            else { TurnSolver::ApplyPlan(after, plan, true); }
+            g_act_drop_sink = saved;
+            if (funded)
+            {
+                CHECK(drops.empty());
+                CHECK(after.players[0].sideboard.empty());
+                REQUIRE(after.players[0].hand.size() == 1);
+                CHECK(after.players[0].hand[0].m_name == "Kaheera, the Orphanguard");
+            }
+            else
+            {
+                REQUIRE(drops.size() == 1);
+                CHECK(drops[0] == "Kaheera, the Orphanguard unpaid(pip stranded)");
+                CHECK(after.players[0].sideboard.size() == 1);
+                CHECK(after.players[0].hand.empty());
+                CHECK(BeTappedLands(after) == 0);
+            }
+        }
+        const manaoracle::LineAudit audit = manaoracle::AuditLine(s, true, plan);
+        CHECK(audit.audited);
+        CHECK(audit.engine_full == funded);
     }
     ManaCacheClearPerGame();
 }

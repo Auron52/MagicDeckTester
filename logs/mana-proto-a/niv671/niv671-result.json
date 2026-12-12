@@ -1,0 +1,59 @@
+{
+  "status": "COMPLETE",
+  "source_commit": "98179ab7a",
+  "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+  "driver_own_exit": 0,
+  "seed": 30005001,
+  "game_index": 5001,
+  "results": {
+    "off": {
+      "win_turn": 4,
+      "physical_start_board": [
+        52,
+        53,
+        51,
+        12
+      ],
+      "hand": [
+        48,
+        56,
+        38,
+        54,
+        40,
+        28
+      ],
+      "opponent_life": 20
+    },
+    "augideal": {
+      "win_turn": 4,
+      "physical_start_board": [
+        52,
+        53,
+        51,
+        12
+      ],
+      "hand": [
+        48,
+        56,
+        38,
+        54,
+        40,
+        28
+      ],
+      "opponent_life": 20
+    }
+  },
+  "raw_reports": [
+    "[mana-oracle] DOMINATED-HASTE seed=30005001 job=nivmizzetcombo@augideal__g5000 gi=1 T3 m1 plan={land=Saprazzan Skerry + cast:Preordain + cast:Preordain} | haste on Tandem Lookout -- by paying pay1[Spirebluff Canal#52:U] ; pay2[Spirebluff Canal#53:U] ; pay3[Sol Ring#51:C keep-floating {C}(haste 1)] ; pay4[Izzet Signet#27:UR]; the engine ended board=[Spirebluff Canal#52(T), Spirebluff Canal#53(T), Sol Ring#51(T), Saprazzan Skerry#48(T)(new), Izzet Signet#27(T)(new), Tandem Lookout#59(new)] hand=[Sulfur Falls, Spirebluff Canal, Niv-Mizzet, Parun] float=- life=20 | board=[Spirebluff Canal#52, Spirebluff Canal#53, Sol Ring#51, Generator Servant#12] hand=[Saprazzan Skerry, Sulfur Falls, Preordain, Spirebluff Canal, Preordain, Niv-Mizzet, Parun] float=- life=20",
+    "[mana-oracle] DOMINATED-HASTE seed=30005001 job=nivmizzetcombo@augideal__g5000 gi=1 T3 m1 plan={land=Spirebluff Canal + cast:Preordain + cast:Preordain} | haste on Tandem Lookout -- by paying pay1[Spirebluff Canal#54:U] ; pay2[Spirebluff Canal#52:U] ; pay3[Sol Ring#51:C Spirebluff Canal#53:U keep-floating {C}(haste 1)] ; pay4[(float only)]; the engine ended board=[Spirebluff Canal#52(T), Spirebluff Canal#53(T), Sol Ring#51(T), Spirebluff Canal#54(T)(new), Izzet Signet#27(new), Tandem Lookout#59(new)] hand=[Saprazzan Skerry, Sulfur Falls, Niv-Mizzet, Parun] float=- life=20 | board=[Spirebluff Canal#52, Spirebluff Canal#53, Sol Ring#51, Generator Servant#12] hand=[Saprazzan Skerry, Sulfur Falls, Preordain, Spirebluff Canal, Preordain, Niv-Mizzet, Parun] float=- life=20",
+    "[mana-oracle] DOMINATED-HASTE seed=30005001 job=nivmizzetcombo@augideal__g5000 gi=1 T3 m1 plan={land=Sulfur Falls + cast:Preordain + cast:Preordain} | haste on Tandem Lookout -- by paying pay1[Spirebluff Canal#52:U] ; pay2[Spirebluff Canal#53:U] ; pay3[Sol Ring#51:C keep-floating {C}(haste 1)] ; pay4[Izzet Signet#27:UR]; the engine ended board=[Spirebluff Canal#52(T), Spirebluff Canal#53(T), Sol Ring#51(T), Sulfur Falls#56(T)(new), Izzet Signet#27(T)(new), Tandem Lookout#59(new)] hand=[Saprazzan Skerry, Spirebluff Canal, Niv-Mizzet, Parun] float=- life=20 | board=[Spirebluff Canal#52, Spirebluff Canal#53, Sol Ring#51, Generator Servant#12] hand=[Saprazzan Skerry, Sulfur Falls, Preordain, Spirebluff Canal, Preordain, Niv-Mizzet, Parun] float=- life=20",
+    "[mana-oracle] DOMINATED-HASTE seed=30005001 job=nivmizzetcombo@augideal__g5000 gi=1 T3 m1 plan={no land + cast:Preordain + cast:Preordain} | haste on Tandem Lookout -- by paying pay1[Spirebluff Canal#52:U] ; pay2[Spirebluff Canal#53:U] ; pay3[Sol Ring#51:C keep-floating {C}(haste 1)] ; pay4[Izzet Signet#27:UR]; the engine ended board=[Spirebluff Canal#52(T), Spirebluff Canal#53(T), Sol Ring#51(T), Saprazzan Skerry#48(T)(new), Izzet Signet#27(T)(new), Tandem Lookout#59(new)] hand=[Sulfur Falls, Spirebluff Canal, Niv-Mizzet, Parun] float=- life=20 | board=[Spirebluff Canal#52, Spirebluff Canal#53, Sol Ring#51, Generator Servant#12] hand=[Saprazzan Skerry, Sulfur Falls, Preordain, Spirebluff Canal, Preordain, Niv-Mizzet, Parun] float=- life=20"
+  ],
+  "reason": "All four reported words deploy the new unpaired2/1 Lookout as the only creature. Two Preordains, Signet and Lookout cost7 total. Even granting the best third one-mana land and Signet activation, the initial lands/Ring/Servant plus Signet net provide at most8: at most1 mana remains, insufficient for the hand Parun. The Canal witness leaves Signet untapped but without a feeder; no need to assume every source is tapped. Only2 combat damage is available against20life; no soulbond draw. Original already winsT4.",
+  "verdict": "These four haste-resource improvements cannot improve turn-to-win from the reportedT3 decision. Scoped objective evaluation, not resource dominance, universal haste prune or legal-payment closure.",
+  "fd_observations": [],
+  "optimistic_total_supply": 8,
+  "four_cast_total_cost": 7,
+  "optimistic_remaining_mana": 1,
+  "lookout_power": 2
+}

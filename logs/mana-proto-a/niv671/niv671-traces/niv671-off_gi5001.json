@@ -1,0 +1,1354 @@
+{
+  "cardNumbering": {},
+  "deckId": "niv671-off",
+  "gameNumber": 5001,
+  "mulliganSequence": [
+    {
+      "attempt": 0,
+      "hand": [
+        {
+          "card": 48,
+          "cardName": "Saprazzan Skerry"
+        },
+        {
+          "card": 12,
+          "cardName": "Generator Servant"
+        },
+        {
+          "card": 52,
+          "cardName": "Spirebluff Canal"
+        },
+        {
+          "card": 34,
+          "cardName": "Ponder"
+        },
+        {
+          "card": 56,
+          "cardName": "Sulfur Falls"
+        },
+        {
+          "card": 38,
+          "cardName": "Preordain"
+        },
+        {
+          "card": 53,
+          "cardName": "Spirebluff Canal"
+        }
+      ],
+      "kept": true
+    }
+  ],
+  "openingHand": [
+    {
+      "card": 48,
+      "cardName": "Saprazzan Skerry"
+    },
+    {
+      "card": 12,
+      "cardName": "Generator Servant"
+    },
+    {
+      "card": 52,
+      "cardName": "Spirebluff Canal"
+    },
+    {
+      "card": 34,
+      "cardName": "Ponder"
+    },
+    {
+      "card": 56,
+      "cardName": "Sulfur Falls"
+    },
+    {
+      "card": 38,
+      "cardName": "Preordain"
+    },
+    {
+      "card": 53,
+      "cardName": "Spirebluff Canal"
+    }
+  ],
+  "result": {
+    "turn": 4,
+    "winner": "player"
+  },
+  "runId": "",
+  "seed": 30005001,
+  "turns": [
+    {
+      "actions": [
+        {
+          "card": 54,
+          "cardName": "Spirebluff Canal",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [],
+        "graveyard": [],
+        "hand": [
+          48,
+          12,
+          52,
+          34,
+          56,
+          38,
+          53,
+          54
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 52,
+          "cardName": "Spirebluff Canal",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 34,
+          "cardName": "Ponder",
+          "manaPaid": "{U}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [
+            3,
+            46,
+            11
+          ],
+          "kept": [],
+          "lookedAt": [
+            {
+              "card": 3,
+              "cardName": "Cascade Bluffs"
+            },
+            {
+              "card": 46,
+              "cardName": "Sandstone Needle"
+            },
+            {
+              "card": 11,
+              "cardName": "Ferrous Lake"
+            }
+          ],
+          "source": "Ponder (shuffle)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 51,
+          "cardName": "Sol Ring",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          34
+        ],
+        "hand": [
+          48,
+          12,
+          56,
+          38,
+          53,
+          54,
+          51
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          34
+        ],
+        "hand": [
+          48,
+          12,
+          56,
+          38,
+          53,
+          54,
+          51
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          34
+        ],
+        "hand": [
+          48,
+          12,
+          56,
+          38,
+          53,
+          54,
+          51
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 40,
+          "cardName": "Preordain",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          34
+        ],
+        "hand": [
+          48,
+          12,
+          56,
+          38,
+          53,
+          54,
+          51,
+          40
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100059,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 53,
+          "cardName": "Spirebluff Canal",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 51,
+          "cardName": "Sol Ring",
+          "manaPaid": "{1}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 12,
+          "cardName": "Generator Servant",
+          "manaPaid": "{1}{R}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 53,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 51,
+            "cardName": "Sol Ring",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 12,
+            "cardName": "Generator Servant",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          34
+        ],
+        "hand": [
+          48,
+          56,
+          38,
+          54,
+          40
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100059,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 53,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 51,
+            "cardName": "Sol Ring",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 12,
+            "cardName": "Generator Servant",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          34
+        ],
+        "hand": [
+          48,
+          56,
+          38,
+          54,
+          40
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100059,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 53,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 51,
+            "cardName": "Sol Ring",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 12,
+            "cardName": "Generator Servant",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          34
+        ],
+        "hand": [
+          48,
+          56,
+          38,
+          54,
+          40
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100059,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 28,
+          "cardName": "Niv-Mizzet, Parun",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 53,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 51,
+            "cardName": "Sol Ring",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 12,
+            "cardName": "Generator Servant",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          34
+        ],
+        "hand": [
+          48,
+          56,
+          38,
+          54,
+          40,
+          28
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100059,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100049,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 48,
+          "cardName": "Saprazzan Skerry",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 38,
+          "cardName": "Preordain",
+          "manaPaid": "{U}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [
+            49
+          ],
+          "kept": [
+            59
+          ],
+          "lookedAt": [
+            {
+              "card": 59,
+              "cardName": "Tandem Lookout"
+            },
+            {
+              "card": 49,
+              "cardName": "Saprazzan Skerry"
+            }
+          ],
+          "source": "Preordain",
+          "type": "REVEAL"
+        },
+        {
+          "card": 59,
+          "cardName": "Tandem Lookout",
+          "type": "DRAW"
+        },
+        {
+          "card": 40,
+          "cardName": "Preordain",
+          "manaPaid": "{U}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [
+            23,
+            50
+          ],
+          "kept": [],
+          "lookedAt": [
+            {
+              "card": 23,
+              "cardName": "Island"
+            },
+            {
+              "card": 50,
+              "cardName": "Saprazzan Skerry"
+            }
+          ],
+          "source": "Preordain",
+          "type": "REVEAL"
+        },
+        {
+          "card": 27,
+          "cardName": "Izzet Signet",
+          "type": "DRAW"
+        },
+        {
+          "card": 27,
+          "cardName": "Izzet Signet",
+          "manaPaid": "{2}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 59,
+          "cardName": "Tandem Lookout",
+          "manaPaid": "{2}{U}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 53,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 51,
+            "cardName": "Sol Ring",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 48,
+            "cardName": "Saprazzan Skerry",
+            "counters": [
+              {
+                "count": 2,
+                "kind": "depletion"
+              }
+            ],
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 27,
+            "cardName": "Izzet Signet",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 59,
+            "cardName": "Tandem Lookout",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          34,
+          38,
+          40,
+          12
+        ],
+        "hand": [
+          56,
+          54,
+          28
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100059,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100049,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 53,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 51,
+            "cardName": "Sol Ring",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 48,
+            "cardName": "Saprazzan Skerry",
+            "counters": [
+              {
+                "count": 2,
+                "kind": "depletion"
+              }
+            ],
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 27,
+            "cardName": "Izzet Signet",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 59,
+            "cardName": "Tandem Lookout",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          34,
+          38,
+          40,
+          12
+        ],
+        "hand": [
+          56,
+          54,
+          28
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100059,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100049,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 53,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 51,
+            "cardName": "Sol Ring",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 48,
+            "cardName": "Saprazzan Skerry",
+            "counters": [
+              {
+                "count": 2,
+                "kind": "depletion"
+              }
+            ],
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 27,
+            "cardName": "Izzet Signet",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 59,
+            "cardName": "Tandem Lookout",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          34,
+          38,
+          40,
+          12
+        ],
+        "hand": [
+          56,
+          54,
+          28
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100059,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100049,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 41,
+          "cardName": "Preordain",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 53,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 51,
+            "cardName": "Sol Ring",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 48,
+            "cardName": "Saprazzan Skerry",
+            "counters": [
+              {
+                "count": 2,
+                "kind": "depletion"
+              }
+            ],
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 27,
+            "cardName": "Izzet Signet",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 59,
+            "cardName": "Tandem Lookout",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          34,
+          38,
+          40,
+          12
+        ],
+        "hand": [
+          56,
+          54,
+          28,
+          41
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100059,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100049,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "card": 56,
+          "cardName": "Sulfur Falls",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 28,
+          "cardName": "Niv-Mizzet, Parun",
+          "manaPaid": "{U}{U}{U}{R}{R}{R}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 53,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 51,
+            "cardName": "Sol Ring",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 48,
+            "cardName": "Saprazzan Skerry",
+            "counters": [
+              {
+                "count": 1,
+                "kind": "depletion"
+              }
+            ],
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 27,
+            "cardName": "Izzet Signet",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 59,
+            "cardName": "Tandem Lookout",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 56,
+            "cardName": "Sulfur Falls",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 28,
+            "cardName": "Niv-Mizzet, Parun",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          34,
+          38,
+          40,
+          12
+        ],
+        "hand": [
+          54,
+          41
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100059,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100049,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "card": 35,
+          "cardName": "Ponder",
+          "type": "DRAW"
+        },
+        {
+          "card": 16,
+          "cardName": "Gitaxian Probe",
+          "type": "DRAW"
+        },
+        {
+          "card": 42,
+          "cardName": "Remand",
+          "type": "DRAW"
+        },
+        {
+          "card": 6,
+          "cardName": "Cascade Bluffs",
+          "type": "DRAW"
+        },
+        {
+          "card": 32,
+          "cardName": "Niv-Mizzet, the Firemind",
+          "type": "DRAW"
+        },
+        {
+          "card": 17,
+          "cardName": "Gitaxian Probe",
+          "type": "DRAW"
+        },
+        {
+          "card": 57,
+          "cardName": "Tandem Lookout",
+          "type": "DRAW"
+        },
+        {
+          "card": 45,
+          "cardName": "Remand",
+          "type": "DRAW"
+        },
+        {
+          "card": 5,
+          "cardName": "Cascade Bluffs",
+          "type": "DRAW"
+        },
+        {
+          "card": 24,
+          "cardName": "Izzet Signet",
+          "type": "DRAW"
+        },
+        {
+          "card": 46,
+          "cardName": "Sandstone Needle",
+          "type": "DRAW"
+        },
+        {
+          "card": 20,
+          "cardName": "Island",
+          "type": "DRAW"
+        },
+        {
+          "card": 22,
+          "cardName": "Island",
+          "type": "DRAW"
+        },
+        {
+          "card": 55,
+          "cardName": "Spirebluff Canal",
+          "type": "DRAW"
+        },
+        {
+          "card": 3,
+          "cardName": "Cascade Bluffs",
+          "type": "DRAW"
+        },
+        {
+          "card": 36,
+          "cardName": "Ponder",
+          "type": "DRAW"
+        },
+        {
+          "card": 44,
+          "cardName": "Remand",
+          "type": "DRAW"
+        },
+        {
+          "card": 9,
+          "cardName": "Curiosity",
+          "type": "DRAW"
+        },
+        {
+          "damage": 2,
+          "oppLife": 0,
+          "type": "ATTACK"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 52,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 53,
+            "cardName": "Spirebluff Canal",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 51,
+            "cardName": "Sol Ring",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 48,
+            "cardName": "Saprazzan Skerry",
+            "counters": [
+              {
+                "count": 1,
+                "kind": "depletion"
+              }
+            ],
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 27,
+            "cardName": "Izzet Signet",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 59,
+            "cardName": "Tandem Lookout",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 56,
+            "cardName": "Sulfur Falls",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 28,
+            "cardName": "Niv-Mizzet, Parun",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          34,
+          38,
+          40,
+          12
+        ],
+        "hand": [
+          54,
+          41,
+          35,
+          16,
+          42,
+          6,
+          32,
+          17,
+          57,
+          45,
+          5,
+          24,
+          46,
+          20,
+          22,
+          55,
+          3,
+          36,
+          44,
+          9
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100046,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100059,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100049,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 0,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 4
+    }
+  ]
+}

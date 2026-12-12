@@ -6381,3 +6381,75 @@ whole651, with FD checking enabled. It is pending. Apply the actual data
 correction only after whole651 analysis is terminal, then obtain the green
 focused test and inspect every affected quality change. Evidence:
 `logs/mana-proto-a/grove665/`; plan: `mana-grove-colorless-mode.md`.
+
+## 109. Evaluate the four retained Lookout-haste improvements
+
+The current census's four Niv DOMINATED-HASTE reports all concern the same
+seed30005001T3 decision. Replay671 checks both payers under frozeni91PGO,
+matching the four physical starting permanents, six-card hand and20opponent
+life. Both winT4 with identical digest/work, engine own exit0 and zero FD
+observations. The native line draws/casts Signet and Lookout onT3 and Parun
+onT4, then wins through combat's draw loop.
+
+The reported alternate payments give the sole new, unpaired2/1 Lookout
+haste. The four paid casts cost7. An optimistic best third land plus the
+Signet's net unit bounds supply at8, leaving at most1; the remaining Parun
+requires six colored pips. Lookout can attack for2 against20 and cannot draw
+through soulbond without a partner. The Canal witness leaves Signet untapped
+but without a feeder, so the conclusion does not assume all sources tapped.
+None of these four exact outcomes can winT3 or beat the retainedT4 kill.
+
+This is a scoped usefulness evaluation, not a new legal-payment theorem,
+provider prune or oracle waiver. It does not close useful haste choices on
+other boards or justify dropping an explicit queried payment. No extra
+strategic branch is warranted solely to clear these four reports. Evidence:
+`logs/mana-proto-a/niv671/`, `mana-strategic-exclusions.md`.
+
+
+## 110. Unpaid companion fees were silently labelled complete
+
+The retained Beasts reports exposed a completeness-reporting bug: both apply
+worlds skipped an unpaid companion hand-entry fee without recording a dropped
+action. The oracle therefore treated the resulting line as complete. The fix
+reports the actual failed fee at both existing failure sites; it changes no
+payment, ordering, policy or state transition. Missing-companion/stack cases
+are outside this scoped fix.
+
+Build666 initially failed on a test macro's arity; corrected build667 exits0
+and the new regression exits1 on the missing drop. Build668 exits0, the focused
+funded/unfunded test passes in both worlds (1case/74assertions), and full669
+passes4,849cases/3,858,133assertions with one intentional Grove skip. The full
+no-skip suite remains owed after the independent Grove data correction.
+
+Frozeni92Release SHA256:
+`feb13f46fb5811e100f98c5e88d638ec168422b9554ca72f16709b147fa29e93`.
+Source/control669 completes with ownexit0. All680 control games exactly match
+walk609 outcomes, play digests, work and final fingerprints. Its two cyclingOFF
+Fluctuator1060075 FD observations exactly match that prior control; no board or
+enabler mismatch occurs. The retained20-game old/new Beasts oracle pools also
+have exact outcomes/digests/work/finalFP, zero FD and zero board/enabler mismatch.
+These comparisons do not support a cross-build CPU claim.
+
+All report classes remain visible (counts per payer):
+
+| class | old original / trial | corrected original / trial |
+|---|---:|---:|
+| DECISION |90 /90|90 /90|
+| PHANTOM |322 /322|374 /374|
+| DOMINATED-LAND |163 /179|163 /179|
+| ENUM-GAP |2 /0|2 /0|
+| CONTINUATION-DIFFERS |90 /90|4 /4|
+| ORACLE-GAP |43 /43|5 /5|
+| APPLY-DROP |0 /0|236 /236|
+| DROP-COVERED |10 /10|10 /10|
+
+The236 payable dropped-fee witnesses occur onT5,200 at seed30012005 and36 at
+30012008. Original normal play already winsT5, but exact-root comparison674
+is still pending before a scoped usefulness verdict. The five surviving gaps
+are seed30012003T5 outcomes with different Migloz pump/Forest13 use; they stay
+open. This is not a Beasts mana-clean verdict or a companion prune. The larger
+2,000-game affected-deck comparison673 is running with frozen original card data.
+
+Evidence: `logs/mana-proto-a/companion669/` preserves all three raw pools,
+byte-verified archive members, source patch/hashes, red/green build receipts and
+full unit output. Current repository Grove data is still unchanged for651.

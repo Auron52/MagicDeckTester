@@ -394,3 +394,30 @@ comparisons (the other three are in the30024000 review). The eleven already
 payable queries and other seeds are not thereby all resolved. Raw counts,
 legal inspection, provider policies and the ledger are unchanged. Evidence:
 `logs/mana-proto-a/mirror595/retained-analysis.json` and full replay traces.
+
+## Niv30005001T3: four Lookout-haste reports cannot beat the retainedT4 win
+
+Replay671 uses current frozeni91PGO, both original and prototype payers, and
+winsT4 with identical play digests/work and no FD divergence. BeforeT3main1,
+it matches the reported physical board (Canals52/53, Ring51, Servant12),
+six-card hand and opponent20life. The actual line plays Skerry48, casts the
+two Preordains, draws/casts Signet27 and Lookout59. T4 Parun then enables the
+combat draw loop for the retained kill.
+
+The four reported payment improvements give Lookout haste after the
+Skerry/Canal/Falls/no-land variants of those two Preordains. Lookout is a
+2/1, not a mana creature. Servant has been sacrificed, so Lookout is the only
+creature and is unpaired: an attack can deal2 but cannot draw through
+soulbond. The four paid casts cost7 (Preordain1+Preordain1+Signet2+Lookout3).
+Even allowing the best one-mana third land and the Signet's net additional
+unit gives at most8 from the initial sources and this setup, leaving at
+most1 for a continuation. The remaining hand has lands and Parun, whose
+six colored pips cannot be paid. In the Canal witness the Signet is untapped
+but has no feeder; it would be wrong to claim every source is tapped.
+
+**Disposition:** these four exact haste-resource improvements cannot winT3
+and therefore cannot improve the retainedT4 result from that decision. This
+is a scoped objective comparison, not resource dominance, an authored
+counterfactual continuation, a blanket haste prune or legal-payment closure.
+No new retry machinery, provider restriction or ledger allowance follows.
+Evidence and raw reports: `logs/mana-proto-a/niv671/`.

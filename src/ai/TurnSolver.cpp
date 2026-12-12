@@ -88523,7 +88523,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             if (!state.stack.empty() || !CompanionInSideboard(state, state.active_player_index,
                                                                a.sac_source_id)) { continue; }
             ManaCost fee; fee.generic = 3;
-            if (!TapForCostDirect(state, fee, /*for_creature=*/false)) { continue; }
+            if (!TapForCostDirect(state, fee, /*for_creature=*/false))
+            {
+                // A failed fee does not move the companion. Report the lost
+                // action so the oracle does not call this a complete line.
+                if (g_act_drop_sink != nullptr || ActDropAuditOn())
+                { NoteActDrop(3, a.card_name.str().c_str(), state.turn_number, 3); }
+                continue;
+            }
             if (PutCompanionIntoHand(state, state.active_player_index, a.sac_source_id)
                 && a.chosen_x == 1)
             {

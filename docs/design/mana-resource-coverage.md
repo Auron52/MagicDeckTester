@@ -2,34 +2,41 @@
 
 Prototype A remains an additive payment model on `wip/mana-proto-a-20261210`. This is the short coverage
 map; measurements and rejected variants are in `mana-proto-a-report.md`, and live jobs in
-`logs/mana-proto-a/handoff.md`. A passing small fixture is a mechanic recovery, not a clean-deck claim.
+`mana-redesign-checkpoint.md`. A passing small fixture is a mechanic recovery, not a clean-deck claim.
 
 ## Latest measured checkpoint
 
-Report99 completes the18,000-game forecast comparison: the full-tail policy
-recovers the selected Gods/Cyclone examples but introduces other losses,
-including CycloneT8→unwon in both fresh formats. It is not a general repair.
-The guarded nonbinding-capacity shortcut (report100) preserves972 controls
-and all4,847 unit cases; model builds fall4.0%, but its small CPU screen is
-aggregate-flat. Both redesign and shortcut remain unadopted.
+Source98179 keeps the bound/price/lazy-reset experiments defaultOFF. Canonical
+PGO648 completes training and parity649 verifies2,724 games: exact play/work,
+final fingerprints and price counters across compiler/combined flag settings,
+with zero board/enabler mismatches. Its checker initially failed on an optional
+original-mode statistics field; analysis654 repairs that check without replay.
+The engine exit is0, original checker1, repaired analysis0. Reports104–107
+retain those distinctions and current unlimited recoveries.
 
-Print-only632 establishes charged enumeration in specific failed passes.
-The separate defaultOFF no-plan price prototype638 preserves all680 baseline
-outcomes/work and all24 explicit unlimited jobs exactly, with zero price
-counters at budget0. It gives12 earlier wins and none later among292 paired
-A games, restoring eight of13 selected normal losses. This is selected-case
-evidence, not new passing deck averages or a clean-deck claim. All4,847 unit
-cases pass after explicitly rebuilding in637. CPU640's112 selected replays
-are exact, balanced threadCPU1.008; broader PGO quality/cost remain owed.
-See report102 and `mana-budget-quality-attribution.md`. No strategic prune or
-mana-clean ledger waiver follows.
+The no-plan price restores eight of13 selected normal losses. Holding fuel
+plus price restores Alchemist1060994 too. Current full-game actuald8/b0
+recovers the four remaining normal targets (AA0761/0958, Gods0172,
+Cyclone0419). Their finite-budget losses remain open. Full-tail forecasting
+still loses other games and is not a general repair. These selected results
+do not establish per-deck means or a whole-prototype cost improvement.
 
-The separate lazy candidate-reset prototype98179ab7a preserves1,556 control
-games and passes4,848 unit cases, with a strengthened cold-summary test
-passing29 assertions after its own rebuild. Its small matched-Release CPU
-screen is0.994overall /0.981on selected Gods1060480; PGO/all-deck savings
-remain unproved. Canonical PGO648 and compiler/combined-flags parity649 are
-running before broader quality work. Report103 retains exact scope.
+Whole651 is running177,000 games in one matchedPGO pool: the69 reused standard
+decks and holding controls, plus fresh standard/real2HG for8 affected families.
+Fluctuator has an original-Hollow control to isolate the payer from the funded
+cycling rule. The analyzer reports both combined and fixed-policy comparisons
+through canonical ab_wall views of the same raw results. No adoption is assumed.
+
+Grove's missing colorless data mode reproduces a red manual/oracle test. A
+staged data copy removes all eight retained Anti-Lifegain oracle gaps per payer
+without changing20 win turns/digests; its2,000-game check waits for matching
+original-data651 controls. The real card file remains frozen. Separately,
+newi92 reports an unpaid companion fee in both apply worlds. Its focused test
+passes74 assertions;4,849 unit cases pass with the one intentional Grove red
+test excluded. Full no-skip validation remains owed after the data correction.
+Current source-specific control669 and the Beasts quality check retain the
+unresolved reporting/payment boundaries. See the live checkpoint, not a passing
+unit count alone, for current readiness.
 
 The evaluated Hollow-first experiment now preserves its backup combat line.
 The broad rule lost seed 11504307 at actual d8/b0 (T7→T8), so it was rejected.
@@ -363,13 +370,14 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | One tap, one colour bundle | existing colour choice; Sage indivisibility; independent U then G on pinned Alchemist returns | nonpinned ETB returns still share source-level choices; default physical choices are incomplete with extension off |
 | Filters with an upfront payment | time slots for feeding and output, existing filter choice; i48 compiles canonical per-colour scaled profiles, later declared arrivals and exact multi-unit feed receipts; complete engine proof; two actual Beasts menu gaps recovered | hidden entrants/departures, repeated fed taps and unsupported continuation credit remain open; a candidate profile is not a full enter/death model |
 | Yield changes during a line | Aura/growth windows; canonical scaler growth; late-window colour priority | growth on later pinned retaps is incomplete; early windows can be necessary even when a later window yields more |
-| Global land-tap amplifiers | i70 compiles typed existing lanes, declared yield arrivals, later land bonuses and preserved/new hasted untapper growth; complete strict and both SAFE witnesses; source-provenance and memo checks | legendary replacement/departure, unresolved choices, newly enabling or variant virtual host profiles and separate power boosts remain explicit; selected Hydras query cost rises sharply and needs an exact optimization before broad measurement |
+| Global land-tap amplifiers | i70 compiles typed existing lanes, declared yield arrivals, later land bonuses and preserved/new hasted untapper growth; complete strict and both SAFE witnesses; source-provenance and memo checks | legendary replacement/departure, unresolved choices, newly enabling or variant virtual host profiles and separate power boosts remain explicit; compiled-effect reuse mitigates the measured Hydras cost; interacting host profiles and overall CPU remain measured engineering boundaries |
 | Finite repeated pure self-untaps | private invocation events; K1/2/3 strict+SAFE and exact remainders | compound Staff/pump invocations and loop-to-need are not equivalent to this finite expansion |
 | ETB land untaps | physical target receipts, Aura-grown hosts and consecutive deadlines | independent bundle choices, new host identities and interactions with later changes |
 | New sources and consumption | declared hand-copy binding; guaranteed Treasure; live outlet and cast-fodder fixtures | source birth references for repeated tokens/blinks; new outlet lifetimes; no prediction of future physical card numbers |
 | Autonomous spending policy | safe pre-taps reuse canonical PaySacSpendableNow; held Gold Rush mint rejected with freshmode0, explicit freshmode1 accepted; strict legal inspection retained | potentially held-source admissions now prove canonical policy, retaining a completing ordinary payment before requiring strict plus both SAFE certificate contexts; 86 sampled payer drops disappear; legal ENUM reports remain; other policy-source families still need explicit coverage |
 | Ordinary nonpermanent flashback | i57 uses the canonical graveyard cost, physical starting-copy consumption, pending arrivals from ordinary hand casts, native bill labels and prefix generic discount; selected55/1583 and full4822/3853892 pass; all six old-to-unwon Gods cases restored exactly | no retrace or permission/permanent cast claim; broad quality remains open |
 | Conditional internal payments | conservative fused-Clue handling, exact bill labels; Merfolk shadow254 preserves a failing whole certificate with an extra internal payment | explicitly pinned Mihail/Visionary guard events can use the existing extra-bill stream, but ordinal/source lifetime, zero-base bills, token growth and memo dependencies need proof; changing the old-plan hook alone is insufficient |
+| Companion outside-game fee | legacy fixed generic3 payment, separate from casting; i92 reports an unpaid fee in both apply worlds, with red/green74-assertion test | resource-model compound fee/cast support remains separate; classify the actual retained reports and evaluate usefulness before adding machinery |
 | Unknown/revealed cards | a whole draw plan may prove only when its complete apply is covered | new decisions need new segments on their actual resulting boards; no prefix presented as a whole-plan certificate |
 | Declared hand cycling | canonical ability bill, unstaged hand-copy binding, prefix Fluctuator reduction; zero/nonzero strict+SAFE proofs | life cycling, seed reserve splits, sacrifice-draw and multiple/unknown continuation seeds remain unsupported |
 | Other resources and fixed costs per tap | energy is shared; i78 refines a conflicting complete life-payment witness with physical activation fees and prefix gains, retaining strict/both-SAFE proofs | low-life Canyon/Tomb failures become Unmodeled; registered complete Canyon/Mystic lines recover. Exhaustion is not a complete negative proof. The authored optional Staff draw frontier remains ScriptShort; certificate-less gates stay optimistic, and reserve/continuation life coverage remains open |
@@ -377,13 +385,18 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | Paying an old accepted plan | preserve complete ordinary payments; marked A-added repairs prove ordinary recording and committed applies; complete node-capable calls use the canonical hosted-site guard; live casts serve certified tap-ahead and query only the remaining plan after a successful land drop | node capture/resume and post-combat tails stay outside this path; an unmarked old-admitted plan can still drop and needs recovery from its original board |
 | Selecting order | one general ideal plus user-approved A–E constraints, only on A-added plans | C/E plus preserved-tap priority port; prefix and complete fixed-assignment proofs select at most one stronger-first candidate; B reviewed witness intentionally excluded; arbitrary order recovery remains outside scope |
 
-The life/activation-fee row now has concrete engine counterexamples (report §70,
-`life480.json`), rather than only a code audit lead. A fixed activation fee must
-be charged once per physical tap even when only part of its mana is spent.
-Earlier life gains must remain available to later taps. These observations do
-not establish an implemented constraint or waive the separate internal-payment
-boundary. Payment refinements may proceed under the user's useful-line and CPU
-criteria; additional strategic game-search branches still need necessity review.
+The life/activation-fee row has concrete engine counterexamples and a guarded
+live refinement (report85). A physical fee is charged once per tap and earlier
+life gains can fund later taps. Exhaustion remains Unmodeled when its complete
+constraints are unavailable. This does not waive the separate internal-payment,
+reserve or continuation boundaries. Payment refinement follows the user's
+useful-line/CPU criteria; extra strategic branches need necessity evidence.
+
+Usefulness has now been evaluated for the four retained Lookout-haste outcomes
+as well: the original already winsT4, and thoseT3 outcomes cannot winT3. The
+Merfolk30005001T4 board is also bounded belowT5, which both current payers
+achieve. These are scoped objective conclusions; all raw legal reports remain
+available and no general card/haste prune follows (reports106/109).
 
 ## Implementation sequence
 
@@ -398,7 +411,9 @@ criteria; additional strategic game-search branches still need necessity review.
   Quiet3,000-game timing keeps audited play and shows substantial overhead. Candidate
   memo trials are reverted: their small mixed savings do not justify added key complexity. Preserve unknown boundaries for hidden effects
   and repeated fed taps; H6/no-drop alone is not a complete execution proof.
-- Take the next uncapped analyzer case and compile its missing mechanic into the existing event/source
+- Take the next uncapped analyzer case, establish its failing boundary and evaluate its usefulness
+  against a retained alternative. Fix a checker discrepancy as a checker discrepancy. When a useful
+  line is missing from original actuald8/b0, compile its missing mechanic into the existing event/source
   representation. Likely interfaces are source-birth receipts, guarded internal events, then compound
   repeat/closed-form loop descriptors. Do not unroll a sentinel or truncate a declared count.
 - Measure unmarked old-payer drops separately. A retry must use the original board and isolate failed
