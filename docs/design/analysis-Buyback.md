@@ -108,9 +108,11 @@ The first card-score pass was stopped after depth-five games took 33–79 second
 An exact slow replay, seed 4009/game 5 at depth 5 and 20 ms per decision,
 lost after 102.66 seconds and 1,117,439 search units. Its early Brainstorm
 put-back fan, Capsize target menu, and five-color Utopia Sprawl choice were
-large candidate groups. Three separate, default-off Buyback provider switches
-now support measured comparisons: `MTG_BUYBACK_BRAINSTORM_SINGLE`,
-`MTG_BUYBACK_CAPSIZE_PRUNE`, and `MTG_BUYBACK_SPRAWL_COLORS`. The Capsize switch
+large candidate groups. Three separate Buyback provider switches
+support measured comparisons: `MTG_BUYBACK_BRAINSTORM_SINGLE`,
+`MTG_BUYBACK_CAPSIZE_PRUNE`, and `MTG_BUYBACK_SPRAWL_COLORS`. Brainstorm single
+remains default off; Capsize and Sprawl are default on with `=0` restore paths.
+The Capsize switch
 omits autonomous casts against a passive opponent except when an owned
 Semblance Anvil might be bounced for reimprint; human and unpruned play keep
 the full menu. The Sprawl switch offers only blue and green mana choices in
@@ -140,6 +142,26 @@ way: full Brainstorm search lost by T8 (79.21 seconds), while revised single
 won T8 (46.30 seconds). **Keep the Brainstorm switch off by default.** A
 second small candidate for a valuable next draw or a conditional full fan
 needs its own A/B and per-game quality check before adoption.
+
+A separate six-thread, six-game cohort at depth 3/20 ms/max T8 (seed 7300)
+held Brainstorm single off and paired the Capsize/Sprawl switches. Both off
+took 85.71 seconds, average 8.6667 turns; both on took 68.67 seconds,
+average 8.5000 turns. Games 0, 1, and 4 stayed losses; games 3 and 5 stayed
+T8 wins; game 2 improved from a loss to a T8 win. This small cohort showed no
+quality regression and about 20% lower wall time, but it is not a pooled cost
+gate. Per-game logs are in `/tmp/buyback7300_base` and
+`/tmp/buyback7300_variant` in this workspace.
+
+A second six-thread cohort at the same depth/budget/max-turn settings paired
+12 games from seed 7400. The both-off arm timed out at 300 seconds with
+11/12 games logged; the both-on arm completed 12/12 in 218.53 seconds. All
+11 completed pairs had identical outcomes (one T8 win, ten losses). The
+remaining variant game won T8 after 218.29 seconds, while its baseline pair
+did not finish before the cap. This supports adopting Capsize and Sprawl as
+default-on dominance rules, with separate `=0` hatches. The timeout is a
+hard cost blocker: the fixed 1,000-game Stage 4 analyzer is not yet viable.
+The cohort logs are in `/tmp/buyback7400_base` and
+`/tmp/buyback7400_variant`.
 
 Fetch policy was reviewed separately. Autonomous Windswept Heath and
 Polluted Delta currently crack on play. Human and unpruned play can hold
