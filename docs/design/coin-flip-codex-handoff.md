@@ -1,3 +1,57 @@
+## Active owner checkpoint — 2026-12-12 04:10 UTC
+
+V3 remains sole writer/integrator; full Coin proper shared landing → PRIMARY
+build/viewer → Triple objective ACTIVE. Root bounded read-only reviewer; v4
+standby. No cap/default/GT/PRIMARY waiver or viewer launch.
+
+Hinata v9 full16 diagnostic ACTUAL1164 exit0/457d1d, captured04:02:58:
+engine/score/runtime-proof/build-proof0, 6,879,582 signature comparisons0mismatch,
+all16 exact native physical outcomes;14 exactnativeunits, shipped45/26 lower
+23,648/44,846 vs24,220/47,055. Canonical/heldout automatic arms WIN5 with
+1,065,663/933,275 units, both unchanged production2M guards PASS. Retained
+exact d8 recover; shipped old5/6 turns stillmissed (quality2), no waiver/adoption.
+Original Hinata source/input freeze now ended after actualcomplete+afterproof;
+its source and binary remain preserved, no new mutation/build there.
+V8/v9 exactscreen evidence archives added with explicit limitations:
+v8 286551B SHA2fa16eeede48312d635c3ce98e0ec6b7bee25ad360183283b40c583738569ce7;
+v9 287529B SHA2e9f0f7d2cb9308d3d9c65485e99d3a44a943e431a94a6f9802ac672d34262e9.
+
+Final integration CLEAN/PUSHED d36dbdac2c5c69c416498db96ab9696ac7ee731f,
+SRC490276f9db69eacd078aeab15be597c76c7aaa5f at coin-final-integration:
+CG9dc + typedc502 + v6..v9 + immediate OFF/M1 fast return, merged actual shared
+bbf3c52d4. Sole conflict was GT timestamp header, resolved exact incoming header;
+no actual GT adoption. Root verified every incoming Storage/CMC/reference/GT/cost
+change preserved, private source exact3c455, matrix keepsStorage+Coin; .codex350000.
+PRIMARY remainsaf3038fa6/closed viewer; dirtyref_bench and Triple untouched.
+
+Combined build-v2 ACTIVE/FROZEN: PRIMARY codex-coin/coin-final-combined-build-v2,
+queue2752441/session46884/completion1191. Static5357 source/input/script closure
+PASS; waited exact full16 PID/start AND actualreceipt0/all5markers0 before lock.
+./build.sh release -- --target mtg mtg-regression-test mtg-test --parallel2,
+then focused new fixtures and freshly built ALLmtg-test, bothdetectors/NCFD;
+always-run afterproof. Two4GiB compiler slots, measured memory projection
+CG9+compiler8+host3=20GiB, fresh admission. No combined runtime/unit PASS yet.
+Old build-v1 preparation stopped before any queue/compiler; unused, never launch.
+
+Fresh heldout15pairs/30jobs/20,462physical predeclaration unchanged. Reconstructive
+scope/scorer/runner/provenance prepared and root reviewed; finalconfig readyfalse,
+NO games launched/no inherited outcomes. Both arms final correct-rule SAMEPGO,
+JOINTfalse; MAIN2/PREP only differences. Per-stratum d0/d3/solo/2HG turn+units,
+everysearchedslower exactpaired d8 stillrequired. Synthetic scorer controls are
+explicitly fake under separate SYNTHETIC-selfcheck, never runtime evidence.
+Genuine combined PGO + all-slower audit preparation next; final source correctness,
+Coin13ENTRY, samepoolcost, strictrefs/viewer and CG individualclassification remain.
+
+ProtectedCG2688203/start48236093 ACTIVE/frozenc934,180physical/193aliases,
+17completedphysical/22aliases:14aliases recover;8aliases same5knownslower physical
+0/2/4/5/11. New response fixes0/2 exactactualWIN4;4/5/11 oldineligible triggers.
+No cancel/restart/duplicate; globalcompletion/afterproof pending.
+Owner25m2664198 fire04:01:15 actual0/2b8313,next04:26:15; watcher82985/1185live.
+Owner2h2664213 fire03:46:16 actual0/dfa4f9,next05:46:16. Standby2664346 ACK04:01,
+next04:26:25; root2671175 next04:12/session50694/2974. Alltimer coverage remains
+active-host only, not durable host-death wake guarantee. Reference195safe root07f85e.
+CI typedc502/CG9dc watched; combined d36 run48928006798 pending, no red claimed.
+
 ## Active owner checkpoint — 2026-12-12 03:38 UTC
 
 Owner v3 remains sole writer/integrator for the ACTIVE unfinished Coin landing,
