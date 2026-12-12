@@ -1,3 +1,35 @@
+## Pooled final measurement predeclaration — 2026-12-12 04:40 UTC
+
+V3 sole writer/full Coin→PRIMARY viewer→Triple objective ACTIVE. Combined d36/SRC490
+remains frozen; build-v2 2752441/session46884/completion1191 ACTIVE (~251/450 at04:37),
+PGO-v2 2754772/session9811/completion1206 waiting exact build actual0. No final
+combined unit/PGO result yet. Protected CG2688203 still18physical/23aliases complete,
+15 recovered aliases/8 persistent aliases; whole180 completion/afterproof pending.
+
+Fresh final measurement PREDECLARED before launch: coin-hinata-final-pool-v1 exact
+43jobs/29,699physical union of original immutable Hinata30/20,462 plus canonical
+Coin13/9,237. Hinata original manifest/index hashes unchanged; Coin exact current
+ENTRY job dictionaries, old rejectedJOINT-only flag removed. Both Hinata arms use
+same final correct-rule PGO, MAIN2/PREP only arm differences, JOINTfalse. One real
+child/proc/global manifest/binary/exit; fresh wins partitioned literally with hash
+receipts. GLOBAL signature counters never apportioned to subsets. Strict scoped
+scores and every-searched-slower exact paired d8 audit remain mandatory. Script,
+scope and readyfalse config archive/JSON committed in coin-flip-landing-evidence;
+no games/outcomes or independent subset execution claimed. Queue-freeze binds
+static scripts/scopes/configs and rechecks before ready transition. Driver waits
+exact PGO PID/start disappearance AND actualreceipt0/allproof0/reverification.
+Audit queue template awaits captured global queue PID/start; it must wait actual
+global completion/afterproof and explicit shared scoped receipt attribution.
+No new cap, GT, default, PRIMARY or viewer changes.
+
+Final standard prepared review PASS: all767jobs/209,958declared, all7offsets
+source-bound, scenario summary, overflow reject, quality2 includes all omissions,
+slower and failedcost.4worker9GiB memory exception plus serialized mandatory strict
+VPC1/cap4 and suboptimal4/cap9; Coin/Hinata/ExtraTurns samepool metrics. Not launched.
+Owner timer actual04:26:15/59b104 next04:51:15, watcher2757469/session42411/1240;
+2h next05:46. Standby v4 ACK/live. Root actual04:37:00/5c26d2 next05:02, watcher
+2759376/session51729/3073. All4timers/CG/build/PGO verifiedlive04:37/OOM0.
+
 ## Dependent gates checkpoint — 2026-12-12 04:20 UTC
 
 Combined build-v2 remains ACTIVE/FROZEN5357; actualcompletion1191/session46884
