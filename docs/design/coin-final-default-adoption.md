@@ -1,0 +1,32 @@
+# Hinata default candidate for final Coin integration
+
+This private candidate enables the two user-requested Hinata policies by default:
+main-two-only casting and concrete Orchard preparation before selected Soulfire,
+Crackle, or Magma Opus payoffs. It is **not a landing or an adoption verdict**.
+Current-source quality, cost, individual slower-game and correctness gates remain
+required before it is eligible to land.
+
+The executable delta from `d36dbdac2c5c69c416498db96ab9696ac7ee731f` / source
+`490276f9db69eacd078aeab15be597c76c7aaa5f` is exactly two existing provider reads:
+`EnvOn("MTG_HINATA_PAYOFF_ORCHARD_PREP", true)` and
+`EnvOn("MTG_HINATA_ALL_MAIN2", true)`. Other source changes are comments only.
+The candidate source is `7a6ea0105752073f142e65ebc4cf0326136925e6`. JOINT stays off. Explicit environment `0` and
+per-job arm `0` retain the comparison policy. Human/unpruned gates, concrete
+mana faces, all colour choices, setup and target collectors remain unchanged.
+No deck, profile, value leaf, mulligan table, reference, or ground truth changed.
+
+Old explicit `MAIN2=1, PREP=1` has the same effective booleans as new unset/empty
+defaults. Existing source490 logical outcomes and units can be reported under
+that exact mapping after those measurements complete. They remain **old-source
+measurements**. CPU/wall timing and binary provenance cannot be relabelled.
+Keep the source490 checkout and frozen binaries unchanged.
+
+No local compiler or engine is launched for this candidate yet. Required actual
+new-source work is Release/focused/full unit builds, genuine PGO with actual
+three-deck 48-game training receipts, clean-default/explicit-zero bridge checks,
+scenarios, strict references, 20 actual Coin CLI terminal games and exact-head
+Windows CI. The predeclared same-pool default bridge is 18 jobs / 1,087 games:
+12 searched cost shapes (1,065 games) plus six unchanged 2M production guards
+(22 games). Preserve the exact completed490 job dictionaries and compare every
+physical turn/digest/unit; no stale stamp copying or PGO retag is permitted.
+Any other executable/input change invalidates this narrow equivalence argument.

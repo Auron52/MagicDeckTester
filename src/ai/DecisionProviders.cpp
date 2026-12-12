@@ -7051,7 +7051,7 @@ static bool HinataOrchardJointEvalOn()
 
 static bool HinataPayoffOrchardPrepOn()
 {
-    static const bool on = EnvOn("MTG_HINATA_PAYOFF_ORCHARD_PREP"); // DEFAULT OFF; measured proposal
+    static const bool on = EnvOn("MTG_HINATA_PAYOFF_ORCHARD_PREP", true); // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::HINATA_PAYOFF_ORCHARD_PREP, on)
         && !HumanPlayActive() && !DecisionUnpruned();
 }
@@ -19117,14 +19117,14 @@ static int HinataFullOrderRank(const CardDefinition& def)
 // reasoning, the 2026-08-16 failure this supersedes, and why MTG_MAIN2_DROP is a prerequisite.
 bool HinataProvider::ClassifiesMainPhases() const
 {
-    static const bool s_env = EnvOn("MTG_HINATA_ALL_MAIN2");
+    static const bool s_env = EnvOn("MTG_HINATA_ALL_MAIN2", true); // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::HINATA_ALL_MAIN2, s_env);
 }
 
 bool HinataProvider::PlaysOnlySecondMain() const
 {
-    // USER 2026-12-11: Hinata needs only main 2. Keep this measurement arm OFF
-    // until the early-Orchard fold and its quality/cost checks are complete.
+    // USER 2026-12-11: Hinata needs only main 2. The explicit =0 arm retains
+    // the baseline policy for comparisons; automatic preparation remains provider-owned.
     return ClassifiesMainPhases();
 }
 
