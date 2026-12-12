@@ -173,6 +173,12 @@ PublicView Snapshot(const GameState& s);
 // And the determinised library of `s`'s player 0 (see PublicView::library).
 bool ReadsOpponentLibrary(const std::vector<Card>& mainboard);
 std::vector<Card> HiddenLibrary(const GameState& s, std::uint64_t seed);
+// E8 ACROSS AN END-STEP SYNC: `v` (the other side's end-step view, which Snapshot builds without a library) carries the
+// library `s` already projects for the other side (player 1's library of `s`: the turn projection's HiddenLibrary less
+// what `s`'s own turn took from it), so the sync's Project keeps it, and its numbers in the Given, instead of emptying
+// it. `s`'s own information only. Call it for a library READER (Side::reads_lib) only: a non-reader holds no library,
+// and a view with one marks it dealt (opponent_library_dealt).
+void CarryProjectedLibrary(const GameState& s, PublicView& v);
 
 // Write `v` into `s` as the foreign side (player 1): every controller-1 permanent and every projection card left in
 // player 1's zones or in exile is removed first, then `v`'s permanents are added (no enter triggers: they were

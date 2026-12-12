@@ -3995,13 +3995,17 @@ DuelResult RunDuel(const DuelConfig& cfg)
     auto end_step_sync = [&](Side& S, Side& O, int rnd, const std::function<void()>& body, bool& s_lost, bool& o_lost)
     {
         PublicView pv2;
-        O.thread.Run([&] { pv2 = Snapshot(O.st); });   // no library view and no `searched` bit: the next turn's view sends them
+        // No `searched` bit: the next turn's view sends it. No library from O either: a READER (S.reads_lib) keeps the
+        // library it already projects (CarryProjectedLibrary, below), so its own end-of-turn opponent draw does not deck
+        // an emptied projection (the scorer's E8 defect, in the real state).
+        O.thread.Run([&] { pv2 = Snapshot(O.st); });
         pv2.life = ViewLife(O);
         Loop(pv2);
         std::vector<Msg> m2;
         std::vector<std::string> notes2;
         S.thread.Run([&]
         {
+            if (S.reads_lib) { CarryProjectedLibrary(S.st, pv2); }   // E8: a reader keeps its projected library
             const Given g2 = Project(S.st, pv2);
             DuelLifeScope life_rec(S.st);
             body();
