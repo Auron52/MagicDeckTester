@@ -1,3 +1,35 @@
+## Third paired result, two-hour check, and disabled runner — 2026-12-12 07:52 UTC
+
+Mixed43 remains RUNNING, seven completed summaries. Second pair16115005 actual
+root1602d6 and ownerf8dc23 verify425uniqueGI+units/FNV/avg/noabandon: OFFturnsum2317/
+4losses/30,674,533u/CPU827420ms, ON2330/5losses/20,511,985u/CPU2067498ms.
+24slower/14faster, newONunwonGI386(oldT6), nooldlossrecovery. Third16116006 actual
+ownerf8dc23/root6fcafc: OFF2339/10losses/33,135,218u/CPU1193472, ON2354/10losses/
+22,940,293u/CPU1634018.35slower/18faster, newONunwon357(oldT8), oldloss212recoversT7.
+ALL88slower across firstthreepairs remain required exhaustivepairedD8; noquality,
+CPU/wall cost, productioncap or correctness waiver. Raw actualpool unchanged.
+
+Owner07:46:14.342728 fire ACTUAL1556/0/3f59f9 harvested, separate2h actual
+07:46:15.498716 checked durablelog. Rearmed final-only1584/session80082,
+PID2800284/start51251105 verifiedLIVE; next08:11:14.342728, next2h09:46:15.498716.
+Healtha1dbbc owner-health-20261212-0746.json verifies12exactstarts LIVE,
+16,558,368KiBavailable/OOMall0. Standbyv4 actual07:46:25.029545 ACK/no takeover,
+watch2799926/cell92 next08:11:25.029545. Root07:32 actual3276/0/1227f6 and
+watch2798097/start51151429/session89818/cell3323 next07:57 remain root-owned.
+Samefullgoal ACTIVE; PRIMARY/viewer/source490/private792/defaultadoption untouched.
+
+Scratch diagnostic runner profile/config/run/summary-check/trace-check/selftest
+now exists under hinata-first-pair-cost-diagnostic-runner. Delayed write1578
+completed actual768961 syntax0, not a runningengine. Ownreview strengthenedcensus
+coverage to exact three expected seeds. Actual4c7190:13engine-free adversarial
+checks PASS (win/unwon schema, GI/duplicate/units/physicaldigest/fold/avg/abandon/
+trace/summarycorruption), declared() exact6scope/originalfilesPASS. readyfalse;
+no diagnosticqueue orengine launched, no source edit. Root requested bounded
+actualrunner review; finalrunner archive stillpending. Priorimmutable4file scope
+archive unchanged. Requires actualparentcompletion+allafterproof, reviewedrunner,
+freshmemoryadmission, exactoriginalfiniteoutcome/digest/units and uncontended
+allseedcensus before any execution. Instrumentedtimings NOT adoption evidence.
+
 ## Exact first-pair review and prepared CPU diagnosis — 2026-12-12 07:32 UTC
 
 Root48c7a5 independently verified both425GI sets, unitfiles, FNV/avg/sums/noabandon:
