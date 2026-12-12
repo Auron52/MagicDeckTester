@@ -1,0 +1,55 @@
+{
+  "utc": "2026-12-12T22:53:59.009329+00:00",
+  "authorization": "Claude handoff e6ed3f3bf; parent release for exact v5 timer and waiter only",
+  "takeover_suspended": true,
+  "overall_objective_unfinished": true,
+  "verified_pins": [
+    {
+      "label": "recurring",
+      "pid": 2803192,
+      "start_ticks": 51356334,
+      "state": "S"
+    },
+    {
+      "label": "waiter",
+      "pid": 2992235,
+      "start_ticks": 56607728,
+      "state": "S"
+    }
+  ],
+  "actions": [
+    {
+      "pid": 2803192,
+      "signal": "SIGTERM",
+      "utc": "2026-12-12T22:53:59.009409+00:00"
+    },
+    {
+      "pid": 2992235,
+      "signal": "SIGTERM",
+      "utc": "2026-12-12T22:53:59.009486+00:00"
+    }
+  ],
+  "terminal_receipts": {
+    "recurring": {
+      "chunk_id": "e0ebf2",
+      "wall_time_seconds": 1.4268e-05,
+      "exit_code": 143,
+      "original_token_count": 4235,
+      "output": "Warning: truncated output (original token count: 4235)\nTotal output lines: 35\n\n{\"owner\": \"/root/continuity_backup_v3/continuity_backup_v4/continuity_backup_v5\", \"watching\": \"/root/continuity_backup_v3/continuity_backup_v4\", \"event\": \"check owner status and unfinished handoff\", \"pid\": 2803192, \"utc\": \"2026-12-12T08:31:54.292995+00:00\", \"interval_seconds\": 1500, \"next_utc\": \"2026-12-12T08:56:54.292995+00:00\", \"handoff\": \".claude/worktrees/coin-admit/docs/design/coin-flip-codex-handoff.md\", \"guarantee\": \"active-turn only; no closed-host/crash wake guarantee\"}\n{\"owner\": \"/root/continuity_backup_v3/continuity_backup_v4/continuity_backup_v5\", \"watching\": \"/root/continuity_backup_v3/continuity_backup_v4\", \"event\": \"check owner status and unfinished handoff\", \"pid\": 2803192, \"utc\": \"2026-12-12T08:56:54.194639+00:00\", \"interval_seconds\": 1500, \"next_utc\": \"2026-12-12T09:21:54.194639+00:00\", \"handoff\": \".claude/worktrees/coin-admit/docs/design/coin-flip-codex-handoff.md\", \"guarantee\": \"active-turn only; no closed-host/crash wake guarantee\"}\n{\"owner\": \"/root/continuity_backup_v3/continuity_backup_v4/continuity_backup_v5\", \"watching\": \"/root/continuity_backup_v3/continuity_backup_v4\", \"event\": \"check owner status and unfinished handoff\", \"pid\": 2803192, \"utc\": \"2026-12-12T09:21:54.062875+00:00\", \"interval_seconds\": 1500, \"next_utc\": \"2026-12-12T09:46:54.062875+00:00\", \"handoff\": \".claude/worktrees/coin-admit/docs/design/coin-flip-codex-handoff.md\", \"guarantee\": \"active-turn only; no closed-host/crash wake guarantee\"}\n{\"owner\": \"/root/continuity_backup_v3/continuity_backup_v4/continuity_backup_v5\", \"watching\": \"/root/continuity_backup_v3/continuity_backup_v4\", \"event\": \"check owner status and unfinished handoff\", \"pid\": 2803192, \"utc\": \"2026-12-12T09:46:53.965145+00:00\", \"interval_seconds\": 1500, \"next_utc\": \"2026-12-12T10:11:53.965145+00:00\", \"handoff\": \".claude/worktrees/coin-admit/docs/design/coin-flip-codex-handoff.md\", \"guarantee\": \"active-turn only; no closed-host/crash wake guarantee\"}\n{\"owner\": \"/root/continuity_backup_v3/continuity_backup_v4/conti\u20263235 tokens truncated\u2026ntee\": \"active-turn only; no closed-host/crash wake guarantee\"}\n{\"owner\": \"/root/continuity_backup_v3/continuity_backup_v4/continuity_backup_v5\", \"watching\": \"/root/continuity_backup_v3/continuity_backup_v4\", \"event\": \"check owner status and unfinished handoff\", \"pid\": 2803192, \"utc\": \"2026-12-12T21:26:51.457394+00:00\", \"interval_seconds\": 1500, \"next_utc\": \"2026-12-12T21:51:51.457394+00:00\", \"handoff\": \".claude/worktrees/coin-admit/docs/design/coin-flip-codex-handoff.md\", \"guarantee\": \"active-turn only; no closed-host/crash wake guarantee\"}\n{\"owner\": \"/root/continuity_backup_v3/continuity_backup_v4/continuity_backup_v5\", \"watching\": \"/root/continuity_backup_v3/continuity_backup_v4\", \"event\": \"check owner status and unfinished handoff\", \"pid\": 2803192, \"utc\": \"2026-12-12T21:51:51.369361+00:00\", \"interval_seconds\": 1500, \"next_utc\": \"2026-12-12T22:16:51.369361+00:00\", \"handoff\": \".claude/worktrees/coin-admit/docs/design/coin-flip-codex-handoff.md\", \"guarantee\": \"active-turn only; no closed-host/crash wake guarantee\"}\n{\"owner\": \"/root/continuity_backup_v3/continuity_backup_v4/continuity_backup_v5\", \"watching\": \"/root/continuity_backup_v3/continuity_backup_v4\", \"event\": \"check owner status and unfinished handoff\", \"pid\": 2803192, \"utc\": \"2026-12-12T22:16:51.281047+00:00\", \"interval_seconds\": 1500, \"next_utc\": \"2026-12-12T22:41:51.281047+00:00\", \"handoff\": \".claude/worktrees/coin-admit/docs/design/coin-flip-codex-handoff.md\", \"guarantee\": \"active-turn only; no closed-host/crash wake guarantee\"}\n{\"owner\": \"/root/continuity_backup_v3/continuity_backup_v4/continuity_backup_v5\", \"watching\": \"/root/continuity_backup_v3/continuity_backup_v4\", \"event\": \"check owner status and unfinished handoff\", \"pid\": 2803192, \"utc\": \"2026-12-12T22:41:51.191519+00:00\", \"interval_seconds\": 1500, \"next_utc\": \"2026-12-12T23:06:51.191519+00:00\", \"handoff\": \".claude/worktrees/coin-admit/docs/design/coin-flip-codex-handoff.md\", \"guarantee\": \"active-turn only; no closed-host/crash wake guarantee\"}\n"
+    },
+    "waiter": {
+      "cell_id": "175",
+      "session_id": 14532,
+      "chunk_id": "a13c33",
+      "wall_time_seconds": 90.464524783,
+      "exit_code": 143,
+      "original_token_count": 0,
+      "output": ""
+    }
+  },
+  "closure_verified_utc": "2026-12-12T22:54:14.788598+00:00",
+  "processes_absent": {
+    "2803192": true,
+    "2992235": true
+  }
+}
