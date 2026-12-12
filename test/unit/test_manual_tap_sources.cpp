@@ -1624,3 +1624,26 @@ TEST_CASE("literal land untappers: human production menu exposes every physical 
     const std::set<std::pair<int, int>> expected{{3721, 3723}, {3722, 3723}, {3722, 3724}};
     CHECK(targets == expected);
 }
+
+TEST_CASE("literal land untappers: manual mana offers cannot forge a green ability")
+{
+    for (const std::string name : {std::string("Arbor Elf"), std::string("Voyaging Satyr")})
+    {
+        GameState s = FreshMt();
+        const int source = PutMt(s, name, 3731);
+        PutMt(s, "Forest", 3732);
+        const auto offer = HumanPreTapOfferFor(s, s.battlefield[source]);
+        CHECK(offer.free_faces.empty());
+        CHECK(offer.fed_faces.empty());
+        CHECK(Contains(offer.why_not, "untap-land ability"));
+        CHECK_FALSE(Tap(s, "tap=" + name + "#3731:G").empty());
+        CHECK_FALSE(FindMt(s, 3731)->tapped);
+        CHECK(s.floating_mana.Total() == 0);
+        const TapTargetPumpPinScope target(3732, 0);
+        s.battlefield[source].pay_sac_eaten = true;
+        CHECK_FALSE(PermAbilitySourceLive(s, 0, 3731, PermAbilityMode::UntapLand));
+        s.battlefield[source].pay_sac_eaten = false;
+        s.battlefield[source].def_absent = true;
+        CHECK_FALSE(PermAbilitySourceLive(s, 0, 3731, PermAbilityMode::UntapLand));
+    }
+}

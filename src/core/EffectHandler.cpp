@@ -1,4 +1,5 @@
 #include "EffectHandler.h"
+#include "TriadPermissions.h"
 #include "SpellEffects.h"
 #include "RolloutTouch.h"
 #include "IndexCarry.h"
@@ -1681,6 +1682,8 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
 {
     switch (entry.trigger_kind)
     {
+        case StackEntry::TriggerKind::UpkeepTriad:
+            ResolveTriadUpkeepTrigger(state, entry);    return true;
         case StackEntry::TriggerKind::Cascade:
             ResolveCascadeTrigger(state, entry, def);   return true;
         case StackEntry::TriggerKind::Ripple:

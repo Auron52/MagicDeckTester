@@ -1728,6 +1728,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.library_top_revealed           = params.value("library_top_revealed", false);
     p.library_top_look               = params.value("library_top_look", false);
     p.free_hand_or_top_cast_once_own_turn = params.value("free_hand_or_top_cast_once_own_turn", false);
+    p.upkeep_triad_exile_free_play = params.value("upkeep_triad_exile_free_play", false);
     p.play_lands_from_library_top    = params.value("play_lands_from_library_top", false);
     p.cast_merfolk_from_library_top  = params.value("cast_merfolk_from_library_top", false);
     p.cast_spells_from_library_top   = params.value("cast_spells_from_library_top", false);

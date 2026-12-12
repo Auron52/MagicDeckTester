@@ -458,6 +458,7 @@ struct CardParams
     // One permission per physical object, usable only during its controller's turn.
     // Casting/alternative-cost transport must name which source it spends.
     bool                     free_hand_or_top_cast_once_own_turn = false;
+    bool                     upkeep_triad_exile_free_play = false;
     // "You may play lands from the top of your library." A STATIC permission on the battlefield
     // (TopLandPlayStaticSource, SpellEffects.h): while its controller is the active player, the
     // library TOP is a second source for the turn's land drop -- the SAME drop, not an extra one

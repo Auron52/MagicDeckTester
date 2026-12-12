@@ -56449,6 +56449,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // an untapped or opposing land. Keep the existing automatic payment
             // abstraction separate until its full land-recipe migration lands.
             if (HumanPlayActive() && sd->params.untap_target_land
+                && !src.def_absent && !src.pay_sac_eaten
                 && !src.tapped && CanTapNow(src, state.battlefield))
             {
                 for (const Permanent& target : state.battlefield)

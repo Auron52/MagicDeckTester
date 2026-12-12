@@ -599,6 +599,17 @@ struct Card
     uint8_t     m_ts_mask        = 0;
     int8_t      m_ts_saved_power = 0;
     int8_t      m_ts_saved_tough = 0;
+    // Physical ownership survives stolen-card casting and copy/face changes. Zero retains
+    // legacy zone ownership; the other values identify a real player/head, never a token.
+    enum class OriginHead : uint8_t { Legacy = 0, Player0, Player1, Opponent2 };
+    OriginHead  m_origin_head = OriginHead::Legacy;
+
+    void PreservePhysicalIdentityFrom(const Card& original)
+    { m_number = original.m_number; m_origin_head = original.m_origin_head; }
+    static constexpr int kFirstTokenNumber = 1000;
+    bool IsTokenCard() const
+    { return m_origin_head == OriginHead::Legacy && m_number >= kFirstTokenNumber; }
+
 
     // The enum value's ordinal is its bit index. CardType/Supertype/Color have < 32 values; Keyword
     // has > 32, so its mask and Bit() are 64-bit (a 32-bit `1u << 32` is UB -- see enum Keyword).

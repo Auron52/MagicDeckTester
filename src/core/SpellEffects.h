@@ -46215,6 +46215,7 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
         }
         if (mode == PermAbilityMode::UntapLand)
         {
+            if (p.def_absent || p.pay_sac_eaten) { return false; }
             const CardDefinition* td = CardDatabase::Instance().LookupCached(p.card);
             if (td == nullptr || !td->params.untap_target_land) { return false; }
             const int want = g_tap_target_pump_pin.target;

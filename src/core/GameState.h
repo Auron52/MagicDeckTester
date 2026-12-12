@@ -282,7 +282,8 @@ struct StackEntry
                            // definition at resolution; ResolveCastTriggerTeamPump (both worlds).
         CastDraw,          // Kozilek, Butcher of Truth's "when you cast this spell, draw four cards"
                            // (cast_trigger_draw, re-read off the source's definition); ResolveCastTriggerDraw.
-        KrarkCoin          // Krark's instant/sorcery cast trigger; source = that spell, enchant_target = Krark id.
+        KrarkCoin,         // Krark's instant/sorcery cast trigger; source = that spell, enchant_target = Krark id.
+        UpkeepTriad       // Exile each player's current top; per-card free-play permission until EOT.
     };
     TriggerKind         trigger_kind = TriggerKind::None;  // meaningful on EntryType::Triggered
     bool                is_copy     = false;  // demonstrate copy: resolves its payload but was
@@ -426,6 +427,7 @@ struct GameState
     // opponent2_slot != kNoOpponentSlot (core/OpponentDeck.h). Nothing else reads these zones.
     std::vector<Card>        opponent2_hand;
     Library                  opponent2_library;
+    std::vector<Card>        opponent2_graveyard;
     PayRollbackLedger        pay_ledger;
     int                      active_player_index   = 0;
     int                      priority_player_index = 0;
@@ -440,6 +442,16 @@ struct GameState
     // same-state rollbacks. Whole-state copy/assignment owns an independent vector.
     std::vector<DelayedDeathNode> delayed_death_nodes;
     std::vector<Card>        exile;
+    struct ExilePlayPermission
+    {
+        int card_number = 0;
+        int caster_index = 0;
+        int expiry_turn_seq = 0;
+        bool mana_cost_waived = true;
+        bool operator==(const ExilePlayPermission&) const = default;
+    };
+    std::vector<ExilePlayPermission> exile_play_permissions;
+
     // Per-copy id for TOKENS (Stage 6 directive, analysis-Mirrorwing Dragon.md): deck cards carry
     // 1..60 from deck setup; tokens draw unique ids from this counter (base 1000 keeps provenance
     // obvious) at every shared creation helper. Identity is what lets a token be a trick TARGET
@@ -453,7 +465,7 @@ struct GameState
     // because tokens DO reach the graveyard vector at the unguarded sacrifice sites -- see the note
     // on that function. Exact in both directions by construction: every creation helper draws from
     // this counter, and deck cards are numbered 1..N (N ~= 75 with a sideboard).
-    static constexpr int     kFirstTokenNumber     = 1000;
+    static constexpr int     kFirstTokenNumber     = Card::kFirstTokenNumber;
     int                      next_token_number     = kFirstTokenNumber;
     // Per-copy id for the passive opponent's SCHEDULED SPAWNS (the "1/1 Creature" bodies made at
     // GameEngine's turn start and by the rollout's twin), from this base up (2026-09-16). They used

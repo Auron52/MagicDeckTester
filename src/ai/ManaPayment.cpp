@@ -19041,6 +19041,12 @@ static HumanPreTapOffer ManaTapOfferFor(const GameState& state, const Permanent&
         return o;
     }
     const CardParams& q = def->params;
+    if (!intrinsic && q.untap_target_land)
+    {
+        o.why_not = "activate its untap-land ability, then tap the chosen land for mana";
+        return o;
+    }
+
     if (!intrinsic && !dmgev::CanPayManaTapLife(state, active, *def))
     { o.why_not = "you cannot pay its life cost"; return o; }
     // The payer's own source test (`usable()`'s template half): a land, a dork, a rock -- a filter
