@@ -670,6 +670,7 @@ const char* KindText(Action::Kind k)
         case Action::Kind::ActivateUntap: return "untap";
         case Action::Kind::Unearth: return "unearth";
         case Action::Kind::CompanionToHand: return "companion";
+        case Action::Kind::MainPreparation: return "main-preparation";
     }
     return "kind?";
 }
