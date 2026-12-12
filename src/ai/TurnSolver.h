@@ -2175,6 +2175,8 @@ public:
         // live payable source/target menu. The boundary fan chooses it before draw.
         std::int16_t upkeep_tutor_choice = -1;
         UpkeepResponseScriptRef upkeep_responses;
+        // Consumed BEFORE this main phase plan's land/casts, never at the next upkeep.
+        UpkeepResponseScriptRef main_preparation;
         // Herald's Horn's next-upkeep take/leave mask (GameState::scripted_upkeep_horn; -1 = none chosen).
         std::int64_t upkeep_horn_choice = -1;
         std::int8_t miracle_choice = -1; // first-draw optional cast: 0 decline, 1 cast
@@ -3352,6 +3354,7 @@ public:
     // The main-2 HOST's plan list inside search (EnumerateM2PlansBody, unmemoized) -- Maze's End F5 pins that it
     // applies the provider's plan-list restriction like every other enumeration.
     static std::vector<Plan> EnumerateM2HostPlansForTest(const GameState& state);
+    static std::vector<Plan> EnumerateMainPreparationForTest(const GameState& state, bool pre, SearchBudget* budget);
     // ...and the NEXT upkeep's legend-rule keep (Boars LK3): an upkeep legend rule whose copies differ that the
     // committed line left unpinned is searched at the end of the real turn; the winner goes to bits 2-3 of
     // state.scripted_legend_keep (-2 = nothing to decide).
@@ -3378,6 +3381,10 @@ public:
     // ...and its RESOLUTION node: a suspended tutor's search the real upkeep meets uncovered (a ripple free copy no
     // crossing could foresee) is searched at resolution, one copy per rank; returns the rank (-1 = one candidate).
     static std::pair<bool, bool> UpkeepBoundaryForTest(GameState& state, SearchBudget* budget);
+    static std::pair<std::uint64_t, std::uint64_t> MainPreparationStateKey(const GameState& state, bool pre);
+    // Exact owned pre-cast priority replay; stale/incomplete scripts are rejected.
+    static bool ApplyMainPreparation(GameState& state, const Plan& plan, bool is_pre_combat,
+                                     bool current_choice_only = false);
     static UpkeepResponseScriptRef ChooseRealUpkeepResponses(const GameState& state, int depth, int max_turns,
                                                               SearchBudget* budget, bool second_main,
                                                               int* selected_subdepth = nullptr, bool* truncated = nullptr);

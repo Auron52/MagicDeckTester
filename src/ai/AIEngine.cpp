@@ -779,7 +779,7 @@ inline bool CarriesPostApplyPin(const TurnSolver::Plan& p)
         || p.attack_land_search_choice >= 0 || p.combat_crack_choice >= 0 || p.discard_choice >= 0
         || p.vial_charge_choice >= 0 || p.saga_target_choice >= 0 || p.upkeep_land_search_choice >= 0
         || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
-        || p.upkeep_responses || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || p.echo_choice >= 0
+        || p.upkeep_responses || p.main_preparation || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || p.echo_choice >= 0
         || p.doth_put_choice >= 0 || p.eot_face_up_choice >= 0 || p.crossing_land_choice >= 0
         || p.atk_dork_release >= 0 || p.combat_landfall_target_choice >= 0 || p.landfall_target_choice >= 0
         || p.cast_trigger_target_choice >= 0
@@ -3745,8 +3745,17 @@ struct LinePayAuditGuard
     }
 };
 
+namespace
+{
+struct MainPreparationRestart
+{
+    UpkeepResponseScriptRef script;
+    bool menu_changed = false;
+};
+}
 bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         const std::function<void(GameState&)>& resolve_stack)
+try
 {
     // MANA COMPLETENESS ORACLE (MTG_MANA_ORACLE, default OFF; ManaOracle.h): audit this REAL decision
     // before anything moves -- on copies, under a RevealLogPause, so play itself is untouched.
@@ -3763,6 +3772,18 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // The Niv draw/damage loop: whatever this pass drew outside a flushed resolution (a land's ETB
     // draw) pings before the pass hands the state back. Rollout twin: ApplyPlanDirect's scope.
     DrawTriggerFlushScope _dtf_pass(state);
+    auto restart_main_preparation = [&](const TurnSolver::Plan& selected)
+    {
+        if (!selected.main_preparation) { return; }
+        const auto before = TurnSolver::MainPreparationStateKey(state, is_pre_combat_main);
+        // These are the effectful phase-exit scopes of this function. Drain at
+        // their normal boundary before a control transfer; the transported next
+        // choice is committed only AFTER all old plan pins and holds unwind.
+        if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
+        if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
+        const bool changed = before != TurnSolver::MainPreparationStateKey(state, is_pre_combat_main);
+        throw MainPreparationRestart{selected.main_preparation, changed};
+    };
     m_le_fire_pin = -1;   // a phase whose plan pins nothing fires the provider's count
     // A pre-combat pass re-decides the board combat will see: a scored-combat pin from an earlier pass is stale.
     if (is_pre_combat_main && !m_in_rollout) { m_script_atk_pin.clear(); }
@@ -5344,6 +5365,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 std::cerr << os.str();
             }
 
+            restart_main_preparation(plan);
+
             // ORDER-CONDEMNATION stamp (executor half of the lockstep pair -- see
             // GameState::m1_hand): the plan is chosen, nothing has executed -- the same
             // post-plan / pre-land / pre-cast point ApplyPlanDirect stamps, so the split-turn
@@ -5494,6 +5517,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             execgreedy::Record(m_lookahead_depth, m_in_rollout);
             plan = TurnSolver::Solve(state, is_pre_combat_main,
                                      TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
+            restart_main_preparation(plan);
             // GREEDY AURA-SWAP TIMING (MTG_SOLVE_COMBAT_SWAP, USER 2026-10-06): a pre-combat swap that
             // would tap a would-be attacker is dropped (DeferAuraSwapToCombat) and the d0 runner pins
             // the damage-max Arcanum Wings combat swap exactly as the rollout's horizon leaf does
@@ -5708,6 +5732,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     std::optional<PlanPaymentPinScope> rs_pay;
     auto adopt_resolve_post_apply = [&](const TurnSolver::Plan& x)
     {
+        restart_main_preparation(x);
         rs_pay.reset();
         rs_pay.emplace(x);
         TurnSolver::WritePostApplyStatePins(state, x);
@@ -7098,7 +7123,6 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                        &bp_budget, true,
                                                        m_search_post_combat, m_shared_tt);
                 execgreedy::RecordReSolvePins(extra, plan);
-                adopt_resolve_post_apply(extra);   // its post-apply pins, as it scored them
             }
             else
             {
@@ -7124,6 +7148,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 extra = TurnSolver::Solve(state, is_pre_combat_main,
                                      TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
             }
+            adopt_resolve_post_apply(extra);
             // The re-solve's own LAND DROP (MTG_BP_RESOLVE_LAND) -- same rule, same karoo guard as
             // the plan-carried branch above, and played BEFORE the continuation's casts so its mana
             // funds them. Without it the re-solve's projection counts a land the executor never
@@ -7878,7 +7903,6 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                                    &bp_budget, true,
                                                                    m_search_post_combat, m_shared_tt);
                             execgreedy::RecordReSolvePins(extra, plan);
-                            adopt_resolve_post_apply(extra);   // its post-apply pins (main site's note)
                         }
                         else
                         {
@@ -7886,6 +7910,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             extra = TurnSolver::Solve(state, is_pre_combat_main,
                                      TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
                         }
+                        adopt_resolve_post_apply(extra);
                         // The re-solve's LAND DROP -- twin of the main site (MTG_BP_RESOLVE_LAND).
                         if (BpResolveLandEnabled() && extra.land_decided
                             && !extra.land_to_play.empty() && exec_cont_lands_held == 0
@@ -10434,6 +10459,24 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // live search.
     if (replan_after_drop()) { return true; }   // MTG_EXEC_DROP_REPLAN: see the lambda
     return (s_full_depth && m_lookahead_depth > 0) ? false : cast_draw_engine;
+}
+catch (const MainPreparationRestart& restart)
+{
+    // Old pins/holds have unwound. Own the current choice, not a forecast suffix
+    // after private reveals. Use the REAL AI/logger for this real cast/ability.
+    m_committed_line.clear();
+    if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
+    if (!restart.menu_changed)
+    {
+        if (!restart.script || restart.script->choices.empty())
+        { throw std::logic_error("empty current main preparation"); }
+        const UpkeepResponseScript one{{restart.script->choices.front()}};
+        GameEngine game(*this); game.SetLogger(m_logger);
+        if (ApplyUpkeepResponsePrefix(state, game, one) == UpkeepResponseResult::Invalid)
+        { throw std::logic_error("invalid current main preparation choice"); }
+        if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
+    }
+    return TakeTurn(state, is_pre_combat_main, resolve_stack);
 }
 
 // ---- Land drop ----

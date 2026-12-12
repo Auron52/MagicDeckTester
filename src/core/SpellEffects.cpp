@@ -6748,7 +6748,8 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
         // Target legality and the ordered physical host alternatives are not part
         // of the old tap-list replay key. Decline it for legacy untappers until
         // the complete mode/host transition is keyed and replayed.
-        if (!d->params.mana_requires_land_subtype.empty()) { scaling_bail = true; }
+        if (!d->params.mana_requires_land_subtype.empty() || d->params.untap_target_land)
+        { scaling_bail = true; }
         if (scaling_bail) { if (!out_ord) { return false; } continue; }
         if (McDomain(d) && !domain_done)
         {

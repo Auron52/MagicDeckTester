@@ -39016,8 +39016,14 @@ inline bool ResolveLiteralUntapLand(GameState& state, int controller,
     return false;
 }
 
+// Targeted land untap is a priority action in native Triad states. Its mana
+// comes only from real land taps before/after the stacked literal activation.
+inline bool NativeUntapPreparationRequired(const GameState& state, const CardDefinition& def)
+{ return state.triad_rules_observable && def.params.untap_target_land; }
+
 inline bool ManaSubtypeGateLive(const GameState& state, int controller, const CardDefinition& def)
 {
+    if (NativeUntapPreparationRequired(state, def)) { return false; }
     if (def.params.mana_requires_land_subtype.empty()) { return true; }
     for (const Permanent& q : state.battlefield)
     {
@@ -39525,7 +39531,8 @@ inline const CardDefinition* UntapLandSourceDef(const GameState& state, const Pe
 {
     if (!state.deck_has_land_aura || p.card.IsLand() || p.def_absent) { return nullptr; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-    if (d == nullptr || d->params.mana_requires_land_subtype.empty()) { return nullptr; }
+    if (d == nullptr || d->params.mana_requires_land_subtype.empty()
+        || NativeUntapPreparationRequired(state, *d)) { return nullptr; }
     return d;
 }
 
@@ -56151,6 +56158,8 @@ inline const std::vector<Color>& EffectiveProducesFor(const GameState& state, in
                                                       const CardDefinition& def,
                                                       const Permanent* perm, bool in_hand)
 {
+    if (NativeUntapPreparationRequired(state, def))
+    { static const std::vector<Color> none; return none; }
     if (perm != nullptr && LandTypeChangedToIsland(state, *perm))
     {
         static const std::vector<Color> kIslandBlue{ Color::Blue };
@@ -57019,6 +57028,7 @@ inline void AddLensMana(ManaPool& pool, const GameState& state, const Permanent&
 inline void AddSourceToPool(ManaPool& pool, const GameState& state, const CardDefinition& def,
                             int yield_override, const Permanent* perm)
 {
+    if (NativeUntapPreparationRequired(state, def)) { return; }
     if (!(perm != nullptr && LandTypeChangedToIsland(state, *perm))
         && !dmgev::CanPayManaTapLife(state, state.active_player_index, def)) { return; }
     // SNOW provenance choke point (see ManaPool::snow_units): every unit this source adds is

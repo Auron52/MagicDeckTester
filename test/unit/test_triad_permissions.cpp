@@ -1228,3 +1228,247 @@ TEST_CASE("main priority preparation: explicit finish retains float and rejects 
     CHECK(ApplyUpkeepResponsePrefix(state,game,script) == UpkeepResponseResult::Invalid);
     CHECK(state.floating_mana.red == 2);
 }
+
+
+namespace
+{
+GameState NativePreparationBoard(Phase phase)
+{
+    GameState state; state.phase = phase; state.turn_number = 2;
+    state.triad_rules_observable = true;
+    state.battlefield.push_back(UpkeepPermanent("Voyaging Satyr",1));
+    state.battlefield.push_back(UpkeepPermanent("Sacred Foundry",2));
+    auto thalia = UpkeepPermanent("Thalia, Guardian of Thraben",31);
+    thalia.controller_index = thalia.owner_index = 1;
+    state.battlefield.push_back(thalia);
+    state.players[0].hand.push_back(TriadCard("Lightning Bolt",3));
+    state.players[1].life = 3;
+    state.players[0].library.push_back(TriadCard("Forest",4));
+    state.players[0].library.push_back(TriadCard("Forest",5));
+    return state;
+}
+void ResolvePreparationStack(GameState& state)
+{
+    while (!state.stack.empty())
+    {
+        const StackEntry entry = state.stack.back(); state.stack.pop_back();
+        const auto* def = CardDatabase::Instance().LookupCached(entry.source);
+        REQUIRE(def != nullptr);
+        REQUIRE(EffectHandler::Resolve(state,entry,*def));
+    }
+}
+}
+
+TEST_CASE("native main preparation: legacy untapper output is disabled before a literal activation")
+{
+    HumanPlaySuppress autonomous;
+    for (const char* name : {"Arbor Elf","Voyaging Satyr"})
+    {
+        GameState state; state.phase = Phase::PreCombatMain;
+        state.battlefield.push_back(UpkeepPermanent(name,1));
+        state.battlefield.push_back(UpkeepPermanent("Forest",2,true));
+        const auto* def = CardDatabase::Instance().LookupCached(state.battlefield[0].card);
+        REQUIRE(def != nullptr);
+        CHECK(ManaSubtypeGateLive(state,0,*def)); // preserved legacy context
+        state.triad_rules_observable = true;
+        CHECK_FALSE(ManaSubtypeGateLive(state,0,*def));
+        CHECK(EffectiveProducesFor(state,0,*def,&state.battlefield[0]).empty());
+        CHECK(UntapLandSourceDef(state,state.battlefield[0]) == nullptr);
+        CHECK(AvailableManaPool(state).Total() == 0);
+        CHECK(HumanPreTapOfferFor(state,state.battlefield[0]).route == HumanPreTapOffer::Route::None);
+        CHECK_FALSE(LiteralUntapLandTargetLegal(state,state.battlefield[0],0,*def));
+        CHECK(LiteralUntapLandTargetLegal(state,state.battlefield[1],0,*def));
+    }
+}
+
+TEST_CASE("native main preparation: complete physical prefixes retain the unchanged baseline in both mains")
+{
+    HumanPlaySuppress autonomous;
+    for (const bool pre : {true,false})
+    {
+        const GameState initial = NativePreparationBoard(pre ? Phase::PreCombatMain : Phase::PostCombatMain);
+        const auto plans = TurnSolver::EnumerateMainPreparationForTest(initial,pre,nullptr);
+        REQUIRE_FALSE(plans.empty());
+        CHECK(std::any_of(plans.begin(),plans.end(),[](const auto& p) { return !p.main_preparation; }));
+        bool physical_win = false;
+        for (const auto& plan : plans)
+        {
+            if (!plan.main_preparation) { continue; }
+            GameState replay = initial;
+            REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,pre));
+            CHECK(SelfHasLost(replay) || OpponentHasLost(replay) || replay.stack.empty());
+            if (!OpponentHasLost(replay)) { continue; }
+            const auto& choices = plan.main_preparation->choices;
+            CHECK(std::any_of(choices.begin(),choices.end(),[](const auto& c) {
+                return c.kind == UpkeepResponseChoice::Kind::Activation
+                    && c.action.sac_source_id == 1 && c.action.sac_victim_id == 2; }));
+            CHECK(replay.battlefield[0].tapped);
+            CHECK(replay.spells_cast_this_turn == 1);
+            physical_win = true;
+        }
+        CHECK(physical_win);
+    }
+}
+
+TEST_CASE("native main preparation: real depth zero and searched hosts re-solve after each actual choice")
+{
+    HumanPlaySuppress autonomous;
+    for (const int depth : {0,1})
+    {
+        for (const bool pre : {true,false})
+        {
+            INFO("depth=" << depth << " pre=" << pre);
+            GameState state = NativePreparationBoard(pre ? Phase::PreCombatMain : Phase::PostCombatMain);
+            AIEngine engine(MulliganProfile::DefaultProfile(),depth,20);
+            if (depth > 0)
+            {
+                const auto plans = TurnSolver::EnumerateMainPreparationForTest(state,pre,nullptr);
+                const auto winning = std::find_if(plans.begin(),plans.end(),[&](const auto& plan) {
+                    if (!plan.main_preparation) { return false; }
+                    GameState replay = state;
+                    return TurnSolver::ApplyMainPreparation(replay,plan,pre) && OpponentHasLost(replay);
+                });
+                REQUIRE(winning != plans.end());
+                MtgTestSeam::CommitPhasePlan(engine,*winning,pre);
+            }
+            engine.TakeTurn(state,pre,ResolvePreparationStack);
+            CHECK(OpponentHasLost(state));
+            CHECK_FALSE(SelfHasLost(state));
+            CHECK(state.battlefield[0].tapped);
+            CHECK(state.spells_cast_this_turn == 1);
+            CHECK(state.players[0].hand.empty());
+            CHECK(state.phase == (pre ? Phase::PreCombatMain : Phase::PostCombatMain));
+        }
+    }
+}
+
+TEST_CASE("native main preparation: a lethal response above a pending untap is a complete terminal candidate")
+{
+    HumanPlaySuppress autonomous;
+    GameState state = NativePreparationBoard(Phase::PreCombatMain);
+    state.floating_mana.red = 2;
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    const auto activations = GameEngine::UpkeepActivationOptions(state);
+    const auto untap = std::find_if(activations.begin(),activations.end(),[](const Action& a) {
+        return a.sac_source_id == 1 && a.sac_victim_id == 2; });
+    REQUIRE(untap != activations.end());
+    REQUIRE(game.ActivateUpkeepResponse(state,*untap));
+    REQUIRE(state.stack.size() == 1);
+    const auto plans = TurnSolver::EnumerateMainPreparationForTest(state,true,nullptr);
+    bool found = false;
+    for (const auto& plan : plans)
+    {
+        if (!plan.main_preparation || !plan.wins_this_turn) { continue; }
+        GameState replay = state;
+        REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,true));
+        if (OpponentHasLost(replay) && !replay.stack.empty())
+        { found = true; CHECK(plan.value > 0); CHECK(plan.actions.empty()); }
+    }
+    CHECK(found);
+}
+
+TEST_CASE("native main preparation: finite cuts return only completed replayable prefixes and bind the budget")
+{
+    HumanPlaySuppress autonomous;
+    GameState state; state.phase = Phase::PreCombatMain; state.triad_rules_observable = true;
+    state.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
+    state.battlefield.push_back(UpkeepPermanent("Forest",2,true));
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    const auto activations = GameEngine::UpkeepActivationOptions(state);
+    REQUIRE_FALSE(activations.empty());
+    REQUIRE(game.ActivateUpkeepResponse(state,activations.front()));
+    SearchBudget budget(1);
+    const auto binds = budgetbind::t_binds;
+    const auto plans = TurnSolver::EnumerateMainPreparationForTest(state,true,&budget);
+    REQUIRE_FALSE(plans.empty());
+    CHECK(budgetbind::t_binds > binds);
+    for (const auto& plan : plans)
+    {
+        REQUIRE(plan.main_preparation);
+        GameState replay = state;
+        REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,true));
+        CHECK(replay.stack.empty());
+    }
+}
+
+TEST_CASE("native main preparation: owned content and current payload validation survive independent copies")
+{
+    HumanPlaySuppress autonomous;
+    GameState state; state.phase = Phase::PreCombatMain; state.triad_rules_observable = true;
+    state.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
+    state.battlefield.push_back(UpkeepPermanent("Forest",2,true));
+    const auto menu = CollectUpkeepResponses(state);
+    const auto activation = std::find_if(menu.begin(),menu.end(),[](const auto& c) {
+        return c.kind == UpkeepResponseChoice::Kind::Activation; });
+    REQUIRE(activation != menu.end());
+    auto script = std::make_shared<UpkeepResponseScript>(); script->choices.push_back(*activation);
+    TurnSolver::Plan first; first.main_preparation = std::shared_ptr<const UpkeepResponseScript>(script);
+    TurnSolver::Plan copy = first;
+    copy.main_preparation = std::make_shared<const UpkeepResponseScript>(*script);
+    CHECK(first == copy);
+    CHECK(first.main_preparation != UpkeepResponseScriptRef{});
+    GameState actual = state;
+    REQUIRE(TurnSolver::ApplyMainPreparation(actual,first,true,true));
+    REQUIRE(actual.stack.size() == 1);
+    CHECK(actual.battlefield[0].tapped);
+    auto stale = std::make_shared<UpkeepResponseScript>(*script);
+    stale->choices.front().action.sac_victim_id = 999;
+    copy.main_preparation = std::shared_ptr<const UpkeepResponseScript>(stale);
+    CHECK_FALSE(first == copy);
+    actual = state;
+    CHECK_FALSE(TurnSolver::ApplyMainPreparation(actual,copy,true,true));
+    CHECK(actual.stack.empty()); CHECK_FALSE(actual.battlefield[0].tapped);
+    const auto key = TurnSolver::MainPreparationStateKey(state,true);
+    state.players[0].hand.push_back(TriadCard("Forest",9));
+    CHECK(TurnSolver::MainPreparationStateKey(state,true) != key);
+}
+
+TEST_CASE("native main preparation: a new land aura re-arms a same-main literal preparation continuation")
+{
+    HumanPlaySuppress autonomous;
+    PrioritySearchScope searched;
+    GameState state = NativePreparationBoard(Phase::PreCombatMain);
+    state.players[1].life = 5;
+    state.players[0].hand.clear();
+    state.players[0].hand.push_back(TriadCard("Overgrowth",6));
+    state.players[0].hand.push_back(TriadCard("Crackle with Power",7));
+    state.floating_mana.green = 4; // pays Overgrowth+Thalia; host remains untapped
+    state.deck_has_land_aura = true;
+    const auto actions = TurnSolver::CollectActionsForTest(state,true);
+    const auto aura = std::find_if(actions.begin(),actions.end(),[](const Action& action) {
+        return action.kind == Action::Kind::CastFromHand && action.card_name == "Overgrowth"
+            && action.enchant_target == 2; });
+    REQUIRE(aura != actions.end());
+    TurnSolver::Plan base; base.land_decided = true; base.actions.push_back(*aura);
+    CHECK((TurnSolver::PlanOpensBreakpointForTest(state,base) & (1 << 9)) != 0);
+    const auto before = TurnSolver::SnapshotActivatableAbilities(state);
+    GameState reached = state;
+    TurnSolver::ApplyPlan(reached,base,true);
+    REQUIRE_FALSE(OpponentHasLost(reached));
+    CHECK(TurnSolver::PostEntryActivationPending(reached,before));
+    CHECK_FALSE(TurnSolver::PostEntryActivationPending(reached,
+        TurnSolver::SnapshotActivatableAbilities(reached)));
+    const auto tails = TurnSolver::EnumerateBreakpointPlans(reached,true);
+    const auto winner = std::find_if(tails.begin(),tails.end(),[&](const auto& tail) {
+        if (!tail.main_preparation) { return false; }
+        GameState copy = reached;
+        TurnSolver::ApplyPlan(copy,tail,true);
+        return OpponentHasLost(copy) && !SelfHasLost(copy);
+    });
+    REQUIRE(winner != tails.end());
+    TurnSolver::Plan selected = base;
+    selected.bp_at = 0;
+    selected.bp_choice = static_cast<int>(winner - tails.begin());
+    GameState forecast = state;
+    TurnSolver::ApplyPlanWithRecordsForTest(forecast,selected,true);
+    CHECK(OpponentHasLost(forecast));
+    GameState actual = state;
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,20);
+    MtgTestSeam::CommitPhasePlan(ai,selected,true);
+    ai.TakeTurn(actual,true,ResolvePreparationStack);
+    CHECK(OpponentHasLost(actual));
+    CHECK_FALSE(SelfHasLost(actual));
+    CHECK(actual.battlefield[0].tapped);
+    CHECK(actual.spells_cast_this_turn == 2);
+    CHECK(actual.players[0].hand.empty());
+}

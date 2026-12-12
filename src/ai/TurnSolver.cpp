@@ -1790,6 +1790,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("upkreanim", first.upkeep_gy_reanimate_choice != dup.upkeep_gy_reanimate_choice);
     pl("upktutor", first.upkeep_tutor_choice != dup.upkeep_tutor_choice);
     pl("upkresponses", first.upkeep_responses != dup.upkeep_responses);
+    pl("mainprep", first.main_preparation != dup.main_preparation);
     pl("upkhorn", first.upkeep_horn_choice != dup.upkeep_horn_choice);
     pl("miracle", first.miracle_choice != dup.miracle_choice);
     pl("stut", first.suspend_tutor_choice != dup.suspend_tutor_choice);
@@ -32784,6 +32785,9 @@ struct CondemnSuppressGuard   // save/restore, so nested guards cannot clear an 
 // `pb_lazy` (MTG_PB_LAZY_CANDS; see PbLazyLayout): SolveWithLookahead's own request to hold the put-back
 // clone block lazily. nullptr everywhere else.
 struct PbLazyLayout;
+static bool MainPreparationLive(const GameState& state);
+static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
+    const std::function<std::vector<TurnSolver::Plan>(const GameState&)>& base);
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
                                                             bool is_pre_combat,
                                                             PbLazyLayout* pb_lazy = nullptr);
@@ -34289,6 +34293,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     { fold(0x454D45524941ull); fold(static_cast<uint64_t>(p.upkeep_gy_reanimate_choice)); }   // "EMERIA"
     if (p.upkeep_responses)
     { fold(0x55504B5343524950ull); fold(UpkeepResponseScriptKeyOf(*p.upkeep_responses)); }
+    if (p.main_preparation)
+    { fold(0x4D41494E50524550ull); fold(UpkeepResponseScriptKeyOf(*p.main_preparation)); }
     if (p.upkeep_tutor_choice >= 0)
     { fold(0x5550545554ull); fold(static_cast<uint64_t>(p.upkeep_tutor_choice)); }   // "UPTUT"
     if (p.upkeep_horn_choice >= 0)
@@ -34768,7 +34774,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.etbcounter_choice == -1 && p.sweep_choice == -1 && p.le_fire_choice == -1
         && p.vial_charge_choice == -1 && p.saga_target_choice == -1 && p.grace_choice == -1
         && p.athreos_coin_choice == -1
-        && p.upkeep_gy_reanimate_choice == -1 && !p.upkeep_responses && p.upkeep_tutor_choice == -1 && p.upkeep_horn_choice == -1 && p.miracle_choice == -1 && p.demon_trigger_choice == -1
+        && p.upkeep_gy_reanimate_choice == -1 && !p.upkeep_responses && !p.main_preparation && p.upkeep_tutor_choice == -1 && p.upkeep_horn_choice == -1 && p.miracle_choice == -1 && p.demon_trigger_choice == -1
         && p.suspend_tutor_choice == -1
         && p.next_draw_dredge_choice == -1 && p.next_draw_dredge_pins.empty()
         && p.next_klothys_choice == -1 && p.next_keranos_choice == -1
@@ -34852,7 +34858,7 @@ static bool PlanIsAxisVariantExceptOrder(const TurnSolver::Plan& p)
         || p.grace_choice >= 0
         || p.athreos_coin_choice >= 0
         || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
-        || p.upkeep_responses || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0
+        || p.upkeep_responses || p.main_preparation || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0
         || p.next_draw_dredge_choice >= 0
         || !p.next_draw_dredge_pins.empty()
         || p.next_klothys_choice >= 0
@@ -35863,6 +35869,8 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
     { h = Mix(h, 0x454Dull + static_cast<std::uint64_t>(p.upkeep_gy_reanimate_choice)); }   // value-gated
     if (p.upkeep_responses)
     { h = Mix(h, 0x55504B5343524950ull); h = Mix(h, UpkeepResponseScriptKeyOf(*p.upkeep_responses)); }
+    if (p.main_preparation)
+    { h = Mix(h, 0x4D41494E50524550ull); h = Mix(h, UpkeepResponseScriptKeyOf(*p.main_preparation)); }
     if (p.upkeep_tutor_choice >= 0)
     { h = Mix(h, 0x555054ull + static_cast<std::uint64_t>(p.upkeep_tutor_choice)); }
     if (p.upkeep_horn_choice >= 0)
@@ -37435,7 +37443,8 @@ enum : uint64_t {
     kActSwampEmblemMana = 229,
     // Imperious Perfect's token, then the scaled dork (Wellwisher Elves, 2026-12-06): an untapped, able-to-tap scaled
     // mana dork with the number of TOKEN creatures its count includes in bits 40+ -- see CollectActivationKeys.
-    kActScaledDorkTokens = 230
+    kActScaledDorkTokens = 230,
+    kActNativeLandPreparation = 231
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -37590,6 +37599,24 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     }
     if (d == nullptr) { return; }
     const CardParams& pp = d->params;
+    if (NativeUntapPreparationRequired(state, *d) && !p.tapped && !p.pay_sac_eaten
+        && CanTapNow(p, state.battlefield))
+    {
+        bool target = false;
+        for (const auto& land : state.battlefield)
+        {
+            if (LiteralUntapLandTargetLegal(state, land, ctrl, *d)) { target = true; break; }
+        }
+        if (target)
+        {
+            // Re-collect after actual board/resource changes while a literal
+            // untapper remains usable. This is an arming delta, not a pruning
+            // approximation of its host modes or a counter pretending to add G.
+            const auto key = TurnSolver::MainPreparationStateKey(state, state.phase != Phase::PostCombatMain);
+            const auto signature = key.first ^ ((key.second << 1) | (key.second >> 63));
+            out.push_back(ActKey(num, kActNativeLandPreparation) | ((signature & 0xFFFFFFull) << 40));
+        }
+    }
     const bool reaper_exile = pp.gy_exile_creature_zombie_cost.has_value();
     const std::optional<ManaCost>& exile_cost = reaper_exile
         ? pp.gy_exile_creature_zombie_cost : pp.pharika_exile_cost;
@@ -42466,6 +42493,7 @@ bool TurnSolver::SplitPostCombatTail(const GameState& s, const Plan& plan, Plan&
     head = plan;
     head.actions.clear();
     tail = plan;
+    tail.main_preparation = {}; // already consumed before the head's land/casts
     tail.actions.clear();
     for (const Action& a : plan.actions)
     { (prov.DefersToPostCombat(s, a) ? tail : head).actions.push_back(a); }
@@ -67906,6 +67934,7 @@ namespace solvememo
             || a.athreos_coin_choice != b.athreos_coin_choice
             || a.upkeep_gy_reanimate_choice != b.upkeep_gy_reanimate_choice
             || a.upkeep_responses != b.upkeep_responses
+            || a.main_preparation != b.main_preparation
             || a.upkeep_tutor_choice != b.upkeep_tutor_choice
             || a.upkeep_horn_choice != b.upkeep_horn_choice
             || a.miracle_choice != b.miracle_choice
@@ -68516,7 +68545,22 @@ inline Dumper g_dumper;
 }
 TurnSolver::Plan TurnSolver::Solve(const GameState& state, bool is_pre_combat, const GreedyPermit& permit)
 {
-    routetape::Suspend _rts;   // a solve inside a route link's apply is not the link's own resolution
+    routetape::Suspend _rts;   // a nested solve does not record the enclosing route's resolution
+    if (MainPreparationLive(state))
+    {
+        auto candidates = MainPreparationPlans(state, is_pre_combat, [&](const GameState& copy)
+        { return std::vector<Plan>{ SolveUncached(copy, is_pre_combat, permit) }; });
+        if (candidates.empty()) { throw std::logic_error("uncovered native main priority"); }
+        Plan best = std::move(candidates.front());
+        for (std::size_t i = 1; i != candidates.size(); ++i)
+        {
+            const auto& candidate = candidates[i];
+            if ((candidate.wins_this_turn && !best.wins_this_turn)
+                || (candidate.wins_this_turn == best.wins_this_turn && candidate.value > best.value))
+            { best = std::move(candidates[i]); }
+        }
+        return best;
+    }
     // THE TRIPWIRE ran when the caller built `permit` (GreedyPermit's constructor checks both the
     // claimed depth and the innermost search frame -- see greedywindow in TurnSolver.h). There is
     // no way in here without one, so there is nothing further to check.
@@ -81003,6 +81047,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
                             BpPrefixSnap* bp_capture, const BpPrefixSnap* bp_resume,
                             int caller_line)
 {
+    // The sibling share describes the pre-prefix root. Different physical
+    // preparations produce different activation/availability snapshots.
+    if (bp_resume == nullptr && plan_in.main_preparation) { (void)PrePlanShareTake(state); }
+    if (bp_resume == nullptr && !TurnSolver::ApplyMainPreparation(state, plan_in, is_pre_combat))
+    { throw std::logic_error("invalid owned main preparation"); }
+    if (plan_in.main_preparation && (SelfHasLost(state) || OpponentHasLost(state))) { return; }
     const int m2_seen0 = std::exchange(t_m2_tail_seen0_in, 0);
     // THE POST-COMBAT TAIL (TurnSolver::SplitPostCombatTail): a main-1 plan whose deferred actions execute after
     // combat applies WITHOUT them here; they ride the state (GameState::m2_tail) to SimulateCombat's end. A RESUMED
@@ -93683,6 +93733,15 @@ static bool TapTutorPutTargetTagged(const Action& act)
 // is an equality partition, so a redundant token splits no class and moves nothing. A completeness fix, no flag.
 static bool CastKeysX(const CardDefinition* d) { return d != nullptr && d->card.m_mana_cost.has_x; }
 
+static void AppendMainPreparationSignature(std::string& signature, const TurnSolver::Plan& plan)
+{
+    if (!plan.main_preparation) { return; }
+    const auto& script = *plan.main_preparation;
+    signature += "|mainprep=" + std::to_string(script.root_h1) + ":" + std::to_string(script.root_h2);
+    for (const auto& choice : script.choices)
+    { signature += ":" + std::to_string(choice.menu_rank); }
+}
+
 static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_bestow_sig, bool host_sig,
                                      bool cre_host_sig, bool rep_sig)
 {
@@ -94033,6 +94092,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
     { AppendWfSongHalberdierCantripOrderSignature(sig, p); }
     if (WfPonderPreordainSongOrderOn() || WfPonderPreordainFeatOrderOn())
     { AppendWfPonderPreordainSongOrderSignature(sig, p); }
+    AppendMainPreparationSignature(sig, p);
     return sig;
 }
 
@@ -101402,6 +101462,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         { AppendWfSongHalberdierCantripOrderSignature(sig, p); }
         if (WfPonderPreordainSongOrderOn() || WfPonderPreordainFeatOrderOn())
         { AppendWfPonderPreordainSongOrderSignature(sig, p); }
+        AppendMainPreparationSignature(sig, p);
         return sig;
     };
     // The autonomous signature goes through the arena builder (identical string, see PlanSigFastOn);
@@ -104585,6 +104646,23 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             }
             if (feeds) { mask |= 1 << 9; break; }
         }
+    }
+    // Native land-untap preparation is a same-main decision after a new source,
+    // haste, Aura, land or refund changes its exact current menu. The key delta
+    // below the class gate decides whether anything actually became available.
+    if ((mask & (1 << 9)) == 0 && state.triad_rules_observable
+        && TurnSolver::PostEntryBreakpointClassOn())
+    {
+        bool native = false;
+        for (const auto& source : state.battlefield)
+        {
+            if (source.controller_index != state.active_player_index || source.def_absent) { continue; }
+            const auto* def = CardDatabase::Instance().LookupCached(source.card);
+            if (def && def->params.untap_target_land) { native = true; break; }
+        }
+        for (const auto& action : p.actions)
+        { if (action.def && action.def->params.untap_target_land) { native = true; break; } }
+        if (native) { mask |= 1 << 9; }
     }
     // Raggadragga (Boars I3b): a plan that can fire its cast trigger can untap a tapped mana creature mid-phase
     // (kActUntapRefund) -- the same width bound the target axis uses says whether it can fire at all.
@@ -116515,7 +116593,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 832;   // +8: Plan::wf_skerry_ponder_before_brainstorm, keyed in Xaxes below.
+static constexpr std::size_t kPlanDomAssertedSize = 848;   // +8: Plan::wf_skerry_ponder_before_brainstorm, keyed in Xaxes below.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -116705,6 +116783,8 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.upkeep_tutor_choice);
             add(static_cast<bool>(pl.upkeep_responses));
             if (pl.upkeep_responses) { adds(std::to_string(UpkeepResponseScriptKeyOf(*pl.upkeep_responses))); }
+            add(static_cast<bool>(pl.main_preparation));
+            if (pl.main_preparation) { adds(std::to_string(UpkeepResponseScriptKeyOf(*pl.main_preparation))); }
             add(pl.upkeep_horn_choice);   // Herald's Horn (Boars I1): in padding, so the size pin cannot catch it
             add(pl.miracle_choice);
             add(pl.suspend_tutor_choice);   // Profane's crossing-recorded fetch: in padding, so the size pin cannot catch it
@@ -116946,6 +117026,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     if (a.next_draw_dredge_choice != b.next_draw_dredge_choice) { d += " next_draw_dredge_choice"; }
     if (a.next_draw_dredge_pins != b.next_draw_dredge_pins) { d += " next_draw_dredge_pins"; }
     if (a.upkeep_responses != b.upkeep_responses) { d += " upkeep_responses"; }
+    if (a.main_preparation != b.main_preparation) { d += " main_preparation"; }
     if (a.next_klothys_choice != b.next_klothys_choice) { d += " next_klothys_choice"; }
     if (a.next_keranos_choice != b.next_keranos_choice) { d += " next_keranos_choice"; }
     if (a.eot_face_up_choice != b.eot_face_up_choice) { d += " eot_face_up_choice"; }
@@ -119371,9 +119452,10 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
     b += p.dredge_pins.capacity() * sizeof(int);
     b += p.keranos_targets.capacity() * sizeof(int);
     b += p.next_draw_dredge_pins.capacity() * sizeof(int);
-    if (p.upkeep_responses)
+    for (const auto* ref : { &p.upkeep_responses, &p.main_preparation })
     {
-        const auto& script = *p.upkeep_responses;
+        if (!*ref) { continue; }
+        const auto& script = **ref;
         b += sizeof(UpkeepResponseScript) + 32 + script.choices.capacity() * sizeof(UpkeepResponseChoice);
         for (const auto& choice : script.choices)
         {
@@ -120606,7 +120688,7 @@ static long long PbLazyStoredBytes(const std::vector<TurnSolver::Plan>& real, co
     return static_cast<long long>(b);
 }
 
-static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
+static std::vector<TurnSolver::Plan> EnumeratePlansWithLandBase(const GameState& state,
                                                             bool is_pre_combat,
                                                             PbLazyLayout* pb_lazy)
 {
@@ -120923,7 +121005,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& sta
 // entirely; its measured wash was COVERAGE (41k of 1.28M enumeration calls), not hit rate (38%)
 // and not the cap. Same gates, same cache/promotion policy, key at is_pre_combat=false (which
 // now folds the live condemnation stamp -- the filter changes this harvest).
-static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& state)
+static std::vector<TurnSolver::Plan> EnumeratePlansM2MemoizedBase(const GameState& state)
 {
     const bool memo_ok = enummemo::Enabled() && !HumanPlayActive()
                       && !g_bp_root_enum
@@ -121113,6 +121195,143 @@ static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& s
     }
     if (m2_lz.active) { PbLazyMaterialize(plans, m2_lz); }
     return plans;
+}
+
+// Preparation belongs to THIS main, separate from the next-upkeep script. Each
+// completed prefix owns its enumeration root and re-collects its ordinary
+// land/cast tail on the board it actually produced. No pending object is scored
+// as a cast-ready main-phase board.
+static bool MainPreparationLive(const GameState& state)
+{
+    if (!state.triad_rules_observable || HumanPlayActive()
+        || (state.phase != Phase::PreCombatMain && state.phase != Phase::PostCombatMain))
+    { return false; }
+    if (!state.stack.empty() || GameEngine::UpkeepMiracleCard(state) != 0) { return true; }
+    for (const auto& source : state.battlefield)
+    {
+        if (source.controller_index != state.active_player_index || source.tapped
+            || source.def_absent || source.pay_sac_eaten || !CanTapNow(source, state.battlefield)) { continue; }
+        const auto* def = CardDatabase::Instance().LookupCached(source.card);
+        if (def && def->params.untap_target_land) { return true; }
+    }
+    return false;
+}
+static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
+    const std::function<std::vector<TurnSolver::Plan>(const GameState&)>& base)
+{
+    std::vector<TurnSolver::Plan> plans;
+    if (state.stack.empty() && GameEngine::UpkeepMiracleCard(state) == 0)
+    { plans = base(state); } // the unchanged no-preparation alternative
+    const auto root_key = BuildBreakpointKey(state, pre);
+    struct Node { GameState state; UpkeepResponseScript script; };
+    UpkeepResponseScript initial;
+    initial.root_h1 = root_key.h1; initial.root_h2 = root_key.h2;
+    std::vector<Node> pending{{state, std::move(initial)}};
+    std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> visited, completed;
+    visited.insert(root_key);
+    SearchBudget* budget = TurnSolver::DecisionBudget();
+    bool has_complete = !plans.empty();
+    RevealLogPause pause;
+    while (!pending.empty())
+    {
+        if (has_complete && budget && (budget->Exhausted() || budget->Overrun()))
+        { ++g_fs_trunc_events; break; }
+        Node node = std::move(pending.back()); pending.pop_back();
+        const auto menu = CollectUpkeepResponses(node.state);
+        // Put the deterministic pass/decline/fail-find path first. A finite
+        // budget can cut the frontier, never fabricate a completed candidate.
+        for (auto it = menu.rbegin(); it != menu.rend(); ++it)
+        {
+            ConsumeAt(budget, unitsite::kDeadCross);
+            GameState child = node.state;
+            AIEngine response_ai(MulliganProfile::DefaultProfile(), 1);
+            GameEngine game(response_ai);
+            const UpkeepResponseScript one{{*it}};
+            const auto result = ApplyUpkeepResponsePrefix(child, game, one);
+            auto script = node.script; script.choices.push_back(*it);
+            if (result == UpkeepResponseResult::Invalid) { continue; }
+            const auto key = BuildBreakpointKey(child, pre);
+            if (result == UpkeepResponseResult::Complete)
+            {
+                // The root's lone finish is exactly the no-preparation branch.
+                if (script.choices.size() == 1 && it->kind == UpkeepResponseChoice::Kind::Pass
+                    && state.stack.empty()) { continue; }
+                if (!completed.insert(key).second) { continue; }
+                std::vector<TurnSolver::Plan> tails;
+                if (SelfHasLost(child) || OpponentHasLost(child))
+                {
+                    TurnSolver::Plan terminal; terminal.land_decided = true;
+                    terminal.wins_this_turn = OpponentHasLost(child) && !SelfHasLost(child);
+                    terminal.value = terminal.wins_this_turn ? std::numeric_limits<int>::max()
+                                                            : std::numeric_limits<int>::min();
+                    tails.push_back(std::move(terminal));
+                }
+                else
+                {
+                    if (!child.stack.empty()) { throw std::logic_error("incomplete main preparation"); }
+                    tails = base(child);
+                }
+                auto owned = std::make_shared<const UpkeepResponseScript>(std::move(script));
+                for (auto& tail : tails)
+                { tail.main_preparation = owned; plans.push_back(std::move(tail)); }
+                has_complete = has_complete || !tails.empty();
+            }
+            else if (visited.insert(key).second)
+            { pending.push_back({std::move(child), std::move(script)}); }
+            if (has_complete && budget && (budget->Exhausted() || budget->Overrun()))
+            { ++g_fs_trunc_events; return plans; }
+        }
+    }
+    return plans;
+}
+static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
+    bool is_pre_combat, PbLazyLayout* pb_lazy)
+{
+    if (!MainPreparationLive(state))
+    { return EnumeratePlansWithLandBase(state, is_pre_combat, pb_lazy); }
+    if (pb_lazy) { *pb_lazy = {}; }
+    return MainPreparationPlans(state, is_pre_combat, [&](const GameState& copy)
+    { return EnumeratePlansWithLandBase(copy, is_pre_combat, nullptr); });
+}
+static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& state)
+{
+    if (!MainPreparationLive(state))
+    { return EnumeratePlansM2MemoizedBase(state); }
+    return MainPreparationPlans(state, false, [&](const GameState& copy)
+    { return EnumeratePlansM2MemoizedBase(copy); });
+}
+
+std::pair<std::uint64_t, std::uint64_t> TurnSolver::MainPreparationStateKey(const GameState& state, bool pre)
+{
+    const auto key = BuildBreakpointKey(state, pre);
+    return {key.h1, key.h2};
+}
+
+bool TurnSolver::ApplyMainPreparation(GameState& state, const Plan& plan, bool pre, bool current_choice_only)
+{
+    if (!plan.main_preparation) { return true; }
+    const auto& script = *plan.main_preparation;
+    if (state.phase != (pre ? Phase::PreCombatMain : Phase::PostCombatMain)
+        || script.choices.empty()) { return false; }
+    // Root stamps distinguish forecasts within enumeration. They include that
+    // context's pins, so they are not a second pure-state admission certificate.
+    // Every current owned choice is validated by full rank AND payload below.
+    // Real execution only commits the current legal owned choice. Its next menu
+    // is searched again on the actual board, after any new private information.
+    const auto& selected = script.choices.front();
+    const auto menu = CollectUpkeepResponses(state);
+    if (selected.menu_rank < 0 || static_cast<std::size_t>(selected.menu_rank) >= menu.size()
+        || menu[static_cast<std::size_t>(selected.menu_rank)] != selected) { return false; }
+    if (current_choice_only && state.stack.empty() && selected.kind == UpkeepResponseChoice::Kind::Pass)
+    { return false; } // no recursive no-op preparation
+    AIEngine response_ai(MulliganProfile::DefaultProfile(), 1);
+    GameEngine game(response_ai);
+    if (current_choice_only)
+    {
+        const UpkeepResponseScript one{{selected}};
+        return ApplyUpkeepResponsePrefix(state, game, one) != UpkeepResponseResult::Invalid;
+    }
+    return ApplyUpkeepResponsePrefix(state, game, script) == UpkeepResponseResult::Complete;
 }
 
 // CROSS-DECISION TREE-REUSE PROBE (MTG_TREE_REUSE_PROBE; docs/design/cross-decision-tree-reuse.md).
@@ -156774,6 +156993,13 @@ std::pair<std::uint64_t, std::uint64_t> TurnSolver::PriorityStateKeyForTest(
 void TurnSolver::FinalizeFoldTagsForTest(const GameState& state, std::vector<Action>& actions)
 {
     FinalizeFoldTags(state, actions);
+}
+
+std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPreparationForTest(
+    const GameState& state, bool pre, SearchBudget* budget)
+{
+    DecisionBudgetScope root(true, budget, state);
+    return pre ? EnumeratePlansWithLand(state, true, nullptr) : EnumeratePlansM2Memoized(state);
 }
 
 std::vector<Action> TurnSolver::CollectActionsUnderRootForTest(const GameState& state, bool is_pre_combat,
