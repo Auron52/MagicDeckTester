@@ -1,3 +1,9 @@
+## V34 native preparation verification live — 2026-12-12 16:31 UTC
+
+Source9249c82c3 PUSHED(actualdfd8f9/0). Setup ACTUALc348f7/0 completed BEFORE launch, all3790+1837 unchanged; exact6 changed source/fixture paths retained. Wrapper2915547/start54378767/session22748, exclusive final-only1477, launch17c857/0. Source/scripts/inputs FROZEN through genuine terminal and after-proof. Seven new families must register, then focused with PREPLAN_SHARE_VERIFY+signature checks, Human+Unpruned, prune, routine, actual writer and DOM. No V34 outcome yet.
+
+Root bounded final review passed source/transport/fixtures, with known full-mode/general-priority/payment/viewer limits retained. This gate must pass before native current-main preparation is considered validated. Full objective ACTIVE; no analyzer/profile/Codex-play games yet. Owner1460 next16:50:50,2h18:05:51; standby126 next16:51:52, root4081 next16:41:58. Coin parked/four holds preserved; no closed-host/crash guarantee.
+
 ## Native current-main preparation adopted; fresh V34 required — 2026-12-12 16:31 UTC
 
 Adopted separate owned Plan::main_preparation carrier, complete-prefix search fan with unchanged baseline, actual stack resolution before ordinary re-collection, finite-budget binding and terminal/loss ranking. D0/horizon route uses the same actual preparation; the real executor transports one current choice across old-pin unwind, commits through its actual logger, then re-solves the actual same main. Root stamps identify forecast context; per-step exact rank+payload validates legality. Same-main activation deltas and site9 re-collection now cover new host output; pre-prefix shared snapshots are discarded before effects. Native Triad-context untappers no longer supply legacy printedG/Aura credits to payer/projections, and structural cache decline preserves this boundary. Legacy nonnative behavior remains covered by existing tests.
