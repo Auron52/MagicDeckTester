@@ -3809,8 +3809,18 @@ struct HinataOrchardJointArm
 {
     const HinataFirstMainMechanicsArm first_main;
     std::int8_t saved = heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL];
-    HinataOrchardJointArm() { heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 1; }
-    ~HinataOrchardJointArm() { heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = saved; }
+    std::int8_t saved_prep = heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP];
+    HinataOrchardJointArm()
+    {
+        // Exercise the legacy joint arm independently of automatic preparation.
+        heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+        heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 1;
+    }
+    ~HinataOrchardJointArm()
+    {
+        heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = saved;
+        heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = saved_prep;
+    }
 };
 GameState HinataOrchardJointBoard()
 {
