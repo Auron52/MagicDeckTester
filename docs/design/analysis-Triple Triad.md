@@ -1,3 +1,9 @@
+## V45 genuine Human isolated RED preserved — 2026-12-12T19:45:02.058095+00:00
+
+Original2000/de6fb9 exit1 saved0d9b21/0; fresh build/33registration/hookauditPASS. DEFAULT19cases/1610assertionsPASS,84sig0: both Intent families now pass. Human+Unpruned19cases16pass/3fail,1722assertions1718pass/4fail: Human live sacrifice main_prompts0vs1 (free_cast_sources1043), implicit preview errors (triad2313 twice), nonlethal actual-viewer missing Culling plan (triad2384). Continuation/focus/combined/prune/routine/protocol/DOM not run. After0 unchanged3790+1837+3scripts; raw/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v45. Diagnosis pending; no production defect inference. V40 remains last combined PASS.
+
+Native turn-depth draft is separate scratch-only; no adoption/runtime. Owner1942 next19:45:49,root4413 next20:01:57,standby149 next19:46:51; same goal ACTIVE/solewriter and protected jobs unchanged.
+
 ## V45 frozen verification launched — 2026-12-12T19:43:35.135135+00:00
 
 Fixture-only source938d0a836a093dbbdd8b8542f0ca13ba6bf77015 pushedd82d86/0; root exact four-hunk static PASSbca74b/0. Setup954ad8/e2bbda completed86b855/0:3790 source/input+1837 external+3scripts unchanged, only Intent fixture differs from V44. Original684851/session44819; exclusive2000 stores original terminal before persistence. Wrapper2955051/start55534489 verified in v45/wrapper-identity.json. Same33 registrations/19 isolated cases and full guarded Human/continuation/focus/prune/routine/writer/DOM gates. No source/script/input/dependency changes through genuine closure+afterproof. V40 remains last combined PASS; V44red preserved7022e7ac7.
