@@ -1,126 +1,127 @@
-# Mana redesign checkpoint — 2026-12-12 15:11 UTC
+# Mana redesign checkpoint — 2026-12-12 16:28 UTC
 
 Worktree `.claude/worktrees/mana-proto-a`, branch `wip/mana-proto-a-20261210`.
-Goal ACTIVE. No adoption/default/GT/tier/mana-clean ledger changes.
+Goal ACTIVE. Validated861 child-certificate fix ready for private checkpoint commit. No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
-User expects exclusions to be evaluated, not assumed; verbatim rulings in handoff.
+User: “I mean, I expect it to be excluded, but our process should evaluate that rather than assume.”
+Strategic exclusions require a retained exact-state comparison; no blanket Cloud prune.
 
-## Source and validated artifacts
+## Source and builds
 
-Published **1b05d4c21**, source tree **20e72b128f62a0ed40a05cf092beed9f1229f502**.
-Reports122–129 retain captured SAFE payment, actual FIT proof horizon, per-game
-aspiration and current-round crossing/end-step corrections. Maze884 actual8
-recoversT6; Soulstoke/Awakening authored actual8 misses recoverT3. Focused
-crossing census0searched gaps. Inwin verifier0hits is not general cache clearance.
+Published **52fc030e64ac01b5eb788b9dc06ab396f2b7815e**; source tree
+**26ee774869e6f953917c26a01d5ae6d09673dac0**. Production C++/tests exact HEAD.
+Grove i107 gain × opposing heads fixes authored original8 useful2HG miss.
+Focused20assertions and fresh full813:4857cases/3858315assertions/0skips/own0.
+Affected811/827/828:160games per source; all win turns fixed, heads1 exact.
+Four2HG AntiLife seeds change only opponentlife under PlagueDrone/Grove;
+09 work -184/payer. All changed traces replay source play/work exactly.
+Archive grove807-828 verified87members, pushed52fc.
 
-- i105 Release `mtg-i105-endstep-ready` SHA
-  `3dbea06c628bc699342309fc11c8dd1ea2498715276c345694ef4cdf2fa81b41`.
-  Fresh full792:4856cases/3858295assertions/0skips;680controls791 exact
-  play/work/finalFP versusi104; noFD/board/enabler mismatch.
-- Canonical PGO796 COMPLETE own0,360trainingjobs/9526games. i106
-  `mtg-i106-pgo` SHA `0cedd23746154d83c40034ccb708c0ebb4837ef4f1d6a5d4b53e78df788d5bf3`.
-  Compiler7971360games and native79928games exact play/work/finalFP.
-  Coverage80012actual8 games retain four useful original misses:
-  Elves1060003 4→3;AA1060196 5→4;EDF1060774 4→3;Merfolk1060546 6→5.
-  Same-policy AA/EDF held controls preserve their differences. NoFD/mismatch.
-- Grove i107 is now **validated, awaiting this checkpoint's commit/push**:
-  gain × OpponentHeads; original-payer fixture with ScriptedSweep/setup/value/
-  heurarm RAII. No new branch. Focused20assertions; fresh full8134857cases/
-  3858315assertions/0skips. Engine SHA
-  `c711e5279fa32408e65be2b1c20476a7ec4410d96110b6ca8510d2a885c31f0f`.
-  i107-source.{json,patch},green807.json record exact source/base/build hashes.
-  All807/813/827/828 drivers terminal0, owners6154/6177/6265 collected.
-  Population stays immutablei106. No local build remains active.
+Rejected832 key-placement trial: red831 is new-contract red, not proof old
+keys unsafe. Trial832 focused19pass; probe83376games all win/digest/work/
+finalFP exact. No selected benefit. Reversed only own patches. Canonical
+restore835 build/test own0; i109-restored engine/test byte-identical i107:
+engine c711e5279fa32408e65be2b1c20476a7ec4410d96110b6ca8510d2a885c31f0f;
+test aaded6a8ac99f8174e9c0510c5ba7051eb85f3d1aa7d98a7ad3d1480acb98e46.
+Default build/Release is restored. No active build/C++ trial.
 
-## Live jobs — one owner per tool session
+## Complete population798 — frozen i106, not the Grove binary
 
-| Stage | State / tool owner | Actual process / receipt |
+Source1b05d4c21197a2c9a34c21f90ae82eeddd74dab6/tree20e72;
+PGO SHA0cedd23746154d83c40034ccb708c0ebb4837ef4f1d6a5d4b53e78df788d5bf3.
+177000games/17700ten-gamejobs/87groups, exact651manifest. All cohorts reused;
+fresh_* labels are historical1199000 seeds, not newheldout. Fresh nproc32;
+16workers is measured memory exception after32worker RSSguard137; RSS28GB.
+Engine/analyzer own0; collected6091/6180. Canonical wall fixed-policy main69:
+CPU1.101, wall1.101, units1.001;6900pairedjobs,3451base-first/3449trial-first.
+Fixed cycling policy: **7better/59tie/3worse decks;42earlier/7later/0lost/0recovered**.
+Raw69 combined policy:8better/58tie/3worse; do not conflate attribution.
+Worse: EDF4.019→4.020 (1060207 4→6,1060317 4→5);
+Gods5.541→5.542 (1060172 6→7);Cyclone4.737→4.738 (1060419 4→5).
+Per-deck criterion still fails. Other contexts' later cases remain in result.json.
+
+All-regret825 COMPLETE, engine/driver0; functions6249 collected.38games,
+19comparison contexts, actual8/b0 bothpayers: every A target recovers normalold
+and is no worse than original8; zeroFD/board/enabler mismatch. This does not
+waive failed finite means.
+Historical original control553 comparison:71000games,18digest-only changes,
+227additional work-only changes, **no win-turn changes**. No source cause assigned.
+
+30FD observations/17contexts:26paired old/A,4A-only (EDF207,317std/held;
+Niv0001). Burn/AntiLife leaf_est4 entries are estimates, not simulated proofs.
+Fidelity838 COMPLETE own0:34paired exact-source replays, allwins/digests/work
+exact, all30FDs reproduced, zero board/enabler mismatch. Fullnative traces retained.
+Archive841 whole798-complete COMPLETE;35819members verified.844 keytrial247/utility153members verified.
+
+## Fidelity investigation — next concrete work
+
+FD839 COMPLETE engine/driver0; all3 A-only standard games wins/digests/work
+exact versus838, despite FD_TRACE observer. EDF207/317 returned verifiedT4
+lines replay without aT4win in the diagnostic itself. Do not assume Aura
+host, memo, rad counters or strategic pruning as cause. Actual207 T4 ComboOff
+is no-op;317 T4 Emiel loops do not win. Niv T4 prediction casts/draws more
+than execution and missesT5. Need locate scoring/recording/context divergence.
+840prefix-cacheOFF fails to fix all3.842BP_NODEOFF restoresEDF207/317T4,
+Niv0001T5,noFD. Temporary diagnostic843/846 engine0: resumedEDF207T3casts
+Cloud+bothWishes, wholeapplyretainsCloud+oneWish, with/withoutrecords.
+Audit847 confirmsbasequerypayable butchildq.has_continuation becomesUnmodeled,
+so finalchildlosesprefixcertificate. No Nivsame-cause claim. Reverteddebug843
+sourceexactHEAD. Red848 build0/test1:basecertificatepasses,childrejected;14assertions/1expectedfailure.
+Final861 adds the required nonempty-record guard unlessHasRecordedLandTail.
+Fourfocusedcases67assertions pass. Fresh full8634859cases/3858344assertions/
+0skips own0. Both binaries frozeni113 before separateNivredfixture:
+mtg-i113-plan-child-guard andmtg-test-i113-plan-child-guard; hashesfix861.json.
+Control862 COMPLETE683games/167jobs:680controlsallwin/digest/finalFPexact,
+originalallworkexact;12A-EDFworkchanges. EDF207/317restoredT4/actual8digests,
+0FD;Niv0001stillT6/pred5.0board/enablermismatch. Bothowners33238/17902collected.
+Archive866 child861-863-validated verifies1030members;Nivdiagnosis archive16members verified;51356collected, othercounts inreport.
+
+Niv857/859 diagnostic reveals secondBrainstorm samehandIDs42,43,58,19,4,
+avail4/float1 but sourcealone retainszero-counterNeedle46. Ranking4,3,2,1,0
+vsreal4,2,3,1,0 tucksLookoutonlyinreal. DebugsourceREVERTED. Red865 current
+uncommittedtest_depletion_sba.cpp reproduces3expectedfailures/54assertions;
+build0/test1. Failed864Library.clear API retained;865usesLibrary{}.
+NoNivproductionchange yet. See report142 lexical-safe-continuation proposal:
+markcastframe safe only duringcompleted-resolution inlinecantrip continuation,
+sweep onlywhenall enclosingframes on SAMEstatearesafe. Preserveotherparent
+referenceguard;doNOT globallyremoveit ortuneNivarounddeadland. Addfixture
+chainpremises(IzzetSignet24/Brainstorm2)beforegreen. ExistingFungusAurahost
+controlmustretainoldpost-resolutiontiming. No newstrategicbranch.
+
+## Utility evaluation and user review
+
+Cloud/Trace resource comparison in mana-strategic-exclusions.md establishes a
+scoped next-turn retained-Cloud advantage. Profitable casts/combo starts stay
+eligible, including neutralCloud with TrainingGrounds. Other body-only reports
+remain candidates until independently evaluated; capped/unmodelled are open.
+Original actual8 useful misses already repaired include Elves003,AA196,EDF774,
+Merfolk546, Maze884 and authored Soulstoke/endstep timing cases. Historical
+reports122–135 and their verified archives retain exact evidence/limits.
+
+Magus836 commonT2 choice point: original8/b0 allT2choices wins6; legal existing
+main-phase diagnostic continuation wins5 from identical snapshot. Initialroot
+original8T5 via earlierLoot does not waive this later-state miss. Standalone
+review and report137 retain full CSVs. Proposed extra hold-until-main timing
+choice for exactly one readyMagus is under user review; **not implemented**.
+Pending async question offers scoped timing prototype or measure existing
+main-only policy first. Continue independent fidelity/quality work pendingreply.
+
+## Live tools and ownership
+
+| Stage | Owner | Receipt |
 |---|---|---|
-| whole798 | LIVE unified58222, ONLY functions6091 | driver3515841 /launch3515977 /engine3515988;whole798/meta.json |
-| finish814 | waits798 engine then analyze798.py;unified81373, ONLY functions6180 | driver3595860;finish814.json/analyze798.log |
-| recover825 | waits completed798analysis then all-regret actual8;unified56395, ONLY functions6249 | driver3632032;recover825/meta.json |
+| Windows830 | unified44437, only functions6291 | run48990079401,52fc;ci830.json/log WATCHING |
+| none local | all terminal/collected | only Windows830 remains live |
 
-798 passed12300/17700chunks; still live, no complete means/CPU/FD claim.
-Do not restart/cancel or launch duplicate dependent stages. Collect every real
-terminal exit; none of the pending outcomes is assumed. Binaries freeze after build.
+All prior builds/798/814/825/838–865 terminal and collected. Do not duplicate.
+Windows red takes priority. Prior1b05 Windows48975290885green, own0.
+Reference845 complete own0,145trees safe16:05; unified3395 collected. No viewer/reference edits;
+run fresh scan before session close.
 
-whole798:177000games/17700jobs/87groups, exact651manifest and balanced10game
-arm ordering. All cohorts reused; fresh_* labels are historical, not newheldout.
-Fresh nproc32, measured16worker memory exception (prior32worker RSSguard137),
-RSS28GB. Whole651177000games/+10.5%CPU describes historicali91, noti106.
-Current per-deck means, every later/lost/FD and canonical ab_wall CPU are pending.
+## Next steps
 
-recover825 derives **all** later/lost comparisons including holding/fixedHollow;
-runs both arms actual8/b0, deduplicates exact jobs and records both normal-old
-and original8 recovery.2smallslots/16GB process cap: priorEDF8 used~6GB/game,
-fresh nproc recorded at launch. This backstop never waives per-deck means.
-
-## Completed checks / evaluations beyond published source
-
-- Grove red802: manual coloured tap winsT3;2HG sweep leaves1life/search8T4.
-  One-head passes. Build/test exits0/1. Required scaling fix builds807.
-  Targeted affected811320before/after games complete, all win turns fixed;
-  heads1 exact play/work/finalFP. Four2HG AntiLife seeds differ only in
-  opponent life per trace828, both payers;09work -184/arm. NoFD/mismatches.
-  Scope803 reads all17700provider banners: eight2HG providers inherit false
-  OpponentLifegainUseful; affected AntiLife/ModernRW absent there; heads1×1.
-  Statement reachability is not patched population or CPU equivalence.
-- Native finite805 Gods1060172 exactly matches live pair:old6/A7 inclwork/play.
-  Actual8 recovery804 both5/digest e4bb269dc8446c67/83547units.810Cyclone1060419
-  both4 and Jumbo1199785 both3, matching paired play; noFD/mismatch.
-- Codex replay806 is a bounded utility review, not sweep/signoff. EarlyT2Magus
-  default handback stopsT2 with explicit old-payer PROVEN NO-WIN throughT8,
-  searched8/17184244units. Decline optionalT3upkeep then auto8 wins6; existing
-  MAGUS_UPKEEP=0 searched-main diagnostic wins5. Do not call it wasteful.
-  Root original/A already8→T5, not a new unrecoverable root game. Loot-prefix
-  auto8 gives7 bothpayers;holdT2 gives6. Full CSVs/limits in standalone review.
-- GDB815/corrected817 identify life535 extra1 as **Canyon reactive sacrifice
-  dig**, not Staff ability. Actual board:threeCanyons+Mountain, noMystic.
-  Wargear/Canyon retains ScriptShort;Staff/City passes; all817engine exits0.
-  No useful offensive route in exact Mountain-only state. No compoundStaff
-  development justified solely for it; genuine paid continuations stay open.
-  Failed816 third control uses absent ManaConfluence, driver1/engine exit
-  unretained;no result claimed. Standalone frontier review preserves limits.
-- FD_TRACE819 engine0/checker1: exact finite wins/digests, Awork146427 vs
-  untraced146481(-54). Analysis820 records observer perturbation, not exactwork.
-  Native805A has1872all-prefilter refusals,0paid admits/certificates; zero
-  admits is not identical-menu proof or evidence newplayablebranches caused loss.
-- Scope822 actual6/b0 old/A both5/same804digest/83547units. Full-tail finite6
-  originaldigest but95174units;323positive consider answers, not purecache
-  attribution. All3games/driver0;noFD/mismatch. No policy change adopted.
-
-## Exact next steps
-
-1. Grove807/813/827/828 validation complete. Commit/push its code, fixture,
-   updated docs and six evidence archives to the private branch; watch new
-   Windows run, recording own exit. No source-pending or red-only push.
-2. Prepared `tag823-{test,source}.patch`/tag823-prepared.json are **not applied**.
-   After Grove checkpoint, apply test-only and record intended red after an
-   explicit unit build. Source trial tags AugmentGenerationOn at BuildSimKeyBase,
-   retaining original/native keys and unchanged numeric tag; diagnostic native
-   bit stays unchanged. Nested-domain test uses existing MidTurn/Dedup interfaces.
-   Build/green then selected finite/actual8 controls first. Keep only if useful;
-   no automatic cosmetic hash change. If promising:fullunits/680controls and
-   full per-deck PGO means/CPU. No new strategic site/flag. Scope in budget doc.
-3. Collect798/814/825, inspect complete means, all later/lost/FD and CPU, archive
-   full raw. Keep exact frozen-binary attribution after Grove/key trial changes.
-4. Next uncapped coverage case needs actual usefulness and original8/b0 check.
-   Caps/unmodelled stay open, not clean. Deferred state-level retained-kill audit
-   idea is in strategic-exclusions; no implementation or oracle waiver.
-
-## Evidence / safety
-
-Uncommitted archives: pgo796-800778verifiedmembers;utility802-810145;
-frontier815-81726;trace819-82016;scope82214;grove807-82887. Read actual receipt before citing.
-Reports130–135 and standalone reviews retain failures/limits.
-Reference808 COMPLETE own0,145trees safe at14:19:55;functions6160collected.
-No viewer or references edited. Run safety scan again before session close.
-Windows1b05 run48975290885 GREEN/watchown0 at14:16:48,6060collected.
-5106run48967822539green;superseded55d7cancellation is not sourcefailure.
-
-
-partial826 named complete1000pair blocks:Gods5.541→5.542 (only0172later,
-0earlier);Cyclone4.737→4.738 (only0419later,0earlier). Their finite means
-still fail. Maze0outcomes yet/not dispatched; no Maze mean. This is scoped
-outcome-only data, not completed whole798/CPU/FD. Canonical key trial has
-concrete current targets but still needs controls/whole-deck validation.
+1. Checkpointvalidated861 source/test_manasolve change separately from redNivtest. Then implement lexicalsafe nesteddepletion checkpoint against red865, build/testcurrenttarget before source evidence; replayNiv0001. No C++buildcurrentlyactive.
+2. Archives841(35819),844(247/153),849(20) verified. Archive848–856 andfinalvalidation. Reports138–141 keepallfailurestages.
+3. Preserve no-adoption gate; fix useful replay defects before another expensive
+   whole population. Do not add branches to mask faulty execution or proofs.
+4. Push next integrated private batch after validated work/docs, watching Windows.

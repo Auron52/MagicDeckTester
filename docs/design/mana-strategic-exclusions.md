@@ -115,6 +115,12 @@ matched-prefix limits and the retained raw results are described in
 and report131. The relevant lesson for all exclusions is to check that the
 continuation can express the legal retained option before interpreting its loss.
 
+Follow-up836 checks the commonT2 choice point too: original8/0, with noT2
+choice forced, wins6; the legal main-phase Magus continuation wins5 from an
+identical snapshot. This is required useful state coverage. The earlierT1Loot
+initial-root5 cannot waive a miss from a different later state. A scoped extra
+timing choice is under user review; no prune or new site is implemented.
+
 ## Other reviewed cases
 
 - **Stronger Aura before a preserved tap: implemented prototype port.** Ring can fund

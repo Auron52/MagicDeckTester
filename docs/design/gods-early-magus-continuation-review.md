@@ -60,3 +60,32 @@ this state as a provider/search coverage finding. A future policy change must
 measure its quality and cost, including both formats; the root original game
 already recoversT5 at8/0. Continue the mana comparison with its frozen policies.
 No source policy, default, ground truth or mana-clean ledger changes here.
+
+
+## Follow-up836: a useful miss at the common choice point
+
+The earlier initial-game root comparison was insufficient to judge this later
+state. Common-prefix836 hands the **unrestricted choice ofT2 actions** to the
+original payer/search after CSV `1,-1,-1` (T1City, pass both mains). Actual8/0
+winsT6. The existing main-policy witness castsT2Pool+Magus from that same
+point, then winsT5 at8/0. Two additional snapshot replays, default and
+MAGUS_UPKEEP=0, have identical turn/phase/me/opponent/draw/events and full
+upcoming-library names. Both use original payment, same forced opening.
+
+| CommonT2 state continuation | Actual result |
+|---|---:|
+| Original policy, allT2 choices searched at8/0 | 6 |
+| LegalT2Magus then existing main-phase policy at8/0 | 5 |
+
+This is a **required useful state-coverage finding** under the user's rule.
+The finite native games actually reach the City-pass prefix. Initial-game8
+can instead cast LootT1 and win5, but that earlier different state does not
+resolve the missing useful continuation from the commonT2 board. No claim of
+an additional whole-game initial-root win follows.
+
+The handoff reserves new strategic choices for user review. A proposal to add
+one hold-until-main alternative when exactly one Magus is ready at upkeep is
+pending review. No new site or global provider-policy change is implemented.
+The heuristic-optimization workflow applies to the provider restriction;
+keeping both timings might require a reviewed branch rather than a blind rule.
+Quality and frequency/CPU must be measured before retaining any solution.

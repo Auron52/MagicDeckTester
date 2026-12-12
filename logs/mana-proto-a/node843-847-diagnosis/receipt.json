@@ -1,0 +1,29 @@
+{
+  "status": "COMPLETE",
+  "verified_members": 20,
+  "members_sha256": {
+    "build843.json": "9212b57a233cbadc5713e15a28a647031fc729147417574507cba6288e099ed3",
+    "build843.log": "fb925197816f7b956a777d76380581e5f77a3823ef27a7e26c7cc198b37c41d9",
+    "debug843.patch": "027bc536b556e87ebd47169100731a28592dd2082e7451b2b42509df1d86d4db",
+    "debug846/batch.err": "8f51c41160804262d0a1d032cf0fc114fc122ca6b6c7ef06e83782405752179c",
+    "debug846/batch.out": "0619e3ae9b46b0e475dadf78cffb403a6365a385ae3ff79ce3a97235c53459bf",
+    "debug846/manifest.json": "952ad72c2f9d3f929b829eabfc21f37914ae2e0bf7a9065961e12792e5633f57",
+    "debug846/meta.json": "58c86dee63ccc888210a046f398b42e4dea70966423aa6b0be9ad42085d17bf4",
+    "debug846/traces/debug846-EldraziDisplacerFlicker_reused_standard-1060207-trial_gi1060207.json": "6777d87e25459dc4ef1d0a784700a4dfc00dc9815d496fcaab73d919b2e7cba2",
+    "debug846/wins/debug846-EldraziDisplacerFlicker_reused_standard-1060207-trial.units": "0fd56d748516f2d87c382e8e3d9bdf06661fd41825b54011aa8a67e44f3b7f30",
+    "debug846/wins/debug846-EldraziDisplacerFlicker_reused_standard-1060207-trial.wins": "b5727c4d25b16e3f558999b73decaecf3c1c233209d11a74901d8713738220a1",
+    "debug846.py": "6188ca4bc9e99fccb8114a143a2c4e4ec53802556ef1171f7016207d1f3a6583",
+    "debug847/batch.err": "fab33cd855c518c2725305e6b633f921f1f1bbdeb51e1779049b7317e3b7065c",
+    "debug847/batch.out": "25877900f50783041fa379f5452080bcdc4317de0f2ef974a8e93298a34a1a36",
+    "debug847/manifest.json": "910e76c66114d2c095bfdfa683cc8566a04a85f3d086f17318eb53ec7455533f",
+    "debug847/meta.json": "58c86dee63ccc888210a046f398b42e4dea70966423aa6b0be9ad42085d17bf4",
+    "debug847/traces/debug847-EldraziDisplacerFlicker_reused_standard-1060207-trial_gi1060207.json": "98c8266a247627227b3c05a8f4194f64167ae9accab280867f193e96835f5ed5",
+    "debug847/wins/debug847-EldraziDisplacerFlicker_reused_standard-1060207-trial.units": "48424dd2894a167c824bbec4981dcd2b73b3af76083c3512631349296f246816",
+    "debug847/wins/debug847-EldraziDisplacerFlicker_reused_standard-1060207-trial.wins": "b5727c4d25b16e3f558999b73decaecf3c1c233209d11a74901d8713738220a1",
+    "debug847.py": "45890747e8bb8340a989f303cacc5f60670aa65d24a0a982da315f6ac78696b3",
+    "reference845.log": "93bfcc104e114f209fc5555e99b58da1b9fb86f5e09c7befb66a39f12f826fae"
+  },
+  "archive_sha256": "cbe934a9c3c083439fc8f5580a5cf87a6651171c00ca11afab0da2fc3110e971",
+  "scope": "Temporary debug843 source52fc+i110 diagnostic, reverted before red848. SameEDF207T3 start/plan resumed castsCloud+bothWishes, wholeapplyretainsCloud+oneWish, with/withoutrecords. Audit847basequerypayable; childcontinuationmetadataUnmodeled despite listedpayableprefix, losesprefixcertificate. NoNivsame-cause claim, quality/CPU oradoption. Bothenginerunsown0; observerextraappliesmayperturbcaches/work. Reference845own0/145treessafe. Diagnosticbinary hashnotattributedtofrozeni106.",
+  "created_utc": "2026-12-12T16:07:49.470632+00:00"
+}

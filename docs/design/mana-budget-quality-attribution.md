@@ -71,7 +71,7 @@ Zero paid admits does not prove identical menus: A may widen a walk, disable
 the index, or use a haste bailout. The separate nonbinding-capacity shortcut
 preserves exact play/work and does not change prices.
 
-## Native-policy key placement: an untested follow-up
+## Native-policy key placement: selected trial rejected
 
 The common BuildSimKeyBase discriminator uses NativeManaTailActive: A's
 root has the old untagged key and native forecasting gets the tag.
@@ -90,7 +90,10 @@ original policy's key values. It is not an established fix: cache collisions,
 replacement and root entries can still change finite work. Full-tail policy
 would also rename its keys. Any trial needs its own finite quality checks,
 unlimited recovery and whole-deck means, with a same-pool CPU measurement.
-No source change or flag implements this hypothesis yet. Between-decision
+The later832–833 trial implements only this placement and adds no flag.
+All38selected finite/actual8 outcomes, play digests, work and finalFP remain
+exact; no useful improvement is observed. The trial is reverted, not adopted.
+This is not a population CPU measurement. Between-decision
 isolation650 alone has already failed to restore the Gods/Cyclone targets.
 
 
@@ -138,8 +141,23 @@ estimateT6 through Loot; the returned shallow forecast/committed first plan
 then differs (old holds, A casts Loot). Both are unverified forecasts, not
 new actual8 misses. Native actual8 old/A already bothT5 in804.
 
-The trace does not establish a cache root cause. The native-policy key
-placement experiment scoped above remains a concrete follow-up after the
-current Grove build/validation. It changes no policy separation or strategic
-menu and must preserve original keys. Test it against the native finite and
-actual8 witnesses, then full per-deck means; a selected recovery is insufficient.
+The trace does not establish a cache root cause. The later native-policy key
+trial832–833 preserves every selected result/work count and is reverted for
+no demonstrated benefit. It supplies no quality fix or population cost result.
+Separately, common-state836 confirms a useful original8 provider timing miss
+(T2state6 versus legal5); see the Magus continuation review.
+
+## Completed current-source population798
+
+Frozeni106 source1b05, exact651manifest,177000games/87reusedgroups now complete.
+Fixed cycling policy main69:7better/59tie/3worse,42earlier/7later; balancedCPU
++10.1% versus units+0.1%. EDF4.019→4.020,Gods5.541→5.542 andCyclone4.737→4.738
+still fail the per-deck finite criterion. Every later context recovers actual8/b0
+(38games/19contexts,825), which does not waive the means. Reports138–139 and
+whole798-complete preserve full raw results and exact frozen attribution.
+
+All17forecast contexts reproduce with source-exact work/play in838. ThreeA-only
+standard cases keep exactwork/play under FD_TRACE839; breakpoint-node-OFF842
+restores their wins, whereas prefix-cache-OFF840 does not. Resumed-versus-complete
+apply needs investigation. These are diagnostic controls, not attribution of
+all quality costs or authorization to remove searched continuation choices.

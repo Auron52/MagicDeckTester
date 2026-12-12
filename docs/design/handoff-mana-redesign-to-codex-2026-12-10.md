@@ -1,13 +1,17 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
-Latest running-stage update (2026-12-12): checkpoint and report130–131 supersede
-pending-PGO notes below. Corrected-source PGO796, compiler/native parity797/799
-and useful actual8 controls800 complete. Whole798 is running177000reused games
-on frozen i106, with a live dependent analyzer814; no complete means yet.
-Grove red802 finds a useful2HG sweep-scaling miss;807/813 validate its
-correction with4857unit cases and320affected before/after games. Early Magus806 is evaluated, not excluded: optional hold
-and existing searched-activation diagnostic recover useful continuations.
-All process ownership and exact next steps are in mana-redesign-checkpoint.md.
+Latest stage update (2026-12-12): checkpoint and reports138–139 supersede
+pending-population notes below. Whole798 is complete:177000 reused games on
+frozeni106, fixed-policy main69 7better/59tie/3worse and balancedCPU+10.1%.
+Every later context recovers actual8/b0; three finite deck means still fail.
+Paired838 replays reproduce all30forecast observations with source-exact
+play/work. Existing breakpoint-node-OFF diagnostic842 restores threeA-only
+standard-case wins; resumed-versus-complete apply is under investigation,
+not an adopted switch. Grove52fc is validated/pushed independently,4857unit
+cases; no new-source population attribution. User expects each strategic
+exclusion to be evaluated, not assumed. CommonT2Magus original8 miss remains
+useful and its proposed extra timing choice is under user review. Exact
+source/build/process ownership and next steps are in mana-redesign-checkpoint.md.
 
 Latest continuation (2026-12-12): read mana-redesign-checkpoint.md and report
 §§122–129 before the historical handoff. Validated i105 passes 4,856 unit

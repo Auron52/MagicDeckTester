@@ -1,0 +1,25 @@
+{
+  "status": "COMPLETE",
+  "verified_members": 16,
+  "members_sha256": {
+    "build857.json": "3308e8fe5c31c6c954fbf732bdafdc7412f5555256e55ce2633dead8b3520bc7",
+    "build857.log": "46893e80bb4efaf3958e414d4357291b26fcbe5066c8afbd232f33700923ea22",
+    "build864.log": "6df1ee5ee34b07c2c455fcc4261a65f94280e4ff216b2bbea6fb90546054ca35",
+    "build865.log": "1b3028f60fb0879dff83d1be45a676325f80eac310870afc260f7aff00b0d397",
+    "debug857.patch": "d6c57c8ef9c2dfe221362a85bc923473a694bf1aeae8ed17f23e4c11c51f0eef",
+    "niv859/batch.err": "843627b816b235e1d52aa2046ecd3ae25099e06f9a4c891557fc1abefd3734dd",
+    "niv859/batch.out": "c5e49d951ae86f6ae4597acde2eefbc0f7043f76415f4d9fafa62f328a8e431d",
+    "niv859/manifest.json": "a041ff8552c257aa20c1eee80f95b811a5d8f3ebcba237f296a340dc49633892",
+    "niv859/meta.json": "658000e59edeb026e61ec3a6a16de0a25f861def880a76c7cbddf135b2957849",
+    "niv859/traces/niv859-NivMizzetCombo_reused_standard-1060001-trial_gi1060001.json": "e7d30a317f3b9adcc053775cc1698a816c04d8a46adf2cdab5e352f4746a7e17",
+    "niv859/wins/niv859-NivMizzetCombo_reused_standard-1060001-trial.units": "bec7e0595ef253989b2796300b5b2fbce53551b9e51536b07002803248c34012",
+    "niv859/wins/niv859-NivMizzetCombo_reused_standard-1060001-trial.wins": "08eb6f33aa5ef684b81799d3e932bbb8e923b55871d17a18f5a1585a94f9ac39",
+    "niv859.py": "96b838f85f2935361fec58c0fae2ffb225490b39e8f406cdbb1f368e7b8f8b9a",
+    "red865.json": "2b291bc6ad4160cd5e99ef5da43e5a9dd258bdbc4390c593a7e5dc67348087a0",
+    "red865.log": "91f98076d3c97fc30805df9b872a2ea575a7957c6210c8e310354f4225621391",
+    "red865.patch": "b41bc1c4d4cc6494cba330efcd5425974df4218f59528f821cfcb403cca1d30b"
+  },
+  "archive_sha256": "76c0dea93bfd824225f37ac2e1fe251336c924644188facad888ee49285ddfc9",
+  "scope": "Nivdiagnostic857/859 identifies onlyprediction retainszero-counterNeedle46 atsecondBrainstorm; samehand42,43,58,19,4;avail4float1;ranking4,3,2,1,0vsreal4,2,3,1,0. Known nested-resolution depletion guard, no provider tuning or fixyet. Temporarydebugreverted. Red865fixturebuild0/test1 threeexpectedfailures54assertions reproducesLookout andhand/librarymismatch. Failed864Library.clear API retained.",
+  "created_utc": "2026-12-12T16:27:07.616233+00:00"
+}

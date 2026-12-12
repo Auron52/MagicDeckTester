@@ -3958,3 +3958,48 @@ change only opponentlife under PlagueDrone/Grove;09work -184 per payer.
 Archive grove807-828 verifies87members. No new branch. Ready private commit.
 Live798/814/825 owners and prepared key823 trial are in the condensed checkpoint.
 This remains a private prototype; no adoption/GT/default/ledger/tier changes.
+
+
+### Published Grove / live key trial — 2026-12-12 15:20 UTC
+
+52fc030e6 pushed own0, source26ee774869e6f953917c26a01d5ae6d09673dac0.
+Windows48990079401 watcher ci830.json/log unified44437/functions6291 live.
+Key layout contract-only red831 build0/test1,4expected failures/19assertions.
+Source trial832 now building i108, unified2365/functions6296; no C++ edits.
+Probe833 baseline38 selected native/8 cases then i10838, unified87920/
+functions6298. No new strategy/menu; not yet a useful quality improvement.
+Main798 remains frozeni106; owner6091, dependent814/825 owners6180/6249.
+See checkpoint for exact next steps, all receipts and private/no-adoption rules.
+
+### Complete798 / fidelity localization — 2026-12-12 16:03 UTC
+
+Checkpoint rewritten with completed798/814/825/838 and restored52fc source.
+Reports138–139 retain fixed-policy7better59tie3worse,+10.1%CPU,+0.1%units;
+all19regret contexts recover actual8, finite3deckmeans still fail. Archive841
+whole798-complete verifies35819members;844keytrial247/utility153members.
+FD839exactall3A-onlystandard play/work;840prefixcacheOFF nofix;842BP_NODEOFF
+restoresEDF207/317T4,Niv0001T5/noFD. Next compare resumed versus full apply.
+Temporary diagnostic843 added under existing BP_TRACE, onlyEDF207T3; build
+unified59266. No C++ edits while build active. Debug patch843 retained; never
+ship hardcoded diagnostic. Reference845 live unified3395. Windows830 only
+functions6291, still watching52fc run48990079401. Magus timingreview unanswered.
+
+### Guarded child-certificate milestone — 2026-12-12 16:28 UTC
+
+Reports138–143/checkpoint authoritative. Complete798 rawarchive35819members
+retains failed3deckmeans/+10.1%CPU. Final861 checkedlisted-bills childquery
+with nonempty-record guard fixesEDF207/317T4/noFD. Full8634859cases/
+3858344assertions/0skips0;683control862all680play/finalFPexact,12A-EDFwork
+changes,originalallworkexact. No newmeans/CPU/adoption. Archive8661030+16members
+verified; all localsessions terminal/collected. i113binary+test frozen before
+independent red865 Nivtest (not included in this milestone's source commit).
+
+Niv859cause: samehand42,43,58,19,4/avail4/float1 atsecondBrainstorm;
+sourcekeepszero-counterNeedle46,realhasremovedit. Nivrankingdiff tucksLookout
+onlyreal. Tempdebug857reverted. New test_depletion_sba.cpp red865 reproduces
+3failures/54assertions; noNivsourcefix yet. Candidatelexical reference-safe
+continuation boundary and exact nextsteps in report142/checkpoint. Existing
+Fungusfirst-Aurahost timing muststay. No blanketparentguarddeletion.
+Reference845145trees safe/own0 at16:05; rerunbeforeclose. Windows830 only6291
+watching52fc; if superseded cancellation do not call it a sourcefailure. Watch
+new private push by actualSHA. Magus extra timingchoice stillawaits userreview.

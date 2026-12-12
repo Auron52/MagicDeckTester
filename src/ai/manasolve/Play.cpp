@@ -409,6 +409,9 @@ bool PlanCertificateScript(const GameState& st, const TurnSolver::Plan& plan, bo
     // The same reader serves both apply worlds. A certificate replay itself has an oracle hook and must not recurse.
     if (!PlanCertificateOn() || !AugmentOn() || !plan.mana_solver_added || plan.actions.empty()
         || manaoracle::t_hook != nullptr || t_depth > 0 || t_plan_cert_depth > 0 || shadow::InShadow()) { return false; }
+    // Whole-apply replay derives its continuation; it does not verify arbitrary attached
+    // records. Keep those outside this port except the existing matched land-only tail.
+    if (!plan.breakpoint_actions.empty() && !HasRecordedLandTail(plan)) { return false; }
     // A land-first final plan cannot use a land that this start board already spent. The search may carry a
     // marked land variant into a nested apply after its drop; otherwise A models a virtual third Forest and
     // produces an unexecutable certificate (Elves gi5). A later land slot can still follow an extra-drop effect.
@@ -434,10 +437,12 @@ bool PlanCertificateScript(const GameState& st, const TurnSolver::Plan& plan, bo
             board = &landed;
         }
         LineQuery q = LineQueryFromPlan(*board, final, pre_combat);
-        // These records add no cast/activation bills to the main prefix. Full strict/SAFE
-        // checks below still run, and recording must reproduce the exact fixed land tail.
-        // Unresolved ranks and every other continuation remain explicitly unsupported.
-        if (HasRecordedLandTail(final)) { q.has_continuation = false; }
+        // Solve only the listed bills here; this verdict alone is not a proof of the
+        // continuation. The strict whole apply and BOTH SAFE replays below must consume
+        // exactly this script without drops. Any unseen continuation bill fails them.
+        // Keeping the marker here refused even an empty child after its base prefix had
+        // been repaired, so a resumed node scored casts the committed child could not pay.
+        q.has_continuation = false;
         q.order = OrderPolicy::NearestPayable;
         q.site = "plan-cert";
         q.augment = true;

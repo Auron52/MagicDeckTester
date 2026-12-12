@@ -2325,11 +2325,14 @@ TEST_CASE("resource solver: a draw plan needs a certificate for its complete app
     CHECK(std::none_of(out.players[0].hand.begin(), out.players[0].hand.end(), [](const Card& c)
         { return c.m_name.str() == "Ancestral Anger" || c.m_name.str() == "Gold Rush"; }));
     CHECK(out.players[0].library.empty());
-    // An explicit drawn-card continuation is still outside the resource model, even if its listed
-    // prefix is payable. No short script may be installed on its behalf.
+    // This continuation draws only a Forest and adds no payment. The complete strict
+    // and SAFE replays can certify it even with a continuation rank attached.
     p.bp_choice = 0;
     script.clear();
-    CHECK_FALSE(manasolve::play::PlanCertificateScript(s, p, true, script));
+    REQUIRE(manasolve::play::PlanCertificateScript(s, p, true, script));
+    CHECK(script.size() == 2);
+    CHECK(manasolve::CheckSafeScript(s, p, true, script));
+    CHECK(manasolve::CheckSafeScript(s, p, true, script, nullptr, true));
 }
 
 TEST_CASE("mana ideal order: approved Aura rock untapper and life-gain constraints")
@@ -3825,6 +3828,66 @@ TEST_CASE("resource solver: R15 a haste grant cast EARLIER in the line hastes th
     const std::vector<Action> late{ Cast(s, "Llanowar Elves"), Cast(s, "Elvish Mystic"), Cast(s, "Concordant Crossroads"),
                                     Cast(s, "Elvish Clancaller") };
     CHECK(Run(s, late).kind == manasolve::Verdict::Unpayable);
+}
+
+TEST_CASE("resource solver: an empty breakpoint child can reuse a complete main certificate")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    EldraziFlickerProvider provider;
+    GameState s = Board({ "Forest", "Forest", "Island" },
+                        { "Living Wish", "Cloud of Faeries", "Living Wish", "Wild Growth" });
+    s.m_provider = &provider;
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.mana_solver_added = true;
+    plan.actions = { Cast(s, "Living Wish"), Cast(s, "Cloud of Faeries"),
+                     Cast(s, "Living Wish"), Cast(s, "Wild Growth") };
+    plan.actions[2].hand_index = 2;
+    plan.actions[3].enchant_target = s.battlefield[0].card.m_number;
+    std::vector<manaoracle::PayOption> base, child;
+    REQUIRE(manasolve::play::PlanCertificateScript(s, plan, true, base));
+    plan.bp_choice = TurnSolver::kBpEmptyChoice;
+    REQUIRE(manasolve::play::PlanCertificateScript(s, plan, true, child));
+    CHECK(manasolve::CheckScript(s, plan, true, child).ok());
+    CHECK(manasolve::CheckSafeScript(s, plan, true, child));
+    CHECK(manasolve::CheckSafeScript(s, plan, true, child, nullptr, true));
+}
+
+TEST_CASE("resource solver: a continuation bill cannot use a listed-prefix certificate")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    GameState s = Board({ "Island", "Island", "Island" }, { "Preordain" });
+    for (int id = 200; id < 203; ++id)
+    {
+        Card c = CardDatabase::Instance().Lookup("Sol Ring")->card;
+        c.m_number = id;
+        s.players[0].library.push_back(c);
+    }
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.mana_solver_added = true;
+    plan.bp_choice = 0;
+    plan.actions = { Cast(s, "Preordain") };
+    auto q = manasolve::LineQueryFromPlan(s, plan, true);
+    q.has_continuation = false; // only the listed Preordain bill is modelled
+    q.want_cert = true;
+    auto solver = manasolve::MakeSolver("resource");
+    const auto v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    const auto checked = manasolve::CheckCertificate(q, v.cert);
+    INFO(manasolve::CertResultName(checked.result), ": ", checked.why);
+    CHECK(checked.result == manasolve::CertCheck::ScriptShort);
+    std::vector<manaoracle::PayOption> script;
+    CHECK_FALSE(manasolve::play::PlanCertificateScript(s, plan, true, script));
 }
 
 TEST_CASE("resource solver: captured payments preserve the native EDF1199239 win")

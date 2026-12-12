@@ -7265,3 +7265,223 @@ exact source/base patch and test hash are in i107-source.json. Archive
 grove807-828 verifies87members. whole798 still runs on frozeni106 from1b05,
 with unchanged actual card/profile inputs. Scope803's reachability review is
 not a patched population/CPU claim. No adoption/default/GT/tier/ledger change.
+
+
+## 136. Reject canonical policy-key placement without a selected benefit
+
+New-contract red831 builds0/test1, with four expected failures among19assertions;
+this is not a claim the existing policy separation is unsafe. Trial832 tags
+augmented generation instead of native forecasting at the common key base,
+retaining two separate domains and the tag's numeric value. The actual-native
+bit remains diagnostic. Build/focused19assertions pass, own0.
+
+Probe833 compares38selected games per binary (i107/i108 Release): native finite
+andactual8 cases, bothformats, four useful original8 omissions and holding
+contexts. **Every win/digest/work/finalFP is exact**, including original
+controls and the adverse Gods/Cyclone finite games. NoFD/board/enabler mismatch.
+This does not improve quality or work; no population CPU benefit is measured.
+The cosmetic relabelling is rejected and both own patches are reversed.
+Restore835 canonically rebuilds default artifacts to published52fc; build/test own0. Both restored binaries are byte-identical i107, and production C++/tests match HEAD.
+
+## 137. A common-state original8 miss remains useful despite the initial root
+
+836 lets original8/0 choose allT2 actions after the actual finite T1City/pass
+prefix: it wins6. Existing main-phase Magus witness wins5 from that common
+choice point. Separate snapshots under default/main policy match turn/phase,
+me/opponent, draw/events and upcoming library. Both use original payment.
+Earlier initial-root8 already5 viaT1Loot does not resolve a later different
+state's useful missing continuation. This now meets the user's state-level
+useful-original8-miss criterion, not an additional initial-root game gain.
+
+A scoped hold-until-main choice for exactly one ready Magus is proposed for
+user review, as required for new strategic choices. No site or provider policy
+is implemented pending that review. The repository heuristic-optimization
+workflow governs the restriction; any solution needs useful-line recovery,
+quality and frequency/CPU evidence. Details and exact CSVs are in the updated
+Magus continuation review. This line cannot be classified as wasteful.
+
+## 138. Complete i106 population: recoverable regrets, quality gate still fails
+
+Whole798/analysis814 finish own0 on frozen PGO i106, source1b05/tree20e72,
+177000games/17700ten-gamejobs/87groups. The manifest replays651; every cohort
+is reused, including historically named fresh_* groups. No newheldout claim.
+Fresh nproc32;16workers is a recorded memory exception after the prior32worker
+RSSguard137. RSS28GB. Later Grove source is not attributed to this binary.
+
+With cycling policy fixed, main69 is7better/59tie/3worse decks and42earlier/
+7later/0lost/0recovered games. Rawcombined policy is8better/58tie/3worse.
+
+| deck failing the finite mean criterion | original → A | later games |
+|---|---|---|
+| EldraziDisplacerFlicker | 4.019 → 4.020 | 1060207:4→6;1060317:4→5 |
+| Gods | 5.541 → 5.542 | 1060172:6→7 |
+| Cyclone | 4.737 → 4.738 | 1060419:4→5 |
+
+Fixed-policy better decks: AA4.841→4.836,Beasts4.996→4.995,
+Bruna4.777→4.775,Dragonstorm4.299→4.298,Elves4.219→4.194,
+Merfolk5.480→5.478,TreasureHunt4.004→4.002. Every other comparison
+context, including its later games, remains in whole798/result.json.
+
+Canonical balanced main69 timing uses6900paired ten-gamejobs,3451base-first/
+3449trial-first: **CPU1.101,wall1.101,units1.001**. ThreadCPU/game is6119ms
+original versus6739msA. This is +10.1%CPU on this reused population, rather
+than a projection from charged units. The quality failures prevent adoption.
+
+All-regret825 finishes38actual8/b0 games across19comparison contexts: everyA
+case recovers normalold and is no worse than original8. ZeroFD/board/enabler
+mismatch. This meets that recovery backstop and does not waive finite means.
+Historical original control comparison to553 has18digest-only changes plus
+227additional work-only changes among71000games; no win-turn change. Do not
+claim exact original controls or assign all differences to payment changes.
+
+Thirty forecast observations occupy17contexts:26paired old/A and4A-only
+(EDF207,EDF317standard/held,Niv0001). Burn/AntiLife leaf_est4 observations
+are leaf estimates. Fidelity838 replays all17contexts with bothpayers:
+34games preserve every source win,digest and work, reproducing all30FDs,
+with zero board/enabler mismatch. Each full native trace is retained.
+
+Archive whole798-complete verifies35819members, including complete raw798,
+825backstops and838replays. Source/binary/card/profile receipts remain attached.
+No adoption/default/GT/tier/ledger changes.
+
+## 139. Three forecast mismatches localize to the breakpoint-node path
+
+FD839 replays the three A-only standard contexts on the same frozeni106 with
+existing FD_TRACE. All wins,digests and units exactly match838. In bothEDF
+cases the diagnostic's complete replay of the returned verifiedT4 line also
+fails to winT4. This is evidence of an invalid executable proof; it does not
+identify Aura selection, rad counters, route memo or a payment model as cause.
+
+Existing prefix-cache-OFF840 leaves allthree outcomes/digests andFDs unchanged;
+EDFunits also exact,Nivunits change. Existing breakpoint-node-OFF842 instead
+restores EDF207/317T4 andNiv0001T5, with noFDs. This localizes the next check
+to resumed child versus complete-plan application. Turning the node off is a
+diagnostic, not a proposed adopted fix or evidence the choices are unnecessary.
+
+Allthree engine/driver exits0. The initial839 launcher tried to execute the
+nonexecutable box_lane script and failed before starting an engine; the corrected
+bash launch is retained. Archive utility836-node839-842 verifies153members,
+including the separate common-state Magus evidence. Rejected key831–835 archive
+verifies247members; restored production source/binaries match52fc/i107.
+
+## 140. A repaired node prefix loses its certificate on complete replay
+
+Temporary diagnostic843/846 compares EDF207T3 resumed and whole applications
+with identical starting state and plan. Both with and without recorded actions,
+the resumed child casts Cloud and both Wishes; whole application retains Cloud
+and one Wish. Thus attaching records alone is not the source of this mismatch.
+Diagnostic engine/driver0; its extra applies can perturb caches/work and are
+not quality or CPU evidence. Exact source patch/build/binary receipt retained.
+
+Audit847 identifies the payment context: the marked base's whole-main query
+returns payable and supplies a checked certificate. The child with bp_choice0
+has a listed-payable prefix but receives Unmodeled("breakpoint continuation"),
+so complete replay loses the prefix repair. Snapshot SAFE context keeps the
+resumed child repaired. The base and child then execute different cast prefixes.
+
+Next experiment: for the plan-certificate query only, solve the listed bills
+and retain mandatory strict whole-apply plus both SAFE replay checks. A child
+whose continuation adds a bill must still fail the complete script checks.
+No added strategic choice, broad resource-model closure or stored payment-tape
+field is proposed. Temporary hardcoded diagnostic source has been reverted;
+red848 builds a focused empty-child certificate test against original source.
+No positive fix result claimed yet. Separate Niv causation is still unproved.
+
+## 141. Listed-bill child prototype repairs both EDF regressions; one guard still owed
+
+Baseline red848 builds current source and fails precisely the new empty-child
+certificate requirement:14assertions/1failure, with the base certificate passing.
+Candidate850 clears the continuation marker only in the plan-certificate query;
+strict whole-apply and both SAFE contexts still have to consume the complete
+script. Focused850 passes the new case; one older blanket-refusal expectation
+now fails because that drawn-Forest continuation adds no payment. It is corrected
+as an intentional new positive, with both SAFE checks retained.
+
+New852 negative initially used physical library IDs overlapping the hand ID;
+it did not express a new card and is retained as a failed fixture. Corrected854
+uses distinct IDs and proves that Preordain's continuation casting Sol Ring
+returns ScriptShort for its one-bill prefix certificate. Allthree focused cases
+pass45assertions. No unknown continuation bill is certified by that test.
+
+Replay851 restores EDF1060207 and1060317 toT4, both with their prior actual8
+play digests, and removes bothFDs. Niv1060001 remainsT6/predictedT5 with its
+original digest. No same-cause Niv fix is claimed. BP trace853 shows prediction
+casts the second Lookout while execution tucks it with Brainstorm; its inputs
+are being investigated separately.
+
+Control855 finishes680games/164jobs, bothpayers, own0: allwin/digest/finalFP
+exact versus791; twelveA-EDF work counts change. Original controls are fully
+exact. ZeroFD/board/enabler mismatch. This is not a same-pool CPU measurement;
+Grove is inert on these19provider/format contexts per803. Population798 metrics
+remain frozeni106, and no new mean is inferred from the two selected repairs.
+
+Fresh full856 runs4859cases/3858344assertions/0skips and finds one failed
+assertion: a pre-existing recorded-land-tail test changes its continuation rank
+to unresolved0 and expects no certificate. The prototype must preserve the
+recorded-tail restriction, since strict replay's computed continuation is not
+proof that arbitrary attached records match. All4858other cases pass. The
+planned correction keeps nonempty records outside this port unless the existing
+HasRecordedLandTail contract holds. Re-run focused/full andcontrols after it.
+No final-green source or adoption is claimed. Temporary Niv diagnostic857 is
+building independently; do not ship it or edit C++ during that build.
+
+## 142. Niv's put-back disagreement reads a depleted land left by nested resolution
+
+Diagnostic857/859 (source52fc+fix854+temporaryproviderlogging) finishes build/
+engine own0. During the exact FD-predT4 replay and real execution, the first
+Brainstorm sees identical hand, board and ranking. At the second Brainstorm,
+both see the same hand and total available mana, but only prediction retains
+the zero-counter Sandstone Needle:
+
+| second Brainstorm input | prediction | execution |
+|---|---|---|
+| hand IDs, in order | 42,43,58,19,4 | 42,43,58,19,4 |
+| available / ordinary float | 4 / 1 | 4 / 1 |
+| Sandstone Needle#46 | still on battlefield | sacrificed |
+| provider put-back ranking (hand indices) | 4,3,2,1,0 | 4,2,3,1,0 |
+
+Prediction keeps Lookout#58 and casts it; execution puts it back. The local
+card data explicitly sacrifices Needle when its last depletion counter is
+spent. DepletionSbaAtResolution already documents a residual: nested casts
+on the same state defer the sweep while a parent may hold battlefield references.
+Here the first Brainstorm's inline continuation reaches the second Brainstorm
+before the parent returns, so its census still includes the dead mana source.
+This is not evidence that the provider's put-back ranking needs tuning.
+
+Investigate a safe cleanup boundary before an inline cantrip continuation.
+Avoid unconditionally removing the parent-resolution guard: cascade/ETB parents
+can retain battlefield indices. A possible lexical design marks a cast frame
+reference-safe only while it is at that completed-resolution continuation
+boundary; cleanup proceeds only if every enclosing frame on this same state
+is safe. Search copies keep their existing independent cleanup. A non-marked
+cascade parent would still defer cleanup and remain an explicit residual.
+No such change is implemented or validated yet; do not claim general closure.
+
+Temporary debug857 source is reverted. A guard-edit preparation attempted to
+match an entry guard as a unique string, but it occurs twice; the assertion
+failed before writing. The following build860 therefore only restores the
+production artifacts after the Niv diagnostic, with candidate850 and no new
+record guard. Its own terminal status is still owed. Apply the guard within
+PlanCertificateScript specifically after this build; do not edit C++ mid-build.
+
+## 143. Guarded child certificate fix is validated independently of Niv
+
+Final861 retains nonempty recorded continuations outside the port unless the
+existing HasRecordedLandTail contract holds. This preserves the failed856
+boundary. Four focused cases pass67assertions. Fresh full863 passes all
+4859cases/3858344assertions/0skips, build/focused/full own0. Its binary was
+frozen before the separate red865 Niv fixture was added.
+
+Final862 pools680controls plus the three FD contexts into683games/167jobs,
+with native traces. All680 control win turns,digests andfinalFP remain exact;
+all original work is exact and the same12A-EDF work counts change. EDF207/317
+winT4 with their earlier actual8 digests and noFD; Niv0001 retains6/pred5.
+Zero board/enabler mismatch; engine/driver0. No new population mean or CPU
+claim. Archive child861-863-validated verifies1030members.
+
+Separate Niv fixture865 builds0 and fails three expected assertions among54:
+rollout hasLookout58 on the battlefield while the executor does not, and its
+hand/library differ. Failed864 used nonexistent Library.clear and started no
+test; corrected865 assigns Library{}. Diagnostic archive niv857-865-diagnosis
+retains all raw states, source patches and that failure. Niv cleanup work is
+independent; it is not included in the validated861 source change.
