@@ -5,12 +5,15 @@
 // Only SET fields are installed: an unset field leaves any outer pin exactly as it was, so a
 // continuation without pins behaves byte-identically to before this scope existed.
 #include "TurnSolver.h"
+#include "ManaOracle.h"
 #include "../core/SpellEffects.h"
 
 #include <optional>
 
 struct ContPinScope
 {
+    // A full oracle hook is cold; keep it off ordinary continuation stacks.
+    std::unique_ptr<manaoracle::RealPayScope> payment;
     std::optional<ScriptedEtbDig>     etbdig;
     std::optional<ScriptedSagaCh1>    saga_ch1;
     std::optional<ScriptedReorder>    ponder;
@@ -31,6 +34,8 @@ struct ContPinScope
     ContPinScope(const ContPins* p, GameState& st)
     {
         if (p == nullptr) { return; }
+        if (p->payment_script)
+        { payment = std::make_unique<manaoracle::RealPayScope>(st, *p->payment_script); }
         // Well of Lost Dreams: a continuation starts after its breakpoint's action, when the outer pin's group is over,
         // so the outer carry (a gain-capped leftover meant for that group's next event) ends here -- pinned or not, the
         // same as the executor's re-solve, whose WritePostApplyStatePins zeroes it. Sticky like the ordinal.
@@ -95,6 +100,10 @@ inline ContPins ContPinsOf(const TurnSolver::Plan& p)
     c.mihail      = p.mihail_pay_choice;
     return c;
 }
+
+// Adds only a complete, strict and both-SAFE-checked payment repair. Shared by
+// search continuations and the executor's re-derived continuations.
+ContPins PrepareContinuationPins(const TurnSolver::Plan& p, const GameState& state, bool pre_combat);
 
 // A plan's WHOLE-APPLY PAYMENT PINS: the searched hold-vs-tap of the mana creatures (Plan::tapmode_choice)
 // and the fresh-mint release (Plan::freshmode_choice). Installed UNCONDITIONALLY -- 0 is the shipped rule,

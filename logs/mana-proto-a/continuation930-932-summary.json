@@ -1,0 +1,31 @@
+{
+  "status": "VALIDATED",
+  "source_commit": "c0327974c051ae5ad35f4be40805c9dbb59c016c",
+  "patch_sha256": "b55e2c0c0a64a18594e6df7f444b74331b5f3604fba780518d914a6ce248f88d",
+  "scope": "Continuation certificates with exact recorded replay; unchanged-order and no-land guards, cold hook allocation and cache payload accounting.925 focused passes;930 final full validation pending.",
+  "utc": "2026-12-12T18:57:22.264435+00:00",
+  "build_own_exit": 0,
+  "binaries": {
+    "mtg-i118-continuation-cert": "5f1b3ccac6732ce7001d7d14ec284b3f4d218f968609b2b9788a6e3b72b41ed5",
+    "mtg-test-i118-continuation-cert": "0ffce22f40e5360e2330cc47dd379bb0499acdec4f7ad495baafbaef0a8d1922"
+  },
+  "focused_own_exit": 0,
+  "focused_cases": 1,
+  "focused_assertions": 22,
+  "control_own_exit": 0,
+  "control_games": 716,
+  "control_win_digest_final_exact": true,
+  "control_changed_jobs": 7,
+  "unit_status": "COMPLETE",
+  "unit_own_exit": 0,
+  "unit_cases": 4861,
+  "unit_assertions": 3858425,
+  "unit_skips": 0,
+  "control_jobs": 200,
+  "control_original_work_exact": true,
+  "control_A_work_only_changes": 7,
+  "control_fidelity_observations": 26,
+  "control_fidelity_multiset_exact": true,
+  "validated_utc": "2026-12-12T19:00:31.819706+00:00",
+  "limits": "Private prototype only. No-land continuations whose whole-plan proof does not change their inline order. Authored original8/b0 miss recovers7\u21926 under A. No population mean, CPU ratio, adoption, GT, defaults or ledger change."
+}

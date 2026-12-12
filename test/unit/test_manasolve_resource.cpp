@@ -4081,3 +4081,102 @@ TEST_CASE("search isolation: repeated native Maze1060884 games do not inherit as
     CHECK(wins[1] == wins[0]);
     CHECK(units[1] == units[0]);
 }
+
+TEST_CASE("resource solver: a verified cantrip continuation preserves filter fuel")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    const CycloneProvider provider;
+    GameState state = Board({ "Steam Vents", "Steam Vents", "Cascade Bluffs",
+                              "Unpredictable Cyclone", "Curator of Mysteries" },
+                            { "Visions of Beyond", "Curator of Mysteries", "Emrakul, the Aeons Torn",
+                              "Emrakul, the Aeons Torn", "Emrakul, the Aeons Torn",
+                              "Emrakul, the Aeons Torn" });
+    state.m_provider = &provider;
+    state.turn_number = 6;
+    state.game_seed = 160910;
+    state.phase = Phase::PreCombatMain;
+    state.on_the_play = true;
+    state.players[0].life = 20;
+    state.players[1].life = 16; // one earlier hit by the existing Curator
+    state.players[0].lands_played_this_turn = 1;
+    state.deck_has_land_aura = false;
+    state.deck_has_cycle_draw_replacement = true;
+    state.deck_has_discard_scry_watcher = true;
+    state.deck_has_extra_turn = true;
+    state.battlefield[0].tapped = true;
+    state.battlefield[1].tapped = true;
+    state.floating_mana.blue = 2;
+    int number = 300;
+    for (const char* name : { "Brainstorm", "Curator of Mysteries" })
+    {
+        Card card = CardDatabase::Instance().Lookup(name)->card;
+        card.m_number = number++;
+        state.players[0].library.push_back(card);
+    }
+    for (int i = 0; i < 24; ++i)
+    {
+        Card card = CardDatabase::Instance().Lookup("Island")->card;
+        card.m_number = number++;
+        state.players[0].library.push_back(card);
+        card.m_number = number++;
+        state.players[1].library.push_back(card);
+    }
+    // All four Eldrazi are in hand: cycling without first putting one back
+    // cannot hit an Eldrazi. Visions of Beyond draws Brainstorm without a reorder choice.
+    for (auto flag : { heurarm::MANA_SOLVER_PLAY, heurarm::MANA_SOLVER_AUGMENT,
+                       heurarm::MANA_PLAN_CERT, heurarm::MANA_IDEAL_ORDER,
+                       heurarm::MANA_NATIVE_TAIL }) { heurarm::t_arm[flag] = 0; }
+    GameState funded = state;
+    manaoracle::PayOption option;
+    TurnSolver::PreTap tap;
+    tap.name = "Cascade Bluffs";
+    tap.num = 3;
+    tap.feed_color = static_cast<int>(Color::Blue);
+    tap.combo = { static_cast<int>(Color::Blue), static_cast<int>(Color::Blue) };
+    option.taps.push_back(tap);
+    REQUIRE(manaoracle::PerformPayTaps(funded, option));
+    REQUIRE(funded.battlefield[2].tapped);
+    REQUIRE(funded.floating_mana.blue == 3);
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget funded_budget(0);
+    const auto funded_line = TurnSolver::FullSearchLine(funded, 8, 8, false, nullptr, &funded_budget);
+    REQUIRE(funded_line.win_turn == 6);
+    for (int augment : { 0, 1 })
+    {
+        for (auto flag : { heurarm::MANA_SOLVER_AUGMENT, heurarm::MANA_PLAN_CERT,
+                           heurarm::MANA_IDEAL_ORDER, heurarm::MANA_NATIVE_TAIL })
+        { heurarm::t_arm[flag] = static_cast<std::int8_t>(augment); }
+        TurnSolver::ClearPerGameCaches();
+        SearchBudget unlimited(0);
+        const auto line = TurnSolver::FullSearchLine(state, 8, 8, false, nullptr, &unlimited);
+        if (!augment)
+        {
+            // The published original missed T6. Allow a future native improvement.
+            CHECK(line.win_turn >= 6);
+            CHECK(line.win_turn <= 7);
+            continue;
+        }
+        REQUIRE(line.win_turn == 6);
+        if (augment)
+        {
+            REQUIRE_FALSE(line.phases.empty());
+            GameState live = state;
+            AIEngine engine(MulliganProfile::DefaultProfile(), 8, 0);
+            MtgTestSeam::CommitPhasePlan(engine, line.phases.front().plan, true);
+            engine.TakeTurn(live, true, [](GameState& st)
+            {
+                while (!st.stack.empty())
+                {
+                    const StackEntry entry = st.stack.back(); st.stack.pop_back();
+                    const CardDefinition* def = CardDatabase::Instance().LookupCached(entry.source);
+                    if (def != nullptr) { EffectHandler::Resolve(st, entry, *def); }
+                }
+            });
+            CHECK(std::any_of(live.battlefield.begin(), live.battlefield.end(), [](const Permanent& p)
+            { return p.card.m_name == "Emrakul, the Aeons Torn"; }));
+            CHECK(live.pending_extra_turns > 0);
+        }
+    }
+}

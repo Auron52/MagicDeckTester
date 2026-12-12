@@ -6553,6 +6553,19 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         };
         for (const Action& a : recs)
         {
+            // A recorded continuation can end before this vector does. Once its
+            // proven script is consumed, restore the enclosing payer before a
+            // later record pays. Nested replay retains its own scoped script.
+            struct CompletedPayment
+            {
+                std::optional<ContPinScope>& pins;
+                ~CompletedPayment()
+                {
+                    if (pins && pins->payment
+                        && pins->payment->h.next >= pins->payment->h.script.size())
+                    { pins->payment.reset(); }
+                }
+            } completed_payment{ rec_pins };
             // SEGMENT BOUNDARY (MTG_SITE9_AFTER_DEFERRED): the rollout finished the previous continuation -- its
             // cast section (opened up front even when it cast nothing), its line, then its board activations --
             // before it applied the site-9 continuation these records begin. Close it the same way here.
@@ -7147,7 +7160,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         std::optional<PlanTraits> s9d_outer_traits;
         for (int s9d_pass = 0; ; ++s9d_pass)
         {
-        const ContPins rdb_pins = ContPinsOf(extra);
+        const ContPins rdb_pins = PrepareContinuationPins(extra, state, is_pre_combat_main);
         std::optional<ContPinScope> rdb_scope;
         if (rdb_pins.Any()) { rdb_scope.emplace(&rdb_pins, state); }
         // Lockstep trace (MTG_BP_TRACE): the EXECUTOR's breakpoint sequence, to be diffed against
@@ -7877,7 +7890,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // dispatcher -- the chain itself. Scope note: pod continuations belong to the
                     // one pod deck (Melira), which plays no Vial / opaque-order card -- extend
                     // this applier before a pod deck that does ever exists.
-                    const ContPins ca_pins = ContPinsOf(extra);   // the continuation's during-cast pins (ContPins)
+                    const ContPins ca_pins = PrepareContinuationPins(extra, state, is_pre_combat_main);   // the continuation's during-cast pins (ContPins)
                     std::optional<ContPinScope> ca_scope;
                     if (ca_pins.Any()) { ca_scope.emplace(&ca_pins, state); }
                     for (const Action& ca : extra.actions)
@@ -10015,7 +10028,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             {
                 // Precasts, then the casts in the executor's canonical order, then the continuation's
                 // ACTIVATIONS through the trailing dispatcher (the site-7 applier shape).
-                const ContPins ca_pins = ContPinsOf(extra);   // the continuation's during-cast pins (ContPins)
+                const ContPins ca_pins = PrepareContinuationPins(extra, state, is_pre_combat_main);   // the continuation's during-cast pins (ContPins)
                 std::optional<ContPinScope> ca_scope;
                 if (ca_pins.Any()) { ca_scope.emplace(&ca_pins, state); }
                 for (const Action& ca : extra.actions)

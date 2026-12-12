@@ -80282,6 +80282,30 @@ void TurnSolver::OrderTrailingActivations(const GameState& state, std::vector<Ac
 }
 
 
+ContPins PrepareContinuationPins(const TurnSolver::Plan& plan, const GameState& state, bool pre_combat)
+{
+    ContPins pins = ContPinsOf(plan);
+    // Land-carrying continuations have callers on both sides of the land drop.
+    // Leave them outside this port until those entry boards share a contract.
+    if (plan.mana_solver_added && plan.land_to_play.empty())
+    {
+        std::vector<manaoracle::PayOption> script;
+        if (manasolve::play::AddedPlanPaymentScript(state, plan, pre_combat, script))
+        {
+            // Whole-plan proof normalizes an A-added main order. Inline callers
+            // dispatch this plan's existing order, so a changed order is not a
+            // certificate for this port. Keep that boundary explicit.
+            if (!plan.searched_order && ManaIdealOrderEnabled())
+            {
+                TurnSolver::Plan ordered = plan;
+                if (manasolve::RealiseAddedManaOrder(state, ordered, pre_combat)) { return pins; }
+            }
+            pins.payment_script = std::make_shared<const std::vector<manaoracle::PayOption>>(std::move(script));
+        }
+    }
+    return pins;
+}
+
 // A breakpoint continuation's during-cast pins, installed for the block that applies it, and
 // recorded onto the first action that continuation adds to `sink` so the executor's record replay
 // installs the same pins (see ContPins, TurnSolver.h). When a continuation carries NO pins but an
@@ -80293,8 +80317,8 @@ struct ContPinFrame
     std::optional<ContPinScope> scope;
     std::vector<Action>*        sink;
     std::size_t                 before;
-    ContPinFrame(const TurnSolver::Plan& p, std::vector<Action>* s, GameState& st)
-        : pins(ContPinsOf(p)), sink(s), before(s != nullptr ? s->size() : 0)
+    ContPinFrame(const TurnSolver::Plan& p, std::vector<Action>* s, GameState& st, bool pre_combat)
+        : pins(PrepareContinuationPins(p, st, pre_combat)), sink(s), before(s != nullptr ? s->size() : 0)
     {
         ++pbfan::t_cont_frames;
         if (pins.Any()) { scope.emplace(&pins, st); }
@@ -84088,7 +84112,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 if (out_breakpoint && my_bp_sink) { bp_sink_push(my_bp_sink); }
                 TurnSolver::Plan extra;
                 bp_searched_plan(0, extra);   // resolves to the plan's continuation or EMPTY
-                ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
+                ContPinFrame _cpf(extra, my_bp_sink, state, is_pre_combat);   // the continuation's own during-cast pins (ContPins)
                 bp_play_searched_land(extra, my_bp_sink);
                 apply_continuation_precasts(extra);
                 apply_section = "cont0";   // route-apply trace only
@@ -85047,7 +85071,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 // applying only extra.actions would silently discard the search's land choice.
                 TurnSolver::Plan extra;
                 bp_searched_plan(1, extra);   // resolves to the plan's continuation or EMPTY
-                ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
+                ContPinFrame _cpf(extra, my_bp_sink, state, is_pre_combat);   // the continuation's own during-cast pins (ContPins)
                 bp_play_searched_land(extra, my_bp_sink);
                 apply_continuation_precasts(extra);
                 apply_continuation_plan(extra);
@@ -85577,7 +85601,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 if (out_breakpoint && my_bp_sink) { bp_sink_push(my_bp_sink); }
                 TurnSolver::Plan extra;
                 bp_searched_plan(2, extra);   // resolves to the plan's continuation or EMPTY
-                ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
+                ContPinFrame _cpf(extra, my_bp_sink, state, is_pre_combat);   // the continuation's own during-cast pins (ContPins)
                 bp_play_searched_land(extra, my_bp_sink);
                 // Lotus Bloom: the staged Dragonstorm/rituals grew this pre-pass first (the
                 // executor's breakpoint replay had the same gap) -- now the shared loop.
@@ -85662,7 +85686,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     if (out_breakpoint && my_bp_sink) { bp_sink_push(my_bp_sink); }
                     TurnSolver::Plan extra;
                     bp_searched_plan(0, extra);   // resolves to the plan's continuation or EMPTY
-                    ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
+                    ContPinFrame _cpf(extra, my_bp_sink, state, is_pre_combat);   // the continuation's own during-cast pins (ContPins)
                     bp_play_searched_land(extra, my_bp_sink);
                     apply_continuation_precasts(extra);
                     apply_continuation_plan(extra);
@@ -85901,7 +85925,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                                                           BpNewOnlyActive(state), &pre_plan_acts);
                         TurnSolver::Plan extra;
                         bp_searched_plan(6, extra);   // resolves to the plan's continuation or EMPTY
-                        ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
+                        ContPinFrame _cpf(extra, my_bp_sink, state, is_pre_combat);   // the continuation's own during-cast pins (ContPins)
                         bp_play_searched_land(extra, my_bp_sink);
                         apply_continuation_precasts(extra);
                         apply_section = "cont6";   // route-apply trace only
@@ -86524,7 +86548,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         TurnSolver::Plan extra;
         bp_searched_plan(4, extra);
         {
-            ContPinFrame _cpf(extra, sink, state);
+            ContPinFrame _cpf(extra, sink, state, is_pre_combat);
             bp_play_searched_land(extra, sink);
             // Site 4 owns a new plan just as the deferred continuation does. Install its
             // context before precasts and retain it through its own cycle and activations;
@@ -87885,7 +87909,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 {
                     TurnSolver::Plan extra;
                     bp_searched_plan(7, extra);   // resolves to the plan's continuation or EMPTY
-                    ContPinFrame _cpf(extra, nullptr, state);   // the continuation's own during-cast pins (ContPins)
+                    ContPinFrame _cpf(extra, nullptr, state, is_pre_combat);   // the continuation's own during-cast pins (ContPins)
                     bp_play_searched_land(extra, nullptr);
                     apply_continuation_precasts(extra);
                     apply_continuation_plan(extra);
@@ -88266,7 +88290,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                                     { _ct_before.push_back(q.card.m_number); }
                                 }
                             }
-                            ContPinFrame _cpf(extra, nullptr, state);   // the continuation's own during-cast pins (ContPins)
+                            ContPinFrame _cpf(extra, nullptr, state, is_pre_combat);   // the continuation's own during-cast pins (ContPins)
                             bp_play_searched_land(extra, nullptr);
                             apply_continuation_precasts(extra);
                             apply_continuation_plan(extra);
@@ -89361,7 +89385,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         {
             if (!s9_applied) { break; }
             {
-                ContPinFrame _cpf(extra, nullptr, state);   // the continuation's own during-cast pins (ContPins)
+                ContPinFrame _cpf(extra, nullptr, state, is_pre_combat);   // the continuation's own during-cast pins (ContPins)
                 bp_play_searched_land(extra, nullptr);
                 apply_continuation_precasts(extra);
                 apply_continuation_plan(extra);
@@ -89664,7 +89688,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 std::cerr << line << "\n";
             }
         }
-        ContPinFrame _cpf(extra, out_breakpoint, state);   // the continuation's own during-cast pins (ContPins)
+        ContPinFrame _cpf(extra, out_breakpoint, state, is_pre_combat);   // the continuation's own during-cast pins (ContPins)
         bp_play_searched_land(extra, out_breakpoint);
         // CONTINUATION TRAITS (lockstep with the executor's breakpoint replay): the deferred
         // continuation is its own mini-plan, so price and pay it under PlanTraits computed from
@@ -89767,7 +89791,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     {
                         PlanTraitsScope  _t9_scope(PlanTraitsWanted() ? &t9 : nullptr);
                         TapKeepLastScope _t9_keep(PumpTargetHoldEnabled() ? t9.pump_target_card : 0);
-                        ContPinFrame _cpf9(s9x, out_breakpoint, state);
+                        ContPinFrame _cpf9(s9x, out_breakpoint, state, is_pre_combat);
                         bp_play_searched_land(s9x, out_breakpoint);
                         apply_continuation_precasts(s9x);
                         apply_continuation_plan(s9x);
@@ -90126,7 +90150,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     bp_searched_plan(4, extra);   // resolves to the plan's continuation or EMPTY
                     g_bp_hook_site_empty_default = saved_empty;
                 }
-                ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
+                ContPinFrame _cpf(extra, my_bp_sink, state, is_pre_combat);   // the continuation's own during-cast pins (ContPins)
                 bp_play_searched_land(extra, my_bp_sink);
                 apply_continuation_precasts(extra);
                 apply_continuation_plan(extra);
@@ -90180,7 +90204,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     bp_searched_plan(4, extra);   // the continuation the plan carries, or EMPTY
                     g_bp_hook_site_empty_default = saved_empty;
                 }
-                ContPinFrame _cpf(extra, end_sink, state);
+                ContPinFrame _cpf(extra, end_sink, state, is_pre_combat);
                 bp_play_searched_land(extra, end_sink);
                 apply_continuation_precasts(extra);
                 apply_continuation_plan(extra);
@@ -118593,6 +118617,23 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
 // rather than chasing exactness.
 // Recorded casts and cycles own immutable payment-context snapshots. Charge their payloads as well
 // as the Action vectors below; a shared snapshot is conservatively charged per reference.
+inline std::size_t ApproxContinuationPaymentBytes(const Action& action)
+{
+    if (!action.cont_pins || !action.cont_pins->payment_script) { return 0; }
+    const auto& script = *action.cont_pins->payment_script;
+    std::size_t bytes = sizeof(ContPins) + 64 + script.capacity() * sizeof(manaoracle::PayOption);
+    for (const auto& option : script)
+    {
+        bytes += option.taps.capacity() * sizeof(TurnSolver::PreTap)
+               + option.creature_route.capacity() + option.what.capacity();
+        for (const auto& tap : option.taps)
+        {
+            bytes += tap.name.capacity() + sizeof(int) * (tap.aura_colors.capacity()
+                     + tap.combo.capacity() + tap.feed_colors.capacity());
+        }
+    }
+    return bytes;
+}
 inline std::size_t ApproxReplayTraitsBytes(const std::vector<Action>& records)
 {
     std::size_t bytes = 0;
@@ -118601,6 +118642,7 @@ inline std::size_t ApproxReplayTraitsBytes(const std::vector<Action>& records)
         if (a.rec_payment_traits && *a.rec_payment_traits)
         { bytes += sizeof(PlanTraits) + 32; }   // control block / allocation overhead
         if (a.rec_line_hold) { bytes += sizeof(LineHoldStamp) + 32; }
+        bytes += ApproxContinuationPaymentBytes(a);
         bytes += ApproxReplayTraitsBytes(a.breakpoint_casts);
     }
     return bytes;
@@ -118615,6 +118657,7 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
         b += a.trick_hand_target.capacity();
         if (a.rec_payment_traits && *a.rec_payment_traits) { b += sizeof(PlanTraits) + 32; }
         if (a.rec_line_hold) { b += sizeof(LineHoldStamp) + 32; }
+        b += ApproxContinuationPaymentBytes(a);
         b += ApproxReplayTraitsBytes(a.breakpoint_casts);
     }
     b += p.breakpoint_actions.capacity() * sizeof(Action);
