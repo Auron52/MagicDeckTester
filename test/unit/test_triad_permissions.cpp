@@ -2467,6 +2467,7 @@ TEST_CASE("native tutor resolution: Intent chooses a newly shuffled sacrifice fr
         REQUIRE(game.PassUpkeepPriority(state)); // only the Eldrazi shuffle
         REQUIRE(state.stack.size() == 1);
         CHECK(state.players[0].library.size() == 3);
+        CHECK(state.search_count == 1); // the graveyard shuffle consumes an ordinal
         const auto menu = CollectUpkeepResponses(state);
         CHECK(std::none_of(menu.begin(),menu.end(),[](const auto& choice)
         { return choice.kind == Kind::Pass || (choice.kind == Kind::TutorResolve
@@ -2494,7 +2495,7 @@ TEST_CASE("native tutor resolution: Intent chooses a newly shuffled sacrifice fr
         REQUIRE(state.players[0].hand.size() == 1);
         CHECK(state.players[0].hand.front().m_number == 10);
         CHECK(state.players[0].library.size() == 2);
-        CHECK(state.search_count == 1);
+        CHECK(state.search_count == 2); // graveyard shuffle, then exactly one tutor shuffle
         CHECK(state.spells_cast_this_turn == 1);
         CHECK(state.casts_remaining_this_turn == 0);
         const auto& owner_graveyard = state.players[exile ? 1 : 0].graveyard;
@@ -2551,6 +2552,7 @@ TEST_CASE("native tutor resolution: an owned complete Intent frontier replays in
         // only after the first real pass has exposed the returned Eldrazi.
         GameState actual = pending;
         REQUIRE(game.PassUpkeepPriority(actual));
+        CHECK(actual.search_count == 1);
         const auto current = TurnSolver::EnumerateMainPreparationForTest(actual,pre,nullptr);
         const auto selected = std::find_if(current.begin(),current.end(),[&](const auto& candidate)
         { return candidate.main_preparation && !candidate.main_preparation->choices.empty()
@@ -2567,7 +2569,7 @@ TEST_CASE("native tutor resolution: an owned complete Intent frontier replays in
             REQUIRE(state->players[0].hand.size() == 1);
             CHECK(state->players[0].hand.front().m_number == 10);
             CHECK(state->players[0].library.size() == 2);
-            CHECK(state->search_count == 1); CHECK(state->spells_cast_this_turn == 1);
+            CHECK(state->search_count == 2); CHECK(state->spells_cast_this_turn == 1);
             CHECK(state->phase == pending.phase);
             REQUIRE(state->players[1].graveyard.size() == 1);
             CHECK(state->players[1].graveyard.front().m_number == 11);

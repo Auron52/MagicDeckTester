@@ -1,3 +1,7 @@
+## V44 shuffle ordinal diagnosis / V45 fixture repair — 2026-12-12T19:42:00.630645+00:00
+
+PerformGraveyardShuffle→ShuffleOwnerHeadLibrary(head0)→ShuffleAfterSearch advances search_count; successful Intent advances it once again. Root0d7c31/ab5153/820435 independently confirms the two legitimate shuffle ordinals. Fixture now asserts1 immediately after graveyard resolution and2 after Intent in both explicit real and complete forecast/actual outcomes. Empty standalone Intent remains1. Exact diff52a988/0 changes only test assertions, preserving source/current choice/no-second-prompt/cast/owner/frontier evidence; no production/flag change. Fresh V45 required, same33/19 families and full staged gates. V40 remains last combined PASS.
+
 ## V44 genuine isolated RED preserved — 2026-12-12T19:40:05.003904+00:00
 
 Original1982/ba4562 exit1 saved5e3152/0. Fresh build/33registrations/hookaudit PASS. Isolated19cases17pass/2fail,1590assertions1566pass/24fail; all failures expect Intent search_count1 but observe2. All physical/current E resolution, owner, cast, no-second-prompt and explicit frontier/APD/actual assertions otherwise pass. Human/continuation/combined/prune/routine/protocol/DOM unrun. After0 unchanged3790+1837+3scripts; original/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v44. Counter contract under diagnosis before production inference. V40 remains last combined PASS.
