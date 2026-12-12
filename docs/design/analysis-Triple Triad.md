@@ -1,3 +1,11 @@
+## Protection verification live — 2026-12-12 15:34 UTC
+
+Source fee2a9750 PUSHED(actual0da63c/0). V32 setup ACTUAL96a954/0 completed all3790+1834 unchanged BEFORE launch; exact11 changed source/data/fixture paths recorded. Wrapper2904896/start54036446/session58137, exclusive final-only1333, verified4de710. Source/scripts/inputs frozen through actual terminal+after-proof. Requires22families, then focused/Human+Unpruned/prune/routine/actual writer/DOM. Waiter immediately stores each tool response BEFORE persistence, preventing recurrence of the V31 receipt-saver loss. No V32 result yet.
+
+Final Aura injection/API/fixture review c56c0a closes the late static hold: protected full-plan enumeration in both modes plus Human physical Greaves release→Armor→Coronet attachment. Current-node timing and full automatic untapper mode commitment remain next; do not reinterpret legacy printedG+Aura bonus as complete colour supply.
+
+Same goal ACTIVE; owner1267 next15:35:50,2h16:05:51; V5115 next15:36:52; root4001 next15:51:58. Coin parked/four follow-ons held. No closed-host/crash continuation guarantee.
+
 ## V31 independently verified closure; reviewed protection batch adopted — 2026-12-12 15:33 UTC
 
 V31 original final-only1305 consumed terminal write_stdin but failed BEFORE persistence/text because btoa is unavailable. Its original nested tool result is unavailable; no reconstructed original receipt is claimed. Durable records independently show exit/body/build/focus/Human/prune/routine/protocol/DOM/after all0 and wrapper absent. NEW verification ACTUAL7c3ff6/0 binds those marker/log/script hashes; fresh source verification ACTUAL9a39f4/0 confirms all3790+1834 unchanged. Focus112/4273 and111sig0, Human109/4380, prune1/17, routine691/2737389 and9149sig0, actual writer+DOM PASS. Archive v31 contains the original-receipt-unavailable explanation and explicitly NEW verification receipts. No rerun or fabricated completion was used to repair provenance. Future waiters store result immediately BEFORE saver work.
