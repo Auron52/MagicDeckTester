@@ -1,3 +1,13 @@
+## Remaining tutor priorities and literal untap correction prepared — 2026-12-12 14:42 UTC
+
+V25 remains live/frozen, compiling16/43; no test result yet. Two concrete next drafts are preserved under logs/codex-triple-v4-foundation with exact before/after and patch SHA certificates, both UNADOPTED/UNBUILT/UNRUN. Tutor-priority draft (three files/two families) implements the USER's absent-Triad and established-enabler/threat priorities, preserves full Human/Unpruned menus and unknown states, and counts only exact live waived native-exile grants as held pieces. Early missing-Arbor at turn<=2 is a heuristic hypothesis for later paired quality verification, not a proven useful-curve predicate. Root bounded corrected review has no remaining blocker; own OWM→Emrakul and no-Emrakul/no-held-threat→Emperion branches are covered. Sprawl/fetch colour restrictions await complete actual untapper recipes.
+
+Literal untap draft (two files/one Human family) removes a human-rollout-only implicit mana tap of an untapped target that the executor does not perform. A literal ability should untap its exact land without choosing a mana face; an explicit prior real pre-tap retains its chosen mana. Root bounded review pending; no runtime claim. This does not implement the still-open automatic full land-recipe transport.
+
+Mandatory cost audit ACTUAL9d59b4/0:24 deck names/15costed, all15 actually compared to fresh Scryfall and matched. Fresh field snapshot/audit ACTUAL1ba920/0 fetched all24 and matched hard cost/P/T/types/keywords after existing systematic/Emrakul allowlist;15 Oracle-note advisories remain classified against actual semantics. Updated snapshot is prepared only (source remains frozen), with audit logs/actual receipts archived under card-audits-20261212. Coverage-only zero missing names is metadata evidence, not rules/search admission.
+
+Owner1101 next14:45:50,2h16:05:51; V5next14:46:52; root3931 next15:01:58. Triple active/Coin parked, same goal ACTIVE. No closed-host/crash wake guarantee.
+
 ## Actual card, tutor-resolution and provider validation running — 2026-12-12 14:33 UTC
 
 Source0ac3f34a7 PUSHED(actual9b01a4/0). V25 wrapper2891401/start53667773/session83198; exclusive final-only1128 owns the original completion and saves its exact tool result. Before-proofPASS:3,790 source/input plus1,834 isolated DOM dependency files unchanged. Two4GiB development compiler slots; eight new families must register before focused/Human+Unpruned/prune/routine, actual engine-writer protocol and DOM checks. New provider/ordered-tutor families join the Human+Unpruned filter. No actual result yet; source/scripts/inputs frozen through original closure and after-proof.
