@@ -1,3 +1,16 @@
+## Waiting measurement queue checkpoint — 2026-12-12 04:42 UTC
+
+Predeclaration e68b66702 PUSHED before launch. Mixed43 waiting queue2760078/
+start50118653/session32091/completion1267 LIVE, waiting exact PGO2754772 actual0;
+no engine/games. Queue-freeze checked at entry and before readiness transition.
+Actual completion1267 persists true raw global tool return, then explicitly
+attributes it to both scoped receipts with independent_execution=false and hash/
+global path; no fabricated independent child/tool call. Audit exact dependency
+captured and scripts/config statically frozen+archived before its waiting launch;
+it waits global PID gone AND true actualreceipt/afterproof+scoped attribution0,
+then prepares EVERY searched slower, no outcome-dependent scope change. Pending
+audit queue launch below; no result/adoption/default/cap/GT/PRIMARY/viewer change.
+
 ## Pooled final measurement predeclaration — 2026-12-12 04:40 UTC
 
 V3 sole writer/full Coin→PRIMARY viewer→Triple objective ACTIVE. Combined d36/SRC490

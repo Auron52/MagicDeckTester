@@ -1,0 +1,33 @@
+{
+  "status": "WAITING exact combined PGO; NO GAMES/OUTCOMES",
+  "global_queue": {
+    "pid": 2760078,
+    "start": "50118653",
+    "session": 32091,
+    "source": "actual /proc after waiting queue launch"
+  },
+  "global_completion_cell": 1267,
+  "global_completion_attribution": "Raw actual global return is persisted verbatim then copied with explicit independent_execution=false to each scoped receipt; one engine",
+  "audit_dependency": {
+    "ready": true,
+    "dependency": "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-hinata-final-pool-v1",
+    "pid": 2760078,
+    "start": "50118653",
+    "note": "Wait captured global wrapper completion AND actual global proof/scoped attribution; no independent subset engine"
+  },
+  "archive": {
+    "file": "coin-hinata-final43-queued-audit-prepared.tar.gz",
+    "bytes": 7084,
+    "sha256": "8521c5674abe401e4412abad71a5f7150da21680cb9e49eba82f6a432af19296"
+  },
+  "files": {
+    "hinata-main2-prep-final-heldout-v1-audit/queue.py": "a547848dc213f4fc906a5f3722bec759f67bb4c47d19b5e6f308b7dde474cd1a",
+    "hinata-main2-prep-final-heldout-v1-audit/queue-config.json": "3627c721fa24fe42c29e33807769260c25f658f29df59880135ab0b46cd1cc0d",
+    "hinata-main2-prep-final-heldout-v1-audit/audit.py": "61e778126b43c4ebb8eee78cdc89e69e8859a891068c0505891ecd8fcfba12a5",
+    "hinata-main2-prep-final-heldout-v1-audit/run-engine.py": "3f80a26b7ceb016f9a1fe8f43b453499875f2cc24f9678b97ca78a89c0d206ab",
+    "hinata-main2-prep-final-heldout-v1-audit/body.sh": "2841866874bfc0c861dc651ea017a68fcf9d579b85afcfbd38dfd9c169c77cd8",
+    "hinata-main2-prep-final-heldout-v1-audit/run.sh": "dce2696b074df900dee4ba1c4b0c12188e710d8a70ba70c42951f9fa55f66a45",
+    "hinata-main2-prep-final-heldout-v1-audit/queue-freeze.json": "9d69fc2be24f83204e32370978cceb6c5b56a8c5d258d9207a76b5f10cef333d",
+    "coin-hinata-final-pool-v1/queue-observed.json": "7ac2584022bd4e29d93b4d8271a1aa27d78cd6716d9cf3a12f060e054d43a459"
+  }
+}
