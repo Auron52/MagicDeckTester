@@ -1,3 +1,9 @@
+## Fresh combined response verification running — 2026-12-12 12:55 UTC
+
+V19 source17adec7a3 FROZEN3,788 inputs; wrapper2865438/start53055890/session1716, exclusive final-only833 verified89c527. Commands/proofs in PRIMARY build/scratch/codex-triple-v4-triad-v19; two4GiB compiler slots, explicit seven-case registration before focused/human/prune/routine. No actual result yet. Source remains frozen through original closure and after-proof.
+
+Next concrete four-file pending-stack identity source is prepared in PRIMARY scratch codex-triple-v4-priority-stack-key-v1: complete current StackEntry semantics before Triad gate, zero empty-stack work, real simulation/breakpoint key seam, actual Worldly/Bolt distinct-resolution fixtures. UNAPPLIED/UNBUILT; root bounded review requested. Owned lazy script fan/Plan/state/viewer and beginning-upkeep binding remain next actual integration work. No card-entry or deck-analysis claim. Triple active; Coin parked.
+
 ## Explicit fetched entry and shock choices integrated — 2026-12-12 12:51 UTC
 
 Applied reviewed count-one fetched-land choice slice: owned search/entry/shock pins, current-state exact menu validation, legal pay-to-zero versus decline, ability suppression/forced-tapped precedence, one life payment then PreDecided entry, one-shot choice consumption before callbacks and off-main Amulet float suppression. Count-one entry pins survive PASS2. Shock payload joins state identity and owned response choices. Four production fixture families cover pay/decline/stale/repeat, Emperion/exact-life/BloodSun, two-Amulet and hand destination. Source uses fresh timestamps. UNBUILT until v19; general multi-land per-entry closure remains open. Root bounded static review found no remaining count-one finding.
