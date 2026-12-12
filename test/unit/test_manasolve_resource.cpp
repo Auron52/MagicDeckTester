@@ -1204,6 +1204,26 @@ TEST_CASE("resource solver: board cache follows a charge land's coloured mana av
     }
 }
 
+TEST_CASE("resource solver: board cache follows a power-scaled source's temporary pump")
+{
+    EnsureCards();
+    GameState s = Board({ "Marwyn, the Nurturer" }, { "Elvish Archdruid" });
+    SUBCASE("the pump makes the same source fund the spell")
+    {
+        REQUIRE(Run(s, { Cast(s, "Elvish Archdruid") }).kind != manasolve::Verdict::Payable);
+        s.battlefield[0].temp_power_bonus = 2;
+        REQUIRE(ScaledDorkCount(s, 0, *CardDatabase::Instance().Lookup("Marwyn, the Nurturer")) == 3);
+        CHECK(Run(s, { Cast(s, "Elvish Archdruid") }).kind == manasolve::Verdict::Payable);
+    }
+    SUBCASE("an expired pump cannot keep funding the spell")
+    {
+        s.battlefield[0].temp_power_bonus = 2;
+        REQUIRE(Run(s, { Cast(s, "Elvish Archdruid") }).kind == manasolve::Verdict::Payable);
+        s.battlefield[0].temp_power_bonus = 0;
+        CHECK(Run(s, { Cast(s, "Elvish Archdruid") }).kind != manasolve::Verdict::Payable);
+    }
+}
+
 TEST_CASE("resource solver: scaled yields arrive after the growing permanent")
 {
     EnsureCards();

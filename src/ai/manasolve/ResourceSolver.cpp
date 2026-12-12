@@ -1763,6 +1763,10 @@ std::string BoardFingerprint(const LineQuery& q)
             KeyInt(k, -4); KeyInt(k, GraveyardLandFuel(s, s.active_player_index));
             fuel_keyed = true;
         }
+        // A temporary pump can change Marwyn's tap without changing any of
+        // the fields above. Reuse the same live yield as source compilation.
+        if (p.controller_index == s.active_player_index && def != nullptr && def->params.mana_per_own_power)
+        { KeyInt(k, ScaledDorkCount(s, s.active_player_index, *def)); }
         if (p.card.IsLand())
         {
             const bool scaled = def != nullptr && IsScaledManaLand(*def);
