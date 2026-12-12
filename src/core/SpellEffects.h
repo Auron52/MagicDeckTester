@@ -3360,11 +3360,23 @@ inline void DrawTriggeredNow(GameState& state, int who, int n, bool sink_skips_s
         const std::size_t before = pl.hand.size();
         // Actual draws only (DrawIntoHand's count): a dredge replacing the draw is not a draw, so it neither
         // counts toward the per-turn draw cap nor toward any draw count (USER 2026-11-14).
-        pl.cards_drawn_this_turn += DrawIntoHand(state, who, 1, HandEntryReason::Draw);
+        const int drawn = DrawIntoHand(state, who, 1, HandEntryReason::Draw);
+        pl.cards_drawn_this_turn += drawn;
         if (g_play_draw_sink && !(sink_skips_speculation && g_tap_speculating))
         {
             for (std::size_t hi = before; hi < pl.hand.size(); ++hi)
             { g_play_draw_sink->push_back({ state.turn_number, pl.hand[hi].m_name.str() }); }
+        }
+        // AND LOGGED (2026-12-12): every triggered draw (Silvergill Adept / Ice-Fang Coatl's etb_self_draw, the
+        // enter-watcher and Equipment-enter draws) wrote no DRAW action, so the game log -- and the duel replay built
+        // from it -- missed the card (the Magma Opus rider's precedent, EffectHandler.cpp cast_draw: "Pay the
+        // rebaseline"). g_reveal_logger is null in every search / rollout scope (RevealLogPause): the real game only,
+        // with the play sink's speculation guard. Logging folds "D" + number into the play digest; play is unchanged.
+        // A dredge that replaced the draw (drawn == 0) is not a draw and is not logged as one.
+        if (drawn > 0 && g_reveal_logger != nullptr && !(sink_skips_speculation && g_tap_speculating))
+        {
+            for (std::size_t hi = before; hi < pl.hand.size(); ++hi)
+            { g_reveal_logger->LogDraw(pl.hand[hi].m_number, pl.hand[hi].m_name.str()); }
         }
     }
 }
