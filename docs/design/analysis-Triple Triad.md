@@ -1,3 +1,9 @@
+## V33 fresh verification live — 2026-12-12 15:55 UTC
+
+Source fbf55db4d PUSHED(actual314432/0); setup d6cb5a then final ACTUAL642952/0 completed BEFORE launch, all3790 source/input plus1837 external paths unchanged (includes exact runner/verifier/registration scripts). Wrapper2909305/start54165484/session13287, final-only1386, launch verifiedbd52eb/0. Source/scripts/inputs FROZEN through actual terminal+after-proof. Six new catalog/main-priority families must register, then focused/Human+Unpruned/prune/routine/actual writer/DOM. No V33 result yet.
+
+Root native suppression/cache map corrects earlier concern: current Arbor/Satyr mana_requires_land_subtype already structurally declines ManaCacheKey even when tapped, blocking all tier1/tier2/overlay reads/replay/stores. Future Satyr subtype cleanup must preserve bailout via actual untap_target_land discriminator. No stale-cache collision observed; no global cache clear/new flag needed. triad_rules_observable is sticky reachable Triad context (including deck before deployment), so native preparation would intentionally apply early. Legacy payer/projection suppression remains UNIMPLEMENTED pending actual owned main Plan/search route.
+
 ## Owned main-priority preparation adopted; fresh V33 required — 2026-12-12 15:55 UTC
 
 Adopted the reviewed seven-file intrinsic catalog + shared main-priority primitive. Root main-priority4file static review PASS5c6533/c964aa/cb75ce/29e7db; prior catalog3families+fed Cascade extension static PASS. OwnedResponseWindow accepts only upkeep and explicit main1/main2; actual stack untap, repeated tutor responses, exact owned rank/payload replay and explicit finish retain phase/float. Historical CastUpkeepTutorResponse remains upkeep-only. Three catalog and three main-priority families require actual registration and runtime in fresh V33. Exact patches/certificates retained under logs/codex-triple-v4-foundation.
