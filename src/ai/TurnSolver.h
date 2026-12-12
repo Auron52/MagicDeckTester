@@ -4199,6 +4199,8 @@ public:
     // link (CoinRouteTrial): each link is one of these actions, applied alone with ApplyPlan.
     static std::vector<Action> CollectActionsForRoute(const GameState& state, bool is_pre_combat);
     static std::vector<Action> CollectPrioritySpellActions(const GameState& state);
+    static std::pair<std::uint64_t, std::uint64_t> PriorityStateKeyForTest(
+        const GameState& state, bool breakpoint);
     // The cast-cap rules (TurnSolver.cpp): does executing `acts` in order cast past the cap; does a subset of
     // `cands` hold more casts than a cap LIVE at `state` leaves.
     static bool OrderBreachesCastCapForTest(const GameState& state, const std::vector<Action>& acts);

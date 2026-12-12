@@ -156526,6 +156526,13 @@ std::vector<Action> TurnSolver::CollectPrioritySpellActions(const GameState& sta
     return options;
 }
 
+std::pair<std::uint64_t, std::uint64_t> TurnSolver::PriorityStateKeyForTest(
+    const GameState& state, bool breakpoint)
+{
+    const auto key = breakpoint ? BuildBreakpointKey(state, true) : BuildSimKeyBase(state, 8, false);
+    return {key.h1, key.h2};
+}
+
 void TurnSolver::FinalizeFoldTagsForTest(const GameState& state, std::vector<Action>& actions)
 {
     FinalizeFoldTags(state, actions);

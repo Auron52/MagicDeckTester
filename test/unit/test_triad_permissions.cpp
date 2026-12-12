@@ -826,3 +826,48 @@ TEST_CASE("Triad permission: hand destination search never pays a fetched shock 
     CHECK(state.search_count == 1);
     CHECK(g_land_search_shock_choice == -1);
 }
+
+TEST_CASE("Triad permission: pending spell choices distinguish real simulation and breakpoint keys")
+{
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0); GameEngine game(ai);
+    GameState state; state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn", 4));
+    state.players[0].library.push_back(TriadCard("Platinum Emperion", 5));
+    StackEntry tutor; tutor.type = StackEntry::EntryType::Spell;
+    tutor.source = TriadCard("Worldly Tutor", 1); tutor.tutor_target = "Emrakul, the Aeons Torn";
+    state.stack.push_back(tutor);
+    GameState other = state; other.stack.back().tutor_target = "Platinum Emperion";
+    for (const bool breakpoint : {false,true})
+    { CHECK(TurnSolver::PriorityStateKeyForTest(state,breakpoint) != TurnSolver::PriorityStateKeyForTest(other,breakpoint)); }
+    REQUIRE(game.PassUpkeepPriority(state)); REQUIRE(game.PassUpkeepPriority(other));
+    CHECK(state.players[0].library.front().m_number == 4);
+    CHECK(other.players[0].library.front().m_number == 5);
+
+    state = GameState{}; state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    StackEntry bolt; bolt.type = StackEntry::EntryType::Spell;
+    bolt.source = TriadCard("Lightning Bolt", 2);
+    Target target; target.type = Target::Type::Player; target.player_index = 1;
+    bolt.targets.push_back(target); state.stack.push_back(bolt);
+    other = state; other.stack.back().targets.front().player_index = 0;
+    for (const bool breakpoint : {false,true})
+    { CHECK(TurnSolver::PriorityStateKeyForTest(state,breakpoint) != TurnSolver::PriorityStateKeyForTest(other,breakpoint)); }
+    REQUIRE(game.PassUpkeepPriority(state)); REQUIRE(game.PassUpkeepPriority(other));
+    CHECK(state.players[1].life == 17); CHECK(state.players[0].life == 20);
+    CHECK(other.players[1].life == 20); CHECK(other.players[0].life == 17);
+}
+
+TEST_CASE("Triad permission: pending miracle offer distinguishes empty-stack priority keys")
+{
+    GameState state; state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    state.deck_has_miracle = true;
+    state.players[0].hand.push_back(TriadCard("Temporal Mastery", 71));
+    state.players[0].first_draw_card_number_this_turn = 71;
+    state.players[0].pending_miracle_card_number = 71;
+    GameState declined = state; declined.players[0].pending_miracle_card_number = 0;
+    GameState later = state; later.players[0].first_draw_card_number_this_turn = 72;
+    for (const bool breakpoint : {false, true})
+    {
+        CHECK(TurnSolver::PriorityStateKeyForTest(state, breakpoint) != TurnSolver::PriorityStateKeyForTest(declined, breakpoint));
+        CHECK(TurnSolver::PriorityStateKeyForTest(state, breakpoint) != TurnSolver::PriorityStateKeyForTest(later, breakpoint));
+    }
+}

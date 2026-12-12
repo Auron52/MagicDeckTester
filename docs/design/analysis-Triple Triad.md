@@ -1,3 +1,13 @@
+## Actual fetch/sequence pass; pending priority keys integrated — 2026-12-12 13:10 UTC
+
+V19 original833/54656d ACTUAL exit0 (persist6e9a34): seven new families registered; focused55/1,470, human52/1,486, prune1/17, routine640/2,734,716 all PASS;9,144 signatures0mismatch. All3,788 frozen inputs unchanged/after.exit0. Original logs/commands/proofs archived under v19. Count-one fetched entry/shock and repeated tutor responses are now runtime verified in this bounded scope.
+
+Applied four-file pending-priority identity slice after actual V19 closure: every current owned StackEntry semantic field joins shared state keys before the Triad observability gate, including ordered physical sources, targets, optional values, cast riders and tutor choices. Empty stacks add no stack work. Miracle offer/first-draw fields additionally join shared keys under the existing miracle trait, distinguishing accept/decline menus on an empty stack. Two new production fixture families compare real simulation/breakpoint keys and actual different Worldly/Bolt resolutions. Root reviewed the full stack fold without a remaining bounded finding; miracle follow-up applied. UNBUILT until V20.
+
+Owned lazy boundary fan/Plan/state/host source is WIP ONLY in PRIMARY scratch codex-triple-v4-upkeep-fan-v1. Complete-candidate/budget handling, real searched backfill, viewer and further rules obligations remain open. Both actual card entries absent; no deck-analysis claim. Triple active, Coin user-parked.
+
+Owner803 actual0936b4/0 fired13:05:50, next13:30:50; replacement870/session66011/PID2873196/start53157168 verified. Two-hour next14:05:52; V5 replacement remains verified. Health5d21bf exact timers/CG live, four Coin follow-ons T, cgroup OOM0. No closed-host/crash wake guarantee. Parked mixed43 genuine original8c89f1/0 and confirmationb78acb copied unchanged for preservation only; no queue/adoption/attribution changes.
+
 ## Fresh combined response verification running — 2026-12-12 12:55 UTC
 
 V19 source17adec7a3 FROZEN3,788 inputs; wrapper2865438/start53055890/session1716, exclusive final-only833 verified89c527. Commands/proofs in PRIMARY build/scratch/codex-triple-v4-triad-v19; two4GiB compiler slots, explicit seven-case registration before focused/human/prune/routine. No actual result yet. Source remains frozen through original closure and after-proof.
