@@ -1,0 +1,21 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-12T08:20:30.305003+00:00",
+  "driver_pid": 3186704,
+  "binary_sha256": "dee6a55b3157902f69efbdae973360f5925285b38c251e81400d9acd3bcbe835",
+  "source_commit": "9f0cc88c8a1db41bdf9b57c77da309f76135c8a5",
+  "source_files": {
+    "src/ai/ManaOracle.cpp": "0525e1a51ea4d6bb556c7c94c848e2c6e4770d6bfb8a1410ab4b1ab940592b76",
+    "src/ai/TurnSolver.cpp": "d32d00550ff72022d5f7191987decfbd02b54311cd82d5a762b8433fb536543d",
+    "src/ai/AIEngine.cpp": "5b226ce7a62bd528063a0fcaa4bf990736d9f03725b48e1be7c2e4831042f67f",
+    "src/cards/data/cards.json": "6ba2299815ac81769cfe0834dee1ce476bd0c73a87250cf5ba59f5e0ed6a7ee9"
+  },
+  "scope": "Two normal retained Beasts30012003 games, both payers, exact pump/oil and every oracle outcome. Diagnostic text only. Original frozen cards; compare all play/work/FP to669 controls. No CPU claim.",
+  "engine_pid": 3186720,
+  "engine_own_exit": 0,
+  "control_changes": [],
+  "board_mismatches": 0,
+  "enabler_mismatches": 0,
+  "fd": [],
+  "completed_utc": "2026-12-12T08:20:48.052387+00:00"
+}

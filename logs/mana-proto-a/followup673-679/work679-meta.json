@@ -1,0 +1,217 @@
+{
+  "status": "COMPLETE",
+  "driver_pid": 3187476,
+  "started_utc": "2026-12-12T08:21:14.369962+00:00",
+  "workers": 2,
+  "rss_cap_gb": 8,
+  "scope": "Five selected Beasts work changes, process-global compiler/source and board-check axes. Six pools required by frozen binaries/static board-check reader. Exact work/play/FP attribution only; no CPU claim.",
+  "stages": {
+    "old-pgo-check0": {
+      "engine_own_exit": 0,
+      "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+      "results": {
+        "old-1060087": {
+          "wt": 5,
+          "digest": "21d7fc4d86de6a91",
+          "units": 21689
+        },
+        "old-1060209": {
+          "wt": 5,
+          "digest": "e963724b6ebd4c8f",
+          "units": 15577
+        },
+        "old-1060647": {
+          "wt": 4,
+          "digest": "9553529953ba3cb5",
+          "units": 14629
+        },
+        "trial-1060008": {
+          "wt": 5,
+          "digest": "a1eeaf75684efa9f",
+          "units": 20947
+        },
+        "trial-1060350": {
+          "wt": 4,
+          "digest": "84b24e2e235e5b61",
+          "units": 16689
+        }
+      },
+      "fd": [],
+      "board_mismatches": 0,
+      "enabler_mismatches": 0
+    },
+    "old-pgo-check1": {
+      "engine_own_exit": 0,
+      "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+      "results": {
+        "old-1060087": {
+          "wt": 5,
+          "digest": "21d7fc4d86de6a91",
+          "units": 21689
+        },
+        "old-1060209": {
+          "wt": 5,
+          "digest": "e963724b6ebd4c8f",
+          "units": 15577
+        },
+        "old-1060647": {
+          "wt": 4,
+          "digest": "9553529953ba3cb5",
+          "units": 14629
+        },
+        "trial-1060008": {
+          "wt": 5,
+          "digest": "a1eeaf75684efa9f",
+          "units": 20947
+        },
+        "trial-1060350": {
+          "wt": 4,
+          "digest": "84b24e2e235e5b61",
+          "units": 16689
+        }
+      },
+      "fd": [],
+      "board_mismatches": 0,
+      "enabler_mismatches": 0
+    },
+    "old-release-check0": {
+      "engine_own_exit": 0,
+      "binary_sha256": "bdcfa210d044aa91b7ae114af28b48539a8903e52689ae5ce09bbfe3bde933be",
+      "results": {
+        "old-1060087": {
+          "wt": 5,
+          "digest": "21d7fc4d86de6a91",
+          "units": 21689
+        },
+        "old-1060209": {
+          "wt": 5,
+          "digest": "e963724b6ebd4c8f",
+          "units": 15577
+        },
+        "old-1060647": {
+          "wt": 4,
+          "digest": "9553529953ba3cb5",
+          "units": 14629
+        },
+        "trial-1060008": {
+          "wt": 5,
+          "digest": "a1eeaf75684efa9f",
+          "units": 20947
+        },
+        "trial-1060350": {
+          "wt": 4,
+          "digest": "84b24e2e235e5b61",
+          "units": 16689
+        }
+      },
+      "fd": [],
+      "board_mismatches": 0,
+      "enabler_mismatches": 0
+    },
+    "old-release-check1": {
+      "engine_own_exit": 0,
+      "binary_sha256": "bdcfa210d044aa91b7ae114af28b48539a8903e52689ae5ce09bbfe3bde933be",
+      "results": {
+        "old-1060087": {
+          "wt": 5,
+          "digest": "21d7fc4d86de6a91",
+          "units": 21689
+        },
+        "old-1060209": {
+          "wt": 5,
+          "digest": "e963724b6ebd4c8f",
+          "units": 15577
+        },
+        "old-1060647": {
+          "wt": 4,
+          "digest": "9553529953ba3cb5",
+          "units": 14629
+        },
+        "trial-1060008": {
+          "wt": 5,
+          "digest": "a1eeaf75684efa9f",
+          "units": 20947
+        },
+        "trial-1060350": {
+          "wt": 4,
+          "digest": "84b24e2e235e5b61",
+          "units": 16689
+        }
+      },
+      "fd": [],
+      "board_mismatches": 0,
+      "enabler_mismatches": 0
+    },
+    "new-release-check0": {
+      "engine_own_exit": 0,
+      "binary_sha256": "feb13f46fb5811e100f98c5e88d638ec168422b9554ca72f16709b147fa29e93",
+      "results": {
+        "old-1060087": {
+          "wt": 5,
+          "digest": "21d7fc4d86de6a91",
+          "units": 21689
+        },
+        "old-1060209": {
+          "wt": 5,
+          "digest": "e963724b6ebd4c8f",
+          "units": 15577
+        },
+        "old-1060647": {
+          "wt": 4,
+          "digest": "9553529953ba3cb5",
+          "units": 14629
+        },
+        "trial-1060008": {
+          "wt": 5,
+          "digest": "a1eeaf75684efa9f",
+          "units": 21051
+        },
+        "trial-1060350": {
+          "wt": 4,
+          "digest": "84b24e2e235e5b61",
+          "units": 16689
+        }
+      },
+      "fd": [],
+      "board_mismatches": 0,
+      "enabler_mismatches": 0
+    },
+    "new-release-check1": {
+      "engine_own_exit": 0,
+      "binary_sha256": "feb13f46fb5811e100f98c5e88d638ec168422b9554ca72f16709b147fa29e93",
+      "results": {
+        "old-1060087": {
+          "wt": 5,
+          "digest": "21d7fc4d86de6a91",
+          "units": 21689
+        },
+        "old-1060209": {
+          "wt": 5,
+          "digest": "e963724b6ebd4c8f",
+          "units": 15577
+        },
+        "old-1060647": {
+          "wt": 4,
+          "digest": "9553529953ba3cb5",
+          "units": 14629
+        },
+        "trial-1060008": {
+          "wt": 5,
+          "digest": "a1eeaf75684efa9f",
+          "units": 21051
+        },
+        "trial-1060350": {
+          "wt": 4,
+          "digest": "84b24e2e235e5b61",
+          "units": 16689
+        }
+      },
+      "fd": [],
+      "board_mismatches": 0,
+      "enabler_mismatches": 0
+    }
+  },
+  "active_engine_pid": 3187781,
+  "active_stage": "new-release-check1",
+  "completed_utc": "2026-12-12T08:21:32.199882+00:00"
+}

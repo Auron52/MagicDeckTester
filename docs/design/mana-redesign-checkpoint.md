@@ -47,26 +47,46 @@ mana-grove-colorless-mode.md. Apply data correction only after whole651
 analysis finishes and the staged result is inspected; then green focused
 test and validate affected quality. Do not publish a red unit test alone.
 
-Companion fee reporting: red test667 reproduces an unpaid fee with zero
-drop reports (build6670/test1). Initial build666 failed on CAPTURE macro
-arity and was corrected. Two source sites now report the unpaid fee without
-changing payment/application. Build6680 /focused6681case74assertions0, controller5406 CLOSED.
-Full669-except-Grove passes4849cases/3858133assertions,1intentional skip,
-own0 collected from72501. Newi92 SHA256
-feb13f46fb5811e100f98c5e88d638ec168422b9554ca72f16709b147fa29e93.
-Source/control669 COMPLETE, own0 collected47710/functions5431: all680
-controls exact outcomes/digests/work/finalFP,0BOARD/ENABLER. Two known
-cyclingOFF1060075 FD observations remain. Old/new retained20-game Beasts
-oracle pools have exact outcomes/digests/work/finalFP and0FD. Per payer,
-43ORACLE-GAP→5;236payable APPLY-DROP are now visible and
-90CONTINUATION-DIFFERS→4. All classes retained; not a mana-clean claim.
-The236 dropped-fee witnesses occur onT5 in seeds30012005/30012008;
-normal original already winsT5. Exact-root usefulness comparison674 pending.
-Five remaining gaps in seed30012003T5 differ in Migloz pump/Forest13 use;
-OPEN, no exclusion or payment-illegality conclusion.
-Source production is DIRTY in AIEngine.cpp/TurnSolver.cpp, and new Beasts
-test is uncommitted; source-specific green tests above; affected-deck gate673 stillpending. Full unit suite still
-contains the intentional Grove red test pending actual data correction.
+Companion fee reporting is local commit9f0cc88c8. Red667 and green668
+retained;4,849unit cases/3,858,133assertions pass with one intentional Grove
+skip. Source/control669 COMPLETE: all680 controls exact, two prior cyclingOFF
+FD observations unchanged. Per payer:43ORACLE-GAP→5,236APPLY-DROP now visible,
+90CONTINUATION-DIFFERS→4; every class retained. Archivecompanion669/.
+
+Affected Beasts673 COMPLETE, engine/analyzer own0 (5446/5448 terminal):
+all2,000outcomes/digests/finalFP exact,0FD/cache mismatch. Work differs in
+3original/71trial games; totals+198/+2549, not cross-poolCPU evidence.
+Work679 six selected source/compiler/check pools COMPLETE own0: oldRelease
+andPGO agree, checkOFF/ON agrees; original3differences and A0350decrease
+also occur on unchanged binary. A0008+104 follows the fee fix. CheckScript
+consumes dropped-action reports, so do not call the fix universally
+work-neutral. Historical/main-pool work accounting remains open. In main651,
+three original Beasts work counts already differ from whole553; do not
+claim all71000 original work controls exact before final analysis.
+
+Forensic674 COMPLETE own0,5455 terminal. Six exactT5 roots match669 board
+IDs/taps/attachments, hand names and life, retaining originalT5 wins. The
+236 dropped-fee and five003pump alternatives cannot beat those same-turn
+wins. Scoped usefulness evaluated; no universal prune or raw-report waiver.
+Five003checker gaps remain independently open. Diagnostics675/676 print
+enginepump0/0/oil5 versus oracle+2/+2/oil3, Forest13 tapped by oracle;
+continuation identity needs proof before reclassification.
+
+Print-only ManaOracle.cpp change is DIRTY, source-specific build675 own0,
+focused1case74assertions0. Frozeni93SHA256
+ dee6a55b3157902f69efbdae973360f5925285b38c251e81400d9acd3bcbe835.
+Diagnostic676 corrected own0, all retained play/work/FP exact,0FD/cache.
+Initial676 CLI argument order failed before a game; preserved attempt0.
+Old owner5487 was stopped before any tool/engine launch because cross-cell
+load/store is snapshot based; replacement5495 correctly stopped on676's
+first failure. Corrected676 owner98017/functions5499 terminal0.
+
+Recovery678 COMPLETE own0,8957/functions5503 terminal. Eight exact normal
+replays plus four full-game actuald8/b0 A checks. FreshAA1199101/1199728/
+1199914 restore5/4/4; Jumbo1199785 restores3. All deep digests match original
+normal wins; AA1199101 finalFP differs (retained), other3 match.0FD/cache.
+These and selected earlier recoveries do not settle finite losses or means.
+Archivefollowup673-679/ byte-verifies568rawmembers; reports111–112.
 
 ## Running — captured owners, do not duplicate or cancel
 
@@ -87,20 +107,11 @@ Scratch root `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
   later/lost result. Final meta COMPLETE only after analysis. No partial
   means are final evidence. Analyzer now also computes paired mean SE and fixed-Hollow-policy payer
   attribution via explicit raw-job aliases (original bytes unchanged); current
-  analyzer enhancement is syntaxchecked. whole651-prep archive needs refresh.
+  analyzer enhancement is syntaxchecked. whole651-prep archive refreshed; previous analyzer/receipt preserved.
 - **EDF565**: actuald8/b0 seed1040818, A-only hold0/1 on OLD frozeni79PGO.
   Engine2680249 /unified37184 ONLYfunctions4806. Two small slots;
   last heartbeat7h,2/2busy,~12GB, neither game complete. Do not infer a
   negative result from runtime or call it a currenti91 result.
-- **Beasts673**: affected-deck2000games with newi92Release, exact651
-  Beasts chunks, frozen original scratch cards;2small slots/RSS8. Engine
- 3159942 /driver3159941; unified82668 ONLYfunctions5446. Analyzer waiter
- 72195 ONLYfunctions5448 runs finish673.py→analyze673.py after matching
-  reference chunks finish. No cross-build/pool CPU claim.
-- **Beasts674**: six normal forensic traces, seeds30012003/5/8,bothpayers;
-  i92Release/original scratch cards,1small slot/RSS3, FD/stats/unitsON.
-  Unified77713 ONLYfunctions5455; queued behind673. Compare physicalT5
-  roots with236 dropped-fee witnesses, then inspect remaining5pump gaps.
 - Independent session-only two-hour status655: owner8112 ONLYfunctions5286,
   captured main/EDF PIDs. Handles overnight window too. Both waits verified
   live after compaction. Never replace this with a self-matching pgrep loop.
@@ -115,9 +126,12 @@ Scratch root `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
 3. Root-cause remaining useful gaps and normal losses. Actuald8/b0 is
    required for claimed unrecoverability; no model refusal alone proves an
    engine impossibility. Evaluate usefulness before excluding a report.
-4. Collect Windows CI, EDF565 and timer; retain source/version scope.
+4. Windowsca138 is verified green. Collect EDF565 and timer; retain source/version scope.
+   Preserve all historical original control differences; separate work-only
+   from outcome/digest changes. Correct actual Grove data only after651 and
+   670 analyses are terminal, then rebuild focused/full no-skip units.
 5. Archive final results, update report/checkpoint, push validated prototype
    batch to its private branch. Do not adopt or change defaults/GT/ledger.
 
-Detailed evidence: `docs/design/mana-proto-a-report.md` §§104–109;
+Detailed evidence: `docs/design/mana-proto-a-report.md` §§104–112;
 `logs/mana-proto-a/{pgo649,diagnostic650,merfolk658,whole651-prep}/`.

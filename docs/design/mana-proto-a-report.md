@@ -6375,9 +6375,11 @@ checks find zero mismatches. This run did not enable the separate FD oracle.
 
 Card data is process-global, so the two data inputs require separate pooled
 processes; both payers share each pool. No cross-pool CPU comparison follows.
-The larger affected-deck check670 now compares staged-data1,000games per
-payer against the completed exact source-matched Anti-Lifegain chunks of
-whole651, with FD checking enabled. It is pending. Apply the actual data
+The larger affected-deck check670 has completed staged-data1,000games per
+payer with FD checking enabled and engine ownexit0. Its separate analyzer
+waits for all matching original-data Anti-Lifegain chunks of whole651; no
+quality verdict exists yet. The initial preflight incorrectly assumed those
+chunks were complete and failed before any engine ran; its receipt is retained. Apply the actual data
 correction only after whole651 analysis is terminal, then obtain the green
 focused test and inspect every affected quality change. Evidence:
 `logs/mana-proto-a/grove665/`; plan: `mana-grove-colorless-mode.md`.
@@ -6412,7 +6414,8 @@ The retained Beasts reports exposed a completeness-reporting bug: both apply
 worlds skipped an unpaid companion hand-entry fee without recording a dropped
 action. The oracle therefore treated the resulting line as complete. The fix
 reports the actual failed fee at both existing failure sites; it changes no
-payment, ordering, policy or state transition. Missing-companion/stack cases
+payment, ordering or state transition; complete-line checks now see the failure.
+Missing-companion/stack cases
 are outside this scoped fix.
 
 Build666 initially failed on a test macro's arity; corrected build667 exits0
@@ -6453,3 +6456,71 @@ open. This is not a Beasts mana-clean verdict or a companion prune. The larger
 Evidence: `logs/mana-proto-a/companion669/` preserves all three raw pools,
 byte-verified archive members, source patch/hashes, red/green build receipts and
 full unit output. Current repository Grove data is still unchanged for651.
+
+
+## 111. Companion witnesses evaluated; affected Beasts quality and work checks
+
+Affected-deck673 completes2,000 exact source-matched Beasts games,1,000 per
+payer, with engine/analyzer ownexits0. Every outcome, play digest and final
+fingerprint matches whole651. FD, board and enabler mismatch counts are zero.
+Work changes in3 original and71 trial games: original22,087,342→22,087,540
+(+198), trial22,169,034→22,171,583 (+2,549). These are cross-run observations,
+not a CPU measurement or a wholly attributed source effect.
+
+Selected control679 separates compiler, source and board verification in six
+five-game pools, required because binaries and the static check reader are
+process-global. All30games preserve play. Turning board verification off/on
+changes no selected work, and old Release/PGO counts match. The three selected
+original work differences and trial1060350's decrease also occur on the
+unchanged old binary. Their historical/main-pool work differences remain an
+accounting investigation. Conversely, trial1060008's20,947→21,051 follows the
+fee-reporting fix in both verification settings. Completeness checks consume
+these reports (CheckScript), so this fix is not universally work-neutral.
+The full population cannot be attributed from these five selected games.
+
+Forensic674 completes six exact replays of seeds30012003/5/8, both payers.
+All match669 play/work, and each reportedT5 root matches physical permanent
+IDs/taps/attachments, hand names and own life. All retain the nativeT5 win.
+The236 APPLY-DROP witnesses per payer occur at those exactT5 roots (200 at
+30012005,36 at30012008). From aT5 decision none can win beforeT5, already
+achieved by the ordinary retained line. These reported alternatives therefore
+do not justify extra strategy or payment machinery for an earlier goldfish
+win. This is a scoped objective evaluation, not a companion-wide prune or
+legal-payment closure. Raw reports remain visible.
+
+Print-only675/676 now shows exact temporaryP/T and oil differences. Rebuilt
+focused test passes1case/74assertions; corrected diagnostic676 has engine0,
+exact retained play/work/finalFP and zero FD/cache mismatch. Its first invocation
+put --cards-json before --batch, causing CLI rejection before any game; that
+failed receipt is preserved. The five surviving003 gaps show engine Migloz
+pump0/0/oil5 versus oracle+2/+2/oil3, with Forest13 tapped by the oracle. Both
+full same-card oracle outcomes pump. This is a continuation-choice lead, not
+proof of an illegal engine payment or a general oracle waiver. ItsT5 usefulness
+is bounded by the retainedT5 win too; the independent checker distinction stays
+open until actual continuation identity is established.
+
+Evidence: `logs/mana-proto-a/followup673-679/`, including every archive member's
+verified hash and all control axes. No strategy, defaults, GT or ledger change.
+
+## 112. Four additional fresh-sample slower witnesses recover at actuald8/b0
+
+Completed paired groups in the still-running651 pool exposed four further
+slower games. Recovery678 runs their eight exact normal replays and four
+prototype full-game depth8/budget0 continuations in one12-job frozeni91PGO
+pool, with original scratch cards explicitly pinned. Engine/driver ownexit0;
+all normal outcomes/digests/work match651. Actual d8/b0 CLI banners are verified,
+with zero FD, board or enabler mismatches.
+
+| fresh standard target | original normal | prototype normal | prototype actuald8/b0 |
+|---|---:|---:|---:|
+| Alchemist1199101, holdingON |5|6|5|
+| Alchemist1199728, holdingON |4|5|4|
+| Alchemist1199914, holdingON |4|5|4|
+| Jumbo1199785 |3|4|3|
+
+Every deep play digest matches the corresponding original normal win. Alchemist
+1199101 has a different final fingerprint at the same winning turn, retained in
+the evidence; the other three final fingerprints match too. These checks prove
+recovery for the four selected witnesses, not full651 convergence, original-d8
+omissions, finite-budget repair or a whole-deck quality verdict. All four finite
+losses remain counted. Evidence: `logs/mana-proto-a/followup673-679/`.

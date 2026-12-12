@@ -17,7 +17,9 @@ retain those distinctions and current unlimited recoveries.
 The no-plan price restores eight of13 selected normal losses. Holding fuel
 plus price restores Alchemist1060994 too. Current full-game actuald8/b0
 recovers the four remaining normal targets (AA0761/0958, Gods0172,
-Cyclone0419). Their finite-budget losses remain open. Full-tail forecasting
+Cyclone0419). Their finite-budget losses remain open. Four additional fresh standard losses also
+recover at actuald8/b0 (AA1199101/728/914 and Jumbo1199785, report112).
+Full-tail forecasting
 still loses other games and is not a general repair. These selected results
 do not establish per-deck means or a whole-prototype cost improvement.
 
@@ -34,9 +36,14 @@ original-data651 controls. The real card file remains frozen. Separately,
 newi92 reports an unpaid companion fee in both apply worlds. Its focused test
 passes74 assertions;4,849 unit cases pass with the one intentional Grove red
 test excluded. Full no-skip validation remains owed after the data correction.
-Current source-specific control669 and the Beasts quality check retain the
-unresolved reporting/payment boundaries. See the live checkpoint, not a passing
-unit count alone, for current readiness.
+Source-specific control669 keeps all680control games exact. Affected Beasts673
+keeps all2,000outcomes/digests/finalFP exact, with74observed work changes;
+selected679 separates source effects from existing run-dependent work differences.
+Forensic674 evaluates the236 dropped-fee reports and five pump discrepancies
+against exactT5 roots already won onT5. No extra strategy branch follows from
+these witnesses; compound fee/cast support on other boards and the independent
+pump checker distinction remain open (report111). See the live checkpoint for
+current readiness.
 
 The evaluated Hollow-first experiment now preserves its backup combat line.
 The broad rule lost seed 11504307 at actual d8/b0 (T7→T8), so it was rejected.

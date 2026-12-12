@@ -5827,7 +5827,12 @@ std::string DiffText(const GameState& e, const GameState& o)
                  + " oracle=" + std::to_string(q.storage_counters)); }
         if (p.temp_haste != q.temp_haste) { add(nm + " haste differs"); }
         if (p.temp_power_bonus != q.temp_power_bonus || p.temp_tough_bonus != q.temp_tough_bonus)
-        { add(nm + " pump differs"); }
+        { add(nm + " pump engine=" + std::to_string(p.temp_power_bonus) + "/"
+                 + std::to_string(p.temp_tough_bonus) + " oracle=" + std::to_string(q.temp_power_bonus)
+                 + "/" + std::to_string(q.temp_tough_bonus)); }
+        if (p.oil_counters != q.oil_counters)
+        { add(nm + " oil engine=" + std::to_string(p.oil_counters)
+                 + " oracle=" + std::to_string(q.oil_counters)); }
         if (p.aura_attached_to != q.aura_attached_to || p.equipped_to != q.equipped_to)
         {
             add(nm + " on #" + std::to_string(p.aura_attached_to != 0 ? p.aura_attached_to : p.equipped_to)

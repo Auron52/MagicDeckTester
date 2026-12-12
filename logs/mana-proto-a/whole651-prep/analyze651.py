@@ -38,7 +38,8 @@ try:
     c['same_turn_changed_final_fingerprint']+=o['fp']!=n['fp'];c['same_turn_changed_play_digest']+=o['digest']!=n['digest'];continue
    kind='recovered' if o['wt']<=0<n['wt'] else 'lost' if n['wt']<=0<o['wt'] else 'earlier' if n['wt']<o['wt'] else 'later'
    c[kind]+=1;changed.append(dict(gi=gi,kind=kind,old=o,new=n))
-  return dict(games=1000,old_mean=sum(score(v['wt']) for v in a.values())/1000,new_mean=sum(score(v['wt']) for v in b.values())/1000,counts=c,changes=changed)
+  dm,dse=mi.mean_se([score(b[gi]['wt'])-score(a[gi]['wt']) for gi in a])
+  return dict(games=1000,paired_delta_mean=dm,paired_delta_se=dse,old_mean=sum(score(v['wt']) for v in a.values())/1000,new_mean=sum(score(v['wt']) for v in b.values())/1000,counts=c,changes=changed)
  result={}
  for name,arms in groups.items():
   assert set(arms)==set(info[name]['arms']) and all(len(g)==1000 for g in arms.values())
@@ -55,12 +56,37 @@ try:
  for name,js in selections.items():
   p=wall/(name+'.json');p.write_text(json.dumps(dict(same_seed_inflight=0,jobs=js),indent=2)+'\n')
   with (wall/(name+'.txt')).open('w') as out:subprocess.run(['python3',str(root/'scripts/ab_wall.py'),str(p),str(d/'batch.out'),'--base','old','--arms','trial,old_hollow'],stdout=out,check=True)
+ # Give Fluctuator the same funded policy on both sides when attributing A itself.
+ # This is a derived view of existing results, not another engine run.
+ main_groups={g['name'] for g in meta['groups'] if g['cohort']=='reused_standard'}
+ payer_jobs=[];aliases={}
+ for j in jobs:
+  arm,rest=j['name'].split('__',1);name=rest.rsplit('_c',1)[0]
+  if name not in main_groups:continue
+  base='old_hollow' if 'old_hollow' in info[name]['arms'] else 'old'
+  if arm not in [base,'trial']:continue
+  role='base' if arm==base else 'trial';copy=dict(j);copy['name']=role+'__'+rest
+  aliases[j['name']]=copy['name'];payer_jobs.append(copy)
+ assert len(payer_jobs)==13800 and len(set(aliases.values()))==13800
+ pp=wall/'main69_fixed_policy.json';pp.write_text(json.dumps(dict(same_seed_inflight=0,jobs=payer_jobs,source_manifest='whole651/manifest.json',job_aliases=aliases,scope='A payer attribution: Fluctuator uses old_hollow baseline; every other deck uses old. Original raw results remain unchanged.'),indent=2)+'\n')
+ selected=[]
+ for line in (d/'batch.out').open():
+  source,sep,tail=line.partition(':')
+  if sep and source in aliases:selected.append(aliases[source]+sep+tail)
+ assert len(selected)==len(payer_jobs)
+ po=wall/'main69_fixed_policy.out';po.write_text(''.join(selected))
+ with (wall/'main69_fixed_policy.txt').open('w') as out:subprocess.run(['python3',str(root/'scripts/ab_wall.py'),str(pp),str(po),'--base','base','--arms','trial'],stdout=out,check=True)
+ fixed_counts=collections.Counter('better' if (r.get('trial_vs_old_hollow') or r['trial_vs_old'])['new_mean']<(r.get('trial_vs_old_hollow') or r['trial_vs_old'])['old_mean'] else 'worse' if (r.get('trial_vs_old_hollow') or r['trial_vs_old'])['new_mean']>(r.get('trial_vs_old_hollow') or r['trial_vs_old'])['old_mean'] else 'tie' for name,r in result.items() if name in main_groups)
+ for name in info:
+  if 'old_hollow' not in info[name]['arms']:continue
+  with (wall/(name+'_fixed_policy.txt')).open('w') as out:subprocess.run(['python3',str(root/'scripts/ab_wall.py'),str(wall/(name+'.json')),str(d/'batch.out'),'--base','old_hollow','--arms','trial'],stdout=out,check=True)
  for f,h in meta['inputs'].items():assert hashlib.sha256((root/f).read_bytes()).hexdigest()==h,f
  counts=collections.Counter('better' if r['trial_vs_old']['new_mean']<r['trial_vs_old']['old_mean'] else 'worse' if r['trial_vs_old']['new_mean']>r['trial_vs_old']['old_mean'] else 'tie' for name,r in result.items() if info[name]['cohort']=='reused_standard')
- out=dict(status='COMPLETE',source_commit=meta['source_commit'],source_tree=meta['source_tree'],binary_sha256=meta['binary_sha256'],workers=meta['workers'],groups=result,main69_mean_counts=dict(counts),historical_original_controls=dict(games=71000,changes=controls,all_exact=not controls),forecast_execution_divergences=fd,notes='All later/lost outcomes remain explicit; unwon scores9 at maxturn8. Main69 uses reused seeds, fresh controls are separately labelled. Fluctuator trial includes funded Hollow-first, with an independent original-Hollow control. CPU comparisons use only the one matched PGO pool. No adoption/GT/ledger change.')
+ control_play_changes=sum((c['old_wt'],c['old_digest'])!=(c['new_wt'],c['new_digest']) for c in controls)
+ out=dict(status='COMPLETE',source_commit=meta['source_commit'],source_tree=meta['source_tree'],binary_sha256=meta['binary_sha256'],workers=meta['workers'],groups=result,main69_mean_counts=dict(counts),main69_fixed_policy_mean_counts=dict(fixed_counts),historical_original_controls=dict(games=71000,changes=controls,all_exact=not controls,outcome_or_digest_changes=control_play_changes,work_only_changes=len(controls)-control_play_changes,outcomes_and_digests_exact=control_play_changes==0),forecast_execution_divergences=fd,notes='All later/lost outcomes remain explicit; unwon scores9 at maxturn8. Main69 uses reused seeds, fresh controls are separately labelled. Fluctuator trial includes funded Hollow-first, with an independent original-Hollow control. CPU comparisons use only the one matched PGO pool. No adoption/GT/ledger change.')
  (d/'result.json').write_text(json.dumps(out,indent=2)+'\n')
  (d/'all-games.json.gz').write_bytes(gzip.compress(json.dumps(groups,separators=(',',':')).encode(),mtime=0))
- meta.update(status='COMPLETE',analysis_completed_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),all_jobs_complete=True,historical_control_changes=len(controls),main69_mean_counts=dict(counts));save()
+ meta.update(status='COMPLETE',analysis_completed_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),all_jobs_complete=True,historical_control_changes=len(controls),main69_mean_counts=dict(counts),main69_fixed_policy_mean_counts=dict(fixed_counts));save()
  print('whole651 COMPLETE177000; main69',dict(counts),'historical oldchanges',len(controls),'FD',len(fd),flush=True)
 except BaseException as e:
  meta.update(status='FAILED_ANALYSIS',analysis_error=repr(e));save();raise

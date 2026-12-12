@@ -1,0 +1,782 @@
+{
+  "status": "COMPLETE",
+  "driver_pid": 3159941,
+  "base_source_commit": "98179ab7a",
+  "source_files": {
+    "src/ai/TurnSolver.cpp": "d32d00550ff72022d5f7191987decfbd02b54311cd82d5a762b8433fb536543d",
+    "src/ai/AIEngine.cpp": "5b226ce7a62bd528063a0fcaa4bf990736d9f03725b48e1be7c2e4831042f67f",
+    "test/unit/test_beasts_cards.cpp": "a2ef6a522f4b64f9c36a606e6f1e2c6b43317c54391d9982aba8ace92c7c38cf",
+    "test/unit/test_mana_oracle.cpp": "7b1083376ed7a1f34275da137282d97af70ac25ee68fcdec58bdc9019b1a0da7",
+    "src/cards/data/cards.json": "6ba2299815ac81769cfe0834dee1ce476bd0c73a87250cf5ba59f5e0ed6a7ee9"
+  },
+  "binary_sha256": "feb13f46fb5811e100f98c5e88d638ec168422b9554ca72f16709b147fa29e93",
+  "cards_sha256": "6ba2299815ac81769cfe0834dee1ce476bd0c73a87250cf5ba59f5e0ed6a7ee9",
+  "started_utc": "2026-12-12T07:55:47.191142+00:00",
+  "workers": 2,
+  "small_lane_slots": 2,
+  "rss_cap_gb": 8,
+  "jobs": 200,
+  "games": 2000,
+  "scope": "Affected Beasts full1000/arm quality check after companion fee reporting, frozen original data, exact whole651 chunks as reference. Both payers in one pool. No cross-build/pool CPU claim.",
+  "engine_pid": 3159942,
+  "engine_own_exit": 0,
+  "completed_engine_utc": "2026-12-12T08:17:32.140494+00:00",
+  "outcome_digest_changes": [],
+  "work_changes": [
+    {
+      "job": "trial__Beasts_reused_standard_c0",
+      "gi": 1060008,
+      "old": [
+        "20947"
+      ],
+      "new": [
+        "21051"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c1",
+      "gi": 1060012,
+      "old": [
+        "8793"
+      ],
+      "new": [
+        "8811"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c1",
+      "gi": 1060016,
+      "old": [
+        "7028"
+      ],
+      "new": [
+        "7111"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c7",
+      "gi": 1060075,
+      "old": [
+        "14919"
+      ],
+      "new": [
+        "14921"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c7",
+      "gi": 1060078,
+      "old": [
+        "8750"
+      ],
+      "new": [
+        "8762"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c8",
+      "gi": 1060083,
+      "old": [
+        "58545"
+      ],
+      "new": [
+        "58624"
+      ]
+    },
+    {
+      "job": "old__Beasts_reused_standard_c8",
+      "gi": 1060087,
+      "old": [
+        "21823"
+      ],
+      "new": [
+        "21689"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c9",
+      "gi": 1060095,
+      "old": [
+        "23908"
+      ],
+      "new": [
+        "23928"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c9",
+      "gi": 1060096,
+      "old": [
+        "21808"
+      ],
+      "new": [
+        "21861"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c9",
+      "gi": 1060097,
+      "old": [
+        "9852"
+      ],
+      "new": [
+        "9959"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c10",
+      "gi": 1060102,
+      "old": [
+        "14586"
+      ],
+      "new": [
+        "14610"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c12",
+      "gi": 1060129,
+      "old": [
+        "7124"
+      ],
+      "new": [
+        "7136"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c13",
+      "gi": 1060138,
+      "old": [
+        "26434"
+      ],
+      "new": [
+        "26453"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c19",
+      "gi": 1060199,
+      "old": [
+        "14404"
+      ],
+      "new": [
+        "14452"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c20",
+      "gi": 1060204,
+      "old": [
+        "22893"
+      ],
+      "new": [
+        "22991"
+      ]
+    },
+    {
+      "job": "old__Beasts_reused_standard_c20",
+      "gi": 1060209,
+      "old": [
+        "15527"
+      ],
+      "new": [
+        "15577"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c22",
+      "gi": 1060227,
+      "old": [
+        "4906"
+      ],
+      "new": [
+        "4924"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c24",
+      "gi": 1060245,
+      "old": [
+        "18405"
+      ],
+      "new": [
+        "18513"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c25",
+      "gi": 1060254,
+      "old": [
+        "81459"
+      ],
+      "new": [
+        "82122"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c27",
+      "gi": 1060277,
+      "old": [
+        "20617"
+      ],
+      "new": [
+        "20635"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c29",
+      "gi": 1060292,
+      "old": [
+        "17352"
+      ],
+      "new": [
+        "17358"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c29",
+      "gi": 1060294,
+      "old": [
+        "23599"
+      ],
+      "new": [
+        "23674"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c31",
+      "gi": 1060312,
+      "old": [
+        "17322"
+      ],
+      "new": [
+        "17433"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c34",
+      "gi": 1060340,
+      "old": [
+        "24527"
+      ],
+      "new": [
+        "24551"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c34",
+      "gi": 1060346,
+      "old": [
+        "20892"
+      ],
+      "new": [
+        "20925"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c35",
+      "gi": 1060350,
+      "old": [
+        "17788"
+      ],
+      "new": [
+        "16689"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c35",
+      "gi": 1060351,
+      "old": [
+        "5100"
+      ],
+      "new": [
+        "5124"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c35",
+      "gi": 1060355,
+      "old": [
+        "14790"
+      ],
+      "new": [
+        "14802"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c36",
+      "gi": 1060361,
+      "old": [
+        "39528"
+      ],
+      "new": [
+        "39741"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c37",
+      "gi": 1060378,
+      "old": [
+        "28249"
+      ],
+      "new": [
+        "28309"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c38",
+      "gi": 1060384,
+      "old": [
+        "16146"
+      ],
+      "new": [
+        "16158"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c41",
+      "gi": 1060414,
+      "old": [
+        "9937"
+      ],
+      "new": [
+        "9973"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c42",
+      "gi": 1060428,
+      "old": [
+        "35635"
+      ],
+      "new": [
+        "35646"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c47",
+      "gi": 1060477,
+      "old": [
+        "15553"
+      ],
+      "new": [
+        "15653"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c51",
+      "gi": 1060514,
+      "old": [
+        "16704"
+      ],
+      "new": [
+        "16755"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c51",
+      "gi": 1060518,
+      "old": [
+        "85426"
+      ],
+      "new": [
+        "85444"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c51",
+      "gi": 1060519,
+      "old": [
+        "12886"
+      ],
+      "new": [
+        "12993"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c53",
+      "gi": 1060531,
+      "old": [
+        "13142"
+      ],
+      "new": [
+        "13154"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c54",
+      "gi": 1060545,
+      "old": [
+        "42482"
+      ],
+      "new": [
+        "42564"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c55",
+      "gi": 1060557,
+      "old": [
+        "19679"
+      ],
+      "new": [
+        "19480"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c57",
+      "gi": 1060579,
+      "old": [
+        "8484"
+      ],
+      "new": [
+        "8496"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c58",
+      "gi": 1060581,
+      "old": [
+        "5152"
+      ],
+      "new": [
+        "5209"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c60",
+      "gi": 1060602,
+      "old": [
+        "19698"
+      ],
+      "new": [
+        "19710"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c60",
+      "gi": 1060607,
+      "old": [
+        "56483"
+      ],
+      "new": [
+        "56489"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c61",
+      "gi": 1060616,
+      "old": [
+        "16768"
+      ],
+      "new": [
+        "16780"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c63",
+      "gi": 1060632,
+      "old": [
+        "6127"
+      ],
+      "new": [
+        "6175"
+      ]
+    },
+    {
+      "job": "old__Beasts_reused_standard_c64",
+      "gi": 1060647,
+      "old": [
+        "14347"
+      ],
+      "new": [
+        "14629"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c65",
+      "gi": 1060658,
+      "old": [
+        "11580"
+      ],
+      "new": [
+        "11678"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c66",
+      "gi": 1060668,
+      "old": [
+        "6970"
+      ],
+      "new": [
+        "6982"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c67",
+      "gi": 1060671,
+      "old": [
+        "46061"
+      ],
+      "new": [
+        "46142"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c68",
+      "gi": 1060682,
+      "old": [
+        "21051"
+      ],
+      "new": [
+        "21063"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c70",
+      "gi": 1060700,
+      "old": [
+        "14514"
+      ],
+      "new": [
+        "14544"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c71",
+      "gi": 1060711,
+      "old": [
+        "13658"
+      ],
+      "new": [
+        "13664"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c75",
+      "gi": 1060757,
+      "old": [
+        "6508"
+      ],
+      "new": [
+        "6532"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c76",
+      "gi": 1060760,
+      "old": [
+        "33082"
+      ],
+      "new": [
+        "33130"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c77",
+      "gi": 1060774,
+      "old": [
+        "26178"
+      ],
+      "new": [
+        "26190"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c78",
+      "gi": 1060780,
+      "old": [
+        "63695"
+      ],
+      "new": [
+        "63773"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c79",
+      "gi": 1060790,
+      "old": [
+        "38919"
+      ],
+      "new": [
+        "38994"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c80",
+      "gi": 1060802,
+      "old": [
+        "24576"
+      ],
+      "new": [
+        "24613"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c80",
+      "gi": 1060803,
+      "old": [
+        "3696"
+      ],
+      "new": [
+        "3708"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c80",
+      "gi": 1060809,
+      "old": [
+        "41297"
+      ],
+      "new": [
+        "41373"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c81",
+      "gi": 1060810,
+      "old": [
+        "4475"
+      ],
+      "new": [
+        "4487"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c82",
+      "gi": 1060827,
+      "old": [
+        "31896"
+      ],
+      "new": [
+        "31932"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c83",
+      "gi": 1060833,
+      "old": [
+        "13468"
+      ],
+      "new": [
+        "13486"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c83",
+      "gi": 1060837,
+      "old": [
+        "29836"
+      ],
+      "new": [
+        "29919"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c87",
+      "gi": 1060873,
+      "old": [
+        "17568"
+      ],
+      "new": [
+        "17598"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c88",
+      "gi": 1060883,
+      "old": [
+        "14140"
+      ],
+      "new": [
+        "14185"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c89",
+      "gi": 1060891,
+      "old": [
+        "14864"
+      ],
+      "new": [
+        "14924"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c90",
+      "gi": 1060900,
+      "old": [
+        "11735"
+      ],
+      "new": [
+        "11747"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c91",
+      "gi": 1060916,
+      "old": [
+        "17816"
+      ],
+      "new": [
+        "17942"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c92",
+      "gi": 1060920,
+      "old": [
+        "19194"
+      ],
+      "new": [
+        "19218"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c94",
+      "gi": 1060940,
+      "old": [
+        "13989"
+      ],
+      "new": [
+        "14025"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c97",
+      "gi": 1060976,
+      "old": [
+        "28020"
+      ],
+      "new": [
+        "28068"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c97",
+      "gi": 1060977,
+      "old": [
+        "20783"
+      ],
+      "new": [
+        "20879"
+      ]
+    }
+  ],
+  "final_fp_changes": [],
+  "units": {
+    "trial": [
+      22169034,
+      22171583
+    ],
+    "old": [
+      22087342,
+      22087540
+    ]
+  },
+  "fd_observations": [],
+  "board_mismatches": 0,
+  "enabler_mismatches": 0,
+  "completed_utc": "2026-12-12T08:17:36.688783+00:00"
+}

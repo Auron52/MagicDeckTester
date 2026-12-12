@@ -1,0 +1,213 @@
+{
+  "status": "COMPLETE",
+  "engine_own_exit": 0,
+  "scope": "Six exact normal forensic replays, retained T5 oracle roots. Existing old T5 win is earliest from each T5 decision; these exact payment alternatives cannot improve win-turn. No universal card/payment prune, raw report waiver, or oracle-correctness closure.",
+  "results": {
+    "beasts674-30012003-A_gi12003.json": {
+      "seed": 30012003,
+      "arm": "A",
+      "win_turn": 5,
+      "root_turn": 5,
+      "board_ids_and_taps_and_attachments_exact": true,
+      "hand_names_exact": true,
+      "life_exact": true,
+      "draw_root_ids": [
+        12,
+        49,
+        13,
+        45,
+        1,
+        35,
+        50,
+        8,
+        9,
+        1000
+      ],
+      "hand_ids": [
+        21,
+        32,
+        53
+      ],
+      "hand_names": [
+        "Garruk, Primal Hunter",
+        "Migloz, Maze Crusher",
+        "Windswept Heath"
+      ],
+      "opponent_life": 6,
+      "reported_class": "ORACLE-GAP",
+      "retained_reports": 5
+    },
+    "beasts674-30012003-old_gi12003.json": {
+      "seed": 30012003,
+      "arm": "old",
+      "win_turn": 5,
+      "root_turn": 5,
+      "board_ids_and_taps_and_attachments_exact": true,
+      "hand_names_exact": true,
+      "life_exact": true,
+      "draw_root_ids": [
+        12,
+        49,
+        13,
+        45,
+        1,
+        35,
+        50,
+        8,
+        9,
+        1000
+      ],
+      "hand_ids": [
+        21,
+        32,
+        53
+      ],
+      "hand_names": [
+        "Garruk, Primal Hunter",
+        "Migloz, Maze Crusher",
+        "Windswept Heath"
+      ],
+      "opponent_life": 6,
+      "reported_class": "ORACLE-GAP",
+      "retained_reports": 5
+    },
+    "beasts674-30012005-A_gi12005.json": {
+      "seed": 30012005,
+      "arm": "A",
+      "win_turn": 5,
+      "root_turn": 5,
+      "board_ids_and_taps_and_attachments_exact": true,
+      "hand_names_exact": true,
+      "life_exact": true,
+      "draw_root_ids": [
+        12,
+        45,
+        35,
+        28,
+        29,
+        31,
+        46,
+        48,
+        36
+      ],
+      "hand_ids": [
+        60,
+        51,
+        47
+      ],
+      "hand_names": [
+        "Woodland Bellower",
+        "Wild Growth",
+        "Utopia Sprawl"
+      ],
+      "opponent_life": 8,
+      "reported_class": "APPLY-DROP",
+      "retained_reports": 200
+    },
+    "beasts674-30012005-old_gi12005.json": {
+      "seed": 30012005,
+      "arm": "old",
+      "win_turn": 5,
+      "root_turn": 5,
+      "board_ids_and_taps_and_attachments_exact": true,
+      "hand_names_exact": true,
+      "life_exact": true,
+      "draw_root_ids": [
+        12,
+        45,
+        35,
+        28,
+        29,
+        31,
+        46,
+        48,
+        36
+      ],
+      "hand_ids": [
+        60,
+        51,
+        47
+      ],
+      "hand_names": [
+        "Woodland Bellower",
+        "Wild Growth",
+        "Utopia Sprawl"
+      ],
+      "opponent_life": 8,
+      "reported_class": "APPLY-DROP",
+      "retained_reports": 200
+    },
+    "beasts674-30012008-A_gi12008.json": {
+      "seed": 30012008,
+      "arm": "A",
+      "win_turn": 5,
+      "root_turn": 5,
+      "board_ids_and_taps_and_attachments_exact": true,
+      "hand_names_exact": true,
+      "life_exact": true,
+      "draw_root_ids": [
+        12,
+        45,
+        13,
+        18,
+        35,
+        36,
+        2,
+        8
+      ],
+      "hand_ids": [
+        7,
+        19,
+        9,
+        24,
+        15
+      ],
+      "hand_names": [
+        "Craterhoof Behemoth",
+        "Garruk's Packleader",
+        "Elder Gargaroth",
+        "Herald of Ilharg",
+        "Forest"
+      ],
+      "opponent_life": 4,
+      "reported_class": "APPLY-DROP",
+      "retained_reports": 36
+    },
+    "beasts674-30012008-old_gi12008.json": {
+      "seed": 30012008,
+      "arm": "old",
+      "win_turn": 5,
+      "root_turn": 5,
+      "board_ids_and_taps_and_attachments_exact": true,
+      "hand_names_exact": true,
+      "life_exact": true,
+      "draw_root_ids": [
+        12,
+        45,
+        13,
+        18,
+        35,
+        36,
+        2,
+        8
+      ],
+      "hand_ids": [
+        7,
+        19,
+        9,
+        24,
+        15
+      ],
+      "hand_names": [
+        "Craterhoof Behemoth",
+        "Garruk's Packleader",
+        "Elder Gargaroth",
+        "Herald of Ilharg",
+        "Forest"
+      ],
+      "opponent_life": 4,
+      "reported_class": "APPLY-DROP",
+      "retained_reports": 36
+    }
+  }
+}

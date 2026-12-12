@@ -32,5 +32,16 @@
       "bytes": 1807,
       "sha256": "4875a986c3c9a780653629339a562dc8d7444c89ab770586df4fec5aaf8e7a92"
     }
-  ]
+  ],
+  "update_scope": "Analysis-only fixed-policy payer attribution, paired mean SE and historical control play/work split. Original analyzer variants and receipts retained; no engine/input change.",
+  "files_sha256": {
+    "analyze651-before-control-split.py": "a77b4351bf6d1de9203b55151da66fc855586f6188f6675ad7fec9a2831f4969",
+    "analyze651-before-policy-attribution.py": "09372e69b3623e043724bf5bdcb063c44f17e9c94c1cb296e0e7908f7eaad659",
+    "analyze651.py": "d87dfeac60b4d60ca7fc7d4acc9e144bd56be924fe735d0320de7c0011175e65",
+    "finish651.py": "83a6798435620d1438a2db435d8ea64e564f16941c34b5c1d29efb6935299558",
+    "preflight657.py": "4875a986c3c9a780653629339a562dc8d7444c89ab770586df4fec5aaf8e7a92",
+    "receipt-before-fixed-policy.json": "567ccf81a52be78b1f47ea38aa7cf7096763e094820f6ebd74c6f3616a093304",
+    "status655.py": "675015d5f9b070c9aa172d0dce6f733b2beef754eee83a75a0efe934eb68a43e",
+    "whole651.py": "6e9d44fbeb262e2314857e81299f26c05fe86fce46d03af376d1bafc368b2aa0"
+  }
 }

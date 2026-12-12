@@ -421,3 +421,21 @@ is a scoped objective comparison, not resource dominance, an authored
 counterfactual continuation, a blanket haste prune or legal-payment closure.
 No new retry machinery, provider restriction or ledger allowance follows.
 Evidence and raw reports: `logs/mana-proto-a/niv671/`.
+
+
+## Beasts30012003/5/8T5: retained same-turn wins bound these reports
+
+Forensic674 verifies six normal replays, both payers, against669's exact play
+and work. The reportedT5 roots match physical board IDs/taps/attachments, hand
+names and own life. Original native play already winsT5 from each root.
+The236 payable dropped companion-fee alternatives (200 at30012005,36 at30012008,
+per payer) cannot improve onT5 from aT5 decision. The five30012003 pump-difference
+reports have the same objective bound. No extra strategic branch is justified
+by these exact reports alone.
+
+This evaluates usefulness without deleting legal reports, adding a provider
+prune, claiming resource dominance or closing compound companion support on
+other boards. The independent003 checker discrepancy remains open: exact
+pump diagnostics show engine0/0/oil5 and oracle+2/+2/oil3, so actual
+continuation identity needs proof before any reporting change. Evidence:
+`logs/mana-proto-a/followup673-679/`, report111.

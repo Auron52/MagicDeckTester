@@ -1,0 +1,109 @@
+{
+  "status": "COMPLETE",
+  "source_commit": "98179ab7a",
+  "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+  "driver_pid": 3188224,
+  "started_utc": "2026-12-12T08:21:53.200534+00:00",
+  "workers": 2,
+  "rss_cap_gb": 8,
+  "jobs": 12,
+  "games": 12,
+  "inputs": {
+    "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/grove665-original-cards.json": "6ba2299815ac81769cfe0834dee1ce476bd0c73a87250cf5ba59f5e0ed6a7ee9",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/src/ai/data/heuristic_defaults.env": "3892412d17225ff0b05eee916c0233e0b92e9682571d69aff7ae3be9020e10bc",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/decks/Jumbo Cactuar/Jumbo Cactuar.cod": "ec9591a1b23bfc83b5bd9f190606cc6b7b82a6468521d4595302edbbd020ae1a",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/decks/Jumbo Cactuar/Jumbo Cactuar.keepmodel.exhaustive.profile.json.gz": "eae48a75187604c2d37e78058a16e106fdd6d6ec37a379c6a01840aab6f0b45b",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/decks/Accomplished Alchemist/Accomplished Alchemist.keepmodel.exhaustive.raw.json.gz": "59eb8cfc5bfd6fa5f2b83860cf094edee8f121c0c7d90fa1c7cf7af7d8d92795",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/decks/Jumbo Cactuar/Jumbo Cactuar.value.DISABLED.json": "64811eb2b3330329abd0b220d7a776052d9157ce043e6131e8a65bbdc3a84def",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/decks/Accomplished Alchemist/Accomplished Alchemist.keepmodel.exhaustive.profile.json.gz": "09640b944086ef40969c91dd2806d9522b4cf53566a6ad5f63c5e144ea7dac2b",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/decks/Accomplished Alchemist/Accomplished Alchemist.value.json": "1dfa3fe71d7fc1ff995a41886277ac6d31a2411c7e151cb55c7e4e1ad3d1a00c",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/decks/Accomplished Alchemist/Accomplished Alchemist.cod": "1cde952eaddbd627331098609e1a5839878a72acb0baff0547534b5a627d4644",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/decks/Jumbo Cactuar/Jumbo Cactuar.profile.json": "59e58059a32c7bc21647b597e6bba041550b37d3ed02d577abc01204f4237ee0",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/decks/Jumbo Cactuar/Jumbo Cactuar.keepmodel.exhaustive.raw.json.gz": "c92b965a71be9c90a4ab0f9dfc0991b32a57fb1e5ea3abc9b52626cde07d0dab",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/decks/Jumbo Cactuar/Jumbo Cactuar.value.json": "c3d9cc103388fb5b0fb844bf0590f6854e74b3c41aac97af0038422f435217ae",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/decks/Accomplished Alchemist/Accomplished Alchemist.profile.json": "da170d638d59841f228dfdb0824abb307c39756469a73bdb756c915367def1e9",
+    "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/decks/Jumbo Cactuar/Jumbo Cactuar.buckets.json": "62785f52412dd03c2e7eb3d7f47e3a4ea657406b622bed08b3530276ccda4009"
+  },
+  "scope": "Four additional slower witnesses in fully flushed fresh standard651 groups. Eight exact normal replays plus four trial actuald8/b0 recoveries. Not aggregate quality/adoption evidence; no original-d8 omission claim. Original cards explicitly pinned.",
+  "engine_pid": 3188230,
+  "engine_own_exit": 0,
+  "results": {
+    "recover678-AccomplishedAlchemist_fresh_standard-1199101-old-normal": {
+      "wt": 5,
+      "digest": "4ccd75c127073a89",
+      "units": 18000,
+      "fp": "14049950037209007001"
+    },
+    "recover678-AccomplishedAlchemist_fresh_standard-1199101-trial-normal": {
+      "wt": 6,
+      "digest": "6311a4a57e8b21c3",
+      "units": 100929,
+      "fp": "6713966578520696700"
+    },
+    "recover678-AccomplishedAlchemist_fresh_standard-1199101-trial-d8b0": {
+      "wt": 5,
+      "digest": "4ccd75c127073a89",
+      "units": 96256,
+      "fp": "12719156412496226269"
+    },
+    "recover678-AccomplishedAlchemist_fresh_standard-1199728-old-normal": {
+      "wt": 4,
+      "digest": "049286d186b61a02",
+      "units": 68119,
+      "fp": "16355628487718128627"
+    },
+    "recover678-AccomplishedAlchemist_fresh_standard-1199728-trial-normal": {
+      "wt": 5,
+      "digest": "cd4165286e42e8e9",
+      "units": 106714,
+      "fp": "14839316667014558100"
+    },
+    "recover678-AccomplishedAlchemist_fresh_standard-1199728-trial-d8b0": {
+      "wt": 4,
+      "digest": "049286d186b61a02",
+      "units": 91330,
+      "fp": "16355628487718128627"
+    },
+    "recover678-AccomplishedAlchemist_fresh_standard-1199914-old-normal": {
+      "wt": 4,
+      "digest": "42f2c20a3145677d",
+      "units": 13795,
+      "fp": "13906805713617640277"
+    },
+    "recover678-AccomplishedAlchemist_fresh_standard-1199914-trial-normal": {
+      "wt": 5,
+      "digest": "b7c9cb30f22ce30e",
+      "units": 18000,
+      "fp": "14702834644493127053"
+    },
+    "recover678-AccomplishedAlchemist_fresh_standard-1199914-trial-d8b0": {
+      "wt": 4,
+      "digest": "42f2c20a3145677d",
+      "units": 21495,
+      "fp": "13906805713617640277"
+    },
+    "recover678-JumboCactuar_fresh_standard-1199785-old-normal": {
+      "wt": 3,
+      "digest": "0fdb3ffef3b632fb",
+      "units": 38452,
+      "fp": "11544620384239634696"
+    },
+    "recover678-JumboCactuar_fresh_standard-1199785-trial-normal": {
+      "wt": 4,
+      "digest": "e103e3b17b9bf045",
+      "units": 38687,
+      "fp": "3017576448934819250"
+    },
+    "recover678-JumboCactuar_fresh_standard-1199785-trial-d8b0": {
+      "wt": 3,
+      "digest": "0fdb3ffef3b632fb",
+      "units": 2015,
+      "fp": "11544620384239634696"
+    }
+  },
+  "normal_control_changes": [],
+  "fd_observations": [],
+  "board_mismatches": 0,
+  "enabler_mismatches": 0,
+  "completed_utc": "2026-12-12T08:22:36.311775+00:00"
+}

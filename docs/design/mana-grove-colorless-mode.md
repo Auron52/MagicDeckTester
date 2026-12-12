@@ -34,13 +34,17 @@ each variant pools both payers. This is a correctness experiment with no CPU
 comparison. Both batches exit0: eight gaps and two continuation differences per payer
 disappear. All20 win turns/digests remain identical; one work count per payer
 falls8,119→8,054. Four DOMINATED-LAND observations remain. No FD oracle was
-enabled in665. Full affected-deck staged check670 (1000/arm, FD enabled) is
-now running, comparing to completed exact source-matched651 chunks.
+enabled in665. Full affected-deck staged check670 (1000/arm, FD enabled) has completed
+its engine with ownexit0. Its separate finalizer waits for all matching
+original-data651 chunks before comparing; no quality verdict exists yet.
+The initial preflight failed before engine launch because it incorrectly
+assumed those reference chunks were already complete. That failure and the
+original script are retained.
 
 ## Next steps
 
-1. Collect665 and inspect every class, outcome, digest and work change.
-2. After whole651 analysis is terminal, apply only the verified Grove data
+1. Collect670 analysis and inspect every class, outcome, digest and work change.
+2. After whole651 and670 analyses are terminal, apply only the verified Grove data
    correction. Do not alter its frozen input while the experiment is live.
 3. Run the freshly built focused test against the corrected real data,
    including the existing generic no-gift and colored gift controls.
