@@ -1,3 +1,78 @@
+## Active owner checkpoint — 2026-12-12 01:40 UTC
+
+Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE. Root is bounded
+read-only reviewer; replacement v4 acknowledged01:38 with timer2664346 and
+one-fire2717676/cell47 live. Owner actual01:31:15 fire762 harvested0/chunk004fec;
+owner2664198 next01:56:15, two-hour2664213 next01:46:17, next-fire session39873/
+cell833 verified. Root actual01:17 next01:42/cell2698. Timers have active-host
+coverage only; no closed-host continuation guarantee.
+
+Native opponent-land repair/source5ab9411e2 PUSHED actual0/chunkd94852. Native
+v2 actual7930/focus5/411/reg328/3,359,866/18,336sig0/538afterproofPASS.
+Native runtime actual8000/chunk2b8745, truechild0/capturedtrue/forcedfalse,
+4282runtime+538build afterproofPASS; sixON jobs only. Canonical1,065,663 and
+heldout933,275 WIN5; retained d8gi45WIN5/220,599,gi26WIN6/578,637; shippedgi45
+stillWIN6/24,220 andgi26WIN7/47,055.1,025,618sig0/NCFD0; quality2, NOadoption.
+Complete native archive SHAa2daadef25cc8918da6d744174baed6e82956eff022c3139ada62e620cb54b68
+and JSON in landing-evidence. Native source freeze ended before typed edit.
+
+Typed Spasm literal source-color payload is DIRTY/FROZEN under build831:
+PRIMARY build/scratch/codex-coin/hinata-spasm-literal-v1/run.sh wrapper2717700/
+body2717713/session8538/cell831, two4GiB compiler slots; protectedCG9+compile8+
+host3=20GiB<23.5GiB, fresh nproc32/memory admissionPASS.539-file closure includes
+new untracked src/core/LiteralManaTaps.h. Build currently8/35, no runtime verdict.
+Ordered immutable per-cast physical/color pins reach paywalk/TS/live/records,
+content keys/bytes/menu; NULL generic fallback now commits literal known-bill/
+cumulative-line colors and records realized faces, avoiding eager5^N menus.
+Five fixtures cover actual U/R+dork surplus, two Spasms with initially-tapped
+source, failed-payment rollback, NULL replay, real Ponder reveal preserving float.
+No claim of full Soulfire continuation or broad Karoo wildcard correction.
+
+Required NEXT AMENDMENT after actual831+afterproof: NULL fullrainbow execution
+must enforce same free-unit/no-energy/no-conversion/no-aura guards as factory/
+validator. Root found unsupported AetherHub/converter can otherwise create free
+colored mana. Preserve current frozen result; then add unsupported NULL-source
+fixture and fresh build/verification before commit/runtime/adoption. Root bounded
+review otherwise found no immediate typed correctness blocker. Named WUR frontier
+quality/cost, same-head/land-funded coverage, retained gates remain OPEN.
+
+Protected currentCG2688203/start48236093/session6708/cell534 remains ACTIVE and
+FROZEN in post827-cg-current-d8-c934;11physical outputs16aliases only, no whole
+verdict. Legal alreadyeligible DotH upkeep response design/proof required; no
+blanket rules-cost acceptance. No cap/default/GT/shared/PRIMARY/server mutation.
+Preserve PRIMARY dirty ref_bench/Triple/PID files and coin-admit suite_cost.
+
+## Active owner checkpoint — 2026-12-12 01:22 UTC
+
+Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE. Generator testedsource
+commit2c6a635ae and evidence6057c5fc5 BOTH pushed actual0. Root read-only reviewed
+native opponentland repair PASS; root01:17 actualtimer/check next01:42 waiter2698.
+Owner next01:31:15 cell762/session84162, two-hour01:46:17; standbyv4 next01:31.
+
+Native-opponent-land-v1 actual782 exit1/chunk493b8a: fixture lacked opponentdeck::
+qualifier; compile-only,538-file afterfailure PASS. Corrected ONLY qualifier.
+Fresh v2 actual793 exit0/chunk8b6595: buildPASS, focused5/411/allreg328/3,359,866
+PASS,18,336signatures0,538afterproof PASS. Patch admits exact canonical passive
+DBland faces in100000..119999 underowner/controller1, preserves fullPermanent==
+metadata rejection. Fixture uses real OpponentLandEnters solo+2HG and foreign
+metadata rejection. Source stillDIRTY/defaultOFF, noadoption.
+
+Bounded opponent-land-runtime-v1 ACTIVE queue2715882/body2715920/session38001/
+completion800, one4GiB smallslot; sixON jobs ONLY (same exact six prior runtime),
+all10OFF prior verified v1 unchanged/no newOFFcarryclaim.4282closure+538buildsource
+before/after, realengine capture/childexit and strict IDs/FNV/digests/sig0/NCFD0.
+Source/input/scripts FROZEN until800 ends. Freshmem/nproc admission pendingbody
+preflight; no duplicate engines. SourceDIRTY until actualruntime closure.
+
+Typed Spasm source transport being drafted SCRATCH ONLY in PRIMARY typed-spasm-draft;
+no executing source changes while frozen. Core owned literal source/color pins,
+all3pay/apply/live routes, declared-before-reveal colors, no wildcard surplus;
+root boundedreview requested. Actual rulescorrection/typedtest/gates still OPEN.
+CG2688203/cell534 remains protected/frozen;11physical outputs16aliases:6physical/
+8aliases recovered,5physical/8aliases slower sofar. No wholeverdict; legal eligible
+DotH upkeep response remains required, not blanket cost acceptance. No cap/default/
+GT/shared/PRIMARY/viewer mutation.
+
 ## Active owner checkpoint — 2026-12-12 01:14 UTC
 
 Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE. Owner01:06 actual

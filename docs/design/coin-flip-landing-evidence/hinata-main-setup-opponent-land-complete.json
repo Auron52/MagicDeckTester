@@ -1,0 +1,10 @@
+{
+  "archive": "hinata-main-setup-opponent-land-complete.tar.gz",
+  "sha256": "a2daadef25cc8918da6d744174baed6e82956eff022c3139ada62e620cb54b68",
+  "bytes": 318280,
+  "source_commit": "5ab9411e2",
+  "build_r1": "actual1 fixture missing namespace; no runtime",
+  "build_r2": "actual0 focused5/411 regression328/3359866 sig18336/0 closure538PASS",
+  "runtime": "actual0 sixON physical IDs/proof4282+538PASS sig1025618/0 quality2; shipped45/26 remain slower",
+  "status": "development only; no adoption"
+}
