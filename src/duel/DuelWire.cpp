@@ -471,6 +471,13 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
         st.staged = pl.staged_cards;
         st.suspended = pl.suspended_cards;
         if (i == 1) { for (std::size_t k = 0; k < pl.library.size(); ++k) { st.library.push_back(pl.library.RawAt(k)); } }
+        if (i == 0)
+        {
+            // Public knowledge (DeterminiseSample's `keep` and `top_known`, exactly): exported always, used under t_nc_known.
+            for (const Card& c : pl.hand) { if (c.m_public_known || c.m_is_staged) { st.known_hand.push_back(c); } }
+            if (!pl.library.empty() && pl.library.KnownTopRun() >= 1 && pl.library.RawAt(0).m_public_known)
+            { st.known_top.push_back(pl.library.RawAt(0)); }
+        }
     }
     e.next_token_number = s.next_token_number;
     e.boundary_dredge_active = s.boundary_dredge_active;
@@ -548,6 +555,18 @@ json ExportToJson(const PublicExport& e)
         json gy = json::array();
         for (const Card& c : st.graveyard) { gy.push_back(CardToJson(c)); }
         p["graveyard"] = std::move(gy);
+        if (!st.known_hand.empty())
+        {
+            json a = json::array();
+            for (const Card& c : st.known_hand) { a.push_back(CardToJson(c)); }
+            p["known_hand"] = std::move(a);
+        }
+        if (!st.known_top.empty())
+        {
+            json a = json::array();
+            for (const Card& c : st.known_top) { a.push_back(CardToJson(c)); }
+            p["known_top"] = std::move(a);
+        }
         p["lands_played"] = st.lands_played;
         p["cards_drawn"] = st.cards_drawn;
         p["life_gained"] = st.life_gained;
@@ -612,6 +631,8 @@ PublicExport ExportFromJson(const json& j)
         st.library_n = p.value("library_n", 0);
         if (p.contains("library")) { for (const json& c : p["library"]) { st.library.push_back(CardFromJson(c)); } }
         if (p.contains("graveyard")) { for (const json& c : p["graveyard"]) { st.graveyard.push_back(CardFromJson(c)); } }
+        if (p.contains("known_hand")) { for (const json& c : p["known_hand"]) { st.known_hand.push_back(CardFromJson(c)); } }
+        if (p.contains("known_top")) { for (const json& c : p["known_top"]) { st.known_top.push_back(CardFromJson(c)); } }
         st.lands_played = p.value("lands_played", 0);
         st.cards_drawn = p.value("cards_drawn", 0);
         st.life_gained = p.value("life_gained", 0);

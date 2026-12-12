@@ -82,6 +82,12 @@ struct ExportSeat
     // projected library was empty, so a library reader's effect (Ulamog's attack exile) decked the other side there
     // and never in-process (the cyclone e000_g09R end-step Force flip, 2026-12-11).
     std::vector<Card> library;
+    // seat[0] only: what the OTHER side knows of the exporter's hidden zones (NC public card knowledge, Card::m_public_known;
+    // docs/design/duel-nc.md 7.5): the hand cards that entered publicly or are staged face up, in hand order, and the
+    // library top when its owner revealed it there (KnownTopRun >= 1 and flagged). ImportScratch puts them back under
+    // t_nc_known, so the split's scratch models (forecast, window) keep them as the in-process models of the real state do.
+    std::vector<Card> known_hand;
+    std::vector<Card> known_top;   // 0 or 1 card
 };
 struct PublicExport
 {

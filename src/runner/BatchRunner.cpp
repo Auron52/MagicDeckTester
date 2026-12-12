@@ -260,6 +260,8 @@ struct Job
         bool             fov_close_opp = false;                  // "fov_window_close": "ee" (default) | "opp"
         int              fov_window_k = 1;                       // "fov_window_k" (determinisations per candidate)
         int              nc_k = 1;                               // "nc_k": joint samples per NC decision (NcK.h; default MTG_DUEL_NC_K, 1)
+        int              a_nc_k = 1, b_nc_k = 1;                 // "a_nc_k" / "b_nc_k": one side's K (default "nc_k"; attribution arms)
+        int              a_fov_k = 1, b_fov_k = 1;               // each side's window K: "fov_window_k", else its own nc_k
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
         bool             a_fov_race = true, b_fov_race = true;         // "fov_ties" race (default) / full / "a_" / "b_"
@@ -1346,6 +1348,14 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         ds.fov_window_k = dj.value("fov_window_k", std::min(ds.nc_k, duel::kFovKMax));
         if (ds.fov_window_k < 1 || ds.fov_window_k > duel::kFovKMax)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel fov_window_k must be 1.." + std::to_string(duel::kFovKMax)); }
+        // One side's K ("a_nc_k" / "b_nc_k"; an attribution arm: K for Enchanted Evening only vs the opponent only). Unset =
+        // "nc_k". A side's window K then follows its own K unless "fov_window_k" is named.
+        ds.a_nc_k = dj.value("a_nc_k", ds.nc_k);
+        ds.b_nc_k = dj.value("b_nc_k", ds.nc_k);
+        if (ds.a_nc_k < 1 || ds.a_nc_k > 16 || ds.b_nc_k < 1 || ds.b_nc_k > 16)
+        { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_nc_k / b_nc_k must be 1..16"); }
+        ds.a_fov_k = dj.contains("fov_window_k") ? ds.fov_window_k : std::min(ds.a_nc_k, duel::kFovKMax);
+        ds.b_fov_k = dj.contains("fov_window_k") ? ds.fov_window_k : std::min(ds.b_nc_k, duel::kFovKMax);
         if (j.max_turns == 8 && !jspec.contains("max_turns")) { j.max_turns = 15; }   // the duel's horizon (plan 3.7)
         j.duel = std::move(ds);
     }
@@ -3011,8 +3021,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.develop_turns = ds.develop_turns;
                     dc.a.fov_turns = ds.fov_window_turns;
                     dc.a.fov_close_opp = ds.fov_close_opp;
-                    dc.a.fov_k = ds.fov_window_k;
-                    dc.a.nc_k = ds.nc_k;
+                    dc.a.fov_k = ds.a_fov_k;
+                    dc.a.nc_k = ds.a_nc_k;
                     dc.a.develop_alt = ds.a_develop_alt;
                     dc.a.pitch_res = ds.a_pitch_res;
                     dc.a.fov_race_ties = ds.a_fov_race;
@@ -3054,8 +3064,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.develop_turns = ds.develop_turns;
                     dc.b.fov_turns = ds.fov_window_turns;
                     dc.b.fov_close_opp = ds.fov_close_opp;
-                    dc.b.fov_k = ds.fov_window_k;
-                    dc.b.nc_k = ds.nc_k;
+                    dc.b.fov_k = ds.b_fov_k;
+                    dc.b.nc_k = ds.b_nc_k;
                     dc.b.develop_alt = ds.b_develop_alt;
                     dc.b.pitch_res = ds.b_pitch_res;
                     dc.b.fov_race_ties = ds.b_fov_race;

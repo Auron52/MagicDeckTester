@@ -637,7 +637,7 @@ thread_local const GameState* t_window_hand_src = nullptr;
 void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideConfig& model, const Side& X,
                      const PublicView& pv, const PublicView& xv, int base_turn, int turns, std::uint64_t fseed,
                      const DuelConfig& cfg, long long& fcpu, long long* dev_cpu, const Side* real_y = nullptr,
-                     int fc_diag = 0)
+                     int fc_diag = 0, std::vector<Forecast>* fck = nullptr, int nk = 1)
 {
     const wire::PublicExport e = wire::ExportFromJson(exp);
     Side tmp;
@@ -790,6 +790,14 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
     });
     fc.emplace(MakeForecast(tmp, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
                             X.cfg->develop_alt, fcpu, dev_cpu));
+    // K JOINT SAMPLES (NcK.h; RunDuel's fck): forecasts 1..nk-1 on the same scratch import, determinisation k.
+    for (int k = 1; fck != nullptr && k < nk; ++k)
+    {
+        long long kcpu = 0;
+        fck->push_back(MakeForecast(tmp, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
+                                    X.cfg->develop_alt, kcpu, dev_cpu, k));
+        fcpu += kcpu;
+    }
     tmp.thread.Run([&] { tmp.ai.reset(); tmp.st = GameState{}; });
 }
 
@@ -1021,9 +1029,10 @@ public:
     virtual void Hop(const std::vector<Msg>& in, int from_life, std::vector<Msg>& reply, std::vector<std::string>* lines) = 0;
     // The pre-turn read of Y (RunDuel: Y.resp.Reset() .. the Y.block setup).
     virtual YBrief Brief(const XInfo& x, int round, int oi, const DuelConfig& cfg) = 0;
+    // `fck` receives K JOINT SAMPLES' forecasts 1..nk-1 (NcK.h; fc is sample 0); `fcpu` sums all of them.
     virtual void ForecastInto(std::optional<Forecast>& fc, const Side& X, const PublicView& pv, const PublicView& xv,
                               int base_turn, int turns, std::uint64_t fseed, const DuelConfig& cfg, long long& fcpu,
-                              long long* dev_cpu) = 0;
+                              long long* dev_cpu, std::vector<Forecast>& fck, int nk) = 0;
     // On X's thread, around X's RunDuelTurn.
     virtual void Install(Side& X) = 0;
     virtual long long BlockCpu() const = 0;
@@ -1168,17 +1177,25 @@ public:
         return b;
     }
     void ForecastInto(std::optional<Forecast>& fc, const Side& X, const PublicView& pv, const PublicView& xv, int base_turn,
-                      int turns, std::uint64_t fseed, const DuelConfig& cfg, long long& fcpu, long long* dev_cpu) override
+                      int turns, std::uint64_t fseed, const DuelConfig& cfg, long long& fcpu, long long* dev_cpu,
+                      std::vector<Forecast>& fck, int nk) override
     {
         if (emu_forecast)
         {
             json exp;
             Y.thread.Run([&] { exp = ExportJsonOf(Y); });
-            ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu, &Y, fc_diag_);
+            ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu, &Y, fc_diag_, &fck, nk);
             return;
         }
         fc.emplace(MakeForecast(Y, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
                                 X.cfg->develop_alt, fcpu, dev_cpu));
+        for (int k = 1; k < nk; ++k)   // K JOINT SAMPLES (RunDuel's fck)
+        {
+            long long kcpu = 0;
+            fck.push_back(MakeForecast(Y, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
+                                       X.cfg->develop_alt, kcpu, dev_cpu, k));
+            fcpu += kcpu;
+        }
     }
     void Install(Side& X) override
     {
@@ -1866,12 +1883,15 @@ public:
         return b;
     }
     void ForecastInto(std::optional<Forecast>& fc, const Side& X, const PublicView& pv, const PublicView& xv, int base_turn,
-                      int turns, std::uint64_t fseed, const DuelConfig& cfg, long long& fcpu, long long* dev_cpu) override
+                      int turns, std::uint64_t fseed, const DuelConfig& cfg, long long& fcpu, long long* dev_cpu,
+                      std::vector<Forecast>& fck, int nk) override
     {
         // Design 3.2 item 4a: the forecaster's own model of Y on a scratch state rebuilt from Y's export (Y's hidden
-        // hand and library determinised with the forecast seed), never Y's real state or engine.
+        // hand and library determinised with the forecast seed), never Y's real state or engine. One export serves
+        // every joint sample (K JOINT SAMPLES: Y's state does not change between them).
         const json r = s_.Call("export", json::object());
-        ScratchForecast(fc, r.at("export"), model_, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu);
+        ScratchForecast(fc, r.at("export"), model_, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu, nullptr, 0,
+                        &fck, nk);
     }
     void Install(Side& X) override
     {
@@ -2242,6 +2262,8 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     PublicView& pv = yb.pv;
     if (X.cfg->land_life && round > 1 && !extra_turn) { EndOfTurnFetchCracks(X, round, cfg, gi); }
     std::optional<Forecast> fc;
+    std::vector<Forecast> fck;   // K JOINT SAMPLES: forecasts 1..K-1 (fc is sample 0), as RunDuel
+    const int nk = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
     if (X.cfg->race && X.cfg->develop)
     {
         const std::uint64_t fseed = (Y.Cfg().seed * 0x9E3779B97F4A7C15ull) ^ (static_cast<std::uint64_t>(round) << 32)
@@ -2250,8 +2272,8 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         PublicView xv;
         X.thread.Run([&] { xv = Snapshot(X.st); });
         xv.life = ViewLife(X);
-        Y.ForecastInto(fc, X, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg, fcpu, &X.dev_cpu_us);
-        ++X.dev_n;
+        Y.ForecastInto(fc, X, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg, fcpu, &X.dev_cpu_us, fck, nk);
+        X.dev_n += 1 + static_cast<int>(fck.size());
         X.dev_cpu_us += fcpu;
         if (cfg.log)
         {
@@ -2307,7 +2329,17 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
             return n;
         };
         const int fgy0 = fetch_gy(X.st);
+        // K JOINT SAMPLES (NcK.h; as RunDuel): this side's K for its real turn and the hook installing sample k's forecast.
+        NcKSamples nck_ctx;
+        nck_ctx.f.push_back(fc ? &*fc : nullptr);
+        for (Forecast& f : fck) { nck_ctx.f.push_back(&f); }
+        nck::t_k = nk;
+        nck::t_sample = &InstallNcKSample;
+        nck::t_sample_ctx = &nck_ctx;
         X.engine->RunDuelTurn(X.st);
+        nck::t_k = 1;
+        nck::t_sample = nullptr;
+        nck::t_sample_ctx = nullptr;
         duelhook::t_devil = duelhook::DevilDefender{};
         t_human_devil = nullptr;
         if (const GameState* dead = Y.DeadState()) { X.st = *dead; }
@@ -2442,7 +2474,8 @@ json SideToJson(const SideConfig& c, const SplitSide& p)
                  { "vexing", c.vexing_defender }, { "block_prune", c.block_prune }, { "respond", c.respond },
                  { "develop", c.develop }, { "develop_turns", c.develop_turns }, { "develop_alt", c.develop_alt },
                  { "pitch_res", c.pitch_res }, { "fov_turns", c.fov_turns }, { "fov_race_ties", c.fov_race_ties },
-                 { "fov_close_opp", c.fov_close_opp }, { "fov_k", c.fov_k }, { "nc", c.nc } };
+                 { "fov_close_opp", c.fov_close_opp }, { "fov_k", c.fov_k }, { "nc", c.nc },
+                 { "nc_k", c.nc_k }, { "nc_known", c.nc_known } };
 }
 void SideScalarsFromJson(const json& j, SideConfig& c)
 {
@@ -2476,6 +2509,8 @@ void SideScalarsFromJson(const json& j, SideConfig& c)
     c.fov_close_opp = j.at("fov_close_opp").get<bool>();
     c.fov_k = j.at("fov_k").get<int>();
     c.nc = j.at("nc").get<bool>();   // NON-CLAIRVOYANT DUELS (docs/design/duel-nc.md)
+    c.nc_k = j.value("nc_k", 1);              // K joint samples per NC decision (NcK.h; duel-nc.md 7)
+    c.nc_known = j.value("nc_known", true);   // public card knowledge (duel-nc.md 7.5)
 }
 json DuelSpecToJson(const DuelConfig& c)
 {

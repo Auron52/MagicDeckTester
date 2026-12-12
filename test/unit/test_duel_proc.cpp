@@ -244,3 +244,69 @@ TEST_CASE("Duel split: a window's state patch carries its change, and names what
     CHECK(duel::WindowPatchCheck(pre, drew, true).find("p0.library") != std::string::npos);
 }
 
+
+// NC PUBLIC CARD KNOWLEDGE over the split (docs/design/duel-nc.md 7.5; USER: "We do need the duel-viewer to act the same
+// as normal play"): a scratch rebuilt from an export keeps the hand cards and the revealed top the other side knows, so
+// every joint sample of the scratch equals the same sample of a copy of the real state, card number for card number.
+// Without t_nc_known the import is the old one (the known cards are resampled like any hidden card).
+TEST_CASE("Duel proc: the split's scratch keeps the public hand cards and top exactly as the in-process model does")
+{
+    CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    GameState s = GoldFishRunner::SetupGame(ee, 33, 2);
+    duel::PrepareDuelState(s);
+    REQUIRE(s.players[0].library.DrawN(7, s.players[0].hand) == 7);
+    s.players[0].hand[1].m_public_known = true;   // e.g. a bounced or tutored card
+    s.players[0].hand[4].m_public_known = true;
+    Card top = s.players[0].library.RawAt(3);      // a revealed tutor-to-top
+    s.players[0].library.erase(s.players[0].library.begin() + 3);
+    top.m_public_known = true;
+    s.players[0].library.insert(s.players[0].library.begin(), top);
+    REQUIRE(s.players[0].library.KnownTopRun() >= 1);
+    const int k1 = s.players[0].hand[1].m_number, k4 = s.players[0].hand[4].m_number;
+    const duel::wire::PublicExport e =
+        duel::wire::ExportFromJson(duel::wire::ExportToJson(duel::wire::ExportOf(s, ee.mainboard, "ee")));
+    REQUIRE(e.seat[0].known_hand.size() == 2u);
+    REQUIRE(e.seat[0].known_top.size() == 1u);
+    CHECK(e.seat[0].known_hand[0].m_public_known);
+    auto nums = [](const GameState& g, bool hand)
+    {
+        std::vector<int> v;
+        if (hand) { for (const Card& c : g.players[0].hand) { v.push_back(c.m_number); } }
+        else { for (std::size_t i = 0; i < g.players[0].library.size(); ++i) { v.push_back(g.players[0].library.RawAt(i).m_number); } }
+        return v;
+    };
+    const bool canon0 = duel::t_nc_canon, known0 = duel::t_nc_known;
+    duel::t_nc_canon = true;
+    duel::t_nc_known = true;
+    std::vector<std::string> fid;
+    const GameState r = duel::proc::ImportScratch(e, ee, 33, 2, 77, std::vector<Card>{}, &fid);
+    CHECK(fid.empty());
+    REQUIRE(r.players[0].hand.size() == 7u);
+    const std::vector<int> rh = nums(r, true);
+    CHECK(std::find(rh.begin(), rh.end(), k1) != rh.end());
+    CHECK(std::find(rh.begin(), rh.end(), k4) != rh.end());
+    CHECK(r.players[0].library.RawAt(0).m_number == top.m_number);
+    for (int k = 0; k < 4; ++k)
+    {
+        for (std::uint64_t seed : { 5ull, 606ull })
+        {
+            GameState a = s, b = r;
+            duel::DeterminiseSample(a, 0, seed, k);
+            duel::DeterminiseSample(b, 0, seed, k);
+            CHECK(nums(a, true) == nums(b, true));
+            CHECK(nums(a, false) == nums(b, false));
+        }
+    }
+    // nc_known off: the import ignores the known cards (the old import, byte for byte).
+    duel::t_nc_known = false;
+    duel::wire::PublicExport plain = e;
+    plain.seat[0].known_hand.clear();
+    plain.seat[0].known_top.clear();
+    const GameState off1 = duel::proc::ImportScratch(e, ee, 33, 2, 77, std::vector<Card>{}, nullptr);
+    const GameState off2 = duel::proc::ImportScratch(plain, ee, 33, 2, 77, std::vector<Card>{}, nullptr);
+    CHECK(nums(off1, true) == nums(off2, true));
+    CHECK(nums(off1, false) == nums(off2, false));
+    duel::t_nc_canon = canon0;
+    duel::t_nc_known = known0;
+}

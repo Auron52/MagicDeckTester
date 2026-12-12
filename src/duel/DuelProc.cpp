@@ -64,10 +64,39 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
         fidelity->push_back("hidden pool " + std::to_string(hidden.size()) + " cards, export holds "
                             + std::to_string(want));
     }
+    // NC PUBLIC CARD KNOWLEDGE (t_nc_known; docs/design/duel-nc.md 7.5): the hand cards and the revealed top the importer
+    // knows go back where they are, flagged as in the exporter's state, so Determinise keeps them as it keeps them on a
+    // copy of the real state in-process (the split == in-process bar). Each takes its number's card out of the pool.
+    // Without t_nc_known the import is unchanged (the nc_known=off arm and the clairvoyant arm).
+    bool top_known = false;
+    if (t_nc_known)
+    {
+        auto take = [&](const Card& kc) -> bool
+        {
+            for (std::size_t i = 0; i < hidden.size(); ++i)
+            {
+                if (hidden[i].m_number != kc.m_number) { continue; }
+                hidden.erase(hidden.begin() + static_cast<std::ptrdiff_t>(i));
+                return true;
+            }
+            if (fidelity != nullptr) { fidelity->push_back("known card " + std::to_string(kc.m_number) + " not in the hidden pool"); }
+            return false;
+        };
+        for (const Card& kc : e.seat[0].known_hand)
+        {
+            if (static_cast<int>(me.hand.size()) < e.seat[0].hand_n && take(kc)) { me.hand.push_back(kc); }
+        }
+        if (!e.seat[0].known_top.empty() && e.seat[0].library_n > 0 && take(e.seat[0].known_top.front()))
+        {
+            me.library.push_back(e.seat[0].known_top.front());
+            top_known = true;
+        }
+    }
     std::size_t k = 0;
     for (; k < hidden.size() && static_cast<int>(me.hand.size()) < e.seat[0].hand_n; ++k) { me.hand.push_back(hidden[k]); }
     for (; k < hidden.size() && static_cast<int>(me.library.size()) < e.seat[0].library_n; ++k)
     { me.library.push_back(hidden[k]); }
+    if (top_known) { me.library.NoteKnownAt(0); }
     Determinise(s, 0, det_seed);
     s.battlefield = e.perms;
     s.exile = e.exile;
