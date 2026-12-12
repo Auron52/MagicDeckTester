@@ -1,0 +1,28 @@
+{
+  "status": "Prepared/read-only reviewed ONLY; no source/GT/snapshot promotion",
+  "base_commit": "3df711e80a7302f3467c7e5089a78569234be140",
+  "source_tree_unchanged": "7a6ea0105752073f142e65ebc4cf0326136925e6",
+  "checks": {
+    "new_engine_free_tests": 6,
+    "existing_reproduction_tests": 4,
+    "shell_syntax": "PASS",
+    "synthetic_copy_and_hardlink_guards": "PASS",
+    "engine_executions": 0
+  },
+  "files": {
+    "README.txt": "cb8fa7a3f46e3e793c41a4212ff8be3888fc02fea0ccab3056ecf6d881f00793",
+    "prepared.patch": "08463e8108aeb30938686242ce95902fcf1662da5994549a45d560385a223981",
+    "pin-copied-baseline.py": "d961e182bc66258b1ed5a44790f365827c8e7f619ab1cb31bcf657dc5c30f41e",
+    "test/explain_game_selftest.py": "b3868c150fccba5e521d0e6bc341de69eac6e6b8d53ccbee3fc5b1f720e126fc",
+    "test/snapshot_replay_env_selftest.py": "2e2d941ff195b9d3bdf7eaba8f26cc349d11094cea34afa40366190355ff4044",
+    "test/snapshot_replay_env.py": "0f08910d2f17851b0994973e406e6ee2e9c772d90e175ba56cf30aa73b1ab2a6",
+    "test/explain_game.py": "8e73533cf978ce386adb7b2d06622d7bc639490d39a6b19342987bb9822b1a1f",
+    "test/regression.sh": "a37a0c810d03e0be5ea93c5df21bd7584a746bb23deea27e14e453e9fba81050",
+    "test/snapshot_bin.sh": "a38e5dbd14bb4db69ac8977ec62e217a7f2988aacb005a4002591e381b704fd4"
+  },
+  "archive": {
+    "file": "coin-baseline-replay-pins-prepared.tar.gz",
+    "bytes": 36590,
+    "sha256": "6ca9f11fe5684d7f47934964ac1c57fa210ecbabda70843d0f4d9e237487c9c3"
+  }
+}

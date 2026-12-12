@@ -1,3 +1,29 @@
+## Owner check and honest baseline replay preparation — 2026-12-12 05:22 UTC
+
+Owner05:16:14.840862 fire ACTUAL1302/0/94ba89 checked; c1352b all4timers,
+protectedCG/PGO/mixed/audit/standard live,18,035,552KiB available/OOM0. New
+file watcher2772644/session52155/completion1346 verifiedLIVE; nextowner05:41:14,
+2h05:46:16. v4ACK05:16:25,next05:41:25; rootnext05:27. SamefullgoalACTIVE.
+
+PGO instrumented GEN37/37 complete; genuine named3x48/144game training RUNNING
+2772240 (2workers/affinity2/10GiB), no training completion yet. All study queues
+remain waiting; no final43/audit/standard games admitted. Actual check05:21.
+Source490 and private7a checkouts remain clean and unchanged.
+
+Root review identified snapshot .meta omits global runtime flags: future old490
+baseline replay under newunset defaults would silently change policy. Prepared
+scratch-only metadata writer/strict baseline-only reader fix plus reconstruction
+helper archived; six new +four existing engine-free tests PASS01af0a, shellsyntax
+PASS. Producers fail on capture/write error; JSON null preservesUNSET, exacttwo
+keys only, duplicate keys rejected. Current replay/per-job flags unchanged.
+Reconstruction verifies actual490env/ELF hashes and atomic-copies ONLY accepted
+baseline metadata; refuses raw-path/hardlink aliases and rehashes original raw
+ELF/meta. Synthetic no-engine tests53ebe4 PASS; rootboundedreviewPASS. No real
+baseline/GT or checkout changed. After ALL gates+actual7a bridge, normalaccept
+can retain raw490 ELF+provenance and enrich only COPIED baseline metadata with
+actual490 replay_env1 and explicit evidence hash. Never swap rawrun binary or
+claim7a produced209958 games. Prepared packet is NOT adoption/promotion.
+
 ## Combined actual PASS and private default candidate — 2026-12-12 05:04 UTC
 
 Combined build-v2 ACTUAL1191/0/172902 captured04:58:44/session46884; allfive
