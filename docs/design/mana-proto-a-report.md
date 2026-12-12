@@ -5605,3 +5605,72 @@ reports, or to Gold Rush/copy/cantrip families generally. No report is erased,
 provider prune installed, ledger allowance added or prototype adopted.
 `mirror556.json` retains the tied comparisons as ties. This applies the user's
 requirement to evaluate a suspected wasteful line before excluding it.
+
+## 89. A useful cycling line the original misses at d8/b0; cheap ordering prototype
+
+Whole553's fidelity observations flag Fluctuator1060075 and1060217 in both
+payment arms. Fluct557 reproduces1060075 on frozen i79 PGO: normal profile
+settings are actuald6/b40, the T1 forecast saysT3 and execution winsT4. It has
+zero budget binds. The trace casts two free Hollow Ones before finding Stinger;
+those cards no longer fuel the cycling chain. Actuald8/b0 probe558 completes
+both original and A games, also T4, equal digest/work and zero binds. At d8 their
+forecast is T4 too: this is a missing useful choice, not a claimed d8 fidelity
+divergence. A does not add a payment in that pair.
+
+Codex-play559 then proves a **legal T3 win using the original payer**, with the
+same opening and T1 Slough / T2 City+Tutor setup. It casts Fluctuator from the two
+colourless lands, retains Slough's black for Unearth, cycles the Hollow Ones,
+cycles/reanimates Stinger and cycles for20damage. The committed human trace
+exits0, records44 choices and winsT3 with16 library cards left. All deck card
+definitions were read before play. This is a complete engine-realized witness,
+not an assumption that cycling fuel is better or an additional resource-solver
+fixture. It meets the user's test for a useful line missed by the original at
+d8/b0 and needing a solution.
+
+Build560 tests the smallest provider change first: while Fluctuator is active
+and no Stinger is on the battlefield, rank Hollow One cycling before spare
+lands. The existing funded-rebuy priority, Unearth/Stinger protections and kept
+land rule remain. It still chooses one cycling source and adds no game-search
+branches. Cast candidates remain available. The earlier100-game experiment had
+been inert; that observation did not prove the alternative useless forever.
+
+Fluct562 uses one frozen experimental Release binary with the flag off/on.
+All six games complete. Normal original and d8/b0 original/A contexts change
+T4→T3; charged units change16,969(normal) or14,330(deep) to2,180. Flag-off
+outcomes/work exactly reproduce the corresponding frozen-PGO controls. These
+are selected-game results, not whole-deck CPU savings.
+
+Fluct563 tests disjoint fresh seeds/GIs1171000–1171099 at the normald6/b40
+profile, 100 games for each payment arm and each flag:400 games total, all won,
+both engine exits0. In each payment arm1171002 and1171021 improveT4→T3, with
+none later or lost. Both means change3.56→3.54; charged units per payment arm
+change380,046→363,169. This is a quick Release development screen, run serially
+flag-off then on with two small-lane workers during whole553. It is not balanced
+PGO timing or the larger adoption sample. Legacy job labels retain1060075; the
+actual manifest seeds/GIs and per-game records are1171000–1171099.
+
+The initial two-line experiment is retained with its binary hash and patch in
+`fluct566.json`. Its follow-up caches the flag read, appends a per-job slot
+without reindexing earlier flags, and adds funded-rebuy, active-Stinger and
+needed-land controls. **That integration build564 is running; its unit and
+control gates have not passed yet.** The lever stays defaultOFF. Resource and
+payment algorithms, default policies, GT, ledger and adoption remain unchanged.
+Whole553 remains on frozen i79. The larger fresh quality/PGO comparison is still
+required, and the five earlier worse main-deck means remain open.
+
+### 89.1 The old EDF deep diagnostic ended at its memory guard
+
+EDF424's completion receipt is now collected: ownexit137, process RSS10GB guard.
+Only two of eight job rows completed: original payment at actuald8/b0, holding
+off and on, both T7 (222,049,845 /222,049,847 units). The final in-flight pair
+was A's two deep contexts; none completed. There is no A recovery or unrecoverable
+result from this failed run. All partial artifacts remain retained.
+
+EDF561 rechecks the current frozen i79 binary at shipped d5/b20. All four games
+complete with ownexit0: originalT7, A T8 in both holding contexts, no fidelity
+divergence. The current loss therefore remains. EDF565 now tests only the two
+current A d8/b0 contexts in the small lane, RSS16GB after the measured10GB
+failure. Admission requires18GB available and uses two slots. This is a current
+binary diagnostic; the older incomplete experiment is not relabelled complete,
+and the original completed controls are not rerun. `edf567.json` retains exact
+terminal and running scope. No cancellation or budget increase hides the loss.

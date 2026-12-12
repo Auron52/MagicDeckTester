@@ -1,7 +1,7 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-11): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§63–86 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report §§63–89 and `mana-resource-coverage.md`.
 The original handoff below is historical. Validated i73 global-source and
 capacity work is measured in the completed 142,000-game run: eight better
 main-deck means, 56 ties, five worse means, and +12.2% thread CPU. Thirteen of
@@ -24,6 +24,12 @@ I78 adds guarded live life-certificate repair with full strict/both-SAFE
 proofs and no repaired model-memo entries. All 4,841 unit cases pass and all
 176 control games keep exact play/work. The separate optional Staff internal
 payment remains unresolved; no new full-game or clean-deck recovery is claimed.
+I79 PGO passes all188 compiler-parity games and the refreshed66-deck census
+retains every prior raw class count. Whole553's142,000-game controlled refresh
+is running. Separately, a complete Fluctuator T3 cycling-fuel line is missed by
+both original/A at actuald8/b0. A small ordering experiment recovers it with no
+new branches and gains two wins without losses on100 fresh games; its proper
+integration gates and larger comparison are pending. Report89 / `fluct566.json`.
 The user clarified that alternative payments are ordinary payment solving;
 the concern about extra search refers to additional strategic lines. Full
 recoverability, per-deck quality and CPU remain open; no adoption.

@@ -1,0 +1,5 @@
+--- a/src/ai/DecisionProviders.cpp
++++ b/src/ai/DecisionProviders.cpp
+@@ -39224,0 +39225,2 @@
++        else if (EnvOn("MTG_FLUCT_HOLLOW_FIRST") && protect && bf_fluctuator > 0
++                 && p.cost_less_per_cycle_or_discard > 0)      { rank = 2; }   // temporary ordering experiment

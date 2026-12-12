@@ -6,6 +6,15 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+Fluctuator1060075 supplies a new useful line under the user's criterion: original
+and A both miss T3 at actual d8/b0, while a complete old-payer Codex-play trace
+cycles the Hollow Ones as fuel and wins T3. A small provider cycling-priority
+experiment recovers T3 without new search branches. On 100 fresh games per
+payment arm it gains two T4→T3 wins, none later, improving both means3.56→3.54.
+Integration build/unit gates and a larger PGO sample remain pending; the lever
+is defaultOFF. This is an evaluated useful recovery, separate from the evaluated
+Gold Rush exclusions. Report §89 / `fluct566.json` retain exact scope.
+
 I79 fixes the search/execution mismatch behind EDF1060398. The resource query
 now carries the selected optional-rad land entry mode, uses its literal tapped
 state, and distinguishes those modes in the model key. The old search predicted

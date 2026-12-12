@@ -1,0 +1,40 @@
+{
+  "jobs": [
+    {
+      "name": "fluct563-off-1060075",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 100,
+      "seed": 1171000,
+      "game_index": 1171000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      }
+    },
+    {
+      "name": "fluct563-A-1060075",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 100,
+      "seed": 1171000,
+      "game_index": 1171000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_NATIVE_TAIL": true
+      }
+    }
+  ]
+}

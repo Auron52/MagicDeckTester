@@ -1,3 +1,55 @@
+# Live update: useful Fluctuator T3 recovery; build564 running, oldEDF424 terminal
+
+- Goal ACTIVE. Latest published docs d549abee5 push61533 OWNexit0 (sourcei79
+  still47c0a95db/src5936c66c0ddf730b11edd2a910ecb000d9b617eb). No adoption.
+- Whole553 still RUNNING owner8643/functions4727 (onlywaiter), frozeni79PGO,
+  normal142000games/142jobs. Latestpartial~68jobs68000; NO globalverdict.
+- OldEDF424 terminal! functions4088 nowcollected; load(edf424_watch) gives
+  OWNexit137 for55185. 10GBRSSguard. Onlyold2deepgamesfinishedT7; A2deep
+  in-flight, no completedAresult. Other4normalrowsuncompletedtoo. Never call
+  thisunrecoverable orrestartitfromscratch. Rawfileskept,metaedf567.
+- CurrentEDF56141995 OWNexit0/functions4789collected: 4normald5b20 games,
+  oldT7/A T8 bothholdcontexts, NO FDdivergence. Lossremains.
+- CurrentEDF56537184 RUNNING,ONLYfunctions4806ownscompletion; newfrozencv
+  i79PGO A-onlyactuald8b0,hold0/1,RSS16/2smallslots. Admissionneed18GB,free21
+  atlaunch. Existingoldcompletedcontrolsretained. s8/edf565*. No cancel.
+- Fluct557 immediateOWNexit0: sourcei79normald6b40, oldpred3real4,binds0.
+  Fluct558 immediateOWNexit0 actuald8b0 old/A bothT4,digest3ac17bbd2adc8ba5,
+  units14330,binds0,NO FDdivergenceatd8. This is an actualoriginalmiss.
+- Fluct559-drive owner40093 OWNexit0: Codex-play oldpayer provesLEGAL T3 win
+  sameopening/T1Slough/T2CityTutor. CastFluctfromcolorlesslands; cycleHollows
+  insteadofbodies; cycle/reanimateStinger usingheldB;20pings,16libraryleft.
+  Humantrace top-level won/win_turn (NOTnormaltrace result schema). CSV+
+  all44decisions saved s8/fluct559-authored.json and -authored-traces. One
+  analysisreadexit1fromwrongresultfield corrected; NOTanenginefailure.
+- Initialtemporaryorderingexperiment: 2linesEnvOn rawinsideSelectDigSource;
+  frozenRelease s8/mtg-fluct560-experiment SHA6900e3d74bd8b77ea13ffe7953e284a08bd8b034bd2fa81d2c733b3d12180bf3.
+  Build56059384 OWNexit0/functions4783collected. Oldpolicyflag0T4/new1T3 in
+  normaloriginal andd8original/A, units16969or14330->2180 (fluct56255858exit0).
+  NO newgamebranches, oneprovider source priority. DefaultOFF. Codebefore
+  properintegration reconstructed in logs/fluct560-initial.patch.
+- Fluct56399343 OWNexit0/functions4795collected: 100FRESHseeds1171000-1171099,
+  old/A xflag0/1=400games,normalactuald6b40,allwon. Eachpaymentarm3.56->3.54,
+  twoT4->T3 (1171002,1171021),0later/lost. Units380046->363169. QuickRelease
+  screen,NOTbalancedPGO/adoption. Legacyjoblabels1060075 butactualseeds1171.
+- CURRENT SOURCE UNCOMMITTED: properoptionalFlag cachedonceperSelectDigSource
+  call; appendedFLUCT_HOLLOW_FIRST slot+name at END, no oldindexshift; 5subcase
+  rebuy/land/activeStinger controls appendedtest_fluctuator_order.cpp. Three
+  source/testfilesmodified. build564 owner86102 RUNNING,ONLYfunctions4802 owns
+  completion,small2/RSS10/MTG_BUILD_JOBS2, targetsmtg+analyze+test,435steps due
+  sharedheader. NO C++EDITduringbuild. s8/build564.log. No successclaimed!
+- NEXT collectbuild564; fixonlyafterterminalifneeded. Runfocusednewcase+Fluct
+  controls thenfullunitRESOURCE_BOARD_CHECK1, all188default-offcontrols vs
+  rad546, actuald8witness+fresh100 pooled4arms via newperjobflag. Freezefinal
+  Release. Publish89/data and pushvalidatedprototypeonlyifgatespass; leverOFF.
+  LargerFluct1000PGOcomparisonafterwhole553/biglane free. Requiredusefulline
+  getscheaporderingfix, NOT compoundbreakpoint crossproduct orcastorderDFS.
+- Main69 quality/CPU: awaitwhole553, runquality553 onlyafterownexit0; countall
+  movedgames andFDflags, preserveold69karmidentity. Fiveoldworsemeansstayopen.
+- CI550 owner92187 ONLYfunctions4752 completion, source47c0Windowschecks now
+  inprogress(lastlog listsviewerchecks), no greenreceipt yet. Reference542
+  was145safe; scanagainbeforeending. No defaults/GT/ledger/adoption changes.
+
 # Current: i79 PGO/census complete; whole553 running; Mirror exclusions evaluated
 
 - Goal ACTIVE, no adoption/default/GT/ledger changes. Source47c0a95db/src

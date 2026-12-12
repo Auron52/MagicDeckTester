@@ -1,0 +1,41 @@
+{
+  "status": "OLD_DEEP_INCOMPLETE_CURRENT_RECHECK_RUNNING",
+  "edf424": {
+    "owner": 55185,
+    "completion_cell": 4088,
+    "own_exit": 137,
+    "receipt_store": "edf424_watch",
+    "cause": "10GB process RSS guard, not a user cancellation",
+    "jobs": 8,
+    "completed_jobs": 2,
+    "completed_original_d8_b0_win_turn_both_hold_contexts": 7,
+    "completed_original_units": [
+      222049845,
+      222049847
+    ],
+    "other_six_jobs": "No complete rows; final in-flight pair were the two A deep contexts. No A recovery/failure verdict.",
+    "binary_sha256": "c643a39abd53e7db17d690af58d6a2ff25cd83b15c563e3d19336c3fe37eda26"
+  },
+  "edf561": {
+    "owner": 41995,
+    "completion_cell": 4789,
+    "own_exit": 0,
+    "binary": "i79 PGO",
+    "games": 4,
+    "actual_settings": "d5/b20 shipped",
+    "old_win_turn_both_hold_contexts": 7,
+    "A_win_turn_both_hold_contexts": 8,
+    "fd_divergences": 0
+  },
+  "edf565": {
+    "owner": 37184,
+    "completion_cell": 4806,
+    "status": "RUNNING",
+    "binary": "frozen i79 PGO",
+    "games": 2,
+    "actual_settings": "d8/b0 A, holding off/on",
+    "rss_cap_gb": 16,
+    "slots": 2,
+    "why": "Current normal loss remains. Test only current A contexts; retain historical completed original controls and all failed raw artifacts. Memory raised after measured10GB abort; box lane admits only with18GB available."
+  }
+}

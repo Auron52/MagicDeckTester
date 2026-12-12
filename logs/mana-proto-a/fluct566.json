@@ -1,0 +1,124 @@
+{
+  "status": "USEFUL_UNRECOVERED_LINE_AND_PROMISING_ORDERING_EXPERIMENT",
+  "base_source_commit": "d549abee5",
+  "base_source_tree": "5936c66c0ddf730b11edd2a910ecb000d9b617eb",
+  "pgo_binary_sha256": "b59ae3fa4f1e277f97563c18fe042b59d45e7ec5a6a8fdda147b5f8d0db784a4",
+  "fluct557": {
+    "own_exit": 0,
+    "seed": 1060075,
+    "normal_depth": 6,
+    "normal_budget_ms": 40,
+    "budget_binds": 0,
+    "predicted_win": 3,
+    "actual_win": 4
+  },
+  "fluct558": {
+    "own_exit": 0,
+    "games": 2,
+    "actual_depth": 8,
+    "budget_ms": 0,
+    "budget_binds": 0,
+    "original_and_A_win_turn": 4,
+    "digest_both": "3ac17bbd2adc8ba5",
+    "units_both": 14330,
+    "fd_divergence": 0
+  },
+  "fluct559": {
+    "owner": 40093,
+    "own_exit": 0,
+    "driver": "Codex-play",
+    "payment_arm": "original",
+    "cards_read": "All Fluctuator deck definitions before play",
+    "win_turn": 3,
+    "csv": "1,1,-1,-1,1,1,-1,-1,0,4,0,0,0,4,0,0,0,0,0,0,0,1,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0",
+    "decisions": 44,
+    "method": "Same actual opening and T1 Slough/T2 City+Tutor prefix. Cast Fluctuator using the two colourless lands, preserve Slough for Unearth, cycle Hollow Ones as fuel, cycle/reanimate Stinger, then cycle for20damage. Full human committed trace, not a hypothetical resource witness or autonomous recovery."
+  },
+  "build560": {
+    "owner": 59384,
+    "completion_cell": 4783,
+    "own_exit": 0
+  },
+  "initial_experiment": {
+    "binary_sha256": "6900e3d74bd8b77ea13ffe7953e284a08bd8b034bd2fa81d2c733b3d12180bf3",
+    "DecisionProviders_cpp_sha256": "292076a6a1f38b88bef24d571f2a658eec6e30090fafaa408b8e5f8c2cbc3879",
+    "patch": "fluct560-initial.patch",
+    "default": "OFF",
+    "change": "One chosen cycling source: Hollow before spare lands only with active Fluctuator and no Stinger. Funded rebuy/protection retained. No new game-search branch."
+  },
+  "fluct562": {
+    "owner": 55858,
+    "own_exit": 0,
+    "engine_exits": [
+      0,
+      0
+    ],
+    "games": 6,
+    "contexts": "normal original plus actuald8/b0 original/A, flag off/on",
+    "off_win_turn": 4,
+    "on_win_turn": 3,
+    "off_normal_units": 16969,
+    "off_deep_units": 14330,
+    "on_units_all": 2180
+  },
+  "fluct563": {
+    "owner": 99343,
+    "completion_cell": 4795,
+    "own_exit": 0,
+    "engine_exits": [
+      0,
+      0
+    ],
+    "fresh_seeds": [
+      1171000,
+      1171099
+    ],
+    "actual_profile": "depth6/b40, value_play",
+    "games_per_payment_arm_per_flag": 100,
+    "total_games": 400,
+    "all_won": true,
+    "old_mean_both": 3.56,
+    "new_mean_both": 3.54,
+    "changes": [
+      {
+        "job": "fluct563-off-1060075",
+        "gi": 1171002,
+        "old_win_turn": 4,
+        "new_win_turn": 3
+      },
+      {
+        "job": "fluct563-off-1060075",
+        "gi": 1171021,
+        "old_win_turn": 4,
+        "new_win_turn": 3
+      },
+      {
+        "job": "fluct563-A-1060075",
+        "gi": 1171002,
+        "old_win_turn": 4,
+        "new_win_turn": 3
+      },
+      {
+        "job": "fluct563-A-1060075",
+        "gi": 1171021,
+        "old_win_turn": 4,
+        "new_win_turn": 3
+      }
+    ],
+    "later_or_lost_games": 0,
+    "old_units_each_payment_arm": 380046,
+    "new_units_each_payment_arm": 363169,
+    "timing_scope": "Quick Release development screen, two workers. Sequential flag off then on during whole553; not balanced PGO timing or adoption evidence. Job labels retain1060075; actual seeds/GIs are1171000\u20131171099."
+  },
+  "next_integration": {
+    "status": "UNCOMMITTED_BUILD_RUNNING",
+    "build564_owner": 86102,
+    "completion_cell": 4802,
+    "change": "Cache flag read, register a new per-job slot at end without reindexing old slots, add funded-rebuy/land/active-Stinger controls. No test result claimed yet."
+  },
+  "limits": [
+    "100-game fresh screen is not the larger adoption sample",
+    "No default-on change or strategy-branch widening",
+    "Whole553 remains on frozen i79, unaffected by current source experiments"
+  ]
+}
