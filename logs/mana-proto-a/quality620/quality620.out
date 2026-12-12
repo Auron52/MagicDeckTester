@@ -1,0 +1,8 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+quality620-Gods-1060172-old: played=1 avg=6.0000 digest=afb2f7bda9220c67 ms=51968 units=95897 cpu=44469
+quality620-Gods-1060172-A: played=1 avg=7.0000 digest=80ebe6d768ce5a54 ms=70038 units=146481 cpu=59786
+quality620-UnpredictableCyclone-1060419-old: played=1 avg=4.0000 digest=8b59be32b8fd8670 ms=1313 units=34755 cpu=1245 free_avg=0.0000 extra_avg=2.0000
+quality620-UnpredictableCyclone-1060419-A: played=1 avg=5.0000 digest=c354e2f8f6bd8f79 ms=2847 units=60937 cpu=2679 free_avg=0.0000 extra_avg=1.0000
+quality620-UnpredictableCyclone-1060419-A_full_tail: played=1 avg=4.0000 digest=932858468e8eb3f3 ms=2221 units=35636 cpu=1856 free_avg=0.0000 extra_avg=2.0000
+quality620-Gods-1060172-A_full_tail: played=1 avg=6.0000 digest=afb2f7bda9220c67 ms=56209 units=95174 cpu=47185
+=== BATCH done (6 jobs, 6 games) ===

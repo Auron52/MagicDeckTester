@@ -1,0 +1,72 @@
+{
+  "status": "COMPLETE",
+  "driver_own_exit": 0,
+  "games": 6,
+  "workers": 2,
+  "small_lane_slots": 2,
+  "rss_cap_gb": 8,
+  "binary_sha256": "e551f6a064121b050a0438f1b1304c0eec210cfac11db3d320fefa41d695adca",
+  "rows": [
+    {
+      "job": "quality620-Gods-1060172-old",
+      "exact_against_probe611": true,
+      "result": {
+        "wt": 6,
+        "digest": "afb2f7bda9220c67",
+        "units": 95897,
+        "final_fingerprint": "3615568927813703250"
+      }
+    },
+    {
+      "job": "quality620-Gods-1060172-A",
+      "exact_against_probe611": true,
+      "result": {
+        "wt": 7,
+        "digest": "80ebe6d768ce5a54",
+        "units": 146481,
+        "final_fingerprint": "9547484348650229859"
+      }
+    },
+    {
+      "job": "quality620-Gods-1060172-A_full_tail",
+      "exact_against_probe611": true,
+      "result": {
+        "wt": 6,
+        "digest": "afb2f7bda9220c67",
+        "units": 95174,
+        "final_fingerprint": "3615568927813703250"
+      }
+    },
+    {
+      "job": "quality620-UnpredictableCyclone-1060419-old",
+      "exact_against_probe611": true,
+      "result": {
+        "wt": 4,
+        "digest": "8b59be32b8fd8670",
+        "units": 34755,
+        "final_fingerprint": "11642656793028786787"
+      }
+    },
+    {
+      "job": "quality620-UnpredictableCyclone-1060419-A",
+      "exact_against_probe611": true,
+      "result": {
+        "wt": 5,
+        "digest": "c354e2f8f6bd8f79",
+        "units": 60937,
+        "final_fingerprint": "18209253747497011153"
+      }
+    },
+    {
+      "job": "quality620-UnpredictableCyclone-1060419-A_full_tail",
+      "exact_against_probe611": true,
+      "result": {
+        "wt": 4,
+        "digest": "932858468e8eb3f3",
+        "units": 35636,
+        "final_fingerprint": "14810932658000855490"
+      }
+    }
+  ],
+  "scope": "Small diagnostic replay with full action traces. No CPU comparison. Search-stream text is interleaved between workers and must not be attributed to a job without additional evidence."
+}

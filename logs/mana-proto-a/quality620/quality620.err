@@ -1,0 +1,125 @@
+box_lane: 03:58 running on 2 slot(s), MTG_RSS_CAP_GB=8: env MTG_TRACE=search MTG_FD_ORACLE=1 MTG_MANA_SOLVER_PLAY_STATS=1 MTG_DUMP_UNITS=1 /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i83-pgo --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/quality620.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/quality620-wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/quality620-traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] quality620-Gods-1060172-old depth=6 budget=20ms source=value_play provider=Gods
+[play] quality620-Gods-1060172-A depth=6 budget=20ms source=value_play provider=Gods
+[play] quality620-Gods-1060172-A_full_tail depth=6 budget=20ms source=value_play provider=Gods
+[play] quality620-UnpredictableCyclone-1060419-old depth=6 budget=20ms source=value_play provider=Cyclone
+[play] quality620-UnpredictableCyclone-1060419-A depth=6 budget=20ms source=value_play provider=Cyclone
+[play] quality620-UnpredictableCyclone-1060419-A_full_tail depth=6 budget=20ms source=value_play provider=Cyclone
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=8.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[search] T1 pass=1 done win=6 cost=5 used=5
+[search] T1 pass=2 done win=6 cost=26 used=31
+[search] T1 pass=1 done win=6 cost=5 used=5
+[search] T1 pass=2 done win=6 cost=26 used=31
+[search] T1 pass=3 done win=5 cost=138 used=169
+[search] T1 pass=3 done win=5 cost=138 used=169
+[search] T1 pass=4 OVERRUN abort (used=9022 limit=18000) -> commit depth=3
+[search] T1 pass=1 OVERRUN abort (used=0 limit=9000) -> commit depth=6
+[search] T1 pass=4 OVERRUN abort (used=9022 limit=18000) -> commit depth=3
+[search] T1 pass=1 OVERRUN abort (used=0 limit=9000) -> commit depth=6
+[search] T2 pass=1 done win=6 cost=8 used=8
+[search] T2 pass=2 done win=6 cost=47 used=55
+[search] T2 pass=3 done win=6 cost=227 used=282
+[search] T2 pass=1 done win=6 cost=8 used=8
+[search] T2 pass=2 done win=6 cost=47 used=55
+[search] T2 pass=3 done win=6 cost=227 used=282
+[search] T2 pass=4 done win=6 cost=30612 used=30894
+[search] T2 pass=1 done win=5 cost=403 used=403
+[search] T2 pass=2 done win=6 cost=1638 used=2041
+[search] T2 pass=3 done win=6 cost=36199 used=38240
+[search] T3 pass=1 done win=6 cost=6 used=6
+[search] T3 pass=2 done win=7 cost=68 used=74
+[search] T3 pass=3 done win=6 cost=389 used=463
+[search] T3 pass=4 done win=6 cost=9 used=472
+[mana-play] job=quality620-Gods-1060172-old gi=0 seed=1060172 lever=0 binds=372 reads=150964 game_ns=44469030684 ggi=1060172 wt=6 fp=3615568927813703250 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[goldfish] SLOW-GAME 51968ms  job=quality620-Gods-1060172-old gi=1060172 wt=6 units=95897  repro: --seed 1060172 --game-index 1060172 --games 1
+[search] T1 pass=1 done win=6 cost=5 used=5
+[search] T1 pass=2 done win=6 cost=26 used=31
+[search] T1 pass=3 done win=5 cost=138 used=169
+[search] T2 pass=4 done win=6 cost=30612 used=30894
+[search] T2 pass=1 done win=5 cost=403 used=403
+[search] T2 pass=2 done win=6 cost=1638 used=2041
+[search] T2 pass=3 OVERRUN abort (used=35372 limit=9000) -> commit depth=2
+[search] T3 pass=1 done win=6 cost=6 used=6
+[search] T3 pass=2 done win=7 cost=33 used=39
+[search] T3 pass=3 done win=6 cost=11821 used=11860
+[search] T3 pass=1 done win=6 cost=70 used=70
+[search] T3 pass=2 done win=7 cost=5433 used=5503
+[search] T4 pass=1 done win=7 cost=4 used=4
+[search] T4 pass=2 done win=6 cost=4 used=8
+[search] T4 pass=3 done win=7 cost=21705 used=21713
+[search] T4 pass=1 done win=7 cost=592 used=592
+[search] T4 pass=2 done win=7 cost=13910 used=14502
+[search] T5 pass=1 done win=6 cost=15 used=15
+[search] T5 pass=2 done win=7 cost=53 used=68
+[search] T5 pass=3 done win=7 cost=134 used=202
+[search] T5 pass=1 done win=6 cost=0 used=202
+[search] T5 pass=2 done win=9 cost=129 used=331
+[search] T5 pass=3 done win=9 cost=15 used=346
+[mana-play] job=quality620-Gods-1060172-A gi=0 seed=1060172 lever=2 binds=744 reads=252133 game_ns=59786874623 ggi=1060172 wt=7 fp=9547484348650229859 gate=1872/0/1872/0/0/1794903 rgate=0/0/0/0/0/0/0/1872/0 tgate=0/0/0/0/0/0/0/1794903/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 pf=1872/1872/203180/3591 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[goldfish] SLOW-GAME 70038ms  job=quality620-Gods-1060172-A gi=1060172 wt=7 units=146481  repro: --seed 1060172 --game-index 1060172 --games 1
+[search] T1 pass=1 done win=9 cost=8 used=8
+[search] T1 pass=2 done win=9 cost=166 used=174
+[search] T1 pass=3 done win=9 cost=7495 used=7669
+[search] T1 pass=1 done win=5 cost=8 used=17927
+[search] T1 pass=2 done win=4 cost=15456 used=33383
+[search] T2 pass=1 done win=9 cost=31 used=31
+[search] T2 pass=2 done win=9 cost=31 used=62
+[search] T2 pass=3 done win=4 cost=1140 used=1202
+[search] T2 pass=1 done win=9 cost=0 used=1202
+[search] T2 pass=2 done win=9 cost=139 used=1341
+[search] T2 pass=3 done win=9 cost=31 used=1372
+[mana-play] job=quality620-UnpredictableCyclone-1060419-old gi=0 seed=1060419 lever=0 binds=107 reads=75401 game_ns=1245549625 ggi=1060419 wt=4 fp=11642656793028786787 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[search] T1 pass=1 done win=9 cost=8 used=8
+[search] T1 pass=2 done win=9 cost=166 used=174
+[search] T1 pass=3 done win=9 cost=7576 used=7750
+[search] T2 pass=1 done win=9 cost=42 used=42
+[search] T2 pass=2 done win=9 cost=42 used=84
+[search] T2 pass=3 done win=9 cost=17916 used=18000
+[search] T3 pass=1 done win=9 cost=94 used=94
+[search] T3 pass=2 done win=9 cost=94 used=188
+[search] T3 pass=3 done win=5 cost=6102 used=6290
+[search] T3 pass=1 done win=9 cost=0 used=6290
+[search] T3 pass=2 done win=9 cost=10943 used=17233
+[mana-play] job=quality620-UnpredictableCyclone-1060419-A gi=0 seed=1060419 lever=2 binds=50 reads=236982 game_ns=2679887175 ggi=1060419 wt=5 fp=18209253747497011153 gate=57046/39/47094/9913/9664/102229056 rgate=0/203/3/0/0/2825/0/44351/0 tgate=0/8396184/110662/0/0/68019192/0/13007296/12695722 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 pf=57046/44351/11564/4976 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[search] T1 pass=1 done win=9 cost=8 used=8
+[search] T1 pass=2 done win=9 cost=166 used=174
+[search] T1 pass=3 done win=9 cost=7576 used=7750
+[search] T1 pass=1 done win=5 cost=8 used=17918
+[search] T1 pass=2 done win=4 cost=16690 used=34608
+[search] T2 pass=1 done win=9 cost=46 used=46
+[search] T2 pass=2 done win=9 cost=46 used=92
+[search] T2 pass=3 done win=4 cost=517 used=609
+[search] T2 pass=1 done win=9 cost=0 used=609
+[search] T2 pass=2 done win=9 cost=373 used=982
+[search] T2 pass=3 done win=9 cost=46 used=1028
+[mana-play] job=quality620-UnpredictableCyclone-1060419-A_full_tail gi=0 seed=1060419 lever=2 binds=124 reads=149626 game_ns=1855963370 ggi=1060419 wt=4 fp=14810932658000855490 gate=44785/39/36286/8460/8608/53275159 rgate=0/25/0/0/0/1117/0/35035/0 tgate=0/890934/0/0/0/29036405/0/9302525/14045295 consider=2215/915/1300/0/1482/130771957 rconsider=0/456/190/0/0/72/0/15/0 tconsider=0/34967516/20081907/0/0/9843662/0/233806/65645066 pfu=0 unscoped=0 kcx=0 pf=47000/35050/11054/2743 pc=1/1/1/0/0/249601/0/0 repair=315/314/32926549 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[search] T1 pass=4 OVERRUN abort (used=9022 limit=18000) -> commit depth=3
+[search] T1 pass=1 OVERRUN abort (used=0 limit=9000) -> commit depth=6
+[search] T2 pass=1 done win=6 cost=8 used=8
+[search] T2 pass=2 done win=6 cost=47 used=55
+[search] T2 pass=3 done win=6 cost=227 used=282
+[search] T2 pass=4 done win=6 cost=30612 used=30894
+[search] T2 pass=1 done win=5 cost=403 used=403
+[search] T2 pass=2 done win=6 cost=1638 used=2041
+[search] T2 pass=3 done win=6 cost=36199 used=38240
+[search] T3 pass=1 done win=6 cost=6 used=6
+[search] T3 pass=2 done win=7 cost=68 used=74
+[search] T3 pass=3 done win=6 cost=389 used=463
+[search] T3 pass=4 done win=6 cost=9 used=472
+[mana-play] job=quality620-Gods-1060172-A_full_tail gi=0 seed=1060172 lever=2 binds=372 reads=150185 game_ns=47185199234 ggi=1060172 wt=6 fp=3615568927813703250 gate=1705/0/1705/0/0/1706590 rgate=0/0/0/0/0/0/0/1705/0 tgate=0/0/0/0/0/0/0/1706590/0 consider=417/323/94/0/272/34967220 rconsider=0/31/92/0/0/0/0/22/0 tconsider=0/2255990/25100681/0/0/0/0/585622/7024927 pfu=0 unscoped=0 kcx=0 pf=2122/1727/149593/2487 pc=0/0/0/0/0/0/0/0 repair=203/203/127311814 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[goldfish] SLOW-GAME 56209ms  job=quality620-Gods-1060172-A_full_tail gi=1060172 wt=6 units=95174  repro: --seed 1060172 --game-index 1060172 --games 1
+[batch] heartbeat: 0/2 workers busy (0%)  slowest 0.02h quality620-Gods-1060172-A gi=1060172  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/41M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=53 win_stores=4 nowin_stores=771 widened=56 full_refusals=0
+[game-line-cache] win_hits=2 nowin_hits=188 stores=920 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=258 cur_hits=210 prev_hits=5
+[rollout-game-cache] lookups=1049 hits=33 win_hits=7 stores=826 full_refusals=0
+[enum-memo] hits=0 misses=2397 clears=0
+[solve-memo] hits=4474 misses=34799 clears=0
+[bp-derive-priced-stop] subset visits refused=3
+[pb-fold-x] tables=120 | F3 mirror: groups=0 folded=0 verify ok=0 MISMATCH=0 | F4 strand: groups=0 folded=0 verify same=0 payment-only=0 MISMATCH=0 unmatched=0
+[pb-exact-width] exact_fans=6449 (of them tight-bound 6449) bound_fans=1254 exact_ranks=6449 (upper bound would emit 0) | verify resolutions=0 MISMATCH=0 (of them emitted > real: 0)
+[leaf-eval] published=6892 ties=3090 flips=89 life-equal-ties=2352
+[pb-lazy-cands] lazy_lists=3527 clones_not_materialised=10890 materialised_on_demand=13 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=2082 entries_not_materialised=5131 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0

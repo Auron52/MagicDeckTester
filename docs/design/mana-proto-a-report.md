@@ -5964,7 +5964,10 @@ before moving it ahead of legacy payment checks. Evidence:
 ## 97. Observe proposed early refusals before removing their work
 
 `MTG_AUGMENT_WALK_CHECK` is a new process-level diagnostic, defaultOFF. It
-checks only selections above the old scalar ceiling when A widened the walk.
+checks selections above `base_mana_bound` when A widened the walk. This is
+the bound immediately before `AugmentWalkExtra`; it already includes A's
+haste-family bailout. It does not cover every original-versus-A enumeration
+difference, including index changes below that bound.
 Every selection still goes through its existing checks. After a predicted
 refusal, each emitted main/variant plan is observed before stream compaction;
 the replay hook uses isolated `CheckScript` with ordinary engine payments and
@@ -5993,8 +5996,9 @@ about A's model. In particular, current in-line power/life growth and compound
 activation approximations must not silently become engine-impossibility
 claims. A live early cut still requires a sound condition, beyond a clean
 sample. No new prune is enabled. A separate computational shortcut that needs
-no such negative guarantee is scoped in `mana-nonbinding-walk-bound.md`; it
-is not implemented yet. Evidence: `logs/mana-proto-a/walk609/`.
+no such negative guarantee is scoped in `mana-nonbinding-walk-bound.md`;
+its subsequent implementation and measurements are reported below. Evidence:
+`logs/mana-proto-a/walk609/`.
 
 ## 98. Attribute the remaining quality losses by existing flags
 
@@ -6020,3 +6024,117 @@ is now running those18,000 games for Gods and Cyclone in one32-worker PGO
 pool, with arm order rotated in ten-game chunks and same-seed arms allowed
 side by side. No result, CPU saving, adoption or default change is claimed
 while it is unfinished. Probe inputs/results: `logs/mana-proto-a/quality611/`.
+
+## 99. The complete forecast-policy population comparison
+
+Quality614/630 completes all18,000 games on frozen i83 PGO: two decks,
+three1,000-game cohorts and three existing policies. The first32-worker
+attempt hits the actual28GB RSS guard (engine137). It retains only complete
+three-arm chunks:11,550 games. Resume630 uses16workers after that measured
+failure and reruns all three arms of every incomplete chunk, completing6,450
+games with engine/driver0. Replayed arms that had previously completed have
+identical outcome/work files. No partial killed-job output supplies a result.
+
+The means below score unwon games as9 at an eight-turn horizon. Each cell is
+1,000 games; standard and real2HG are separate (20life/onehead versus
+30life/twoheads).
+
+| deck / cohort | original | A native tail | A full tail | full versus original: earlier / later / lost |
+|---|---:|---:|---:|---:|
+| Gods, reused standard |5.541|5.542|5.542|1 /2 /0|
+| Gods, fresh standard |5.560|5.560|5.560|3 /1 /0|
+| Gods, fresh2HG |5.622|5.622|5.620|4 /1 /0|
+| Cyclone, reused standard |4.737|4.738|4.734|35 /33 /0|
+| Cyclone, fresh standard |4.720|4.720|4.724|46 /48 /1|
+| Cyclone, fresh2HG |4.848|4.848|4.853|52 /58 /1|
+
+Full-tail recovers the selected Gods1060172 and Cyclone1060419 examples,
+but is not a general quality repair. Gods1187815 movesT5→T8 in both fresh
+formats. Cyclone1187092 movesT8→unwon in both. The complete later/lost lists
+remain in the result, including unchanged-mean Gods groups; a tied mean does
+not dismiss their individual losses. No policy is adopted or removed.
+Before any promising amendment is adopted, its slower games still need the
+actuald8/b0 recovery check. No new unlimited verdict follows from this run.
+
+Of4,000 reused original/native controls against whole553, every outcome and
+digest matches. Original work is exact throughout; native Gods1060349 changes
+3,110→3,109 units with the same unwon outcome/digest. There are23 fidelity
+observations: seven conditions appear in all three arms; Cyclone2HG1187844
+appears in original/native only. These are observations to investigate, not
+23 newly proven mana bugs.
+
+CPU is reported separately per attempt and group with `ab_wall.py`, allowing
+same-seed arms side by side and rotating all six orders. Full/native balanced
+threadCPU ratios are0.987/1.008/0.989 for the three Gods cohorts and
+1.051/1.053 for the fresh Cyclone cohorts. Reused Cyclone splits85/15 chunks
+across attempts (ratios1.068/1.093); do not combine these selection-biased
+subsets into a whole-cohort timing claim. Small-lane co-runners are recorded.
+This is one pooled measurement, not a dedicated repeated CPU benchmark.
+
+Action traces620 separately preserve the selected outcomes/work with zero
+fidelity observations. Gods native casts LootingT2; original/full hold it and
+deploy MagusT3. Cyclone full reachesT4 by a different action sequence from
+the original. Per-game JSON supports these statements; unlabelled interleaved
+search lines do not. Evidence: `logs/mana-proto-a/quality614/` and
+`logs/mana-proto-a/quality620/`.
+
+## 100. Skip a capacity computation that cannot affect the walk
+
+The defaultOFF `MTG_AUGMENT_NONBINDING_BOUND` prototype bounds the maximum
+selection weight from the largest nonnegative cost in each alternative group
+plus independent/automatic costs. If that maximum fits `base_mana_bound`,
+extra scalar capacity cannot admit a position. It skips only the capacity
+model computation; normal gates and A's later payment answers remain intact.
+It stands aside for an eligible selection index, land-growth refinement,
+metalcraft or any UntapCreature candidate. All three walk paths and the
+ritual/rock row bound were checked. No negative model answer prunes anything.
+
+Source review rejects the first guard before engine623: the selection-index
+switch is defaultON, so requiring it to be globallyOFF cannot help normal
+jobs. That intentional preflight exit75 is preserved. The corrected version
+shares the existing eligibility predicate with the index builder instead.
+
+Build625/control626 complete972 games: all680 baseline results/work are
+exact against609, and all292 added featureON games retain their featureOFF
+win turns, digests, final fingerprints and work. Board/enabler checks are
+clean; only the three known flagOFF1060075 fidelity observations remain.
+Model builds fall3,694,286→3,546,396 (4.0%); candidate builds fall
+213,894→107,868 (49.6%). All4,847 unit cases /3,858,030 assertions pass,
+zero skipped, after explicitly rebuilding the current test target in627.
+
+CPU631 is a quick matched-Release screen: four normal-setting cases, four
+copies each, both flags in one32-worker pool, rotating order and allowing
+same-seed concurrency. All32games retain exact outcomes/work. Balanced CPU
+ratios are0.951 for selected Alchemist,1.002 for EDF,0.954 for Worldfire and
+1.008 for Gods1060480; aggregate1.000. The dominant Gods model-build count
+does not change. Thus this is a narrow measured computation saving, not a
+solution to the whole553 CPU increase. Full PGO/all-deck cost is unmeasured.
+The prototype remains defaultOFF. Proof and guard details:
+`mana-nonbinding-walk-bound.md`; evidence: `logs/mana-proto-a/nonbinding626/`.
+
+## 101. Attribute charged work before trying a price change
+
+Diagnostic632 enables only the existing print-only P16/P17 ledger and full
+action traces on51 normal games: all13 known losses under original/native/
+full, plus the two adverse fresh seeds above in both formats and all three
+policies. Engine/driver0; every outcome/digest/work file matches611 or614,
+and every additional population final fingerprint matches. Its197 tagged
+P17 decisions give attributable per-pass site costs. No price changed.
+
+The ledger confirms real enumeration charges despite ordinary
+`MTG_ENUM_CHARGE` being defaultOFF: canon/compound waves charge through
+`CanonWaveBillScope`. For Jumbo1060337, originalT1 P5 costs13,780 units and
+provesT5; native P5 costs17,365, reports no win, and calibrates/falls back to
+T6. First-decision enumeration charges rise12,383→17,309. For Landfall1060397,
+the first decision's enumeration charges rise4,466→12,613, with different
+pass completion. These are specific budget mechanisms, not proof that every
+loss is caused by charged nonemitting positions. Gods1060172 also changes
+forecast/cache behavior; full-tail already changes its continuation policy.
+
+The next scoped experiment may reduce the price of A-added positions that
+actually emit no main or variant plan before compaction, while retaining raw
+visit counters, callbacks and order. It must remain inert at unlimited budget
+and preserve every useful line. Do not use a model refusal as proof of no
+engine payment or remove the tail-context cache key without equivalence.
+Further reasoning: `mana-budget-quality-attribution.md`; evidence:
+`logs/mana-proto-a/quality632/`. No repricing is implemented by this section.

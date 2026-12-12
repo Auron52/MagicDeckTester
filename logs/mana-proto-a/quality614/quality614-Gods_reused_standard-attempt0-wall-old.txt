@@ -1,0 +1,13 @@
+base arm: old   pairs: 100   jobs with results: 1161
+
+A_native vs old: 100 paired games (50 old-first, 50 A_native-first), digests differing 1
+  metric   naive    old-1st A_native-1st  BALANCED  order f   per-game old / A_native
+  ms       1.165      1.172      1.158     1.165    1.006   82,087 / 95,606
+  cpu      1.165      1.174      1.157     1.165    1.008   72,674 / 84,690
+  units    1.001      1.000      1.001     1.001       --   489,950 / 490,217
+
+A_full vs old: 100 paired games (51 old-first, 49 A_full-first), digests differing 6
+  metric   naive    old-1st A_full-1st  BALANCED  order f   per-game old / A_full
+  ms       1.149      1.150      1.147     1.149    1.001   82,087 / 94,282
+  cpu      1.148      1.147      1.148     1.148    1.000   72,674 / 83,399
+  units    1.001      0.994      1.008     1.001       --   489,950 / 490,289

@@ -1,0 +1,36 @@
+{
+  "purpose": "Context for interpretation of the balanced CPU data; deterministic quality/work remain separately checked.",
+  "main_pool_workers": "attempt0:32 (RSS guard137), resume630:16 (own0)",
+  "co_running_small_jobs": [
+    {
+      "name": "EDF565 actuald8/b0",
+      "slots": 2,
+      "scope": "Live throughout the launch and ongoing; no cancellation."
+    },
+    {
+      "name": "quality620 action trace replay",
+      "slots": 2,
+      "start_utc_minute": "2026-12-12 03:58",
+      "own_exit_collected_utc_minute": "2026-12-12 04:02",
+      "timing_precision": "Minute-resolution activity bounds, not exact start/end CPU timestamps."
+    },
+    {
+      "name": "build622 Release engines",
+      "slots": 2,
+      "start_utc_minute": "2026-12-12 04:05",
+      "status": "COMPLETE",
+      "note": "Build622 completed; rejected guard stopped before engine623. Source rebuild625 and control626 then overlapped the original pool; all terminal0. No diagnostic623 engine timing exists.",
+      "engine_own_exit": 0
+    },
+    {
+      "name": "build625 /control626",
+      "slots": 2,
+      "status": "COMPLETE",
+      "own_exit": 0,
+      "completed_utc": "2026-12-12T04:44:41.479123+00:00",
+      "scope": "Corrected source build then972-game small control; no CPU claim from that control."
+    }
+  ],
+  "cpu_scope": "One pooled, order-balanced experiment with small-lane co-runners. Do not present it as a dedicated or repeatedly measured wall benchmark; use the per-group balanced results with this context.",
+  "resume_context": "Resume630 ran16workers after original137 and after full-core unitbuild627. EDF565 remained a two-slot co-runner; full627 used one small slot. Timing remains perattempt, never pooled across32/16."
+}

@@ -1,3 +1,158 @@
+# Current checkpoint: population complete; bound shortcut validated; pricing lead measured
+
+- Goal ACTIVE. This goal turn made concrete progress. Source444695c07
+  commits only the defaultOFF nonbinding-capacity computation shortcut and
+  its proof/validation. No adoption, GT, defaults or mana-clean ledger edits.
+- Quality614 initial engine137 is terminal, not a successful18k run. Resume630
+  owner29977 own0 collected:16workers after measured32worker/RSS28 failure.
+  Complete triplets retain11,550 games; rerun6,450, all1800jobs/18000 complete.
+  Replayed complete arm wins/units exact. Final analysis-only23292 own0.
+  Report99 /quality614/ retains both attempts, final normalization, every
+  adverse game, inputs/work and per-attempt balanced timing. No partial result.
+- Full forecast tail fixes the two selected targets but introduces losses:
+  Gods1187815T5→T8 both fresh formats; Cyclone1187092T8→unwon both. Fresh
+  Cyclone means4.720→4.724 standard /4.848→4.8532HG. No generic repair or
+  adoption follows. Complete slower lists remain owed actuald8/b0 before any
+  promising amendment; no new unlimited finding is claimed from normal games.
+- Build625/control626 own0:972games (680baseline +292featureON), all baseline
+  outcomes/work exact609, allON/OFF outcomes/digests/finalFP/work exact.
+  Zero BOARD/ENABLER mismatches; known3flagOFF1060075 FD observations only.
+  Model rebuilds3,694,286→3,546,396; candidate builds213,894→107,868.
+  Dominant Gods1060480 rebuilds unchanged. Feature remains DEFAULT OFF.
+- Unitbuild627/full627 own0 collected,4847cases/3858030assertions,0skips.
+  Build633 own0 rebuilt engines/test after correcting only two stale comment
+  lines; engine SHA exactly equals frozen626/631 d09fe066744facfda2f6392ae1b2a1cce2825992306a3983a661d97b7194819d.
+  Source/test receipts in nonbinding626/validated.json. No C++ build live now.
+- CPU631 owner78582 own0 collected; watcher5173 CLOSED.32 normal games,
+  balanced same-binary Release development screen. Exact outcomes/work;
+  selected AlchemistCPU0.951, EDF1.002, Worldfire0.954, Gods1.008;
+  aggregate1.000. No all-deck/PGO CPU saving is claimed.
+- Diagnostic632 owner2907 own0 collected;51normal games, all13known losses
+  x3policies plus two new adverse seeds x2formats x3policies. Existing
+  P16/P17 print-only +full action traces; every result/work exact611/614,
+  all additional finalFP exact.197 tagged decisions. Analysis634 own0.
+  Jumbo1060337 oldT1P5 cost13780 provesT5; native17365 fails, fallbackT6.
+  First-decision enum charges12383→17309. Landfall1060397 enum4466→12613.
+  Report101 and mana-budget-quality-attribution.md separate observations
+  from the still-unimplemented no-plan price-credit experiment.
+- NEXT prototype defaultOFF finite-budget price credit for positions above
+  pre-augmentation base that ACTUALLY emit no plan/variant before compaction.
+  Keep raw visits, all callbacks and order; no model-negative prune. Preserve
+  b0 behavior and all useful witnesses, measure normal quality/CPU. Use a
+  separate behavior commit/gate. Bound shortcut cannot fix the5worse means.
+- All six620 action traces exact611,0FD, own0; archivedquality620/. Cloud548's
+  scoped holding result remains evaluated T5 versus spendingT6, no universal
+  Cloud/Drake prune and no exclusion presumed from the user's expectation.
+- EDF565 stillLIVE onlyfunctions4806/owner37184, two smallslots actuald8/b0,
+  4.5h/RSS9.5G last inspected, no completed row. Do not cancel/race/restart.
+- Old Windowsc7d watcher4998 CLOSED own0 (check actual CI conclusion before
+  calling it green). Latest6ea run48927768636 watcher5103 stillLIVE.
+- References629 own0 all145safe. New635 owner90929 ONLYfunctions5205 owns
+  completion. Publication636 is next; source444695c07 currently local only.
+  Earlier checkpoints below are historical, not live ownership instructions.
+
+# Historical update: overbroad performance guard rejected;625/626/627 chain running
+
+- Build622 OWNexit0 collected. Sourceaudit findsSelectionExactManaGateEnabled
+  DEFAULTON (oldcomments describedhistoricalOFF). Initial guardcouldnothelp
+  normalunpinnedjobs. stop623.json/patch preserveproof/envinputs/sourcehashes.
+- Preflight623 intentionally ranNOengine, STOPPED_BEFORE_ENGINE, returns75;
+  fresh own75 receipt collected. First5128watch failed tryingstore(undefined)
+  for an instantcompletedcommand; this was recovered, not an enginefailure.
+  NOunitbuild624 wasqueued. Functions5128 closed/failed; don'tresumeitsowner.
+- Correctedsource factors original selectionindex eligibility predicate once,
+  sharing it between the oldindex builder and shortcutguard. The actualindex
+  flagremainsON; ineligible/irrelevantindex doesn't blockthe optimization.
+  Newflag remainsDEFAULT OFF. C++stillUNCOMMITTED/UNVALIDATED.
+- Build625 owner99031 RUNNING, ONLYfunctions5150 owns WHOLEdependentchain.
+  Small2slots/RSS8 ./build.sh release -- --targetmtg mtg-analyze. Onceown0,
+  SAMEcell runsverify626.py (frozeni88, baseline164jobs/680games +AflagONcopies).
+  Requires allold/defaultoutcomes/work andallON/OFFoutcomes/finalFP/work exact,
+  zeroBOARD/ENABLERmismatch, recordsphysicalmodelbuildcounts. NoCPUclaim.
+- If626equivalencepasses butmodelbuildwork doesn't fall: COMPLETE metadata +
+  exit75 intentionallystopsfollow-ups forreview/discard. Ifpasses withwork
+  removed, SAME5150 queues unitbuild627 heavylock/default32/RSS28 (after614),
+  then full627 small1slot/RSS3, BOARD_CHECK1 +newflag1. It owns allreceipts.
+  Newsettlehelper guardsabsentIDs soinstantcompletioncannotbreakthewatch.
+  NO C++ EDITS untilthischainterminal; doNOTuse stale currentmtg-test asproof.
+- Quality614/functions5096 stilllive;755jobs/7550gamescompletedat04:21,
+  heartbeat32/32busy100%, RSS21.2G. Complete18k analysisstillowed; noverdict.
+  analyze614.py syntaxchecked/prepared. quality614-context.json recordsEDF565,
+  trace620 andsmallbuild622 overlap; CPUclaims mustinclude thatcontext and
+  standardBALANCEDreports, not pretenddedicatedtiming. Add625/626 overlap.
+- Sourceinspect: defaultenumvisitbillingOFF, butcanon/compoundwavesbill visits
+  throughCanonWaveBillScope. Do NOTassume widenednonemittingvisits explain
+  qualitylosses withoutactualper-sitebillingevidence. No repricingimplemented.
+  Native-tail keyseparation is a plausible alternative, not yet an attributed
+  proof. FullApolicy populationcomparison remains the currentqualitytest.
+- Allsix620traces EXACT611winturn/digest/finalFP/units, zeroFD, own0; pergame
+  JSON supportsactiondifferences. Interleavedsearchstreamcan'tbeattributed.
+- EDF565 onlyfunctions4806, actuald8b0 A-only hold0/1 stillnoresult; latest
+  heartbeat3.5h/RSS9.6G. No cancellation. Reference610 ALL145safeown0.
+- LatestWindows48927768636 ONLYfunctions5103 pending; oldc7dONLY4998.
+  Source1ff78af87/reportthrough98 pushed6ea9f14ce. No adoption/GT/ledger edits.
+
+# Live continuation: action traces verified; nonbinding prototype622 building
+
+- Previousgoalturn was PROGRESS: source1ff78af87/reports97–98 pushed6ea9f14ce.
+  Current goalturn revalidated quality614/functions5096 andEDF565/functions4806
+  LIVE. No finalpopulationverdict; no adoption/default changes/GT/ledger changes.
+- Quality614 continues with32/32workersbusy. s8/analyze614.py is prepared,
+  NOTRUN until metadataCOMPLETE/engineown0. It verifies all1800/18000, every
+  wins/units/stat row, compares all6deck/cohort groups vsBOTHold/A_native,
+  preserves everylater/lost, compares4000reused controls towhole553, records
+  everyFD and writespergroup standard order-balancedCPUreports. No partial
+  group outcome may be generalized to the whole population.
+- Quality620 owner84340 OWNexit0 collected: six small2workertrace replays
+  (Gods/Cyclone old/A_native/A_full) EXACT611 win/digest/finalFP/units, zeroFD.
+  Godsnative usesLootingT2; old/fullA hold it, deployMagusT3, winT6 vsnativeT7.
+  CyclonefullA's actions differfromold despite bothT4; nativeT5. Search-stream
+  stderr is interleaved, so DO NOTattribute its unlabelledlines to a job.
+  FullpergameJSONtraces support actualactioncomparisons. s8/quality620*.
+- NewdefaultOFF performance experiment UNCOMMITTED2sourcefiles:
+  MTG_AUGMENT_NONBINDING_BOUND (appendedslot/name); maxgroupweights +positive
+  ind/auto weights <=oldbase skips added-capacity modeling, onlyifindexoff,
+  no landgrowthrefinement, nometalcraft and noUntapCreature/Lodgecandidate.
+  docs/design/mana-nonbinding-walk-bound.md givesproof/guard scope. It does
+  NOTuse a negative model answer, prune a legalbranch or change a castorder.
+- Build622 owner18145 RUNNING, ONLYfunctions5128 owns entirechain:
+  box_lane2slots/cap4perslot (RSS8), ./build.sh release -- --targetmtg mtg-analyze.
+  Deliberatesmallbuild besidequality614 bigpool, EDF565 takesother2smallslots.
+  NO C++ EDITS untilchainterminal; sourcehash checks/queuedbuilds follow it.
+- On622own0, SAMEcell5128 launches verify623.py (freezei87), baseline164jobs/680games
+  +featureONcopies ofeveryAjob, compares alloldwork/outcomes plus on/off
+  wins/finalFP/units, BOARD_CHECK1, physicalmodelbuild counters. Small2slots;
+  noCPUclaim besidebigpool. mtg-test is STALEonnewsource and NOTusedasproof.
+- 623 returns75 with COMPLETE metadata ifequivalencepasses butno model-build
+  work isremoved; this intentionallystops expensivefollow-ups, not a testfailure.
+- If623passes AND physicalmodel-buildworkfalls, SAMEcell5128 queues unitbuild624 underheavylock/default32/
+  RSS28 (therefore afterquality614), ./build.sh release -- --targetmtg-test.
+  Then full624 small1slot/RSS3, BOARD_CHECK1 +newperformanceflag1, owns and
+  notifiesbothownreceipts. Ifanyphasefails, chainstops; inspectmetadatafirst.
+  Do not raceunifiedexec IDs or launchduplicates. Build-only622can'tclaim
+  a currentfullunitresult; that gate remains owed until624 completes.
+- NEXT inspect623 physicalcounts first. Ifnorebuild/candbuild reduction,
+  discardexperiment ratherthan spendmoreCPU. Ifcountsfall andequivalence
+  holds, finish624 andmeasurematchedCPU atsamecompilersettings, afterbigpool;
+  Releaseforquickdevelopment only, PGOforlongmeasurements. Noall-deckCPUclaim.
+- Current sourceHEAD6ea9f14ce/src07f505... is lastvalidatedsource. Dirty
+  HeuristicArm.h/TurnSolver.cpp areCPUprototype only; docs/checkpointdirty too.
+  No newsourcepush untilnecessarygates. Sourceinputs ofrunning614remain
+  itsfrozenPGOc7d; no decks/cardsJSON/heuristicdefaults edits.
+- LatestWindows48927768636 pending ONLYfunctions5103; oldc7d48919862395
+  ONLYfunctions4998. Intermediate48925166412 cancellednormally byreplacement,
+  watch5053 closed. Reference610 own0 ALL145safe; no references touched.
+
+# Publication receipt / running watches
+
+Published HEAD6ea9f14ce (push618 owner34247 OWNexit0 collected), source1ff78af87.
+Workingtree source clean. Latest WindowsCI48927768636 pending; ONLYfunctions5103
+owns its watch (s8/ci618.log). Queued power/docs48925166412 was cancelled by
+replacement normally, not a failed build; oldc7d48919862395 stillrunning4998.
+Quality614 first10min heartbeat32/32busy (100%), RSS8.8G. Owner89887 /
+ONLYfunctions5096. Its result and every follow-up analysis remain owed; no
+population verdict yet. Reference610 ALL145SAFE own0. Goal remains ACTIVE.
+
 # Live checkpoint: diagnostic validated; two-deck quality614 running
 
 - Goal ACTIVE. Latest source1ff78af87 / src07f5050280259922fe151f1e8cd21b5fdc124959
