@@ -1,19 +1,21 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Latest continuation (2026-12-12): read `mana-redesign-checkpoint.md` and report
-§§104–123 before the historical handoff below. Complete whole651 has177,000
+§§104–125 before the historical handoff below. Complete whole651 has177,000
 games; fixed-Hollow main69 is8better/58tie/3worse, balancedCPU+10.5%.
 No adoption, default, GT or ledger change. ActualGrove C is corrected;
 audit playable-exile input and cap reporting are repaired without native
 play changes. Pushedf8f9Windows48959842882 remains watched.
 
-The real EDF1199239 red729 is now green with payment-context fix731: both
-standard/2HG restoreT4/exactoriginaldigest. Full735 passes4,851cases /
-3,858,156assertions,0skipped;680controls retain allplay/finalFP (four A
-work-only changes). SeparateEDF1199992 remainsT7 versusoldT6/FD. Maze1060884
-actuald8 remainsT7 in bothold/A versusoldnormalT6. CanonicalPGO703 and
-1,360compilerparitygames are complete/exact. Short checkpoint owns running
-jobs and next steps. Evaluate candidate lines before any strategic exclusion.
+The real EDF1199239 red729 is green with payment-context fix731: both
+standard/2HG restoreT4/exactoriginaldigest. Correction743 independently fixes
+FIT reporting its deeper probe's horizon for a shallow rollout estimate.
+Fresh full748 passes4,852cases/3,858,165assertions,0skipped;680controls retain
+allplay/finalFP, with2Fluctwork-only changes and0FD. SeparateEDF1199992
+remainsT7 versusoldnormalT6, but actuald8/b0original/A both findT5 in both
+formats. This is not a demonstrated original coverage miss. Maze1060884
+actuald8 remainsT7 in bothold/A versusoldnormalT6. The checkpoint owns CI
+and next steps. Evaluate candidate lines before any strategic exclusion.
 
 The original handoff below is historical. Validated i73 global-source and
 capacity work is measured in the completed 142,000-game run: eight better

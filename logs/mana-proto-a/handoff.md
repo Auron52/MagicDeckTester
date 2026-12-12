@@ -3862,3 +3862,29 @@ Session 6 section and at the bottom), PLUS the USER's rulings on ordering cases 
 Brief constraints: `./build.sh` only, MTG_BUILD_JOBS=8; no `timeout`; <= 12 threads for shadow batches; binaries and
 scratch under `build/scratch/`; never push phase-1-2-deck-analyzer, run tiers, accept GT or touch `references/`; push only
 this branch; hand off past ~250K context.
+
+## Session continuation — Codex, 2026-12-12, native payment and horizon fixes
+
+Current authoritative checkpoint: docs/design/mana-redesign-checkpoint.md,
+report§§122–125. Goal ACTIVE; no adoption/default/GT/ledger changes.
+
+Pushedd8215273c includes actual captured-prefix SAFE payment context; real
+red729originalT4/A T7 becomesT4 with original digest in bothformats. Full735
+4851green;680controlsallplayexact. New source in this commit independently
+reports FIT's actual returned-line horizon. Red741/initial744 failures are
+retained, final7479assertionsgreen/full7484852cases3858165assertions0skips.
+Native745239T4,992T7(noFD);all680746play/finalFPexact,2Fluctworkchanges/0FD.
+Actuald8/b0749old/A992allT5bothformats: useful, alreadyrecoverablebyoriginal.
+
+User clarification (verbatim): "I mean, I expect it to be excluded, but our
+process should evaluate that rather than assume." Strategic exclusion table
+now explicitly makes body-only casts candidates for evaluation. Cloud/Trace
+has a scoped engine-checked next-turn resource advantage for holdingCloud;
+other same-card reports are not automatically resolved.
+
+All local jobs complete. CI watchers708/739 remain owned as in checkpoint;
+watch this commit's new Windows push by SHA. Remaining quality: Maze1060884
+depth-dependent usefulT6, Gods/Cyclonemainmeans and finiteEDF992. Preserve
+all useful/capped findings; do not turn forecast policies into a global switch
+from one example. Evidence archivespayment731-735370,pgo703-712670,
+recovery71025,edf737-74054,horizon741-750401membersverified.

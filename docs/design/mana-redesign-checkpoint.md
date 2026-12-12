@@ -23,7 +23,7 @@ Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
   a06a7cfdf15aed33b86ff0ca639757ed352ef6e9. Frozeni96PGO SHA256
   95e157349a2c4db0addbfcc676cd5a09ae7a14f28e81bce1748891cb341aa44b.
   Compiler712:1,360games exact wins/digests/work/finalFP; both sets of2prior
-  FluctuatorFD identical. pgo703-712 archive670members verified, not yet staged.
+  FluctuatorFD identical. pgo703-712 archive670members verified and pushed with d8215273c.
 - Recovery695:8of9new exact actuald8/b0 targets recover; Maze1060884 staysT7
   vsoldnormalT6.699shows oldd8 alsoT7 with exact A play/work; CPUopts off/each
   off and tailOFF do not restoreT6. This is a real retained useful line and a
@@ -40,7 +40,7 @@ Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
   justify only the exact reviewed witnesses. No general provider prune/waiver.
   Reports106–121 and archived raw receipts retain all boundaries.
 
-## Latest validated fix (not yet pushed)
+## Latest validated fix (pushed d8215273c)
 
 - 757fcfc52 adds print-only returned-plan metadata; explicit718/full721green.
 - 0e4e8db59 adds native EDF1199239 red729: originalT4/A T7 with actual
@@ -58,23 +58,53 @@ Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
   Archive payment731-735370members verified. i98-source.json retains exact
   source/binary hashes and build-ownexit0. No C++ build currently live.
 
-## Running
+## Latest source: validated FIT horizon correction (this commit)
 
-- Windows48959842882 for pushedf8f9; watcher unified43364 owned ONLY by
-  functions5686. ci708.json/log/result. Do not cancel/restart.
-- All local733/734/735 complete and own exits collected0.
+- Red741 build0/test1 reproduces an estimatedT6 with onlyT5 recorded but
+  reporteddepth2. Correction743 reports actual FIT depth for complete/capped/
+  retried/anytime/climbing lines. Existing deferred pass keeps its own depth.
+- Initial744 test wrongly required the returned estimate to remainT6; after
+  the fix a valid deferred pass supersedes it withT7 atdepth2. Final747 retains
+  original failing horizon check, all9assertions pass. No unreported failed test.
+- Full748 freshly rebuilt:4,852cases/3,858,165assertions/0skips,own0.
+  Frozenmain i99SHAfb76f45054680491f9e5e1211dffc5813571793211c0fcca6baa6e743a14aa64;
+  correctedtest i99bSHA4a6bc800f086bdc296615513001f6e903cf2471552154b3169952ae9017efb2e.
+  i99-source.json/unit748.json retain source/build receipts. No C++ build live.
+- Native745eightgames:239T4/exactoriginaldigest bothformats;992stillT7
+  versusoldT6, now0FD. Old controls695play/work exact.
+- All680 normal746play/digest/finalFP exact734. Correctedanalysis750 records
+  only2Fluctwork changes16969→17725;0FD/cache. Initial746mixed rawfile
+  baseline is retained, analysis750 uses734throughout, no games rerun.
+- Actuald8/b0original/A1199992 allT5 in standard/2HG,749own0/noFD. Useful
+  full-tailT5 line already recoverable by original; no original coverage miss
+  or notable new-cost justification follows from this example alone.
+- Archives edf737-74054members, horizon741-750401members, all verified.
+  No new strategic branch/default/GT/ledger. Goal ACTIVE, prototype unadopted.
+
+## Running / Windows
+
+- All local731–750 checks/builds terminal, own exits collected. Red741/744
+  intentional/overconstrained failures retained explicitly; final747/748 green.
+- Windows48959842882 for pushedf8f9: unified43364 owned ONLY by functions5686,
+  ci708.json/log/result. Windows48965977057 for d821: unified83589 owned ONLY
+  by functions5808, ci739.json/log. Do not cancel/restart either watcher.
+- After pushing this source, find its newest build with gh run list on this
+  branch and watch with --interval60 --exit-status; a superseded queued build
+  may cancel normally. Windows remains pending, not claimed green.
 
 ## Next
 
-1. Commit validated731fix and archive batch; push privately, check Windows.
-2. Diagnose EDF1199992 one-turnFD, which persists evenBP_NODE0. Existing704
-   trace shows selectedT5 forecastT6 but returned line has onlyT5, whereas
-   original retainsT6LivingWish→Cloud continuation. Inspect exact returned
-   pins and postapply atT5 with currenti98; do not prune extra lines to hide it.
-3. Maze1060884 usefulT6 remains lost at original/A actuald8 (bothT7). Other
-   main means still fail. Evaluate raw legal/capped findings before exclusions.
-4. Keep quality and cost distinct; user permits reasonable paymentCPU and
-   asks useful originald8/b0 misses to justify notable costs. No adoption,
-   default, GT or mana-clean ledger changes.
+1. Continue quality diagnosis: Maze1060884 usefulT6 is lost at original/A
+   actuald8 (bothT7). Other main means still fail. Preserve useful lines and
+   evaluate raw legal/capped findings before exclusions.
+2. EDF1199992 is a finite quality loss, not the earlier claimed verified-line
+   execution loss. Original/A unlimited bothT5. A full-tail population
+   recommendation requires its own EDF evidence; Gods/Cyclone's §99 broader
+   adverse results rule out a global switch based on this one witness.
+3. Measure notable costs against useful originald8/b0 misses; retain truthful
+   legal-payment answers independently of strategic usefulness. The Cloud/Trace
+   comparison is a scoped resource proof, not a blanket Cloud exclusion.
+4. Keep Windows result watched and archive it in the next validated batch.
+   No adoption, defaults, GT or mana-clean ledger changes.
 
-Detailed report through §123. Goal incomplete.
+Detailed report through §125. Goal incomplete.

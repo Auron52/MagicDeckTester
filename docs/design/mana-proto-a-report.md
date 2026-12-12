@@ -6866,3 +6866,68 @@ change only work; all original work remains exact. The two known Fluctuator
 FD observations remain, board/enabler mismatch counts are zero. No wall/CPU
 ratio between different compiler sources is claimed. Archive payment731-735
 verifies370members. Adoption still fails; remaining losses are not waived.
+
+Rework accounting: this revisits the shared certificate integration guarded
+in §30.7; it is integration rework, not a new payment mechanic. The historical
+0% mechanic-rework headline must not be extended to this correction. The
+680-game control supplies its actual cross-deck result rather than assuming
+that a localized change cannot disturb another caller.
+
+## 124. The second EDF flag conflates a shallow estimate with a deeper probe
+
+Native737/738 retains exact695 old/A outcomes and work at1199992, ownexit0.
+Print-only FIT and pass traces explain the apparently missing future phase:
+A's constant probe completes depth2 with no win, then FIT actually searches
+depth1 and estimatesT6. The return reports depth2. AIEngine therefore labels
+the shallow T6 estimate verified even though its line contains onlyT5. The
+original probe really finds an in-windowT6 line and records both turns.
+
+This narrows the prior execution-disagreement diagnosis. The A T7 versusoldT6
+quality loss is real; this particular flag is not yet evidence that a verified
+T6 continuation was lost in execution. The FIT horizon needs to report the
+actual pass that produced its returned line, including a capped pass or an
+anytime partial. Native-boundary regression741 is built against unchanged production source
+before that fix. Its later red/green results are recorded in §125.
+
+Nine existing-lever isolations740 complete with engineown0: idealOFF, certOFF,
+allthreeCPUoptsOFF, eachCPUoptOFF and nodeOFF stillT7. Full-tail generation
+restoresT5. This is a mechanism lead, not a general forecast-policy recommendation
+or a population result; Gods/Cyclone's broader §99 results still apply.
+No extra ordering, strategic prune or default is added. Evidence edf737-740
+retains54verifiedmembers.
+
+## 125. Correct proof horizons retain useful-line and quality distinctions
+
+Red741 explicitly builds the native1199992 boundary test against unchanged
+production source: ownbuild0/test1,7of9assertions pass. The failures are exactly
+reporteddepth2 versusactualFIT1 and T6 falsely falling inside that horizon.
+Correction743 tracks the actual pass depth for a complete, capped, retried or
+kept anytime line, including a climbing pass. The existing deferred second
+pass may still replace it, carrying that pass's own depth. No payment logic,
+menu, policy default, strategic branch or budget is added. This is shared
+proof/commitment accounting; it can affect which existing line is returned.
+
+Initial744 fails an overconstrained test precondition insisting the return
+stayT6: correctly unverified FIT now permits the existing deferred pass to
+returnT7 atdepth2. Final747 retains the original failing horizon check and
+checks the actual returned line in either case; all9assertions pass. Full748
+passes4,852cases/3,858,165assertions,0skips,own0. Both failed attempts remain
+archived rather than relabelled green.
+
+Native745 finishes eightgames with original695 wins/work exact. Both239
+formats stayT4/exactoriginaldigest. Both992 A games remainT7 versusoldT6,
+with changed play/work but no FD. Normal746/analysis750 finishes680controls:
+every outcome/digest/finalFP matches734; only the original/A Fluctuator
+1060075 work changes16,969→17,725. Its two prior FD observations disappear.
+Zero board/enabler mismatches. Initial746 compared summaries with734 but
+rawfiles with712; repaired750 compares all data with734, retaining the
+initial script/metadata and rerunning no games. No broad CPU claim follows.
+
+Actuald8/b0 replay749 independently finds1199992T5 with both original and A
+in standard and2HG, ownengine0/noFD. CLI banners explicitly verifydepth8/
+budget0. Thus the740full-tailT5 example is useful, and the original already
+recovers it with unlimited depth8. It is not evidence of an original payment
+coverage miss or justification by itself for notable new search costs. The
+finite A loss stays open; this finding does not exclude its usefulT5line.
+Evidence horizon741-750 verifies401members; exact source and frozen binary
+hashes are retained. No adoption, GT or mana-clean ledger change.

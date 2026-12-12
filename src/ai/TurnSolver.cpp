@@ -139356,14 +139356,15 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
         // FIT lands at the fitted depth every time (h2:83 h3:149 h4:146 h5:89), so a ceiling is the direct
         // way to ask whether that depth difference is what the ladder's edge is made of. NOT the same lever
         // as `escalation_cap`, which drives the cold-predictor path (eff_single_deck) and is inert under FIT.
-        // `committed` itself is deliberately untouched -- it is the crossover's index and the reported ID
-        // depth; only the pass depth is clamped. 0 = off (default), so unset is byte-identical.
+        // `committed` stays the crossover's probe index; the returned line reports the actual
+        // rollout depth below. 0 = off (default), so unset leaves the pass depth unchanged.
         static const int s_fit_depth_cap_env = []{ const char* e = std::getenv("MTG_ESC_FIT_DEPTH_CAP");
                                                    return (e && *e) ? std::atoi(e) : 0; }();
         const int fit_depth_cap = (valuearm::t_arm.esc_fit_depth_cap >= 0)   // arm > env, as everywhere else
                                 ? valuearm::t_arm.esc_fit_depth_cap : s_fit_depth_cap_env;
         const int d1_uncapped = std::max(1, committed);
         const int d1 = (fit_depth_cap > 0) ? std::min(d1_uncapped, fit_depth_cap) : d1_uncapped;
+        int single_line_depth = d1;
         SearchLine hl;
         bool fit_gate_ladder = false;   // FIT GATE = THE LADDER'S RULE (set below)
         int  fit_gate_code   = 0;       // 0 off | 1 "ladder" | 2 "ladder_rem" (valuearm::FitGateCode)
@@ -139488,6 +139489,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                 const long long used_before = budget->Used();
                 budget->SetOverrunLimit(SearchBudget::SatAdd(used_before, SearchBudget::SatMulD(s_sres_mult, budget->EffectiveLimit())));
                 const long long p16_l0 = p16::t_leaf_units;   // MTG_P16_TRACE (print-only)
+                single_line_depth = dpass;   // also the horizon of an anytime partial kept from this attempt
                 hl = FSLineWinComplete(state, dpass, max_turns, max_turns + 1, second_main, single_tt1, &attempt_cache, budget);
                 const bool over = budget->Overrun();
                 budget->SetOverrunLimit(0);
@@ -139564,10 +139566,11 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                     if (over)
                     {
                         // The ladder's anytime rule: an aborted pass is kept only for a strictly earlier win.
-                        if (s_sres_anytime && att.win_turn <= max_turns && att.win_turn < hl.win_turn) { hl = att; }
+                        if (s_sres_anytime && att.win_turn <= max_turns && att.win_turn < hl.win_turn)
+                        { hl = att; single_line_depth = d; }
                         break;
                     }
-                    hl = att; fit_pass_depth = d;
+                    hl = att; fit_pass_depth = d; single_line_depth = d;
                     c_prev2 = c_prev; have_prev2 = true; c_prev = static_cast<double>(cost);
                     pr_prev2 = pr_prev; pr_prev = workctr::t_priced - pr_before_climb;
                 }
@@ -139589,12 +139592,11 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
         }
         if (!single_failed)
         {
-            line = hl;   // committed depth unchanged: the heuristic played the probe's depth
-            // Under fit_gate "ladder" the reported depth is the rollout pass's, as the ladder reports its
-            // committing pass: AIEngine's verified-win test (win_turn <= turn + depth - 1) then means "won
-            // inside the searched tree" for this line exactly as for the ladder's, instead of crediting a
-            // rollout-estimated win beyond a shallow pass's horizon with the leafless probe's depth.
-            int rep = (fit_gate_ladder && fit_pass_depth > 0) ? fit_pass_depth : committed;
+            line = hl;
+            // FIT can finish shallower than its probe even without a climb gate. Reporting the probe's
+            // depth falsely verifies a beyond-horizon estimate (EDF1199992: probe2, FIT1, estimatedT6).
+            // Capped passes and anytime partials likewise carry the horizon they actually searched.
+            int rep = single_line_depth;
             cd_finish(line, rep);
             if (out_committed_depth) { *out_committed_depth = rep; }
             RecordIdDepth(rep);

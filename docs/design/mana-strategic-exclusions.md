@@ -67,7 +67,7 @@ inspection. A returns truthful payment feasibility if the legal line is queried.
 |---|---|
 | Starts a working combo, including Drake without an initial net mana gain | retain |
 | Gains mana but does not start the combo | retain provisionally; usefulness remains to measure |
-| Neither gains mana nor starts the combo; only deploys the body | exclude under the user's combo doctrine |
+| Neither gains mana nor starts the combo; only deploys the body | candidate for exclusion; evaluate the exact alternative before resolving its report |
 
 Initial-cast net mana and repeat-loop net mana are different quantities. The
 provider already has FlickerEconomics for the outlet's actual cost and the lands'
@@ -76,6 +76,9 @@ For example, five one-mana lands can repay Drake's five-mana cast, then refund f
 against a three-mana blink; Cloud returning two against that blink does not work.
 Training Grounds can make Cloud profitable with no initial cast gain too. Cost reductions and enchanted yields must be included in the same calculation.
 The user's clarification does not authorize pruning a combo-starting zero-gain cast.
+The expectation that a body-only line is wasteful is a hypothesis to check. The
+Cloud/Trace comparison above supplies that check for its stated boards; it does
+not supply a verdict for every other body-only line.
 
 ### Initial EDF experiment and subsequent checks
 

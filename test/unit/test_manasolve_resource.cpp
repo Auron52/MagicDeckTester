@@ -21,6 +21,7 @@
 #include "runner/GoldFishRunner.h"
 #include "ai/MulliganProfileIO.h"
 #include "ai/GameWorkMeter.h"
+#include "ai/ValueArm.h"
 
 #include <algorithm>
 #include <limits>
@@ -3864,4 +3865,75 @@ TEST_CASE("resource solver: captured payments preserve the native EDF1199239 win
     REQUIRE(wins[0] <= 4);
     REQUIRE(wins[1] > 0);
     CHECK(wins[1] <= wins[0]);
+}
+
+TEST_CASE("FIT: a shallow rollout cannot inherit the native EDF1199992 probe horizon")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct Restore
+    {
+        heurarm::Arm h = heurarm::t_arm;
+        valuearm::Arm v = valuearm::t_arm;
+        ~Restore() { heurarm::t_arm = h; valuearm::t_arm = v; }
+    } restore;
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(
+        "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod"));
+    const auto path = ResolveHeuristicDefaultsPath(
+        "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json");
+    MulliganProfile profile = LoadDeckProfile(path);
+    AttachExhaustiveSidecar(profile, path);
+    AttachEvalSidecar(profile, path);
+    AttachValueSidecar(profile, path);
+    heurarm::t_arm[heurarm::MANA_SOLVER_PLAY] = 0;
+    for (auto flag : { heurarm::MANA_SOLVER_AUGMENT, heurarm::MANA_PLAN_CERT,
+                       heurarm::MANA_IDEAL_ORDER, heurarm::MANA_NATIVE_TAIL,
+                       heurarm::EDF_HOLD_EARLY_UNTAPPERS, heurarm::BP_NODE,
+                       heurarm::AUGMENT_NONBINDING_BOUND, heurarm::AUGMENT_NO_PLAN_PRICE,
+                       heurarm::AUGMENT_LAZY_CAND_RESET }) { heurarm::t_arm[flag] = 1; }
+    GameState state = GoldFishRunner::SetupGame(deck, 1199992, 1199992);
+    GoldFishRunner::PopulateOpponentSpawns(state, 1199992);
+    GoldFishRunner::AssignCardNumbers(state, GoldFishRunner::BuildCardNumbering(deck));
+    AIEngine ai(profile, 5, 20);
+    ai.SetSearchPostCombat(GoldFishRunner::DeckUsesSecondMain(deck));
+    GameEngine engine(ai);
+    // Stop after the real cleanup without shortening the AI's eight-turn horizon.
+    engine.SetStopAfterTurn(4);
+    gamework::Begin(0);
+    REQUIRE(engine.RunGame(state, 8) == -1);
+    REQUIRE(state.turn_number == 4);
+    state.AdvanceTurnCounter();
+    MtgTestSeam::GeUntapStep(engine, state);
+    MtgTestSeam::GeUpkeepStep(engine, state);
+    MtgTestSeam::GeDrawStep(engine, state);
+    MtgTestSeam::GeBeginMainPhase(engine, state);
+    REQUIRE(state.turn_number == 5);
+    REQUIRE(state.m_value_model != nullptr);
+    // The actual sidecar uses FIT with a constant probe. Pin a one-ply FIT ceiling
+    // to test the reported proof horizon independently of the affordability estimate.
+    valuearm::t_arm.value_model = 1;
+    valuearm::t_arm.esc_single = 1;
+    valuearm::t_arm.esc_single_reserve = 2;
+    valuearm::t_arm.esc_fit_depth_cap = 1;
+    valuearm::t_arm.constant_alpha_relaxed = 1;
+    TurnSolver::SearchLeafDepthScope leaf(profile.search_leaf_depth, profile.search_leaf_first_turn_depth);
+    SearchBudget budget = SearchBudget::FromVirtualMs(20);
+    int committed = 0;
+    const auto line = TurnSolver::FullSearchLineHybrid(state, 5, 8, false, nullptr,
+                                                      &budget, &committed, 6, 20);
+    gamework::End();
+    REQUIRE(line.win_turn <= 7);
+    CHECK(line.win_turn > state.turn_number + committed - 1);
+    // A correctly unverified FIT estimate can be superseded by the existing
+    // deferred second pass. Either returned line must carry its own horizon.
+    if (line.win_turn == 6)
+    {
+        CHECK(line.phases.size() == 1);
+        CHECK(committed == 1);
+    }
+    else
+    {
+        CHECK(line.phases.size() == 2);
+        CHECK(committed == 2);
+    }
 }
