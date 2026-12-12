@@ -8113,3 +8113,80 @@ training, parity, all four timing blocks and scripts, plus full refs1005:
 all145 checkouts safe, own0 at22:06UTC. Windows985/1000 are still pending in
 the archived1007 snapshot, not passed. No C++ build or local measurement remains
 running. CI watches remain owned; no adoption/default/GT/ledger changes.
+
+
+## 164. Cyclone's opening gap is duplicate applications, with retained same-state alternatives
+
+Current canonical i129 still reproduces Cyclone1060419 originalT4/34755units
+versus A T5/56556units under the exact root885 manifest. Existing whole-game
+shape observer1008 preserves these numbers, but its process-global top families
+do not isolate the opening decision. It is not a timing/unit measurement.
+
+Temporary1009/1011 add print-only per-pass wave records under existing P16/P17
+and FSW_TURN, using the already-computed post-apply key. They do not add key
+reads, policy, pricing or pruning. Both fresh engine/unit builds exit0 and restore
+exact production source after freezing the diagnostic binaries. The first trace
+truncates descriptions because int8_t land_slot inserts NUL into a printf string;
+1011 casts it to int. Both focused unit runs pass2cases66assertions. An initial
+positional doctest filter was ignored and started the full suite; that agent-owned
+optional run was terminated143. It is neither a full-suite pass nor a production
+failure; full997 remains the production suite evidence. The erratum is retained.
+
+Canonical control1012 verifies the current P3 gap is **86**, not the historical
+81 from earlier source. Corrected diagnostic1013 has exact wins/digests/work,
+every P16 pass row and every P17 count versus canonical i129. P17's first
+elapsed-nanosecond field per pass is intentionally excluded from count equality.
+All wave epochs are ordinary decision epochs, not observer-isolation epochs.
+No diagnostic timing is used for CPU conclusions.
+
+OpeningP3 old4607 applications consist of1066retired,2838post-state duplicates,
+703fresh states. A4693 consist of1069retired,2921duplicates,703fresh states.
+There are73matching node-key labels and133parent fingerprint labels per arm.
+The entire86-row difference is confined to four T3/depth1 nodes:
+
+| Node label prefix | Old / A applications | Extra duplicate / retired | Observed post keys old / A | Fresh keys old / A |
+|---|---:|---:|---:|---:|
+|10836953059196818190|351 /410|58 /1|71 /71|51 /51|
+|12957578479237960124|165 /175|8 /2|38 /38|25 /25|
+|5171823326460037266|232 /241|9 /0|54 /54|35 /35|
+|6140959838319916795|750 /758|8 /0|93 /93|45 /45|
+
+Within **each** node both the whole observed post-key sets and fresh-key sets
+are equal. Every A duplicate's key appears in the original wave at that node.
+This evaluates retained same-node alternatives under the existing post-state
+dedup contract, rather than assuming the extra lines are waste from their names.
+The trace labels and action-kind/name summaries are not a new full-content
+equality proof or permission to fold payment-policy contexts before execution.
+
+A concrete dropped-cast pair is node12957578479237960124:18164538791473437226.
+Both start with hand IDs30,27,33,4,10,8 and ready battlefield IDs45,46.
+A base1, slot0/rank1, `land=Cascade Bluffs: Ponder + Brainstorm`, records
+Brainstorm then cycling Curator of Mysteries, drops one cast and is a duplicate.
+Original base25, slot0/rank0, `land=Cascade Bluffs: Ponder`, records the same
+named continuation, drops nothing and is fresh. Both reach existing post-key
+18044630113280570543:17089006229927196252. The retained alternative does not
+need the failed parent cast. Raw pins/record equality and complete state
+equivalence would still be required for a new pre-apply identity rule.
+
+The finite ladder explains why this small amount of work matters here:
+original P3 costs7495, leaves enough work after calibration/FIT to reachH2 and
+findT4; A P3 costs7581 and stops afterFIT atT5. This is a measured spending
+boundary, not an unrecoverable original line or an argument to change budgets.
+No generic rank cap, native-tail flip, cache-policy merge or provider prune is
+introduced. A cheap pre-apply equivalence test remains unproved. The existing prefix cache
+is keyed by parent base and breakpoint slot (compound slots have their own
+identity). BpPrefixSnap contains more than GameState: the output record, script
+cursors, remaining line cost, cycle traits, entry keys, pass count and optional
+remaining SAFE script, including exhausted-hook presence. A replacement cache
+cannot use only a board key and named continuation to erase those distinctions. Preserve the
+useful payment recoveries while treating these four nodes as a specific
+redundancy target; a broad search rewrite is not justified by this single case.
+
+Archive `cyclone1008-1015-reviewed` preserves the incomplete first trace,
+corrected trace, canonical controls, builds, patches, focused tests, interrupted
+test erratum, analysis and reference receipt. No C++ source changes remain.
+Finite Gods/Cyclone means and heavy/capped payment coverage stay open; no
+adoption, default, ground-truth or clean-deck ledger changes.
+
+Fresh refs1015 exits0 at22:45UTC: all145 checkouts safe, no warnings.
+Windows985/1000 remain live pending in snapshot1016; no Windows pass claimed.

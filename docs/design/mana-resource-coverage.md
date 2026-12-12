@@ -16,6 +16,13 @@ original exact; new2FD removed and remaining26 exact. CanonicalPGO1001/parity100
 blocks observe incremental CPU+0.25% overall/+0.45%A on this fixed sample;
 no all-deck quality/cost refresh. Reports160–163 and checkpoint apply.
 
+Report164 isolates Cyclone1060419 openingP3's current86extra applications:
+83post-state duplicates and3retired candidates in four matching T3nodes.
+Both arms have equal observed post-key sets and fresh-key sets within each
+node, with a concrete dropped-cast/retained-alternative pair. This is evaluated
+redundancy under existing dedup, not a new pre-apply identity proof. No prune
+or quality closure follows; canonical play/work and per-pass counts are exact.
+
 Magus has an authored visible-payoff counterexample to compulsory activation:
 hand1 Replenish + draw2/discard3 loses a known lethal play for any hidden order.
 The original policy comparison changes later two-Magus timing and uses future

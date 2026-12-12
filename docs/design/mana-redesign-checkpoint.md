@@ -1,7 +1,9 @@
-# Mana redesign checkpoint — 2026-12-12 22:17 UTC
+# Mana redesign checkpoint — Claude handoff, 2026-12-12
 
 Worktree `.claude/worktrees/mana-proto-a`, branch `wip/mana-proto-a-20261210`.
-Goal ACTIVE. No adoption/default/GT/tier/mana-clean ledger changes.
+User requested handoff to Claude. Start with
+`handoff-mana-redesign-to-claude-2026-12-12.md`; the redesign is unfinished.
+No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
@@ -68,7 +70,7 @@ serial756-game ABBA blocks complete own0, every source-own outcome/work/fp exact
 1.000496nonaugment,1.002077unchanged716,1.007421target40. BlocksCPUms
 781186/784654/782284/781830; small fixed-sample point estimates, not all-deck
 cost or causal precision. Archive pgo1001-cpu1003-validated2828members.
-No local build/engine/measurement remains running. CI watchers remain live.
+Canonical production validation and temporary diagnostic builds/traces are complete. CI watchers remain live.
 
 ## Magus user response and investigation
 
@@ -109,8 +111,12 @@ families. Scoped Beasts/Maze objective bounds do not close legal payment gaps.
 
 ## Next steps
 
-1. Publish report163/canonical parity+CPU evidence and fresh reference receipt
-   with coverage-row corrections as one documentation batch. Source unchanged.
+1. This handoff publication includes report164 and its65-member archive; no
+   source or policy change. Local builds, traces, focused tests and refs1015
+   are terminal. All145safe22:45UTC, own0.
+   Next narrowly inspect exact snapshot/continuation identity at the four nodes,
+   preserving remaining-line holds, record/script cursors and SAFE-hook presence.
+   No generic cache-domain merge or board-key-only fold is justified.
 2. Collect Windows985/1000 by exact SHA; live watches32981/56203 remain owned.
    Source80505c686 is pushed, both local builds and all measurements terminal.
 3. Narrowly evaluate optional Magus activation from visible hand/payoff/source
@@ -118,3 +124,37 @@ families. Scoped Beasts/Maze objective bounds do not close legal payment gaps.
 4. Continue finite Gods/Cyclone quality and truthful coverage classifications.
    Evaluate suspected waste against retained same-state alternatives; do not
    infer exclusion from preference, a capped audit or a missing selected report.
+
+## Cyclone opening-wave diagnosis complete — report164
+
+No production source changes. Temporary builds1009/1011 both collected0 and
+restored exactsrc; default Release artifacts remain diagnostic. Use frozen
+i129PGO/i127Release for production. Frozen i131 diagnostic SHA
+a402add580d1495a5a7664d46e1eb4f8cd45b8fd1d8dd94737916861d8d5e77a.
+Corrected trace1013 two-arm/one-slot run own0 preserves win/digest/work and
+all current canonical1012 P16 pass rows/P17counts (first elapsed-ns field per
+pass excluded). Both diagnostic focused runs2cases66assertions pass. Initial
+ignored positional unit filter started fullsuite; stopped143, no suite verdict.
+First description trace1009 NUL truncation corrected, retained with erratum.
+
+Current openingP3 old7495units/4607wave applications versus A7581/4693.
+The earlier81-unit gap is historical; current gap86. Every extra application
+is in4matching T3/depth1nodes:83morepost-state duplicates,3moreretired.
+Botharms have703fresh states globally, and equal observed wholepost-key and
+fresh-key sets WITHIN each of those4nodes. Analysis1014 retains concrete
+dropped-cast/retained-native pair with same parentstate labels/postkey.
+Existing dedup is evidence of redundancy afterapply, not a new full-action/
+state or policy-context identity proof beforeapply. No pruning follows.
+
+Archive cyclone1008-1015-reviewed and report164 preserve controls, failed
+formatting attempt, patches, builds, focused tests and interruptedtesterratum.
+Current quality deficit remains. A cheap exact continuation identity test
+would need same capturedprefix, all applied Action/ContPins and paymentcontext,
+including BpPrefixSnap remaining-line cost, traits, cursors and exhaustedSAFE;
+if no affordable proof emerges, do not expand into a generic search rewrite
+for one seed. Return to remaining useful-line coverage. Never repeat global
+native-tailOFF / cache-policy merge / failed early-walk experiments.
+
+Fresh refs1015 collected unified58480 own0:all145safe22:45UTC. CI985/1000
+PIDs4097967/4128285 still live at22:45; pending, not passed. No local owner
+remains after archive1016 completes.

@@ -1,0 +1,121 @@
+{
+  "status": "VALIDATED",
+  "created_utc": "2026-12-12T22:45:20.718852+00:00",
+  "verified_members": 65,
+  "archive_sha256": "123144b0e31278494ae8a2ad2fad65ac97c391ad7083fddb5d291b39f8607c21",
+  "hashes_sha256": "8c65b6695c02acc17baef8e0fa83b004400493a995df985f4649167eaa03fb95",
+  "source_commit": "487e221834a74ac8dd7162ee498d0a77100df52b",
+  "source_tree": "05d13aa249401592b75f83181f08d1891bbc930e",
+  "production_source_restored": true,
+  "scope": "Current Cyclone1060419 openingP3 +86waveapplications:83duplicates/3retired, all in4T3nodes with equal observed post-key and fresh-key sets pernode. Preserves dropped-cast/retained-native alternative. Print-only builds1009/1011 own0, focused2cases66assertions each, correctedtrace1013 play/work and P16/P17counts exactcanonical1012 (P17 time fields excluded). First descriptions truncated by int8 NUL, corrected. Unintended fullunit interrupted143 is not a suite verdict. No production edit, prune, general equivalence/quality closure or CPU claim; goal/finiteGodsCyclone/heavycoverage remainopen.",
+  "nodes": [
+    {
+      "node": "10836953059196818190:10284750540227158971",
+      "td": "3d1",
+      "old_rows": 351,
+      "trial_rows": 410,
+      "delta": 59,
+      "old_counts": {
+        "dup": 262,
+        "fresh": 51,
+        "retired": 38
+      },
+      "trial_counts": {
+        "dup": 320,
+        "fresh": 51,
+        "retired": 39
+      },
+      "observed_post_keys_equal": true,
+      "old_post_keys": 71,
+      "trial_post_keys": 71,
+      "trial_only_post_keys": [],
+      "old_only_post_keys": [],
+      "fresh_post_keys_equal": true,
+      "old_fresh_keys": 51,
+      "trial_fresh_keys": 51,
+      "trial_dup_with_old_wave_post_key": 320,
+      "trial_dup_total": 320
+    },
+    {
+      "node": "12957578479237960124:18164538791473437226",
+      "td": "3d1",
+      "old_rows": 165,
+      "trial_rows": 175,
+      "delta": 10,
+      "old_counts": {
+        "dup": 112,
+        "retired": 28,
+        "fresh": 25
+      },
+      "trial_counts": {
+        "dup": 120,
+        "retired": 30,
+        "fresh": 25
+      },
+      "observed_post_keys_equal": true,
+      "old_post_keys": 38,
+      "trial_post_keys": 38,
+      "trial_only_post_keys": [],
+      "old_only_post_keys": [],
+      "fresh_post_keys_equal": true,
+      "old_fresh_keys": 25,
+      "trial_fresh_keys": 25,
+      "trial_dup_with_old_wave_post_key": 120,
+      "trial_dup_total": 120
+    },
+    {
+      "node": "5171823326460037266:13085828642761080739",
+      "td": "3d1",
+      "old_rows": 232,
+      "trial_rows": 241,
+      "delta": 9,
+      "old_counts": {
+        "dup": 161,
+        "retired": 36,
+        "fresh": 35
+      },
+      "trial_counts": {
+        "dup": 170,
+        "retired": 36,
+        "fresh": 35
+      },
+      "observed_post_keys_equal": true,
+      "old_post_keys": 54,
+      "trial_post_keys": 54,
+      "trial_only_post_keys": [],
+      "old_only_post_keys": [],
+      "fresh_post_keys_equal": true,
+      "old_fresh_keys": 35,
+      "trial_fresh_keys": 35,
+      "trial_dup_with_old_wave_post_key": 170,
+      "trial_dup_total": 170
+    },
+    {
+      "node": "6140959838319916795:2615867434363941840",
+      "td": "3d1",
+      "old_rows": 750,
+      "trial_rows": 758,
+      "delta": 8,
+      "old_counts": {
+        "dup": 642,
+        "fresh": 45,
+        "retired": 63
+      },
+      "trial_counts": {
+        "dup": 650,
+        "fresh": 45,
+        "retired": 63
+      },
+      "observed_post_keys_equal": true,
+      "old_post_keys": 93,
+      "trial_post_keys": 93,
+      "trial_only_post_keys": [],
+      "old_only_post_keys": [],
+      "fresh_post_keys_equal": true,
+      "old_fresh_keys": 45,
+      "trial_fresh_keys": 45,
+      "trial_dup_with_old_wave_post_key": 650,
+      "trial_dup_total": 650
+    }
+  ]
+}

@@ -1,3 +1,16 @@
+User requested handoff to Claude (2026-12-12). The new entry point is
+`handoff-mana-redesign-to-claude-2026-12-12.md` in this worktree.
+
+Latest continuation (2026-12-12): report164 evaluates current Cyclone1060419
+openingP3's86extra applications:83post-state duplicates/3retired in four T3nodes.
+Botharms have equal observed post-key sets and fresh-key sets within eachnode;
+a dropped-cast line has a retained native alternative at the same parent/key.
+This is post-apply redundancy evidence, not a safe pre-apply policy/action fold.
+Canonical controls preserve all play/work/P16 and P17counts. Temporary traces
+are removed from source; builds and negative formatting/test attempts retained.
+No prune, budget change or finite quality closure. Goal ACTIVE; checkpoint owns
+CI, publication and next tasks.
+
 Latest measurement (2026-12-12): report163 records complete canonicalPGO1001,
 all9526default training outcomes/digests/work exact935, and all756same-source
 compiler controls exactRelease994. Four serial756-game PGO ABBA blocks complete

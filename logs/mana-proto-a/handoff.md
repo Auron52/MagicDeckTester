@@ -1,3 +1,20 @@
+# User-requested handoff to Claude — 2026-12-12
+
+Start with `docs/design/handoff-mana-redesign-to-claude-2026-12-12.md`.
+It contains current source/artifacts, exact next steps, user rulings and the
+only two live owners (Windows CI). Redesign unfinished; no adoption.
+
+# Latest diagnosis — report164, source unchanged
+
+Cyclone1060419 current openingP3 has86extra waveapplications:83duplicates,
+3retired, confined to four T3nodes. Eachnode's post-key and fresh-key sets equal
+the retained original's; analysis1014 includes dropped-cast alternative.
+Print-only build1011/trace1013 preserves canonical1012 P16/P17counts and all
+played win/digest/work. No pre-apply identity proof/prune/policy/quality closure.
+Both focused runs2cases66assertions pass; ignored positional filter143 and
+first NUL-truncated descriptions retained. Source restored; default Release is
+diagnostic, use frozeni129PGO. Checkpoint owns exact live refs/CI/publication.
+
 # Latest measurement — report163, engineadb758cff
 
 PGO1001/parity1002/CPU1003 all complete own0, chain1004/unified55823 closed.
