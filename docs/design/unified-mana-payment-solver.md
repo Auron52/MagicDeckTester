@@ -1,7 +1,9 @@
 # Unified mana payment: redesign options, a recommended solver, and a prototype spike
 
-Status: **PROPOSAL, 2026-12-10. No code has changed.** This document answers the USER's question of
-2026-12-10 and plans prototypes. Nothing here is adopted.
+Status: **Historical proposal, 2026-12-10; not adopted.** Prototype A is now implemented
+on the private redesign branch. Its current evidence and remaining requirements are in
+`mana-resource-coverage.md` and `mana-proto-a-report.md`; the proposal below records the
+original options and rationale rather than the current implementation status.
 
 > USER 2026-12-10: *"I'm starting to wonder if we need a different design for Mana ... this has
 > already taken weeks of development and we are very far from completion and I'm not so confident we

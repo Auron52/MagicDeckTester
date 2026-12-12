@@ -215,6 +215,32 @@ winning decision. This is not resource dominance and does not close the18other
 Mirrorwing enumeration reports. No provider prune, oracle waiver or ledger edit.
 Raw reports and retained actions: `logs/mana-proto-a/mirror274-retained.json`.
 
+## Mirrorwing30024000: matched Gold Rush comparisons, not a family assumption
+
+Frozen i79 PGO Codex-play repeats the actual T1 Forest/Hierarch opening. T2's
+Gold Rush → Mystic → Turf word casts both spells, spends its Treasure and
+bounces Forest13. Mystic → Turf without Gold Rush reaches T3 with the same
+permanents and Mirrorwing draw, Gold Rush retained, and opponent life19 rather
+than20. The temporary pump on the tapped Hierarch has expired. Actual d8/b0
+continuation wins T5 after spending Gold Rush, versus T4 retaining it. The
+original payment arm also finds the retained-board T4 win. Targeted and
+untargeted Gold Rush reach the same T3 snapshot.
+
+The matched no-land T2 Mystic pair and no-land T3 Heroism pair both tie T5.
+These are not additional measured holding gains. From their original decision
+boards the ordinary retained Turf/T3 continuation already wins T4. The no-land
+T2 word cannot cast the known T3 Mirrorwing draw with at most four mana, and
+its one potential Heroism Soldier cannot win T3. Gold Rush before Heroism on
+T3 uses the Treasure and both dorks for Heroism; only the new Soldier attacks,
+for at most2. Neither exact word can improve the retained T4 result.
+
+**Disposition:** these three seed30024000 alternatives do not justify new
+payment/order machinery for the win-turn objective. This is an evaluated
+exclusion for those reports, not a rule against Gold Rush, copied Treasures,
+setup cantrips or the other seeds' lines. No provider or ledger change. Full
+snapshots, menus, continuations and replay inputs: `mirror555.json`,
+`mirror556.json`; report §88.
+
 ## Alchemist pure life gain: user doctrine, 2026-12-11
 
 This doctrine applies to the current **passive goldfish**. The user clarified that

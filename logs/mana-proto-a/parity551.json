@@ -1,0 +1,15 @@
+{
+  "status": "COMPLETE",
+  "source_tree": "5936c66c0ddf730b11edd2a910ecb000d9b617eb",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i79-pgo",
+  "sha256": "b59ae3fa4f1e277f97563c18fe042b59d45e7ec5a6a8fdda147b5f8d0db784a4",
+  "training_jobs": 360,
+  "training_games": 9526,
+  "manifest": "rad546-new.json",
+  "baseline": "rad546-new Release",
+  "workers": 32,
+  "engine_exit": 0,
+  "jobs": 68,
+  "games": 188,
+  "all_means_digests_work_per_game_wins_units_exact": true
+}

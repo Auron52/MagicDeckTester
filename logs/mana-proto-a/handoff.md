@@ -1,3 +1,47 @@
+# Current: i79 PGO/census complete; whole553 running; Mirror exclusions evaluated
+
+- Goal ACTIVE, no adoption/default/GT/ledger changes. Source47c0a95db/src
+  5936c66c0ddf730b11edd2a910ecb000d9b617eb, docs211b460f6 pushed61522OWNexit0.
+  Reports86-88/current coverage record correction and evaluated exclusions.
+- PGO54948754 OWNexit0,functions4671collected. Suite360jobs9526games,32workers,
+  RSS28. Frozen s8/mtg-i79-pgo SHAb59ae3fa4f1e277f97563c18fe042b59d45e7ec5a6a8fdda147b5f8d0db784a4.
+- Parity55175266 OWNexit0,functions4719collected. ALL68jobs188games EXACTi79
+  Release rad546 means/digests/units/allwinsfiles. NoFDdivergence. 32workers.
+- Census55251731 OWNexit0,functions4722collected. Existingconv.py driver and
+  engineexit0 ALL140jobs1126games/66decks. EVERYclass/perdeckcount EXACT475:
+  ENUM25/23,APPLY7/7,ORDER4/4,creature3/3,haste4/4,ORACLE109/109,CAPPED1/1.
+  NOTnewclean69. Heavy3stillseparate. Data conv552,pgo554,parity551.
+- Whole553 owner8643 RUNNING,ONLYfunctions4727ownscompletion. Heavylock,16
+  workers/RSS28; samewhole32workerRSS40failurejustifiesmemoryexception. Old
+  EDF~10GB+free30GBatlaunch. Exactwhole476cohort142000games/142jobs,NOTnew
+  independentholdout. Normalprofiles+budgets unchanged, mainholdoff,4kAA/EDF
+  supplementalhold. Frozeni79PGO, allinputhasheschecked. FD_ORACLE1botharms.
+  s8/whole553-driver.log + scratchinplay/whole553-refresh69-i79/{batch.*,wins,
+  scope.json,DONE}. s8/run553.py +quality553.py (run AFTER ownexit0; verifyall
+  completedjobs and all69k off-sourcecontrols; report everyworse game/mean).
+- Initialincompletewhole553FD observations include Fluctuator1060075/1060217,
+  bothoriginal/A predictedT3realizedT4. DoNOTclaimzeroFDoverbroadrun orattribute
+  these to A. Fullbatchmustcount/retain them; no completedglobalverdictyet.
+- Mirror555 allhelper/engineexitsverified: actualsameT1/T2prefix,uncappedmenu,
+  T2GoldRush->Mystic->Turfspendsmint; matchedMystic->TurfholdsRush. T3sameboard
+  andMirrorwingdraw, heldRush+opponent19vs20. A d8b0 RushT5/holdT4; oldpayment
+  holdalsoT4. UntargetedcontrolsameT3snapshot. Fullartifacts archived.
+- Mirror55693121 OWNexit0 all8calls0: no-landT2Rush/hold bothT5; no-landT3
+  Rush+Heroism/Heroism-only bothT5. Ties NOT holdinggains. Both exactwords cannot
+  beat originalretainedT4 fromtheir startingdecisions (knownMirrorT3cost>4;
+  GoldRushbeforeHeroismleavesonlynewSoldiermax2damage). Resolvesusefulnessfor
+  threeexactseed30024000reports,NOTotherseeds/all18/familywaiver. No provider
+  prune. Data mirror555/556 +fulltraces; report88/strategicexclusionsdoc.
+- CI550 run48901750808 source47c0 stillpending atlastcheck,watchowner92187
+  nowONLYfunctions4752ownscompletion. Priorf255Windowsbuildinprogress. No
+  greenclaim. OldEDF424PID2199286 stilllive~6h33,2CPU/~10GB;ONLYfunctions4088
+  owns55185completion; no cancel/restart/recoveryclaim.
+- NEXT publish87-88/data/checkpoint. Await whole553 completion, runquality553,
+  retainallmovedgames/fidelityflags, diagnoseworse cases andmitigateCPU. Remaining
+  mechanics and heavyoracleclasses stayopen. Userpermissionnotpending for
+  ordinarypaymentwork. References54269177 OWNexit0 ALL145safe; scanagainbefore
+  ending session perrepo rule.
+
 # Current: i79 rad-entry fidelity fix validated; PGO549 running
 
 - Goal ACTIVE. Source47c0a95db/src5936c66c0ddf730b11edd2a910ecb000d9b617eb

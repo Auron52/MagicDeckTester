@@ -1,0 +1,56 @@
+{
+  "status": "PGO_PARITY_AND_CENSUS_COMPLETE_WHOLE_RUNNING",
+  "pgo549": {
+    "owner": 48754,
+    "completion_cell": 4671,
+    "own_exit": 0,
+    "training_jobs": 360,
+    "training_games": 9526,
+    "default_suite_training": true,
+    "workers": 32,
+    "nproc": 32,
+    "rss_cap_gb": 28,
+    "source_tree": "5936c66c0ddf730b11edd2a910ecb000d9b617eb",
+    "binary_sha256": "b59ae3fa4f1e277f97563c18fe042b59d45e7ec5a6a8fdda147b5f8d0db784a4"
+  },
+  "parity551": {
+    "owner": 75266,
+    "completion_cell": 4719,
+    "status": "COMPLETE",
+    "scope": "All68jobs188games vs final i79 Release rad546",
+    "own_exit": 0,
+    "jobs": 68,
+    "games": 188,
+    "all_results_and_work_exact": true
+  },
+  "census552": {
+    "status": "COMPLETE",
+    "scope": "Exact conv475/387 66deck140job1126game inputs; heavy AA/EDF/Galadriel excluded, not waived",
+    "owner": 51731,
+    "completion_cell": 4722,
+    "own_exit": 0,
+    "engine_exit": 0,
+    "all_per_deck_and_class_counts_exact_conv475": true
+  },
+  "whole553": {
+    "status": "RUNNING",
+    "scope": "Exact whole476 held-out cohort, 69decks1000perarm plus 4000 AA/EDF holding games; controlled refresh, not a new independent holdout",
+    "owner": 8643,
+    "completion_cell": 4727,
+    "workers": 16,
+    "rss_cap_gb": 28,
+    "reason": "Same whole69 workload previously exhausted40GB at32workers and succeeded at16; leave memory for live old EDF pair."
+  },
+  "docs_push": {
+    "commit": "211b460f6",
+    "owner": 61522,
+    "own_exit": 0
+  },
+  "ci550": {
+    "run": 48901750808,
+    "head": "47c0a95db",
+    "watch_owner": 92187,
+    "last_observed": "pending, behind prior f255 build in progress",
+    "green_claim": false
+  }
+}

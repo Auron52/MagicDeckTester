@@ -5517,3 +5517,91 @@ T5 snapshots and complete partial/automatic traces retain the comparison.
 
 No defaults, ground truth, mana-clean ledger or adoption changed. The optimized
 build is being refreshed before the next coverage and whole-deck measurement.
+
+## 87. I79 optimized parity and refreshed census complete; whole-deck refresh running
+
+PGO549 finishes with its own exit 0 on src5936c66c0ddf730b11edd2a910ecb000d9b617eb.
+Default suite training completes all 360 jobs / 9,526 games, with 32 workers
+(current nproc) and process RSS cap28 to leave room for the old EDF diagnostic.
+Frozen i79 PGO SHA256 is
+`b59ae3fa4f1e277f97563c18fe042b59d45e7ec5a6a8fdda147b5f8d0db784a4`.
+Parity551 also exits 0: all **68 jobs / 188 games** exactly match final i79
+Release means, digests, work and every per-game wins/units file. No FD divergence
+is reported in that control. This is compiler parity, not an adoption result.
+
+Census552 reuses the exact census475/387 manifest and existing conv.py driver.
+Both driver and engine exit 0; all **140 jobs / 1,126 games over 66 decks** are
+complete. Every per-deck class count and every aggregate raw class total is
+unchanged. Selected counts remain ENUM25/23, APPLY-DROP7/7, ORDER4/4, creature3/3,
+haste4/4, ORACLE109/109 and CAPPED1/1 (off/A). Fifty-seven decks per arm have no
+selected observation on this sample. Heavy AA/EDF/Galadriel coverage, capped
+observations and useful-line resolution remain open; this is no new clean-deck
+claim. `pgo554.json`, `parity551.json` and `conv552/` retain scope and checks.
+
+Whole553 is running on that frozen binary. It reuses whole476's 69-deck
+1,000-game-per-arm cohort plus the four supplemental AA/EDF holding jobs:
+142 jobs / 142,000 games. This is a controlled refresh of an existing held-out
+block, not a new independent holdout. Deck/profile hashes and all normal play
+settings are preserved; holding is explicitly off in the main comparison.
+The same workload previously exceeded RSS40 at 32 workers and succeeded at16,
+so that measured memory exception is retained, with process cap28 beside the
+live old EDF pair. Fidelity observations are enabled in both arms. Only completed
+jobs may contribute; no whole-deck quality/CPU conclusion exists yet. Runners,
+analyzer and inputs are retained; no defaults, GT, ledger or adoption change.
+
+## 88. Evaluate the remaining Gold Rush alternative before adding machinery
+
+Mirror555 uses Codex-play and frozen i79 PGO to evaluate the exact
+Mirrorwing30024000T2 Gold Rush → Mystic → Turf alternative. The complete deck's
+card definitions were read first. Gold Rush costs {1}{G}, creates one Treasure,
+and pumps up to one target. No copy engine is on this board. The common prefix
+keeps the actual opening and plays Forest13 plus Hierarch39 on T1. The uncapped
+T2 menu contains both the disputed word and Mystic → Turf without Gold Rush.
+Both return the same Forest13 to hand. External play explicitly permits the
+fresh Treasure payment; autonomous policy is unchanged.
+
+Snapshots prove the disputed line really casts both spells and consumes its
+Treasure. At T3 both alternatives have Mystic5, Hierarch39 and Turf37, draw
+Mirrorwing43, and have the same other hand cards. Retaining Gold Rush leaves it
+in hand rather than the graveyard and allows Hierarch's T2 attack: opponent
+life19 instead of20. The temporary pump on the tapped Hierarch has expired.
+
+| actual T3 handback, d8/b0 | payment arm | win turn |
+|---|---|---|
+| spend Gold Rush, deploy Mystic and Turf | A | 5 |
+| retain Gold Rush, deploy Mystic and Turf | A | 4 |
+| same retained-card board | original | 4 |
+
+All automatic continuations exit 0 with actual settings verified. An untargeted
+Gold Rush control reaches the exact same T3 player/opponent/draw snapshot as
+the targeted cast; no separate automatic win result is claimed for that control.
+This supports excluding this specific new word from autonomous additions.
+It does not justify an exception to fresh-mana policy or a new source-birth
+fallback solely to clear this report. Complete traces, menu, snapshots and
+replay scripts are in `mirror555.json` and associated artifacts.
+
+Mirror556 checks the other two seed30024000 report shapes rather than extending
+that finding by assumption. Every automatic continuation exits0 at actuald8/b0:
+
+| matched authored choice | spend Gold Rush | hold Gold Rush |
+|---|---|---|
+| T2 Mystic with no land drop; handback T3 | T5 | T5 |
+| T3 Heroism with no land drop; handback T4 | T5 | T5 |
+
+These are **ties**, not additional measured win-turn gains from holding alone.
+The held-card alternatives retain Gold Rush and otherwise comparable permanent
+configurations; token numbers differ after the spent Treasure. More directly,
+the original arm already wins T4 from both original decision boards via the
+retained Turf development and its T3 continuation. After the no-land T2 word,
+T3's known Mirrorwing draw cannot be cast from at most four mana; Heroism's
+single new haste Soldier cannot win that turn. In the T3 Gold Rush-before-Heroism
+word, the Treasure and both mana creatures pay Heroism, leaving only its new
+Soldier to attack for at most2. It cannot improve the retained T4 win either.
+
+**Disposition:** the three exact seed30024000 reports do not warrant added
+payment/order machinery for this win-turn objective. The T2 Turf case also has
+an explicitly worse d8 result. No conclusion is assigned to the other seeds'
+reports, or to Gold Rush/copy/cantrip families generally. No report is erased,
+provider prune installed, ledger allowance added or prototype adopted.
+`mirror556.json` retains the tied comparisons as ties. This applies the user's
+requirement to evaluate a suspected wasteful line before excluding it.

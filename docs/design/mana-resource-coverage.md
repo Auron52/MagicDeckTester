@@ -16,7 +16,10 @@ with zero fidelity divergences across the 188-game new batch. The prior 176
 controls retain exact results and work; all 4,842 unit cases pass. Matched
 Cloud/Drake counterfactuals repeated on i79 still favor holding in this position
 (T5 versus T6). No provider prune was needed or added. Report §86 / `rad550.json`
-and `cloud548.json`. Refreshed PGO coverage, per-deck quality and CPU remain open.
+and `cloud548.json`. Current PGO passes exact parity on all 188 games. Census552
+completes the same 66-deck/1,126-game sample with every raw class and per-deck
+count unchanged; the 142,000-game whole553 quality/CPU refresh is running.
+Reports §§87–88 retain that scope and the evaluated Mirrorwing exclusions.
 
 I78 adds a guarded live life-payment refinement for complete certificates.
 Only a potentially exhausting witness that actually dies or refuses a tap is
@@ -66,6 +69,14 @@ required useful coverage, or unresolved, with the scope of the evidence. A
 single losing early-Cloud example cannot resolve every untapper line. Keep a
 resolved exclusion separate from a payment-model failure in coverage reports.
 
+Mirrorwing30024000 now has actual matched comparisons too: T2 Gold Rush →
+Mystic → Turf wins T5, while Mystic → Turf retaining Gold Rush wins T4 under
+both original and A d8/b0 continuations. The other no-land T2 and T3 Heroism
+comparisons tie T5; they are not relabelled as holding gains. Their exact words
+cannot beat the already retained T4 result from the original decisions. This
+resolves usefulness for those three reported alternatives, without changing raw
+counts, provider policy or the ledger. Other Mirrorwing seeds remain open.
+
 I75 corrects effective activation fees for an Island-replaced Tomb and City's
 suppressed trigger. Both canonical controls pass and both red prototype cases
 are reproduced before the fix. All 4,838 unit cases / 3,854,467 assertions pass;
@@ -85,7 +96,7 @@ solving, distinct from adding strategic game-search lines. The first guarded
 live integration is now measured in i78 above; complete life-event and internal
 payment coverage remain open. Report §72 / `life491.json`.
 
-Current i73 PGO passes exact compiler parity for all 48 jobs / 168 games.
+The prior i73 PGO passes exact compiler parity for all 48 jobs / 168 games.
 The refreshed census475 completes 140 jobs / 1,126 games over 66 decks, with
 every per-deck and aggregate oracle class count unchanged from census387.
 Thus the recent mechanic fixtures and CPU fixes do not claim additional

@@ -1,0 +1,510 @@
+{
+  "status": "COMPLETE_ADDITIONAL_SCOPED_COMPARISONS",
+  "source_tree": "5936c66c0ddf730b11edd2a910ecb000d9b617eb",
+  "binary_sha256": "b59ae3fa4f1e277f97563c18fe042b59d45e7ec5a6a8fdda147b5f8d0db784a4",
+  "owner": 93121,
+  "own_exit": 0,
+  "driver": "Codex-play",
+  "seed": 30024000,
+  "game_index": 24000,
+  "actual_auto_settings": "d8/b0, ignore-play-profile",
+  "controls": {
+    "noland-rush": {
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "csv": "1,0,-1,-1,17,1,-1,-1",
+      "win_turn": 5,
+      "handback_frame": {
+        "type": "main_phase",
+        "turn": 3,
+        "phase": "pre_main",
+        "drew": [
+          {
+            "turn": 3,
+            "card": "Mirrorwing Dragon"
+          }
+        ],
+        "me": {
+          "life": 20,
+          "battlefield": [
+            {
+              "name": "Elvish Mystic",
+              "idx": 4,
+              "num": 5,
+              "is_land": false,
+              "taps": "G",
+              "power": 1,
+              "toughness": 1
+            },
+            {
+              "name": "Forest",
+              "idx": 2,
+              "num": 13,
+              "is_land": true,
+              "taps": "G"
+            },
+            {
+              "name": "Ignoble Hierarch",
+              "idx": 3,
+              "num": 39,
+              "is_land": false,
+              "taps": "BRG",
+              "power": 0,
+              "toughness": 1
+            }
+          ],
+          "vial_counters": [],
+          "hand": [
+            {
+              "num": 14,
+              "name": "Forest",
+              "cost": "",
+              "mv": 0,
+              "kind": "land"
+            },
+            {
+              "num": 25,
+              "name": "Frontline Heroism",
+              "cost": "{2}{R}",
+              "mv": 3,
+              "kind": "permanent"
+            },
+            {
+              "num": 26,
+              "name": "Frontline Heroism",
+              "cost": "{2}{R}",
+              "mv": 3,
+              "kind": "permanent"
+            },
+            {
+              "num": 37,
+              "name": "Gruul Turf",
+              "cost": "",
+              "mv": 0,
+              "kind": "land"
+            },
+            {
+              "num": 43,
+              "name": "Mirrorwing Dragon",
+              "cost": "{3}{R}{R}",
+              "mv": 5,
+              "kind": "permanent",
+              "is_creature": true
+            }
+          ],
+          "graveyard": [
+            "Gold Rush"
+          ],
+          "library_size": 51,
+          "land_drops_left": 1
+        },
+        "opponent": {
+          "life": 20,
+          "battlefield": [
+            {
+              "name": "Forest",
+              "idx": 0,
+              "num": 100034,
+              "is_land": true
+            },
+            {
+              "name": "Forest",
+              "idx": 1,
+              "num": 100029,
+              "is_land": true
+            }
+          ],
+          "library_size": 51,
+          "hand_size": 7,
+          "graveyard": []
+        }
+      }
+    },
+    "noland-hold": {
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "csv": "1,0,-1,-1,31,-1,-1",
+      "win_turn": 5,
+      "handback_frame": {
+        "type": "main_phase",
+        "turn": 3,
+        "phase": "pre_main",
+        "drew": [
+          {
+            "turn": 3,
+            "card": "Mirrorwing Dragon"
+          }
+        ],
+        "me": {
+          "life": 20,
+          "battlefield": [
+            {
+              "name": "Elvish Mystic",
+              "idx": 4,
+              "num": 5,
+              "is_land": false,
+              "taps": "G",
+              "power": 1,
+              "toughness": 1
+            },
+            {
+              "name": "Forest",
+              "idx": 2,
+              "num": 13,
+              "is_land": true,
+              "taps": "G"
+            },
+            {
+              "name": "Ignoble Hierarch",
+              "idx": 3,
+              "num": 39,
+              "is_land": false,
+              "taps": "BRG",
+              "power": 0,
+              "toughness": 1
+            }
+          ],
+          "vial_counters": [],
+          "hand": [
+            {
+              "num": 14,
+              "name": "Forest",
+              "cost": "",
+              "mv": 0,
+              "kind": "land"
+            },
+            {
+              "num": 25,
+              "name": "Frontline Heroism",
+              "cost": "{2}{R}",
+              "mv": 3,
+              "kind": "permanent"
+            },
+            {
+              "num": 26,
+              "name": "Frontline Heroism",
+              "cost": "{2}{R}",
+              "mv": 3,
+              "kind": "permanent"
+            },
+            {
+              "num": 33,
+              "name": "Gold Rush",
+              "cost": "{1}{G}",
+              "mv": 2,
+              "kind": "nonpermanent"
+            },
+            {
+              "num": 37,
+              "name": "Gruul Turf",
+              "cost": "",
+              "mv": 0,
+              "kind": "land"
+            },
+            {
+              "num": 43,
+              "name": "Mirrorwing Dragon",
+              "cost": "{3}{R}{R}",
+              "mv": 5,
+              "kind": "permanent",
+              "is_creature": true
+            }
+          ],
+          "graveyard": [],
+          "library_size": 51,
+          "land_drops_left": 1
+        },
+        "opponent": {
+          "life": 19,
+          "battlefield": [
+            {
+              "name": "Forest",
+              "idx": 0,
+              "num": 100034,
+              "is_land": true
+            },
+            {
+              "name": "Forest",
+              "idx": 1,
+              "num": 100029,
+              "is_land": true
+            }
+          ],
+          "library_size": 51,
+          "hand_size": 7,
+          "graveyard": []
+        }
+      }
+    },
+    "heroism-rush": {
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "csv": "1,0,-1,-1,28,0,-1,-1,6,0,-1,-1",
+      "win_turn": 5,
+      "handback_frame": {
+        "type": "main_phase",
+        "turn": 4,
+        "phase": "pre_main",
+        "drew": [
+          {
+            "turn": 4,
+            "card": "Ignoble Hierarch"
+          }
+        ],
+        "me": {
+          "life": 20,
+          "battlefield": [
+            {
+              "name": "1/1 Soldier Token",
+              "idx": 7,
+              "num": 1001,
+              "is_land": false,
+              "power": 1,
+              "toughness": 1
+            },
+            {
+              "name": "Elvish Mystic",
+              "idx": 4,
+              "num": 5,
+              "is_land": false,
+              "taps": "G",
+              "power": 1,
+              "toughness": 1
+            },
+            {
+              "name": "Frontline Heroism",
+              "idx": 6,
+              "num": 25,
+              "is_land": false
+            },
+            {
+              "name": "Gruul Turf",
+              "idx": 5,
+              "num": 37,
+              "is_land": true,
+              "taps": "RG"
+            },
+            {
+              "name": "Ignoble Hierarch",
+              "idx": 3,
+              "num": 39,
+              "is_land": false,
+              "taps": "BRG",
+              "power": 0,
+              "toughness": 1
+            }
+          ],
+          "vial_counters": [],
+          "hand": [
+            {
+              "num": 14,
+              "name": "Forest",
+              "cost": "",
+              "mv": 0,
+              "kind": "land"
+            },
+            {
+              "num": 13,
+              "name": "Forest",
+              "cost": "",
+              "mv": 0,
+              "kind": "land"
+            },
+            {
+              "num": 26,
+              "name": "Frontline Heroism",
+              "cost": "{2}{R}",
+              "mv": 3,
+              "kind": "permanent"
+            },
+            {
+              "num": 40,
+              "name": "Ignoble Hierarch",
+              "cost": "{G}",
+              "mv": 1,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 43,
+              "name": "Mirrorwing Dragon",
+              "cost": "{3}{R}{R}",
+              "mv": 5,
+              "kind": "permanent",
+              "is_creature": true
+            }
+          ],
+          "graveyard": [
+            "Gold Rush"
+          ],
+          "library_size": 50,
+          "land_drops_left": 1
+        },
+        "opponent": {
+          "life": 17,
+          "battlefield": [
+            {
+              "name": "Forest",
+              "idx": 0,
+              "num": 100034,
+              "is_land": true
+            },
+            {
+              "name": "Forest",
+              "idx": 1,
+              "num": 100029,
+              "is_land": true
+            },
+            {
+              "name": "Forest",
+              "idx": 2,
+              "num": 100022,
+              "is_land": true
+            }
+          ],
+          "library_size": 50,
+          "hand_size": 7,
+          "graveyard": []
+        }
+      }
+    },
+    "heroism-hold": {
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "csv": "1,0,-1,-1,28,0,-1,-1,14,-1,-1",
+      "win_turn": 5,
+      "handback_frame": {
+        "type": "main_phase",
+        "turn": 4,
+        "phase": "pre_main",
+        "drew": [
+          {
+            "turn": 4,
+            "card": "Ignoble Hierarch"
+          }
+        ],
+        "me": {
+          "life": 20,
+          "battlefield": [
+            {
+              "name": "1/1 Soldier Token",
+              "idx": 7,
+              "num": 1000,
+              "is_land": false,
+              "power": 1,
+              "toughness": 1
+            },
+            {
+              "name": "Elvish Mystic",
+              "idx": 4,
+              "num": 5,
+              "is_land": false,
+              "taps": "G",
+              "power": 1,
+              "toughness": 1
+            },
+            {
+              "name": "Frontline Heroism",
+              "idx": 6,
+              "num": 25,
+              "is_land": false
+            },
+            {
+              "name": "Gruul Turf",
+              "idx": 5,
+              "num": 37,
+              "is_land": true,
+              "taps": "RG"
+            },
+            {
+              "name": "Ignoble Hierarch",
+              "idx": 3,
+              "num": 39,
+              "is_land": false,
+              "taps": "BRG",
+              "power": 0,
+              "toughness": 1
+            }
+          ],
+          "vial_counters": [],
+          "hand": [
+            {
+              "num": 14,
+              "name": "Forest",
+              "cost": "",
+              "mv": 0,
+              "kind": "land"
+            },
+            {
+              "num": 13,
+              "name": "Forest",
+              "cost": "",
+              "mv": 0,
+              "kind": "land"
+            },
+            {
+              "num": 26,
+              "name": "Frontline Heroism",
+              "cost": "{2}{R}",
+              "mv": 3,
+              "kind": "permanent"
+            },
+            {
+              "num": 33,
+              "name": "Gold Rush",
+              "cost": "{1}{G}",
+              "mv": 2,
+              "kind": "nonpermanent"
+            },
+            {
+              "num": 40,
+              "name": "Ignoble Hierarch",
+              "cost": "{G}",
+              "mv": 1,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 43,
+              "name": "Mirrorwing Dragon",
+              "cost": "{3}{R}{R}",
+              "mv": 5,
+              "kind": "permanent",
+              "is_creature": true
+            }
+          ],
+          "graveyard": [],
+          "library_size": 50,
+          "land_drops_left": 1
+        },
+        "opponent": {
+          "life": 17,
+          "battlefield": [
+            {
+              "name": "Forest",
+              "idx": 0,
+              "num": 100034,
+              "is_land": true
+            },
+            {
+              "name": "Forest",
+              "idx": 1,
+              "num": 100029,
+              "is_land": true
+            },
+            {
+              "name": "Forest",
+              "idx": 2,
+              "num": 100022,
+              "is_land": true
+            }
+          ],
+          "library_size": 50,
+          "hand_size": 7,
+          "graveyard": []
+        }
+      }
+    }
+  },
+  "finding": "No-land T2 Rush/hold both winT5. No-land T3 Rush+Heroism/Heroism-only both winT5. Neither pair establishes a strict win-turn advantage for the one-card hold alone. The already measured retained Turf T2 development/old-payment T3 handback winsT4 from their original decision boards. T3 Rush before Heroism has only the new Soldier attacking (maximum2), so cannot improve that retainedT4 win. No blanket Gold Rush exclusion or provider/ledger change."
+}
