@@ -916,8 +916,15 @@ TEST_CASE("Triad permission: invalid advertised miracle prefix is separate from 
     const auto menu = CollectUpkeepResponses(state);
     const auto accept = std::find_if(menu.begin(),menu.end(),[](const auto& c)
     { return c.kind == UpkeepResponseChoice::Kind::MiracleAccept; });
-    REQUIRE(accept != menu.end());
-    state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(UpkeepResponseScript{{*accept}});
+    CHECK(accept == menu.end());
+    REQUIRE(menu.size() == 1);
+    CHECK(menu.front().kind == UpkeepResponseChoice::Kind::MiracleDecline);
+    CHECK_FALSE(GameEngine::CanAnnounceUpkeepMiracle(state, 71));
+    UpkeepResponseChoice forged;
+    forged.kind = UpkeepResponseChoice::Kind::MiracleAccept;
+    forged.card_number = 71;
+    forged.menu_rank = 1;
+    state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(UpkeepResponseScript{{forged}});
     AIEngine ai(MulliganProfile::DefaultProfile(), 0); GameEngine game(ai);
     bool invalid = false; std::vector<UpkeepResponseChoice> offer;
     const auto before = g_upkeep_response_probe;
@@ -1011,4 +1018,27 @@ TEST_CASE("Triad permission: final priority leaf budget bind retains the shallow
     AIEngine ai(MulliganProfile::DefaultProfile(), 0); GameEngine game(ai);
     CHECK(ApplyUpkeepResponsePrefix(state,game,*script) == UpkeepResponseResult::Complete);
     CHECK(state.exile.size() == 1);
+}
+
+TEST_CASE("Triad permission: miracle menu offers only an executable cast")
+{
+    GameState state; state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    state.deck_has_miracle = true;
+    state.players[0].hand.push_back(TriadCard("Temporal Mastery", 71));
+    state.players[0].pending_miracle_card_number = 71;
+    state.floating_mana.blue = state.floating_mana.colorless = 1;
+    REQUIRE(GameEngine::CanAnnounceUpkeepMiracle(state, 71));
+    CHECK(CollectUpkeepResponses(state).size() == 2);
+    CHECK(state.floating_mana.blue == 1);
+    CHECK(state.floating_mana.colorless == 1);
+    CHECK(state.players[0].hand.size() == 1);
+    CHECK(state.stack.empty());
+    state.casts_remaining_this_turn = 0;
+    CHECK_FALSE(GameEngine::CanAnnounceUpkeepMiracle(state, 71));
+    const auto capped = CollectUpkeepResponses(state);
+    REQUIRE(capped.size() == 1);
+    CHECK(capped.front().kind == UpkeepResponseChoice::Kind::MiracleDecline);
+    state.casts_remaining_this_turn = -1;
+    state.players[0].pending_miracle_card_number = 0;
+    CHECK_FALSE(GameEngine::CanAnnounceUpkeepMiracle(state, 71));
 }

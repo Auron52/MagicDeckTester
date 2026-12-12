@@ -14268,6 +14268,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         // so the reduction applies to the summed cost (CR 601.2f order). Identity for every other
         // card and for an unkicked cast.
         const CardDefinition& def = *KickedFaceOr(a.def, a.kicked, a.kick_count);
+        if (mana_waived && !WaivedCastAlternativePinLegal(def, a.tutor_target.str())) { return false; }
         std::optional<CastAnnouncement> announcement;
         if (permission_card)
         {
@@ -49451,7 +49452,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // Fireblast: one zero-mana alternative per provider-selected legal pair, PLUS the normal
         // paid cast. Human play and the unpruned audit always retain every legal pair.
         // The stable pair marker reaches both apply_one and CastSpellFromHand through tutor_target.
-        if (def.params.sacrifice_mountains_alternative)
+        if (!mana_waived && def.params.sacrifice_mountains_alternative)
         {
             const auto mountains = FireblastMountains(state, state.active_player_index);
             std::vector<std::pair<int, int>> pairs;
@@ -51525,12 +51526,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
 
         // The alternative has already been emitted above. Its printed-cost mode is another
         // choice, but a deck provider can omit it when this turn cannot reach six mana.
-        if (def.params.sacrifice_mountains_alternative && !HumanPlayActive()
+        if (!mana_waived && def.params.sacrifice_mountains_alternative && !HumanPlayActive()
             && !DecisionUnpruned(UnprunedGate::FireblastPaid)
             && !ResolveProvider(state).OffersPaidFireblastCast(state))
         { continue; }
 
-        if (def.params.archive_trap_free_if_opponent_searched
+        if (!mana_waived && def.params.archive_trap_free_if_opponent_searched
             && state.opponent_searched_library_this_turn)
         {
             Action trap;
@@ -83332,6 +83333,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             if (fopt != nullptr) { opt = fopt; }
         }
         const CardDefinition& def = *opt;
+        if (mana_waived && !WaivedCastAlternativePinLegal(def, tutor_target)) { return; }
         if (from_top && riders.free_mana_source_number <= 0 && !TopSpellPermissionAllows(state, def.card)) { return; }
         if (mana_waived && def.card.m_mana_cost.has_x && chosen_x != 0) { return; }
         if (cast_card != nullptr && !CanRevealAdditionalCost(state, state.active_player_index,

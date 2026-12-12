@@ -82,6 +82,7 @@ public:
     bool AnnounceUpkeepSpell(GameState& state, const Action& action);
     bool AnnounceUpkeepMiracle(GameState& state, int card_number);
     static int UpkeepMiracleCard(const GameState& state);
+    static bool CanAnnounceUpkeepMiracle(const GameState& state, int card_number);
     // Passive opponents pass too; resolve exactly one stack object, leaving new
     // triggers and all lower objects pending for the next explicit response.
     bool PassUpkeepPriority(GameState& state);

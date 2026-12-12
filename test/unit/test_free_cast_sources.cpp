@@ -530,3 +530,57 @@ TEST_CASE("free cast source: native free Emrakul is cast in both worlds and a pu
     CHECK(put.pending_extra_turns == 0);
     CHECK(put.spells_cast_this_turn == 0);
 }
+
+TEST_CASE("free cast source: native waiver excludes encoded alternative costs and keeps taxes")
+{
+    for (const char* name : {"Fireblast", "Archive Trap"})
+    {
+        GameState state; state.phase = Phase::PreCombatMain; state.triad_rules_observable = true;
+        state.opponent_searched_library_this_turn = true;
+        Card card = FreeCastDef(name).card; card.m_number = 100071; card.m_origin_head = Card::OriginHead::Player1;
+        state.exile.push_back(card);
+        state.exile_play_permissions.push_back({card.m_number, 0, state.TurnSeq(), true});
+        state.battlefield.push_back(FreeCastPermanent("Mountain", 21));
+        state.battlefield.push_back(FreeCastPermanent("Mountain", 22));
+        auto thalia = FreeCastPermanent("Thalia, Guardian of Thraben", 31);
+        thalia.controller_index = thalia.owner_index = 1;
+        state.battlefield.push_back(thalia);
+        std::vector<Action> offered;
+        for (const Action& action : TurnSolver::CollectActionsForTest(state, true))
+        {
+            if (action.kind != Action::Kind::CastFromHand || action.exile_cast_source_number != card.m_number) { continue; }
+            CHECK(WaivedCastAlternativePinLegal(FreeCastDef(name), action.tutor_target.str()));
+            CHECK(action.cost.generic == 1);
+            offered.push_back(action);
+        }
+        REQUIRE_FALSE(offered.empty());
+        for (bool forged : {false, true})
+        {
+            Action action = offered.front();
+            if (forged) { action.tutor_target = std::string(name) == "Fireblast" ? "fireblast:21,22" : "archive_trap_zero"; }
+            TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(action);
+            GameState rollout = state; TurnSolver::ApplyPlan(rollout, plan, true);
+            GameState executor = state; AIEngine engine(MulliganProfile::DefaultProfile(), 0, 20);
+            MtgTestSeam::CommitPhasePlan(engine, plan, true);
+            engine.TakeTurn(executor, true, [](GameState& board)
+            {
+                while (!board.stack.empty())
+                {
+                    const auto entry = board.stack.back(); board.stack.pop_back();
+                    const auto* def = CardDatabase::Instance().LookupCached(entry.source);
+                    REQUIRE(def != nullptr); EffectHandler::Resolve(board, entry, *def);
+                }
+            });
+            for (const GameState* result : {static_cast<const GameState*>(&rollout), static_cast<const GameState*>(&executor)})
+            {
+                CHECK(result->battlefield.size() == state.battlefield.size());
+                CHECK(result->spells_cast_this_turn == (forged ? 0 : 1));
+                CHECK(result->exile.size() == (forged ? 1 : 0));
+                CHECK(result->exile_play_permissions.size() == (forged ? 1 : 0));
+                const auto tapped = std::count_if(result->battlefield.begin(), result->battlefield.end(), [](const auto& p)
+                { return p.controller_index == 0 && p.tapped; });
+                CHECK(tapped == (forged ? 0 : 1));
+            }
+        }
+    }
+}

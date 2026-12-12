@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Exercise the real engine menu writer on a fixed physical upkeep board; no server."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+parser.add_argument("--bin", type=Path)
+args = parser.parse_args()
+root = args.root.resolve()
+binary = (args.bin or root / "build/Release/mtg").resolve()
+with tempfile.TemporaryDirectory(prefix="upkeep-protocol-") as directory:
+    scratch = Path(directory)
+    deck = scratch / "fixture.cod"
+    deck.write_text('<cockatrice_deck version="1"><deckname>Upkeep protocol</deckname><zone name="main">'
+                    '<card number="20" name="Forest"/><card number="4" name="Arbor Elf"/>'
+                    '<card number="4" name="Wild Growth"/></zone></cockatrice_deck>')
+    scenario = {
+        "deck": str(deck), "turn": 3,
+        "env": {"MTG_HUMAN_PLAY": "1", "MTG_UNPRUNED": "1"},
+        "battlefield": [{"name": "Arbor Elf"}, {"name": "Arbor Elf"},
+                        {"name": "Forest", "tapped": False}, {"name": "Forest", "tapped": True},
+                        {"name": "Wild Growth", "equips": "Forest"}, {"name": "Generator Servant"}],
+        "expect_upkeep_menu": [{"kind": "activation", "count": 4}, {"kind": "pass", "count": 1}]
+    }
+    fixture = scratch / "board.json"
+    fixture.write_text(json.dumps(scenario))
+    result = subprocess.run([str(binary), "--scenario", str(fixture)], cwd=root,
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    first, last = result.stdout.index("{"), result.stdout.rindex("}")
+    decision = json.loads(result.stdout[first:last + 1])
+    assert decision["type"] == "upkeep_priority"
+    options = decision["options"]
+    assert [option["index"] for option in options] == list(range(len(options)))
+    activations = [option for option in options if option["kind"] == "activation"]
+    pairs = {(option["activation_source_number"], option["activation_target_number"]) for option in activations}
+    sources = {source for source, _ in pairs}
+    targets = {target for _, target in pairs}
+    assert len(sources) == len(targets) == 2 and len(pairs) == 4
+    assert len({option["label"] for option in activations}) == 4
+    for option in activations:
+        assert f'#{option["activation_source_number"]}' in option["label"]
+        assert f'#{option["activation_target_number"]}' in option["label"]
+    mana = [option for option in options if option["kind"] == "mana"]
+    assert mana and all(option["card_number"] > 0 for option in mana)
+    assert all(f'#{option["card_number"]}' in option["label"] for option in mana)
+    forests = [option for option in mana if option["name"] == "Forest"]
+    assert forests and all(option["mana_amount"] == 2 for option in forests)
+    servant = [option for option in mana if option["name"] == "Generator Servant"]
+    assert servant and all(option["mana_sacrifice"] and option["mana_amount"] == 2 for option in servant)
+    assert all("sacrifice" in option["label"].lower() and "2 mana" in option["label"] for option in servant)
+    print("upkeep engine protocol: 4 exact Arbor/Forest source-target pairs and distinct labels PASS")

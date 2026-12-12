@@ -1,0 +1,61 @@
+#!/usr/bin/env node
+// Actual viewer DOM/menu/handler check. No viewer server or engine process is started.
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert/strict');
+const { JSDOM } = require('jsdom');
+const arg = (name, fallback) => {
+  const value = process.argv.find(v => v.startsWith('--'+name+'='));
+  return value ? value.slice(name.length+3) : fallback;
+};
+const root = path.resolve(arg('root',path.join(__dirname,'..')));
+const play = path.join(root,'tools','play');
+let html = fs.readFileSync(arg('html',path.join(play,'index.html')),'utf8');
+const linebuild = fs.readFileSync(path.join(play,'linebuild.js'),'utf8');
+const api = +(html.match(/const CLIENT_API\s*=\s*(\d+)/)||[])[1];
+html = html.replace('<script src="/linebuild.js"></script>','<script>\n'+linebuild+'\n</script>');
+const dom = new JSDOM(html,{
+  url:'http://localhost/',runScripts:'dangerously',
+  beforeParse(window){
+    window.fetch=async()=>({ok:true,json:async()=>({decks:[],binExists:true,serverApi:api})});
+  }
+});
+const win=dom.window;
+async function main() {
+// Let the real startup's mocked fetch finish before closing its document.
+await new Promise(resolve=>win.setTimeout(resolve,0));
+try {
+  const expose=win.document.createElement('script');
+  expose.textContent='window.__upkeepTypes=SUBDECISIONS;';
+  win.document.body.appendChild(expose);
+  assert(win.__upkeepTypes.includes('upkeep_priority'));
+  const answers=[];
+  win.pushChoice=(decision,index,label)=>answers.push({index,label});
+  const d={type:'upkeep_priority',decision_index:17,turn:3,stack_size:2,options:[
+    {index:0,kind:'pass',name:'',label:'Pass — resolve Triple Triad'},
+    {index:1,kind:'spell',name:'Lightning Bolt',exile_card_number:100007,label:'Cast Lightning Bolt (from exile #100007)'},
+    {index:2,kind:'spell',name:'Lightning Bolt',exile_card_number:110007,label:'Cast Lightning Bolt (from exile #110007)'},
+    {index:3,kind:'spell',name:'Worldly Tutor',free_source_number:51,label:'Cast Worldly Tutor (One with the Multiverse #51)'},
+    {index:4,kind:'activation',name:'Arbor Elf',label:'Untap Forest #22'},
+    {index:5,kind:'land_search',name:'Breeding Pool',label:'Find Breeding Pool — enter tapped'},
+    {index:6,kind:'land_search',name:'Breeding Pool',label:'Find Breeding Pool — pay 2 life, enter untapped'},
+    {index:7,kind:'mana',name:'Forest',label:'Tap Forest #22 for green + blue from Aura'},
+    {index:8,kind:'miracle',name:'Temporal Mastery',label:'Decline miracle: <b>Temporal Mastery</b>'}
+  ]};
+  win.renderDecisionPanel(d,'upkeep_priority');
+  const panel=win.document.getElementById('decpanel');
+  const buttons=[...panel.querySelectorAll('button[data-upkeep]')];
+  assert.equal(buttons.length,d.options.length);
+  assert.equal(panel.className,'show modal');
+  assert(panel.textContent.includes('#100007') && panel.textContent.includes('#110007'));
+  assert(panel.textContent.includes('One with the Multiverse #51'));
+  assert.equal(panel.querySelectorAll('b').length,0); // labels are text, never injected markup
+  for(const index of [0,2,3,4,6,7,8]) panel.querySelector('[data-upkeep="'+index+'"]').click();
+  assert.deepEqual(answers.map(v=>v.index),[0,2,3,4,6,7,8]);
+  assert.equal(answers[0].label,d.options[0].label);
+  win.commitUpkeepPriority(d,991);
+  assert.equal(answers.length,7); // stale/unknown selection cannot select another option
+  console.log('upkeep priority DOM: 9 exact options; pass/source/untap/shock/mana/miracle handlers PASS');
+} finally { win.close(); }
+}
+main().catch(error=>{ console.error(error); process.exitCode=1; });

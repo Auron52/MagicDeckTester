@@ -1,3 +1,4 @@
+#include "core/UpkeepPriority.h"
 #include "core/OutputHealth.h"
 #include "core/EnvFlags.h"
 #include <bit>            // std::popcount -- portable replacement for __builtin_popcount (MSVC has no such builtin)
@@ -5871,6 +5872,158 @@ static void WriteLifegainCountersDecisionJson(std::ostream& os, const GameState&
 // `suggested` (indices into `candidates`) = the provider's narrowed set (Bruna's Glittering Wish
 // candidate rule): emitted as `"suggested": true` on those candidates ONLY, so every other tutor's
 // payload is byte-identical. A badge in the viewer; the order is never changed.
+static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& state,
+                                            const std::vector<UpkeepResponseChoice>& choices,
+                                            int decision_index)
+{
+    DecisionJson json(os, decision_index);
+    json.Type("upkeep_priority").Source("Upkeep").Turn(state).Board(state)
+        .Int("stack_size", static_cast<int>(state.stack.size()));
+    static constexpr const char* colors[]{"white", "blue", "black", "red", "green", "colorless"};
+    const auto searches = GameEngine::UpkeepLandSearchOptions(state);
+    json.Array("options", choices.size(), [&](std::size_t i)
+    {
+        const auto& choice = choices[i];
+        std::string label, card, kind, mana_note;
+        int mana_amount = 0;
+        bool mana_sacrifice = false;
+        using Kind = UpkeepResponseChoice::Kind;
+        switch (choice.kind)
+        {
+            case Kind::Pass:
+                kind = "pass";
+                label = state.stack.empty() ? "Pass — end upkeep"
+                    : "Pass — resolve " + state.stack.back().source.m_name.str();
+                break;
+            case Kind::Spell:
+            case Kind::Activation:
+            {
+                kind = choice.kind == Kind::Spell ? "spell" : "activation";
+                card = choice.action.card_name.str();
+                TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(choice.action);
+                label = SummarizePlan(plan, state);
+                if (choice.kind == Kind::Activation)
+                {
+                    label += " (source #" + std::to_string(choice.action.sac_source_id);
+                    if (choice.action.sac_victim_id > 0)
+                    { label += ", target #" + std::to_string(choice.action.sac_victim_id); }
+                    label += ")";
+                }
+                if (choice.action.exile_cast_source_number > 0)
+                { label += " (from exile #" + std::to_string(choice.action.exile_cast_source_number) + ")"; }
+                else if (choice.action.cast_from_top) { label += " (from library top)"; }
+                if (choice.action.free_mana_source_number > 0)
+                { label += " (One with the Multiverse #" + std::to_string(choice.action.free_mana_source_number) + ")"; }
+                break;
+            }
+            case Kind::Mana:
+            {
+                kind = "mana"; card = choice.mana.name;
+                const auto source = std::find_if(state.battlefield.begin(), state.battlefield.end(), [&](const auto& p)
+                { return p.controller_index == state.active_player_index && p.card.m_number == choice.mana.num; });
+                if (source != state.battlefield.end())
+                {
+                    const auto offer = HumanPreTapOfferFor(state, *source);
+                    mana_sacrifice = offer.sacrifice; mana_note = offer.note;
+                    if (offer.sacrifice) { mana_amount = offer.sac_amount; }
+                    else if (source->card.IsLand())
+                    {
+                        const auto modes = LandManaModeRecipesFor(state, *source);
+                        const auto mode = std::find_if(modes.modes.begin(), modes.modes.end(), [&](const auto& value)
+                        { return value.tap.color == choice.mana.color && value.tap.combo == choice.mana.combo; });
+                        if (modes.Complete() && mode != modes.modes.end()) { mana_amount = mode->Total(); }
+                    }
+                    else if (const auto* def = CardDatabase::Instance().LookupCached(source->card))
+                    { mana_amount = PermanentManaYield(state, *source, *def); }
+                }
+                label = (mana_sacrifice ? "Sacrifice " : "Activate mana: ") + card + " #"
+                    + std::to_string(choice.mana.num) + " — ";
+                if (mana_amount > 0) { label += std::to_string(mana_amount) + " mana, "; }
+                label += "selected ";
+                if (choice.mana.combo.empty())
+                { label += choice.mana.color >= 0 && choice.mana.color < 6 ? colors[choice.mana.color] : "mana"; }
+                else
+                {
+                    for (const int color : choice.mana.combo)
+                    { if (color >= 0 && color < 6) { label += std::string(colors[color]) + " "; } }
+                }
+                for (const int color : choice.mana.aura_colors)
+                { if (color >= 0 && color < 6) { label += " + " + std::string(colors[color]) + " from Aura"; } }
+                if (!mana_note.empty()) { label += " — " + mana_note; }
+                break;
+            }
+            case Kind::MiracleAccept:
+            case Kind::MiracleDecline:
+                kind = "miracle";
+                for (const auto& c : state.ActivePlayer().hand)
+                { if (c.m_number == choice.card_number) { card = c.m_name.str(); break; } }
+                label = (choice.kind == Kind::MiracleAccept ? "Cast for its miracle cost: " : "Decline miracle: ") + card;
+                break;
+            case Kind::LandSearch:
+            {
+                kind = "land_search";
+                const auto selected = std::find_if(searches.begin(), searches.end(), [&](const auto& value)
+                { return value.first == choice.search_pin; });
+                label = "Search, find nothing, then shuffle";
+                if (selected != searches.end() && !selected->second.empty())
+                {
+                    card = selected->second.front(); label = "Find ";
+                    for (std::size_t n = 0; n != selected->second.size(); ++n)
+                    { if (n) { label += ", "; } label += selected->second[n]; }
+                    const auto* printed = CardDatabase::Instance().Lookup(card);
+                    if (printed)
+                    {
+                        const auto& def = EffectiveLandDef(state, *printed);
+                        if (choice.shock_choice >= 0)
+                        { label += choice.shock_choice ? " — pay " + std::to_string(def.params.etb_pay_life_to_untap) + " life, enter untapped"
+                                                       : " — enter tapped"; }
+                        if (choice.entry_pin >= 0)
+                        {
+                            if (def.params.etb_choose_color && choice.entry_pin < 6)
+                            { label += " — choose " + std::string(colors[choice.entry_pin]); }
+                            else if (def.params.etb_sacrifice_unless_pay)
+                            { label += choice.entry_pin ? " — pay " + def.params.etb_sacrifice_unless_pay->ToString()
+                                                        : " — sacrifice it"; }
+                            else if (LandLotusSacrificeCount(def.params) > 0)
+                            {
+                                const auto picks = LotusSacrificePicks(state,state.active_player_index,def,-1);
+                                if (static_cast<std::size_t>(choice.entry_pin) < picks.size())
+                                {
+                                    label += " — sacrifice ";
+                                    for (const int index : picks[static_cast<std::size_t>(choice.entry_pin)])
+                                    {
+                                        if (index >= 0 && static_cast<std::size_t>(index) < state.battlefield.size())
+                                        {
+                                            const auto& land = state.battlefield[static_cast<std::size_t>(index)].card;
+                                            label += land.m_name.str() + " #" + std::to_string(land.m_number) + " ";
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+        }
+        os << "{\"index\":" << i << ",\"kind\":"; JsonStr(os,kind);
+        os << ",\"name\":"; JsonStr(os,card);
+        os << ",\"label\":"; JsonStr(os,label);
+        os << ",\"card_number\":" << (choice.kind == Kind::Mana ? choice.mana.num : choice.card_number)
+           << ",\"activation_source_number\":" << choice.action.sac_source_id
+           << ",\"activation_target_number\":" << choice.action.sac_victim_id
+           << ",\"cast_card_number\":" << choice.action.cast_card_number
+           << ",\"exile_card_number\":" << choice.action.exile_cast_source_number
+           << ",\"free_source_number\":" << choice.action.free_mana_source_number
+           << ",\"search_pin\":" << choice.search_pin << ",\"entry_pin\":" << choice.entry_pin
+           << ",\"shock_choice\":" << choice.shock_choice
+           << ",\"mana_amount\":" << mana_amount
+           << ",\"mana_sacrifice\":" << (mana_sacrifice ? "true" : "false")
+           << ",\"mana_note\":"; JsonStr(os, mana_note); os << "}";
+    });
+    json.Note("Choose a response, or pass to resolve the next stack object. Passing with an empty stack ends upkeep.");
+}
+
 static void WriteTutorDecisionJson(std::ostream& os, const GameState& s, const std::string& source,
                                    const std::vector<std::string>& candidates, int heuristic_default,
                                    int decision_index, const std::vector<int>& suggested)
@@ -7144,6 +7297,7 @@ g_play_attack_mode_chooser = nullptr;
 g_play_lifegain_counters_chooser = nullptr;
 g_play_fling_chooser = nullptr;
 g_play_tutor_chooser = nullptr;
+g_play_upkeep_response_chooser = nullptr;
 g_play_lightpaws_chooser = nullptr;
 g_play_firebreathe_chooser = nullptr;
 g_play_jitte_chooser = nullptr;
@@ -7537,6 +7691,7 @@ struct ClaudePlayHarness
     LifegainCountersChooser lifegain_counters_chooser;
     BounceChooser         fling_chooser;
     TutorChooser          tutor_chooser;
+    UpkeepResponseChooser upkeep_response_chooser;
     DragonChooser         dragon_chooser;
     SacTutorChooser       sac_tutor_chooser;
     ReviveChooser         revive_chooser;
@@ -9433,6 +9588,35 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
             std::exit(70);
         };
     g_play_lifegain_counters_chooser = &lifegain_counters_chooser;
+
+    upkeep_response_chooser = [this](const GameState& state,
+                                      const std::vector<UpkeepResponseChoice>& options) -> int
+    {
+        const int di = static_cast<int>(cursor);
+        for (;;)
+        {
+            if (cursor < choices.size())
+            {
+                const int selected = choices[cursor++];
+                if (selected < 0 || static_cast<std::size_t>(selected) >= options.size())
+                { throw std::runtime_error("invalid upkeep priority choice"); }
+                ++decisions_made;
+                if (!log_dir.empty())
+                {
+                    std::ostringstream trace_entry;
+                    trace_entry << "{\"chosen\":" << selected << ",\"decision\":";
+                    WriteUpkeepPriorityDecisionJson(trace_entry,state,options,di);
+                    trace_entry << "}"; trace.push_back(trace_entry.str());
+                }
+                return selected;
+            }
+            std::cout << "<<<CLAUDE_DECISION>>>\n";
+            WriteUpkeepPriorityDecisionJson(std::cout,state,options,di);
+            std::cout << "<<<END_DECISION>>>\n"; std::cout.flush();
+            if (!AwaitMoreChoices()) { std::exit(70); }
+        }
+    };
+    g_play_upkeep_response_chooser = &upkeep_response_chooser;
 
     // Tutor pick: the human picks WHICH card to search up, or -1 to decline ("you MAY search").
     // Fires both for an ETB off a PUT (Lackey cheat / Vial deploy / Muxus reveal drops a Goblin
@@ -11418,6 +11602,30 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     // summary substring. Guards menu-display collapses, which no line verdict can see (a hidden twin row still
     // matches every line). Optional per entry: "fetch_target" (exact) narrows the rows counted. Runs on the board
     // as authored, like validate_line, and returns.
+    // Test the same owned upkeep menu and JSON writer the interactive hook uses.
+    if (j.contains("expect_upkeep_menu"))
+    {
+        GameState view = state;
+        view.turn_number = turn;
+        view.phase = Phase::Beginning; view.step = Step::Upkeep;
+        const auto choices = CollectUpkeepResponses(view);
+        std::ostringstream emitted;
+        WriteUpkeepPriorityDecisionJson(emitted, view, choices, 0);
+        const std::string text = emitted.str();
+        const auto first = text.find('{'), last = text.rfind('}');
+        const json decision = json::parse(text.substr(first, last - first + 1));
+        const auto& options = decision.at("options");
+        for (const auto& expected : j.at("expect_upkeep_menu"))
+        {
+            const std::string kind = expected.at("kind").get<std::string>();
+            const auto count = std::count_if(options.begin(), options.end(), [&](const auto& option)
+            { return option.at("kind") == kind; });
+            if (count != expected.at("count").get<int>())
+            { std::cerr << "scenario: FAIL upkeep menu count for " << kind << "\n"; return 1; }
+        }
+        std::cout << text << "\nscenario: PASS (upkeep menu)\n";
+        return 0;
+    }
     if (j.contains("expect_menu"))
     {
         GameState s = state;

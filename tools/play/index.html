@@ -2566,7 +2566,7 @@ function legendKeepLabel(o){
   if (Array.isArray(o.attached) && o.attached.length) bits.push('with '+o.attached.join(', '));
   return bits.join(' · ');
 }
-const SUBDECISIONS = ['scry','reorder','surveil','exile_reorder','bottom_order','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put'];
+const SUBDECISIONS = ['upkeep_priority','scry','reorder','surveil','exile_reorder','bottom_order','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put'];
 // The plan the engine flagged as a go-off, or null.
 //
 // TWO STRENGTHS, and the button says which (USER 2026-09-10: *"we require a much more aggressive,
@@ -4880,7 +4880,7 @@ function renderDecisionPanel(d, dec){
   const panelScroll=sameDecision ? panel.scrollTop : 0;
   const gridScroll=sameDecision ? [...panel.querySelectorAll('.tutgrid')].map(g=>g.scrollTop) : [];
   const isLook = dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder'||dec==='bottom_order';
-  const isModal = isLook || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
+  const isModal = isLook || dec==='upkeep_priority' || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
                 || dec==='replicate' || dec==='mulligan' || dec==='bottom' || dec==='land_entry' || dec==='dragon' || dec==='sac_tutor' || dec==='revive' || dec==='rummage'
                 || dec==='lightpaws' || dec==='firebreathe' || dec==='storage_hold' || dec==='jitte' || dec==='choose_color' || dec==='choose_creature_type' || dec==='choose_abilities' || dec==='creature_type'
                 || dec==='lackey_put' || dec==='demonstrate' || dec==='echo' || dec==='tutor_etb' // centered card-image modals
@@ -4921,6 +4921,7 @@ function renderDecisionPanel(d, dec){
                   : dec==='eot_put' ? eotPutPanelHtml(d)
                   : dec==='lifegain_counters' ? lifegainCountersPanelHtml(d)
                   : dec==='madness' ? madnessPanelHtml(d)
+                  : dec==='upkeep_priority' ? upkeepPriorityPanelHtml(d)
                   : dec==='tutor_etb' ? tutorPanelHtml(d)
                   : dec==='echo' ? echoPanelHtml(d)
                   : dec==='lightpaws' ? lightPawsPanelHtml(d)
@@ -5549,6 +5550,22 @@ function freeCastPanelHtml(d){
 }
 // Tutor target picker: IMAGE-based central modal, SINGLE-SELECT over legal candidates.
 // Library searches may be declined; targeted graveyard returns use -1 for the AI target.
+function upkeepPriorityPanelHtml(d){
+  let html='<h3>Upkeep — choose a response</h3>'+
+    `<div class="sub">${d.stack_size ? 'You may respond before the next stack object resolves.' : 'You may act now, or pass to move to the draw step.'}</div>`;
+  html+='<div class="tutgrid">';
+  for(const option of d.options||[]){
+    html+=`<button type="button" data-upkeep="${option.index}" class="${option.kind==='pass'?'primary':'ghost'}">`+
+      (option.name?`<img loading="lazy" src="${scryImg(option.name,'small')}" alt=""/>`:'')+
+      `<span>${esc(option.label||option.name||'Pass')}</span></button>`;
+  }
+  return html+'</div>';
+}
+function commitUpkeepPriority(d,index){
+  const option=(d.options||[]).find(value=>value.index===index);
+  if(!option) return;
+  pushChoice(d,index,option.label||option.name||'Upkeep response');
+}
 function tutorPanelHtml(d){
   const cands=d.candidates||[];
   if(d.upkeep_ability){
@@ -6315,6 +6332,8 @@ function wireDecisionPanel(d, dec){
     panel.querySelectorAll('[data-lgc]').forEach(b=>b.onclick=()=>commitLifegainCounters(d, +b.dataset.lgc));
   else if (dec==='madness')
     panel.querySelectorAll('[data-mad]').forEach(b=>b.onclick=()=>commitMadness(d, +b.dataset.mad));
+  else if (dec==='upkeep_priority')
+    panel.querySelectorAll('[data-upkeep]').forEach(b=>b.onclick=()=>commitUpkeepPriority(d,+b.dataset.upkeep));
   else if (dec==='tutor_etb')
     panel.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>commitTutor(d, +b.dataset.opt));
   else if (dec==='echo')

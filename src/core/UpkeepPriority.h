@@ -50,8 +50,11 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
     {
         Choice decline; decline.kind = Choice::Kind::MiracleDecline; decline.card_number = miracle;
         out.push_back(decline);
-        Choice accept = decline; accept.kind = Choice::Kind::MiracleAccept;
-        out.push_back(std::move(accept));
+        if (GameEngine::CanAnnounceUpkeepMiracle(state, miracle))
+        {
+            Choice accept = decline; accept.kind = Choice::Kind::MiracleAccept;
+            out.push_back(std::move(accept));
+        }
         return RankedUpkeepResponses(std::move(out));
     }
     const auto searches = GameEngine::UpkeepLandSearchChoices(state);

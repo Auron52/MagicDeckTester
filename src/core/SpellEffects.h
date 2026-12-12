@@ -32531,6 +32531,14 @@ inline bool IsArchiveTrapAlternative(const CardDefinition& def, const GameState&
         && pin == "archive_trap_zero" && state.opponent_searched_library_this_turn;
 }
 
+// A mana-waiving permission is itself the spell's alternative cost. Encoded
+// alternative-cost pins must not silently combine with it or bypass taxes.
+inline bool WaivedCastAlternativePinLegal(const CardDefinition& def, const std::string& pin)
+{
+    return !IsFireblastAlternative(def, pin)
+        && !(def.params.archive_trap_free_if_opponent_searched && pin == "archive_trap_zero");
+}
+
 inline std::vector<int> FireblastMountains(const GameState& state, int controller)
 {
     std::vector<int> out;

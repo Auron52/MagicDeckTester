@@ -1,0 +1,25 @@
+{
+  "original_cell": 984,
+  "original_session": 90097,
+  "actual_chunk": "fb7df7",
+  "actual_exit": 0,
+  "persist": "30444f",
+  "source": "b230ab645698b5c7cfb8a86a2f9e67b3af9745c8",
+  "registration": 5,
+  "focused": [
+    62,
+    1567
+  ],
+  "human": [
+    59,
+    1530
+  ],
+  "routine": [
+    647,
+    2734813
+  ],
+  "signature_comparisons": 9144,
+  "mismatches": 0,
+  "after_paths": 3788,
+  "after_exit": 0
+}

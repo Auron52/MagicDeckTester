@@ -1009,6 +1009,21 @@ int GameEngine::UpkeepMiracleCard(const GameState& state)
     return definition && definition->params.miracle_cost.has_value() ? number : 0;
 }
 
+bool GameEngine::CanAnnounceUpkeepMiracle(const GameState& state, int card_number)
+{
+    if (card_number <= 0 || UpkeepMiracleCard(state) != card_number
+        || state.casts_remaining_this_turn == 0) { return false; }
+    const auto& hand = state.ActivePlayer().hand;
+    const auto card = std::find_if(hand.begin(), hand.end(),
+        [=](const Card& value) { return value.m_number == card_number; });
+    const auto* definition = CardDatabase::Instance().LookupCached(*card);
+    const ManaCost cost = EffectiveSpellCostWithBase(*definition, state, *definition->params.miracle_cost);
+    GameState trial = state;
+    const RevealLogPause quiet;
+    const SpellSubtypePayScope subtype(&definition->card);
+    return TapForCostShared(trial, cost, definition->card.IsCreature(), nullptr, false);
+}
+
 bool GameEngine::AnnounceUpkeepMiracle(GameState& state, int card_number)
 {
     if (card_number <= 0 || UpkeepMiracleCard(state) != card_number) { return false; }
