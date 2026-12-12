@@ -3730,6 +3730,14 @@ public:
     // prices; it never interprets a colour mask as floated mana. False defers the
     // choice to the ordinary menu. No mutation of the entry board is permitted.
     virtual bool UsesAutomaticOrchardPreparations() const { return false; }
+    // Provider-requested, fully materialized no-reveal setup casts. The host
+    // replays each cumulative prefix before recollecting complete payoff tails.
+    virtual bool MayOfferAutomaticOrchardSetup(const GameState&, bool) const { return false; }
+    virtual void AutomaticOrchardSetupActions(const GameState&, bool,
+        const std::vector<Action>&, std::vector<Action>&) const {}
+    virtual bool AutomaticOrchardSetupTailAllowed(const GameState&,
+        const std::vector<Action>&, bool) const { return false; }
+
     // Judge a tail collected after an explicit Orchard prefix. Unlike the
     // subset hook, these taps are already owned outside the tail's actions.
     virtual bool CollectedOrchardTailAllowed(const GameState& prefix,

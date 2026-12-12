@@ -7054,6 +7054,120 @@ static bool HinataPayoffOrchardPrepOn()
         && !HumanPlayActive() && !DecisionUnpruned();
 }
 
+// The initial setup policy is cast-only and land-free; ordinary plans remain.
+static bool HinataSetupNativeBoard(const GameState& s)
+{
+    static const std::vector<std::string> own_names{
+        "Forbidden Orchard", "Izzet Boilerworks", "Cascade Bluffs", "Island", "Mountain",
+        "Mystic Monastery", "Reflecting Pool", "Sol Ring", "Ornithopter of Paradise", "Hinata, Dawn-Crowned"};
+    std::vector<int> ids;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.card.m_number <= 0 || std::find(ids.begin(), ids.end(), p.card.m_number) != ids.end()) { return false; }
+        ids.push_back(p.card.m_number);
+        Permanent native;
+        native.controller_index = p.controller_index;
+        native.owner_index = p.owner_index;
+        native.tapped = p.tapped; native.entered_this_turn = p.entered_this_turn;
+        native.damage = p.damage;
+        native.attacks_b0 = p.attacks_b0; native.attacks_b1 = p.attacks_b1; native.attacks_b2 = p.attacks_b2;
+        native.mana_flex = p.mana_flex; // scratch payer residue, never a legal choice
+        if (p.controller_index == s.active_player_index)
+        {
+            if (p.owner_index != s.active_player_index || p.is_token
+                || std::find(own_names.begin(), own_names.end(), p.card.m_name.str()) == own_names.end())
+            { return false; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr) { return false; }
+            native.card = d->card;
+        }
+        else
+        {
+            if (p.owner_index != p.controller_index) { return false; }
+            // The two native passive bodies have distinct canonical builders.
+            if (p.is_token && p.card.m_name == "1/1 Spirit Token")
+            {
+                const TokenProto token = BuildTokenProto(1, 1, {"Spirit"}, "", {});
+                native.card = token.card; native.is_token = true; native.def_absent = token.def_absent;
+            }
+            else if (!p.is_token && p.card.m_number >= GameState::kFirstOppSpawnNumber)
+            {
+                native.card.m_power = p.card.m_power; native.card.m_toughness = p.card.m_toughness;
+                native.card.m_name = std::to_string(p.card.m_power.value_or(0)) + "/"
+                    + std::to_string(p.card.m_toughness.value_or(0)) + " Creature";
+                native.card.RehashName(); native.card.AddType(CardType::Creature);
+            }
+            else { return false; }
+        }
+        native.card.m_number = p.card.m_number;
+        Permanent actual = p;
+        native.card.m_def = nullptr; actual.card.m_def = nullptr;
+        // Defaulted equality rejects future foreign metadata too. Native state
+        // is copied explicitly; no attachment/ability/stat/counter blacklist.
+        if (actual != native) { return false; }
+    }
+    return true;
+}
+
+bool HinataProvider::MayOfferAutomaticOrchardSetup(const GameState& s, bool pre) const
+{
+    if (!HinataPayoffOrchardPrepOn() || pre || !HinataSetupNativeBoard(s)) { return false; }
+    const bool orchard = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == s.active_player_index && p.card.m_name == "Forbidden Orchard"; });
+    if (!orchard) { return false; }
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && (d->params.damage_equals_top_mv || IsCrackleCountSpell(*d) || d->params.damage_divided))
+        { return true; }
+    }
+    return false;
+}
+
+void HinataProvider::AutomaticOrchardSetupActions(const GameState& s, bool pre,
+    const std::vector<Action>& legal, std::vector<Action>& out) const
+{
+    out.clear();
+    if (!MayOfferAutomaticOrchardSetup(s, pre) || !SpasmUntapLiteralOn()) { return; }
+    const bool hinata = HinataInPlay(s);
+    std::vector<InternedName> offered;
+    for (const Action& a : legal)
+    {
+        if (a.kind != Action::Kind::CastFromHand || a.hand_index < 0
+            || static_cast<std::size_t>(a.hand_index) >= s.ActivePlayer().hand.size()) { continue; }
+        const Card& c = s.ActivePlayer().hand[static_cast<std::size_t>(a.hand_index)];
+        if (c.m_is_staged || (hinata ? c.m_name != "Reality Spasm" : c.m_name != "Hinata, Dawn-Crowned"))
+        { continue; }
+        // Plain interchangeable physical setup copies are provider-canonical.
+        // Use the actual first same-name hand card, as the execution host does.
+        const auto first = std::find_if(s.ActivePlayer().hand.begin(), s.ActivePlayer().hand.end(),
+            [&](const Card& x) { return x.m_name == c.m_name; });
+        if (first == s.ActivePlayer().hand.end() || first->m_number != c.m_number
+            || std::find(offered.begin(), offered.end(), c.m_name) != offered.end()) { continue; }
+        Action plain;
+        plain.kind = a.kind; plain.card_name = a.card_name; plain.def = a.def;
+        plain.hand_index = a.hand_index; plain.chosen_x = a.chosen_x;
+        plain.cost = a.cost; plain.eval = a.eval; plain.ritual_float = a.ritual_float;
+        plain.card_mv = a.card_mv; plain.is_noncreature = a.is_noncreature;
+        // All alternative/free/Remand/recorded/reveal riders remain excluded.
+        if (a != plain || (hinata && a.chosen_x <= 0)) { continue; }
+        offered.push_back(c.m_name); out.push_back(std::move(plain));
+    }
+}
+
+bool HinataProvider::AutomaticOrchardSetupTailAllowed(const GameState& s,
+    const std::vector<Action>& actions, bool pre) const
+{
+    if (!MayOfferAutomaticOrchardSetup(s, pre)) { return false; }
+    for (const Action& a : actions)
+    {
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        return d != nullptr && (d->params.damage_equals_top_mv || IsCrackleCountSpell(*d) || d->params.damage_divided);
+    }
+    return false;
+}
+
 bool HinataProvider::UsesAutomaticOrchardPreparations() const { return HinataPayoffOrchardPrepOn(); }
 
 bool HinataProvider::RestrictsSelectedPrefixActions() const { return HinataPayoffOrchardPrepOn(); }

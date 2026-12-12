@@ -2086,6 +2086,12 @@ class HinataProvider : public DeckProvider
 {
 public:
     bool UsesAutomaticOrchardPreparations() const override;
+    bool MayOfferAutomaticOrchardSetup(const GameState& s, bool pre) const override;
+    void AutomaticOrchardSetupActions(const GameState& s, bool pre,
+        const std::vector<Action>& legal, std::vector<Action>& out) const override;
+    bool AutomaticOrchardSetupTailAllowed(const GameState& s,
+        const std::vector<Action>& actions, bool pre) const override;
+
     bool RestrictsSelectedPrefixActions() const override;
     bool SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
         const std::vector<int>& sel, bool is_pre_combat) const override;

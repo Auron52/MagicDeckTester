@@ -4390,16 +4390,43 @@ TEST_CASE("Hinata setup transport prepares a recollected Soulfire after the real
         {
             for (int i = 0; i < 5; ++i) { PutRfx(entry, "Mountain", 20301 + i); }
             for (int i = 0; i < 3; ++i) { PutRfx(entry, "Island", 20310 + i); }
-            PutRfx(entry, "Plains", 20320);
+            PutRfx(entry, "Mystic Monastery", 20320);
             PutRfx(entry, "Sol Ring", 20321);
             PutRfx(entry, "Forbidden Orchard", 20322);
         }
         const char* setup_name = spasm ? "Reality Spasm" : "Hinata, Dawn-Crowned";
         HandRfx(entry, setup_name, 20330);
         HandRfx(entry, "Soulfire Eruption", 20331);
-        if (!spasm) { for (int i = 0; i < 6; ++i) { TokenRfx(entry, 20340 + i, 1, 1, 1, "Spirit"); } }
+        if (!spasm) { for (int i = 0; i < 6; ++i)
+        { TokenRfx(entry, 20340 + i, 1, 1, 1, "Spirit").def_absent = true; } }
         for (int i = 0; i < 30; ++i)
         { Card c = DefRfx("Mountain").card; c.m_number = 20400 + i; entry.players[0].library.push_back(c); }
+        bool generated = false;
+        REQUIRE(provider.MayOfferAutomaticOrchardSetup(entry, false));
+        const auto searched = TurnSolver::EnumerateM2HostPlansForTest(entry);
+        CHECK(std::any_of(searched.begin(), searched.end(), [](const TurnSolver::Plan& p)
+            { return static_cast<bool>(p.main_setup_prefix); }));
+
+        for (const auto& candidate : TurnSolver::EnumerateMainPlans(entry, false))
+        {
+            if (!candidate.main_setup_prefix) { continue; }
+            REQUIRE(candidate.main_setup_prefix->head.actions.size() == 1);
+            CHECK(candidate.actions.front().card_name == setup_name);
+            GameState search = entry;
+            TurnSolver::Plan recorded = candidate;
+            TurnSolver::ApplyPlanWithRecordsForTest(search, recorded, false);
+            ReturnStagedFromHand(search);
+            GameState live = entry;
+            AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+            engine.SetSearchPostCombat(true);
+            MtgTestSeam::CommitPhasePlan(engine, recorded, false);
+            engine.TakeTurn(live, false, ResolveStackRfx);
+            CHECK(GyCount(search, 0, "Soulfire Eruption") == 1);
+            CHECK(boardid::BoardsEqual(search, live));
+            generated = true;
+            break;
+        }
+        CHECK(generated);
         TurnSolver::Plan head;
         head.land_decided = true; head.searched_order = true;
         Action setup; setup.kind = Action::Kind::CastFromHand;

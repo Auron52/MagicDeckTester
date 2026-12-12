@@ -1596,6 +1596,8 @@ enum Site
     kRfxFan,               // the damage-reflection fans (AppendSubdecisionAxes): one unit per probe (MTG_RFX_FAN_CHARGE)
     kPlanPrice,            // a plan list's build price: one unit per N materialised plans (DecisionProvider::PlanListPricePer)
     kDeadCross,            // dead boundary-fan crossings: one unit per MTG_DEAD_CROSS_UNIT_W of one fan (DeadCrossMeter)
+    kMainSetup,            // one real cumulative setup probe
+    kMeterMainSetup,       // same probe on a host with only the decision meter
     kSiteCount
 };
 static constexpr int kFirstMeterOnly = kMeterRolloutStep;
@@ -1603,7 +1605,7 @@ static const char* kNames[kSiteCount] = {
     "rollout_step", "fs_main2", "fs_tranche", "fs_pre", "fs_bp_wave", "fs_group_wave",
     "greedy_fallback", "la_cand", "la_bp_wave", "la_group_wave", "esc_eval", "fs_bp_node",
     "fs_m2_wave", "greedy_walk", "equip_route", "putback_price", "enum_charge", "aa_route",
-    "meter_rollout_step", "meter_greedy_walk", "cache_hit", "rfx_fan", "plan_price", "dead_cross"
+    "meter_rollout_step", "meter_greedy_walk", "cache_hit", "rfx_fan", "plan_price", "dead_cross", "main_setup", "meter_main_setup"
 };
 static std::atomic<long long> g_units[kSiteCount];
 }   // namespace unitsite
@@ -3040,7 +3042,8 @@ namespace
             }
             long long site_tot = 0;
             for (int i = 0; i < unitsite::kSiteCount; ++i)
-            { if (i != unitsite::kMeterRolloutStep && i != unitsite::kMeterGreedyWalk) { site_tot += unitsite::g_units[i].load(); } }
+            { if (i != unitsite::kMeterRolloutStep && i != unitsite::kMeterGreedyWalk
+                     && i != unitsite::kMeterMainSetup) { site_tot += unitsite::g_units[i].load(); } }
             std::cerr << "[rollout-stats] units_total=" << site_tot << "\n";
             std::cerr << "[rollout-stats] nested_exh_axis skipped=" << g_nested_exh_skipped.load() << "\n";
             {
@@ -3053,7 +3056,7 @@ namespace
                       << " share=" << (site_tot ? static_cast<double>(g_units_after_spent.load()) / site_tot : 0.0) << "\n";
             {
                 long long meter_tot = 0;
-                for (int i : { unitsite::kMeterRolloutStep, unitsite::kMeterGreedyWalk })
+                for (int i : { unitsite::kMeterRolloutStep, unitsite::kMeterGreedyWalk, unitsite::kMeterMainSetup })
                 { meter_tot += unitsite::g_units[i].load(); }
                 if (meter_tot > 0) { std::cerr << "[rollout-stats] meter_only_units=" << meter_tot << " (unbudgeted work billed to MTG_DECISION_WORK_X's meter)\n"; }
             }
@@ -68485,6 +68488,25 @@ struct Dumper
 };
 inline Dumper g_dumper;
 }
+// Setup derivation deliberately suppresses recursive setup menus. Keep its
+// result caches disjoint even on nested boards that are not themselves eligible.
+static thread_local bool t_main_setup_deriving = false;
+static void AppendMainSetupCandidates(const GameState& entry, bool pre,
+                                      std::vector<TurnSolver::Plan>& plans, bool greedy = false);
+static bool MainSetupForeignContext()
+{
+    return HumanPlayActive() || g_honest_teacher || routetape::Playing() || routetape::Recording()
+        || g_actual_draw_observer != nullptr || g_triggered_draw_deferral != nullptr
+        || g_madness_payer != nullptr || g_paid_exile_cast != nullptr || g_etb_optional_payer != nullptr
+        || g_in_blink_loop || g_gy_batch_scope_active || g_enter_from_graveyard
+        || g_own_etb_depth != 0 || g_lifegain_watch_depth != 0 || g_draw_ping_depth != 0
+        || !g_pending_look_top.empty() || !g_pending_self_bounces.empty()
+        || !g_pending_etb_bounces.empty() || !g_pending_etb_free_casts.empty()
+        || !g_pending_saga_enters.empty() || !g_pending_zero_toughness.empty()
+        || !g_draw_ping_stack.empty() || !g_opp_loss_gains.empty()
+        || g_deferred_orchard_spirits != nullptr;
+}
+
 TurnSolver::Plan TurnSolver::Solve(const GameState& state, bool is_pre_combat, const GreedyPermit& permit)
 {
     routetape::Suspend _rts;   // a solve inside a route link's apply is not the link's own resolution
@@ -68495,6 +68517,8 @@ TurnSolver::Plan TurnSolver::Solve(const GameState& state, bool is_pre_combat, c
     // fresh there, and the live executor path stays untouched by construction. A bound
     // MTG_CANTRIP_ORDER site bypasses (the ban changes Solve's candidate set per site).
     const bool memo_ok = solvememo::Enabled() && !HumanPlayActive()
+                      && !t_main_setup_deriving
+                      && !ResolveProvider(state).MayOfferAutomaticOrchardSetup(state, is_pre_combat)
                       && g_cantrip_order_site == nullptr
                       && (g_cs_solver_nest > 0 || g_fsline_nest > 0);
     static const bool s_fold_verify = EnvOn("MTG_GREEDY_FOLD_VERIFY");
@@ -69896,6 +69920,7 @@ static void AttachCollectedOrchardPrefix(TurnSolver::Plan& tail,
     tail.actions.insert(tail.actions.begin(), owned->taps.begin(), owned->taps.end());
 }
 
+
 TurnSolver::Plan TurnSolver::SolveUncached(const GameState& state, bool is_pre_combat, const GreedyPermit& permit)
 {
     if (is_pre_combat && ProviderMain2Only(state))
@@ -69905,6 +69930,18 @@ TurnSolver::Plan TurnSolver::SolveUncached(const GameState& state, bool is_pre_c
         return idle;
     }
     Plan p = SolveCrackFirst(state, is_pre_combat, permit, 0);
+    if (!t_main_setup_deriving && ResolveProvider(state).MayOfferAutomaticOrchardSetup(state, is_pre_combat))
+    {
+        std::vector<Plan> setup;
+        AppendMainSetupCandidates(state, is_pre_combat, setup, true);
+        for (Plan& candidate : setup)
+        {
+            if ((candidate.wins_this_turn && !p.wins_this_turn)
+                || (candidate.wins_this_turn == p.wins_this_turn && candidate.value > p.value))
+            { p = std::move(candidate); }
+        }
+    }
+
     MarkPlayoutPayDraw(state, is_pre_combat, p);
     return p;
 }
@@ -81233,6 +81270,21 @@ struct PassiveBpEventScope
     PassiveBpEventScope& operator=(const PassiveBpEventScope&) = delete;
 };
 
+struct MainSetupTrial
+{
+    const TurnSolver::Plan* head = nullptr;
+    bool completed = false;
+    bool opens_breakpoint = false;
+    std::uint64_t bp_before = g_bp_any_last;
+};
+static thread_local MainSetupTrial* t_main_setup_trial = nullptr;
+struct MainSetupTrialScope
+{
+    MainSetupTrial* previous;
+    explicit MainSetupTrialScope(MainSetupTrial& trial) : previous(t_main_setup_trial) { t_main_setup_trial = &trial; }
+    ~MainSetupTrialScope() { t_main_setup_trial = previous; }
+};
+
 static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, const TurnSolver::Plan& plan_in,
                                 bool is_pre_combat, std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture,
                                 const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out,
@@ -90251,6 +90303,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     land_slot_top_armed = true;   // the plan's land position counts THIS section's casts (consumed at entry)
     human_v2_armed      = human_v2;   // the whole-sequence walk, TOP-LEVEL section only (consumed at entry)
     apply_plan_actions(plan.actions, plan.searched_order);
+    if (t_main_setup_trial != nullptr && t_main_setup_trial->head == &plan_in)
+    {
+        t_main_setup_trial->completed = true;
+        t_main_setup_trial->opens_breakpoint = g_bp_any_last != t_main_setup_trial->bp_before
+            || bp_truncate || bp_seen != 0;
+        return; // HEAD ends here, before any trailing/deferred/dig/main-end work.
+    }
     if (setup_tail_payment) { line_section_acts = &setup_tail_execution; }
     land_slot_top_armed = false;
     human_v2_armed   = false;
@@ -116849,6 +116908,10 @@ static void PreAxesProviderPlanListFilter(const GameState& state, bool is_pre_co
 
 static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state, PbLazyLayout* pb_lazy = nullptr)
 {
+    const bool setup = !t_main_setup_deriving
+        && ResolveProvider(state).MayOfferAutomaticOrchardSetup(state, false);
+    if (setup && pb_lazy != nullptr) { *pb_lazy = PbLazyLayout{}; pb_lazy = nullptr; }
+
     std::vector<TurnSolver::Plan> plans = EnumeratePlans(state, false);
     // The post-combat main's crack-first plans of every held untapped-land fetch (no land drop here: the board
     // is its own pre-drop state). See AppendHeldFetchCrackFirstPlans.
@@ -116864,6 +116927,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     AppendSoulbondDeclineVariants(state, plans, pb_lazy);
     AppendMiraclePlanVariants(state, plans, pb_lazy);
     ApplyProviderPlanListFilter(state, /*is_pre_combat=*/false, plans, pb_lazy);
+    if (setup) { AppendMainSetupCandidates(state, false, plans); }
     return plans;
 }
 
@@ -117782,6 +117846,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncached(const GameSt
                                                                     bool is_pre_combat,
                                                                     PbLazyLayout* pb_lazy = nullptr)
 {
+    const bool setup = !t_main_setup_deriving
+        && ResolveProvider(state).MayOfferAutomaticOrchardSetup(state, is_pre_combat);
+    if (setup && pb_lazy != nullptr) { *pb_lazy = PbLazyLayout{}; pb_lazy = nullptr; }
+
     if (is_pre_combat && ProviderMain2Only(state))
     {
         TurnSolver::Plan idle;
@@ -117923,6 +117991,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncached(const GameSt
         }
     }
     AppendMiraclePlanVariants(state, all, pb_lazy);
+    if (setup) { AppendMainSetupCandidates(state, is_pre_combat, all); }
     return all;
 }
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const GameState& state,
@@ -120968,6 +121037,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& sta
     // The memo's own verifier compares whole lists: it keeps every list it sees whole.
     if (enummemo::VerifyOn()) { pb_lazy = nullptr; }
     const bool memo_ok = enummemo::Enabled() && !HumanPlayActive()
+                      && !t_main_setup_deriving
+                      && !ResolveProvider(state).MayOfferAutomaticOrchardSetup(state, is_pre_combat)
                       && !g_bp_root_enum
                       && g_bp_enum_depth == 0
                       && groupwave::g_state.tranche_rank < 0
@@ -121280,6 +121351,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& sta
 static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& state)
 {
     const bool memo_ok = enummemo::Enabled() && !HumanPlayActive()
+                      && !t_main_setup_deriving
+                      && !ResolveProvider(state).MayOfferAutomaticOrchardSetup(state, false)
                       && !g_bp_root_enum
                       && g_bp_enum_depth == 0
                       && groupwave::g_state.tranche_rank < 0
@@ -121826,6 +121899,10 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     workctr::Inc(workctr::kSimKey);
     ++combatpin::t_reads;   // folds the combat pins (GameState.h, COMBAT-PIN READ WITNESS)
     TranspositionTable::Key k;
+    if (t_main_setup_deriving) { Fold(k, 0x4D32534554555001ull); }
+    else if (ResolveProvider(state).UsesAutomaticOrchardPreparations()
+        && MainSetupForeignContext())
+    { Fold(k, 0x4D32534554555002ull); }
     if (!state.upkeep_sac_tutor_triggers.empty())
     {
         Fold(k, 0xD07A6034ull); Fold(k, state.next_upkeep_sac_tutor);
@@ -146757,6 +146834,166 @@ static void AppendDoublerUndoPlans(const GameState& state, bool is_pre_combat, s
 //
 // The BASE enumeration of a main-phase menu, shared by EnumerateMainPlans and EnumerateMainPlansSeq. `pb_lazy`
 // (EnumerateMainPlansSeq only): the fanned axes stay lazy (PbLazyLayout).
+// Complete setup alternatives, materialized before ranking. Provider owns eligibility.
+static bool MainSetupShouldStop(bool greedy)
+{
+    if (gamework::Poll()) { return true; }
+    if (g_decision_budget != nullptr && g_decision_budget->Overrun()) { return true; }
+    return greedy && g_greedy_charge_budget != nullptr
+        && (g_greedy_charge_budget->Exhausted() || g_greedy_charge_budget->Overrun());
+}
+static void MainSetupChargeProbe(bool greedy)
+{
+    SearchBudget* const budget = greedy ? g_greedy_charge_budget : g_decision_budget;
+    if (budget != nullptr) { ConsumeAt(budget, unitsite::kMainSetup); }
+    else
+    {
+        if (cachecharge::t_rec != nullptr) { CacheChargeNoteNull(); }
+        if (decisionwork::Armed())
+        {
+            TurnSolver::NoteChargingSubsearch();
+            decisionwork::Add(1);
+            if (s_rollout_stats) { unitsite::g_units[unitsite::kMeterMainSetup].fetch_add(1, std::memory_order_relaxed); }
+        }
+    }
+}
+static bool MainSetupSemanticCardEqual(Card a, Card b)
+{
+    a.m_def = nullptr; b.m_def = nullptr;
+    return a == b;
+}
+
+template<class CardsA, class CardsB>
+static bool MainSetupCardsEqual(const CardsA& a, const CardsB& b)
+{
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(),
+        [](const Card& x, const Card& y) { return MainSetupSemanticCardEqual(x, y); });
+}
+
+static bool MainSetupLibrariesEqual(Library a, Library b)
+{
+    for (Card& c : a) { c.m_def = nullptr; }
+    for (Card& c : b) { c.m_def = nullptr; }
+    return a == b;
+}
+
+static bool MainSetupHiddenZonesUnchanged(const GameState& entry, const GameState& post,
+                                         const TurnSolver::Plan& head)
+{
+    if (entry.turn_number != post.turn_number || entry.phase != post.phase
+        || entry.search_count != post.search_count || !entry.stack.empty() || !post.stack.empty()
+        || !MainSetupCardsEqual(entry.exile, post.exile)
+        || !MainSetupCardsEqual(entry.opponent2_hand, post.opponent2_hand)
+        || !MainSetupLibrariesEqual(entry.opponent2_library, post.opponent2_library)
+        || post.spells_cast_this_turn != entry.spells_cast_this_turn + static_cast<int>(head.actions.size()))
+    { return false; }
+    std::vector<Card> hand = entry.ActivePlayer().hand;
+    std::vector<Card> graveyard = entry.ActivePlayer().graveyard;
+    for (const Action& a : head.actions)
+    {
+        if (a.hand_index < 0 || static_cast<std::size_t>(a.hand_index) >= entry.ActivePlayer().hand.size())
+        { return false; }
+        const Card& original = entry.ActivePlayer().hand[static_cast<std::size_t>(a.hand_index)];
+        auto in_hand = std::find_if(hand.begin(), hand.end(), [&](const Card& c)
+            { return c.m_number == original.m_number; });
+        if (in_hand == hand.end()) { return false; }
+        hand.erase(in_hand);
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(original);
+        if (d == nullptr) { return false; }
+        if (d->card.IsPermanentCard())
+        {
+            if (std::none_of(post.battlefield.begin(), post.battlefield.end(), [&](const Permanent& p)
+                { return p.controller_index == entry.active_player_index
+                    && p.card.m_number == original.m_number && p.card.m_name == original.m_name; }))
+            { return false; }
+        }
+        else { graveyard.push_back(original); }
+    }
+    for (std::size_t i = 0; i < entry.players.size(); ++i)
+    {
+        const Player& before = entry.players[i]; const Player& after = post.players[i];
+        const bool active = static_cast<int>(i) == entry.active_player_index;
+        if (!MainSetupCardsEqual(active ? hand : before.hand, after.hand)
+            || !MainSetupCardsEqual(active ? graveyard : before.graveyard, after.graveyard)
+            || !MainSetupLibrariesEqual(before.library, after.library)
+            || !MainSetupCardsEqual(before.sideboard, after.sideboard)
+            || before.cards_drawn_this_turn != after.cards_drawn_this_turn
+            || before.first_draw_card_number_this_turn != after.first_draw_card_number_this_turn
+            || before.pending_miracle_card_number != after.pending_miracle_card_number
+            || before.lands_played_this_turn != after.lands_played_this_turn)
+        { return false; }
+        auto staged_before = before.staged_cards, staged_after = after.staged_cards;
+        for (auto& c : staged_before) { c.card.m_def = nullptr; }
+        for (auto& c : staged_after) { c.card.m_def = nullptr; }
+        auto suspend_before = before.suspended_cards, suspend_after = after.suspended_cards;
+        for (auto& c : suspend_before) { c.card.m_def = nullptr; }
+        for (auto& c : suspend_after) { c.card.m_def = nullptr; }
+        if (staged_before != staged_after || suspend_before != suspend_after) { return false; }
+    }
+    return true;
+}
+
+static void AppendMainSetupCandidates(const GameState& entry, bool pre,
+                                     std::vector<TurnSolver::Plan>& plans, bool greedy)
+{
+    if (t_main_setup_deriving || MainSetupForeignContext()
+        || !ResolveProvider(entry).MayOfferAutomaticOrchardSetup(entry, pre)) { return; }
+    struct Deriving
+    {
+        bool previous = t_main_setup_deriving;
+        Deriving() { t_main_setup_deriving = true; }
+        ~Deriving() { t_main_setup_deriving = previous; }
+    } deriving;
+    const auto entry_numbers = TurnSolver::HandCardNumbers(entry);
+    std::vector<TurnSolver::Plan> added;
+    std::function<void(const GameState&, const TurnSolver::Plan&)> visit;
+    visit = [&](const GameState& before_next, const TurnSolver::Plan& prefix)
+    {
+        // Same decision budget as the enclosing host; no separate branch cap.
+        if (MainSetupShouldStop(greedy)) { return; }
+        const auto legal = CollectActions(before_next, pre);
+        std::vector<Action> extensions;
+        ResolveProvider(before_next).AutomaticOrchardSetupActions(before_next, pre, legal, extensions);
+        const auto current_numbers = TurnSolver::HandCardNumbers(before_next);
+        for (Action action : extensions)
+        {
+            if (MainSetupShouldStop(greedy)) { break; }
+            if (action.hand_index < 0 || static_cast<std::size_t>(action.hand_index) >= current_numbers.size())
+            { continue; }
+            const int number = current_numbers[static_cast<std::size_t>(action.hand_index)];
+            const auto original = std::find(entry_numbers.begin(), entry_numbers.end(), number);
+            if (original == entry_numbers.end()) { continue; }
+            action.hand_index = static_cast<int>(original - entry_numbers.begin());
+            TurnSolver::Plan head = prefix;
+            head.value += action.eval;
+            head.actions.push_back(std::move(action));
+            MainSetupChargeProbe(greedy);
+            GameState post = entry;
+            MainSetupTrial trial{&head};
+            {
+                MainSetupTrialScope scope(trial);
+                ApplyPlanDirect(post, head, pre);
+            }
+            if (!trial.completed || trial.opens_breakpoint
+                || !MainSetupHiddenZonesUnchanged(entry, post, head)) { continue; }
+            for (const auto& tail : TurnSolver::EnumerateMainPlans(post, pre))
+            {
+                if (!tail.orchard_collection_prefix
+                    || !ResolveProvider(post).AutomaticOrchardSetupTailAllowed(post, tail.actions, pre)) { continue; }
+                if (auto line = TurnSolver::ComposeMainSetupPlan(entry, head, post, tail))
+                { added.push_back(std::move(*line)); }
+            }
+            // Accepted physical casts leave hand. Replaying the cumulative HEAD
+            // from ORIGINAL entry binds payment to its complete HEAD context.
+            visit(post, head);
+        }
+    };
+    TurnSolver::Plan empty;
+    empty.value = 0; empty.land_decided = true; empty.searched_order = true;
+    visit(entry, empty);
+    plans.insert(plans.end(), std::make_move_iterator(added.begin()), std::make_move_iterator(added.end()));
+}
+
 static std::vector<TurnSolver::Plan> MainPlansBase(const GameState& state, bool is_pre_combat, PbLazyLayout* pb_lazy)
 {
     playtiming::Scope tm_base(&playtiming::T().enum_base);
@@ -146766,6 +147003,7 @@ static std::vector<TurnSolver::Plan> MainPlansBase(const GameState& state, bool 
     // menu this frame is offering.
     viewerplancap::Acc() = viewerplancap::Trunc{};
     std::vector<TurnSolver::Plan> plans = EnumeratePlansWithLand(state, is_pre_combat, pb_lazy);
+
     viewerplancap::Last() = viewerplancap::Acc();
     return plans;
 }
@@ -146822,7 +147060,8 @@ TurnSolver::MainPlanSeq TurnSolver::EnumerateMainPlansSeq(const GameState& state
 {
     MainPlanSeq seq;
     static const bool s_devour_menu_trace = EnvOn("MTG_DEVOUR_TRACE");
-    if (HumanPlayActive() || s_devour_menu_trace || !PbLazyCandsOn())
+    if (HumanPlayActive() || s_devour_menu_trace || !PbLazyCandsOn()
+        || (!t_main_setup_deriving && ResolveProvider(state).MayOfferAutomaticOrchardSetup(state, is_pre_combat)))
     {
         seq.m_impl->real = EnumerateMainPlans(state, is_pre_combat);
         return seq;
@@ -147838,7 +148077,8 @@ static TurnSolver::Plan SearchedSecondMainMemoized(const GameState& state, int d
                                                    TranspositionTable* tt)
 {
     static const bool s_no_memo = EnvOn("MTG_NO_M2_SEARCH_MEMO");
-    if (s_no_memo || HumanPlayActive() || g_cantrip_order_site != nullptr)
+    if (s_no_memo || HumanPlayActive() || g_cantrip_order_site != nullptr
+        || t_main_setup_deriving || ResolveProvider(state).MayOfferAutomaticOrchardSetup(state, false))
     {
         return TurnSolver::SolveWithLookahead(state, /*is_pre_combat=*/false, depth, max_turns,
                                               budget, /*enforce_budget=*/false, second_main, tt);
@@ -148056,6 +148296,7 @@ static TurnSolver::Plan RolloutPreCombatSolve(const GameState& state, int depth,
 {
     const bool finite_budget = (budget != nullptr && !budget->Unlimited());
     if (depth <= 0 || !m1memo::On() || HumanPlayActive() || g_cantrip_order_site != nullptr
+        || t_main_setup_deriving || ResolveProvider(state).MayOfferAutomaticOrchardSetup(state, true)
         || (finite_budget && budget->Overrun()))
     {
         return TurnSolver::SolveWithLookahead(state, /*is_pre_combat=*/true, depth, max_turns,
@@ -156358,6 +156599,8 @@ static long long MtgTurnCensusFlag(int f)   // nodekind's non-exclusive plan fla
     X(u_rfx_fan,          MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kRfxFan]))               \
     X(u_plan_price,       MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kPlanPrice]))            \
     X(u_dead_cross,       MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kDeadCross]))            \
+    X(u_main_setup,       MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kMainSetup]))            \
+    X(u_meter_main_setup, MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kMeterMainSetup]))       \
     /* ---- BRANCHING: how many lines were built, scored and paid for. ---- */                    \
     X(cand_scored,        MTG_TURN_CENSUS_CV(g_cand_scored))                                      \
     /* ---- THE ENUMERATION WALK: the space, and the FUNNEL that trims it. ----                   \
