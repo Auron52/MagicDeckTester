@@ -1,3 +1,33 @@
+## Active owner checkpoint — 2026-12-12 03:19 UTC
+
+Owner v3/fullgoalACTIVE; source freezes ended only after actual Hinata v6 and
+shipped probe completion/proofs. V6 completion1017 ACTUAL0/2f02b1:15focused/846,
+338regression/3,360,301,18,336sig0,539afterproofPASS. Exact2 screen1070 ACTUAL0/
+c468ca,4327runtime+539build afterPASS,30,672sig0/noNCFD,actualchild0. gi45WIN6/
+24,081units(native24,220,-139;v5-2059);gi26WIN7/47,141(native47,055,+86;v5-285).
+Physical outcomes exactnative, quality2, full16 NOT launched since remaining
+cost gatefails. Evidence preserved hinata-literal-spasm-v6-screen.tar.gz285689bytes
+SHA466c970b6dcc233dcf28bfff964d577592ca2869048d89c13938c7364adae5c2 +JSON.
+
+Next narrow source amendment (unbuilt): onlyfirst_setup optimistic blue quantity
+upper bound uses shared SourceColorCapLive (GROSS filter2, conditionalovercount,
+unknown=>declineprune) pluscurrentliteralU/wild. NoOPSnegativeprune/nonemptyHEAD
+change. Newfixture oneIslandcannotfundUU, Island+floatUcan, Bluffs gross2kept even
+withoutfeed. Existing first-onlyunused-tapped-face fold retained. Sourcechanges
+are WIP5files on c502; no default/adoption/quality/cap waiver. Prepare v7 two4GiB
+compiler slots: protectedCG9+compiler8+host3=20GiB, actualfreshadmission required.
+V6 historicalproofs/archive immutable; prepared fullruntime-v3 remains unlaunched
+and will require final build retarget before use.
+
+CG9dc0abc76 source and Coin00ad1fcf7 evidence docs PUSHED, bounded2caseWIN4proved.
+Protected currentCG2688203/start48236093 remains11/180 ACTIVE/frozen, noduplicate.
+Owneractual03:11:15.249747 fire1007 harvested0/ca5659; healthall4timers/jobs,OOM0.
+Rearmed ownernextfire session19828/cell1062 for03:36:15;2h03:46:16. v4 actual
+03:11:25.935334 ACK/rearmed2742336/cell59,next03:36:25;root03:22:01/2876.
+Merge-tree compatibility c502+CG9dc: only adjacent fixture-addition conflict,
+no source/header conflicts; no integrationcheckout/adoption yet. Reference195safe
+priorroot07f85e. No shared/PRIMARY/viewer mutation; active-host coverageonly.
+
 ## Active owner checkpoint — 2026-12-12 03:10 UTC
 
 Sole v3 writer/integrator; full Coin→proper shared landing→PRIMARY build/viewer→
