@@ -24,6 +24,13 @@ are exact, balanced threadCPU1.008; broader PGO quality/cost remain owed.
 See report102 and `mana-budget-quality-attribution.md`. No strategic prune or
 mana-clean ledger waiver follows.
 
+The separate lazy candidate-reset prototype98179ab7a preserves1,556 control
+games and passes4,848 unit cases, with a strengthened cold-summary test
+passing29 assertions after its own rebuild. Its small matched-Release CPU
+screen is0.994overall /0.981on selected Gods1060480; PGO/all-deck savings
+remain unproved. Canonical PGO648 and compiler/combined-flags parity649 are
+running before broader quality work. Report103 retains exact scope.
+
 The evaluated Hollow-first experiment now preserves its backup combat line.
 The broad rule lost seed 11504307 at actual d8/b0 (T7→T8), so it was rejected.
 A funded condition using the existing exact payment check keeps that T7 line

@@ -1,3 +1,87 @@
+# Live checkpoint: source98179 validated; PGO648/649 and diagnostic650 running
+
+- Source98179ab7a /srcfb18ab50ddd361b49c4938f94a7524a75787c9e6 is committed,
+  src clean. All flags DEFAULT OFF. Publication after report103 is next.
+  Goal ACTIVE, concrete progress. No adoption/GT/default/ledger changes.
+- Build643/644/full645 OWNexit0 collected, controller5247 CLOSED. All1556
+  games exact baseline638 and lazyOFF/ON across priceOFF/ON, finalFP/work/
+  price counters exact, zeroBOARD/ENABLER mismatches, known5cyclingOFF1060075
+  fidelity observations. Full6454848cases/3858055assertions,0skips.
+- Only the new unit test then changes: unique physical boards and counters
+  force actual fresh summaries, avoiding cache-hit masking. Testbuild646
+  owner81480 own0, focused6461case/29assertions own0. Production code unchanged;
+  do NOT claim3858059 full assertions. Receipts in lazy644/validated.json.
+- CPU647 own0, controller5259 CLOSED:112 matchedRelease games, pricefixedON,
+  lazyOFF/ON, all outcomes/work exact644. BalancedCPU.994overall/.981hotGods.
+  Small selected saving only; no PGO/all-deck overhead repair is claimed.
+- PGO648 owner40643 RUNNING; ONLYfunctions5265 owns whole648->649 chain.
+  Canonical ./build.sh pgo fullsuite; defaultnproc32compile/train/RSS28.
+  Source98179/srcfb18 frozen. Training360jobs/9526games. At06:11UTC all32
+  workers observedR (35threads total), processRSS~1.2G then, no underuse.
+  NO C++ EDITS until all build phases terminal. No stale PGO evidence.
+- On648 own0 wrapper freezesi91 and verifies SRC_TREE/sourceclean/inputs;
+  SAME5265 runs parity649 main32/RSS28. 649 first replays1556Release644
+  controls exactly, then1168 boundON copies across bothprice/lazy modes,
+  all2724 games/717jobs in ONE pool. Requires win/digest/work/finalFP/price
+  exact and zeroBOARD/ENABLER mismatch. This resolves combined-flags risk.
+  649 script syntaxchecked, not launched until648complete. No CPU claim.
+- Diagnostic650 owner67290 ONLYfunctions5268 RUNNING, frozeni90Release.
+  One small2slot/RSS8 pool (other2slots EDF565),46normal games with tagged
+  P16/P17 and action traces, noCPUcomparison beside PGO build. AA3remaining
+  losses x hold0/1 x original/base/trial; Gods/Cycloneknown losses x4policies
+  xP17_ISOLATE0/1; adverseGods1187815/Cyclone1187092 x2formats x3policies.
+  No new source/strategic branch. Inspect every outcome/control/ledger after
+  completion; fulltrial Godssample stillT8 vsoldT5 in both formats sofar,
+  not a completed population verdict. No AAsubset result claimed yet.
+- NEXT after parity: broader matchedPGO quality/CPU, retain original control
+  and all later/lost outcomes. Reused full69 cohort can verify every original
+  file againstwhole553; fresh standard/real2HG controls remain needed. Do not
+  infer passing deck means from the selected8repairs or smallCPUscreens.
+  Fiveknown normal losses stillopen (AA3,Gods,Cyclone);650is attribution only.
+- Latestpublished94550a91e source51b388fd5; Windows48937375376 ONLY5249
+  pending; prior95bed48935815240 ONLY5215 running. Six-ea48927768636 and
+  c7d48919862395 SUCCESS verified. New source98179 not yetpushed.
+- Ref635 all145safe own0. EDF565 ONLY4806 remainsbothbusy,5.5h/RSS10.9G
+  latest, no completed actuald8/b0 row. Do notcancel/restart or callnegative.
+  Earlier live-owner notes below are historical; don't race closed sessions.
+
+# Historical continuation: lazy candidate reset643 building;644/645 queued
+
+- Published94550a91e50c3dc003e259b8556e65172a465cb0 (source51b388fd5).
+  Push642 owner61221 own0 collected. NewWindows48937375376 ONLYfunctions5249
+  /owner24639 pending. Prior95bed48935815240 ONLY5215 inprogress. Six-ea
+  run48927768636 verified SUCCESS, watcher5103 CLOSED. c7d also green.
+- NEW UNCOMMITTED3files: HeuristicArm.h, ResourceSolver.cpp, test resource.
+  MTG_AUGMENT_LAZY_CAND_RESET DEFAULT OFF, appended mapping. AugBuild captures
+  mode perAugPre: resize and set state0 only; AugBuildCand copy-resets the
+  entire AugCand before any early return or payload read. All payload readers
+  ensure state0 is built first. No model/key/price/menu/ordering/work change.
+  One functional test replaces Ritual with BBBB creature, grows/shrinks slots,
+  repeats cached candidates and taps a source, in both modes. Needs current
+  rebuilt tests; old639 is NOT evidence for this source.
+- IMPORTANT lead qualification: physicalcandidate build count excludes cache
+  hits and early one-step-query nonanswers. 2.9Mcontext builds/~1.1k NEWcandidate
+  summaries does NOT prove most contexts return board-hard. No CPU saving is
+  assumed. mana-lazy-candidate-reset.md gives invariant and required evidence.
+- Build643 owner97724 RUNNING, default32/heavylock ./build.sh release --
+  --targetmtg mtg-analyze mtg-test; ONLYfunctions5247 owns whole chain.
+  No C++ EDITS while643 live. On own0 SAME5247 launches verify644 main32pool
+  /RSS28 and full645 small1slot/RSS3, owns every receipt. Unit645 enables
+  BOARD_CHECK and all3bound/price/lazy flags1. Do not claim counts beforehand.
+- Gate644 freezesi90, all972price638 baseline games plus584 lazyON copies
+  covering bothpriceOFF/ON A games =1556games/401jobs. Requires allbaseline
+  outcomes/work exact638 and allON/OFF outcomes/digests/finalFP/work/price
+  counters exact, no BOARD/ENABLER mismatch. Physicalrebuild counts need not
+  fall: only initialization perbuild changes. No CPU verdict from this gate.
+- Ifgatespass: next same-binary balanced CPU646 with pricefixedON, especially
+  Gods1060480, before deciding whether this exact preparation optimization
+  helps. No source push before validation. Then PGO once after useful fixes,
+  broader quality on remaining5known normal losses plus fresh perdeck/format
+  means, and measured useful mechanic gaps. No strategic prune/adoption/GT/
+  ledger/default changes. Goal ACTIVE, concrete progress this turn.
+- Ref635 all145safe own0; EDF565 ONLY4806 stillbothbusy,5h/RSS10.2G latest,
+  actuald8/b0 pair incomplete. No cancellation/restart or negative verdict.
+
 # Current result: price638/full639/CPU640 passed; source51b388fd5
 
 - Source51b388fd5 commits the separate defaultOFF no-plan price prototype.

@@ -1,7 +1,7 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-12): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§90–102 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report §§90–103 and `mana-resource-coverage.md`.
 The completed i79 quality/CPU refresh still has five worse means and +12.8%
 CPU; all13 later games retain their results on i83. The funded cycling
 experiment gains13 earlier standard wins and10 earlier2HG wins per1,000
@@ -25,8 +25,10 @@ specific pass failures. The defaultOFF no-plan price prototype51b388fd5
 preserves680 baseline games and24 explicit unlimited jobs exactly, restores
 eight of13 selected normal losses, and passes all4,847 unit cases. A selected
 112-game CPU screen is1.008; full PGO quality/cost remain open. No callbacks
-or legal choices are pruned. The next exact CPU lead is avoiding repeated
-clearing of candidate summaries that are never initialized or read.
+or legal choices are pruned. Source98179ab7a separately defers unused
+candidate-payload resets, preserving1,556 controls and4,848 unit cases.
+Its selected CPU result is small (0.994overall); canonical PGO648 and
+compiler/combined-flags parity649 remain pending before broader measurements.
 The private prototype remains unadopted.
 The original handoff below is historical. Validated i73 global-source and
 capacity work is measured in the completed 142,000-game run: eight better

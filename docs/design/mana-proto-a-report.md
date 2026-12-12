@@ -6189,3 +6189,47 @@ search and an earlier win at higher CPU. This is a selected development
 screen, not a PGO/all-deck estimate. Broader quality and cost remain owed.
 No default, ground truth, mana-clean ledger or adoption changes. Proof and
 evidence: `mana-budget-quality-attribution.md`, `logs/mana-proto-a/price638/`.
+
+## 103. Defer payload clearing while retaining exact candidate initialization
+
+Source98179ab7a adds defaultOFF `MTG_AUGMENT_LAZY_CAND_RESET`. AugBuild
+resizes its candidate vector and resets validity only. AugBuildCand then copy
+resets the complete summary before its first use or early return. Every
+payload reader first initializes a state0 entry. Cached summaries, changing
+vector sizes and landed-context copies retain that invariant. No model field,
+key, bound, verdict, certificate, plan, price or work counter changes.
+
+The Gods1060480 lead has about2.9M context rebuilds and1.1k new candidate
+builds. The second number excludes cache hits and early one-step nonanswers;
+it does not prove that most contexts return board-hard. The benefit must be
+measured independently of these counts.
+
+Build643 explicitly rebuilds all targets. Full645 passes4,848cases /
+3,858,055assertions with zero skips, board checks and all three prototype
+flags enabled. Subsequent test review finds that a warm complete summary
+could mask a missing payload reset. Distinct physical boards and fresh-build
+counter checks strengthen that one test. Explicit test rebuild646 and the
+focused replay pass1case/29assertions. Production code remains identical to
+full645; no new full-suite assertion total is invented after this test change.
+
+Gate644 completes401jobs/1,556games. All972 price638 baseline outcomes and
+work files are exact, as are584 lazyON copies against lazyOFF, covering both
+price modes and every explicit unlimited witness. Final fingerprints and
+price counters match. Board/enabler mismatches are zero. Five known cycling-
+flagOFF1060075 fidelity observations remain; no new failure is hidden.
+
+CPU647 fixes priceON and compares only the reset flag on14 selected cases,
+four copies/arm, in one32-worker matched-Release pool. Order is balanced and
+same-seed arms can overlap. All112 replays match644 outcomes/work. Balanced
+threadCPU is0.994overall and0.981on Gods1060480. This is a small selected
+result, not a demonstrated PGO/all-deck saving or a resolution of whole553's
+12.8% overhead. The prototype remains defaultOFF. Proof and exact receipts:
+`mana-lazy-candidate-reset.md`, `logs/mana-proto-a/lazy644/`.
+
+PGO648 now uses the canonical whole-suite training route on frozen source.
+Parity649 will replay all1,556 Release controls and add1,168 boundON copies
+to verify the three flags together before broader quality/CPU work. That
+compiler/combined gate is pending. Existing-flag diagnostic650 separately
+tests holding the remaining Alchemist cases, decision-cache isolation and
+the two adverse full-tail seeds. Neither a favorable result nor adoption is
+assumed while these jobs are unfinished.
