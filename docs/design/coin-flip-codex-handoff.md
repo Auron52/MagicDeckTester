@@ -1,3 +1,34 @@
+## Exact first-pair review and prepared CPU diagnosis — 2026-12-12 07:32 UTC
+
+Root48c7a5 independently verified both425GI sets, unitfiles, FNV/avg/sums/noabandon:
+OFF7unwon/turnsum2334, ON9unwon/turnsum2347.29slower/18faster/378ties; sharedlosses
+24,35,167,206,257,275,332. Actual2295d2 identifies two NEWunwonON83(oldT8) and202
+(oldT7), zero oldloss recoveries. ALL29slower remain required fullaudit cases,
+not only these newlosses. CPU ON2,052,925ms vsOFF1,059,317ms despite fewerunits;
+no CPU/wall cost waiver, no quality acceptance. Othercohorts stillrunning.
+
+Requested bounded source review found HYPOTHESES ONLY: eager typedrecipe generation
+before perextension stop/charge; perallocation statecopies/realtaps/BTqueries before
+dedup; setupeligibility/deriving memo bypasses; repeated nativeboard certificate
+copy/equality scans. Existing census/tapnode diagnostics can test these, but no
+measured attribution yet and no frozen source/run instrumentation was changed.
+
+Prepared ONLY six exact finite diagnostic requests (botharmsGI63/83/202) at
+hinata-first-pair-cost-diagnostic-prepared. Fulloriginal dictionaries copied with
+onlyname/games1/seed+GI/game_index normalization, actualoriginalturn/physicaldigest/
+unitsexpectations and wholewins/unitsSHAs. Scope readyfalse. Existing singlethread
+census correctness exception requires two serial1thread/9GiBheavy-lock arm pools,
+unique armTSVs, censusmin0/TAP_STATS1/log-onlySLOW_NODES1M. Actualparentclosure,
+reviewedrunner/resourceadmission/exactoutcomes+units/contended0/sumcheck required
+beforeexecution. InstrumentedCPU never adoptionperformance evidence. No runner,
+queue or engine launched; no qualitysubset/capchange/exhaustiveaudit replacement.
+
+Preparation5ee324 and independentroot1a4f69 PASS. Reconstructive4file archive
+3135bytes SHA27c0a860ab47fa10362d2909af280aacbd8d83a43e1436e61ef5e4092e206a3b
+and JSON prepared-only attribution retained. Current mixed43 has3complete rows;
+secondON stillrunning, no secondpaired inference. Fullgoal ACTIVE, source490
+frozen, PRIMARY/viewer/defaultadoption and allproductionguards unchanged.
+
 ## First actual heldout pair and owner check — 2026-12-12 07:23 UTC
 
 Existing mixedpool completed first425-game searchedsolo pair (actual6dbf07):

@@ -1,0 +1,21 @@
+{
+  "status": "PREPARED ONLY; no diagnostic execution or adoption",
+  "prepared_utc": "2026-12-12T07:30:57.770189+00:00",
+  "source_tree": "490276f9db69eacd078aeab15be597c76c7aaa5f",
+  "archive": "hinata-first-pair-cost-diagnostic-prepared.tar.gz",
+  "bytes": 3135,
+  "sha256": "27c0a860ab47fa10362d2909af280aacbd8d83a43e1436e61ef5e4092e206a3b",
+  "members": {
+    "README.md": "2a578ec25e19769a1453928ae4941b89041f6080de6d86b19f4820ea10f8ad3b",
+    "manifest-arm0.json": "63da01be51a07bd2a475cd8b48d8b8c01205eec0cc41f251dd16e429ab8cabcc",
+    "manifest-arm1.json": "6d326592000b5a1414e604d3a7ba4c6fb7f6431f17412dce26c7b31e09bdd273",
+    "scope.json": "2a4950fcc052c4efc3b09efa63795fded0529b9a5a01fe9c472d3dc4ec53a194"
+  },
+  "preparation_actual": "5ee324 exit0",
+  "independent_review": "root1a4f69 prepared-scope PASS",
+  "actual_parent_completion": "PENDING global1267",
+  "execution": "NOT LAUNCHED",
+  "scope": "GI63/83/202 both actual finite policy arms,6requests, exact pinned original results/units",
+  "required_before_execution": "Parent true actual0+all afterproofs; frozen-source/binary/inputs proof; reviewed runner; fresh9GiB1thread heavy-lock admission",
+  "limits": "Instrumented CPU/wall not adoption performance evidence; exhaustive slower/omission audits and original production caps unchanged"
+}
