@@ -1,3 +1,9 @@
+## Reviewed six-family batch under fresh validation — 2026-12-12 15:03 UTC
+
+Source9c76d5224 PUSHED(actualfb11f3/0). V30 fresh setup/unchanged verify actual6a5055/0 completed BEFORE launch. Wrapper2898415/start53853945/session27150, exclusive final-only1235, verified7c26b1. All3,790 source/input plus1,834 isolated DOM dependencies frozen through true terminal receipt/after-proof. Registration requires14 families (prior8+new6); focused/Human+Unpruned include existing Cyclone and all Raggadragga families, then prune/full routine/actual writer/DOM. Two4GiB development compiler slots. No actual result yet.
+
+Same goal ACTIVE; Triple active/Coin parked/four follow-ons held. Owner1182 next15:10:50,2h16:05:51; V5111 next15:11:52; root3974 next15:26:58. No closed-host/crash wake guarantee.
+
 ## Genuine V29 combined pass; reviewed next production batch adopted — 2026-12-12 15:01 UTC
 
 Original1218 ACTUALab8251/exit0/wall4.643841142, exact receipt persisted by original waiter. Registration8; focused82/2,119 and106sig0; Human79/2,135; prune1/17; routine660/2,735,224 and9,144sig0 all PASS. Actual engine-writer source/target/mana protocol and nine-option DOM handlers PASS. All3,790 source/input plus1,834 dependencies unchanged/after.exit0. Full raw receipt/logs/proofs archived under v29. This closes the adopted actual-card/current-tutor-resolution/direct finishing-provider batch, including corrected Human fixture expectations; V28 failure remains preserved.
