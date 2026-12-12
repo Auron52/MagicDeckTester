@@ -2,6 +2,12 @@
 
 Current ownership is the first checkpoint below. Historical checkpoints retain their original run identifiers and are not live-job instructions. Coin remains parked; Triple Triad remains active.
 
+## V55 attack prerequisite validation frozen/launched — 2026-12-12T22:24:42.024329+00:00
+
+Sourcee9f3b519161f2ddb04a3b4dabd6b0488de35f49d pushed8934f0/0. Setup6179ef/a8ff62 and freshverifyd8f4cf/0 establish3791source/input+1837external+3scripts unchanged; exactly12 reviewed prerequisite paths differ fromV54. Original1c6414/session14178 exclusively awaited by2476, stores v55-original-terminal immediately before terminal persistence. Wrapper2988780/start56501074 exactS at launch. Small2slot/4GiB lane, expected58registration/44isolated, both new native attack priority:* and native attack membership:* included in all6 registration/runtime filter loci; full prior hook/continuation/focus/Human/prune/routine/writer/DOM checks retained. No source/input/script/dependency mutations through genuine original+afterproof. Last combinedPASS remainsV54; this is prerequisite-only, no combat response host or deck admission.
+
+Owner2458/session86484/PID2987239/start56453217 next25m22:40:48.786183/twohour00:05:49.959439; root4650/session99787/PID2985060/start56398602 next22:31:57.153160; standby171/session78193/PID2987533/start56462495 next22:41:51.281047. Same ACTIVE objective/solewriter/protected jobs unchanged. Next keep V55 frozen and implement bounded actual/forecast declaration-trigger response host only in separate scratch.
+
 ## Attack-trigger prerequisites adopted for fresh V55 — 2026-12-12T22:22:46.591279+00:00
 
 Exact-before12-file queue+membership composition adopted after root218033/913af8/c9c168/2b562c and final43a424 static review. Own captured trigger entries/order validation and source-left resolution primitives; packed current-combat membership with declaration tap, physical-ID/index keys, fold/cache protections and blink/control/phasing/type-loss helpers. Five new primitive families; no actual/forecast combat response host or new legal activation emission. Type-loss refresh remains a future host obligation after each response; simultaneous/APNAP/LKI and generic regeneration remain OPEN. Fresh V55 expected58registration/44isolated with both native attack priority:* and native attack membership:* in all five relevant filters. C++ remains UNBUILT/UNRUN; last combinedPASS V54. No analyzer/profile/deck simulation/Codex-play yet.
