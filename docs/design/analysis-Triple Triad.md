@@ -1,3 +1,9 @@
+## V44 frozen verification launched — 2026-12-12T19:38:56.178554+00:00
+
+Fixture-only source2c33b633cf8d65f069c2b360b7b4baa56df1c5e9 pushedc5bd79/0; root bounded static PASS1bbcf8/0. Setup8cee79/0 and fresh verify78908c/0 bind3790 source/input+1837 external+3scripts unchanged. Original772fb2/session63333; exclusive1982 stores original terminal before persistence. Wrapper2953678/start55504246 exactS verifiedd828dc/0. Same33 registrations and19 isolated cases before existing guarded Human/continuation/focus/prune/routine/writer/DOM stages. Small2-slot4GiB lane; no source/script/input/dependency changes until true terminal and afterproof. V40 remains last combined PASS; V43 true RED remains archived.
+
+Owner1942/session6329/PID2950493/start55402145 next19:45:49; separate2h20:05:50. Root4386 actual23d1d2/0 fired19:36:57.715193→20:01:57.715193, replacement4413/session43694/PID2953631/start55502418 verified53219f. Standby149 next19:46:51. Same ACTIVE goal/solewriter; protected CG/fourCoin untouched. Next unadopted defender node must preserve exact combat position, authoritative native per-turn depth, budget-incomplete propagation, and CombatStagedOutScope's owned held-card receipt restored only after current combat.
+
 ## V43 Intent setup diagnosis and fixture correction — 2026-12-12T19:35:46.796325+00:00
 
 V43 default resolve-axis emitter intentionally leaves tutor_target empty; NativeIntentAction wrongly required Forest, so both new families stopped before resolution. Root4618f0/c2c3a2/74fd36 independently confirms the default and source/victim emission. Fixture now selects actual physical source11/victim10, preserves emitted target, and covers both that default and an explicitly assigned legal old Forest hint; pending parent matches the selected action, then current owned resolution must override it. No emitter, payer, flag, or resolver change. Fresh V44 required; V40 remains last combined PASS.
