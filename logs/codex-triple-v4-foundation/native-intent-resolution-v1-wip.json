@@ -1,0 +1,30 @@
+{
+  "stage": "UNADOPTED/UNBUILT; V42 frozen dependency; bounded review requested",
+  "files": [
+    {
+      "path": "src/core/GameEngine.cpp",
+      "before": "4410db476c0b6b95a4f9495591367bc049345bc3e04d5a3647e45d394f32feb6",
+      "after": "24a25bef7a34885f22684dbea7a3760ad250b439bcc86c7995786e51bdcf8163"
+    },
+    {
+      "path": "src/core/SpellEffects.h",
+      "before": "68c53f73f50b32e9b60f6d6253c5d247f4e39cdf6df725813eecb016ba1ae74c",
+      "after": "116d861656349be0fa2995a0342ffc1fcce3c4a518cfc8d6961a3307d9230691"
+    },
+    {
+      "path": "src/main.cpp",
+      "before": "c314f36294bb4bd659d6fa13a8bd21d7d60b8b7efcfd4e37a5fb3214567ddc2c",
+      "after": "c491180109bc0038e5ac17465a77a40856c25ce601dee7bc172db252578d195b"
+    },
+    {
+      "path": "test/unit/test_triad_permissions.cpp",
+      "before": "ee15478fc0f011d97cae9114527c635cac90d83971e707b54c6581712855d2e1",
+      "after": "258a3aa6df7fba2c9dbfaa8da26cd33548e09bb030be57717f8fdcf8dfc3ca84"
+    },
+    {
+      "path": "test/upkeep_priority_protocol_check.py",
+      "before": "819c8146127cb607cf99b0b6bb3b2e1706f5c72399a0e9d07f0e8b67aaf91ec3",
+      "after": "dcbaa84a8c36a94b95e0d703005591d8be9ec33b71d89ac59c56db291800adf8"
+    }
+  ]
+}
