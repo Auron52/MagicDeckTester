@@ -39057,9 +39057,22 @@ static bool FluctKeepPayable(const GameState& s, const CardDefinition& cost_def,
     return v;
 }
 
+static bool FluctFinisherManaAvailable(const GameState& s)
+{
+    static const InternedName costs[] = { InternedName("Unearth"), InternedName("Drannith Stinger") };
+    for (const InternedName& name : costs)
+    {
+        const auto* def = CardDatabase::Instance().LookupInterned(name);
+        if (def != nullptr && FluctKeepPayable(s, *def, nullptr)) { return true; }
+    }
+    return false;
+}
+
 std::string FluctuatorProvider::SelectDigSource(const GameState& s, const ManaPool& pool,
                                                 bool& out_is_sac) const
 {
+    static const bool s_hollow_first = EnvOn("MTG_FLUCT_HOLLOW_FIRST");   // prototype, DEFAULT OFF
+    const bool hollow_first = heurarm::Flag(heurarm::FLUCT_HOLLOW_FIRST, s_hollow_first);
     out_is_sac = false;
     const Player& ap  = s.ActivePlayer();
     const int     me  = s.active_player_index;
@@ -39180,6 +39193,7 @@ std::string FluctuatorProvider::SelectDigSource(const GameState& s, const ManaPo
 
     int best_rank = std::numeric_limits<int>::max();
     int best_num  = 0;
+    int funded_hollow_fuel = -1;
     std::string best_name;
     for (const Card& c : ap.hand)
     {
@@ -39218,10 +39232,17 @@ std::string FluctuatorProvider::SelectDigSource(const GameState& s, const ManaPo
             // pinging, and post-deploy the very same stream position pings. Deploy, then spend.
             rank = (protect && FluctuatorImmediateRebuyExecutable(s)) ? -1 : 2;
         }
-        // Lands before pure fodder. MEASURED INERT: spending Hollow One first instead (so a land
-        // survives for the next drop) changed 0 of 100 games -- with the fodder HOLD in place the
-        // chain cycles essentially the whole hand either way, so only the order differs, not the
-        // set. Not kept as a lever.
+        // The earlier 100-game trial was inert, but 1060075 misses a legal T3 kill even at d8/b0:
+        // spending free Hollow Ones on bodies exhausts the cycling chain. Cycling them before
+        // spare lands preserves fuel without adding source choices or breakpoint combinations.
+        // But without finisher mana, 11504307 needs the bodies for its T7 combat win. Keep the
+        // original priority there; use the existing exact payment check, including floating mana.
+        else if (hollow_first && protect && bf_fluctuator > 0
+                 && p.cost_less_per_cycle_or_discard > 0)
+        {
+            if (funded_hollow_fuel < 0) { funded_hollow_fuel = FluctFinisherManaAvailable(s) ? 1 : 0; }
+            rank = funded_hollow_fuel != 0 ? 2 : 4;
+        }
         else if (d->card.IsLand())                            { rank = 3; }
         else                                                  { rank = 4; }   // Hollow One / rest
 

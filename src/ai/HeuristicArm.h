@@ -1222,6 +1222,7 @@ enum Slot : int
     MANA_NATIVE_TAIL,         // MTG_MANA_NATIVE_TAIL  experimental provider policy: native mana generation only beyond horizon; actual search and payment retain A (DEFAULT OFF)
     AA_HOLD_EARLY_LIFE,       // MTG_AA_HOLD_EARLY_LIFE  prototype: hold this deck's pure life spells without a tap-eligible Alchemist (DEFAULT OFF)
     EDF_HOLD_EARLY_UNTAPPERS, // MTG_EDF_HOLD_EARLY_UNTAPPERS prototype provider policy (DEFAULT OFF)
+    FLUCT_HOLLOW_FIRST,       // MTG_FLUCT_HOLLOW_FIRST prototype: cycle Hollow One before spare lands while seeking Stinger (DEFAULT OFF)
     COUNT
 };
 
@@ -2388,6 +2389,7 @@ inline const char* Name(int slot)
         "MTG_MANA_NATIVE_TAIL",
         "MTG_AA_HOLD_EARLY_LIFE",
         "MTG_EDF_HOLD_EARLY_UNTAPPERS",
+        "MTG_FLUCT_HOLLOW_FIRST",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

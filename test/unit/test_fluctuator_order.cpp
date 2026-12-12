@@ -463,3 +463,73 @@ TEST_CASE("Fluct drawn land: a drawn TAPPED land is offered as the drop at the c
         CHECK(SomeVariantRealises(pre, *dig, dropped) == (on == 1));
     }
 }
+
+TEST_CASE("Fluct Hollow fuel: optional cycling priority preserves the funded rebuy and land protection")
+{
+    FoArms arms;
+    const DecisionProvider& p = FProv();
+    bool sac = false;
+    GameState fuel = FoState({ "Polluted Mire", kH }, { kF, "Canyon Slough", "Capital City", "Blasted Landscape" });
+    heurarm::t_arm[heurarm::FLUCT_HOLLOW_FIRST] = 0;
+    CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == "Polluted Mire");
+    heurarm::t_arm[heurarm::FLUCT_HOLLOW_FIRST] = 1;
+    CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == kH);
+    CHECK_FALSE(sac);
+    CHECK(heurarm::SlotOf("MTG_FLUCT_HOLLOW_FIRST") == heurarm::FLUCT_HOLLOW_FIRST);
+
+    SUBCASE("without Fluctuator, developing the body remains available")
+    {
+        const GameState plain = FoState({ "Polluted Mire", kH }, { "Canyon Slough", "Irrigated Farmland" });
+        CHECK(p.SelectDigSource(plain, AvailableManaPool(plain), sac) == "Polluted Mire");
+    }
+    SUBCASE("after Stinger is active the original source order returns")
+    {
+        FoPut(fuel, kS, 900);
+        CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == "Polluted Mire");
+    }
+    SUBCASE("without finisher mana the bodies remain backup attackers")
+    {
+        for (Permanent& permanent : fuel.battlefield) { if (permanent.card.IsLand()) { permanent.tapped = true; } }
+        CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == "Polluted Mire");
+    }
+    SUBCASE("colourless lands alone cannot fund either finisher route")
+    {
+        const GameState plain = FoState({ "Polluted Mire", kH }, { kF, "Blasted Landscape", "Blasted Landscape" });
+        CHECK(p.SelectDigSource(plain, AvailableManaPool(plain), sac) == "Polluted Mire");
+    }
+    SUBCASE("a funded hardcast works without black mana")
+    {
+        const GameState red = FoState({ "Polluted Mire", kH }, { kF, "Mountain", "Mountain" });
+        CHECK(p.SelectDigSource(red, AvailableManaPool(red), sac) == kH);
+    }
+    SUBCASE("floating black mana funds the rebuy even with all lands tapped")
+    {
+        for (Permanent& permanent : fuel.battlefield) { if (permanent.card.IsLand()) { permanent.tapped = true; } }
+        fuel.floating_mana.black = 1;
+        CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == kH);
+    }
+    SUBCASE("a funded Stinger rebuy comes before Hollow fuel")
+    {
+        const GameState rebuy = FoState({ kH, kS, kU, "Polluted Mire" }, { kF, "Canyon Slough" });
+        CHECK(p.SelectDigSource(rebuy, AvailableManaPool(rebuy), sac) == kS);
+    }
+    SUBCASE("the last Unearth stays protected while waiting for Stinger")
+    {
+        GameState package = FoState({ kH, kU }, { kF, "Canyon Slough" });
+        CHECK(p.SelectDigSource(package, AvailableManaPool(package), sac) == kH);
+        package.players[0].hand.erase(package.players[0].hand.begin());
+        CHECK(p.SelectDigSource(package, AvailableManaPool(package), sac).empty());
+    }
+    SUBCASE("the needed untapped land is still last, never removed")
+    {
+        heurarm::t_arm[heurarm::FLUCT_KEEP_UNTAPPED] = 1;
+        heurarm::t_arm[heurarm::FLUCT_KEEP_NEEDED] = 1;
+        GameState land = FoState({ "Capital City", kH, "Polluted Mire" },
+                                { kF, "Polluted Mire", "Irrigated Farmland" }, 0, { kS });
+        CHECK(p.SelectDigSource(land, AvailableManaPool(land), sac) == kH);
+        land.players[0].hand.erase(land.players[0].hand.begin() + 1);
+        CHECK(p.SelectDigSource(land, AvailableManaPool(land), sac) == "Polluted Mire");
+        land.players[0].hand.pop_back();
+        CHECK(p.SelectDigSource(land, AvailableManaPool(land), sac) == "Capital City");
+    }
+}
