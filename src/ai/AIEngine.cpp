@@ -11874,10 +11874,14 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // `available` is re-derived around the reservation exactly like the tap-ahead blocks above
         // (a failed TapForCost restores the board atomically).
         int reserved_host = -1;
+        // Mirror apply_one: an explicit script owns this allocation, including
+        // tapping a host that a later untap returns. Reserve it only for an
+        // engine step; hiding it from a SAFE script abandons a legal payment.
+        manaoracle::EngineStepSpan aura_pay_step(state, oracle_owns);
         if (((def->params.is_land_aura && def->params.land_aura_extra_mana > 0
               && AuraHostHoldKeepsLine(state, def->card, enchant_target, effective, def->card.IsCreature()))
               || riders.awaken)
-            && enchant_target > 0)
+            && enchant_target > 0 && (!oracle_owns || aura_pay_step.h != nullptr))
         {
             for (Permanent& lp : state.battlefield)
             {
@@ -11931,6 +11935,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             available = AvailableManaPool(state);
             if (!paid_ok) { paid_ok = TapForCost(state, pay_bill, available, def->card.IsCreature()); }
         }
+        aura_pay_step.End(paid_ok);
         if (!paid_ok && haste_from_mana) { UndoHasteFloatTake(state); haste_from_mana = false; }
         if (!paid_ok)
         {

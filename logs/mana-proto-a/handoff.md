@@ -1,3 +1,15 @@
+# Current continuation — report160 / checkpoint
+
+Isolated executor Aura-host fix validated: fresh979 and focused41assertions;
+full9814862cases/3858466assertions/0skips; all716control982 play/work/finalFP
+exact932, same26FD. Exact realT5 EDF1060992 useful original8/b0 miss6 versus
+legal prefix-fed5. A scores5, but normal full-plan replay still6 until prefix
+retention is implemented. Explicit prefix now wins5 in rollout and executor.
+Temporary debug logging and read-only capture accessor removed. No strategic
+prune/adoption/default/GT. Archives edf968-978-diagnosis and
+host979-982-validated retain complete evidence. Exact live ownership/source
+publication/ref status are in docs/design/mana-redesign-checkpoint.md.
+
 # Current continuation — see docs/design/mana-redesign-checkpoint.md
 
 Validated engine27ba2a3fa /src0f099bd0. Reports150–154 cover completed gate899,

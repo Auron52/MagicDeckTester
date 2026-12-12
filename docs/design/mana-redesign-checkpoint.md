@@ -1,4 +1,4 @@
-# Mana redesign checkpoint — 2026-12-12 20:45 UTC
+# Mana redesign checkpoint — 2026-12-12 21:26 UTC
 
 Worktree `.claude/worktrees/mana-proto-a`, branch `wip/mana-proto-a-20261210`.
 Goal ACTIVE. No adoption/default/GT/tier/mana-clean ledger changes.
@@ -9,9 +9,15 @@ from the same state before exclusion. Keep payment feasibility truthful.
 ## Validated source and binaries
 
 Validated engine **27ba2a3fa79d76b60f67bc8baf3835c3fb69bde6**, src tree
-**0f099bd014074cb31dc886b61be19c382bf1c30e**. Production source and tests match validated27ba exactly. Diagnostic950–955 and
-Aura962–964 are evaluated and removed; default unit executable restored to118.
-No production extension or local running job.
+**0f099bd014074cb31dc886b61be19c382bf1c30e**. Candidate978/979 changes only AIEngine Aura-host hold: mirror rollout
+EngineStepSpan so an explicit SAFE payment may tap its declared host. Temporary
+logging976/977 restored exactly; test capture accessor removed. Clean regression
+covers ordinary, scripted-engine and explicit-tap modes. Fresh979 engine/unit
+build and focused41assertions pass. Full9814862cases/3858466assertions/0skips
+passes. Control982 all716play/work/finalFP exact932, same26FD; no board/enabler
+mismatches. Frozeni125 engineSHA32180461d4b018566e21551329e0cc44a910acd3686976d6ecbab5a35e78b5c6.
+Normal1060992 still6; prefix-fed complete rollout/executor both5, original
+actual8/b0 from identicalT5 scores6. Retain prefix across full recorded child next.
 Restore949 reinstalls frozen i118 Release and unit executables. Experimental
 objects remain: build.sh is required before any new build evidence.
 Source published as272a366310db0e7ecc829e8901ab67249b2754ba; push937 own0.
@@ -146,6 +152,9 @@ Reports138–149 and magus898-partial.json retain exact limits and red attempts.
 | Aura962–964 | collected own0; functions6978 closed | native/generic IDs, native/exact IDs and A/exact IDs all agree; test removed965 |
 | BP_NODE966 | collected own0 | same1060992 FD/play/fp; work-32, not adopted |
 | refs967 | collected own0; functions6987 closed | fresh primary safe, following full954/all145 |
+| EDF968–977 | collected, no live owner |968compile1 print;969/971 capped audits600/6000;972prefixrollout win5;973–977 executor red; native actual8score6 |
+| host978/979/full981/control982 | collected own0 | focused41assertions, full4862cases, all716control play/work/finalFP exact932; 26FD unchanged |
+| refs970 | collected own0; functions7011 closed | all145 safe20:58UTC |
 | EDF957 | collected own0, functions6941 closed |8000games complete; all4 means better; source original4000 exact |
 | replay958/trace959/diagnostic961 | collected own0 |40chunk games + singleton traces reproduce new1060992 FD;961work-1 |
 | actual8 backstop960 | collected own0, unified39121 closed |1199992 both payers/formats allT5;0FD/cache mismatches |
@@ -167,19 +176,20 @@ or reference edits. 52fc Windows830 passed; watch next private push by exact SHA
 
 ## Next steps
 
-1. Evaluate1060992 before assuming a missing useful payment. T3 returned
-   verified depth3/T5, but FD959 completeApply replay itself endsT5 opponent20
-   with onlyCloud. Real Kitchen stays tapped and its queued draw does not run.
-   Need an engine-checked legalT5 witness from the same board, OR a concrete
-   invalid-proof condition. A returned score is not legal-line evidence.
-   Exact T3 Aura transition tests963/964 agree native/A in both worlds with
-   physical IDs:OGHub5/TraceBrush9. They rule out that isolated transition,
-   not the whole compound line. Diagnostic removed. BP_NODE OFF966 stillFD,
-   sameplay/fp, work-32; it is not all breakpoint hosts OFF or a solution.
-2. Complete T5 starting state/plan reconstruction or a captured checkpoint is
-   the next useful experiment. Do not add a payment script, strategic branch,
-   or exclusion without the legal/same-state comparison. No speculative key
-   merging; historical global-tail/key trials already have negative verdicts.
+1. VALIDATED candidate978/979 fixes a demonstrated source-policy mismatch. In the executor,
+   Wild Growth physically hides its Hub5 host before a SAFE-script tap, which
+   then refuses "already tapped". Rollout skips that heuristic under explicit
+   scripts, while preserving it for oracle engine steps. Mirror EngineStepSpan
+   in CastSpellFromHand, including the unreserved retry and End(paid_ok).
+2. Exact real-prefix test968/969 captures T5 state+pending plan. Ordinary full
+   rollout/live bothdropKitchen and opp20; audits600/6000 are capped, no negative
+   verdict. Empty-child main-prefix certificate972 has7entries; wholeline under
+   it winsT5 in rollout. Nativeactual8/b0 from identicalT5 scores6 (974/975),
+   while A scores5 but normal executor stillfails. Baseline externalSAFE executor red atWG:
+   tapHub5 refused onlyinside temporary host hold. Both debugcpp files restored.
+   978 turns that executor red green; full981 and control982 pass. Now
+   develop retained prefix context for full-plan replay if normalFD remains.
+   Do not equate prefix-only proof with a complete certificate for unseen bills.
 3. EDF957 current means original/A:4.019/4.015,4.017/4.013holding,
    4.032/4.030freshstandard,4.038/4.037fresh2HG. All4000original play/work/fp
    exact798;9Aearlier/0later sourcewins,650Achangedgames. Two fresh1199992

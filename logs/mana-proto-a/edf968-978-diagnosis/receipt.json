@@ -1,0 +1,9 @@
+{
+  "status": "DIAGNOSED_FOCUSED_FIX_PASSES_BROAD_VALIDATION_PENDING",
+  "created_utc": "2026-12-12T21:19:18.124255+00:00",
+  "verified_members": 63,
+  "archive_sha256": "9afb5fb99bdc73ed6d382cde9d98720dc62f20c18efd3b6522f1f1a447fb6844",
+  "hashes_sha256": "ce6a9dcfd15593be9ac6d08a5ffd8b625683d47718a2e400486842e81044eb17",
+  "baseline_engine_commit": "27ba2a3fa79d76b60f67bc8baf3835c3fb69bde6",
+  "scope": "Exact realT5 EDF1060992 state and pending plan captured without shortening AI horizon.600/6000-apply audits cap, no negative verdict. Existing prefix certificate with empty child has7entries, fullrecordedline under it winsT5 in rollout. Baseline native actual8/b0 scores6 from sameT5; A scores5 but committed first-phase replay fails. ExternalSAFE executor fails the valid host tap because its Aura heuristic temporarily marksHub5 tapped; rollout skips that hold for explicit script. Temporary976/977 logging confirms refusal and is reverted. Candidate978 mirrors EngineStepSpan; whole committed executor now also winsT5 under prefix script, focused0. Normal unscriptedA8 replay remains broken; retaining prefix across recorded continuation is separate pending work. Clean regression979 and broader validation pending. No new strategy, adoption or global quality/CPU conclusion."
+}

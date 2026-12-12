@@ -4180,3 +4180,65 @@ TEST_CASE("resource solver: a verified cantrip continuation preserves filter fue
         }
     }
 }
+
+TEST_CASE("mana replay: explicit Aura payments can tap the host")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    for (auto flag : { heurarm::MANA_SOLVER_PLAY, heurarm::MANA_SOLVER_AUGMENT,
+                       heurarm::MANA_PLAN_CERT, heurarm::MANA_IDEAL_ORDER,
+                       heurarm::MANA_NATIVE_TAIL, heurarm::REAL_PAY_SCRIPT })
+    { heurarm::t_arm[flag] = 0; }
+    // The real EDF1060992 witness taps its twice-enchanted host before Wild
+    // Growth so Cloud can return it. Isolate that payment from the future draw.
+    for (int mode : {0, 1, 2}) // ordinary, scripted engine step, explicit taps
+    {
+        CAPTURE(mode);
+        GameState state = Board({ "Kitchen", "Aether Hub", "Overgrowth", "Overgrowth" },
+                                { "Wild Growth" });
+        state.players[0].life = state.players[1].life = 20;
+        state.floating_mana.blue = 1;
+        state.battlefield[2].aura_attached_to = 2;
+        state.battlefield[3].aura_attached_to = 2;
+        TurnSolver::Plan plan;
+        plan.land_decided = true;
+        Action growth = Cast(state, "Wild Growth"); growth.enchant_target = 2;
+        plan.actions = {growth};
+        manaoracle::PayOption payment;
+        payment.what = "{G}";
+        payment.engine = mode == 1;
+        if (mode == 2)
+        {
+            TurnSolver::PreTap tap;
+            tap.name = "Aether Hub"; tap.num = 2;
+            tap.color = static_cast<int>(Color::Colorless);
+            payment.taps.push_back(tap);
+            payment.stash.blue = 1; payment.stash.green = 3; payment.stash.colorless = 1;
+        }
+        std::optional<manaoracle::RealPayScope> payer;
+        if (mode != 0) { payer.emplace(state, std::vector<manaoracle::PayOption>{payment}); }
+        AIEngine engine(MulliganProfile::DefaultProfile(), 5, 20);
+        MtgTestSeam::CommitPhasePlan(engine, plan, true);
+        engine.TakeTurn(state, true, [](GameState& st)
+        {
+            while (!st.stack.empty())
+            {
+                const StackEntry entry = st.stack.back(); st.stack.pop_back();
+                const CardDefinition* def = CardDatabase::Instance().LookupCached(entry.source);
+                if (def != nullptr) { EffectHandler::Resolve(st, entry, *def); }
+            }
+        });
+        REQUIRE(state.players[0].hand.empty());
+        CHECK(state.battlefield[0].tapped == (mode != 2));
+        CHECK(state.battlefield[1].tapped == (mode == 2));
+        CHECK(state.floating_mana.blue == 1);
+        CHECK(state.floating_mana.green == (mode == 2 ? 3 : 0));
+        CHECK(state.floating_mana.colorless == (mode == 2 ? 1 : 0));
+        if (payer)
+        {
+            CHECK_FALSE(payer->h.abandoned);
+            CHECK(payer->h.next == 1); // host hold and its retry are one engine step
+        }
+    }
+}

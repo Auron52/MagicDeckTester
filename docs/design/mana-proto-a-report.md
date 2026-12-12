@@ -7947,3 +7947,42 @@ Archive `aura962-965-evaluated` verifies20members; `edf966-refs967` verifies9.
 Reference954 checks all145 worktrees safe;967's fresh primary follow-up also
 passes, own0. Production source/tests match validated27ba. No local job remains
 running, no new source or CI-triggering change, and the goal remains ACTIVE.
+
+
+## 160. A useful same-state EDF miss exposes an executor payment mismatch
+
+Exact968–978 capture EDF1060992 at its actual T5 main, with the same pending
+recorded plan and physical board reached by957. The complete ordinary apply
+leaves opponent20 and drops Kitchen. Audits600/6000 cap; neither supplies a
+negative verdict. Suppressing the child in a copy of this plan yields an
+existing seven-entry prefix certificate. Applying the complete original plan
+under that prefix plus ordinary suffix payments winsT5. Original actualdepth8 /
+budget0 from the identical T5 state scoresT6; A scoresT5, but its ordinary
+committed replay still fails. This is a useful original8 omission, not a line
+excluded as wasteful. Earlier initial-root histories do not waive it.
+
+The executor initially also fails under the explicit prefix. The exact tap
+receipt succeeds in isolation. Temporary976/977 diagnostics identify the
+mechanism: executor Wild Growth temporarily marks Hub5 tapped while its SAFE
+script explicitly requests that same host. Rollout already skips that heuristic
+for an explicit script. Candidate978 mirrors rollout's EngineStepSpan: explicit
+payments may tap their host, and ordinary/scripted-engine payments retain the
+host reservation and unreserved retry as one payment step. The full captured
+executor then winsT5 under the prefix. Temporary logging and capture accessor
+are removed; no new cast order, strategic branch or prune is introduced.
+
+Fresh979 builds engine and unit target; the isolated three-mode payment
+regression passes1case/41assertions. Full981 passes4862cases/3858466assertions,
+zero skips. Control982 completes200jobs/716games, engine0: every win, digest,
+work count and final fingerprint is exact932; the same26 forecast observations
+remain, with no board/enabler mismatches. This is Release development validation,
+not a population mean or CPU measurement. Normal1060992 still needs its verified
+prefix retained across the recorded child before the earlier win is recovered
+in ordinary play. Do not report the small host fix as closing that gap.
+
+Archives: `edf968-978-diagnosis` verifies63members and preserves red attempts,
+capped audits and the full diagnostic; `host979-982-validated` verifies1133members
+and preserves the cleaned patch, fresh build, full units and every control.
+The user's exclusion process applies equally to anticipated negatives: compare
+the suspect line against a retained same-state alternative, preserve raw legal
+reports and document the scope. An expected exclusion is not an evaluation.

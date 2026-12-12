@@ -6,6 +6,14 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Current measured checkpoint — 2026-12-12
 
+Isolated executor Aura-host fix (report160) passes fresh full981:4862cases /
+3858466assertions /0skips, and all716control982 win/digest/work/finalFP exact932.
+Explicit payment scripts can tap the Aura host; ordinary/engine reservations
+remain. Exact EDF1060992 T5 now demonstrates a useful original8/b0 miss:
+original6 versus legal prefix-fed5. A still needs that prefix carried through
+its recorded child for normal play to recover5; no coverage closure is claimed.
+
+
 Validated engine27ba/src0f099bd0 (published through7d086ab74) adds a useful
 continuation payment recovery: original actual8/budget0 takesT7, the legal
 prefunded witness takesT6, and A now recoversT6 with committed Emrakul and its

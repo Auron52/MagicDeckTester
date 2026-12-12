@@ -1,0 +1,12 @@
+{
+  "status": "VALIDATED",
+  "created_utc": "2026-12-12T21:25:13.441428+00:00",
+  "verified_members": 1133,
+  "archive_sha256": "93a241f5a66f383c7b516fd3b1f3d582d197342d9a612daf42f6ca0dd6347359",
+  "hashes_sha256": "5730fb92df91c607bf57251595b7c9097fe64e4e2d0f5b12f34d6646ad3291aa",
+  "baseline_engine": "27ba2a3fa79d76b60f67bc8baf3835c3fb69bde6",
+  "production_diff_sha256": "f690c9a69363459fdc2693060a66b1581f0289eddb26a799d3ace5853f92b820",
+  "engine_sha256": "32180461d4b018566e21551329e0cc44a910acd3686976d6ecbab5a35e78b5c6",
+  "unit_sha256": "ee23e7508a1db1571dde5a4bb02ce84059197defff1e14a257bb7c7bf84e6cc7",
+  "scope": "Fresh979 Release engine/unit build and focused Aura-host payment regression:1case41assertions. Full981:4862cases3858466assertions0skips own0. Control982:200jobs716games engine0, all win/digest/work/finalFP exact932, same26 forecast multiset,0board/enabler mismatches. Isolated executor mirrors rollout EngineStepSpan; explicit SAFE taps may use Aura host, ordinary/engine steps retain host hold/retry. No strategic branch or exclusion. Normal EDF1060992 fullplan prefix retention remains open. Development Release check, not CPU or population refresh."
+}

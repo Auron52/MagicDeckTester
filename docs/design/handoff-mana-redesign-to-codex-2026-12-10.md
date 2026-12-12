@@ -1,3 +1,14 @@
+Latest continuation (2026-12-12): report160 establishes a useful original
+actual8/budget0 miss from the exact EDF1060992 T5 state: original6 versus legal
+prefix-fed5. A scores5 but normal committed replay still6. Isolated executor
+Aura-host fix now lets the explicit prefix win5 in both worlds. Full981 passes
+4862cases/3858466assertions/0skips; all716control982 play/work/finalFP exact932,
+same26 forecast reports. Temporary debug code and test capture accessor removed.
+Retaining the prefix across the recorded child remains next; no strategic
+exclusion follows. Archives preserve the capped audits, red attempts and fix.
+The user's process requires evaluated same-state alternatives even for lines
+expected to be excluded. No adoption/default/GT/ledger; goal ACTIVE.
+
 Latest isolation (2026-12-12): report159 supersedes the immediate diagnosis below.
 The exact T3 Aura transition agrees in rollout/executor under native and A flags
 (963/964,13assertions each); diagnostic is removed. FD959 complete reapply itself
