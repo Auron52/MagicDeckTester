@@ -5897,8 +5897,12 @@ static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& s
                                             const std::vector<UpkeepResponseChoice>& choices,
                                             int decision_index)
 {
+    const bool cleanup = state.phase == Phase::Ending && state.step == Step::Cleanup;
+    const bool main_phase = state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain;
+    const char* window = cleanup ? "cleanup" : main_phase ? "main" : "upkeep";
     DecisionJson json(os, decision_index);
-    json.Type("upkeep_priority").Source("Upkeep").Turn(state).Board(state)
+    json.Type("upkeep_priority").Source(cleanup ? "Cleanup" : main_phase ? "Main phase" : "Upkeep")
+        .Turn(state).Board(state).Str("priority_window", window)
         .Int("stack_size", static_cast<int>(state.stack.size()));
     static constexpr const char* colors[]{"white", "blue", "black", "red", "green", "colorless"};
     const auto searches = GameEngine::UpkeepLandSearchOptions(state);
@@ -5913,7 +5917,8 @@ static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& s
         {
             case Kind::Pass:
                 kind = "pass";
-                label = state.stack.empty() ? "Pass — end upkeep"
+                label = state.stack.empty()
+                    ? cleanup ? "Pass — start another cleanup" : main_phase ? "Pass — continue main phase" : "Pass — end upkeep"
                     : "Pass — resolve " + state.stack.back().source.m_name.str();
                 break;
             case Kind::Spell:
@@ -11710,6 +11715,8 @@ static int RunScenario(const std::filesystem::path& scenario_path)
         GameState view = state;
         view.turn_number = turn;
         view.phase = Phase::Beginning; view.step = Step::Upkeep;
+        if (j.value("upkeep_menu_window", std::string("upkeep")) == "cleanup")
+        { view.phase = Phase::Ending; view.step = Step::Cleanup; view.triad_rules_observable = true; }
         if (j.contains("upkeep_menu_spell"))
         {
             const auto& pending = j.at("upkeep_menu_spell");

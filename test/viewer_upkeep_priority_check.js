@@ -56,6 +56,16 @@ try {
   win.commitUpkeepPriority(d,991);
   assert.equal(answers.length,7); // stale/unknown selection cannot select another option
   console.log('upkeep priority DOM: 9 exact options; pass/source/untap/shock/mana/miracle handlers PASS');
+  for(const [window,title,finish] of [['cleanup','Cleanup','another cleanup'],['main','Main phase','continue your main phase']]){
+    const segment={...d,priority_window:window,stack_size:0};
+    win.renderDecisionPanel(segment,'upkeep_priority');
+    assert(panel.querySelector('h3').textContent.startsWith(title));
+    assert(panel.textContent.includes(finish));
+    assert.equal(panel.querySelectorAll('button[data-upkeep]').length,9);
+    panel.querySelector('[data-upkeep="0"]').click();
+    assert.equal(answers.at(-1).index,0);
+  }
+  console.log('priority DOM: cleanup repeat and main-phase labels retain exact choice handlers PASS');
   assert(win.__upkeepTypes.includes('attack_defender'));
   const defender={type:'attack_defender',decision_index:18,turn:3,attacker_number:110007,options:[
     {index:0,defender_head:1,name:'Ulamog, the Ceaseless Hunger',label:'Ulamog #110007 attacks opponent head 1'},

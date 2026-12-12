@@ -2796,3 +2796,202 @@ TEST_CASE("native graveyard main: a foreign mill spell leaves both opponent shuf
         }
     }
 }
+
+namespace
+{
+Card CleanupPhysicalCard(const char* name, int number)
+{
+    const auto placeholder = TriadCard(name,number);
+    Card card = CardDatabase::Instance().LookupCached(placeholder)->card;
+    card.m_number = number; card.m_origin_head = Card::OriginHead::Player0;
+    return card;
+}
+GameState NativeCleanupBoard(const char* response)
+{
+    GameState state; state.triad_rules_observable = true; state.deck_has_gy_shuffle = true;
+    state.phase = Phase::Ending; state.step = Step::End; state.turn_number = 2;
+    state.opponent_library_dealt = true;
+    state.players[0].hand.push_back(CleanupPhysicalCard("Emrakul, the Aeons Torn",10));
+    state.players[0].hand.push_back(CleanupPhysicalCard(response,11));
+    for (int n = 20; n != 26; ++n) { state.players[0].hand.push_back(CleanupPhysicalCard("Forest",n)); }
+    for (int n = 40; n != 52; ++n) { state.players[0].library.push_back(CleanupPhysicalCard("Forest",n)); }
+    for (int n = 100040; n != 100060; ++n)
+    {
+        auto card = CleanupPhysicalCard("Forest",n); card.m_origin_head = Card::OriginHead::Player1;
+        state.players[1].library.push_back(card);
+    }
+    state.battlefield.push_back(UpkeepPermanent(response == std::string("Lightning Bolt") ? "Mountain" : "Island",1));
+    return state;
+}
+GameState PendingCleanupDiscard(GameState state)
+{
+    state.phase = Phase::Ending; state.step = Step::Cleanup;
+    REQUIRE(state.players[0].hand.front().m_number == 10);
+    DiscardCardFromHand(state,0,0);
+    REQUIRE(state.stack.size() == 1);
+    CHECK(state.players[0].hand.size() == 7);
+    return state;
+}
+}
+
+TEST_CASE("native cleanup priority: one owned stream retains a later upkeep segment")
+{
+    using Kind = UpkeepResponseChoice::Kind;
+    auto state = PendingCleanupDiscard(NativeCleanupBoard("Lightning Bolt"));
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    UpkeepResponseScript script;
+    auto expected = state;
+    AppendUpkeepChoice(expected,game,script,[](const auto& choice) { return choice.kind == Kind::Pass; });
+    AppendUpkeepChoice(expected,game,script,[](const auto& choice) { return choice.kind == Kind::Pass; },true);
+    expected.phase = Phase::Beginning; expected.step = Step::Upkeep;
+    AppendUpkeepChoice(expected,game,script,[](const auto& choice) { return choice.kind == Kind::Pass; },true);
+    auto strict = state;
+    CHECK(ApplyUpkeepResponsePrefix(strict,game,script) == UpkeepResponseResult::Invalid);
+    state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(script);
+    REQUIRE(RunUpkeepResponses(state,game,false,true));
+    REQUIRE(state.scripted_upkeep_responses);
+    CHECK(state.upkeep_response_cursor == 2);
+    CHECK(state.stack.empty()); CHECK(state.search_count == 1);
+    CHECK_FALSE(ResponseCrossingConsumed(state));
+    state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    REQUIRE(RunUpkeepResponses(state,game,false));
+    CHECK_FALSE(state.scripted_upkeep_responses); CHECK(state.upkeep_response_cursor == 0);
+    CHECK(ResponseCrossingConsumed(state));
+}
+
+TEST_CASE("native cleanup priority: shallow allowance preserves billing and nested hard limits")
+{
+    SearchBudget budget(1); budget.SetOverrunLimit(9);
+    budget.Consume(2);
+    CHECK(budget.Exhausted());
+    bool caught = false;
+    try
+    {
+        SearchBudget::ShallowPassCompletionScope outer(&budget,true);
+        CHECK(budget.SoftLimitSuspended()); CHECK_FALSE(budget.Unlimited());
+        CHECK(budget.Limit() == 1); CHECK(budget.EffectiveLimit() == 1);
+        CHECK_FALSE(budget.Exhausted()); CHECK_FALSE(budget.ExhaustedQuiet());
+        CHECK(budget.Remaining() == LLONG_MAX); CHECK_FALSE(budget.Overrun());
+        {
+            SearchBudget::ShallowPassCompletionScope nested(&budget,true);
+            CHECK(budget.SoftLimitSuspended());
+        }
+        CHECK(budget.SoftLimitSuspended());
+        budget.SetOverrunLimit(2); CHECK(budget.Overrun());
+        throw std::runtime_error("restore completion allowance");
+    }
+    catch (const std::runtime_error&) { caught = true; }
+    CHECK(caught); CHECK_FALSE(budget.SoftLimitSuspended()); CHECK(budget.Exhausted());
+    CHECK(budget.Limit() == 1); CHECK(budget.Used() == 2); CHECK(budget.OverrunLimit() == 2);
+}
+
+TEST_CASE("native cleanup priority: complete shallow ranking survives tiny soft budget and keeps hard cuts incomplete")
+{
+    HumanPlaySuppress autonomous;
+    auto pending = PendingCleanupDiscard(NativeCleanupBoard("Lightning Bolt"));
+    pending.players[0].hand.clear(); // no current kill; score the real next-turn suffix
+    for (const int first_depth : {0,1})
+    {
+        TurnSolver::ClearPerGameCaches();
+        TurnSolver::SearchLeafDepthScope leaf(0,first_depth);
+        SearchBudget tiny(1); int selected = -1; bool truncated = false;
+        const auto script = TurnSolver::ChooseRealCleanupResponses(pending,2,3,&tiny,false,&selected,&truncated);
+        REQUIRE(script); CHECK_FALSE(script->choices.empty());
+        CHECK(selected == 0); CHECK(truncated); CHECK(tiny.Used() > tiny.Limit());
+        CHECK_FALSE(tiny.Unlimited()); CHECK_FALSE(tiny.SoftLimitSuspended()); CHECK(tiny.Limit() == 1);
+    }
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget hard(1); hard.SetOverrunLimit(1);
+    int selected = 99; bool truncated = false;
+    const auto rejected = TurnSolver::ChooseRealCleanupResponses(pending,2,3,&hard,false,&selected,&truncated);
+    CHECK_FALSE(rejected); CHECK(selected == -1); CHECK(truncated);
+    CHECK(hard.OverrunLimit() == 1); CHECK(hard.Limit() == 1); CHECK_FALSE(hard.SoftLimitSuspended());
+    CHECK(pending.stack.size() == 1); CHECK(pending.players[0].hand.empty());
+    // A real host has a fresh decision budget; its reachable hard cut is the
+    // existing per-game meter. Preserve that explicit void result at cleanup.
+    struct GameMeter { GameMeter() { gamework::Begin(1); } ~GameMeter() { gamework::End(); } } meter;
+    TurnSolver::ClearPerGameCaches();
+    auto voided = pending;
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0); GameEngine game(ai);
+    int outcome = 0;
+    REQUIRE_NOTHROW(outcome = game.PlayOutFrom(voided,3,GameEngine::ResumeAt::Cleanup));
+    CHECK(outcome == GameEngine::kAbandoned); CHECK(gamework::Abandoned());
+    CHECK(voided.turn_number == pending.turn_number);
+    CHECK(voided.players[1].library.size() == pending.players[1].library.size());
+    CHECK(voided.stack.size() == 1);
+}
+
+TEST_CASE("native cleanup priority: a current-round response kill stops before opponent draw in forecast actual and trial")
+{
+    HumanPlaySuppress autonomous;
+    auto initial = NativeCleanupBoard("Lightning Bolt"); initial.players[1].life = 3;
+    const auto pending = PendingCleanupDiscard(initial);
+    TurnSolver::ClearPerGameCaches();
+    const auto selected = TurnSolver::ChooseRealCleanupResponses(pending,1,2,nullptr,false);
+    REQUIRE(selected); REQUIRE_FALSE(selected->choices.empty());
+    auto forecast = initial; forecast.scripted_upkeep_responses = selected;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(forecast));
+    CHECK(OpponentHasLost(forecast)); CHECK(forecast.turn_number == 2);
+    CHECK(forecast.players[1].library.size() == 20);
+    auto actual = initial;
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0); GameEngine game(ai);
+    REQUIRE_NOTHROW(MtgTestSeam::GeRunTurnFromEnd(game,actual));
+    CHECK(OpponentHasLost(actual)); CHECK(actual.turn_number == 2);
+    CHECK(actual.players[1].library.size() == 20);
+    CHECK(actual.spells_cast_this_turn == 1);
+    TurnSolver::ClearPerGameCaches();
+    AIEngine trial_ai(MulliganProfile::DefaultProfile(),1,0);
+    CHECK(MtgTestSeam::AiRolloutFromCleanup(trial_ai,pending,2) == 2);
+    // Cleanup re-anchors one current choice, so its next uncovered native
+    // upkeep must still search when the same AI is labeling a whole trial.
+    auto upkeep = pending; upkeep.phase = Phase::Beginning; upkeep.step = Step::Upkeep;
+    TurnSolver::ClearPerGameCaches();
+    REQUIRE(MtgTestSeam::AiDecideUpkeepInTrial(trial_ai,upkeep));
+    REQUIRE(upkeep.scripted_upkeep_responses);
+    CHECK(upkeep.scripted_upkeep_responses->choices.size() == 1);
+    CHECK(upkeep.upkeep_response_cursor == 0);
+}
+
+TEST_CASE("native cleanup priority: a draw response repeats hand-size cleanup before untap and retains Triad upkeep")
+{
+    using Kind = UpkeepResponseChoice::Kind;
+    for (const bool triad : {false,true})
+    {
+        auto initial = NativeCleanupBoard("Ancestral Recall");
+        initial.battlefield.push_back(UpkeepPermanent("Mercadian Bazaar",2));
+        if (triad) { initial.battlefield.push_back(UpkeepPermanent("Triple Triad",3)); }
+        auto model = PendingCleanupDiscard(initial);
+        AIEngine step_ai(MulliganProfile::DefaultProfile(),0); GameEngine step_game(step_ai);
+        UpkeepResponseScript script;
+        AppendUpkeepChoice(model,step_game,script,[](const auto& choice)
+        { return choice.kind == Kind::Spell && choice.action.card_name == "Ancestral Recall"; });
+        AppendUpkeepChoice(model,step_game,script,[](const auto& choice) { return choice.kind == Kind::Pass; });
+        REQUIRE(model.players[0].hand.size() == 9);
+        AppendUpkeepChoice(model,step_game,script,[](const auto& choice) { return choice.kind == Kind::Pass; });
+        AppendUpkeepChoice(model,step_game,script,[](const auto& choice) { return choice.kind == Kind::Pass; },true);
+        const std::size_t cleanup_end = script.choices.size();
+        model.phase = Phase::Beginning; model.step = Step::Upkeep;
+        for (auto& permanent : model.battlefield) { permanent.tapped = false; }
+        QueueTriadUpkeepTriggers(model);
+        if (triad)
+        { AppendUpkeepChoice(model,step_game,script,[](const auto& choice) { return choice.kind == Kind::Pass; }); }
+        AppendUpkeepChoice(model,step_game,script,[](const auto& choice) { return choice.kind == Kind::Pass; },true);
+        auto owned = std::make_shared<const UpkeepResponseScript>(script);
+        auto actual = initial; actual.scripted_upkeep_responses = owned;
+        AIEngine ai(MulliganProfile::DefaultProfile(),1,0); GameEngine game(ai);
+        REQUIRE_NOTHROW(MtgTestSeam::GeRunTurnFromEnd(game,actual));
+        CHECK(actual.players[0].hand.size() == 7);
+        REQUIRE(actual.scripted_upkeep_responses); CHECK(actual.upkeep_response_cursor == cleanup_end);
+        CHECK(actual.battlefield.front().tapped); // response Island not untapped prematurely
+        CHECK(actual.battlefield[1].storage_counters == 1); // not one award per repeated cleanup
+        CHECK(actual.players[0].graveyard.size() == 2); // newly required second hand-size discard
+        MtgTestSeam::GeUntapStep(game,actual); MtgTestSeam::GeUpkeepStep(game,actual);
+        CHECK_FALSE(actual.scripted_upkeep_responses); CHECK(actual.stack.empty());
+        auto forecast = initial; forecast.scripted_upkeep_responses = owned;
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(forecast));
+        CHECK(forecast.stack.empty()); CHECK_FALSE(forecast.scripted_upkeep_responses);
+        CHECK(forecast.players[0].hand.size() == actual.players[0].hand.size() + 1);
+        CHECK(forecast.battlefield[1].storage_counters == 1);
+        CHECK(forecast.exile.size() == actual.exile.size());
+    }
+}

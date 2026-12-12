@@ -127,7 +127,7 @@ enum class UpkeepResponseResult { NeedChoice, Complete, Invalid };
 // the viewer can return it to the human. There is no depth/width/sequence cap.
 inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngine& game,
     const UpkeepResponseScript& script, std::vector<UpkeepResponseChoice>* next = nullptr,
-    std::size_t* cursor = nullptr)
+    std::size_t* cursor = nullptr, bool segment_complete = false)
 {
     using Kind = UpkeepResponseChoice::Kind;
     if (!GameEngine::OwnedResponseWindow(state))
@@ -146,8 +146,8 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
         {
             case Kind::Pass:
                 if (state.stack.empty())
-                { return i + 1 == script.choices.size() ? UpkeepResponseResult::Complete
-                                                       : UpkeepResponseResult::Invalid; }
+                { return segment_complete || i + 1 == script.choices.size()
+                    ? UpkeepResponseResult::Complete : UpkeepResponseResult::Invalid; }
                 ok = game.PassUpkeepPriority(state); break;
             case Kind::Spell: ok = game.AnnounceUpkeepSpell(state, choice.action); break;
             case Kind::Activation: ok = game.ActivateUpkeepResponse(state, choice.action); break;
@@ -176,6 +176,19 @@ struct UpkeepResponseProbe
 };
 inline thread_local UpkeepResponseProbe g_upkeep_response_probe;
 
+// A terminal crossing cannot certify a forecast suffix which it never used.
+inline bool ResponseCrossingConsumed(const GameState& state)
+{
+    if (state.scripted_upkeep_responses
+        && state.upkeep_response_cursor != state.scripted_upkeep_responses->choices.size())
+    {
+        if (g_upkeep_response_probe.target == &state && g_upkeep_response_probe.invalid)
+        { *g_upkeep_response_probe.invalid = true; }
+        return false;
+    }
+    return true;
+}
+
 inline bool HasTriadUpkeepSource(const GameState& state)
 {
     if (!state.triad_rules_observable) { return false; }
@@ -195,13 +208,16 @@ inline bool HasTriadPriorityWindow(const GameState& state)
           && entry.trigger_kind == StackEntry::TriggerKind::UpkeepTriad; });
 }
 
-inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_provider_default)
+// Cleanup is one segment of the owned crossing stream. Its empty-stack pass
+// advances the cursor; the final upkeep window owns exact stream closure.
+inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_provider_default,
+                               bool preserve_crossing_suffix = false)
 {
     UpkeepResponseScript empty;
     std::vector<UpkeepResponseChoice> offer;
     const auto result = ApplyUpkeepResponsePrefix(state, game,
         state.scripted_upkeep_responses ? *state.scripted_upkeep_responses : empty,
-        &offer, &state.upkeep_response_cursor);
+        &offer, &state.upkeep_response_cursor, preserve_crossing_suffix);
     if (result == UpkeepResponseResult::Invalid)
     {
         if (g_upkeep_response_probe.target == &state && g_upkeep_response_probe.invalid)
@@ -227,8 +243,11 @@ inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_pr
             if (step == UpkeepResponseResult::Complete) { break; }
         }
     }
-    state.scripted_upkeep_responses = {};
-    state.upkeep_response_cursor = 0;
-    state.scripted_upkeep_tutor = -1;
+    if (!preserve_crossing_suffix)
+    {
+        state.scripted_upkeep_responses = {};
+        state.upkeep_response_cursor = 0;
+        state.scripted_upkeep_tutor = -1;
+    }
     return true;
 }

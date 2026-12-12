@@ -175,6 +175,7 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
     if (from != ResumeAt::NewTurn)
     {
         RunTurnFrom(state, from);
+        if (gamework::Abandoned()) { return kAbandoned; }
         if (CheckWinCondition(state))       { return state.turn_number; }
         if (state.ActivePlayer().HasLost()) { return -1; }
     }
@@ -341,6 +342,8 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
     m_ai.DecideCrossingFetch(state);
     if (at <= static_cast<int>(ResumeAt::End))   { EndStep(state); }
     CleanupStep(state);
+    if (state.triad_rules_observable && gamework::Abandoned()) { return; }
+    if (state.triad_rules_observable && (SelfHasLost(state) || OpponentHasLost(state))) { return; }
     state.boundary_dredge_active = true;
     state.scripted_boundary_dredge_cursor = 0;
     // EXTRA TURN NEXT (pending_extra_turns > 0): the opponent takes NO turn before it, so neither
@@ -1249,7 +1252,9 @@ void GameEngine::UpkeepTail(GameState& state)
     const bool triad_priority = HasTriadPriorityWindow(state);
     if (triad_priority)
     {
-        while (!RunUpkeepResponses(state, *this, !m_ai.SearchesTurnsForCensus()))
+        const bool default_response = state.triad_rules_observable
+            ? !m_ai.SearchDepthActive() && !HumanPlayActive() : !m_ai.SearchesTurnsForCensus();
+        while (!RunUpkeepResponses(state, *this, default_response))
         {
             if (!m_ai.DecideUpkeepResponses(state))
             { throw std::logic_error("uncovered or invalid upkeep response sequence"); }
@@ -2017,88 +2022,114 @@ void GameEngine::CleanupStep(GameState& state)
 {
     CrossManaBoundary(state, state.active_player_index);
     state.step = Step::Cleanup;
+    if (state.triad_rules_observable) { state.phase = Phase::Ending; }
     Player& ap = state.ActivePlayer();
+    for (;;)
+    {
 
-    // Check for "no maximum hand size" effects (e.g. Reliquary Tower).
-    bool unlimited_hand = false;
-    for (const Permanent& p : state.battlefield)
-    {
-        if (p.controller_index != state.active_player_index) { continue; }
-        auto def = CardDatabase::Instance().LookupCached(p.card);
-        if (def && def->params.no_max_hand_size) { unlimited_hand = true; break; }
-    }
-
-    // Discard down to maximum hand size (7 unless unlimited by a permanent).
-    if (!unlimited_hand && ap.hand.size() > 7 && m_logger)
-    {
-        m_logger->StartPhase(state.turn_number, "CLEANUP", state.in_extra_turn ? state.extra_turns_taken : 0);
-    }
-    // MADNESS (Vampires A1): a madness card shed here is exiled and queued by the shared hook, and its
-    // trigger resolves after the CR 514.2 reset below (lockstep twin: SimulateEndAndStartNextTurn).
-    std::vector<MadnessPending> madness_q;
-    {
-        // The discard to hand size is ONE simultaneous event: a graveyard-shuffle trigger it fires (Emrakul)
-        // resolves after the whole discard (GyShuffleBatch; lockstep with SimulateEndAndStartNextTurn).
-        GyShuffleBatch _gyb(state);
-        while (!unlimited_hand && ap.hand.size() > 7)
+        // Check for "no maximum hand size" effects (e.g. Reliquary Tower).
+        bool unlimited_hand = false;
+        for (const Permanent& p : state.battlefield)
         {
-            Card* discard = m_ai.ChooseDiscard(state);
-            // Human play: let the player pick WHICH card to discard (one per over-limit card). The
-            // heuristic pick is the prepopulated default. Consulted only here in the real cleanup step
-            // (search rollouts never reach GameEngine::CleanupStep), so autonomous play is unchanged.
-            if (g_play_discard_chooser && !ap.hand.empty())
+            if (p.controller_index != state.active_player_index) { continue; }
+            auto def = CardDatabase::Instance().LookupCached(p.card);
+            if (def && def->params.no_max_hand_size) { unlimited_hand = true; break; }
+        }
+
+        // Discard down to maximum hand size (7 unless unlimited by a permanent).
+        if (!unlimited_hand && ap.hand.size() > 7 && m_logger)
+        {
+            m_logger->StartPhase(state.turn_number, "CLEANUP", state.in_extra_turn ? state.extra_turns_taken : 0);
+        }
+        // MADNESS (Vampires A1): a madness card shed here is exiled and queued by the shared hook, and its
+        // trigger resolves after the CR 514.2 reset below (lockstep twin: SimulateEndAndStartNextTurn).
+        std::vector<MadnessPending> madness_q;
+        {
+            // The discard to hand size is ONE simultaneous event: a graveyard-shuffle trigger it fires (Emrakul)
+            // resolves after the whole discard (GyShuffleBatch; lockstep with SimulateEndAndStartNextTurn).
+            GyShuffleBatch _gyb(state);
+            while (!unlimited_hand && ap.hand.size() > 7)
             {
-                int heur = static_cast<int>(discard - &ap.hand[0]);
-                if (heur < 0 || heur >= static_cast<int>(ap.hand.size())) { heur = 0; }
-                std::vector<int> idxs(ap.hand.size());
-                for (int i = 0; i < static_cast<int>(ap.hand.size()); ++i) { idxs[i] = i; }
-                int chosen = (*g_play_discard_chooser)(state, state.active_player_index, idxs, heur);
-                if (chosen >= 0 && chosen < static_cast<int>(ap.hand.size())) { discard = &ap.hand[chosen]; }
+                Card* discard = m_ai.ChooseDiscard(state);
+                // Human play: let the player pick WHICH card to discard (one per over-limit card). The
+                // heuristic pick is the prepopulated default. Consulted only here in the real cleanup step
+                // (search rollouts never reach GameEngine::CleanupStep), so autonomous play is unchanged.
+                if (g_play_discard_chooser && !ap.hand.empty())
+                {
+                    int heur = static_cast<int>(discard - &ap.hand[0]);
+                    if (heur < 0 || heur >= static_cast<int>(ap.hand.size())) { heur = 0; }
+                    std::vector<int> idxs(ap.hand.size());
+                    for (int i = 0; i < static_cast<int>(ap.hand.size()); ++i) { idxs[i] = i; }
+                    int chosen = (*g_play_discard_chooser)(state, state.active_player_index, idxs, heur);
+                    if (chosen >= 0 && chosen < static_cast<int>(ap.hand.size())) { discard = &ap.hand[chosen]; }
+                }
+                if (m_logger) { m_logger->LogDiscard(discard->m_number, discard->m_name); }
+                // THE SHARED DISCARD HOOK: madness exile + queue, else Progenitus (shuffled into its owner's
+                // library instead of the graveyard -- a replacement), else the graveyard.
+                DiscardCardFromHand(state, state.active_player_index, static_cast<int>(discard - ap.hand.data()),
+                                    &madness_q, "cleanup");
             }
-            if (m_logger) { m_logger->LogDiscard(discard->m_number, discard->m_name); }
-            // THE SHARED DISCARD HOOK: madness exile + queue, else Progenitus (shuffled into its owner's
-            // library instead of the graveyard -- a replacement), else the graveyard.
-            DiscardCardFromHand(state, state.active_player_index, static_cast<int>(discard - ap.hand.data()),
-                                &madness_q, "cleanup");
+        }
+        if (m_logger && m_logger->InPhase())
+        {
+            std::vector<GameLogger::PermSnapshot> bf, obf;
+            std::vector<int> hand, gy, staged;
+            CollectBoardState(state, bf, hand, obf, gy, staged);
+            m_logger->CommitPhase(ap.life, state.Opponent().life, bf, hand, obf, gy, staged, PhaseLibraryTop(state));
+        }
+
+        // Remove all damage marks, "until end of turn" boosts, and animation effects (CR 514.2).
+        delayeddeath::Expire(state);
+        for (Permanent& p : state.battlefield)
+        {
+            p.damage                = 0;
+            p.temp_power_bonus      = 0;
+            p.temp_tough_bonus      = 0;
+            p.temp_base_set         = false;   // Allosaurus Shepherd's until-EOT base P/T set expires with them
+            p.temp_haste            = false;   // "gains haste until end of turn" (Expedite) expires
+            p.temp_lifelink         = false;   // Heliod's "gains lifelink until end of turn" expires
+            p.temp_double_strike    = false;   // Valiant Knight's team "gain double strike until EOT"
+            p.temp_vigilance        = false;   // End-Raze Forerunners' team "gain vigilance until EOT"
+            p.temp_attack_despite_defender = false;   // Assault Formation's "can attack as though no defender"
+            p.temp_indestructible   = false;
+            if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
+            p.is_animated           = false;
+            p.animated_printed_types = false;   // qualifies the animation, so it expires with it
+        }
+
+        // MADNESS at cleanup (Vampires A1; CR 514.3a: the trigger is put on the stack after the 514.2 reset,
+        // the player gets priority, then a new cleanup step whose hand-size check madness cannot fail). Mana
+        // empties between steps (CR 500.4): main 2's float is gone before this payment. The decision is the
+        // provider's MadnessCastDefault (the PROVISIONAL cleanup dominance rule -- no plan axis); the human
+        // is asked through `madness`. Lockstep twin: SimulateEndAndStartNextTurn.
+        if (!madness_q.empty())
+        {
+            CrossManaBoundary(state, state.active_player_index);
+            const MadnessHostScope _mh(&m_ai.MadnessPayer(), MadnessPin{});
+            ResolvePendingMadness(state, madness_q, MadnessWindow::Cleanup, MadnessPin{}, "cleanup");
+        }
+
+    if (!state.triad_rules_observable) { break; }
+    CheckPriorityStateBasedActions(state);
+    if (SelfHasLost(state) || OpponentHasLost(state)) { return; }
+    // This packet covers queued cleanup triggers. A checkpoint which performs
+    // SBAs without queuing a trigger still needs a separate activity receipt.
+    if (state.stack.empty()) { break; }
+    while (!RunUpkeepResponses(state, *this, !m_ai.SearchDepthActive() && !HumanPlayActive(), true))
+    {
+        if (!m_ai.DecideCleanupResponses(state))
+        {
+            // The per-game meter already owns the void-result contract. A hard
+            // cut in that meter must not become an uncovered-choice error or
+            // let this unfinished cleanup advance to the opponent's turn.
+            if (gamework::Abandoned()) { return; }
+            throw std::runtime_error("cleanup response search produced no complete legal sequence");
         }
     }
-    if (m_logger && m_logger->InPhase())
-    {
-        std::vector<GameLogger::PermSnapshot> bf, obf;
-        std::vector<int> hand, gy, staged;
-        CollectBoardState(state, bf, hand, obf, gy, staged);
-        m_logger->CommitPhase(ap.life, state.Opponent().life, bf, hand, obf, gy, staged, PhaseLibraryTop(state));
-    }
-
-    // Remove all damage marks, "until end of turn" boosts, and animation effects (CR 514.2).
-    delayeddeath::Expire(state);
-    for (Permanent& p : state.battlefield)
-    {
-        p.damage                = 0;
-        p.temp_power_bonus      = 0;
-        p.temp_tough_bonus      = 0;
-        p.temp_base_set         = false;   // Allosaurus Shepherd's until-EOT base P/T set expires with them
-        p.temp_haste            = false;   // "gains haste until end of turn" (Expedite) expires
-        p.temp_lifelink         = false;   // Heliod's "gains lifelink until end of turn" expires
-        p.temp_double_strike    = false;   // Valiant Knight's team "gain double strike until EOT"
-        p.temp_vigilance        = false;   // End-Raze Forerunners' team "gain vigilance until EOT"
-        p.temp_attack_despite_defender = false;   // Assault Formation's "can attack as though no defender"
-        p.temp_indestructible   = false;
-        if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
-        p.is_animated           = false;
-        p.animated_printed_types = false;   // qualifies the animation, so it expires with it
-    }
-
-    // MADNESS at cleanup (Vampires A1; CR 514.3a: the trigger is put on the stack after the 514.2 reset,
-    // the player gets priority, then a new cleanup step whose hand-size check madness cannot fail). Mana
-    // empties between steps (CR 500.4): main 2's float is gone before this payment. The decision is the
-    // provider's MadnessCastDefault (the PROVISIONAL cleanup dominance rule -- no plan axis); the human
-    // is asked through `madness`. Lockstep twin: SimulateEndAndStartNextTurn.
-    if (!madness_q.empty())
-    {
-        CrossManaBoundary(state, state.active_player_index);
-        const MadnessHostScope _mh(&m_ai.MadnessPayer(), MadnessPin{});
-        ResolvePendingMadness(state, madness_q, MadnessWindow::Cleanup, MadnessPin{}, "cleanup");
+    if (SelfHasLost(state) || OpponentHasLost(state)) { return; }
+    // CR 514.3a: empty-stack all-pass starts another complete cleanup step.
+    // The next iteration recomputes hand limits and sheds any newly drawn cards.
+    CrossManaBoundary(state, state.active_player_index);
     }
 
     // Storage-counter lands (Dwarven Hold, Mercadian Bazaar): a storage land left UNTAPPED this turn

@@ -181,6 +181,7 @@ public:
     // it to depth removes the search/executor and single-deck/batch config-mismatch
     // footguns that an independent toggle caused.
     bool LookaheadBottoming() const { return m_lookahead_depth > 0; }
+    bool SearchDepthActive() const { return m_lookahead_depth > 0; }
     // Does this engine SEARCH its turns (depth > 0, not a rollout engine, not human play)? Read only by the
     // MTG_DOTH_AXIS_STATS census at the real upkeep (GameEngine::UpkeepTail), which counts a searched game's
     // Defense of the Heart resolutions that no plan's pin covered.
@@ -282,6 +283,7 @@ public:
     // ...and the resolution node for an uncovered one met by the real upkeep (a ripple free copy); the thunk is what
     // GameEngine::UpkeepStep installs (SpellEffects.h t_real_stut_node).
     bool DecideUpkeepResponses(GameState& state);
+    bool DecideCleanupResponses(GameState& state);
     int DecideResolutionFetch(GameState& state, int controller, const CardParams& pp, const Card& card,
                               const SuspendArrivalCtx& ctx);
     static int RealStutNodeThunk(void* owner, GameState& state, int controller, const CardParams& pp, const Card& card,

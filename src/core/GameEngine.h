@@ -81,7 +81,8 @@ public:
     static bool OwnedResponseWindow(const GameState& state)
     {
         return (state.phase == Phase::Beginning && state.step == Step::Upkeep)
-            || state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain;
+            || state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain
+            || (state.triad_rules_observable && state.phase == Phase::Ending && state.step == Step::Cleanup);
     }
     static std::vector<Action> UpkeepSpellOptions(const GameState& state);
     bool CastUpkeepSpellResponse(GameState& state, const Action& action);

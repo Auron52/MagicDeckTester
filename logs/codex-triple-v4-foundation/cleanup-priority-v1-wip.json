@@ -1,0 +1,64 @@
+{
+  "source": "d59edee52abd7e5303432886882dd8582caf4b75",
+  "scope": "own native queued discard-trigger cleanup priority only; generic SBA-only, opponent cleanup, APNAP/LKI and stale sacrifice costs remain open",
+  "status": "Adopted after bounded static review efdb81/4d109e/903aba; fresh V51 build/runtime pending",
+  "families": 5,
+  "files": {
+    "src/core/UpkeepPriority.h": {
+      "before": "bbb8884b361694b66626b93d9bc54ee1aacfb5f6a82e201c3de4d5f04f874f63",
+      "after": "98e094b2ee8009fa4180cd36d1e6d87baa87743b5de6610ab4736f91fb722731"
+    },
+    "src/core/GameEngine.h": {
+      "before": "b33a590c7633fffe428bf55921eccd3c76dc547073940b6876640134d5132370",
+      "after": "835dbed876774a56c9b9d1732762da8b868a982876330b2c565fa7971d10b72f"
+    },
+    "src/core/GameEngine.cpp": {
+      "before": "33c35f29827a49e7e1c4a4d920cbdcde3aa76303a205bf0f72fff6417e3aa2d4",
+      "after": "63c0bfcc4fbd9857a1413cddfccb6ddb9716163912b7e8f3596a24ebd1094afb"
+    },
+    "src/ai/AIEngine.h": {
+      "before": "c04eb8708b7c72db5d4c65891fcb5765d98081479edc49b63af3bba39f0323be",
+      "after": "c4480acc0da59f2261c89bc8718611aedf01d5f8870d424916cf80e9468608a2"
+    },
+    "src/ai/AIEngine.cpp": {
+      "before": "d9a5a82702bfe85d8b636981d58699efebd287dbd9b7ffae1f12b14ac88e3818",
+      "after": "35e8d2468861ea3c42f139ff09c6009146c53d072e8da7f381300624cbd15806"
+    },
+    "src/ai/TurnSolver.h": {
+      "before": "fd41700d3d93c5d1222bfc4056185e23311892d0a6c748a4ca8342f88f75518b",
+      "after": "99dc77bb32fc2a1290f316e32781fb6a03fa90b9e55b7681baa32b45a9cc9874"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "before": "615f81f87b8a8c0c79754b004483089c6533eeee00ac7d905ffd7f42116c39d3",
+      "after": "ef4f2d9df9058e2156a38fa0b42b20ffe44b69f97fde93adbce7b240c01dea1c"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before": "c98f58c383121bcb9a27a274a4322f2cad52b1ae39538633182cedda9e3aa371",
+      "after": "97a668935511cb295e5f5cf789934cc76c14df41a7ce9bfee72854211bb451ca"
+    },
+    "src/ai/SearchBudget.h": {
+      "before": "c83b27a7bded2deedfa08c4c5d951633ed05932f5837e291ce60f8b9a418454f",
+      "after": "323711d9dcd46ef30173be6f4e9cf9d238749722f70a1a3bedf72ebb6197b3ba"
+    },
+    "test/unit/mtg_test_seam.h": {
+      "before": "9bb558d0ecdf5ced272ad59e6105545b7ab147e7adea7d650bee719dee72952d",
+      "after": "6f3f326d9d6d977835edfdd3a96d315c912beccc0b1962436e45beec6e2edd60"
+    },
+    "src/main.cpp": {
+      "before": "9647644add456c8ecf000920c5320322b54eea17321e76ffb6c359204ba77239",
+      "after": "9e17a56ef5374d9a7838ec3a51d1f0bc997047449b2cdf5519297a51430cd5d7"
+    },
+    "tools/play/index.html": {
+      "before": "d6564b13752bd96ddbcb6142b85c903f40bb5ea1237256186d3eec53d4285170",
+      "after": "315eaf8a3be04c277ebe9bd2d3ea6a6e6e380ab0cd0c0c5c143f554ef8aa5db9"
+    },
+    "test/viewer_upkeep_priority_check.js": {
+      "before": "25cb7e0017ff685017fbbd6cbc138e667ee49d89d5ef0a336b2c46d97dc20ff9",
+      "after": "aec3082380d695f9f72bc75e65251817b3e2c80abc0da08235e951595ae893fa"
+    },
+    "test/upkeep_priority_protocol_check.py": {
+      "before": "bf07c53d6e2c02298b7a0d618cccb03805dcb9f4456236cdaf7ed462d5c03fae",
+      "after": "2720e7868e97f6179d71620a6edf5b0fd6f39d0136b35ff0997a203bff5fca34"
+    }
+  }
+}

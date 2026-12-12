@@ -5563,8 +5563,11 @@ function commitAttackDefender(d,index){
   if(option) pushChoice(d,index,option.label);
 }
 function upkeepPriorityPanelHtml(d){
-  let html='<h3>Upkeep — choose a response</h3>'+
-    `<div class="sub">${d.stack_size ? 'You may respond before the next stack object resolves.' : 'You may act now, or pass to move to the draw step.'}</div>`;
+  const cleanup=d.priority_window==='cleanup', main=d.priority_window==='main';
+  const title=cleanup?'Cleanup':main?'Main phase':'Upkeep';
+  const finish=cleanup?'Pass to start another cleanup step.':main?'Pass to continue your main phase.':'You may act now, or pass to move to the draw step.';
+  let html=`<h3>${title} — choose a response</h3>`+
+    `<div class="sub">${d.stack_size ? 'You may respond before the next stack object resolves.' : finish}</div>`;
   html+='<div class="tutgrid">';
   for(const option of d.options||[]){
     html+=`<button type="button" data-upkeep="${option.index}" class="${option.kind==='pass'?'primary':'ghost'}">`+
@@ -5576,7 +5579,7 @@ function upkeepPriorityPanelHtml(d){
 function commitUpkeepPriority(d,index){
   const option=(d.options||[]).find(value=>value.index===index);
   if(!option) return;
-  pushChoice(d,index,option.label||option.name||'Upkeep response');
+  pushChoice(d,index,option.label||option.name||'Priority response');
 }
 function tutorPanelHtml(d){
   const cands=d.candidates||[];

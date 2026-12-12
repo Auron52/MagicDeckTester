@@ -72,6 +72,21 @@ with tempfile.TemporaryDirectory(prefix="upkeep-protocol-") as directory:
     print("upkeep engine protocol: Intent current resolution destination label PASS")
 
     scenario.pop("upkeep_menu_spell")
+    scenario["upkeep_menu_window"] = "cleanup"
+    scenario["battlefield"] = [{"name": "Forest"}]
+    scenario["expect_upkeep_menu"] = [{"kind": "pass", "count": 1}]
+    fixture.write_text(json.dumps(scenario))
+    result = subprocess.run([str(binary), "--scenario", str(fixture)], cwd=root,
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    first, last = result.stdout.index("{"), result.stdout.rindex("}")
+    decision = json.loads(result.stdout[first:last + 1])
+    assert decision["priority_window"] == "cleanup"
+    passes = [option for option in decision["options"] if option["kind"] == "pass"]
+    assert len(passes) == 1 and "another cleanup" in passes[0]["label"]
+    assert [option["index"] for option in decision["options"]] == list(range(len(decision["options"])))
+    print("cleanup engine protocol: exact response indices and repeat-cleanup pass label PASS")
+    scenario.pop("upkeep_menu_window")
     scenario.pop("expect_upkeep_menu")
     scenario["battlefield"] = [{"name": "Ulamog, the Ceaseless Hunger"},
                                 {"name": "Emrakul, the Aeons Torn"}]

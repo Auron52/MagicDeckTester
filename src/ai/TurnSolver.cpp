@@ -4596,7 +4596,7 @@ struct Scope
     }
 };
 inline bool Affordable(SearchBudget* b, long long n)
-{ return n <= 0 || b == nullptr || b->Unlimited() || b->Used() + n < b->Limit(); }
+{ return n <= 0 || b == nullptr || b->SoftLimitSuspended() || b->Unlimited() || b->Used() + n < b->Limit(); }
 }   // namespace cachecharge
 static void CacheChargeNote(SearchBudget* budget, long long n)
 {
@@ -91858,209 +91858,242 @@ namespace kobtime
 static thread_local const GameState* t_cross_stop_at_round = nullptr;
 static thread_local int* t_upkeep_tutor_width_probe = nullptr;
 static bool SimulateUpkeepAfterArrivals(GameState& state);   // its second half (below)
-static bool SimulateEndAndStartNextTurn(GameState& state)
+enum class CrossingResume { EndStep, CleanupPriority };
+static bool SimulateEndAndStartNextTurn(GameState& state,
+                                        CrossingResume resume = CrossingResume::EndStep)
 {
-    // Morph CR 708.9 backstop / MTG_FACEDOWN_AUDIT tripwire, once per simulated turn boundary (the rollout's
-    // twin of the executor's SBA call). No-op without deck_has_morph.
-    NormalizeFaceDownZoneCards(state);
-    CrossManaBoundary(state, state.active_player_index);
-    state.m2_tail.reset();   // a post-combat tail never crosses a turn (SimulateCombat consumes it; backstop)
     Player& ap = state.ActivePlayer();
-    // Moraug: the end step and the next turn's beginning phase are not main phases (a land entering there --
-    // a suspended Search for Tomorrow in the upkeep -- queues no additional combat). Stamped only for a deck
-    // that reads it; every other deck keeps the PostCombatMain it always carried here (byte-identical).
-    if (state.deck_has_extra_combat) { state.phase = Phase::Ending; state.pending_extra_combats = 0; }
-    // Abiding Grace's legal-target snapshot, taken as its trigger goes on the stack (the beginning of the
-    // end step, before the sweeps below) -- lockstep twin of GameEngine::EndStep's.
-    const std::vector<int> grace_snapshot = SnapshotEndStepGraceTargets(state);
-    // Reaper's morbid snapshot -- lockstep twin of GameEngine::EndStep's.
-    const int morbid_triggers = SnapshotEndStepMorbidTriggers(state);
-    // Zhur-Taa Druid's free end-step ping -- lockstep twin of GameEngine::EndStep's. A lethal sweep stops
-    // HERE, before the counter advances, so every caller's OpponentHasLost check reports THIS turn (the
-    // opponent_decked precedent below). No-op without a ping dork.
-    if (PingDorkEndSweep(state, state.active_player_index) > 0 && OpponentHasLost(state)) { return true; }
-    PerformAthreosCoinEndStep(state, state.active_player_index);
-
-    // "Exile those tokens at the beginning of the next end step" (Twinflame token copies,
-    // Permanent::exile_at_end): swept FIRST, before the cleanup discard below, mirroring
-    // GameEngine::EndStep (the end step precedes cleanup, CR 512/514). No-op for every deck
-    // that never sets the flag.
-    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+    if (resume == CrossingResume::EndStep)
     {
-        if (state.battlefield[i].exile_at_end)
+        // Morph CR 708.9 backstop / MTG_FACEDOWN_AUDIT tripwire, once per simulated turn boundary (the rollout's
+        // twin of the executor's SBA call). No-op without deck_has_morph.
+        NormalizeFaceDownZoneCards(state);
+        CrossManaBoundary(state, state.active_player_index);
+        state.m2_tail.reset();   // a post-combat tail never crosses a turn (SimulateCombat consumes it; backstop)
+        // Moraug: the end step and the next turn's beginning phase are not main phases (a land entering there --
+        // a suspended Search for Tomorrow in the upkeep -- queues no additional combat). Stamped only for a deck
+        // that reads it; every other deck keeps the PostCombatMain it always carried here (byte-identical).
+        if (state.deck_has_extra_combat) { state.phase = Phase::Ending; state.pending_extra_combats = 0; }
+        // Abiding Grace's legal-target snapshot, taken as its trigger goes on the stack (the beginning of the
+        // end step, before the sweeps below) -- lockstep twin of GameEngine::EndStep's.
+        const std::vector<int> grace_snapshot = SnapshotEndStepGraceTargets(state);
+        // Reaper's morbid snapshot -- lockstep twin of GameEngine::EndStep's.
+        const int morbid_triggers = SnapshotEndStepMorbidTriggers(state);
+        // Zhur-Taa Druid's free end-step ping -- lockstep twin of GameEngine::EndStep's. A lethal sweep stops
+        // HERE, before the counter advances, so every caller's OpponentHasLost check reports THIS turn (the
+        // opponent_decked precedent below). No-op without a ping dork.
+        if (PingDorkEndSweep(state, state.active_player_index) > 0 && OpponentHasLost(state)) { return ResponseCrossingConsumed(state); }
+        PerformAthreosCoinEndStep(state, state.active_player_index);
+
+        // "Exile those tokens at the beginning of the next end step" (Twinflame token copies,
+        // Permanent::exile_at_end): swept FIRST, before the cleanup discard below, mirroring
+        // GameEngine::EndStep (the end step precedes cleanup, CR 512/514). No-op for every deck
+        // that never sets the flag.
+        for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
         {
-            const Permanent leaving = state.battlefield[i];
-            state.exile.push_back(RevealedCard(leaving.card));
-            state.battlefield.erase(state.battlefield.begin() + i);
-            ResolveAthreosExile(state, leaving);
-        }
-    }
-    // Unearth's end-step exile (Permanent::unearthed) -- lockstep twin of GameEngine::EndStep, same
-    // position, same shared helper. No-op without the bit.
-    PerformEndStepUnearthExiles(state);
-    // Incandescent Soulstoke's delayed sacrifice (Permanent::sac_at_end_step) -- lockstep twin of
-    // GameEngine::EndStep, same position, same shared helper. No-op without the flag.
-    PerformEndStepDelayedSacrifices(state);
-    // Ilharg's end-step return (Permanent::return_at_end_step) -- lockstep twin of GameEngine::EndStep.
-    PerformEndStepDelayedReturns(state);
-    // Berserk's delayed destroy (Permanent::destroy_at_end_if_attacked) -- lockstep twin of
-    // GameEngine::EndStep, same position, same shared helper. No-op without the bit.
-    DestroyAttackedAtEndStep(state);
-    // Blistering Firecat's "at the beginning of the end step, sacrifice this creature" (face-up only;
-    // lockstep twin at the same position in the other world). No-op without deck_has_endstep_self_sac.
-    PerformEndStepSelfSacrifices(state);
-
-    // "At the beginning of your end step, if you gained life this turn, create a 1/1 white Cat"
-    // (Ocelot Pride). Lockstep twin of GameEngine::EndStep -- same position (after the exile
-    // sweep), same shared helper. Without this the rollout would project a board the executor
-    // actually grows every turn, i.e. a systematic fd-diverge. Param-gated -> byte-identical for
-    // every deck without such a card.
-    PerformEndStepLifegainTokens(state);
-    // Pyrohemia's no-creatures end-step sacrifice (lockstep twin of GameEngine::EndStep).
-    PerformEndStepNoCreatureSacrifice(state);
-    // Abiding Grace's end-step "choose one" (lockstep twin of GameEngine::EndStep, same position: last).
-    // Manabond's optional end-step dump (Maze's End I3; the searched crossing-land pin). Lockstep twin in the
-    // other world, same position. Deck-gated -> a no-op for every other deck.
-    PerformEndStepManabond(state);
-    TryOffMainAltWinActivation(state);   // Maze's End's off-main WIN (F1 defect 4; executor twin, same position)
-    PerformEndStepAbidingGrace(state, grace_snapshot);
-    // Reaper's morbid destroy + Sire's discard (lockstep twin of GameEngine::EndStep, same position/order).
-    PerformEndStepMorbidDestroy(state, morbid_triggers);
-    PerformEndStepDiscardHands(state, state.active_player_index);
-    PerformEndStepUntapAndBank(state);   // KEEP MANA: per Reclamation, bank then untap (twin of GameEngine::EndStep)
-    LegendRuleSbaCheckpoint(state);   // the end step's legend-rule SBA (lockstep twin of GameEngine::EndStep)
-
-    // End step to cleanup is a separate mana boundary in both executor and rollout.
-    CrossManaBoundary(state, state.active_player_index);
-
-    // Check for "no maximum hand size" permanent (e.g. Reliquary Tower) — if present,
-    // skip the discard-to-7 step so the lookahead correctly models turns after RT is played.
-    bool unlimited_hand = false;
-    for (const Permanent& p : state.battlefield)
-    {
-        if (p.controller_index != state.active_player_index) { continue; }
-        auto def = CardDatabase::Instance().LookupCached(p.card);
-        if (def && def->params.no_max_hand_size) { unlimited_hand = true; break; }
-    }
-
-    // Discard down to hand size 7. Default mirrors AIEngine::ChooseDiscard: when a
-    // Land's Edge outlet exists (the lands are ammunition, the spells are the combo)
-    // shed a LAND first; otherwise shed the highest-MV card. The legacy baseline
-    // (MTG_LEGACY_SEARCH) keeps the highest-MV-only rule (frozen as the held-out ground
-    // truth). Without this the search kept every drawn land as Land's Edge ammo while
-    // the real game discards lands here, over-counting Land's Edge damage (gi=947).
-    static const bool s_fd_discard = !EnvOn("MTG_LEGACY_SEARCH");
-
-    // STAGED cards do NOT count toward maximum hand size (CR 514.1 counts the HAND; a card exiled
-    // with "you may play it until ..." -- Soulfire Eruption, Light Up the Stage, Expressive
-    // Iteration, an Apex land -- is in EXILE, not hand). The engine models those as hand cards
-    // flagged m_is_staged purely so the castable-set code can see them; the real executor moves
-    // them back out to Player::staged_cards at the end of AIEngine::TakeTurn, so by the time
-    // GameEngine::CleanupStep runs they are simply not in hand and can never be shed here.
-    // The rollout keeps them in ap.hand for its whole lookahead, so counting them made it discard
-    // cards the real game keeps -- a pure rollout/executor divergence (Hinata seed 4010: the T5
-    // Soulfire dig staged 8 cards into an otherwise-empty hand, the rollout shed one at cleanup and
-    // planned turn 6 a card short, so the realised turn missed the lethal Crackle X by one mana:
-    // predicted T6, realised T7). Count and shed only NON-staged cards -> exact parity with
-    // CleanupStep. Hatch: MTG_LEGACY_STAGED_HANDLIMIT restores the old counting.
-    static const bool s_staged_exempt = !EnvOn("MTG_LEGACY_STAGED_HANDLIMIT");
-    auto hand_count = [&]() {
-        if (!s_staged_exempt) { return ap.hand.size(); }
-        size_t n = 0;
-        for (const Card& c : ap.hand) { if (!c.m_is_staged) { ++n; } }
-        return n;
-    };
-    // MADNESS (Vampires A1): a shed madness card is queued by the shared hook and resolves after the
-    // CR 514.2 reset below -- lockstep twin of GameEngine::CleanupStep.
-    std::vector<MadnessPending> madness_q;
-    if (!unlimited_hand && hand_count() > 7)
-    {
-        // One simultaneous discard event: graveyard-shuffle triggers resolve after it, at this block's
-        // end (lockstep with GameEngine::CleanupStep). Inert for every deck without the trigger.
-        GyShuffleBatch _gyb_cleanup(state);
-        ShedStats::CountCleanup();
-        const int over = static_cast<int>(hand_count()) - 7;
-        // Default (commit-the-line): use the SHARED selector so the rollout sheds exactly the
-        // cards the real engine's ChooseDiscard would -- required-piece protection + land-outlet
-        // ammo, reading the deck's pieces from state.m_required_pieces. Without this the rollout
-        // shed high-MV spells and hoarded lands, predicting a phantom Land's Edge flood (gi=220).
-        // Legacy (MTG_LEGACY_SEARCH): the frozen highest-MV-only rule (held-out ground truth).
-        if (s_fd_discard)
-        {
-            // The WHOLE cleanup in ONE call (CleanupDiscardShed). The rule's ranking already decides
-            // every card in the hand -- the prefix goes, the tail is kept -- so shedding one card,
-            // rebuilding the hand and re-ranking to read index 0 again was re-asking a question that
-            // had been answered, 1.35 times per cleanup and ~70k times per 120 land-light games
-            // (MTG_SHED_STATS). The loop, the graveyard moves and the erases now live with the rule;
-            // no intermediate hand exists out here to keep indices valid against.
-            //
-            // SEARCHED cleanup discard (Plan::discard_choice -> GameState::scripted_discard_choice):
-            // the plan's pinned candidate is consumed by the FIRST shed of this cleanup and cleared,
-            // so a multi-card cleanup sheds one searched card and then falls back to the ranked
-            // default -- the same one-per-plan convention as the ETB-dig and Lackey axes.
-            bool consulted = false;
-            CleanupDiscardShed(state, state.m_required_pieces, over,
-                               state.scripted_discard_choice, ShedWorstEnabled(),
-                               s_staged_exempt, &consulted, &madness_q);
-            if (consulted) { state.scripted_discard_choice = -1; }
-        }
-        else
-        {
-            while (!unlimited_hand && hand_count() > 7)
+            if (state.battlefield[i].exile_at_end)
             {
-                ShedStats::Count(state, /*is_rollout=*/true);
-                std::vector<Card>::iterator victim = std::max_element(
-                    ap.hand.begin(), ap.hand.end(),
-                    [](const Card& a, const Card& b)
-                    {
-                        return a.m_mana_cost.ManaValue() < b.m_mana_cost.ManaValue();
-                    });
-                // max_element ignores the staged flag, and a staged card is in EXILE -- the real
-                // cleanup can never reach one. The count above proves a non-staged card exists.
-                if (s_staged_exempt && victim != ap.hand.end() && victim->m_is_staged)
-                {
-                    victim = std::find_if(ap.hand.begin(), ap.hand.end(),
-                                          [](const Card& c) { return !c.m_is_staged; });
-                    if (victim == ap.hand.end()) { break; }
-                }
-                DiscardCardFromHand(state, state.active_player_index,
-                                    static_cast<int>(victim - ap.hand.begin()), &madness_q, "cleanup");
+                const Permanent leaving = state.battlefield[i];
+                state.exile.push_back(RevealedCard(leaving.card));
+                state.battlefield.erase(state.battlefield.begin() + i);
+                ResolveAthreosExile(state, leaving);
             }
         }
-    }
+        // Unearth's end-step exile (Permanent::unearthed) -- lockstep twin of GameEngine::EndStep, same
+        // position, same shared helper. No-op without the bit.
+        PerformEndStepUnearthExiles(state);
+        // Incandescent Soulstoke's delayed sacrifice (Permanent::sac_at_end_step) -- lockstep twin of
+        // GameEngine::EndStep, same position, same shared helper. No-op without the flag.
+        PerformEndStepDelayedSacrifices(state);
+        // Ilharg's end-step return (Permanent::return_at_end_step) -- lockstep twin of GameEngine::EndStep.
+        PerformEndStepDelayedReturns(state);
+        // Berserk's delayed destroy (Permanent::destroy_at_end_if_attacked) -- lockstep twin of
+        // GameEngine::EndStep, same position, same shared helper. No-op without the bit.
+        DestroyAttackedAtEndStep(state);
+        // Blistering Firecat's "at the beginning of the end step, sacrifice this creature" (face-up only;
+        // lockstep twin at the same position in the other world). No-op without deck_has_endstep_self_sac.
+        PerformEndStepSelfSacrifices(state);
 
-    // Reset per-turn damage marks, "until end of turn" power/toughness boosts, and
-    // animation effects (CR 514.2) — mirrors GameEngine::CleanupStep. Resetting the
-    // temp_*_bonus fields is essential: without it prowess (and any until-end-of-turn
-    // buff) accumulates across rollout turns, so the clairvoyant rollout over-counts a
-    // prowess creature's combat damage on later turns and predicts a phantom early win
-    // the real game (which clears the bonus each cleanup) never reaches. That mismatch
-    // was the root cause of non-convergence on the burn deck (Monastery Swiftspear).
-    delayeddeath::Expire(state);
-    for (Permanent& p : state.battlefield)
-    {
-        p.damage                = 0;
-        p.temp_power_bonus      = 0;
-        p.temp_tough_bonus      = 0;
-        p.temp_base_set         = false;   // Allosaurus Shepherd's base set (lockstep w/ CleanupStep)
-        p.temp_haste            = false;   // Expedite until-EOT haste expires (lockstep w/ CleanupStep)
-        p.temp_lifelink         = false;   // Heliod's until-EOT lifelink grant expires (same lockstep)
-        p.temp_double_strike    = false;   // Valiant Knight's until-EOT team grant expires (CR 514.2)
-        p.temp_vigilance        = false;   // End-Raze Forerunners' until-EOT grant (lockstep w/ CleanupStep)
-        p.temp_attack_despite_defender = false;   // Assault Formation's until-EOT grant (lockstep w/ CleanupStep)
-        p.temp_indestructible   = false;
-        if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
-        p.is_animated           = false;
-        p.animated_printed_types = false;   // qualifies the animation, so it expires with it (lockstep)
-    }
+        // "At the beginning of your end step, if you gained life this turn, create a 1/1 white Cat"
+        // (Ocelot Pride). Lockstep twin of GameEngine::EndStep -- same position (after the exile
+        // sweep), same shared helper. Without this the rollout would project a board the executor
+        // actually grows every turn, i.e. a systematic fd-diverge. Param-gated -> byte-identical for
+        // every deck without such a card.
+        PerformEndStepLifegainTokens(state);
+        // Pyrohemia's no-creatures end-step sacrifice (lockstep twin of GameEngine::EndStep).
+        PerformEndStepNoCreatureSacrifice(state);
+        // Abiding Grace's end-step "choose one" (lockstep twin of GameEngine::EndStep, same position: last).
+        // Manabond's optional end-step dump (Maze's End I3; the searched crossing-land pin). Lockstep twin in the
+        // other world, same position. Deck-gated -> a no-op for every other deck.
+        PerformEndStepManabond(state);
+        TryOffMainAltWinActivation(state);   // Maze's End's off-main WIN (F1 defect 4; executor twin, same position)
+        PerformEndStepAbidingGrace(state, grace_snapshot);
+        // Reaper's morbid destroy + Sire's discard (lockstep twin of GameEngine::EndStep, same position/order).
+        PerformEndStepMorbidDestroy(state, morbid_triggers);
+        PerformEndStepDiscardHands(state, state.active_player_index);
+        PerformEndStepUntapAndBank(state);   // KEEP MANA: per Reclamation, bank then untap (twin of GameEngine::EndStep)
+        LegendRuleSbaCheckpoint(state);   // the end step's legend-rule SBA (lockstep twin of GameEngine::EndStep)
 
-    // MADNESS at cleanup (Vampires A1) -- lockstep twin of GameEngine::CleanupStep: after the reset, the
-    // step's pools emptied (CR 500.4), the provider's cleanup rule, the rollout's payer.
-    if (!madness_q.empty())
+    }
+    else if (!state.triad_rules_observable || state.phase != Phase::Ending || state.step != Step::Cleanup)
+    { return false; }
+    bool priority_ready = resume == CrossingResume::CleanupPriority;
+    if (priority_ready) { state.scripted_discard_choice = -1; }
+    for (;;)
     {
-        CrossManaBoundary(state, state.active_player_index);
-        const MadnessHostScope _mh(&RolloutMadnessPayer(), MadnessPin{});
-        ResolvePendingMadness(state, madness_q, MadnessWindow::Cleanup, MadnessPin{}, "cleanup");
+    if (!priority_ready)
+    {
+            // End step to cleanup is a separate mana boundary in both executor and rollout.
+            CrossManaBoundary(state, state.active_player_index);
+            if (state.triad_rules_observable) { state.phase = Phase::Ending; state.step = Step::Cleanup; }
+
+            // Check for "no maximum hand size" permanent (e.g. Reliquary Tower) — if present,
+            // skip the discard-to-7 step so the lookahead correctly models turns after RT is played.
+            bool unlimited_hand = false;
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.controller_index != state.active_player_index) { continue; }
+                auto def = CardDatabase::Instance().LookupCached(p.card);
+                if (def && def->params.no_max_hand_size) { unlimited_hand = true; break; }
+            }
+
+            // Discard down to hand size 7. Default mirrors AIEngine::ChooseDiscard: when a
+            // Land's Edge outlet exists (the lands are ammunition, the spells are the combo)
+            // shed a LAND first; otherwise shed the highest-MV card. The legacy baseline
+            // (MTG_LEGACY_SEARCH) keeps the highest-MV-only rule (frozen as the held-out ground
+            // truth). Without this the search kept every drawn land as Land's Edge ammo while
+            // the real game discards lands here, over-counting Land's Edge damage (gi=947).
+            static const bool s_fd_discard = !EnvOn("MTG_LEGACY_SEARCH");
+
+            // STAGED cards do NOT count toward maximum hand size (CR 514.1 counts the HAND; a card exiled
+            // with "you may play it until ..." -- Soulfire Eruption, Light Up the Stage, Expressive
+            // Iteration, an Apex land -- is in EXILE, not hand). The engine models those as hand cards
+            // flagged m_is_staged purely so the castable-set code can see them; the real executor moves
+            // them back out to Player::staged_cards at the end of AIEngine::TakeTurn, so by the time
+            // GameEngine::CleanupStep runs they are simply not in hand and can never be shed here.
+            // The rollout keeps them in ap.hand for its whole lookahead, so counting them made it discard
+            // cards the real game keeps -- a pure rollout/executor divergence (Hinata seed 4010: the T5
+            // Soulfire dig staged 8 cards into an otherwise-empty hand, the rollout shed one at cleanup and
+            // planned turn 6 a card short, so the realised turn missed the lethal Crackle X by one mana:
+            // predicted T6, realised T7). Count and shed only NON-staged cards -> exact parity with
+            // CleanupStep. Hatch: MTG_LEGACY_STAGED_HANDLIMIT restores the old counting.
+            static const bool s_staged_exempt = !EnvOn("MTG_LEGACY_STAGED_HANDLIMIT");
+            auto hand_count = [&]() {
+                if (!s_staged_exempt) { return ap.hand.size(); }
+                size_t n = 0;
+                for (const Card& c : ap.hand) { if (!c.m_is_staged) { ++n; } }
+                return n;
+            };
+            // MADNESS (Vampires A1): a shed madness card is queued by the shared hook and resolves after the
+            // CR 514.2 reset below -- lockstep twin of GameEngine::CleanupStep.
+            std::vector<MadnessPending> madness_q;
+            if (!unlimited_hand && hand_count() > 7)
+            {
+                // One simultaneous discard event: graveyard-shuffle triggers resolve after it, at this block's
+                // end (lockstep with GameEngine::CleanupStep). Inert for every deck without the trigger.
+                GyShuffleBatch _gyb_cleanup(state);
+                ShedStats::CountCleanup();
+                const int over = static_cast<int>(hand_count()) - 7;
+                // Default (commit-the-line): use the SHARED selector so the rollout sheds exactly the
+                // cards the real engine's ChooseDiscard would -- required-piece protection + land-outlet
+                // ammo, reading the deck's pieces from state.m_required_pieces. Without this the rollout
+                // shed high-MV spells and hoarded lands, predicting a phantom Land's Edge flood (gi=220).
+                // Legacy (MTG_LEGACY_SEARCH): the frozen highest-MV-only rule (held-out ground truth).
+                if (s_fd_discard)
+                {
+                    // The WHOLE cleanup in ONE call (CleanupDiscardShed). The rule's ranking already decides
+                    // every card in the hand -- the prefix goes, the tail is kept -- so shedding one card,
+                    // rebuilding the hand and re-ranking to read index 0 again was re-asking a question that
+                    // had been answered, 1.35 times per cleanup and ~70k times per 120 land-light games
+                    // (MTG_SHED_STATS). The loop, the graveyard moves and the erases now live with the rule;
+                    // no intermediate hand exists out here to keep indices valid against.
+                    //
+                    // SEARCHED cleanup discard (Plan::discard_choice -> GameState::scripted_discard_choice):
+                    // the plan's pinned candidate is consumed by the FIRST shed of this cleanup and cleared,
+                    // so a multi-card cleanup sheds one searched card and then falls back to the ranked
+                    // default -- the same one-per-plan convention as the ETB-dig and Lackey axes.
+                    bool consulted = false;
+                    CleanupDiscardShed(state, state.m_required_pieces, over,
+                                       state.scripted_discard_choice, ShedWorstEnabled(),
+                                       s_staged_exempt, &consulted, &madness_q);
+                    if (consulted) { state.scripted_discard_choice = -1; }
+                }
+                else
+                {
+                    while (!unlimited_hand && hand_count() > 7)
+                    {
+                        ShedStats::Count(state, /*is_rollout=*/true);
+                        std::vector<Card>::iterator victim = std::max_element(
+                            ap.hand.begin(), ap.hand.end(),
+                            [](const Card& a, const Card& b)
+                            {
+                                return a.m_mana_cost.ManaValue() < b.m_mana_cost.ManaValue();
+                            });
+                        // max_element ignores the staged flag, and a staged card is in EXILE -- the real
+                        // cleanup can never reach one. The count above proves a non-staged card exists.
+                        if (s_staged_exempt && victim != ap.hand.end() && victim->m_is_staged)
+                        {
+                            victim = std::find_if(ap.hand.begin(), ap.hand.end(),
+                                                  [](const Card& c) { return !c.m_is_staged; });
+                            if (victim == ap.hand.end()) { break; }
+                        }
+                        DiscardCardFromHand(state, state.active_player_index,
+                                            static_cast<int>(victim - ap.hand.begin()), &madness_q, "cleanup");
+                    }
+                }
+            }
+
+            if (state.triad_rules_observable) { state.scripted_discard_choice = -1; }
+
+            // Reset per-turn damage marks, "until end of turn" power/toughness boosts, and
+            // animation effects (CR 514.2) — mirrors GameEngine::CleanupStep. Resetting the
+            // temp_*_bonus fields is essential: without it prowess (and any until-end-of-turn
+            // buff) accumulates across rollout turns, so the clairvoyant rollout over-counts a
+            // prowess creature's combat damage on later turns and predicts a phantom early win
+            // the real game (which clears the bonus each cleanup) never reaches. That mismatch
+            // was the root cause of non-convergence on the burn deck (Monastery Swiftspear).
+            delayeddeath::Expire(state);
+            for (Permanent& p : state.battlefield)
+            {
+                p.damage                = 0;
+                p.temp_power_bonus      = 0;
+                p.temp_tough_bonus      = 0;
+                p.temp_base_set         = false;   // Allosaurus Shepherd's base set (lockstep w/ CleanupStep)
+                p.temp_haste            = false;   // Expedite until-EOT haste expires (lockstep w/ CleanupStep)
+                p.temp_lifelink         = false;   // Heliod's until-EOT lifelink grant expires (same lockstep)
+                p.temp_double_strike    = false;   // Valiant Knight's until-EOT team grant expires (CR 514.2)
+                p.temp_vigilance        = false;   // End-Raze Forerunners' until-EOT grant (lockstep w/ CleanupStep)
+                p.temp_attack_despite_defender = false;   // Assault Formation's until-EOT grant (lockstep w/ CleanupStep)
+                p.temp_indestructible   = false;
+                if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
+                p.is_animated           = false;
+                p.animated_printed_types = false;   // qualifies the animation, so it expires with it (lockstep)
+            }
+
+            // MADNESS at cleanup (Vampires A1) -- lockstep twin of GameEngine::CleanupStep: after the reset, the
+            // step's pools emptied (CR 500.4), the provider's cleanup rule, the rollout's payer.
+            if (!madness_q.empty())
+            {
+                CrossManaBoundary(state, state.active_player_index);
+                const MadnessHostScope _mh(&RolloutMadnessPayer(), MadnessPin{});
+                ResolvePendingMadness(state, madness_q, MadnessWindow::Cleanup, MadnessPin{}, "cleanup");
+            }
+
+    }
+    priority_ready = false;
+    if (!state.triad_rules_observable) { break; }
+    AIEngine cleanup_ai(MulliganProfile::DefaultProfile(), 1);
+    GameEngine cleanup_game(cleanup_ai);
+    cleanup_game.CheckPriorityStateBasedActions(state);
+    if (OpponentHasLost(state)) { return ResponseCrossingConsumed(state); }
+    if (SelfHasLost(state)) { ResponseCrossingConsumed(state); return false; }
+    // Queued-trigger scope only: SBA activity without a queued trigger remains
+    // an explicit separate cleanup-priority obligation.
+    if (state.stack.empty()) { break; }
+    if (!RunUpkeepResponses(state, cleanup_game, !g_searched_play || t_rollout_narrow, true)) { return false; }
+    if (OpponentHasLost(state)) { return ResponseCrossingConsumed(state); }
+    if (SelfHasLost(state)) { ResponseCrossingConsumed(state); return false; }
+    // CR 514.3a starts a fresh cleanup after this priority segment finishes.
     }
 
     // Storage-counter lands (Dwarven Hold, Mercadian Bazaar): bank +1 on any storage land left UNTAPPED
@@ -92147,7 +92180,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // immediate return rather than a replayed turn.
     // ...and the same for Maze's End's off-main WIN (our end step / their turn, TryOffMainAltWinActivation): the
     // executor credits it to OUR turn (CheckWinCondition before the increment), so the rollout must too.
-    if (state.opponent_decked || state.won_by_effect) { return true; }
+    if (state.opponent_decked || state.won_by_effect) { return ResponseCrossingConsumed(state); }
 
     // Start of next turn: ++turn_number, or a pending EXTRA turn (the round stays; GameState::
     // AdvanceTurnCounter, shared with GameEngine::RunTurnFrom). ++turn_number for every other deck.
@@ -92159,7 +92192,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // "the opponent lost AND turn_number is still this turn"; the counter has just moved on and never moves back, so
     // the rest of this function cannot change that answer (false). Stop here. An extra or free turn keeps the round,
     // and the crossing runs on exactly as before.
-    if (t_cross_stop_at_round == &state && state.turn_number != round_before_advance) { return true; }
+    if (t_cross_stop_at_round == &state && state.turn_number != round_before_advance) { return ResponseCrossingConsumed(state); }
     if (state.deck_has_extra_combat) { state.phase = Phase::Beginning; }   // Moraug (see the head of this function)
     state.opponent_lost_life_this_turn = false;
     state.opponent_searched_library_this_turn = false;
@@ -92630,7 +92663,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
                                       options[static_cast<std::size_t>(pick)].second);
         }
     }
-    return SimulateAfterUpkeepPriority(state);
+    return ResponseCrossingConsumed(state) && SimulateAfterUpkeepPriority(state);
 }
 
 bool TurnSolver::SimulateEndAndStartNextTurnForTest(GameState& state) { return SimulateEndAndStartNextTurn(state); }
@@ -123451,7 +123484,7 @@ namespace xmmemo
     // Spent and not overrun -- read without calling Exhausted()/Overrun(), which bump the bind count.
     inline bool Spent(const SearchBudget* b)
     {
-        return b != nullptr && !b->Unlimited() && b->Used() >= b->Limit()
+        return b != nullptr && b->ExhaustedQuiet()
             && !(b->OverrunLimit() > 0 && b->Used() >= b->OverrunLimit())
             && !gamework::Abandoned() && !decisionwork::Exceeded();
     }
@@ -124856,7 +124889,7 @@ namespace exhprobe
     inline std::atomic<long long> g_rep_n[kN][2][2][2][2], g_rep_u[kN][2][2][2][2];
     inline std::atomic<long long> g_all_n[kN][2], g_all_u[kN][2];   // [site][exh_at_entry]
     inline bool ExhNow(const SearchBudget* b)
-    { return b != nullptr && !b->Unlimited() && b->Used() >= b->Limit(); }
+    { return b != nullptr && b->ExhaustedQuiet(); }
     // Returns the repeat class (-1 = not a repeat) for a computation starting now.
     inline int Enter(int site, const TranspositionTable::Key& k, int cutoff, uint64_t epoch)
     {
@@ -127171,7 +127204,7 @@ inline bool ProvisionalNoWinOn()
 // not change what the search memoises.
 inline bool BudgetSpentQuiet(const SearchBudget* b)
 {
-    return b != nullptr && !b->Unlimited() && b->Used() >= b->Limit();
+    return b != nullptr && b->ExhaustedQuiet();
 }
 // Store or reuse a provisional dead end here? Only on the pass's own budget, and only once it is spent.
 // The lever is tested FIRST so the off state does no work at all.
@@ -127420,7 +127453,7 @@ inline double ConstantExhaustMult()
 }
 inline bool ConstantLeafExhausted(const SearchBudget* budget)
 {
-    if (!g_constant_leaf_pass || budget == nullptr || budget->Unlimited()) { return false; }
+    if (!g_constant_leaf_pass || budget == nullptr || budget->Unlimited() || budget->SoftLimitSuspended()) { return false; }
     const double m = ConstantExhaustMult();
     if (m == 1.0) { return budget->Exhausted(); }
     return budget->Used() >= SearchBudget::SatMulD(m, budget->Limit());
@@ -128164,7 +128197,7 @@ inline thread_local bool g_esc_beam_live = false;
 // unexplored for budget reasons is kept out of the complete-node memos (DvsDirty's `complete`).
 static inline bool EscBeamCutsHere(const SearchBudget* budget, int k)
 {
-    if (budget == nullptr || budget->Unlimited()) { return false; }   // complete at unlimited budget
+    if (budget == nullptr || budget->Unlimited() || budget->SoftLimitSuspended()) { return false; }
     double share = 0.5;
     for (int i = 1; i < k && share > 0.0; ++i) { share *= 0.5; }
     ++budgetbind::t_reads;
@@ -129653,8 +129686,17 @@ public:
     // which records that pin alone, so no other axis may be iterated beside it).
     BoundaryFan(const GameState& pre, bool with_echo, bool stut_only = false,
                 bool reanim_only = false, bool land_only = false, bool face_up_only = false,
-                bool horn_only = false, bool ulk_only = false, bool cl_only = false)
+                bool horn_only = false, bool ulk_only = false, bool cl_only = false,
+                bool cleanup_only = false)
     {
+        cleanup_resume_ = cleanup_only;
+        if (cleanup_only)
+        {
+            upkeep_ = true;
+            const auto key = BuildBreakpointKey(pre, true);
+            upkeep_current_.root_h1 = key.h1; upkeep_current_.root_h2 = key.h2;
+            return;
+        }
         if (cl_only) { cl_ = CrossingLandUncoveredPending(pre); return; }
         if (ulk_only) { ulk_ = UpkeepLegendUncoveredPending(pre); return; }
         if (horn_only) { horn_ = HornUncoveredPending(pre); return; }
@@ -129697,8 +129739,10 @@ public:
                 if (d && d->params.keranos_first_draw) { keranos_ = true; break; }
             }
         }
-        if (!pre.scripted_upkeep_responses && HasTriadUpkeepSource(pre)
-            && !HumanPlayActive() && !t_rollout_narrow && g_bp_enum_depth == 0 && !EchoEdgeFoldHere(pre))
+        // A native cleanup response can win before this crossing advances the
+        // round. It is not a constant next-turn leaf, even without live Triad.
+        if (!pre.scripted_upkeep_responses && pre.triad_rules_observable
+            && !HumanPlayActive() && !t_rollout_narrow)
         {
             upkeep_ = true;
             const auto key = BuildBreakpointKey(pre, true);
@@ -130157,6 +130201,7 @@ private:
         nobs_ = 0;
     }
     void ResetUpkeep() { upkeep_current_.choices.clear(); upkeep_pending_.clear(); upkeep_incomplete_ = false; }
+    bool cleanup_resume_ = false;
     bool upkeep_ = false, upkeep_incomplete_ = false, upkeep_invalid_ = false;
     UpkeepResponseScript upkeep_current_;
     std::vector<UpkeepResponseScript> upkeep_pending_;
@@ -130315,7 +130360,7 @@ bool BoundaryFan::Cross(GameState& sx)
 {
     if (!doth_ && !tutor_ && !stut_ && !miracle_ && !land_ && !grace_ && !emeria_ && !dredge_ && !klothys_ && !keranos_ && !fu_
         && !horn_ && !ulk_ && !cl_ && !upkeep_)
-    { return SimulateEndAndStartNextTurn(sx); }
+    { return SimulateEndAndStartNextTurn(sx, cleanup_resume_ ? CrossingResume::CleanupPriority : CrossingResume::EndStep); }
     // The crossing land puts (I3): the probe records each ordinal's width as this crossing resolves it.
     CrossingLandProbe cl_probe;
     CrossingLandProbe* prior_cl_probe = t_crossing_land_probe;
@@ -130332,6 +130377,11 @@ bool BoundaryFan::Cross(GameState& sx)
     std::vector<UpkeepResponseChoice> upkeep_offer;
     upkeep_invalid_ = false;
     const auto prior_upkeep_probe = g_upkeep_response_probe;
+    struct ResponseProbeRestore
+    {
+        UpkeepResponseProbe previous;
+        ~ResponseProbeRestore() { g_upkeep_response_probe = previous; }
+    } response_probe_restore{prior_upkeep_probe};
     if (upkeep_) { g_upkeep_response_probe = {&sx, &upkeep_offer, &upkeep_invalid_}; }
     std::vector<int> dredge_offer;
     std::vector<int>* saved_dredge_probe = g_dredge_boundary_first_offer;
@@ -130374,10 +130424,10 @@ bool BoundaryFan::Cross(GameState& sx)
     if (doth_)
     {
         DothProbeScope scope;
-        ok = SimulateEndAndStartNextTurn(sx);
+        ok = SimulateEndAndStartNextTurn(sx, cleanup_resume_ ? CrossingResume::CleanupPriority : CrossingResume::EndStep);
         pr = scope.Read();
     }
-    else { ok = SimulateEndAndStartNextTurn(sx); }
+    else { ok = SimulateEndAndStartNextTurn(sx, cleanup_resume_ ? CrossingResume::CleanupPriority : CrossingResume::EndStep); }
     g_upkeep_response_probe = prior_upkeep_probe;
     if (!upkeep_offer.empty())
     {
@@ -130635,7 +130685,7 @@ struct CrossingPassCeiling
     CrossingPassCeiling(SearchBudget* budget, int sub)
     {
         static const bool s_on = EnvOn("MTG_CROSSING_PASS_CEILING", true);   // DEFAULT ON; =0 the unbounded pass
-        if (!s_on || sub <= 0 || budget == nullptr || budget->Unlimited()) { return; }
+        if (!s_on || sub <= 0 || budget == nullptr || budget->Unlimited() || budget->SoftLimitSuspended()) { return; }
         b = budget;
         saved = budget->OverrunLimit();
         budget->SetOverrunLimit(saved > 0 ? std::min(saved, budget->Limit()) : budget->Limit());
@@ -131174,6 +131224,70 @@ AttackDefenderDeclarations TurnSolver::ChooseAttackDefenders(const GameState& st
 // iteratively deepened as the crossing node is. The deepest completed pass decides; leaving rank 0 needs a
 // strictly earlier win. The budget only prices the deepening (at an unlimited budget every pass runs). `state`
 // is the search's view of the real state (blind beyond what is known). Returns the rank, or -1 (one candidate).
+UpkeepResponseScriptRef TurnSolver::ChooseRealCleanupResponses(const GameState& state,
+    int depth, int max_turns, SearchBudget* budget, bool second_main,
+    int* selected_subdepth, bool* truncated)
+{
+    if (selected_subdepth) { *selected_subdepth = -1; }
+    if (truncated) { *truncated = false; }
+    if (depth <= 0 || !state.triad_rules_observable || state.phase != Phase::Ending
+        || state.step != Step::Cleanup || state.stack.empty()) { return {}; }
+    DecisionBudgetScope cleanup_budget(!TurnSolver::DecisionRootOpen(), budget, state);
+    RevealLogPause quiet;
+    TranspositionTable tt;
+    GameState root = state;
+    root.scripted_upkeep_responses = {}; root.upkeep_response_cursor = 0;
+    UpkeepResponseScriptRef chosen;
+    for (int sub = 0; sub < depth; ++sub)
+    {
+        if (sub > 0 && budget && (budget->Exhausted() || budget->Overrun()))
+        { if (truncated) { *truncated = true; } break; }
+        SearchBudget::ShallowPassCompletionScope shallow_completion(budget, sub == 0);
+        CrossingPassCeiling ceiling(budget, sub);
+        const auto trunc_before = g_fs_trunc_events;
+        const auto binds_before = budgetbind::t_binds;
+        auto incomplete = [&]
+        {
+            return (budget && (budget->Exhausted() || budget->Overrun()))
+                || g_fs_trunc_events != trunc_before || budgetbind::t_binds != binds_before
+                || decisionwork::Exceeded() || decisionwork::PricedExceededQuiet() || gamework::Abandoned();
+        };
+        const greedywindow::Frame current_round(sub + 1);
+        const MainContinuationScope context(max_turns, second_main, &tt);
+        BoundaryFan fan(root, false, false, false, false, false, false, false, false, true);
+        int best_turn = max_turns + 2;
+        UpkeepResponseScriptRef best;
+        bool cut = incomplete();
+        while (!cut && fan.Next())
+        {
+            GameState copy = root; fan.Stamp(copy);
+            const bool crossed = fan.Cross(copy);
+            ConsumeAt(budget, unitsite::kDeadCross);
+            if (fan.UpkeepIncomplete() || fan.UpkeepRejected())
+            { cut = incomplete(); continue; }
+            int turn = max_turns + 1;
+            if (OpponentHasLost(copy)) { turn = copy.turn_number; }
+            else if (crossed && !SelfHasLost(copy))
+            {
+                const int cutoff = best_turn <= max_turns ? best_turn - 1 : max_turns + 1;
+                turn = SimulateToEnd(std::move(copy), sub, max_turns, budget, cutoff, second_main, &tt);
+            }
+            cut = incomplete();
+            if (!cut && turn < best_turn) { best_turn = turn; best = fan.UpkeepScript(); }
+        }
+        if (cut)
+        {
+            ++g_fs_trunc_events;
+            if (truncated) { *truncated = true; }
+            break;
+        }
+        if (!best) { break; }
+        chosen = best;
+        if (selected_subdepth) { *selected_subdepth = sub; }
+    }
+    return chosen;
+}
+
 UpkeepResponseScriptRef TurnSolver::ChooseRealUpkeepResponses(const GameState& state, int depth, int max_turns,
                                                               SearchBudget* budget, bool second_main,
                                                               int* selected_subdepth, bool* truncated)
@@ -144065,7 +144179,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             long long     prev = 0;
             ~PassCeiling() { if (b != nullptr) { b->SetOverrunLimit(prev); } }
         } pass_ceiling;
-        if (gate && sub_depth > 0 && LaPassCeilingOn())
+        if (gate && sub_depth > 0 && LaPassCeilingOn() && !budget->SoftLimitSuspended())
         {
             long long lim = SearchBudget::SatAdd(
                 used_before, SearchBudget::SatMulD(kOverrunBudgetMult, budget->EffectiveLimit()));

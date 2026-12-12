@@ -3457,7 +3457,9 @@ void AIEngine::DecideCrossingFetch(GameState& state)
 // t_real_stut_node); never in a rollout, the d0 runner, or human / claude play. Returns the rank (-1 = the front).
 bool AIEngine::DecideUpkeepResponses(GameState& state)
 {
-    if (m_in_rollout || m_lookahead_depth <= 0 || HumanPlayActive() || m_external_chooser) { return false; }
+    // Native whole-game trials retain their configured search window.
+    if ((m_in_rollout && !state.triad_rules_observable) || m_lookahead_depth <= 0
+        || HumanPlayActive() || m_external_chooser) { return false; }
     UnbudgetedPlayScope unbudgeted(m_budget_ms <= 0);
     TurnSolver::SearchLeafDepthScope leaf(m_profile.search_leaf_depth, m_profile.search_leaf_first_turn_depth);
     DeckShapeScope shape(m_profile);
@@ -3478,6 +3480,34 @@ bool AIEngine::DecideUpkeepResponses(GameState& state)
         return comparable == candidate;
     });
     if (found == menu.end()) { return false; }
+    UpkeepResponseScript current{{*found}};
+    current.root_h1 = selected->root_h1; current.root_h2 = selected->root_h2;
+    state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(std::move(current));
+    state.upkeep_response_cursor = 0;
+    m_committed_line.clear();
+    return true;
+}
+bool AIEngine::DecideCleanupResponses(GameState& state)
+{
+    if (m_lookahead_depth <= 0 || HumanPlayActive() || m_external_chooser) { return false; }
+    UnbudgetedPlayScope unbudgeted(m_budget_ms <= 0);
+    TurnSolver::SearchLeafDepthScope leaf(m_profile.search_leaf_depth, m_profile.search_leaf_first_turn_depth);
+    DeckShapeScope shape(m_profile);
+    SearchBudget budget = DecisionBudget();
+    std::optional<GameState> blind;
+    const GameState& view = blindsearch::View(state, blind, 0x434C45414E555050ull);
+    const auto selected = TurnSolver::ChooseRealCleanupResponses(view, m_lookahead_depth, m_max_turns,
+                                                                &budget, m_search_post_combat);
+    if (!selected || selected->choices.empty()) { return false; }
+    const auto menu = CollectUpkeepResponses(state);
+    const auto found = std::find_if(menu.begin(), menu.end(), [&](const auto& candidate)
+    {
+        auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
+        return comparable == candidate;
+    });
+    if (found == menu.end()) { return false; }
+    // Replace the whole forecast crossing after a fresh actual choice. Keeping
+    // an old cursor/suffix here would replay cleanup choices at the next upkeep.
     UpkeepResponseScript current{{*found}};
     current.root_h1 = selected->root_h1; current.root_h2 = selected->root_h2;
     state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(std::move(current));
