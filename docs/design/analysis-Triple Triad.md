@@ -1,3 +1,9 @@
+## Opponent mill scratch reviewed; V49 stays frozen — 2026-12-12 20:54 UTC
+
+Root2375da/0 bounded static/API/setup PASS after origin2 source fixture explicitly arms second head. Updated WIP patch/JSON preserve exact three-file before/after hashes. Native head1 mill entry only, UNADOPTED/UNBUILT; no opponent-cleanup/APNAP closure. Together with the separate reviewed positive-depth trial guard family, eventual next run would require48 registrations/34 isolated if composed after genuine V49 closure. Root identified a possible Titan fixture setup issue (only one full legal two-land pair), pending genuine run evidence before any repair. No production defect or V49 result inferred.
+
+Root4471 actual287886/0 fired20:51:57.422559→21:16:57.422559; replacement4521/session52442/PID2969670/start55948534 verified5ed69f/0. Owner2170 next21:00:49.146162/two-hour22:05:50.406669; standby158 next21:01:51.638935. Root health all timers/CG/V49 exactS, four protected launchers exactT, MemAvailable16,117,724KiB/OOMall0. Goal ACTIVE, solewriter and protected jobs unchanged.
+
 ## Native opponent mill entry remains separate — 2026-12-12T20:50:50.205373+00:00
 
 V49 original2185 remains frozen and compiling (latest e0c0c0 build21/46). Three-file native-opponent-mill-v1 scratch keeps the legacy inline mill body unchanged and dispatches native mill through the owned physical graveyard-entry helper without an OD/SF include cycle. Two new families cover a single E+Gyre+plain-card mill batch, exact source/owner receipts, no premature shuffle or death event, head2 isolation and legacy/undealt controls; an actual foreign Archive Trap in both mains leaves both opponent triggers available for an explicitly owned Bolt response in forecast and committed play. WIP JSON/compressed patch preserved; bounded review pending, UNADOPTED/UNBUILT. No opponent-cleanup/APNAP or simultaneous-watcher claim. Separate positive-depth trial defender packet remains reviewed but unadopted.

@@ -1,8 +1,8 @@
 {
-  "utc": "2026-12-12T20:50:50.205373+00:00",
-  "status": "UNADOPTED/UNBUILT; V49 source frozen",
+  "utc": "2026-12-12T20:53:57.408896+00:00",
+  "status": "UNADOPTED/UNBUILT; waits for true V49 closure",
   "source": "e1ad349e639506e186c5dd1336feac5a2acfc914",
-  "review": "pending bounded static/API review",
+  "review": "root2375da/0 bounded STATIC/API/setup PASS after origin2 slot correction; earlier8c51b9/831cae/1a6f77/459e9e",
   "families": 2,
   "scope": "native opponent mill owner-entry only; legacy inline body preserved",
   "files": [
@@ -19,7 +19,7 @@
     {
       "path": "test/unit/test_triad_permissions.cpp",
       "before_sha256": "28a2d1ef54b2d63a2607cbbdadb3c9204a9a06f1973f6b2af63345ebb4293192",
-      "after_sha256": "c78d648a9e768f807be28f413e0314f14a7e5b5fd8ff30f0fac69009e2b6c30f"
+      "after_sha256": "c98f58c383121bcb9a27a274a4322f2cad52b1ae39538633182cedda9e3aa371"
     }
   ]
 }
