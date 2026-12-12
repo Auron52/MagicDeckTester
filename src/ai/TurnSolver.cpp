@@ -32701,6 +32701,33 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                             // caller, not a predicate" (canonaudit::RecordWho's host_tag note).
                             int caller_line = __builtin_LINE());
 
+// Menu proofs run on copies. A priority transfer from an unfinished copy
+// cannot escape into the real TakeTurn host or certify a completed poststate.
+// Retain its declared proposal without a drop / equivalence / win certificate.
+static bool ApplyHumanMenuProof(GameState& copy, const TurnSolver::Plan& plan, bool pre,
+                                std::vector<std::string>* dropped = nullptr)
+{
+    struct ProofSinkScope
+    {
+        std::vector<std::string>* drop = g_enum_drop_names;
+        std::vector<std::string>* order = g_line_order_capture;
+        std::vector<std::string>* failed = g_human_step_fail_sink;
+        ~ProofSinkScope()
+        {
+            g_enum_drop_names = drop;
+            g_line_order_capture = order;
+            g_human_step_fail_sink = failed;
+        }
+    } sink;
+    g_enum_drop_names = dropped;
+    g_line_order_capture = nullptr;
+    g_human_step_fail_sink = nullptr;
+    RevealLogPause quiet;
+    try { ApplyPlanDirect(copy,plan,pre); }
+    catch (const HumanMainPriorityBoundary&) { return false; }
+    return true;
+}
+
 // ORDER-CONDEMNATION root-turn authority. A condemnation is the record of a FULL-BUDGET searched
 // decline, and only ONE decision per search has that authority: the root turn the outermost solve
 // was asked about. Every deeper m1 -- a committed-line walk's T+1/T+2 nodes, a continuation
@@ -102715,7 +102742,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         if (TurnSolver::AttachOrderStrandsPlan(state, pl.actions, pl.searched_order, /*human=*/true)) { return true; }
         GameState trial = state;
         AttachCastProbeScope _acp(true);
-        ApplyPlanDirect(trial, pl, is_pre_combat);
+        if (!ApplyHumanMenuProof(trial, pl, is_pre_combat)) { return false; }
         return g_attach_cast_probe.stranded;
     };
     auto drop_attach_illegal_core = [&](std::vector<TurnSolver::Plan>& v)
@@ -102767,7 +102794,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             probe.land_decided = true;
             probe.land_to_play.clear(); probe.land_exile_number = 0;
             const long long before = g_trailing_act_skips;
-            ApplyPlanDirect(trial, probe, is_pre_combat);
+            if (!ApplyHumanMenuProof(trial, probe, is_pre_combat)) { return false; }
             return g_trailing_act_skips != before;
         }), v.end());
     };
@@ -102913,11 +102940,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 TurnSolver::Plan probe = p;
                 if (s_probe_all && !probe.land_decided) { probe.land_decided = true; probe.land_to_play.clear(); probe.land_exile_number = 0; }
                 std::vector<std::string> dropped;
-                g_enum_drop_names = &dropped;
                 GameState copy = state;
-                ApplyPlanDirect(copy, probe, is_pre_combat);
-                g_enum_drop_names = nullptr;
-                p.would_drop = std::move(dropped);
+                if (ApplyHumanMenuProof(copy, probe, is_pre_combat, &dropped))
+                { p.would_drop = std::move(dropped); }
+                else { p.would_drop.clear(); }
             }
             ordered.push_back(std::move(p));
             continue;
@@ -103022,8 +103048,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
 
             // Apply this ordering on a copy; dedup by the resulting end-of-phase state.
             std::vector<std::string> dropped;
-            if (g_order_drop_label) { g_enum_drop_names = &dropped; }
             GameState copy = state;
+            bool completed = false;
             bool attach_stranded = false;
             // The human menu's drop label must judge the plan the COMMIT plays. As in the single-ordering probe above,
             // `state` already holds this plan's land, but an undecided plan makes ApplyPlanDirect play the GREEDY land
@@ -103038,10 +103064,18 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 // The attach-order probe (see attach_order_illegal): a forced Path into the Theft's only
                 // legal creature makes this ordering's Theft uncastable -- not offered.
                 AttachCastProbeScope _acp(probe_attach);
-                ApplyPlanDirect(copy, pin_land ? human_probe : cand, is_pre_combat);
-                attach_stranded = g_attach_cast_probe.stranded;
+                completed = ApplyHumanMenuProof(copy, pin_land ? human_probe : cand, is_pre_combat,
+                    g_order_drop_label ? &dropped : nullptr);
+                if (completed) { attach_stranded = g_attach_cast_probe.stranded; }
             }
-            g_enum_drop_names = nullptr;
+            if (!completed)
+            {
+                // Distinct queued orders remain proposals. This interrupted copy
+                // proves neither equivalent outcomes nor a lethal completed line.
+                cand.would_drop.clear();
+                ordered.push_back(std::move(cand));
+                continue;
+            }
             if (attach_stranded) { continue; }
             cand.would_drop = std::move(dropped);
             {
@@ -118621,11 +118655,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                     if (HumanPlayActive() && HumanDropProbeAllOn())
                     {
                         std::vector<std::string> dropped;
-                        g_enum_drop_names = &dropped;
                         GameState vcopy = state;
-                        ApplyPlanDirect(vcopy, v, is_pre_combat);
-                        g_enum_drop_names = nullptr;
-                        v.would_drop = std::move(dropped);
+                        if (ApplyHumanMenuProof(vcopy, v, is_pre_combat, &dropped))
+                        { v.would_drop = std::move(dropped); }
+                        else { v.would_drop.clear(); }
                     }
                     karoo_pos.push_back(std::move(v));
                 }

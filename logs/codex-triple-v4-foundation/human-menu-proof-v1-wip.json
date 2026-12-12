@@ -1,15 +1,17 @@
 {
-  "utc": "2026-12-12T19:51:27.240581+00:00",
-  "status": "UNADOPTED/UNBUILT; bounded root review pending",
+  "utc": "2026-12-12T19:52:30.620856+00:00",
+  "status": "ADOPTED for fresh verification; UNBUILT",
   "files": {
     "src/ai/TurnSolver.cpp": {
       "before": "1b582749174fae9febdb0abc027e683ab1bf8c891ce2a5ec6013e29262545485",
-      "after": "442ffe661b923af4c782d81da8001d608104315e7361b8c2b96c85138350a355"
+      "after": "b263d2819af108d47517bd32cbc8e8f2d2520a5a7b195cf98a404c03cb815b1e"
     },
     "test/unit/test_triad_permissions.cpp": {
       "before": "b496f856d850bfb9ee2889ff5691712cdeb13136608df5a6ccc8c3b464be765a",
-      "after": "dd586ea3f8d43540c86446cfb90ed905fcf802a74dd7bc586b5b8a60223055b2"
+      "after": "ad5d6fd2ce7f9ff5b44346fbfabd7113f1c2b25fe6e4edbe132606ce779a878b"
     }
   },
-  "reason": "Contain copied human menu proof priority transfers; preserve incomplete proposals without completed-copy dedup/win inference; restore scoped sinks; real implicit payment fixture."
+  "reason": "Contain copied human menu priority transfers; preserve incomplete proposals without poststate dedup/win inference; restore/drop/quiet both capture scopes; actual emitted implicit payment fixture.",
+  "registration_next": "34; isolated20",
+  "root_static_review": "0820c5 bounded static PASS after quiet3sink correction; no runtime"
 }

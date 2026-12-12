@@ -2306,8 +2306,12 @@ TEST_CASE("native human priority: quiet preview certifies an announced prefix an
         CHECK(g_play_upkeep_response_chooser == &choose);
         CHECK(state.spells_cast_this_turn == 0); CHECK(state.stack.empty());
         CHECK(state.floating_mana.black == 1); CHECK(state.battlefield.size() == 1);
-        Action implicit; implicit.kind = Action::Kind::Suspend; implicit.card_name = "Lotus Bloom";
-        plan.actions.push_back(implicit); // unrequested pre-pass work, not a queued suffix
+        state.battlefield.push_back(UpkeepPermanent("Generator Servant",20));
+        const auto implicit_menu = TurnSolver::CollectActionsForTest(state,pre);
+        const auto implicit = std::find_if(implicit_menu.begin(),implicit_menu.end(),[](const Action& action)
+        { return action.kind == Action::Kind::SacForMana && action.sac_source_id == 20; });
+        REQUIRE(implicit != implicit_menu.end());
+        plan.actions.push_back(*implicit); // legal unrequested payment, not a queued suffix
         const auto with_implicit = PrepareHumanCommit(state,plan,{"**","cast=Culling the Weak#11"},pre,true);
         CHECK(with_implicit.priority_pending); CHECK_FALSE(with_implicit.unpayable);
         CHECK(with_implicit.errors.empty()); CHECK(with_implicit.failed.empty());
@@ -2574,5 +2578,72 @@ TEST_CASE("native tutor resolution: an owned complete Intent frontier replays in
             REQUIRE(state->players[1].graveyard.size() == 1);
             CHECK(state->players[1].graveyard.front().m_number == 11);
         }
+    }
+}
+
+// Existing enumeration diagnostic sink; a copied menu proof must preserve its
+// caller's scope even when priority interrupts that proof.
+extern thread_local std::vector<std::string>* g_enum_drop_names;
+
+TEST_CASE("native human priority: incomplete menu proofs preserve proposals without escaping into real play")
+{
+    if (!HumanPlayActive()) { return; }
+    for (const bool karoo : {false,true})
+    {
+        auto state = HumanGraveyardCostBoard(true);
+        if (karoo)
+        {
+            state.battlefield.push_back(UpkeepPermanent("Forest",20));
+            state.players[0].hand.push_back(TriadCard("Simic Growth Chamber",21));
+        }
+        int prompts = 0;
+        UpkeepResponseChooser priority = [&](const GameState&,const auto&) { ++prompts; return 0; };
+        HumanGraveyardHookScope hooks;
+        g_play_hooks_installed = true; g_play_upkeep_response_chooser = &priority;
+        std::vector<std::string> outer_drops, outer_order{"existing order"}, outer_failed{"existing failure"};
+        struct RestoreSink
+        {
+            std::vector<std::string>* drop = g_enum_drop_names;
+            std::vector<std::string>* order = g_line_order_capture;
+            std::vector<std::string>* failed = g_human_step_fail_sink;
+            ~RestoreSink()
+            {
+                g_enum_drop_names = drop;
+                g_line_order_capture = order;
+                g_human_step_fail_sink = failed;
+            }
+        } restore;
+        g_enum_drop_names = &outer_drops;
+        g_line_order_capture = &outer_order;
+        g_human_step_fail_sink = &outer_failed;
+        const auto menu = TurnSolver::EnumerateMainPlans(state,true);
+        CHECK(g_enum_drop_names == &outer_drops); CHECK(outer_drops.empty());
+        CHECK(g_line_order_capture == &outer_order);
+        CHECK(g_human_step_fail_sink == &outer_failed);
+        CHECK(outer_order == std::vector<std::string>{"existing order"});
+        CHECK(outer_failed == std::vector<std::string>{"existing failure"});
+        CHECK(g_play_upkeep_response_chooser == &priority); CHECK(prompts == 0);
+        CHECK(state.stack.empty()); CHECK(state.spells_cast_this_turn == 0);
+        CHECK(state.floating_mana.black == 1); CHECK(state.floating_mana.red == 1);
+        CHECK(state.players[0].library.size() == 1);
+        CHECK(state.players[0].hand.size() == (karoo ? 3 : 2));
+        CHECK(state.battlefield.size() == (karoo ? 2 : 1));
+        bool single = false, culling_first = false, bolt_first = false, karoo_position = false;
+        for (const auto& plan : menu)
+        {
+            if (plan.actions.size() == 1 && plan.actions.front().card_name == "Culling the Weak")
+            { single = true; CHECK(plan.would_drop.empty()); }
+            if (plan.actions.size() == 2)
+            {
+                const auto& a = plan.actions[0]; const auto& b = plan.actions[1];
+                culling_first |= a.card_name == "Culling the Weak" && b.card_name == "Lightning Bolt";
+                bolt_first |= a.card_name == "Lightning Bolt" && b.card_name == "Culling the Weak";
+            }
+            karoo_position |= plan.land_to_play == "Simic Growth Chamber" && plan.land_slot < 0
+                && std::any_of(plan.actions.begin(),plan.actions.end(),[](const Action& action)
+                { return action.card_name == "Culling the Weak"; });
+        }
+        CHECK(single); CHECK(culling_first); CHECK(bolt_first);
+        if (karoo) { CHECK(karoo_position); }
     }
 }
