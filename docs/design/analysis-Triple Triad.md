@@ -1,3 +1,9 @@
+## V44 genuine isolated RED preserved — 2026-12-12T19:40:05.003904+00:00
+
+Original1982/ba4562 exit1 saved5e3152/0. Fresh build/33registrations/hookaudit PASS. Isolated19cases17pass/2fail,1590assertions1566pass/24fail; all failures expect Intent search_count1 but observe2. All physical/current E resolution, owner, cast, no-second-prompt and explicit frontier/APD/actual assertions otherwise pass. Human/continuation/combined/prune/routine/protocol/DOM unrun. After0 unchanged3790+1837+3scripts; original/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v44. Counter contract under diagnosis before production inference. V40 remains last combined PASS.
+
+Owner1942 next19:45:49, root4413 next20:01:57, standby149 next19:46:51; same goal ACTIVE/solewriter. No defender context/primitive adoption or protected-job changes.
+
 ## V44 frozen verification launched — 2026-12-12T19:38:56.178554+00:00
 
 Fixture-only source2c33b633cf8d65f069c2b360b7b4baa56df1c5e9 pushedc5bd79/0; root bounded static PASS1bbcf8/0. Setup8cee79/0 and fresh verify78908c/0 bind3790 source/input+1837 external+3scripts unchanged. Original772fb2/session63333; exclusive1982 stores original terminal before persistence. Wrapper2953678/start55504246 exactS verifiedd828dc/0. Same33 registrations and19 isolated cases before existing guarded Human/continuation/focus/prune/routine/writer/DOM stages. Small2-slot4GiB lane; no source/script/input/dependency changes until true terminal and afterproof. V40 remains last combined PASS; V43 true RED remains archived.

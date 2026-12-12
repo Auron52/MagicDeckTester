@@ -1,0 +1,81 @@
+{
+  "utc": "2026-12-12T19:40:04.999469+00:00",
+  "source": "2c33b633cf8d65f069c2b360b7b4baa56df1c5e9",
+  "original": "1982/ba4562/exit1",
+  "persist": "5e3152/0",
+  "files": {
+    "actual-tool-result.json": {
+      "bytes": 105,
+      "sha256": "0e5075acc41e9244b06d3064b053ff62b7e7aa1826550d0bb2bca5d1f4ce3970"
+    },
+    "after.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "after.json": {
+      "bytes": 55,
+      "sha256": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430"
+    },
+    "before.json": {
+      "bytes": 55,
+      "sha256": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430"
+    },
+    "body.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "build.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "build.log": {
+      "bytes": 685,
+      "sha256": "d03cd1a3a510f44b6ce1e8c43ea22720ba52dfb04d2c1b040b08cff48dbfd8ab"
+    },
+    "check-registration.py": {
+      "bytes": 205,
+      "sha256": "c6e5a6edc3dc26b084911b188ef90d13139963f9a773e8c5dfbb8c3896aa5d1f"
+    },
+    "exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "frozen.json": {
+      "bytes": 828653,
+      "sha256": "a07c54ca747efcac64c97b9ec1926d1226b189e0926d6ea6110486f609b5e828"
+    },
+    "hook-audit.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "hook-audit.log": {
+      "bytes": 456,
+      "sha256": "18e20442803d0d988ad6484dcf7251b6843d850a23170b99adc70cc3e0b63519"
+    },
+    "new.log": {
+      "bytes": 7374,
+      "sha256": "21a7a46756c9d9c0ca57fc4747d6b1640ea98993b3f864874446dba50eda9871"
+    },
+    "pid": {
+      "bytes": 8,
+      "sha256": "a489514dfa91fe03e29fdf0bad05e760c35dd39dfb959cfdbc5ba210fb3c9d45"
+    },
+    "registration.log": {
+      "bytes": 302,
+      "sha256": "06378f007f408b7d36230cbe7bd27a2e36bc7438eed6be410cfbf15e86976888"
+    },
+    "run.sh": {
+      "bytes": 6639,
+      "sha256": "285d315492ffad6b04bd5a9fa8af13962638f1ae942b47c49b042fa97251e35d"
+    },
+    "verify.py": {
+      "bytes": 699,
+      "sha256": "37fd939565869a8d59aaa778b4c0948853d6b3b205733f718e94c47c40e3804a"
+    },
+    "wrapper-identity.json": {
+      "bytes": 146,
+      "sha256": "a7d33dee99c28be20c54d640fa3b6e60c14a3fabca7582e4515fddcd31c93411"
+    }
+  },
+  "result": "RED: only Intent shuffle ordinal assertions (actual2 vs expected1); all later gates unrun"
+}
