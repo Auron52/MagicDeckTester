@@ -1,3 +1,11 @@
+## Free-cast primitive verification PASS — 2026-12-12 10:40 UTC
+
+Source65f67a8e4 fresh v6 ACTUAL467/f4f6e4 exit0, original persistede70369: build PASS, focused14/346, human14/372 and routine612/2,734,052 all PASS.9,144 signatures with zero mismatches; all3,785 frozen inputs unchanged. Source is unfrozen. Original v5 failure0b8a53/1 and after-proof retained separately; only fixture bool materialization changed between runs. Small receipts/logs are tracked under logs/codex-triple-v4-foundation/v5 and v6.
+
+Actual incomplete casting/owner/viewer/land source is archived as logs/codex-triple-v4-foundation/unadopted-casting-land-wip.patch.gz with per-file/base/archive hashes in its JSON certificate. This is durable WIP, UNBUILT/UNADOPTED, with no card entry and open source-before-cost transaction, repeated upkeep priority, foreign setup traits and remaining transport/cost edges. Scratch land adapter+greedy/logging bounded root review passed after replacing the invalid virtual-hand view with a separate candidate list. Exact viewer spell/land checks pass; four production land families are drafted, unbuilt. Do not infer card-ready or deck analysis completion.
+
+Owner fire393/cd0506/0 at10:35:51, next11:00:51;2h12:05:53. Exclusive verified watcher468/PID2838164/start52255869. V5 fire74/2c8006/0 next11:01:54, watcher77/PID2838343/start52262884. Health2e372e all timer/protected identities match, four Coin queues T, available14.7GiB/OOM0. V4 sole writer, root/v5 read-only. Active-host continuity only; no closed-host/crash guarantee. Coin parked; Triple active; same full goal ACTIVE.
+
 ## Primitive build failure isolated to fixture expression — 2026-12-12 10:35 UTC
 
 Fresh v5 original414/0b8a53 ACTUAL exit1 (receipt persisteda939ed): production targets compiled, fixture compile rejected six direct doctest expressions on packed multiverse_free_cast_used bits. No tests ran. All3,785 frozen inputs verified unchanged afterward. Source unfrozen only after actual closure; six fixture expressions now explicitly materialize bool, with no production changes. Fresh v6 build follows; source freezes again through actual closure. Major native-exile land/owner/cast/viewer integration remains scratch only, including four new land fixture families and exact viewer checks (scratch66f0a4/0). No feature or deck-complete claim.
