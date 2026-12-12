@@ -1,0 +1,38 @@
+{
+  "jobs": [
+    {
+      "name": "mirror575-off-24004",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "games": 1,
+      "seed": 30024004,
+      "game_index": 24004,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      }
+    },
+    {
+      "name": "mirror575-off-24008",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "games": 1,
+      "seed": 30024008,
+      "game_index": 24008,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      }
+    }
+  ]
+}

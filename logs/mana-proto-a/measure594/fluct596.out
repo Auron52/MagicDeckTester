@@ -1,0 +1,10 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+fluct596-witness-deep-0-1: played=1 avg=3.0000 digest=a99fef5442d71f98 ms=27 units=2489 cpu=26
+fluct596-witness-deep-0-0: played=1 avg=4.0000 digest=70d8ffb72d8071f8 ms=149 units=11900 cpu=143
+fluct596-witness-deep-1-1: played=1 avg=3.0000 digest=a99fef5442d71f98 ms=28 units=2489 cpu=27
+fluct596-witness-deep-1-0: played=1 avg=4.0000 digest=70d8ffb72d8071f8 ms=163 units=11900 cpu=156
+fluct596-witness-normal-0-1: played=1 avg=3.0000 digest=a99fef5442d71f98 ms=26 units=2489 cpu=25
+fluct596-witness-normal-0-0: played=1 avg=4.0000 digest=a0b54a1654533b71 ms=222 units=15867 cpu=213
+fluct596-witness-normal-1-1: played=1 avg=3.0000 digest=a99fef5442d71f98 ms=27 units=2489 cpu=26
+fluct596-witness-normal-1-0: played=1 avg=4.0000 digest=a0b54a1654533b71 ms=232 units=15867 cpu=222
+=== BATCH done (8 jobs, 8 games) ===

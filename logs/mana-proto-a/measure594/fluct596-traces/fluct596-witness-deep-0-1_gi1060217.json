@@ -1,0 +1,1070 @@
+{
+  "cardNumbering": {},
+  "deckId": "fluct596-witness-deep-0-1",
+  "gameNumber": 1060217,
+  "mulliganSequence": [
+    {
+      "attempt": 0,
+      "hand": [
+        {
+          "card": 22,
+          "cardName": "Fetid Pools"
+        },
+        {
+          "card": 9,
+          "cardName": "Capital City"
+        },
+        {
+          "card": 13,
+          "cardName": "Drannith Stinger"
+        },
+        {
+          "card": 14,
+          "cardName": "Drannith Stinger"
+        },
+        {
+          "card": 57,
+          "cardName": "Unearth"
+        },
+        {
+          "card": 51,
+          "cardName": "Sheltered Thicket"
+        },
+        {
+          "card": 35,
+          "cardName": "Hollow One"
+        }
+      ],
+      "kept": false
+    },
+    {
+      "attempt": 1,
+      "bottomed": [
+        {
+          "card": 46,
+          "cardName": "Polluted Mire"
+        }
+      ],
+      "hand": [
+        {
+          "card": 49,
+          "cardName": "Scattered Groves"
+        },
+        {
+          "card": 34,
+          "cardName": "Glittering Massif"
+        },
+        {
+          "card": 19,
+          "cardName": "Enlightened Tutor"
+        },
+        {
+          "card": 5,
+          "cardName": "Canyon Slough"
+        },
+        {
+          "card": 46,
+          "cardName": "Polluted Mire"
+        },
+        {
+          "card": 45,
+          "cardName": "Polluted Mire"
+        },
+        {
+          "card": 3,
+          "cardName": "Blasted Landscape"
+        }
+      ],
+      "kept": true
+    }
+  ],
+  "openingHand": [
+    {
+      "card": 49,
+      "cardName": "Scattered Groves"
+    },
+    {
+      "card": 34,
+      "cardName": "Glittering Massif"
+    },
+    {
+      "card": 19,
+      "cardName": "Enlightened Tutor"
+    },
+    {
+      "card": 5,
+      "cardName": "Canyon Slough"
+    },
+    {
+      "card": 45,
+      "cardName": "Polluted Mire"
+    },
+    {
+      "card": 3,
+      "cardName": "Blasted Landscape"
+    }
+  ],
+  "result": {
+    "turn": 3,
+    "winner": "player"
+  },
+  "runId": "",
+  "seed": 1060217,
+  "turns": [
+    {
+      "actions": [
+        {
+          "card": 10,
+          "cardName": "Capital City",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [],
+        "graveyard": [],
+        "hand": [
+          49,
+          34,
+          19,
+          5,
+          45,
+          3,
+          10
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100032,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 49,
+          "cardName": "Scattered Groves",
+          "type": "PLAY_LAND"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 49,
+            "cardName": "Scattered Groves",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          34,
+          19,
+          5,
+          45,
+          3,
+          10
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100032,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 49,
+            "cardName": "Scattered Groves",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          34,
+          19,
+          5,
+          45,
+          3,
+          10
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100032,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 49,
+            "cardName": "Scattered Groves",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          34,
+          19,
+          5,
+          45,
+          3,
+          10
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100032,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 18,
+          "cardName": "Drifting Meadow",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 49,
+            "cardName": "Scattered Groves",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          34,
+          19,
+          5,
+          45,
+          3,
+          10,
+          18
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100032,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100012,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 5,
+          "cardName": "Canyon Slough",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 19,
+          "cardName": "Enlightened Tutor",
+          "manaPaid": "{W}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            27
+          ],
+          "lookedAt": [
+            {
+              "card": 27,
+              "cardName": "Fluctuator",
+              "to": "to top"
+            }
+          ],
+          "source": "Enlightened Tutor (searched)",
+          "type": "REVEAL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 49,
+            "cardName": "Scattered Groves",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 5,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          19
+        ],
+        "hand": [
+          34,
+          45,
+          3,
+          10,
+          18
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100032,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100012,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 49,
+            "cardName": "Scattered Groves",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 5,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          19
+        ],
+        "hand": [
+          34,
+          45,
+          3,
+          10,
+          18
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100032,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100012,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 49,
+            "cardName": "Scattered Groves",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 5,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          19
+        ],
+        "hand": [
+          34,
+          45,
+          3,
+          10,
+          18
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100032,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100012,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 27,
+          "cardName": "Fluctuator",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 49,
+            "cardName": "Scattered Groves",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 5,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          19
+        ],
+        "hand": [
+          34,
+          45,
+          3,
+          10,
+          18,
+          27
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100032,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100012,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100017,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "4/4 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 10,
+          "cardName": "Capital City",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 27,
+          "cardName": "Fluctuator",
+          "manaPaid": "{2}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 3,
+          "cardName": "Blasted Landscape",
+          "type": "DISCARD"
+        },
+        {
+          "card": 21,
+          "cardName": "Festering Thicket",
+          "type": "DRAW"
+        },
+        {
+          "card": 18,
+          "cardName": "Drifting Meadow",
+          "type": "DISCARD"
+        },
+        {
+          "card": 38,
+          "cardName": "Hollow One",
+          "type": "DRAW"
+        },
+        {
+          "card": 38,
+          "cardName": "Hollow One",
+          "type": "DISCARD"
+        },
+        {
+          "card": 51,
+          "cardName": "Sheltered Thicket",
+          "type": "DRAW"
+        },
+        {
+          "card": 21,
+          "cardName": "Festering Thicket",
+          "type": "DISCARD"
+        },
+        {
+          "card": 54,
+          "cardName": "Sheltered Thicket",
+          "type": "DRAW"
+        },
+        {
+          "card": 34,
+          "cardName": "Glittering Massif",
+          "type": "DISCARD"
+        },
+        {
+          "card": 41,
+          "cardName": "Irrigated Farmland",
+          "type": "DRAW"
+        },
+        {
+          "card": 41,
+          "cardName": "Irrigated Farmland",
+          "type": "DISCARD"
+        },
+        {
+          "card": 57,
+          "cardName": "Unearth",
+          "type": "DRAW"
+        },
+        {
+          "card": 45,
+          "cardName": "Polluted Mire",
+          "type": "DISCARD"
+        },
+        {
+          "card": 59,
+          "cardName": "Unearth",
+          "type": "DRAW"
+        },
+        {
+          "card": 51,
+          "cardName": "Sheltered Thicket",
+          "type": "DISCARD"
+        },
+        {
+          "card": 48,
+          "cardName": "Scattered Groves",
+          "type": "DRAW"
+        },
+        {
+          "card": 48,
+          "cardName": "Scattered Groves",
+          "type": "DISCARD"
+        },
+        {
+          "card": 4,
+          "cardName": "Blasted Landscape",
+          "type": "DRAW"
+        },
+        {
+          "card": 4,
+          "cardName": "Blasted Landscape",
+          "type": "DISCARD"
+        },
+        {
+          "card": 12,
+          "cardName": "Capital City",
+          "type": "DRAW"
+        },
+        {
+          "card": 12,
+          "cardName": "Capital City",
+          "type": "DISCARD"
+        },
+        {
+          "card": 46,
+          "cardName": "Polluted Mire",
+          "type": "DRAW"
+        },
+        {
+          "card": 46,
+          "cardName": "Polluted Mire",
+          "type": "DISCARD"
+        },
+        {
+          "card": 31,
+          "cardName": "Glittering Massif",
+          "type": "DRAW"
+        },
+        {
+          "card": 31,
+          "cardName": "Glittering Massif",
+          "type": "DISCARD"
+        },
+        {
+          "card": 42,
+          "cardName": "Irrigated Farmland",
+          "type": "DRAW"
+        },
+        {
+          "card": 42,
+          "cardName": "Irrigated Farmland",
+          "type": "DISCARD"
+        },
+        {
+          "card": 30,
+          "cardName": "Forsake the Worldly",
+          "type": "DRAW"
+        },
+        {
+          "card": 30,
+          "cardName": "Forsake the Worldly",
+          "type": "DISCARD"
+        },
+        {
+          "card": 17,
+          "cardName": "Drifting Meadow",
+          "type": "DRAW"
+        },
+        {
+          "card": 17,
+          "cardName": "Drifting Meadow",
+          "type": "DISCARD"
+        },
+        {
+          "card": 53,
+          "cardName": "Sheltered Thicket",
+          "type": "DRAW"
+        },
+        {
+          "card": 54,
+          "cardName": "Sheltered Thicket",
+          "type": "DISCARD"
+        },
+        {
+          "card": 14,
+          "cardName": "Drannith Stinger",
+          "type": "DRAW"
+        },
+        {
+          "card": 14,
+          "cardName": "Drannith Stinger",
+          "type": "DISCARD"
+        },
+        {
+          "card": 9,
+          "cardName": "Capital City",
+          "type": "DRAW"
+        },
+        {
+          "card": 57,
+          "cardName": "Unearth",
+          "manaPaid": "{B}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 9,
+          "cardName": "Capital City",
+          "type": "DISCARD"
+        },
+        {
+          "card": 16,
+          "cardName": "Drannith Stinger",
+          "type": "DRAW"
+        },
+        {
+          "card": 16,
+          "cardName": "Drannith Stinger",
+          "type": "DISCARD"
+        },
+        {
+          "card": 29,
+          "cardName": "Fluctuator",
+          "type": "DRAW"
+        },
+        {
+          "card": 53,
+          "cardName": "Sheltered Thicket",
+          "type": "DISCARD"
+        },
+        {
+          "card": 23,
+          "cardName": "Fetid Pools",
+          "type": "DRAW"
+        },
+        {
+          "card": 23,
+          "cardName": "Fetid Pools",
+          "type": "DISCARD"
+        },
+        {
+          "card": 60,
+          "cardName": "Unearth",
+          "type": "DRAW"
+        },
+        {
+          "card": 59,
+          "cardName": "Unearth",
+          "type": "DISCARD"
+        },
+        {
+          "card": 6,
+          "cardName": "Canyon Slough",
+          "type": "DRAW"
+        },
+        {
+          "card": 6,
+          "cardName": "Canyon Slough",
+          "type": "DISCARD"
+        },
+        {
+          "card": 52,
+          "cardName": "Sheltered Thicket",
+          "type": "DRAW"
+        },
+        {
+          "card": 52,
+          "cardName": "Sheltered Thicket",
+          "type": "DISCARD"
+        },
+        {
+          "card": 20,
+          "cardName": "Festering Thicket",
+          "type": "DRAW"
+        },
+        {
+          "card": 20,
+          "cardName": "Festering Thicket",
+          "type": "DISCARD"
+        },
+        {
+          "card": 37,
+          "cardName": "Hollow One",
+          "type": "DRAW"
+        },
+        {
+          "card": 37,
+          "cardName": "Hollow One",
+          "type": "DISCARD"
+        },
+        {
+          "card": 8,
+          "cardName": "Canyon Slough",
+          "type": "DRAW"
+        },
+        {
+          "card": 8,
+          "cardName": "Canyon Slough",
+          "type": "DISCARD"
+        },
+        {
+          "card": 43,
+          "cardName": "Polluted Mire",
+          "type": "DRAW"
+        },
+        {
+          "card": 43,
+          "cardName": "Polluted Mire",
+          "type": "DISCARD"
+        },
+        {
+          "card": 2,
+          "cardName": "Blasted Landscape",
+          "type": "DRAW"
+        },
+        {
+          "card": 2,
+          "cardName": "Blasted Landscape",
+          "type": "DISCARD"
+        },
+        {
+          "card": 56,
+          "cardName": "Smoldering Crater",
+          "type": "DRAW"
+        },
+        {
+          "card": 56,
+          "cardName": "Smoldering Crater",
+          "type": "DISCARD"
+        },
+        {
+          "card": 11,
+          "cardName": "Capital City",
+          "type": "DRAW"
+        },
+        {
+          "card": 11,
+          "cardName": "Capital City",
+          "type": "DISCARD"
+        },
+        {
+          "card": 7,
+          "cardName": "Canyon Slough",
+          "type": "DRAW"
+        },
+        {
+          "card": 7,
+          "cardName": "Canyon Slough",
+          "type": "DISCARD"
+        },
+        {
+          "card": 22,
+          "cardName": "Fetid Pools",
+          "type": "DRAW"
+        },
+        {
+          "card": 22,
+          "cardName": "Fetid Pools",
+          "type": "DISCARD"
+        },
+        {
+          "card": 26,
+          "cardName": "Fluctuator",
+          "type": "DRAW"
+        },
+        {
+          "card": 60,
+          "cardName": "Unearth",
+          "type": "DISCARD"
+        },
+        {
+          "card": 13,
+          "cardName": "Drannith Stinger",
+          "type": "DRAW"
+        },
+        {
+          "card": 13,
+          "cardName": "Drannith Stinger",
+          "type": "DISCARD"
+        },
+        {
+          "card": 58,
+          "cardName": "Unearth",
+          "type": "DRAW"
+        },
+        {
+          "card": 58,
+          "cardName": "Unearth",
+          "type": "DISCARD"
+        },
+        {
+          "card": 47,
+          "cardName": "Scattered Groves",
+          "type": "DRAW"
+        },
+        {
+          "card": 47,
+          "cardName": "Scattered Groves",
+          "type": "DISCARD"
+        },
+        {
+          "card": 55,
+          "cardName": "Smoldering Crater",
+          "type": "DRAW"
+        },
+        {
+          "card": 55,
+          "cardName": "Smoldering Crater",
+          "type": "DISCARD"
+        },
+        {
+          "card": 28,
+          "cardName": "Fluctuator",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 49,
+            "cardName": "Scattered Groves",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 5,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 10,
+            "cardName": "Capital City",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 27,
+            "cardName": "Fluctuator",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 14,
+            "cardName": "Drannith Stinger",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          19,
+          3,
+          18,
+          38,
+          21,
+          34,
+          41,
+          45,
+          51,
+          48,
+          4,
+          12,
+          46,
+          31,
+          42,
+          30,
+          17,
+          54,
+          57,
+          9,
+          16,
+          53,
+          23,
+          59,
+          6,
+          52,
+          20,
+          37,
+          8,
+          43,
+          2,
+          56,
+          11,
+          7,
+          22,
+          60,
+          13,
+          58,
+          47,
+          55
+        ],
+        "hand": [
+          29,
+          26,
+          28
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100032,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100012,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100017,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "4/4 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": -1,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 3
+    }
+  ]
+}

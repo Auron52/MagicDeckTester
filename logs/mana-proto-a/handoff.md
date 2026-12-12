@@ -1,3 +1,53 @@
+# Live checkpoint: power cache validated; diagnostic build604 running
+
+- Goal ACTIVE. Latest source commit fb04d473b / src
+  c6a3e94913a3aa7c0f4d9b4e9099b8babdaa3000 repairs Marwyn live-yield cache.
+  Focus60021 assertions; full603 ALL4847/3858030, no skips. Driver603 OWNexit0
+  collected; all136/652 control summaries and every wins/units file EXACT593.
+  Zero BOARD/ENABLER mismatch; same2 known flag-off1060075 FD. Red598 fails
+  both temporary-power transitions. logs/mana-proto-a/power603/validated.json.
+- Reports93–96 archive evaluated4Mirrorwing bounds, PGO/largercycling,
+  cache-checked census/current losses and power red/green. No adoption,
+  default changes, ground truth or mana-clean ledger changes.
+- PGO592 OWNexit0 (owner64589/functions4986 collected). Sourcec7d/src73a7.
+  Frozen s8/mtg-i83-pgo SHA e551f6a064121b050a0438f1b1304c0eec210cfac11db3d320fefa41d695adca.
+  Training360jobs/9526games. measure593594 owner28776 OWNexit0. All652
+  Release/PGO outcomes/work exact. Larger fresh8k (1000 perarm/format) gives
+  standard13 earlier (3.501->3.488), real2HG10 earlier (3.459->3.449), none
+  later/lost/recovered. Both payers identical. Onepool CPU -7.6%..+2.8%, not
+  a repeated balanced timing claim. ZeroFD. Flag staysOFF. Archive measure594/.
+- Witness596 owner93885 OWNexit0: second originald8/b0 miss1060217, all
+  normal+d8 bothpayers flag0T4/flag1T3. Unlimited11900->2489units.
+- Census597 owner89479 OWNexit0/analyzerOWN0; all66/140/1126 complete,
+  BOARD_CHECK1 zero mismatches, ALL raw/perdeckcounts exact552. Heavy
+  AA/EDF/Galadriel still separately open. Archive audit597/.
+- Quality599 owner17287 OWNexit0: all13 later original/A normal replays
+  retain whole553 outcomes/finalFP. Alloldwork exact; JumboA1060337 only
+  work57335->57327, stillT6. Thefiveworsemeans have NOT been fixed.
+- Build604 owner35114 RUNNING s8/build604.log: freshnproc32/default32,
+  heavylock/RSS28, ./build.sh release -- --target mtg mtg-analyze mtg-test.
+  NO C++ EDITS until terminal. Current UNCOMMITTED diagnostic3files:
+  Play.h/cpp + TurnSolver.cpp, MTG_AUGMENT_WALK_CHECK defaultOFF. It checks
+  onlycost>oldbasebound whenA widened thewalk, in BOTHDFS/legacy paths.
+  Does NOT reject anything; ordinary emitted plans after a predicted model
+  refusal are engine-replayed through CheckScript/observer isolation.
+  IMPORTANT: A's prefilter bounds A's model, not everyenginelegal line;
+  do not make a live earlycut merely because sampled results look good.
+- NEXT collect604; freeze/hash i85; run diagnostic on quality599 targets,
+  usefulwitness515 and selected Gods1060480 costcontrol in ONE pooledbatch,
+  compare every old/A outcome and work vs prior. Inspect ENGINE-COMPLETES
+  counterexamples and counts; distinguish native approximate emission from
+  complete engine proof. Also defaultOFF652 parity/fullunit currentbuild.
+  Only then consider early-prune scope / safer cheap bound. No newstrategic
+  branches or new orderDFS. PGO needed before anylongtiming run.
+- EDF565 owner37184/ONLYfunctions4806 still RUNNING, frozeni79PGO A-only
+  actuald8/b0 hold0/1, RSS16/twosmallslots. Old424 terminal137, not proof of
+  loss. No cancellation/restart. Continue otherbigwork beside this tail.
+- Sourcec7d WindowsCI run48919862395 stillinprogress; ONLYfunctions4998
+  owns watch76471. Previous47c0/f255green. Pivot ifred. Newpush needsnewwatch.
+- References602 owner29943 OWNexit0 collected, all145safe. Prior591 also
+  own0. No reference files touched.
+
 # Live checkpoint: validated source pushed; PGO592 running
 
 - Goal ACTIVE. Cache fix `bb2f19781` and guarded cycling experiment

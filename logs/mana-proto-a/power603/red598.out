@@ -1,0 +1,22 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/test/unit/test_manasolve_resource.cpp:1207:
+TEST CASE:  resource solver: board cache follows a power-scaled source's temporary pump
+  the pump makes the same source fund the spell
+
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/test/unit/test_manasolve_resource.cpp:1216: ERROR: CHECK( Run(s, { Cast(s, "Elvish Archdruid") }).kind == manasolve::Verdict::Payable ) is NOT correct!
+  values: CHECK(  ==  )
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/test/unit/test_manasolve_resource.cpp:1207:
+TEST CASE:  resource solver: board cache follows a power-scaled source's temporary pump
+  an expired pump cannot keep funding the spell
+
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/test/unit/test_manasolve_resource.cpp:1221: FATAL ERROR: REQUIRE( Run(s, { Cast(s, "Elvish Archdruid") }).kind == manasolve::Verdict::Payable ) is NOT correct!
+  values: REQUIRE(  ==  )
+
+===============================================================================
+[doctest] test cases:  1 |  0 passed | 1 failed | 4846 skipped
+[doctest] assertions: 16 | 14 passed | 2 failed |
+[doctest] Status: FAILURE!

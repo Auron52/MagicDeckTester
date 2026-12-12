@@ -10,16 +10,28 @@ The evaluated Hollow-first experiment now preserves its backup combat line.
 The broad rule lost seed 11504307 at actual d8/b0 (T7→T8), so it was rejected.
 A funded condition using the existing exact payment check keeps that T7 line
 and the two earlier fresh-sample wins, while still recovering 1060075 T4→T3.
-All 56 historical checks and 464 mixed screen games pass. It remains defaultOFF;
-a larger two-format PGO comparison is next. This is measured selection, with
-no new strategic branches; report §91 records the failed rule too.
+All 56 historical checks and 464 mixed screen games pass. The larger PGO
+screen now adds1,000 fresh games per format/arm:13 standard and10 real2HG
+earlier wins, none later or lost under either payment engine. Two original
+actuald8/b0 misses recoverT3 (1060075 and1060217). It remains defaultOFF, with
+no new strategic branches; reports §§91 and94 retain both the failed rule
+and the guarded result. All652 PGO compiler-parity games are exact.
 
 Independent live cache verification found missing graveyard-fuel, Equipment
 host/haste and dedicated charge-counter inputs. Red fixtures precede their
 corrections. All 4,846 final unit cases pass; all 188 control outcomes/fingerprints
 remain exact with zero cache mismatches. One A work count decreases. Further
-power/resource-budget boundaries remain explicit in
-`mana-resource-cache-dependencies.md`; report §92 gives exact scope.
+resource-budget boundaries remain explicit in
+`mana-resource-cache-dependencies.md`. The temporary-power cache lead is
+now demonstrated red/green and fixed in fb04d473b: all4,847 unit cases pass;
+every652 control outcome/fingerprint/work file remains exact. The66-deck,
+1,126-game census with cache verification has zero mismatches and unchanged
+raw counts, not new clean decks. Reports §§92,95–96 give exact scope.
+
+All seven unsupported Mirrorwing anchor words now have case-specific usefulness
+evaluations, including objective bounds on the four remaining30024004/8 words.
+This does not waive their legal reports or exclude Gold Rush generally.
+Report §93 and `mana-strategic-exclusions.md` retain the actual alternatives.
 
 The completed i79 whole553 refresh has eight better means, 56 ties and five
 worse means, with 40 earlier/13 later main wins and +12.8% thread CPU. Every

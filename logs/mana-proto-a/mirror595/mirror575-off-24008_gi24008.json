@@ -1,0 +1,686 @@
+{
+  "cardNumbering": {},
+  "deckId": "mirror575-off-24008",
+  "gameNumber": 24008,
+  "mulliganSequence": [
+    {
+      "attempt": 0,
+      "hand": [
+        {
+          "card": 5,
+          "cardName": "Elvish Mystic"
+        },
+        {
+          "card": 25,
+          "cardName": "Frontline Heroism"
+        },
+        {
+          "card": 37,
+          "cardName": "Gruul Turf"
+        },
+        {
+          "card": 1,
+          "cardName": "Ancestral Anger"
+        },
+        {
+          "card": 21,
+          "cardName": "Fortifying Draught"
+        },
+        {
+          "card": 13,
+          "cardName": "Forest"
+        },
+        {
+          "card": 39,
+          "cardName": "Ignoble Hierarch"
+        }
+      ],
+      "kept": true
+    }
+  ],
+  "openingHand": [
+    {
+      "card": 5,
+      "cardName": "Elvish Mystic"
+    },
+    {
+      "card": 25,
+      "cardName": "Frontline Heroism"
+    },
+    {
+      "card": 37,
+      "cardName": "Gruul Turf"
+    },
+    {
+      "card": 1,
+      "cardName": "Ancestral Anger"
+    },
+    {
+      "card": 21,
+      "cardName": "Fortifying Draught"
+    },
+    {
+      "card": 13,
+      "cardName": "Forest"
+    },
+    {
+      "card": 39,
+      "cardName": "Ignoble Hierarch"
+    }
+  ],
+  "result": {
+    "turn": 3,
+    "winner": "player"
+  },
+  "runId": "",
+  "seed": 30024008,
+  "turns": [
+    {
+      "actions": [
+        {
+          "card": 13,
+          "cardName": "Forest",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 5,
+          "cardName": "Elvish Mystic",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 13,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          25,
+          37,
+          1,
+          21,
+          39
+        ],
+        "opponentBattlefield": [],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 13,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          25,
+          37,
+          1,
+          21,
+          39
+        ],
+        "opponentBattlefield": [],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 13,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          25,
+          37,
+          1,
+          21,
+          39
+        ],
+        "opponentBattlefield": [],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 33,
+          "cardName": "Gold Rush",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 13,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          25,
+          37,
+          1,
+          21,
+          39,
+          33
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100030,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 33,
+          "cardName": "Gold Rush",
+          "manaPaid": "{1}{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 39,
+          "cardName": "Ignoble Hierarch",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 37,
+          "cardName": "Gruul Turf",
+          "type": "PLAY_LAND"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 37,
+            "cardName": "Gruul Turf",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          33
+        ],
+        "hand": [
+          25,
+          1,
+          21,
+          13
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100030,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 37,
+            "cardName": "Gruul Turf",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          33
+        ],
+        "hand": [
+          25,
+          1,
+          21,
+          13
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100030,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 37,
+            "cardName": "Gruul Turf",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          33
+        ],
+        "hand": [
+          25,
+          1,
+          21,
+          13
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100030,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 22,
+          "cardName": "Fortifying Draught",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 37,
+            "cardName": "Gruul Turf",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          33
+        ],
+        "hand": [
+          25,
+          1,
+          21,
+          13,
+          22
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100030,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100041,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "6/6 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 13,
+          "cardName": "Forest",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 25,
+          "cardName": "Frontline Heroism",
+          "manaPaid": "{2}{R}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 21,
+          "cardName": "Fortifying Draught",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 22,
+          "cardName": "Fortifying Draught",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 37,
+            "cardName": "Gruul Turf",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 13,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 25,
+            "cardName": "Frontline Heroism",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1001,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1002,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1003,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          33,
+          21,
+          22
+        ],
+        "hand": [
+          1
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100030,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100041,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "6/6 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 28,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "damage": 23,
+          "oppLife": -3,
+          "type": "ATTACK"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 37,
+            "cardName": "Gruul Turf",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 13,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 25,
+            "cardName": "Frontline Heroism",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1001,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 1002,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 1003,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          33,
+          21,
+          22
+        ],
+        "hand": [
+          1
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100030,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100041,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "6/6 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": -3,
+        "playerLife": 28,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 3
+    }
+  ]
+}

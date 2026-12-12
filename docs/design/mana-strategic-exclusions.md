@@ -353,3 +353,37 @@ their legal departure behavior or exclude another case where such a line wins
 earlier. All six observations remain counted; no provider prune, ledger edit
 or oracle waiver is added. Inputs, raw reports and both full retained traces:
 `logs/mana-proto-a/cyclone398.json`.
+
+## Mirrorwing30024004/8: bound the four remaining unsupported anchor words
+
+Replay575 repeats the current original-engine games, matching the earlier
+normal digests and work:30024004 winsT4,30024008 winsT3. The complete traces
+and analysis595 retain the exact decision states and all four raw reports.
+
+On30024008 T2 the board is Forest13 and Mystic5. The hand contains Heroism,
+Turf, Anger, Draught, Hierarch and Gold Rush. The retained engine actually
+casts Gold Rush → Hierarch → Turf. Both the reported with-Turf and no-land
+words consume the two available base mana net of their new Treasure. The
+old Mystic is tapped, Hierarch is new, and Turf cannot provide mana that
+turn. No spell can extend the line from zero mana, and there is no ready
+attacker. Neither word can winT2; the retained game already winsT3. This
+also shows why an unsupported printed anchor order is not automatically
+missing source-birth capability. It does not equate every target/pin choice.
+
+On30024004 T3 the board is Game Trail29 and Hierarch39, with Mountain47 in
+hand and opponent life20. Allowing that Mountain gives at most three base
+mana. Heroism and a copy magnet are absent from the battlefield. Two Rushes
+and Mystic consume all three net mana, with no draw or haste. One Rush and
+Mystic leave at most one mana, insufficient for Fists or Heroism. Even an
+optimistically untapped Hierarch with Rush, the one-mana Draught and exalted
+reaches only five power; the new Mystic cannot attack. Neither reported word
+can winT3, whereas the retained game winsT4.
+
+**Disposition:** these four exact alternatives do not justify extra order or
+payment machinery for the win-turn objective. This is an objective bound,
+not a new authored counterfactual continuation or a general Gold Rush prune.
+The seven unsupported mirror363 anchor words now have scoped usefulness
+comparisons (the other three are in the30024000 review). The eleven already
+payable queries and other seeds are not thereby all resolved. Raw counts,
+legal inspection, provider policies and the ledger are unchanged. Evidence:
+`logs/mana-proto-a/mirror595/retained-analysis.json` and full replay traces.

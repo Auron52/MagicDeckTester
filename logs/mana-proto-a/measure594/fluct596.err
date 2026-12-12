@@ -1,0 +1,30 @@
+box_lane: 02:57 running on 2 slot(s), MTG_RSS_CAP_GB=6: env MTG_FD_ORACLE=1 MTG_MANA_SOLVER_PLAY_STATS=1 MTG_DUMP_UNITS=1 /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i83-pgo --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/fluct596.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/fluct596-wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/fluct596-traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] fluct596-witness-normal-0-0 depth=6 budget=40ms source=value_play provider=Fluctuator
+[play] fluct596-witness-normal-0-1 depth=6 budget=40ms source=value_play provider=Fluctuator
+[play] fluct596-witness-normal-1-0 depth=6 budget=40ms source=value_play provider=Fluctuator
+[play] fluct596-witness-normal-1-1 depth=6 budget=40ms source=value_play provider=Fluctuator
+[play] fluct596-witness-deep-0-0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Fluctuator
+[play] fluct596-witness-deep-0-1 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Fluctuator
+[play] fluct596-witness-deep-1-0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Fluctuator
+[play] fluct596-witness-deep-1-1 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Fluctuator
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=fluct596-witness-deep-0-1 gi=0 seed=1060217 lever=0 binds=0 reads=3732 game_ns=26155531 ggi=1060217 wt=3 fp=16212046172636698703 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=fluct596-witness-deep-0-0 gi=0 seed=1060217 lever=0 binds=0 reads=21058 game_ns=143045800 ggi=1060217 wt=4 fp=16878757327534035407 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=fluct596-witness-deep-1-1 gi=0 seed=1060217 lever=2 binds=0 reads=3732 game_ns=27371482 ggi=1060217 wt=3 fp=16212046172636698703 gate=499/0/499/0/16/1237873 rgate=0/0/0/0/0/8/0/475/0 tgate=0/0/0/0/0/90411/0/1140450/7012 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 pf=499/475/453/453 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=fluct596-witness-deep-1-0 gi=0 seed=1060217 lever=2 binds=0 reads=21058 game_ns=156246829 ggi=1060217 wt=4 fp=16878757327534035407 gate=3726/0/3726/0/25/7481270 rgate=0/0/0/0/0/18/0/3683/0 tgate=0/0/0/0/0/293288/0/7172494/15488 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 pf=3726/3683/2162/1684 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=fluct596-witness-normal-0-1 gi=0 seed=1060217 lever=0 binds=0 reads=8607 game_ns=25029655 ggi=1060217 wt=3 fp=16212046172636698703 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[fd-diverge] seed=1060217 job=fluct596-witness-normal-0-0 gi=0 realized_win=4 predicted_win=3 proven_at_turn=1 leaf_est=none blind_salt=-1
+[mana-play] job=fluct596-witness-normal-0-0 gi=0 seed=1060217 lever=0 binds=0 reads=51824 game_ns=213159532 ggi=1060217 wt=4 fp=2162417645479192140 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=fluct596-witness-normal-1-1 gi=0 seed=1060217 lever=2 binds=0 reads=8607 game_ns=26564581 ggi=1060217 wt=3 fp=16212046172636698703 gate=499/0/499/0/24/853636 rgate=0/0/0/0/0/0/0/475/0 tgate=0/0/0/0/0/0/0/841056/12580 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 pf=499/475/453/0 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[fd-diverge] seed=1060217 job=fluct596-witness-normal-1-0 gi=0 realized_win=4 predicted_win=3 proven_at_turn=1 leaf_est=none blind_salt=-1
+[mana-play] job=fluct596-witness-normal-1-0 gi=0 seed=1060217 lever=2 binds=0 reads=51824 game_ns=222725237 ggi=1060217 wt=4 fp=2162417645479192140 gate=3739/0/3739/0/39/5886089 rgate=0/0/0/0/0/0/0/3700/0 tgate=0/0/0/0/0/0/0/5840825/45264 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 pf=3739/3700/2188/77 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/2 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/5M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=10 nowin_stores=872 widened=52 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=348 stores=934 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=84 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=22 hits=0 win_hits=0 stores=58 full_refusals=0
+[enum-memo] hits=0 misses=942 clears=0
+[solve-memo] hits=40 misses=1132 clears=0
+[leaf-eval] published=120 ties=96 flips=0 life-equal-ties=72

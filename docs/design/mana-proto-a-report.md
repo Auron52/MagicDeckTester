@@ -5834,3 +5834,129 @@ lead remain explicit in `mana-resource-cache-dependencies.md`. Final receipts,
 red tests, intermediate failures and representative full traces are archived
 under `logs/mana-proto-a/cache-cycling589/`. Defaults, ground truth, the
 mana-clean ledger and the adoption decision are unchanged.
+
+## 93. Evaluate the four remaining unsupported Mirrorwing anchor words
+
+The expectation that a reported line is unhelpful is not its disposition.
+Replay575 first reproduces the retained original-engine games and their exact
+historical digests/work: seed30024004 winsT4 and30024008 winsT3. Analysis595
+then records all four raw reports, the common starting states and an optimistic
+bound on each alternative. It adds no authored counterfactual continuation.
+
+On30024008 T2, Forest and Mystic supply two mana. The reported Gold Rush /
+Hierarch words, with or without Turf, exhaust it net of their new Treasure.
+The existing Mystic is tapped, the new Hierarch cannot tap or attack, and Turf
+cannot supply mana this turn. The retained engine actually already casts
+Rush → Hierarch → Turf. Neither word can winT2, and the retained game winsT3.
+
+On30024004 T3, even allowing the Mountain in hand supplies at most three base
+mana. Two Rushes plus Mystic exhaust that mana; one Rush plus Mystic leaves
+at most one, insufficient for Fists or Heroism. Neither a copy magnet nor
+Heroism is already on the battlefield. There is no haste, and the optimistic
+ready-Hierarch / Rush / Draught / exalted attack is only five against20 life.
+Neither word can winT3, and the retained game winsT4.
+
+These four exact words do not justify extra ordering or payment machinery for
+this objective. Together with the30024000 review, all seven unsupported
+mirror363 anchor words now have scoped usefulness evaluations. This does not
+resolve the eleven already-payable queries, other seeds, or the legal fidelity
+of every target/pin. No provider prune, raw-count waiver or ledger edit follows.
+Full traces and exact bounds: `logs/mana-proto-a/mirror595/retained-analysis.json`;
+the readable disposition is in `mana-strategic-exclusions.md`.
+
+## 94. PGO parity and the larger funded-cycling comparison
+
+PGO592 completes on source `c7d647c2e`, src tree
+`73a7c1822fe67320d053ff2d886ca48af1bd9c1a`, with32 default workers and a28GB
+process guard. Its360 training jobs play9,526 games. The frozen binary's SHA256
+is `e551f6a064121b050a0438f1b1304c0eec210cfac11db3d320fefa41d695adca`.
+Parity593 checks all136 jobs /652 games against final Release589: every
+outcome, fingerprint and per-game work file is exact, with zero board/enabler
+cache mismatches and the same two known flag-off fidelity observations.
+
+The subsequent single pooled PGO batch plays8,000 games on the fresh
+1172000–1172999 block, 1,000 per payment engine × flag × format. The2HG jobs
+explicitly use30 starting life and two opponent heads. Results are identical
+between the original and A payment engines:
+
+| format | flag-off mean | flag-on mean | earlier | later / lost / recovered |
+|---|---:|---:|---:|---:|
+| standard | 3.501 | 3.488 | 13 | 0 / 0 / 0 |
+| 2HG | 3.459 | 3.449 | 10 | 0 / 0 / 0 |
+
+Every earlier result isT4→T3. Work per payment engine is3,231,482→3,143,900
+for standard and3,130,972→3,070,378 for2HG. No fidelity disagreement is
+observed in this batch. Apparatus, card data and heuristic defaults are hashed
+before and after; this is a fresh larger screen, not another reuse of the100
+development games.
+
+Observed thread CPU changes are -0.1% (standard original), +1.0% (standard A),
++2.8% (2HG original) and -7.6% (2HG A). These come from one pooled measurement,
+not a repeated balanced timing experiment. They do not establish a7.6%
+algorithmic saving or repair A's measured all-deck overhead.
+
+Separately, eight complete replays596 establish a second actuald8/b0 useful
+witness:1060217 remainsT4 with the flag off and winsT3 with it on, under
+both payment engines at normal settings andd8/b0. Unlimited work falls from
+11,900 to2,489. Both1060075 and1060217 therefore meet the user's original-
+unrecoverable criterion. We have not individually replayed all fresh gains
+atd8. The guarded cycling flag remains defaultOFF; no adoption or apparatus
+regeneration follows. Metadata, outcomes and selected full traces are archived
+under `logs/mana-proto-a/measure594/`.
+
+## 95. Cache-checked census and current slower-game controls
+
+Census597 repeats the exact66-deck /140-job /1,126-game manifest on frozen
+i83 PGO with `MTG_RESOURCE_BOARD_CHECK=1`,32 workers and the28GB guard. The
+driver and analyzer both exit0; all jobs finish. There are zero board or
+enabler cache mismatches. Every raw class total and per-deck count matches
+census552. Original/A selected totals remain ENUM-GAP25/23, APPLY-DROP7/7,
+APPLY-DROP-ORDER4/4, DOMINATED-CREATURE3/3, DOMINATED-HASTE4/4,
+ORACLE-GAP109/109 and CAPPED1/1. The57 decks per arm without a selected report
+in this sample are not57 newly clean decks. Heavy AA/EDF/Galadriel scope
+remains separately open.
+
+Quality599 replays all13 later games from whole553 under both payment
+engines on that same current binary. All26 outcomes and final fingerprints
+exactly match whole553; every original-arm work count is exact. Only
+Jumbo A1060337 changes work57,335→57,327, retaining itsT6 result. Thus the
+known quality losses persist through the physical-source cache corrections.
+This is a selected normal-settings check, not a new whole69 comparison or
+proof that all13 current unlimited searches have completed.
+
+The clean census is a sampled cache check, not a theorem about every state:
+the subsequent temporary-power fixture598 exposes another dependency absent
+from that sample. Preserve the distinction between cache correctness, legal
+payment completeness and usefulness. Evidence and runners are under
+`logs/mana-proto-a/audit597/`; per-game controls under
+`logs/mana-proto-a/measure594/quality599-result.json`.
+
+## 96. Temporary power is a demonstrated cache dependency
+
+The remaining Marwyn lead from §92 is now evaluated. A focused board with
+Marwyn and Archdruid in hand asks the same payment before/after a temporary
++2 power bonus, in both directions. The helper clears the line memo while
+retaining the board cache and engine-replays every positive certificate.
+Red598 fails both transitions (two failures in16 assertions); its diagnostic
+also reports four stale board-cache mismatches. A clean census597 had not
+sampled this transition.
+
+The fix keys canonical `ScaledDorkCount`, which reads `CombatPowerOf`, only
+for owned sources with `mana_per_own_power`. This avoids a second hand-written
+list of power inputs. Focus600 passes all21 assertions with no mismatch.
+Driver603 exits0: all4,847 unit cases /3,858,030 assertions pass, no skips;
+all136 jobs /652 control games keep exact summaries and every outcome/work
+file. There are zero board/enabler mismatches and the same two known
+flag-off1060075 fidelity observations. Source/test hashes and the frozen
+Release binaries are recorded. The build600 completion receipt was already
+consumed before context compaction; its successful build log and the fresh
+603 test/driver receipts are retained without inventing a second receipt.
+
+This fixes initial-board source identity. It does not prove compound in-line
+power growth, establish a new full-game win or measure thread CPU overhead.
+The additional canonical read is limited to power-scaled source definitions;
+timing remains a separate measurement. Nor does it authorize using every A
+negative answer as a legacy-line impossibility proof. The prefilter is
+documented as a bound on A's model. Evaluate ordinary engine completions
+before moving it ahead of legacy payment checks. Evidence:
+`logs/mana-proto-a/power603/` and `mana-resource-cache-dependencies.md`.

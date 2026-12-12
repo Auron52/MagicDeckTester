@@ -1,0 +1,538 @@
+{
+  "status": "COMPLETE",
+  "source_commit": "c7d647c2eb88c8bee810a5701f7d49d3621c5a5f",
+  "source_tree": "73a7c1822fe67320d053ff2d886ca48af1bd9c1a",
+  "workers": 32,
+  "rss_cap_gb": 28,
+  "training_jobs": 360,
+  "training_games": 9526,
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i83-pgo",
+  "binary_sha256": "e551f6a064121b050a0438f1b1304c0eec210cfac11db3d320fefa41d695adca",
+  "started_utc": "2026-12-12T02:54:02.103098+00:00",
+  "parity593_engine_exit": 0,
+  "parity593": {
+    "status": "COMPLETE",
+    "jobs": 136,
+    "games": 652,
+    "all_outcomes_work_exact_Release": true,
+    "known_fd_observations": 2
+  },
+  "fluct594_artifacts": {
+    "decks/Fluctuator/Fluctuator.buckets.json": "d715f7b526907a274cb466e197de2c07853fa5cb17105654812004b6764681f4",
+    "decks/Fluctuator/Fluctuator.cod": "7b7ad8a671f35d131c041291f8c3b78616c3aa7b244f28d7f0634c95a48f88c0",
+    "decks/Fluctuator/Fluctuator.keepmodel.exhaustive.profile.json.gz": "b9aff768ce901a9256a0e6f6b72f23b6386e0205ba03e81dfced3f6e0a26aa57",
+    "decks/Fluctuator/Fluctuator.keepmodel.exhaustive.raw.json.gz": "37ab4ab969dd48b4aa2cc285f8daa7b92c6458db63e952fd50fe000847619c5e",
+    "decks/Fluctuator/Fluctuator.profile.json": "54e800944e630c6d348dbf3216d93700c2fda91366b38c13512fd4d5353fb208",
+    "decks/Fluctuator/Fluctuator.value.json": "2a89270469d02d9e4c888074d0bce551c6646694d0efe7b4a537b795c0252a86",
+    "src/cards/data/cards.json": "6ba2299815ac81769cfe0834dee1ce476bd0c73a87250cf5ba59f5e0ed6a7ee9",
+    "src/ai/data/heuristic_defaults.env": "3892412d17225ff0b05eee916c0233e0b92e9682571d69aff7ae3be9020e10bc"
+  },
+  "fluct594_engine_exit": 0,
+  "fluct594": {
+    "standard-off": {
+      "jobs": [
+        "fluct573-off-0-standard",
+        "fluct573-off-1-standard"
+      ],
+      "games": 1000,
+      "off_mean": 3.501,
+      "on_mean": 3.488,
+      "off_cpu_s": 80.374855275,
+      "on_cpu_s": 80.292611932,
+      "cpu_ratio": 0.9989767528324797,
+      "off_units": 3231482,
+      "on_units": 3143900,
+      "counts": {
+        "earlier": 13,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0
+      },
+      "changes": [
+        {
+          "gi": 1172005,
+          "seed": 1172005,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "3d499b23df735320",
+          "on_fp": "cde9ba3658a0b95b"
+        },
+        {
+          "gi": 1172033,
+          "seed": 1172033,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "ceb6ef2a219878a5",
+          "on_fp": "6c5f44c475d49023"
+        },
+        {
+          "gi": 1172078,
+          "seed": 1172078,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "bb2cfff039e7215b",
+          "on_fp": "48bcdd85e3ec970b"
+        },
+        {
+          "gi": 1172295,
+          "seed": 1172295,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "b3de83021efa3621",
+          "on_fp": "4a546d2af994115b"
+        },
+        {
+          "gi": 1172326,
+          "seed": 1172326,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "50136edbd18bcef6",
+          "on_fp": "aa1f6e1b1a027bbd"
+        },
+        {
+          "gi": 1172519,
+          "seed": 1172519,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "704284247f73c7ae",
+          "on_fp": "a17f43f888b06d6d"
+        },
+        {
+          "gi": 1172520,
+          "seed": 1172520,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "00bd8f1b221116bc",
+          "on_fp": "b409e829dcc0af0d"
+        },
+        {
+          "gi": 1172731,
+          "seed": 1172731,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "d664e4052ac3e43f",
+          "on_fp": "c1f2418dc3cc8da9"
+        },
+        {
+          "gi": 1172857,
+          "seed": 1172857,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "7a4ec8d4ff989a6c",
+          "on_fp": "ce8fe4c0c0337465"
+        },
+        {
+          "gi": 1172884,
+          "seed": 1172884,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "2c2638a2b6f9bd61",
+          "on_fp": "cde9c33507a7255c"
+        },
+        {
+          "gi": 1172896,
+          "seed": 1172896,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "b4cf7170616eb1f7",
+          "on_fp": "108b16b2e367dd3e"
+        },
+        {
+          "gi": 1172975,
+          "seed": 1172975,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "c32a014050efebe1",
+          "on_fp": "94e8d711792eda65"
+        },
+        {
+          "gi": 1172998,
+          "seed": 1172998,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "83c8a130da2d83c5",
+          "on_fp": "3d20f627fcad28c0"
+        }
+      ]
+    },
+    "standard-A": {
+      "jobs": [
+        "fluct573-A-0-standard",
+        "fluct573-A-1-standard"
+      ],
+      "games": 1000,
+      "off_mean": 3.501,
+      "on_mean": 3.488,
+      "off_cpu_s": 89.392399788,
+      "on_cpu_s": 90.303877995,
+      "cpu_ratio": 1.010196372501036,
+      "off_units": 3231482,
+      "on_units": 3143900,
+      "counts": {
+        "earlier": 13,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0
+      },
+      "changes": [
+        {
+          "gi": 1172005,
+          "seed": 1172005,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "3d499b23df735320",
+          "on_fp": "cde9ba3658a0b95b"
+        },
+        {
+          "gi": 1172033,
+          "seed": 1172033,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "ceb6ef2a219878a5",
+          "on_fp": "6c5f44c475d49023"
+        },
+        {
+          "gi": 1172078,
+          "seed": 1172078,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "bb2cfff039e7215b",
+          "on_fp": "48bcdd85e3ec970b"
+        },
+        {
+          "gi": 1172295,
+          "seed": 1172295,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "b3de83021efa3621",
+          "on_fp": "4a546d2af994115b"
+        },
+        {
+          "gi": 1172326,
+          "seed": 1172326,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "50136edbd18bcef6",
+          "on_fp": "aa1f6e1b1a027bbd"
+        },
+        {
+          "gi": 1172519,
+          "seed": 1172519,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "704284247f73c7ae",
+          "on_fp": "a17f43f888b06d6d"
+        },
+        {
+          "gi": 1172520,
+          "seed": 1172520,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "00bd8f1b221116bc",
+          "on_fp": "b409e829dcc0af0d"
+        },
+        {
+          "gi": 1172731,
+          "seed": 1172731,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "d664e4052ac3e43f",
+          "on_fp": "c1f2418dc3cc8da9"
+        },
+        {
+          "gi": 1172857,
+          "seed": 1172857,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "7a4ec8d4ff989a6c",
+          "on_fp": "ce8fe4c0c0337465"
+        },
+        {
+          "gi": 1172884,
+          "seed": 1172884,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "2c2638a2b6f9bd61",
+          "on_fp": "cde9c33507a7255c"
+        },
+        {
+          "gi": 1172896,
+          "seed": 1172896,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "b4cf7170616eb1f7",
+          "on_fp": "108b16b2e367dd3e"
+        },
+        {
+          "gi": 1172975,
+          "seed": 1172975,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "c32a014050efebe1",
+          "on_fp": "94e8d711792eda65"
+        },
+        {
+          "gi": 1172998,
+          "seed": 1172998,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "83c8a130da2d83c5",
+          "on_fp": "3d20f627fcad28c0"
+        }
+      ]
+    },
+    "2hg-off": {
+      "jobs": [
+        "fluct573-off-0-2hg",
+        "fluct573-off-1-2hg"
+      ],
+      "games": 1000,
+      "off_mean": 3.459,
+      "on_mean": 3.449,
+      "off_cpu_s": 90.960900048,
+      "on_cpu_s": 93.468484122,
+      "cpu_ratio": 1.027567713959259,
+      "off_units": 3130972,
+      "on_units": 3070378,
+      "counts": {
+        "earlier": 10,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0
+      },
+      "changes": [
+        {
+          "gi": 1172005,
+          "seed": 1172005,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "3d499b23df735320",
+          "on_fp": "cde9ba3658a0b95b"
+        },
+        {
+          "gi": 1172127,
+          "seed": 1172127,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "d9bfd5ca7d844d8b",
+          "on_fp": "40be38f186f78d62"
+        },
+        {
+          "gi": 1172295,
+          "seed": 1172295,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "b3de83021efa3621",
+          "on_fp": "2a49c7a673874555"
+        },
+        {
+          "gi": 1172519,
+          "seed": 1172519,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "704284247f73c7ae",
+          "on_fp": "a17f43f888b06d6d"
+        },
+        {
+          "gi": 1172639,
+          "seed": 1172639,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "cad145623ebadf7b",
+          "on_fp": "f0f651bf18e4d2ac"
+        },
+        {
+          "gi": 1172731,
+          "seed": 1172731,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "d664e4052ac3e43f",
+          "on_fp": "c1f2418dc3cc8da9"
+        },
+        {
+          "gi": 1172857,
+          "seed": 1172857,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "7a4ec8d4ff989a6c",
+          "on_fp": "1afc0df0450555dc"
+        },
+        {
+          "gi": 1172896,
+          "seed": 1172896,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "16ab177ae362162a",
+          "on_fp": "6e569144243ef63a"
+        },
+        {
+          "gi": 1172975,
+          "seed": 1172975,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "c32a014050efebe1",
+          "on_fp": "94e8d711792eda65"
+        },
+        {
+          "gi": 1172998,
+          "seed": 1172998,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "83c8a130da2d83c5",
+          "on_fp": "3d20f627fcad28c0"
+        }
+      ]
+    },
+    "2hg-A": {
+      "jobs": [
+        "fluct573-A-0-2hg",
+        "fluct573-A-1-2hg"
+      ],
+      "games": 1000,
+      "off_mean": 3.459,
+      "on_mean": 3.449,
+      "off_cpu_s": 100.161603407,
+      "on_cpu_s": 92.556351383,
+      "cpu_ratio": 0.924070184928085,
+      "off_units": 3130972,
+      "on_units": 3070378,
+      "counts": {
+        "earlier": 10,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0
+      },
+      "changes": [
+        {
+          "gi": 1172005,
+          "seed": 1172005,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "3d499b23df735320",
+          "on_fp": "cde9ba3658a0b95b"
+        },
+        {
+          "gi": 1172127,
+          "seed": 1172127,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "d9bfd5ca7d844d8b",
+          "on_fp": "40be38f186f78d62"
+        },
+        {
+          "gi": 1172295,
+          "seed": 1172295,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "b3de83021efa3621",
+          "on_fp": "2a49c7a673874555"
+        },
+        {
+          "gi": 1172519,
+          "seed": 1172519,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "704284247f73c7ae",
+          "on_fp": "a17f43f888b06d6d"
+        },
+        {
+          "gi": 1172639,
+          "seed": 1172639,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "cad145623ebadf7b",
+          "on_fp": "f0f651bf18e4d2ac"
+        },
+        {
+          "gi": 1172731,
+          "seed": 1172731,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "d664e4052ac3e43f",
+          "on_fp": "c1f2418dc3cc8da9"
+        },
+        {
+          "gi": 1172857,
+          "seed": 1172857,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "7a4ec8d4ff989a6c",
+          "on_fp": "1afc0df0450555dc"
+        },
+        {
+          "gi": 1172896,
+          "seed": 1172896,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "16ab177ae362162a",
+          "on_fp": "6e569144243ef63a"
+        },
+        {
+          "gi": 1172975,
+          "seed": 1172975,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "c32a014050efebe1",
+          "on_fp": "94e8d711792eda65"
+        },
+        {
+          "gi": 1172998,
+          "seed": 1172998,
+          "kind": "earlier",
+          "off_wt": 4,
+          "on_wt": 3,
+          "off_fp": "83c8a130da2d83c5",
+          "on_fp": "3d20f627fcad28c0"
+        }
+      ]
+    }
+  },
+  "fluct594_fd_observations": [],
+  "adoption": false,
+  "interpretation": "One pooled PGO measurement; larger than the reused100 development screen. Every later/lost game remains open for actuald8/b0. Source/whole69 quality adoption is separate."
+}

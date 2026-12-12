@@ -1,0 +1,152 @@
+>>> pgo 1/3: instrumented build -> build/pgo-work/
+CMake Deprecation Warning at build/pgo-work/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+[1/44] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/44] Generating MTG_* flag registry
+[3/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/PoolAllocator.cpp.o
+[4/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/FlagRegistry.cpp.o
+[5/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/NameRegistry.cpp.o
+[6/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/Tier2Overflow.cpp.o
+[7/44] Building CXX object CMakeFiles/mtg-core.dir/src/runner/BatchPartial.cpp.o
+[8/44] Building CXX object _deps/pugixml-build/CMakeFiles/pugixml-static.dir/src/pugixml.cpp.o
+[9/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/MemBudget.cpp.o
+[10/44] Linking CXX static library _deps/pugixml-build/libpugixml.a
+[11/44] Building CXX object CMakeFiles/mtg-core.dir/src/deck/DeckLoader.cpp.o
+[12/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/PlanContext.cpp.o
+[13/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/SolverList.cpp.o
+[14/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/EngineSolver.cpp.o
+[15/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ProviderHeuristicRequired.cpp.o
+[16/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/Shadow.cpp.o
+[17/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/GameLogger.cpp.o
+[18/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/KeepModel.cpp.o
+[19/44] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/EquivalenceDiscovery.cpp.o
+[20/44] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/AnalyzerEngine.cpp.o
+[21/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/Certificate.cpp.o
+[22/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/LineQuery.cpp.o
+[23/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/Play.cpp.o
+[24/44] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/KeepModelTrainer.cpp.o
+[25/44] Building CXX object CMakeFiles/mtg-core.dir/src/runner/GoldFishRunner.cpp.o
+[26/44] Building CXX object CMakeFiles/mtg-core.dir/src/cards/CardDatabase.cpp.o
+[27/44] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/main.cpp.o
+[28/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/ResourceSolver.cpp.o
+[29/44] Building CXX object CMakeFiles/mtg-core.dir/src/runner/BatchRunner.cpp.o
+[30/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ManaOracle.cpp.o
+[31/44] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/ExhaustiveKeep.cpp.o
+[32/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/LandPlay.cpp.o
+[33/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/Combat.cpp.o
+[34/44] Building CXX object CMakeFiles/mtg.dir/src/main.cpp.o
+[35/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/SpellEffects.cpp.o
+[36/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/EffectHandler.cpp.o
+[37/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/GameEngine.cpp.o
+[38/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ManaPayment.cpp.o
+[39/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/AIEngine.cpp.o
+[40/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/DecisionProviders.cpp.o
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/src/ai/DecisionProviders.cpp: In function ‘constexpr bool {anonymous}::AaV2EveryStepOnce()’:
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/src/ai/DecisionProviders.cpp:61470:35: warning: arithmetic between different enumeration types ‘{anonymous}::AaOrderSlot’ and ‘{anonymous}::AaV2Act’ is deprecated [-Wdeprecated-enum-enum-conversion]
+61470 |     return kAaV2Steps == kAaSlots + kAaActs;
+      |                          ~~~~~~~~~^~~~~~~~~
+[41/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/TurnSolver.cpp.o
+[42/44] Linking CXX static library libmtg-core.a
+[43/44] Linking CXX executable mtg
+[44/44] Linking CXX executable mtg-analyze
+>>> pgo 2/3: training, one pooled batch (the whole regression suite)
+    360 jobs, 9526 games
+>>> pgo 3/3: profile-use + LTO build
+CMake Deprecation Warning at build/pgo-work/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+CMake Warning (dev) at build/pgo-work/_deps/pugixml-src/CMakeLists.txt:130 (add_library):
+  Policy CMP0069 is not set: INTERPROCEDURAL_OPTIMIZATION is enforced when
+  enabled.  Run "cmake --help-policy CMP0069" for policy details.  Use the
+  cmake_policy command to set the policy and suppress this warning.
+
+  INTERPROCEDURAL_OPTIMIZATION property will be ignored for target
+  'pugixml-static'.
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at build/pgo-work/_deps/doctest-src/CMakeLists.txt:79 (add_library):
+  Policy CMP0069 is not set: INTERPROCEDURAL_OPTIMIZATION is enforced when
+  enabled.  Run "cmake --help-policy CMP0069" for policy details.  Use the
+  cmake_policy command to set the policy and suppress this warning.
+
+  INTERPROCEDURAL_OPTIMIZATION property will be ignored for target
+  'doctest_with_main'.
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+[1/44] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/44] Generating MTG_* flag registry
+[3/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/PoolAllocator.cpp.o
+[4/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/FlagRegistry.cpp.o
+[5/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/Tier2Overflow.cpp.o
+[6/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/NameRegistry.cpp.o
+[7/44] Building CXX object CMakeFiles/mtg-core.dir/src/runner/BatchPartial.cpp.o
+[8/44] Building CXX object _deps/pugixml-build/CMakeFiles/pugixml-static.dir/src/pugixml.cpp.o
+[9/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/MemBudget.cpp.o
+[10/44] Linking CXX static library _deps/pugixml-build/libpugixml.a
+[11/44] Building CXX object CMakeFiles/mtg-core.dir/src/deck/DeckLoader.cpp.o
+[12/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/PlanContext.cpp.o
+[13/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/GameLogger.cpp.o
+[14/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/SolverList.cpp.o
+[15/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ProviderHeuristicRequired.cpp.o
+[16/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/EngineSolver.cpp.o
+[17/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/Shadow.cpp.o
+[18/44] Building CXX object CMakeFiles/mtg-core.dir/src/cards/CardDatabase.cpp.o
+[19/44] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/EquivalenceDiscovery.cpp.o
+[20/44] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/AnalyzerEngine.cpp.o
+[21/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/KeepModel.cpp.o
+[22/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/Play.cpp.o
+[23/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/LineQuery.cpp.o
+[24/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/Certificate.cpp.o
+[25/44] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/main.cpp.o
+[26/44] Building CXX object CMakeFiles/mtg-core.dir/src/runner/GoldFishRunner.cpp.o
+[27/44] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/KeepModelTrainer.cpp.o
+[28/44] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/ExhaustiveKeep.cpp.o
+[29/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/manasolve/ResourceSolver.cpp.o
+[30/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/LandPlay.cpp.o
+[31/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/Combat.cpp.o
+[32/44] Building CXX object CMakeFiles/mtg-core.dir/src/runner/BatchRunner.cpp.o
+[33/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ManaOracle.cpp.o
+[34/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/SpellEffects.cpp.o
+[35/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/EffectHandler.cpp.o
+[36/44] Building CXX object CMakeFiles/mtg.dir/src/main.cpp.o
+[37/44] Building CXX object CMakeFiles/mtg-core.dir/src/core/GameEngine.cpp.o
+[38/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ManaPayment.cpp.o
+[39/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/AIEngine.cpp.o
+[40/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/DecisionProviders.cpp.o
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/src/ai/DecisionProviders.cpp: In function ‘constexpr bool {anonymous}::AaV2EveryStepOnce()’:
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/src/ai/DecisionProviders.cpp:61470:35: warning: arithmetic between different enumeration types ‘{anonymous}::AaOrderSlot’ and ‘{anonymous}::AaV2Act’ is deprecated [-Wdeprecated-enum-enum-conversion]
+61470 |     return kAaV2Steps == kAaSlots + kAaActs;
+      |                          ~~~~~~~~~^~~~~~~~~
+[41/44] Building CXX object CMakeFiles/mtg-core.dir/src/ai/TurnSolver.cpp.o
+[42/44] Linking CXX static library libmtg-core.a
+[43/44] Linking CXX executable mtg
+In function ‘PoolAlloc’,
+    inlined from ‘operator new’ at /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/src/core/PoolAllocator.cpp:131:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/new_allocator.h:151:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/allocator.h:198:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/alloc_traits.h:482:0,
+    inlined from ‘_M_allocate’ at /usr/include/c++/13/bits/stl_vector.h:381:0,
+    inlined from ‘_M_realloc_insert’ at /usr/include/c++/13/bits/vector.tcc:459:0,
+    inlined from ‘emplace_back’ at /usr/include/c++/13/bits/vector.tcc:123:0,
+    inlined from ‘push_back’ at /usr/include/c++/13/bits/stl_vector.h:1299:0,
+    inlined from ‘PutBackPickAt’ at /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/src/ai/../core/SpellEffects.h:59398:0:
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/src/core/PoolAllocator.cpp:89: warning: argument 1 value ‘9223372036854775816’ exceeds maximum object size 9223372036854775807 [-Walloc-size-larger-than=]
+   89 |             void* raw = std::malloc(kAlign + n);
+      | 
+/usr/include/stdlib.h: In function ‘PutBackPickAt’:
+/usr/include/stdlib.h:672: note: in a call to allocation function ‘malloc’ declared here
+  672 | extern void *malloc (size_t __size) __THROW __attribute_malloc__
+      | 
+[44/44] Linking CXX executable mtg-analyze
+>>> done: build/PGO/  (PGO+LTO, Release -O3, trained on suite ; src tree 73a7c1822fe67320d053ff2d886ca48af1bd9c1a)

@@ -1,0 +1,119 @@
+[
+  {
+    "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+    "gi": 1060115,
+    "kind": "later",
+    "old_wt": 4,
+    "new_wt": 5,
+    "old_fp": "12658326302925155645",
+    "new_fp": "1192596545839793712"
+  },
+  {
+    "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+    "gi": 1060505,
+    "kind": "later",
+    "old_wt": 5,
+    "new_wt": 6,
+    "old_fp": "3828887921823209177",
+    "new_fp": "252542931072140113"
+  },
+  {
+    "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+    "gi": 1060761,
+    "kind": "later",
+    "old_wt": 3,
+    "new_wt": 4,
+    "old_fp": "5763458378267803619",
+    "new_fp": "18332743913380615697"
+  },
+  {
+    "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+    "gi": 1060958,
+    "kind": "later",
+    "old_wt": 5,
+    "new_wt": 6,
+    "old_fp": "11090244397686572873",
+    "new_fp": "10263586542803857677"
+  },
+  {
+    "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+    "gi": 1060994,
+    "kind": "later",
+    "old_wt": 5,
+    "new_wt": 6,
+    "old_fp": "1970817406146203778",
+    "new_fp": "15878438289314396637"
+  },
+  {
+    "deck": "decks/Bruna/Bruna.cod",
+    "gi": 1060587,
+    "kind": "later",
+    "old_wt": 5,
+    "new_wt": 6,
+    "old_fp": "12501598977766615371",
+    "new_fp": "4727561649815964996"
+  },
+  {
+    "deck": "decks/Gods/Gods.cod",
+    "gi": 1060172,
+    "kind": "later",
+    "old_wt": 6,
+    "new_wt": 7,
+    "old_fp": "3615568927813703250",
+    "new_fp": "9547484348650229859"
+  },
+  {
+    "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+    "gi": 1060295,
+    "kind": "later",
+    "old_wt": 3,
+    "new_wt": 4,
+    "old_fp": "1170466182744064263",
+    "new_fp": "8328453074048474514"
+  },
+  {
+    "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+    "gi": 1060337,
+    "kind": "later",
+    "old_wt": 5,
+    "new_wt": 6,
+    "old_fp": "7421611731507724581",
+    "new_fp": "2937953078722528999"
+  },
+  {
+    "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+    "gi": 1060114,
+    "kind": "later",
+    "old_wt": 4,
+    "new_wt": 5,
+    "old_fp": "7612484104902246104",
+    "new_fp": "11284773267783082580"
+  },
+  {
+    "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+    "gi": 1060397,
+    "kind": "later",
+    "old_wt": 5,
+    "new_wt": 6,
+    "old_fp": "16567723794663628106",
+    "new_fp": "13868289785413591143"
+  },
+  {
+    "deck": "decks/Maze's End/Maze's End.cod",
+    "gi": 1060555,
+    "kind": "later",
+    "old_wt": 7,
+    "new_wt": 8,
+    "old_fp": "10383571570272118059",
+    "new_fp": "7743332184027035248"
+  },
+  {
+    "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+    "gi": 1060419,
+    "kind": "later",
+    "old_wt": 4,
+    "new_wt": 5,
+    "old_fp": "11642656793028786787",
+    "new_fp": "18209253747497011153"
+  }
+]

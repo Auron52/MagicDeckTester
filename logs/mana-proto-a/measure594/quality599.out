@@ -1,0 +1,28 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+quality599-JumboCactuar-off-1060337: played=1 avg=5.0000 digest=7f1e2104d344ad10 ms=145 units=14513 cpu=138
+quality599-JumboCactuar-off-1060295: played=1 avg=3.0000 digest=01c5b3cb282ec53d ms=223 units=35626 cpu=213
+quality599-JumboCactuar-augnative-1060295: played=1 avg=4.0000 digest=1a3d646abd89aa18 ms=260 units=37360 cpu=247
+quality599-JumboCactuar-augnative-1060337: played=1 avg=6.0000 digest=a96aad35971de9d7 ms=471 units=57327 cpu=450
+quality599-LandfallElementals-augnative-1060114: played=1 avg=5.0000 digest=7977238a311e8c68 ms=567 units=29568 cpu=539
+quality599-LandfallElementals-off-1060114: played=1 avg=4.0000 digest=4ba493133408f8a0 ms=765 units=29671 cpu=730
+quality599-AccomplishedAlchemist-off-1060958: played=1 avg=5.0000 digest=817dfd1dd3bbc9f7 ms=771 units=34728 cpu=734
+quality599-Bruna-off-1060587: played=1 avg=5.0000 digest=efc3b9664b42c12b ms=878 units=31362 cpu=839
+quality599-LandfallElementals-off-1060397: played=1 avg=5.0000 digest=09a53a7a9bfe20e4 ms=869 units=40398 cpu=791
+quality599-AccomplishedAlchemist-augnative-1060958: played=1 avg=6.0000 digest=f9fd14f08d0c6cab ms=877 units=36925 cpu=836
+quality599-LandfallElementals-augnative-1060397: played=1 avg=6.0000 digest=3ddb464aaf078b9a ms=911 units=59218 cpu=868
+quality599-UnpredictableCyclone-off-1060419: played=1 avg=4.0000 digest=8b59be32b8fd8670 ms=933 units=34755 cpu=891 free_avg=0.0000 extra_avg=2.0000
+quality599-AccomplishedAlchemist-off-1060115: played=1 avg=4.0000 digest=34251dfc6d9c8deb ms=1214 units=36572 cpu=1159
+quality599-AccomplishedAlchemist-off-1060994: played=1 avg=5.0000 digest=21dce8f64363ba18 ms=1234 units=36984 cpu=1177
+quality599-AccomplishedAlchemist-augnative-1060115: played=1 avg=5.0000 digest=4449e7b8b3c5ccb4 ms=1332 units=38498 cpu=1272
+quality599-AccomplishedAlchemist-augnative-1060994: played=1 avg=6.0000 digest=44c43c91f23b08e3 ms=1503 units=37032 cpu=1436
+quality599-Bruna-augnative-1060587: played=1 avg=6.0000 digest=318eca3e4de5e02e ms=1634 units=56044 cpu=1559
+quality599-MazesEnd-off-1060555: played=1 avg=7.0000 digest=a7fc0f2124ff83a6 ms=1574 units=105481 cpu=1504
+quality599-UnpredictableCyclone-augnative-1060419: played=1 avg=5.0000 digest=c354e2f8f6bd8f79 ms=1637 units=60937 cpu=1563 free_avg=0.0000 extra_avg=1.0000
+quality599-MazesEnd-augnative-1060555: played=1 avg=8.0000 digest=48d5fcf3700f40dd ms=1739 units=116303 cpu=1660
+quality599-AccomplishedAlchemist-off-1060505: played=1 avg=5.0000 digest=239405fb653ca072 ms=2174 units=81076 cpu=2077
+quality599-AccomplishedAlchemist-augnative-1060505: played=1 avg=6.0000 digest=fa0a7180e408bf86 ms=2929 units=84767 cpu=2796
+quality599-AccomplishedAlchemist-off-1060761: played=1 avg=3.0000 digest=03694aaccef30e66 ms=3048 units=47036 cpu=2910
+quality599-AccomplishedAlchemist-augnative-1060761: played=1 avg=4.0000 digest=138dad60697f2348 ms=5381 units=64274 cpu=5140
+quality599-Gods-off-1060172: played=1 avg=6.0000 digest=afb2f7bda9220c67 ms=19652 units=95897 cpu=18778
+quality599-Gods-augnative-1060172: played=1 avg=7.0000 digest=80ebe6d768ce5a54 ms=25065 units=146481 cpu=23949
+=== BATCH done (26 jobs, 26 games) ===

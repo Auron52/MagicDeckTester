@@ -1,0 +1,245 @@
+{
+  "status": "COMPLETE",
+  "own_exit": 0,
+  "games": 26,
+  "source": "c7d647c2e",
+  "binary_sha256": "e551f6a064121b050a0438f1b1304c0eec210cfac11db3d320fefa41d695adca",
+  "all_current_outcomes_match_prior": true,
+  "data": [
+    {
+      "job": "quality599-AccomplishedAlchemist-off-1060115",
+      "gi": 1060115,
+      "prior_wt": 4,
+      "current_wt": 4,
+      "outcome_fp_exact": true,
+      "prior_units": 36572,
+      "current_units": 36572
+    },
+    {
+      "job": "quality599-AccomplishedAlchemist-augnative-1060115",
+      "gi": 1060115,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "outcome_fp_exact": true,
+      "prior_units": 38498,
+      "current_units": 38498
+    },
+    {
+      "job": "quality599-AccomplishedAlchemist-off-1060505",
+      "gi": 1060505,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "outcome_fp_exact": true,
+      "prior_units": 81076,
+      "current_units": 81076
+    },
+    {
+      "job": "quality599-AccomplishedAlchemist-augnative-1060505",
+      "gi": 1060505,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "outcome_fp_exact": true,
+      "prior_units": 84767,
+      "current_units": 84767
+    },
+    {
+      "job": "quality599-AccomplishedAlchemist-off-1060761",
+      "gi": 1060761,
+      "prior_wt": 3,
+      "current_wt": 3,
+      "outcome_fp_exact": true,
+      "prior_units": 47036,
+      "current_units": 47036
+    },
+    {
+      "job": "quality599-AccomplishedAlchemist-augnative-1060761",
+      "gi": 1060761,
+      "prior_wt": 4,
+      "current_wt": 4,
+      "outcome_fp_exact": true,
+      "prior_units": 64274,
+      "current_units": 64274
+    },
+    {
+      "job": "quality599-AccomplishedAlchemist-off-1060958",
+      "gi": 1060958,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "outcome_fp_exact": true,
+      "prior_units": 34728,
+      "current_units": 34728
+    },
+    {
+      "job": "quality599-AccomplishedAlchemist-augnative-1060958",
+      "gi": 1060958,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "outcome_fp_exact": true,
+      "prior_units": 36925,
+      "current_units": 36925
+    },
+    {
+      "job": "quality599-AccomplishedAlchemist-off-1060994",
+      "gi": 1060994,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "outcome_fp_exact": true,
+      "prior_units": 36984,
+      "current_units": 36984
+    },
+    {
+      "job": "quality599-AccomplishedAlchemist-augnative-1060994",
+      "gi": 1060994,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "outcome_fp_exact": true,
+      "prior_units": 37032,
+      "current_units": 37032
+    },
+    {
+      "job": "quality599-Bruna-off-1060587",
+      "gi": 1060587,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "outcome_fp_exact": true,
+      "prior_units": 31362,
+      "current_units": 31362
+    },
+    {
+      "job": "quality599-Bruna-augnative-1060587",
+      "gi": 1060587,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "outcome_fp_exact": true,
+      "prior_units": 56044,
+      "current_units": 56044
+    },
+    {
+      "job": "quality599-Gods-off-1060172",
+      "gi": 1060172,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "outcome_fp_exact": true,
+      "prior_units": 95897,
+      "current_units": 95897
+    },
+    {
+      "job": "quality599-Gods-augnative-1060172",
+      "gi": 1060172,
+      "prior_wt": 7,
+      "current_wt": 7,
+      "outcome_fp_exact": true,
+      "prior_units": 146481,
+      "current_units": 146481
+    },
+    {
+      "job": "quality599-JumboCactuar-off-1060295",
+      "gi": 1060295,
+      "prior_wt": 3,
+      "current_wt": 3,
+      "outcome_fp_exact": true,
+      "prior_units": 35626,
+      "current_units": 35626
+    },
+    {
+      "job": "quality599-JumboCactuar-augnative-1060295",
+      "gi": 1060295,
+      "prior_wt": 4,
+      "current_wt": 4,
+      "outcome_fp_exact": true,
+      "prior_units": 37360,
+      "current_units": 37360
+    },
+    {
+      "job": "quality599-JumboCactuar-off-1060337",
+      "gi": 1060337,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "outcome_fp_exact": true,
+      "prior_units": 14513,
+      "current_units": 14513
+    },
+    {
+      "job": "quality599-JumboCactuar-augnative-1060337",
+      "gi": 1060337,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "outcome_fp_exact": true,
+      "prior_units": 57335,
+      "current_units": 57327
+    },
+    {
+      "job": "quality599-LandfallElementals-off-1060114",
+      "gi": 1060114,
+      "prior_wt": 4,
+      "current_wt": 4,
+      "outcome_fp_exact": true,
+      "prior_units": 29671,
+      "current_units": 29671
+    },
+    {
+      "job": "quality599-LandfallElementals-augnative-1060114",
+      "gi": 1060114,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "outcome_fp_exact": true,
+      "prior_units": 29568,
+      "current_units": 29568
+    },
+    {
+      "job": "quality599-LandfallElementals-off-1060397",
+      "gi": 1060397,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "outcome_fp_exact": true,
+      "prior_units": 40398,
+      "current_units": 40398
+    },
+    {
+      "job": "quality599-LandfallElementals-augnative-1060397",
+      "gi": 1060397,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "outcome_fp_exact": true,
+      "prior_units": 59218,
+      "current_units": 59218
+    },
+    {
+      "job": "quality599-MazesEnd-off-1060555",
+      "gi": 1060555,
+      "prior_wt": 7,
+      "current_wt": 7,
+      "outcome_fp_exact": true,
+      "prior_units": 105481,
+      "current_units": 105481
+    },
+    {
+      "job": "quality599-MazesEnd-augnative-1060555",
+      "gi": 1060555,
+      "prior_wt": 8,
+      "current_wt": 8,
+      "outcome_fp_exact": true,
+      "prior_units": 116303,
+      "current_units": 116303
+    },
+    {
+      "job": "quality599-UnpredictableCyclone-off-1060419",
+      "gi": 1060419,
+      "prior_wt": 4,
+      "current_wt": 4,
+      "outcome_fp_exact": true,
+      "prior_units": 34755,
+      "current_units": 34755
+    },
+    {
+      "job": "quality599-UnpredictableCyclone-augnative-1060419",
+      "gi": 1060419,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "outcome_fp_exact": true,
+      "prior_units": 60937,
+      "current_units": 60937
+    }
+  ],
+  "scope": "Selected normal-settings replay of all13 later games from completed whole553, not a new whole-deck measurement."
+}

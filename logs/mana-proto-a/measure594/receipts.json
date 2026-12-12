@@ -1,0 +1,10 @@
+{
+  "status": "COMPLETE",
+  "source": "c7d647c2e",
+  "source_tree": "73a7c1822fe67320d053ff2d886ca48af1bd9c1a",
+  "pgo592_driver_own_exit": 0,
+  "measure593594_driver_own_exit": 0,
+  "fluct596_driver_own_exit": 0,
+  "quality599_driver_own_exit": 0,
+  "notes": "Receipts collected by the active conversation. Source and compiler scope are in measure593594.json. No adoption."
+}

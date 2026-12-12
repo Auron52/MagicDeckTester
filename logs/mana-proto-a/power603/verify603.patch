@@ -1,0 +1,46 @@
+diff --git a/src/ai/manasolve/ResourceSolver.cpp b/src/ai/manasolve/ResourceSolver.cpp
+index a638c10a1..f5a668f1f 100644
+--- a/src/ai/manasolve/ResourceSolver.cpp
++++ b/src/ai/manasolve/ResourceSolver.cpp
+@@ -1763,6 +1763,10 @@ std::string BoardFingerprint(const LineQuery& q)
+             KeyInt(k, -4); KeyInt(k, GraveyardLandFuel(s, s.active_player_index));
+             fuel_keyed = true;
+         }
++        // A temporary pump can change Marwyn's tap without changing any of
++        // the fields above. Reuse the same live yield as source compilation.
++        if (p.controller_index == s.active_player_index && def != nullptr && def->params.mana_per_own_power)
++        { KeyInt(k, ScaledDorkCount(s, s.active_player_index, *def)); }
+         if (p.card.IsLand())
+         {
+             const bool scaled = def != nullptr && IsScaledManaLand(*def);
+diff --git a/test/unit/test_manasolve_resource.cpp b/test/unit/test_manasolve_resource.cpp
+index 535771ae8..d30894c2b 100644
+--- a/test/unit/test_manasolve_resource.cpp
++++ b/test/unit/test_manasolve_resource.cpp
+@@ -1204,6 +1204,26 @@ TEST_CASE("resource solver: board cache follows a charge land's coloured mana av
+     }
+ }
+ 
++TEST_CASE("resource solver: board cache follows a power-scaled source's temporary pump")
++{
++    EnsureCards();
++    GameState s = Board({ "Marwyn, the Nurturer" }, { "Elvish Archdruid" });
++    SUBCASE("the pump makes the same source fund the spell")
++    {
++        REQUIRE(Run(s, { Cast(s, "Elvish Archdruid") }).kind != manasolve::Verdict::Payable);
++        s.battlefield[0].temp_power_bonus = 2;
++        REQUIRE(ScaledDorkCount(s, 0, *CardDatabase::Instance().Lookup("Marwyn, the Nurturer")) == 3);
++        CHECK(Run(s, { Cast(s, "Elvish Archdruid") }).kind == manasolve::Verdict::Payable);
++    }
++    SUBCASE("an expired pump cannot keep funding the spell")
++    {
++        s.battlefield[0].temp_power_bonus = 2;
++        REQUIRE(Run(s, { Cast(s, "Elvish Archdruid") }).kind == manasolve::Verdict::Payable);
++        s.battlefield[0].temp_power_bonus = 0;
++        CHECK(Run(s, { Cast(s, "Elvish Archdruid") }).kind != manasolve::Verdict::Payable);
++    }
++}
++
+ TEST_CASE("resource solver: scaled yields arrive after the growing permanent")
+ {
+     EnsureCards();

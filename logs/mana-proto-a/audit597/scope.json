@@ -1,0 +1,16 @@
+{
+  "status": "COMPLETE",
+  "source": "c7d647c2eb88c8bee810a5701f7d49d3621c5a5f",
+  "source_tree": "73a7c1822fe67320d053ff2d886ca48af1bd9c1a",
+  "input": "Exact conv475/387/31 66decks140jobs1126games; heavy AA/EDF/Galadriel remain separately open.",
+  "resource_board_check": true,
+  "oracle": 2,
+  "workers": 32,
+  "rss_cap_gb": 28,
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i83-pgo",
+  "binary_sha256": "e551f6a064121b050a0438f1b1304c0eec210cfac11db3d320fefa41d695adca",
+  "compiler_parity": "parity593 COMPLETE, ownexit0, all136/652 exact Release physical/work",
+  "started_utc": "2026-12-12T02:59:00.546229+00:00",
+  "driver_own_exit": 0,
+  "notes": "Scope document finalized after the matching complete result; raw scratch retains original launch metadata."
+}

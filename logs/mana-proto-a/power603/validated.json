@@ -1,0 +1,35 @@
+{
+  "status": "COMPLETE",
+  "base_commit": "9c631f87ab866e750bc98b0022b7b1619e10fdb2",
+  "workers": 32,
+  "compiler": "Release",
+  "purpose": "development gate for canonical live power in board fingerprint",
+  "source_hashes": {
+    "src/ai/manasolve/ResourceSolver.cpp": "9fda5e5f40a393dbeb9c2e04561fac9010e728a479db9442e7acde53328e3f95",
+    "test/unit/test_manasolve_resource.cpp": "f251cb55498dac3abc0d3c38264b00af53eb4d583eb0b6c07c3e36de6c8a6fad"
+  },
+  "mtg-i84-power_sha256": "1528b7ac26d9e9d15c288b903e0c9f7cac1f1352b948ef7cac4c6b30ec61a77c",
+  "mtg-test-i84-power_sha256": "5343251d78275cb76888d440e3ad3c412998a6c7871145814a89b0a3e38fa0d0",
+  "parity603": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd_divergences": 2
+  },
+  "full603": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd_divergences": 0
+  },
+  "summary_changes": [],
+  "file_changes": {
+    "wins": [],
+    "units": []
+  },
+  "completed_utc": "2026-12-12T03:21:08.087762+00:00",
+  "source_commit": "fb04d473b5bd22929c89e7527ff7fd51e8631ddc",
+  "source_tree": "c6a3e94913a3aa7c0f4d9b4e9099b8babdaa3000",
+  "driver_own_exit": 0,
+  "references602_own_exit": 0
+}
