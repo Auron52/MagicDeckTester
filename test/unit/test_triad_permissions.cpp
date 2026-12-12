@@ -2827,7 +2827,7 @@ GameState PendingCleanupDiscard(GameState state)
 {
     state.phase = Phase::Ending; state.step = Step::Cleanup;
     REQUIRE(state.players[0].hand.front().m_number == 10);
-    DiscardCardFromHand(state,0,0);
+    DiscardCardFromHand(state,0,0,nullptr,"cleanup");
     REQUIRE(state.stack.size() == 1);
     CHECK(state.players[0].hand.size() == 7);
     return state;

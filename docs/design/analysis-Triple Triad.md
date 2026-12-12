@@ -1,3 +1,9 @@
+## V51 fixture call corrected for fresh V52 — 2026-12-12T21:51:30.787993+00:00
+
+V51 true compile-only RED and unchanged proofs are archived/pushed c62e07a94 (08ed60/0). Changed only PendingCleanupDiscard's call to DiscardCardFromHand(state,0,0,nullptr,"cleanup"), supplying required existing arguments. No production/payer/search/flag/assertion change. Root independently agreed the bounded correction. Fresh V52 retains53registration/39isolated and every full guarded stage; last combined PASS remainsV50. Separate attack-trigger primitive remains unadopted.
+
+Owner2317 genuine d7257b/0 fired21:50:48.873779→22:15:48.873779; replacement2372/session8351/PID2981480/start56300603 exactS verifiedc8a6f4/0. Separate2h22:05:50.406669 unchanged; root4619 next22:06:57.241472; standby165 next21:51:51.457394. HealthCG/timers exactS, four protected launchers exactT, MemAvailable17,430,316KiB/cgroupOOMall0. Same ACTIVE objective/solewriter/protected jobs unchanged. Next freeze V52 and own genuine original completion+afterproof.
+
 ## V51 genuine compile-only RED preserved — 2026-12-12T21:50:46.892165+00:00
 
 Original2346/f75528 exit1 stored before persistence1833c0/0; independent3ad5cf confirms exact durable original and body1/after0/outer1, all3791 source/input+1837external+3scripts unchanged. Build diagnostic6a6923 is fixture PendingCleanupDiscard2830 calling DiscardCardFromHand with three arguments instead of the required madness pointer and reason. Build stopped at31/43; registration, hook, all runtime suites, writer and DOM stages UNRUN. No engine/runtime defect inferred. Exact originals/scripts/build log/proofs archived logs/codex-triple-v4-foundation/v51. Last combined PASS remainsV50.
