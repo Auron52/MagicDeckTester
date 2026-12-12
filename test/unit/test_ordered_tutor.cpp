@@ -145,10 +145,17 @@ TEST_CASE("Congregation: cast emitter preserves all ordered packages instead of 
     for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
     {
         if (a.card_name.str() != "Congregation at Dawn") { continue; }
-        REQUIRE(orderedtutor::IsPackage(a.tutor_target.str()));
+        if (HumanPlayActive()) { CHECK(a.tutor_target.empty()); }
+        else { REQUIRE(orderedtutor::IsPackage(a.tutor_target.str())); }
         emitted.insert(a.tutor_target.str());
     }
-    CHECK(emitted.size() == 9);
+    if (HumanPlayActive())
+    {
+        CHECK(emitted == std::set<std::string>{std::string()});
+        CHECK(OrderedTutorTopPackages(s,0,OrderedDef("Congregation at Dawn").params)
+            == orderedtutor::Enumerate({{"Arbor Elf",2},{"Voyaging Satyr",1}},3));
+    }
+    else { CHECK(emitted.size() == 9); }
 }
 
 
@@ -163,6 +170,52 @@ TEST_CASE("Congregation: two copies retain both package resolution orders")
         p.card = OrderedCard(i < 4 ? "Forest" : "Plains", 30 + i);
         p.controller_index = 0;
         s.battlefield.push_back(p);
+    }
+    if (HumanPlayActive())
+    {
+        bool two_unbound = false;
+        for (const auto& plan : TurnSolver::EnumerateMainPlans(s,true))
+        {
+            int casts = 0;
+            for (const Action& action : plan.actions)
+            {
+                if (action.card_name != "Congregation at Dawn") { continue; }
+                CHECK(action.tutor_target.empty()); ++casts;
+            }
+            two_unbound = two_unbound || casts == 2;
+        }
+        CHECK(two_unbound);
+        const OrderedChoosers restore;
+        g_play_top_chooser = nullptr;
+        for (bool reverse : {false,true})
+        {
+            GameState resolved = OrderedState();
+            const std::vector<std::string> choices = reverse
+                ? std::vector<std::string>{"Voyaging Satyr","Arbor Elf"}
+                : std::vector<std::string>{"Arbor Elf","Voyaging Satyr"};
+            int picked = 0;
+            SacTutorChooser choose = [&](const GameState&,int,const std::string&,
+                const std::vector<Card>& candidates,int maximum,const std::vector<int>&)
+            {
+                CHECK(maximum == 3); REQUIRE(picked < 2);
+                const auto found = std::find_if(candidates.begin(),candidates.end(),[&](const Card& card)
+                { return card.m_name == choices[picked]; });
+                REQUIRE(found != candidates.end()); ++picked;
+                return std::vector<int>{static_cast<int>(found-candidates.begin())};
+            };
+            g_play_sac_tutor_chooser = &choose;
+            const int searches = resolved.search_count;
+            for (int number : {20,21})
+            {
+                StackEntry entry; entry.source = OrderedCard("Congregation at Dawn",number);
+                entry.controller_index = 0;
+                EffectHandler::Resolve(resolved,entry,OrderedDef("Congregation at Dawn"));
+            }
+            CHECK(picked == 2); CHECK(resolved.search_count == searches+2);
+            REQUIRE(!resolved.players[0].library.empty());
+            CHECK(resolved.players[0].library[0].m_name == choices.back());
+        }
+        return;
     }
     const std::string a = orderedtutor::Encode({"Arbor Elf"});
     const std::string b = orderedtutor::Encode({"Voyaging Satyr"});

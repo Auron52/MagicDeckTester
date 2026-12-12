@@ -1,3 +1,11 @@
+## V28 focused pass and Human fixture mismatch preserved — 2026-12-12 14:56 UTC
+
+Original1195 ACTUALdf033d/exit1, exact saver779aae/0; all3,790 source/input plus1,834 external dependency files unchanged/after.exit0. Build and eight-family registration passed; focused82/2,119 PASS with106 signatures0mismatch. Human79cases77pass/3assertions failed in two preexisting Congregation fixtures newly included in the Human filter. They required cast-time package pins, while the existing Human emitter deliberately emits an unbound cast and chooses its set/order at resolution. No production defect inferred; prune/routine/protocol/DOM did not run. Exact receipt/logs/commands/proofs archived under v28.
+
+Corrected only those fixture expectations: autonomous complete-package and AB/BA assertions remain; Human now requires unbound casts, exact complete nine-package helper menu, and two actual resolving copies in both physical chooser orders with two shuffles. Fresh V29 combined registration/focused/Human/prune/routine/actual writer/DOM required; no current full-pass claim. Reviewed next production drafts remain unadopted until that closure.
+
+Same goal ACTIVE, Triple active/Coin parked; four follow-ons held. Owner1182 next15:10:50,2h16:05:51, V5next15:11:52, rootnext15:01:58. No closed-host/crash wake guarantee.
+
 ## Corrected fixture validation live; bounded foreign-card findings retained — 2026-12-12 14:52 UTC
 
 V28 source081ceb62e PUSHED(actual99d949/0). Wrapper2895524/start53777985/session90377, exclusive final-only1195 verified31135a; before3,790 source/input and1,834 external dependencies unchanged. Registration still requires eight newly adopted families; focused/Human+Unpruned/prune/routine/actual writer/DOM follow. Incremental build3/12; no actual result yet. Root exact API reread c2cee1/aeb4d1 found no remaining static mismatch after Library{} resets/direct LandPlay include. Source remains frozen through true closure and after-proof.
