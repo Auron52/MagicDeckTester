@@ -1,3 +1,11 @@
+## Finishing-package clarification — 2026-12-12 (verbatim)
+
+> And, to be clear here, what is in the middle doesn't really matter that much. It could even be another Emrakul if there is one available. Either way, you win the game, even in 2HG.
+
+> So we don't need to search it at all in that situation.
+
+In the established Emrakul finishing condition, the provider should emit one legal Emrakul–middle–Emrakul package with deterministic legal middle selection, including a third Emrakul when available. Do not search middle alternatives in that condition. Early useful-curve packages remain a separate state-aware decision; verify convergence in solo and2HG. This records explicit user authorization, not an implemented or measured prune.
+
 ## User priorities — 2026-12-12 (verbatim)
 
 > When we get to that point we should plan to prune the tutors and the Utopia Sprawl colour choice for Triple Triad. It is a little tricky, but Enlightened Tutor is best getting Triple Triad if we don't have it or perhaps One with the Multiverse if we already have Triple Triad out, particularly if we have a threat like Emrakul in hand. Platinum Emperion is best only when we are lacking threats and have gate out already. Congregation at Dawn should not be cast early unless it provides a useful curve such that we can cheat in something like Emrakul at the end. Usually it is kept for the killing blow of Emrakul something Emrakul when gate or One with the Multiverse is already out. Worldly Tutor is sometimes worth casting early for an Arbor Elf, but better later for Emrakul that gets cheated into play. Fetchland and utopia sprawl it is a little trickier, but usually you aim for Triple Triad mana including untaps first, but try to get 1 white for the tutors as needed. Preferably you also have 2 forests so you can cast from one to another. This is usually pretty easy as a lot of the lands are forests. Triomes should be fetched only when you can afford to have them untapped.

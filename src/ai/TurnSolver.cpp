@@ -47575,6 +47575,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (source.top || source.exile_source != 0) { action.hand_index = -1; }
                     if (waived)
                     {
+                        // Ordinary action definitions are cached by the later batch
+                        // pass. This per-source repricing runs before that pass.
+                        if (action.def == nullptr)
+                        { action.def = CardDatabase::Instance().LookupInterned(action.card_name); }
                         const CardDefinition* d = KickedFaceOr(action.def, action.kicked, action.kick_count);
                         if (d == nullptr) { throw std::logic_error("free cast variant has no definition"); }
                         if (action.adventure && !d->params.adventure_face_name.empty())
