@@ -44,17 +44,17 @@ game because it incorrectly assumed matching reference chunks were already
 complete; that failure and script are preserved. Evidence:
 `logs/mana-proto-a/grove670/`. Root data is still frozen until651 analysis.
 
-## Next steps
+## Applied correction and fresh green validation
 
-1. Complete whole651 analysis, retaining every historical-control difference.
-2. After whole651 and670 analyses are terminal, apply only the verified Grove data
-   correction. Do not alter its frozen input while the experiment is live.
-3. Run the freshly built focused test against the corrected real data,
-   including the existing generic no-gift and colored gift controls.
-4. Check real retained reports, affected deck quality and both payer modes;
-   retain every adverse result. A correction to the oracle's payment space
-   does not itself demonstrate a new full-game useful-line gain.
-5. Finish required validation and publish the private prototype batch with
-   exact source/data/version receipts. No default, GT or ledger adoption.
+After651,670 and690 completed, the verified C-after-R/G data correction was
+applied to the actual repository database. Its SHA256 matches the staged
+experiment:961c406fbaccdb5b366efa1f613c060585bb5a224545d80d0a1c85737131926d.
+Explicit build694 exits0 and freezes i95 (exact mixed source patch retained).
+The freshly built focused Grove test passes1case/18assertions. Full696 passes
+4,850cases/3,858,151assertions with0skips and0failures. The intentional red
+regression is now green; no result from a stale test binary is used.
 
-Scratch root: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8.
+Evidence: `logs/mana-proto-a/grove696/`, plus the staged oracle665 and
+2,000-game affected670 comparisons. This is a correctness correction; it
+neither adds a strategic branch nor demonstrates a new earlier full-game win.
+No adoption, defaults, ground-truth or mana-clean ledger change.

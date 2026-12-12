@@ -1,0 +1,8 @@
+{
+  "status": "COMPLETE",
+  "driver_pid": 3268807,
+  "source_receipt": "i95-source.json",
+  "scope": "Freshly built current full unit suite; no test filter or intentional Grove skip",
+  "own_exit": 0,
+  "completed_utc": "2026-12-12T09:34:54.765509+00:00"
+}

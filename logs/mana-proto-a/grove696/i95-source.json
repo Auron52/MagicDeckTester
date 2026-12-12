@@ -1,0 +1,24 @@
+{
+  "status": "COMPLETE",
+  "driver_pid": 3266631,
+  "started_utc": "2026-12-12T09:31:33.568380+00:00",
+  "head": "78c8c71d06289fa0990ce9e539707a9fd51d7615",
+  "source_sha256": {
+    "src/ai/ManaOracle.cpp": "ff49570a0b708d779b7a062f3732556265945a5377a89aca15f376bf5e0be82a",
+    "src/cards/data/cards.json": "961c406fbaccdb5b366efa1f613c060585bb5a224545d80d0a1c85737131926d"
+  },
+  "command": [
+    "scripts/heavy_run.sh",
+    "./build.sh",
+    "release",
+    "--",
+    "--target",
+    "mtg",
+    "mtg-test"
+  ],
+  "build_pid": 3266674,
+  "own_exit": 0,
+  "completed_utc": "2026-12-12T09:32:29.505291+00:00",
+  "mtg-i95-cap-report_sha256": "f3fca4e23e5444ebe9b0126deae95fe2dea8e11b711420a3ea67a8baedf9a088",
+  "mtg-test-i95-cap-report_sha256": "de9048e5cbfd17e0b9cd76ee002d678c3819973cd5dc3d48fb73cb57a75e434d"
+}

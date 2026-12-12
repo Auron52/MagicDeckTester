@@ -1,0 +1,19 @@
+{
+  "status": "COMPLETE",
+  "focused_own_exit": 0,
+  "full_unit_own_exit": 0,
+  "full_cases": 4850,
+  "full_assertions": 3858151,
+  "full_skipped": 0,
+  "cards_sha256": "961c406fbaccdb5b366efa1f613c060585bb5a224545d80d0a1c85737131926d",
+  "source_scope": "i95 contains observer-only cap-report WIP plus the Grove data correction; build694.patch and i95-source.json identify exact dirty source. Full unit suite freshly built explicitly; staged2000 affected games were validated with i91 and the identical corrected data.",
+  "evidence_sha256": {
+    "build694.json": "f5122de38c528b057592ff76505cbe28cec96b517598ba1a1007e5564986d912",
+    "build694.log": "77108c4f22cd80c98c9f6c4ab7ae0a908cc7ed06402d5a171b77e6f9cae2f336",
+    "build694.patch": "98bdff505f0df3eda83331e6eedf7158e26183a9d30ed13fb287127986dd9bee",
+    "focused-green.log": "9f3289a5adcc8cf4c913e9855843711555f1c886cd04fcae6b09a0c443b42fb3",
+    "i95-source.json": "8e3d0c1ffb21d1aab3dd4f690728a6df06290e3b84c86f8473da32ea8f2a9302",
+    "unit696.json": "09e339b794e767d98089176a9be2a969aae61526c06d08d4a3bf28db9c13dc29",
+    "unit696.log": "9f805bdc6ccb3bd995b716fc817e93331df8575a513aa2b1d9d9ab996d6a89ae"
+  }
+}
