@@ -1,3 +1,37 @@
+## Default validation preparation and waiting-only CI — 2026-12-12 06:00 UTC
+
+Corrected CIwaiting packet PUSHED74a81ef9f before launch; now actual50e37e/fed7a4
+PID2778071/session31134/completion1413 verifiedLIVE, WAITING_ACTUAL_PREVIOUS_CI_COMPLETION.
+No dispatch intent/API call yet; true3dfsuccess prerequisite, exact9c local/remote,
+no existingactive/exactHEAD run, exclusive durable intent before single dispatch.
+No cancellation/restart. Exact9c remains private, SRC7a unchanged, not adoption.
+
+Prepared-only actual default validation packets archived:18jobs/1087 exact old490
+standard dictionaries+all complete raw pergame turn/digest/units; actualnewprocess
+must have MAIN2/PREP ABSENT while preserving every other measured setting. Fresh
+new7aPGO/SHA/actualchild/source beforeafter; all490review evidence gate; official
+fresh Coin/Hinata/ExtraTurns cost. Separate explicit0 andempty env2game controls
+predeclared from firstGI lexicographically first finite searchedsolo heldout16114004,
+strippingonly2perjobpolicy pins; no outcomes consulted.18bridge remains unchanged.
+NewRelease/fullunits/Python and fresh genuine3x48PGO packets readyfalse/unlaunched.
+Actualnamed144training completion required; no staleprofile/stamp reuse. Two4GiB
+Release/compiler slots or two5GiBPGO slots, same fresh memory admission. CleanMTG
+scrub explicitly restores resource caps/buildjobs, leaves policy defaults unset.
+
+Bridge helper review caught/fixed two scoring schema bugs BEFOREexecution: losses
+are resultnone/null versus wins-1, and ExtraTurns summary optionalfree/extra suffix.
+Actualtrace9negative+summary8negative checks PASSa9475c/c7737c, selector15controls
+PASS3d3e32, Python/shell syntaxPASS. Rootboundedbridge/build/PGO/scope reviews PASS.
+This is preparation, not current490 quality or newsource runtime evidence.
+
+Root05:52 fire actual3160/0 rearmed2779282/session53365/cell3192 next06:17;
+health05:56 alltimers/protectedCG/PGO/queues live,17,833,832KiB available/OOM0.
+Owner1408/session66729 watcher next06:06,2h07:46; v4next06:06:25. ProtectedCG
+partial21physical/26aliases (16recover/10persistent), globalcompletion pending;
+its frozen scorer stays unchanged despite latent loss-schema issue. Current PGO
+training stillprogressing, no fulltraining or final43/standard results yet.
+Full concrete Coin→proper landing→PRIMARY build/viewer→Triple goal ACTIVE.
+
 ## Exact-head CI dispatch safety correction — 2026-12-12 05:49 UTC
 
 Private harness certificate/archive predeclared and PUSHEDf78c0e593. Root review

@@ -1,0 +1,36 @@
+{
+  "status": "PREPARED ONLY; no local new-source compiler/PGO/engine/adoption",
+  "archive_sha256": "9fea63fca812eedfcecbce81f3c93f7c734470b57f6aeff3ddffeb6a22c93b3f",
+  "archive_bytes": 13098,
+  "source_tree": "7a6ea0105752073f142e65ebc4cf0326136925e6",
+  "candidate_commit": "9c055c505ec463e73821ccff6521db2959eccfd9",
+  "bridge_scope": {
+    "jobs": 18,
+    "games": 1087
+  },
+  "extra_environment_controls": 2,
+  "tests": "Actual3d3e32 selector15controls/syntaxPASS; a9475c and c7737c trace9negatives+summary8negativesPASS; all helpers/provenancebound",
+  "files": {
+    "coin-final-default-bridge-v1/body.sh": "fb12718982238271a83efdd43f86b6b28e66720a17246bb51edae8c95cf89bf1",
+    "coin-final-default-bridge-v1/config.json": "e5df5a34acae5bc015c9309806c0c0988a879bb39eca197347735361a943b320",
+    "coin-final-default-bridge-v1/run-engine.py": "2060c941410347b55e8ea0027561a9e998428e2f75fa4d8ba94abd49b3902d42",
+    "coin-final-default-bridge-v1/run.sh": "6011591448746f6937ae4a85de3c9fbd632f56bcbb2a5f700fa7bdb7997cd3f5",
+    "coin-final-default-bridge-v1/scope-selftest.py": "9c740eafbc90dae6739a9fc251fa98099e26d0a4d853c84ff7e76b36ebf57f5b",
+    "coin-final-default-bridge-v1/scope.py": "20568b130e4b63552dfc8e4f90060b1194d20966887bdec2815b7c80552a0086",
+    "coin-final-default-bridge-v1/score.py": "749027e120b9acaa86c3cd24636b824e54ba1bcf881ba6e935c40ea8f49e1808",
+    "coin-final-default-bridge-v1/summary-check.py": "53cd0a9e36f40a81fa775259f26c3a4902f78abd9594cb30e3531ca76f8cdf7b",
+    "coin-final-default-bridge-v1/summary-selftest.py": "fda8bd5ca6537677e2e27e9bad1925c0a8f4ff7d13bfc76a542c113def4cb66f",
+    "coin-final-default-bridge-v1/trace-check.py": "5554e976a0b4cf2bc4249b71e2ed3e080689b2c06a68cad5d711ff519f86f099",
+    "coin-final-default-bridge-v1/trace-selftest.py": "017a5880908e46cf19aeb770e8ca9ddb84254af1425f94088dda6c7705df06ea",
+    "coin-final-default-bridge-v1/verify.py": "d5da8c5c587f83376fdb812080da50801a8909cc2cddd30fdb3818aaf416f4ab",
+    "coin-final-default-build-v1/body.sh": "a49a18f6b4b651de1a63d3883a69a8bdda16f2638f49f2c5a79762f8d293b9fd",
+    "coin-final-default-build-v1/config.json": "a4b280b45bf4a31161b3282e60f79d0cd3a41a27db962cd90aca38c1072bc852",
+    "coin-final-default-build-v1/run.sh": "fa2556afc4c5518833f71a52a6d712807ba8f474bc7174c467ec6e712ddea262",
+    "coin-final-default-build-v1/verify.py": "87237ddb87b76cc7496b14265b85d1ea0c4b287e6a42c4f1f9772b622e52cd92",
+    "coin-final-default-pgo-v1/body.sh": "9c5eb219238ead915b2f701d1c8a2b16d45ac165706bc035450a514aef93521c",
+    "coin-final-default-pgo-v1/config.json": "a9e92fa6cafde017dd0dfdf94dd9258003ce5abb7367ccd870836530ad68515f",
+    "coin-final-default-pgo-v1/run.sh": "ea27dfccd6e95fd5867b23d072898a9b21419459f8e2bc0fa2910e2481f2d041",
+    "coin-final-default-pgo-v1/verify.py": "c688b62040bd038a12e08d87029f6df9a686c0e156d9a5f3fd6aac0f8f085d4e",
+    "coin-final-default-env-controls-v1/predeclared.json": "a66bfa7777d2089c34c24da0c6a51f94beb63434277d7c539a64461bdcdaa192"
+  }
+}

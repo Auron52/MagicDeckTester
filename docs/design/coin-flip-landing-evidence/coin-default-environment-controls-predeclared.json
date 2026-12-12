@@ -1,0 +1,105 @@
+{
+  "status": "PREDECLARED ONLY, no execution; two distinct process environments require two small actual calls",
+  "source_tree": "7a6ea0105752073f142e65ebc4cf0326136925e6",
+  "parent_index": "/workspaces/MagicDeckTester/build/scratch/codex-coin/hinata-main2-prep-final-heldout-v1/index.json",
+  "parent_index_sha256": "2627260f34318358817cebe0a0bb6c98398998c5d5d6405a0745b38faaaab4ed",
+  "parent_manifest": "/workspaces/MagicDeckTester/build/scratch/codex-coin/hinata-main2-prep-final-heldout-v1/manifest.json",
+  "parent_manifest_sha256": "f5c70b9125d9203f72806a00afef71578874c646c5f16576073c985c0c881e7b",
+  "physical_games": 2,
+  "controls": [
+    {
+      "label": "explicit_env0",
+      "baseline_arm": 0,
+      "baseline_job": {
+        "name": "hinata_heldout_d3_s16114004_main2prep0",
+        "deck": "decks/Hinata/Hinata.cod",
+        "profile": "decks/Hinata/Hinata.profile.json",
+        "games": 125,
+        "seed": 16114004,
+        "budget_ms": 10,
+        "depth": 3,
+        "ignore_play_profile": true,
+        "weight": 65214,
+        "abandon_units": 0,
+        "flags": {
+          "MTG_ORCHARD_PREFIX_STATE_FOLD": true,
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": false,
+          "MTG_STUFFY_ORCHARD_HOLD_EVAL": false,
+          "MTG_HINATA_ALL_MAIN2": false,
+          "MTG_HINATA_PAYOFF_ORCHARD_PREP": false
+        }
+      },
+      "actual_job": {
+        "name": "hinata_heldout_d3_s16114004_main2prep0_explicit_env0",
+        "deck": "decks/Hinata/Hinata.cod",
+        "profile": "decks/Hinata/Hinata.profile.json",
+        "games": 1,
+        "seed": 16114004,
+        "budget_ms": 10,
+        "depth": 3,
+        "ignore_play_profile": true,
+        "weight": 65214,
+        "abandon_units": 0,
+        "flags": {
+          "MTG_ORCHARD_PREFIX_STATE_FOLD": true,
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": false,
+          "MTG_STUFFY_ORCHARD_HOLD_EVAL": false
+        },
+        "game_index": 0
+      },
+      "environment": {
+        "MTG_HINATA_ALL_MAIN2": "0",
+        "MTG_HINATA_PAYOFF_ORCHARD_PREP": "0"
+      },
+      "game_index": 0,
+      "reason": "Fixed firstGI of lexicographically first finite searched solo heldout cell, declared before outcomes; perjob default-key pins removed to exercise actual EnvOn readers"
+    },
+    {
+      "label": "empty_env_default",
+      "baseline_arm": 1,
+      "baseline_job": {
+        "name": "hinata_heldout_d3_s16114004_main2prep1",
+        "deck": "decks/Hinata/Hinata.cod",
+        "profile": "decks/Hinata/Hinata.profile.json",
+        "games": 125,
+        "seed": 16114004,
+        "budget_ms": 10,
+        "depth": 3,
+        "ignore_play_profile": true,
+        "weight": 65214,
+        "abandon_units": 0,
+        "flags": {
+          "MTG_ORCHARD_PREFIX_STATE_FOLD": true,
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": false,
+          "MTG_STUFFY_ORCHARD_HOLD_EVAL": false,
+          "MTG_HINATA_ALL_MAIN2": true,
+          "MTG_HINATA_PAYOFF_ORCHARD_PREP": true
+        }
+      },
+      "actual_job": {
+        "name": "hinata_heldout_d3_s16114004_main2prep1_empty_env_default",
+        "deck": "decks/Hinata/Hinata.cod",
+        "profile": "decks/Hinata/Hinata.profile.json",
+        "games": 1,
+        "seed": 16114004,
+        "budget_ms": 10,
+        "depth": 3,
+        "ignore_play_profile": true,
+        "weight": 65214,
+        "abandon_units": 0,
+        "flags": {
+          "MTG_ORCHARD_PREFIX_STATE_FOLD": true,
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": false,
+          "MTG_STUFFY_ORCHARD_HOLD_EVAL": false
+        },
+        "game_index": 0
+      },
+      "environment": {
+        "MTG_HINATA_ALL_MAIN2": "",
+        "MTG_HINATA_PAYOFF_ORCHARD_PREP": ""
+      },
+      "game_index": 0,
+      "reason": "Fixed firstGI of lexicographically first finite searched solo heldout cell, declared before outcomes; perjob default-key pins removed to exercise actual EnvOn readers"
+    }
+  ]
+}
