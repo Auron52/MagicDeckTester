@@ -1,0 +1,14 @@
+CMake Deprecation Warning at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+>>> build: Release on 2 jobs -> build/Release/
+[1/7] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/7] Generating MTG_* flag registry
+[3/4] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_triad_permissions.cpp.o
+[4/4] Linking CXX executable Release/mtg-regression-test
+>>> done: build/Release/  (config=Release, optimized)

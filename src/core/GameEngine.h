@@ -73,6 +73,11 @@ public:
     // Passive opponents pass too; resolve exactly one stack object, leaving new
     // triggers and all lower objects pending for the next explicit response.
     bool PassUpkeepPriority(GameState& state);
+    static std::vector<Action> UpkeepActivationOptions(const GameState& state);
+    bool ActivateUpkeepResponse(GameState& state, const Action& action);
+    // Selection is made on the actual resolution state, after intervening responses.
+    static std::vector<std::pair<int, std::vector<std::string>>> UpkeepLandSearchOptions(const GameState& state);
+    bool ResolveUpkeepLandSearch(GameState& state, int search_pin, int entry_pin = -1);
     // Consume this exact outstanding miracle offer; acceptance resolves only
     // objects above the saved upkeep stack, while decline leaves it untouched.
     bool ChooseUpkeepMiracle(GameState& state, int card_number, bool cast);

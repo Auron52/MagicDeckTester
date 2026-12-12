@@ -152,6 +152,11 @@ struct StackEntry
     EntryType           type;
     Card                source;
     bool                casting_announcement = false; // owned spell entry during CR 601.2a-h
+    enum class ActivationKind : std::uint8_t { None, UntapLand, LandSearch };
+    ActivationKind      activation_kind = ActivationKind::None;
+    int                 activation_target_number = 0;
+    int                 activation_search_pin = -1; // chosen at resolution, never provider-front implicitly
+    int                 activation_entry_pin = -1;
     int                 controller_index = 0;
     bool                cast_with_flashback = false; // exile if this cast leaves the stack
     std::vector<Target> targets;

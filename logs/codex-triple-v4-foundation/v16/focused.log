@@ -1,0 +1,10 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+[doctest] test cases:   44 |   44 passed | 0 failed | 585 skipped
+[doctest] assertions: 1173 | 1173 passed | 0 failed |
+[doctest] Status: SUCCESS!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[plan-sig-fast] verified=7 MISMATCH=0
+[solve-memo] hits=0 misses=0 clears=0

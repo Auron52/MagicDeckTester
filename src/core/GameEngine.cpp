@@ -807,8 +807,152 @@ bool GameEngine::PassUpkeepPriority(GameState& state)
 {
     if (state.phase != Phase::Beginning || state.step != Step::Upkeep || state.stack.empty()
         || UpkeepMiracleChoicePending(state)) { return false; }
+    if (state.stack.back().type == StackEntry::EntryType::Activated
+        && state.stack.back().activation_kind == StackEntry::ActivationKind::LandSearch
+        && state.stack.back().activation_search_pin == -1) { return false; }
     ResolveStack(state, 0, true, true);
     return true;
+}
+
+std::vector<Action> GameEngine::UpkeepActivationOptions(const GameState& state)
+{
+    if (state.phase != Phase::Beginning || state.step != Step::Upkeep) { return {}; }
+    std::vector<Action> out;
+    const int controller = state.active_player_index;
+    for (const Permanent& source : state.battlefield)
+    {
+        if (source.controller_index != controller || source.def_absent || source.pay_sac_eaten || source.card.m_number <= 0) { continue; }
+        const CardDefinition* definition = CardDatabase::Instance().LookupCached(source.card);
+        if (!definition) { continue; }
+        auto action = [&](Action::AbilityMode mode)
+        {
+            Action a;
+            a.kind = Action::Kind::ActivatePermAbility;
+            a.ability_mode = mode;
+            a.card_name = source.card.m_name;
+            a.def = definition;
+            a.hand_index = -1;
+            a.sac_source_id = source.card.m_number;
+            a.is_noncreature = true;
+            return a;
+        };
+        if (definition->params.untap_target_land && !source.tapped
+            && CanTapNow(source, state.battlefield))
+        {
+            for (const Permanent& target : state.battlefield)
+            {
+                if (target.card.m_number <= 0
+                    || !LiteralUntapLandTargetLegal(state, target, controller, *definition)) { continue; }
+                Action a = action(Action::AbilityMode::UntapLand);
+                a.sac_victim_id = target.card.m_number;
+                out.push_back(std::move(a));
+            }
+        }
+        const CardParams& params = definition->params;
+        if (params.land_search_count > 0 && (params.land_search_activation_cost.has_value()
+            || params.land_search_activation_remove_quest > 0))
+        {
+            const auto mode = params.land_search_activation_remove_quest > 0
+                ? Action::AbilityMode::QuestSacLandSearch : Action::AbilityMode::SacLandSearch;
+            if (!PermAbilitySourceLive(state, controller, source.card.m_number, mode)) { continue; }
+            Action a = action(mode);
+            a.cost = EffectiveActivationCost(state, controller, source.card,
+                                             params.land_search_activation_cost.value_or(ManaCost{}));
+            out.push_back(std::move(a));
+        }
+    }
+    return out;
+}
+
+bool GameEngine::ActivateUpkeepResponse(GameState& state, const Action& action)
+{
+    if (state.phase != Phase::Beginning || state.step != Step::Upkeep
+        || UpkeepMiracleChoicePending(state) || action.kind != Action::Kind::ActivatePermAbility)
+    { return false; }
+    const bool untap = action.ability_mode == Action::AbilityMode::UntapLand;
+    const bool search = TurnSolver::IsLandSearchActivation(action);
+    if (!untap && !search) { return false; }
+    const int controller = state.active_player_index;
+    const auto source = std::find_if(state.battlefield.begin(), state.battlefield.end(), [&](const Permanent& p)
+    { return p.controller_index == controller && p.card.m_number == action.sac_source_id; });
+    if (source == state.battlefield.end() || source->def_absent || source->pay_sac_eaten
+        || source->card.m_name != action.card_name) { return false; }
+    const CardDefinition* definition = CardDatabase::Instance().LookupCached(source->card);
+    if (!definition) { return false; }
+    const CardParams& params = definition->params;
+    if (search && (params.land_search_count <= 0
+        || (!params.land_search_activation_cost.has_value() && params.land_search_activation_remove_quest <= 0)
+        || (action.ability_mode == Action::AbilityMode::QuestSacLandSearch)
+            != (params.land_search_activation_remove_quest > 0))) { return false; }
+    const TapTargetPumpPinScope target_pin(untap ? action.sac_victim_id : 0, 0);
+    if (!PermAbilitySourceLive(state, controller, action.sac_source_id, action.ability_mode)) { return false; }
+    if (untap && action.sac_victim_id <= 0) { return false; }
+    StackEntry entry;
+    entry.type = StackEntry::EntryType::Activated;
+    entry.activation_kind = untap ? StackEntry::ActivationKind::UntapLand : StackEntry::ActivationKind::LandSearch;
+    entry.source = source->card;
+    entry.controller_index = controller;
+    entry.activation_target_number = untap ? action.sac_victim_id : 0;
+    const ManaCost cost = untap ? ManaCost{} : EffectiveActivationCost(state, controller, source->card,
+                                                  params.land_search_activation_cost.value_or(ManaCost{}));
+    // Put the ability on the stack before costs. Cost-created triggers belong above it.
+    const std::size_t position = state.stack.size();
+    state.stack.push_back(entry);
+    const bool taps = PermAbilityTaps(action.ability_mode);
+    if (taps) { SetPermTapped(state, controller, action.sac_source_id, true); }
+    std::vector<int> reserved = g_plan_reserved_sources;
+    reserved.push_back(action.sac_source_id);
+    const PlanSourceReserveScope reserve(std::move(reserved));
+    if (!TapForCostShared(state, cost, false, nullptr, false))
+    {
+        if (taps) { SetPermTapped(state, controller, action.sac_source_id, false); }
+        state.stack.erase(state.stack.begin() + static_cast<std::ptrdiff_t>(position));
+        return false;
+    }
+    if (search)
+    {
+        const auto live = std::find_if(state.battlefield.begin(), state.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == controller && p.card.m_number == action.sac_source_id; });
+        if (live == state.battlefield.end()
+            || !PayLandSearchActivationCosts(state, controller,
+                static_cast<int>(live - state.battlefield.begin()), *definition))
+        {
+            if (taps) { SetPermTapped(state, controller, action.sac_source_id, false); }
+            state.stack.erase(state.stack.begin() + static_cast<std::ptrdiff_t>(position));
+            return false;
+        }
+    }
+    if (m_logger)
+    { m_logger->LogAbility(action.sac_source_id, action.card_name.str(),
+                           PermAbilityLabelFor(action.ability_mode, definition), false); }
+    return true; // no automatic resolution: the next response is a distinct decision
+}
+
+std::vector<std::pair<int, std::vector<std::string>>> GameEngine::UpkeepLandSearchOptions(const GameState& state)
+{
+    if (state.phase != Phase::Beginning || state.step != Step::Upkeep || state.stack.empty()) { return {}; }
+    const StackEntry& entry = state.stack.back();
+    if (entry.type != StackEntry::EntryType::Activated
+        || entry.activation_kind != StackEntry::ActivationKind::LandSearch) { return {}; }
+    const auto* definition = CardDatabase::Instance().LookupCached(entry.source);
+    if (!definition) { return {}; }
+    const auto& menu = LandSearchMemoSlot(state, entry.controller_index, LandSearchSpecOf(definition->params));
+    std::vector<std::pair<int, std::vector<std::string>>> out;
+    for (int pin = 0; pin < LandSearchExtendedWidth(menu); ++pin)
+    { out.emplace_back(pin, menu.picks[static_cast<std::size_t>(LandSearchPinDecode(menu, pin).pick)]); }
+    out.emplace_back(-2, std::vector<std::string>{}); // search, fail to find, then shuffle
+    return out;
+}
+
+bool GameEngine::ResolveUpkeepLandSearch(GameState& state, int search_pin, int entry_pin)
+{
+    if (UpkeepMiracleChoicePending(state)) { return false; }
+    const auto options = UpkeepLandSearchOptions(state);
+    if (std::none_of(options.begin(), options.end(), [&](const auto& p) { return p.first == search_pin; }))
+    { return false; }
+    state.stack.back().activation_search_pin = search_pin;
+    state.stack.back().activation_entry_pin = entry_pin;
+    return PassUpkeepPriority(state);
 }
 
 bool GameEngine::ChooseUpkeepMiracle(GameState& state, int card_number, bool cast)

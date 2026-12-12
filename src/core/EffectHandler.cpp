@@ -348,6 +348,25 @@ bool EffectHandler::Resolve(GameState& state, const StackEntry& entry, const Car
         return ResolveTriggered(state, entry, def);
     }
 
+    if (entry.type == StackEntry::EntryType::Activated)
+    {
+        if (entry.activation_kind == StackEntry::ActivationKind::UntapLand)
+        {
+            ResolveLiteralUntapLand(state, entry.controller_index, def, entry.activation_target_number);
+            return true; // the source need not remain on the battlefield
+        }
+        if (entry.activation_kind == StackEntry::ActivationKind::LandSearch)
+        {
+            if (entry.activation_search_pin == -1) { return false; } // no implicit searched choice
+            const LandEntryPinScope entry_pin(entry.activation_entry_pin);
+            PerformLandSearch(state, entry.controller_index, LandSearchSpecOf(def.params),
+                              entry.source.m_name.str(), entry.activation_search_pin, nullptr, nullptr,
+                              entry.activation_search_pin == -2);
+            return true;
+        }
+        return false;
+    }
+
     const bool ok = ResolveImpl(state, entry, def);
     // Legend rule (CR 704.5j) is a STATE-BASED ACTION: it is checked the moment the duplicate is on
     // the battlefield, NOT deferred. The executor used to enforce it only for Vial-deployed

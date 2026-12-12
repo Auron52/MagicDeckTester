@@ -4830,7 +4830,8 @@ inline thread_local const GameState* t_real_land_state = nullptr;
 inline void PerformLandSearch(GameState& state, int controller, const LandSearchSpec& spec,
                               const std::string& source, int pin,
                               const char* source_suffix = nullptr,
-                              const ManaPool* put_credit = nullptr);        // LandSearch.h
+                              const ManaPool* put_credit = nullptr,
+                              bool exact_fail_to_find = false);        // LandSearch.h
 inline const std::vector<std::vector<std::string>>& LandSearchPicksMemo(const GameState& state,
                                                                          int controller, const LandSearchSpec& spec);
 inline void ApplyLandSearchActivation(GameState& state, int controller, int src_idx,
@@ -38934,6 +38935,25 @@ inline bool LiteralUntapLandTargetLegal(const GameState& s, const Permanent& q, 
             || LandHasSubtypeNow(s, q, source.params.untap_target_land_subtype));
 }
 
+// Source-independent effect shared by literal inline and actual-stack hosts.
+inline bool ResolveLiteralUntapLand(GameState& state, int controller,
+                                    const CardDefinition& source, int target_number)
+{
+    for (Permanent& target : state.battlefield)
+    {
+        if (target.card.m_number != target_number
+            || !LiteralUntapLandTargetLegal(state, target, controller, source)) { continue; }
+        if (target.tapped)
+        { state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index); }
+        target.tapped = false;
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "ability", source.card.m_name.str()
+            + ": untap " + target.card.m_name.str()); }
+        return true;
+    }
+    return false;
+}
+
 inline bool ManaSubtypeGateLive(const GameState& state, int controller, const CardDefinition& def)
 {
     if (def.params.mana_requires_land_subtype.empty()) { return true; }
@@ -48155,15 +48175,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
         }
         case PermAbilityMode::UntapLand:
         {
-            const int want = g_tap_target_pump_pin.target;
-            for (Permanent& q : state.battlefield)
-            {
-                if (q.card.m_number != want || !LiteralUntapLandTargetLegal(state, q, controller, *d)) { continue; }
-                q.tapped = false;
-                if (g_play_event_sink && !g_tap_speculating)
-                { EmitPlayEvent(state.turn_number, "ability", src_name + ": untap " + q.card.m_name.str()); }
-                break;
-            }
+            ResolveLiteralUntapLand(state, controller, *d, g_tap_target_pump_pin.target);
             break;
         }
         case PermAbilityMode::ReconfigureUnattach:

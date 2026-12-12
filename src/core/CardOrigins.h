@@ -56,6 +56,17 @@ inline void FoldTriadRulesState(const GameState& state, Emit emit)
             emit(entry.controller_index);
         }
     }
+    for (std::size_t i = 0; i != state.stack.size(); ++i)
+    {
+        const auto& entry = state.stack[i];
+        if (entry.type != StackEntry::EntryType::Activated) { continue; }
+        emit(0x55504B4545504143ull); emit(i);
+        emit(static_cast<std::uint64_t>(entry.activation_kind));
+        emit(entry.source.m_number); emit(entry.source.m_name_hash);
+        emit(static_cast<std::uint64_t>(entry.source.m_origin_head));
+        emit(entry.controller_index); emit(entry.activation_target_number);
+        emit(entry.activation_search_pin); emit(entry.activation_entry_pin);
+    }
     if (!state.triad_rules_observable) { return; }
     emit(0x545249414452554Cull);
     emit(state.pending_gy_shuffles[2]);

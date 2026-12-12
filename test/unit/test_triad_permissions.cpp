@@ -383,3 +383,164 @@ TEST_CASE("Triad permission: explicit miracle acceptance and decline preserve lo
         CHECK(ExilePermissionFor(state, 0, 8) != nullptr);
     }
 }
+
+namespace
+{
+Permanent UpkeepPermanent(const char* name, int number, bool tapped = false)
+{
+    const Card physical = TriadCard(name, number);
+    Permanent result;
+    result.card = CardDatabase::Instance().LookupCached(physical)->card;
+    result.card.m_number = number;
+    result.controller_index = result.owner_index = 0;
+    result.tapped = tapped;
+    return result;
+}
+}
+
+TEST_CASE("Triad permission: literal untap uses the stack and survives source departure")
+{
+    GameState state;
+    state.phase = Phase::Beginning;
+    state.step = Step::Upkeep;
+    state.battlefield.push_back(UpkeepPermanent("Arbor Elf", 21));
+    state.battlefield.push_back(UpkeepPermanent("Forest", 22, true));
+    state.battlefield.push_back(UpkeepPermanent("Sacred Foundry", 23, true));
+    state.players[0].library.push_back(TriadCard("Forest", 8));
+    state.stack.push_back(TriadTrigger());
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine game(ai);
+    const auto options = GameEngine::UpkeepActivationOptions(state);
+    const auto untap = std::find_if(options.begin(), options.end(), [](const Action& a)
+    { return a.sac_source_id == 21 && a.sac_victim_id == 22; });
+    REQUIRE(untap != options.end());
+    CHECK(std::none_of(options.begin(), options.end(), [](const Action& a)
+    { return a.sac_source_id == 21 && a.sac_victim_id == 23; }));
+    Action stale = *untap;
+    stale.sac_victim_id = 23;
+    CHECK_FALSE(game.ActivateUpkeepResponse(state, stale));
+    CHECK_FALSE(state.battlefield[0].tapped);
+    REQUIRE(game.ActivateUpkeepResponse(state, *untap));
+    CHECK(state.battlefield[0].tapped);
+    CHECK(state.battlefield[1].tapped);
+    REQUIRE(state.stack.size() == 2);
+    CHECK(state.stack.back().type == StackEntry::EntryType::Activated);
+    REQUIRE(ReturnPermanentToOwnersHand(state, 0, "test source departure"));
+    REQUIRE(game.PassUpkeepPriority(state));
+    REQUIRE(state.stack.size() == 1);
+    CHECK_FALSE(state.battlefield[0].tapped);
+    CHECK(state.pay_ledger.untap_effect);
+    CHECK(state.battlefield[1].tapped);
+    CHECK(state.players[0].hand.front().m_number == 21);
+    CHECK(state.exile.empty());
+    REQUIRE(game.PassUpkeepPriority(state));
+    CHECK(ExilePermissionFor(state, 0, 8) != nullptr);
+}
+
+TEST_CASE("Triad permission: held foreign fetch pays once and chooses from its resolution state")
+{
+    GameState state;
+    state.phase = Phase::Beginning;
+    state.step = Step::Upkeep;
+    state.triad_rules_observable = true;
+    Permanent fetch = UpkeepPermanent("Misty Rainforest", 110021);
+    fetch.card.m_origin_head = Card::OriginHead::Opponent2;
+    fetch.owner_index = 1;
+    state.battlefield.push_back(fetch);
+    state.players[0].library.push_back(TriadCard("Forest", 22));
+    state.players[0].library.push_back(TriadCard("Island", 23));
+    state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn", 24));
+    state.stack.push_back(TriadTrigger());
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine game(ai);
+    const auto options = GameEngine::UpkeepActivationOptions(state);
+    const auto crack = std::find_if(options.begin(), options.end(), [](const Action& a)
+    { return a.sac_source_id == 110021; });
+    REQUIRE(crack != options.end());
+    REQUIRE(game.ActivateUpkeepResponse(state, *crack));
+    REQUIRE(state.stack.size() == 2);
+    CHECK(state.battlefield.empty());
+    CHECK(state.players[0].life == 19);
+    CHECK(state.search_count == 0);
+    REQUIRE(state.opponent2_graveyard.size() == 1);
+    CHECK(state.opponent2_graveyard.front().m_number == 110021);
+    CHECK(state.players[1].graveyard.empty());
+    CHECK_FALSE(game.PassUpkeepPriority(state)); // resolution requires an explicit pick
+    // A newly pending trigger resolves above the fetch, removing a formerly legal target.
+    state.stack.push_back(TriadTrigger());
+    REQUIRE(game.PassUpkeepPriority(state));
+    CHECK(ExilePermissionFor(state, 0, 22) != nullptr);
+    const auto picks = GameEngine::UpkeepLandSearchOptions(state);
+    const auto island = std::find_if(picks.begin(), picks.end(), [](const auto& p)
+    { return p.second == std::vector<std::string>{"Island"}; });
+    REQUIRE(island != picks.end());
+    CHECK(std::none_of(picks.begin(), picks.end(), [](const auto& p)
+    { return std::find(p.second.begin(), p.second.end(), "Forest") != p.second.end(); }));
+    CHECK_FALSE(game.ResolveUpkeepLandSearch(state, 9999));
+    REQUIRE(game.ResolveUpkeepLandSearch(state, island->first));
+    REQUIRE(state.stack.size() == 1);
+    REQUIRE(state.battlefield.size() == 1);
+    CHECK(state.battlefield.front().card.m_number == 23);
+    CHECK_FALSE(state.battlefield.front().tapped);
+    CHECK(state.players[0].life == 19);
+    CHECK(state.search_count == 1);
+    CHECK(state.opponent2_graveyard.size() == 1);
+}
+
+TEST_CASE("Triad permission: held fetch can fail to find and still shuffles once")
+{
+    GameState state;
+    state.phase = Phase::Beginning;
+    state.step = Step::Upkeep;
+    state.battlefield.push_back(UpkeepPermanent("Misty Rainforest", 21));
+    state.players[0].library.push_back(TriadCard("Forest", 22));
+    state.players[0].library.push_back(TriadCard("Island", 23));
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine game(ai);
+    const auto options = GameEngine::UpkeepActivationOptions(state);
+    REQUIRE(options.size() == 1);
+    GameState cannot_pay = state;
+    cannot_pay.players[0].life = 0;
+    CHECK_FALSE(game.ActivateUpkeepResponse(cannot_pay, options.front()));
+    CHECK(cannot_pay.stack.empty());
+    CHECK_FALSE(cannot_pay.battlefield.front().tapped);
+    REQUIRE(game.ActivateUpkeepResponse(state, options.front()));
+    REQUIRE(game.ResolveUpkeepLandSearch(state, -2));
+    CHECK(state.stack.empty());
+    CHECK(state.battlefield.empty());
+    CHECK(state.players[0].library.size() == 2);
+    CHECK(state.players[0].graveyard.size() == 1);
+    CHECK(state.players[0].life == 19);
+    CHECK(state.search_count == 1);
+}
+
+TEST_CASE("Triad permission: activated kind target and resolution choices join shared identity")
+{
+    GameState state;
+    CHECK_FALSE(state.triad_rules_observable);
+    StackEntry entry;
+    entry.type = StackEntry::EntryType::Activated;
+    entry.source = TriadCard("Voyaging Satyr", 21);
+    entry.activation_kind = StackEntry::ActivationKind::UntapLand;
+    entry.activation_target_number = 22;
+    state.stack.push_back(entry);
+    auto key = [](const GameState& s)
+    {
+        std::vector<std::uint64_t> fields;
+        FoldTriadRulesState(s, [&](std::uint64_t v) { fields.push_back(v); });
+        return fields;
+    };
+    CHECK_FALSE(key(state).empty());
+    GameState other = state;
+    other.stack.back().activation_target_number = 23;
+    CHECK(key(state) != key(other));
+    other = state;
+    other.stack.back().activation_kind = StackEntry::ActivationKind::LandSearch;
+    CHECK(key(state) != key(other));
+    other = state;
+    other.stack.back().activation_search_pin = -2;
+    CHECK(key(state) != key(other));
+    other = state;
+    other.stack.back().activation_entry_pin = 1;
+    CHECK(key(state) != key(other));
+}
