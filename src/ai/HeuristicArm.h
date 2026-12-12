@@ -1247,6 +1247,13 @@ enum Slot : int
     COIN_TAVERN_KEEP_ENGINE,  // MTG_COIN_TAVERN_KEEP_ENGINE  Coin Flip: no coin-engine Tavern victim while a land/Treasure can pay (CoinFlipProvider::TavernVictimCandidates). DEFAULT ON since 2026-12-10 (USER)
     COIN_TAVERN_LAND_REP,     // MTG_COIN_TAVERN_LAND_REP  Coin Flip: land victims = the cheapest tapped + cheapest untapped land only. DEFAULT ON since 2026-12-10 (USER)
     HINATA_PAYOFF_ORCHARD_PREP, // Concrete pre-declaration payoff preparation; DEFAULT OFF (rides MTG_HINATA_ALL_MAIN2).
+    BUYBACK_SELF_COUNTER_PRUNE, // MTG_BUYBACK_SELF_COUNTER_PRUNE  Buyback: omit Spell Burst's self-counter rider in autonomous Goldfish search; DEFAULT OFF (per-job arm slot for pooled A/Bs).
+    BUYBACK_POOL_FETCH, // MTG_BUYBACK_POOL_FETCH  Buyback: autonomous fetches prefer Breeding Pool when life > 3; DEFAULT OFF (per-job arm slot for pooled A/Bs).
+    BUYBACK_SPRAWL_BLUE_RULE, // MTG_BUYBACK_SPRAWL_BLUE_RULE  Buyback: Utopia Sprawl names one color (blue unless 2+ blue and <2 green sources); DEFAULT OFF (per-job arm slot for pooled A/Bs).
+    BUYBACK_ANVIL_FODDER, // MTG_BUYBACK_ANVIL_FODDER  Buyback: Semblance Anvil imprint candidates follow the instant-fodder rule; DEFAULT OFF (per-job arm slot for pooled A/Bs).
+    BUYBACK_DISCARD_ORDER, // MTG_BUYBACK_DISCARD_ORDER  Buyback: cleanup discard follows the shared Buyback shed ranking; DEFAULT OFF (per-job arm slot for pooled A/Bs).
+    BUYBACK_DISCARD_SINGLE, // MTG_BUYBACK_DISCARD_SINGLE  Buyback: one ranked cleanup discard candidate; DEFAULT OFF (per-job arm slot for pooled A/Bs).
+    BUYBACK_BRAINSTORM_TWO_PLANS, // MTG_BUYBACK_BRAINSTORM_TWO_PLANS  Buyback: two-role Brainstorm put-back menu; DEFAULT OFF (per-job arm slot for pooled A/Bs).
     COUNT
 };
 
@@ -2438,6 +2445,13 @@ inline const char* Name(int slot)
         "MTG_COIN_TAVERN_KEEP_ENGINE",
         "MTG_COIN_TAVERN_LAND_REP",
         "MTG_HINATA_PAYOFF_ORCHARD_PREP",
+        "MTG_BUYBACK_SELF_COUNTER_PRUNE",
+        "MTG_BUYBACK_POOL_FETCH",
+        "MTG_BUYBACK_SPRAWL_BLUE_RULE",
+        "MTG_BUYBACK_ANVIL_FODDER",
+        "MTG_BUYBACK_DISCARD_ORDER",
+        "MTG_BUYBACK_DISCARD_SINGLE",
+        "MTG_BUYBACK_BRAINSTORM_TWO_PLANS",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

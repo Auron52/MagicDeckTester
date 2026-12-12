@@ -452,3 +452,45 @@ cost ceiling. The next investigation should measure the surviving branch
 families with the new policy flags and two-plan Brainstorm disabled, then
 seek a quality-preserving reduction; Sprout phase pruning is not assumed safe
 because main-1 can convoke with creatures that will tap to attack.
+
+### Pooled 300-game policy A/B and the true cost gap (2026-12-12, Claude)
+
+The seven default-off Buyback switches (self-counter prune, the five policy
+switches, two-plan Brainstorm) now also have `HeuristicArm` slots, so a
+manifest `"flags"` block selects them per job and every arm shares one pooled
+queue. One six-worker Release batch (`build/scratch/buyback/ab1/`, binary
+snapshot `mtg.bin`) paired 30 games per arm at d5 b20 (seeds 8200+g, game
+index g) and 30 at d3 b20 (8300+g), max turn 8, with 30 Hinata games per depth
+on the same seeds (Hinata profile attached, b30). Arms: control; `sc` =
+`MTG_BUYBACK_SELF_COUNTER_PRUNE`; `p5` = the five policy switches; `p5sc` =
+both.
+
+| Cell | Arm | Avg turn | Net turns vs control | CPU/game | × Hinata | Max game |
+|---|---|---:|---:|---:|---:|---:|
+| d5 b20 | control | 8.500 | — | 95.4 s | 32.2× | 956 s |
+| d5 b20 | sc | 8.533 | +1 (g7 8→9) | 86.7 s | 29.3× | 925 s |
+| d5 b20 | p5 | 8.533 | +1 (g23 8→9) | 80.7 s | 27.2× | 664 s |
+| d5 b20 | p5sc | 8.567 | +2 (g7, g23) | 72.0 s | 24.3× | 590 s |
+| d3 b20 | control | 8.700 | — | 51.9 s | 13.2× | 201 s |
+| d3 b20 | sc | 8.700 | 0 (29/30 same digest) | 42.7 s | 10.8× | 198 s |
+| d3 b20 | p5 | 8.733 | +1 (1 better, 2 worse) | 46.6 s | 11.8× | 168 s |
+| d3 b20 | p5sc | 8.700 | 0 (2 better, 2 worse) | 37.9 s | 9.6× | 154 s |
+
+Hinata cost 2,961 / 3,941 CPU ms per game at d5 / d3 in this run. The gap is
+therefore far larger than the earlier 4.95–6.17× single-tail estimates (those
+divided by an unprofiled Hinata). The switches save 10–25% and do not approach
+the 3× gate. The cost is heavy-tailed: control d5 median ≈ 30 s, five games
+over 200 s, game 23 at 956 s / 16.4M units.
+
+A traced median game (d5 g11, seed 8211, 31.1 s, `MTG_IDPROJ_TRACE`) shows the
+structure. It mulliganed to six, and the pre-keep-table bottom decision played
+out all six distinct bottoms as full games: **26.7 s of the 31.1 s**
+(`[bottom-cost]`). The real game cost ≈116K units. Each game turn is one
+top-level decision that completes only a **depth-1 pass**, using 10–36K units
+against the 18K-unit decision budget; no deeper pass starts, so d3 and d5 play
+almost the same search. The T3 pass had 33 root candidates whose summary plan
+strings repeat heavily (eight `Whispers, Sprawl`, eight `Sprawl`, five
+`Sprout`, four `<pass>`), differing in land drop, buyback, convoke and colour
+details. Per the user's 2026-12-05 ruling, trial-only shortcuts do not count
+toward the gate; the route is cheaper play search (fewer root candidates,
+cheaper rollouts), which shrinks the bottom trials proportionally.

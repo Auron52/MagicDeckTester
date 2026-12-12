@@ -30932,7 +30932,8 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
 bool BuybackProvider::AdmitCounterRiderCard(const GameState& s, int controller,
                                              const CardDefinition& rider) const
 {
-    static const bool prune = EnvOn("MTG_BUYBACK_SELF_COUNTER_PRUNE"); // DEFAULT OFF; =1 tests passive Goldfish dominance
+    static const bool prune_env = EnvOn("MTG_BUYBACK_SELF_COUNTER_PRUNE"); // DEFAULT OFF; =1 tests passive Goldfish dominance
+    const bool prune = heurarm::Flag(heurarm::BUYBACK_SELF_COUNTER_PRUNE, prune_env);
     if (prune && !HumanPlayActive() && !DecisionUnpruned()
         && rider.card.m_name == InternedName("Spell Burst"))
     {
@@ -30961,7 +30962,8 @@ bool BuybackProvider::OffersPermanentBounceTarget(const GameState& s, const Card
 
 static bool BuybackPoolFetchOn()
 {
-    static const bool on = EnvOn("MTG_BUYBACK_POOL_FETCH"); // DEFAULT OFF; =1 tests Pool-first autonomous fetches
+    static const bool on_env = EnvOn("MTG_BUYBACK_POOL_FETCH"); // DEFAULT OFF; =1 tests Pool-first autonomous fetches
+    const bool on = heurarm::Flag(heurarm::BUYBACK_POOL_FETCH, on_env);
     return on;
 }
 
@@ -31039,7 +31041,8 @@ std::vector<int> BuybackProvider::EtbChoiceCandidates(const GameState& s, int co
     const int blue = static_cast<int>(Color::Blue) + 1;
     const int green = static_cast<int>(Color::Green) + 1;
     out.erase(std::remove_if(out.begin(), out.end(), [&](int c) { return c != blue && c != green; }), out.end());
-    static const bool blue_rule = EnvOn("MTG_BUYBACK_SPRAWL_BLUE_RULE"); // DEFAULT OFF; =1 tests one-color rule
+    static const bool blue_rule_env = EnvOn("MTG_BUYBACK_SPRAWL_BLUE_RULE"); // DEFAULT OFF; =1 tests one-color rule
+    const bool blue_rule = heurarm::Flag(heurarm::BUYBACK_SPRAWL_BLUE_RULE, blue_rule_env);
     if (!blue_rule || out.size() < 2) { return out; }
     int blue_sources = 0, green_sources = 0;
     for (const Permanent& q : s.battlefield)
@@ -31070,7 +31073,8 @@ static bool BuybackBrainstormSingleOn()
 
 static bool BuybackBrainstormTwoPlansOn()
 {
-    static const bool on = EnvOn("MTG_BUYBACK_BRAINSTORM_TWO_PLANS"); // DEFAULT OFF; =1 tests two put-back roles
+    static const bool on_env = EnvOn("MTG_BUYBACK_BRAINSTORM_TWO_PLANS"); // DEFAULT OFF; =1 tests two put-back roles
+    const bool on = heurarm::Flag(heurarm::BUYBACK_BRAINSTORM_TWO_PLANS, on_env);
     return on;
 }
 
@@ -31279,8 +31283,10 @@ std::vector<int> BuybackProvider::PutBackRanking(const GameState& s, int control
 std::vector<int> BuybackProvider::CleanupDiscardShedOrder(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
-    static const bool rank = EnvOn("MTG_BUYBACK_DISCARD_ORDER"); // DEFAULT OFF; =1 shares hand ranking with Brainstorm/Anvil
-    static const bool single = EnvOn("MTG_BUYBACK_DISCARD_SINGLE"); // DEFAULT OFF; =1 trials one searched cleanup candidate
+    static const bool rank_env = EnvOn("MTG_BUYBACK_DISCARD_ORDER"); // DEFAULT OFF; =1 shares hand ranking with Brainstorm/Anvil
+    const bool rank = heurarm::Flag(heurarm::BUYBACK_DISCARD_ORDER, rank_env);
+    static const bool single_env = EnvOn("MTG_BUYBACK_DISCARD_SINGLE"); // DEFAULT OFF; =1 trials one searched cleanup candidate
+    const bool single = heurarm::Flag(heurarm::BUYBACK_DISCARD_SINGLE, single_env);
     if ((!rank && !single) || HumanPlayActive() || DecisionUnpruned())
     { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
     const int me = s.active_player_index;
@@ -31295,8 +31301,10 @@ std::vector<int> BuybackProvider::CleanupDiscardShedOrder(
 std::vector<int> BuybackProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
-    static const bool single = EnvOn("MTG_BUYBACK_DISCARD_SINGLE"); // DEFAULT OFF; =1 trials one ranked cleanup candidate
-    static const bool rank = EnvOn("MTG_BUYBACK_DISCARD_ORDER"); // DEFAULT OFF; =1 shares the full ranked cleanup fan
+    static const bool single_env = EnvOn("MTG_BUYBACK_DISCARD_SINGLE"); // DEFAULT OFF; =1 trials one ranked cleanup candidate
+    const bool single = heurarm::Flag(heurarm::BUYBACK_DISCARD_SINGLE, single_env);
+    static const bool rank_env = EnvOn("MTG_BUYBACK_DISCARD_ORDER"); // DEFAULT OFF; =1 shares the full ranked cleanup fan
+    const bool rank = heurarm::Flag(heurarm::BUYBACK_DISCARD_ORDER, rank_env);
     if ((!rank && !single) || HumanPlayActive() || DecisionUnpruned())
     { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
     std::vector<int> out = CleanupDiscardShedOrder(s, required_pieces);
@@ -31307,7 +31315,8 @@ std::vector<int> BuybackProvider::CleanupDiscardCandidates(
 std::vector<int> BuybackProvider::AnvilImprintCandidates(const GameState& s, int controller,
     const CardDefinition&, const std::vector<int>& eligible) const
 {
-    static const bool prune = EnvOn("MTG_BUYBACK_ANVIL_FODDER"); // DEFAULT OFF; =1 tests instant-fodder rule
+    static const bool prune_env = EnvOn("MTG_BUYBACK_ANVIL_FODDER"); // DEFAULT OFF; =1 tests instant-fodder rule
+    const bool prune = heurarm::Flag(heurarm::BUYBACK_ANVIL_FODDER, prune_env);
     if (!prune || HumanPlayActive() || DecisionUnpruned() || eligible.empty()) { return eligible; }
     const Player& pl = s.players[static_cast<std::size_t>(controller)];
     const std::vector<int> order = BuybackDiscardOrder(s, controller,
