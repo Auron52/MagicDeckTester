@@ -434,6 +434,7 @@ add_executable(mtg-test
     test/unit/test_duel_wire.cpp
     test/unit/test_duel_proc.cpp
     test/unit/test_duel_nck.cpp
+    test/unit/test_duel_telepathy.cpp
     test/unit/test_duel_targets.cpp
     test/unit/test_duel_leave.cpp
     test/unit/test_duel_provider.cpp

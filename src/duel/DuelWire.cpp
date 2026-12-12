@@ -144,6 +144,7 @@ json CardToJson(const Card& c)
         if (c.m_subtypes.AllNonbasicLandTypes()) { j["sub_all_nonbasic_land"] = true; }
     }
     if (c.m_is_staged) { j["staged"] = true; }
+    if (c.m_public_known) { j["public_known"] = true; }   // duel NC (duel-nc.md 7.5): the other side knows it
     if (c.m_impulse_no_land) { j["impulse_no_land"] = true; }
     if (c.m_staged_expiry != 0) { j["staged_expiry"] = c.m_staged_expiry; }
     if (c.m_ts_mask != 0 || c.m_ts_saved_power != 0 || c.m_ts_saved_tough != 0)
@@ -179,6 +180,7 @@ Card CardFromJson(const json& j)
         if (j.value("sub_all_nonbasic_land", false)) { c.m_subtypes.SetAllNonbasicLandTypes(true); }
     }
     c.m_is_staged = j.value("staged", false);
+    c.m_public_known = j.value("public_known", false);
     c.m_impulse_no_land = j.value("impulse_no_land", false);
     c.m_staged_expiry = j.value("staged_expiry", 0);
     if (j.contains("ts"))

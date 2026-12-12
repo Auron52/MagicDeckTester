@@ -12,6 +12,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 class DecisionProvider;
 
@@ -117,6 +118,9 @@ struct SideConfig
     // is chosen on the expected outcome over K joint samples of its unseen library and the other side's hidden hand +
     // library (one development forecast per sample). Only on the side's real turns; a human side decides by itself.
     int nc_k = 1;
+    // START PERMANENTS (manifest duel "start_perms" / "a_start_perms" / "b_start_perms"; docs/design/duel-nc.md 7.8): card
+    // names this side controls from its first turn, outside its deck (the Telepathy information test). Empty = none.
+    std::vector<std::string> start_perms;
     // NON-CLAIRVOYANT ABOUT ITS OWN LIBRARY (USER 2026-12-10, docs/design/duel-nc.md): this side's real decisions run
     // the known-respecting blind search (gamesetup::t_setup.blind_salt on its own thread: every search, rollout, trial
     // game and resolution choice reads a copy whose unknown library positions are re-randomised and whose shuffle salts

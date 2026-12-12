@@ -518,3 +518,49 @@ factors must stay well above 0).
 
 ### 7.7 Status
 See section 6.9 (measurements) when filled.
+
+### 7.8 Telepathy: the information test (USER Q6, 2026-12-11)
+> "Q6: I assume this is correct, since the two have different information? They cannot fully simulate the same lines as a
+> result, though they should match when all information is known. A good test could be for both players start with a
+> copy of Telepahthy out. (which makes the opponents hand be visible) In that case, they should have close to the same
+> information. (except for topdecks after casting cards like ponder."
+
+**The card.** Telepathy {U}, Enchantment, "Your opponents play with their hands revealed." (Scryfall). A static ability
+of a permanent (CR 611.3a): while it is on the battlefield every opponent's hand is public information (CR 400.2). It
+changes no game action. cards.json: `opponents_play_with_hands_revealed: true`; the loader notes the name in a side
+table (`src/cards/RevealedHands.h`), because the duel's NC model is the only reader and CardParams is in every
+precompiled header. `analyze_deck.py` reports the oracle phrase without the param as a gap.
+
+**In the NC model (t_nc_known; the 7.5 mechanism).** `duel::HandRevealed(s, p)`: a permanent another player controls in
+`s` (in a side's duel state, the other side's projection) has the static. Then:
+* `DeterminiseSample` keeps p's WHOLE hand, in order, in every joint sample; only the library is sampled (its order is
+  never read).
+* `HiddenLibrary` (the E8 library view of a mill / exile reader) leaves the known hand cards out of the pool, so no
+  hand card is drawn into the library view. (The same now holds for publicly known cards without Telepathy.)
+* Memory: `MarkRevealedHand` marks every card of a revealed hand `m_public_known` at the owner's turn start (after the
+  projection) and turn end, so cards seen while revealed stay known after Telepathy leaves (a Force of Vigor / Wave on
+  it). Draws after it leaves are private again. Known gap: a card drawn and still in hand when Telepathy leaves in the
+  same turn is not marked (the marks are taken at turn boundaries).
+* nc_known off (the A/B control arm) ignores it, as it ignores every public card.
+* `m_public_known` now rides the duel wire (`public_known`), so the viewer's split processes keep it (the nck rebase
+  had added the member in padding, where the wire's size guard could not see it).
+
+**Test fixture.** Manifest duel `start_perms` (both sides) / `a_start_perms` / `b_start_perms`: card names a side controls
+from its first turn, outside its deck (numbers 900+, put onto the battlefield after the mulligan, no cast). In-process
+duels only (the split driver does not read it).
+
+**The agreement metric (log only, `MTG_DUEL_AGREE=1`, needs `--game-trace-dir` for full loggers).** One `[agree]` line
+per record, comparing a forecast of the active side's rest of turn (its CAST_SPELL / PLAY_LAND lines) with what it
+really did from that point to the end of the turn (`first`: the first action or "none" agrees; `seq`: the whole sequence
+agrees). Two kinds of record:
+* `window ...` / `fov ...`: every searched response window; the prediction is the window scorer's own forecast
+  (FovForecast's first ply) for the candidate the responder chose, at the scorer's price (FovForecastMs) and with the
+  scorer's engine (not blind, no race lookahead): what Q6 is about.
+* `probe draw-step`: after the active side's draw, the responder's model of it (NcModelOf: hidden zones as the
+  responder knows them, plan pins cleared) is played to the end of the turn by a copy of the active side's engine at its
+  OWN play settings (depth, PlayBudgetMs, blind search, race lookahead with its own development forecast). One per turn,
+  so it has the sample size the windows lack (a few windows per duel); a difference is information, the random draws of
+  the blind search, or the blocks (the probe's blocks are the forecast's notional ones, the real ones are the defender's
+  search) -- never a budget.
+`build/scratch/duel/telepathy/agree_report.py LABEL=batch.err ...` aggregates them.
+

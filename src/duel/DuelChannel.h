@@ -11,6 +11,7 @@
 #include "../core/GameState.h"
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -172,7 +173,17 @@ PublicView Snapshot(const GameState& s);
 // it (Unexpectedly Absent: its X is a depth in that library -- WP19e), so its duel state needs the other side's library?
 // And the determinised library of `s`'s player 0 (see PublicView::library).
 bool ReadsOpponentLibrary(const std::vector<Card>& mainboard);
+// NC public card knowledge (t_nc_known): the hand cards the viewer knows (publicly entered, staged, or the whole hand
+// while it is revealed, HandRevealed) stay out of the pool the library is drawn from.
 std::vector<Card> HiddenLibrary(const GameState& s, std::uint64_t seed);
+// TELEPATHY (cards/RevealedHands.h; docs/design/duel-nc.md 7.8): player `player`'s hand in `s` is revealed to the other
+// player -- a permanent another player controls there (in a side's duel state: the other side's projection) says "Your
+// opponents play with their hands revealed." A model of that hand then keeps it whole (DeterminiseSample, HiddenLibrary,
+// under t_nc_known).
+bool HandRevealed(const GameState& s, int player);
+// ...and while it is, every card in it is SEEN: marked Card::m_public_known, so it stays known after the reveal ends (the
+// duel driver calls this on the owner's thread at each of the owner's turn boundaries; a no-op without a revealer).
+void MarkRevealedHand(GameState& s, int player);
 
 // Write `v` into `s` as the foreign side (player 1): every controller-1 permanent and every projection card left in
 // player 1's zones or in exile is removed first, then `v`'s permanents are added (no enter triggers: they were
@@ -433,6 +444,10 @@ struct FovScore
     int won = 0;          // the responder won: plies of the forecast left when it did (earlier = larger); else 0
     LeafScore leaf;       // DefenderLeaf from the responder's side at the forecast's end
     long long res = 0;    // SearchPitch's resources key (pitch_res; 0 when off)
+    // AGREEMENT METRIC (log only, MTG_DUEL_AGREE; DuelRunner.cpp AgreeNote): the forecast's own continuation of the
+    // active side's current turn -- its CAST_SPELL / PLAY_LAND lines -- for comparison with what the active side really
+    // does next. Not part of the order; null unless the metric is on. Add keeps the first determinisation's.
+    std::shared_ptr<const std::vector<std::string>> x_line;
     bool operator<(const FovScore& o) const
     {
         if (outcome != o.outcome) { return outcome < o.outcome; }
@@ -465,6 +480,7 @@ struct FovScore
         leaf.board += o.leaf.board;
         leaf.life += o.leaf.life;
         res += o.res;
+        if (!x_line) { x_line = o.x_line; }
     }
 };
 // The score of a finished forecast state (`s` = the active side's state, the responder = player 1).
