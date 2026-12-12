@@ -1,0 +1,17 @@
+{
+  "changed": [
+    "src/ai/AIEngine.cpp",
+    "src/ai/DecisionProviders.cpp",
+    "src/ai/TurnSolver.cpp",
+    "src/cards/CardDatabase.h",
+    "src/cards/data/cards.json",
+    "src/cards/data/scryfall_reference.json",
+    "src/core/DamageReflection.h",
+    "src/core/EffectHandler.cpp",
+    "src/core/SpellEffects.h",
+    "test/unit/test_cyclone_phase2.cpp",
+    "test/unit/test_free_cast_sources.cpp"
+  ],
+  "source": "fee2a97505b071aa6e6b8dec8634e6cf89af57c8",
+  "prior": "v31"
+}

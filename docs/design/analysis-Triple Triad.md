@@ -1,3 +1,11 @@
+## V32 protection validation complete — 2026-12-12 15:49 UTC
+
+Original final-only1333/session58137 returned ACTUALfdf161/exit0/wall1.798562806/outputempty; immediate store followed by exact durable saver0de112/0 preserves the original result. Archive v32 binds original receipt, commands, logs and frozen input proofs. All build/focused/Human/prune/routine/protocol/DOM/after markers0;3790 source/input and1834 external dependency paths unchanged. Registration22, focused120/4947 and116signatures0mismatch; Human+Unpruned117/5061; prune1/17; routine699/2738063 and9154signatures0mismatch. Actual C++ protocol4physical source×target pairs, enchanted Forest2 and Servant sacrifice2 labels PASS; DOM9options PASS. Source fee2a9750 now unfrozen, no active build.
+
+Next adopt reviewed intrinsic untapper catalog (including separately reviewed fed Cascade modes) and the owned main-phase priority primitive after its pending root review. That primitive enables actual bank→stacked untap→resolve→retap in main1/main2, with tutor responses above the pending ability; it is not yet autonomous Plan/search/whole-mode commitment or deck admission. Remaining general cost/event/APNAP/foreign and full analysis gates stay open. Coin parked and four launchers held; no analyzer/profile/Codex-play games yet.
+
+Same full goal ACTIVE, v4 sole writer. Owner1339/session82508/PID2905649/start54054062 next16:00:50.241899;2h16:05:51.693136. Standby119/session71990 next16:01:52; root4001/session36783 next15:51:58.606831. Active-host continuity only, no closed-host/crash guarantee.
+
 ## Native untapper preparation prerequisite and status fire — 2026-12-12 15:45 UTC
 
 V32 remains FROZEN/live, core library+mtg linked24/48, regression PCH compiling; no test result inferred. Owner1267 ACTUAL1edc02/0 fired15:35:50→16:00:50.241899; health08a5b0 exact timers/CG/V32 live, fourCoinT,11,339,636KiB available/OOMall0. Verified replacement1339/session82508/PID2905649/start54054062 c021ea;2h16:05:51. V5119/session71990/PID2905730/start54057735 next16:01:52, root4001/session36783 next15:51:58. No closed-host/crash guarantee.
