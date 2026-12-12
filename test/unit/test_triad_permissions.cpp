@@ -1632,7 +1632,9 @@ TEST_CASE("native main continuation: recorded preparation precedes continuation 
     REQUIRE(probe != actions.end());
     TurnSolver::Plan base; base.land_decided = true; base.actions.push_back(*probe);
     REQUIRE(TurnSolver::PlanOpensBreakpointForTest(initial,base) != 0);
-    GameState reached = initial; TurnSolver::ApplyPlan(reached,base,true);
+    TurnSolver::Plan probe_only = base;
+    probe_only.bp_choice = TurnSolver::kBpEmptyChoice; // isolate the first post-draw boundary
+    GameState reached = initial; TurnSolver::ApplyPlan(reached,probe_only,true);
     REQUIRE_FALSE(OpponentHasLost(reached));
     const auto continuations = TurnSolver::EnumerateBreakpointPlans(reached,true);
     const auto winner = std::find_if(continuations.begin(),continuations.end(),[&](const auto& tail) {
@@ -1663,4 +1665,81 @@ TEST_CASE("native main continuation: recorded preparation precedes continuation 
     CHECK_FALSE(SelfHasLost(actual));
     CHECK(actual.phase == Phase::PreCombatMain);
     CHECK(actual.battlefield[0].tapped);
+}
+
+TEST_CASE("native pending priority: every non-clairvoyant main candidate completes a physical pending untap")
+{
+    HumanPlaySuppress autonomous;
+    for (const bool pre : {true,false})
+    {
+        GameState state; state.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        state.turn_number = 2; state.triad_rules_observable = true; state.uses_second_main = true;
+        state.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
+        state.battlefield.push_back(UpkeepPermanent("Forest",2,true));
+        state.players[0].library.push_back(TriadCard("Forest",3));
+        state.players[0].library.push_back(TriadCard("Forest",4));
+        AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+        const auto activations = GameEngine::UpkeepActivationOptions(state);
+        REQUIRE_FALSE(activations.empty());
+        REQUIRE(game.ActivateUpkeepResponse(state,activations.front()));
+        REQUIRE(state.stack.size() == 1);
+        const auto candidates = TurnSolver::NcRootPlansForTest(state,pre);
+        REQUIRE_FALSE(candidates.empty());
+        for (const auto& plan : candidates)
+        {
+            REQUIRE(plan.main_preparation);
+            GameState replay = state;
+            REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,pre));
+            CHECK(replay.stack.empty());
+            CHECK(replay.battlefield[0].tapped);
+            CHECK(replay.floating_mana.green + (replay.battlefield[1].tapped ? 0 : 1) == 1);
+        }
+        for (const int depth : {0,1})
+        {
+            const auto selected = TurnSolver::SolveWithLookahead(state,pre,depth,2,nullptr,false,true);
+            REQUIRE(selected.main_preparation);
+            GameState replay = state;
+            REQUIRE(TurnSolver::ApplyMainPreparation(replay,selected,pre));
+            CHECK(replay.stack.empty());
+            CHECK(replay.battlefield[0].tapped);
+            CHECK(replay.floating_mana.green + (replay.battlefield[1].tapped ? 0 : 1) == 1);
+        }
+    }
+}
+
+TEST_CASE("native pending priority: an empty-stack miracle offer cannot become an ordinary idle")
+{
+    HumanPlaySuppress autonomous;
+    for (const bool pre : {true,false})
+    {
+        GameState state; state.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        state.turn_number = 2; state.triad_rules_observable = true; state.uses_second_main = true;
+        state.deck_has_miracle = true;
+        state.players[0].hand.push_back(TriadCard("Temporal Mastery",71));
+        state.players[0].first_draw_card_number_this_turn = 71;
+        state.players[0].pending_miracle_card_number = 71;
+        state.players[0].library.push_back(TriadCard("Forest",72));
+        state.players[0].library.push_back(TriadCard("Forest",73));
+        REQUIRE_FALSE(GameEngine::CanAnnounceUpkeepMiracle(state,71));
+        const auto candidates = TurnSolver::NcRootPlansForTest(state,pre);
+        REQUIRE_FALSE(candidates.empty());
+        for (const auto& plan : candidates)
+        {
+            REQUIRE(plan.main_preparation);
+            GameState replay = state;
+            REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,pre));
+            CHECK(replay.players[0].pending_miracle_card_number == 0);
+            CHECK(replay.stack.empty());
+            CHECK(replay.players[0].hand.size() == 1);
+        }
+        for (const int depth : {0,1})
+        {
+            const auto selected = TurnSolver::SolveWithLookahead(state,pre,depth,2,nullptr,false,true);
+            REQUIRE(selected.main_preparation);
+            GameState replay = state;
+            REQUIRE(TurnSolver::ApplyMainPreparation(replay,selected,pre));
+            CHECK(replay.players[0].pending_miracle_card_number == 0);
+            CHECK(replay.stack.empty());
+        }
+    }
 }

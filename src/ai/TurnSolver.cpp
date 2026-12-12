@@ -8603,6 +8603,7 @@ inline bool KillOnlyHere(const GameState& s);
 static bool KoM2NoReachOn();
 static std::atomic<long long> g_ko_m2_noreach{0};
 
+static bool NativeMainPriorityRequired(const GameState& state);
 static TurnSolver::Plan SolveSecondMainInSearch(const GameState& state, int depth, int max_turns,
                                                 SearchBudget* budget, bool second_main,
                                                 TranspositionTable* tt, bool in_rollout)
@@ -8614,11 +8615,12 @@ static TurnSolver::Plan SolveSecondMainInSearch(const GameState& state, int dept
     // is unproductive" (USER 2026-08-19): whatever this arm loses per game is the most any
     // productivity gate could have to recover, and whatever it does NOT lose is free to prune.
     static const bool s_no_m2_solve = EnvOn("MTG_NO_M2_SOLVE");
-    if (s_no_m2_solve) { return TurnSolver::Plan{}; }
-    if (SecondMainUnproductive(state)) { return TurnSolver::Plan{}; }
+    if (!NativeMainPriorityRequired(state) && s_no_m2_solve) { return TurnSolver::Plan{}; }
+    if (!NativeMainPriorityRequired(state) && SecondMainUnproductive(state)) { return TurnSolver::Plan{}; }
     // MTG_KO_M2_NO_REACH (see KoM2NoReachOn): in a kill-only turn this main exists only to find a kill,
     // and the deck vouches it has none after combat.
-    if (KillOnlyHere(state) && KoM2NoReachOn() && ResolveProvider(state).PostCombatCannotKillOptIn())
+    if (!NativeMainPriorityRequired(state) && KillOnlyHere(state) && KoM2NoReachOn()
+        && ResolveProvider(state).PostCombatCannotKillOptIn())
     {
         if (s_rollout_stats) { g_ko_m2_noreach.fetch_add(1, std::memory_order_relaxed); }
         return TurnSolver::Plan{};
@@ -32788,6 +32790,12 @@ struct CondemnSuppressGuard   // save/restore, so nested guards cannot clear an 
 // `pb_lazy` (MTG_PB_LAZY_CANDS; see PbLazyLayout): SolveWithLookahead's own request to hold the put-back
 // clone block lazily. nullptr everywhere else.
 struct PbLazyLayout;
+static bool NativeMainPriorityRequired(const GameState& state)
+{
+    return state.triad_rules_observable
+        && (state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain)
+        && (!state.stack.empty() || GameEngine::UpkeepMiracleCard(state) != 0);
+}
 static bool MainPreparationLive(const GameState& state);
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
     const std::function<std::vector<TurnSolver::Plan>(const GameState&)>& base);
@@ -131277,7 +131285,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         const bool m2_deferred_only = ResolveProvider(state).SecondMainNeedsDeferredCast();
         // (Not with an uncovered echo obligation or Defense of the Heart trigger pending: the second main must
         // decide it at its crossing, so it runs the loop.)
-        if (m2_deferred_only && M2EmptyFastOn() && M2FixModeFor(state) == 0
+        if (!NativeMainPriorityRequired(state) && m2_deferred_only && M2EmptyFastOn() && M2FixModeFor(state) == 0
             && SecondMainUnproductive(state) && !EchoUncoveredPending(state) && !DothUncoveredPending(state)
             && !SuspendTutorUncoveredPending(state) && !UpkeepLandUncoveredPending(state)
             && !FaceUpUncoveredPending(state)
@@ -131354,7 +131362,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         // REACHED ONLY BY THE EXOTIC CONFIGURATIONS. The 0-cost path above already returned for the
         // shipped one; what survives here is the m2 fixpoint / deferred waves, which re-host the
         // empty plan and so still need it in `post`. Skipping the enumeration is all this can do.
-        if (m2_deferred_only && SecondMainUnproductive(state))
+        if (!NativeMainPriorityRequired(state) && m2_deferred_only && SecondMainUnproductive(state))
         {
             // Fall through to the do-nothing plan pushed below. WHAT THIS GIVES UP is the same
             // thing the interior gate gives up and no more -- a post-combat ACTIVATION at a
@@ -131384,15 +131392,15 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         // baseline rollout always advances past an empty second main; mirror that.
         // land_decided on the do-nothing plan (an explicit deferred/blank drop) so the
         // land-execution path never greedy-plays a land the enumeration did not choose.
-        post.push_back(TurnSolver::Plan{});
-        post.back().land_decided = M2DropLive(state);
-        const std::size_t idle_at = post.size() - 1;
-        // The do-nothing second main runs the dig loop too (D7): offer its no-dig twin
-        // (MTG_DIG_SEARCHED_CHOICE; see AppendIdleDigSiblings).
-        AppendIdleDigSiblings(state, post);
-        // ...and it is the last plan of the turn, so an echo obligation that arrived since main 1 (a Goblin
-        // Lackey's combat put) is decided here when nothing is castable (MTG_ECHO_AXIS).
-        AppendIdleEchoVariants(state, post, idle_at);
+        if (!NativeMainPriorityRequired(state))
+        {
+            post.push_back(TurnSolver::Plan{});
+            post.back().land_decided = M2DropLive(state);
+            const std::size_t idle_at = post.size() - 1;
+            // No ordinary idle or idle-only axes may bypass pending priority.
+            AppendIdleDigSiblings(state, post);
+            AppendIdleEchoVariants(state, post, idle_at);
+        }
         if (s_rollout_stats)
         {
             m2stats::g_decisions.fetch_add(1, std::memory_order_relaxed);
@@ -134121,7 +134129,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // ...and the same pass whenever the list has plans but no apply-empty one (IdlePassMissing, USER hard rule
         // 2026-11-22: a mid-turn root with the drop spent -- an interior node is a turn start, whose drop is open
         // and whose DEFER branch already carries the pass). Unconditional: no lever.
-        if (IdlePassMissing(pre))
+        if (!NativeMainPriorityRequired(state) && IdlePassMissing(pre))
         {
             PbLazyMaterializeOrdered(pre, pre_lazy, pre_ord);   // the pass and its clones go after every plan
             TurnSolver::Plan idle;
@@ -141867,7 +141875,7 @@ TurnSolver::EarliestWinReport TurnSolver::EnumerateEarliestWins(const GameState&
     std::vector<TurnSolver::Plan> pre = EnumeratePlansWithLand(state, true);
     // ...plus the pass wherever the list lacks it (IdlePassMissing, USER hard rule 2026-11-22): a label rooted mid-turn
     // with the drop spent must still see "do nothing more". An EMPTY list keeps its historical empty report.
-    if (!pre.empty() && IdlePassMissing(pre))
+    if (!NativeMainPriorityRequired(state) && !pre.empty() && IdlePassMissing(pre))
     {
         pre.push_back(TurnSolver::Plan{});
         pre.back().land_decided = true;
@@ -142342,7 +142350,7 @@ static std::vector<TurnSolver::Plan> NcRootPlans(const GameState& state, bool is
         // the combat pins -- AppendIdlePassAxes), so each is ranked by the reshuffle average rather
         // than taken. One plan = byte-identical. And wherever the list has plans but no pass (a mid-turn root with
         // the drop spent): the same pass, land decided (IdlePassMissing, USER hard rule 2026-11-22).
-        if (IdlePassMissing(plans))
+        if (!NativeMainPriorityRequired(state) && IdlePassMissing(plans))
         {
             const bool had_plans = !plans.empty();
             plans.push_back(TurnSolver::Plan{});
@@ -142355,8 +142363,8 @@ static std::vector<TurnSolver::Plan> NcRootPlans(const GameState& state, bool is
     {
         // Post-combat (second) main: the same candidate set FSLineTail searches -- every castable
         // post-combat play PLUS the idle option (advance without casting). See FSLineTail.
-        plans = EnumeratePlans(state, false);
-        plans.push_back(TurnSolver::Plan{});
+        plans = MainPreparationLive(state) ? EnumeratePlansM2Memoized(state) : EnumeratePlans(state, false);
+        if (!NativeMainPriorityRequired(state)) { plans.push_back(TurnSolver::Plan{}); }
         AppendIdleDigSiblings(state, plans);
         // The bare post-combat list runs no axes; the echo obligations that arrived since main 1 are
         // decided here (MTG_ECHO_AXIS), over every plan of it.
@@ -143279,7 +143287,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // ...and THE PASS WHEREVER IT IS MISSING (IdlePassMissing, USER hard rule 2026-11-22): candidates exist but
     // none is "do nothing more" -- a mid-turn root with the drop spent, or any post-combat main with something
     // castable -- so the pass is appended and SCORED like any candidate. Unconditional: no lever.
-    if (IdlePassMissing(candidates))
+    if (!NativeMainPriorityRequired(state) && IdlePassMissing(candidates))
     {
         PbLazyMaterialize(candidates, pb_lazy);   // the pass and its clones go after every plan
         const std::size_t idle_at = candidates.size();
