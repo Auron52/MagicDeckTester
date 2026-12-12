@@ -1,0 +1,21 @@
+{
+  "status": "Prepared only; readyfalse/no newdefault engine or adoption",
+  "archive_sha256": "5df6fbe0669a5f28cc8c8f3cb9b3b40dd74b2af484fe7657f352fc980b800b30",
+  "archive_bytes": 8353,
+  "source_tree": "7a6ea0105752073f142e65ebc4cf0326136925e6",
+  "extra_environment_controls": 2,
+  "parent_resource_equivalence": "Same4worker9GiB configuration, two distinct realprocess env0/empty calls after actualunsetbridge PASS",
+  "validation": "Newsource scenarios/allstrictrefs/suboptimal/20actualCoinCLI;exact20tapesvsactual490. Sourceclosure and stage-exit/reproduction proof; outer-visible diagnostics only except actualCLI stderr audited.",
+  "files": {
+    "coin-final-default-env-controls-v1/config.json": "766f351d6e770adbcb356de876f46d1799b6a2dd8c4c2953d1934b83dffd278b",
+    "coin-final-default-env-controls-v1/predeclared.json": "a66bfa7777d2089c34c24da0c6a51f94beb63434277d7c539a64461bdcdaa192",
+    "coin-final-default-env-controls-v1/run-controls.py": "e3edc90a5f016c29974273aaeef3762a70c6d3c2f9679d742761cc094e65f562",
+    "coin-final-default-env-controls-v1/run.sh": "80708ea9c2e475b393611f46ae42737465f05d9fa4266f725fc7d41450fb5fd9",
+    "coin-final-default-env-controls-v1/verify.py": "e8e1c27beb03f0e7a11f2f068f01e4c1ed7faa520fefcf229a887b615f645325",
+    "coin-final-default-validation-v1/config.json": "00c9f0bf68b0281a944b88754357550ee9f86cd8e621e55ba47deef9f82f27e4",
+    "coin-final-default-validation-v1/run-validation.py": "71593c9b0b1ecc15a6f7ba322924cab71e5d39a918092c9241085c25e7d59604",
+    "coin-final-default-validation-v1/run.sh": "531983268718ce433a53a918ebbf45d25e8c1eed43323fae5d6bdcfc38c9d82f",
+    "coin-final-default-validation-v1/verify.py": "82b331396144123d133d59a61e60e1941da312cedf6ce439a9f882ed23904140",
+    "coin-final-default-validation-v1/viewer-cli-audit.py": "d1c8295a7ec606f6348bf4e7d551a15df862f24098bf7b2bb83452df93854834"
+  }
+}
