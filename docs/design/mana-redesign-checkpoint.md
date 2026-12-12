@@ -30,6 +30,17 @@ ground truth, defaults or mana-clean ledger changes.
   Previous95bed run48935815240 SUCCESS verified; queued94550 cancelled by
   replacement normally. No red verdict currently observed.
 
+## Pending data correction
+
+New test in test_mana_oracle.cpp intentionally reproduces Grove's missing C
+mode. Build6640 /focused test1 (three failures); not yet a passing test.
+Production/cards inputs unchanged. Staged-data oracle665 is LIVE, unified
+owner51368 ONLYfunctions5385. Two small slots, two sequential process-global
+card-data variants,20games each; noCPUcomparison. See
+mana-grove-colorless-mode.md. Apply data correction only after whole651
+analysis finishes and the staged result is inspected; then green focused
+test and validate affected quality. Do not publish a red unit test alone.
+
 ## Running — captured owners, do not duplicate or cancel
 
 Scratch root `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.

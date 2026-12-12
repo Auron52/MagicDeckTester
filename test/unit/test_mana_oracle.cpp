@@ -2468,3 +2468,48 @@ TEST_CASE("mana oracle: the fast Pareto cover test agrees with the map walk")
         REQUIRE(manaoracle::ParetoFastAgreesForTest(y, y));
     }
 }
+
+TEST_CASE("mana oracle: Grove offers its painless colorless mode as well as its colored gift")
+{
+    EnsureOracleCards();
+    GameState s = Board({ "Grove of the Burnwillows" });
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+
+    SUBCASE("manual and literal colorless payments use the no-gift ability")
+    {
+        const HumanPreTapOffer offer = HumanPreTapOfferFor(s, s.battlefield[0]);
+        CHECK(offer.free_faces.find('C') != std::string::npos);
+        ManaCost bill;
+        bill.colorless = 1;
+        CHECK(HasOption(manaoracle::MinimalPayments(s, bill, false, nullptr),
+                        { "Grove of the Burnwillows:C" }));
+
+        TurnSolver::PreTap tap;
+        tap.name = "Grove of the Burnwillows";
+        tap.num = s.battlefield[0].card.m_number;
+        tap.color = static_cast<int>(Color::Colorless);
+        REQUIRE(ApplyHumanPreTap(s, tap).empty());
+        CHECK(s.players[1].life == 20);
+        CHECK(s.floating_mana.colorless == 1);
+        CHECK(TapForCostShared(s, bill, false, nullptr, true));
+    }
+
+    SUBCASE("the existing generic payer already uses the no-gift ability")
+    {
+        CHECK(TapForCostShared(s, Cost(1), false, nullptr, true));
+        CHECK(s.battlefield[0].tapped);
+        CHECK(s.players[1].life == 20);
+    }
+
+    SUBCASE("a red tap still gives the opponent life")
+    {
+        TurnSolver::PreTap tap;
+        tap.name = "Grove of the Burnwillows";
+        tap.num = s.battlefield[0].card.m_number;
+        tap.color = static_cast<int>(Color::Red);
+        REQUIRE(ApplyHumanPreTap(s, tap).empty());
+        CHECK(s.players[1].life == 21);
+        CHECK(s.floating_mana.red == 1);
+    }
+}
