@@ -1,0 +1,758 @@
+{
+  "decision_index": 4,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [
+    {
+      "turn": 2,
+      "card": "Forest"
+    }
+  ],
+  "events": [
+    {
+      "turn": 1,
+      "kind": "land",
+      "text": "opponent plays Conservatory (tapped)"
+    }
+  ],
+  "mdfc_backs": [],
+  "me": {
+    "life": 20,
+    "battlefield": [
+      {
+        "name": "Arbor Elf",
+        "idx": 3,
+        "num": 4,
+        "is_land": false,
+        "taps": "G",
+        "power": 1,
+        "toughness": 1
+      },
+      {
+        "name": "Forest",
+        "idx": 2,
+        "num": 20,
+        "is_land": true,
+        "taps": "G"
+      }
+    ],
+    "vial_counters": [],
+    "hand": [
+      {
+        "num": 1,
+        "name": "Accomplished Alchemist",
+        "cost": "{3}{G}",
+        "mv": 4,
+        "kind": "permanent",
+        "is_creature": true
+      },
+      {
+        "num": 21,
+        "name": "Forest",
+        "cost": "",
+        "mv": 0,
+        "kind": "land"
+      },
+      {
+        "num": 22,
+        "name": "Forest",
+        "cost": "",
+        "mv": 0,
+        "kind": "land"
+      },
+      {
+        "num": 23,
+        "name": "Forest",
+        "cost": "",
+        "mv": 0,
+        "kind": "land"
+      },
+      {
+        "num": 38,
+        "name": "Living Wish",
+        "cost": "{1}{G}",
+        "mv": 2,
+        "kind": "nonpermanent"
+      },
+      {
+        "num": 59,
+        "name": "Weather the Storm",
+        "cost": "{1}{G}",
+        "mv": 2,
+        "kind": "nonpermanent"
+      },
+      {
+        "num": 60,
+        "name": "Wild Growth",
+        "cost": "{G}",
+        "mv": 1,
+        "kind": "permanent"
+      }
+    ],
+    "graveyard": [],
+    "library_size": 51,
+    "land_drops_left": 1,
+    "upcoming_draws": [
+      "Stroke of Genius",
+      "Arbor Elf",
+      "Feed the Clan",
+      "Nourish",
+      "Feed the Clan",
+      "Stroke of Genius"
+    ]
+  },
+  "opponent": {
+    "life": 20,
+    "battlefield": [
+      {
+        "name": "Conservatory",
+        "idx": 1,
+        "num": 100043,
+        "tapped": true,
+        "is_land": true
+      },
+      {
+        "name": "Kitchen",
+        "idx": 0,
+        "num": 100048,
+        "is_land": true
+      }
+    ],
+    "library_size": 52,
+    "hand_size": 6,
+    "graveyard": []
+  },
+  "plans": [
+    {
+      "index": 0,
+      "summary": "land=Forest; cast: Accomplished Alchemist, Wild Growth \u2192 Forest #1",
+      "declared_order_payability": "known_drops",
+      "land": "Forest",
+      "drops": [
+        "Accomplished Alchemist"
+      ],
+      "casts": [
+        "Accomplished Alchemist",
+        "Wild Growth"
+      ],
+      "cast_order_canonical": [
+        "Accomplished Alchemist",
+        "Wild Growth"
+      ],
+      "actions": [
+        {
+          "card": "Accomplished Alchemist"
+        },
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "summary": "land=Forest; cast: Wild Growth \u2192 Forest #1, Accomplished Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Wild Growth",
+        "Accomplished Alchemist"
+      ],
+      "cast_order_canonical": [
+        "Wild Growth",
+        "Accomplished Alchemist"
+      ],
+      "actions": [
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        },
+        {
+          "card": "Accomplished Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "summary": "land=Forest; cast: Accomplished Alchemist, Wild Growth \u2192 Forest #2",
+      "declared_order_payability": "known_drops",
+      "land": "Forest",
+      "drops": [
+        "Accomplished Alchemist"
+      ],
+      "casts": [
+        "Accomplished Alchemist",
+        "Wild Growth"
+      ],
+      "cast_order_canonical": [
+        "Accomplished Alchemist",
+        "Wild Growth"
+      ],
+      "actions": [
+        {
+          "card": "Accomplished Alchemist"
+        },
+        {
+          "card": "Wild Growth",
+          "enchant_target": 21,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #2"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "summary": "land=Forest; cast: Wild Growth \u2192 Forest #2, Accomplished Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Wild Growth",
+        "Accomplished Alchemist"
+      ],
+      "cast_order_canonical": [
+        "Wild Growth",
+        "Accomplished Alchemist"
+      ],
+      "actions": [
+        {
+          "card": "Wild Growth",
+          "enchant_target": 21,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #2"
+        },
+        {
+          "card": "Accomplished Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "summary": "land=Forest; cast: Living Wish \u2192 Galvanic Alchemist, Weather the Storm, Wild Growth \u2192 Forest #1",
+      "declared_order_payability": "known_drops",
+      "land": "Forest",
+      "drops": [
+        "Weather the Storm"
+      ],
+      "casts": [
+        "Living Wish",
+        "Weather the Storm",
+        "Wild Growth"
+      ],
+      "cast_order_canonical": [
+        "Living Wish",
+        "Weather the Storm",
+        "Wild Growth"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "summary": "land=Forest; cast: Weather the Storm, Living Wish \u2192 Galvanic Alchemist, Wild Growth \u2192 Forest #1",
+      "declared_order_payability": "known_drops",
+      "land": "Forest",
+      "drops": [
+        "Living Wish"
+      ],
+      "casts": [
+        "Weather the Storm",
+        "Living Wish",
+        "Wild Growth"
+      ],
+      "cast_order_canonical": [
+        "Weather the Storm",
+        "Living Wish",
+        "Wild Growth"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "summary": "land=Forest; cast: Wild Growth \u2192 Forest #1, Living Wish \u2192 Galvanic Alchemist, Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Wild Growth",
+        "Living Wish",
+        "Weather the Storm"
+      ],
+      "cast_order_canonical": [
+        "Wild Growth",
+        "Living Wish",
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        },
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "summary": "land=Forest; cast: Wild Growth \u2192 Forest #1, Weather the Storm, Living Wish \u2192 Galvanic Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Wild Growth",
+        "Weather the Storm",
+        "Living Wish"
+      ],
+      "cast_order_canonical": [
+        "Wild Growth",
+        "Weather the Storm",
+        "Living Wish"
+      ],
+      "actions": [
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        },
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 76,
+      "summary": "land=Forest; cast: Living Wish \u2192 Galvanic Alchemist, Wild Growth \u2192 Forest #1",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Living Wish",
+        "Wild Growth"
+      ],
+      "cast_order_canonical": [
+        "Living Wish",
+        "Wild Growth"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        }
+      ]
+    },
+    {
+      "index": 77,
+      "summary": "land=Forest; cast: Wild Growth \u2192 Forest #1, Living Wish \u2192 Galvanic Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Wild Growth",
+        "Living Wish"
+      ],
+      "cast_order_canonical": [
+        "Wild Growth",
+        "Living Wish"
+      ],
+      "actions": [
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        },
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 94,
+      "summary": "land=Forest; cast: Weather the Storm, Wild Growth \u2192 Forest #1",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Weather the Storm",
+        "Wild Growth"
+      ],
+      "cast_order_canonical": [
+        "Weather the Storm",
+        "Wild Growth"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        }
+      ]
+    },
+    {
+      "index": 95,
+      "summary": "land=Forest; cast: Wild Growth \u2192 Forest #1, Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Wild Growth",
+        "Weather the Storm"
+      ],
+      "cast_order_canonical": [
+        "Wild Growth",
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        },
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 114,
+      "summary": "land=Forest; cast: Weather the Storm, Wild Growth \u2192 Forest #2",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Weather the Storm",
+        "Wild Growth"
+      ],
+      "cast_order_canonical": [
+        "Weather the Storm",
+        "Wild Growth"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Wild Growth",
+          "enchant_target": 21,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #2"
+        }
+      ]
+    },
+    {
+      "index": 115,
+      "summary": "land=Forest; cast: Wild Growth \u2192 Forest #2, Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Wild Growth",
+        "Weather the Storm"
+      ],
+      "cast_order_canonical": [
+        "Wild Growth",
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Wild Growth",
+          "enchant_target": 21,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #2"
+        },
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 116,
+      "summary": "land=none; cast: Living Wish \u2192 Galvanic Alchemist, Wild Growth \u2192 Forest #1",
+      "declared_order_payability": "known_drops",
+      "land": null,
+      "drops": [
+        "Wild Growth"
+      ],
+      "casts": [
+        "Living Wish",
+        "Wild Growth"
+      ],
+      "cast_order_canonical": [
+        "Living Wish",
+        "Wild Growth"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        }
+      ]
+    },
+    {
+      "index": 117,
+      "summary": "land=none; cast: Wild Growth \u2192 Forest #1, Living Wish \u2192 Galvanic Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Wild Growth",
+        "Living Wish"
+      ],
+      "cast_order_canonical": [
+        "Wild Growth",
+        "Living Wish"
+      ],
+      "actions": [
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        },
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 134,
+      "summary": "land=none; cast: Weather the Storm, Wild Growth \u2192 Forest #1",
+      "declared_order_payability": "known_drops",
+      "land": null,
+      "drops": [
+        "Wild Growth"
+      ],
+      "casts": [
+        "Weather the Storm",
+        "Wild Growth"
+      ],
+      "cast_order_canonical": [
+        "Weather the Storm",
+        "Wild Growth"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        }
+      ]
+    },
+    {
+      "index": 135,
+      "summary": "land=none; cast: Wild Growth \u2192 Forest #1, Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Wild Growth",
+        "Weather the Storm"
+      ],
+      "cast_order_canonical": [
+        "Wild Growth",
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        },
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 136,
+      "summary": "land=Forest; cast: Living Wish \u2192 Galvanic Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Living Wish"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 145,
+      "summary": "land=Forest; cast: Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 146,
+      "summary": "land=Forest; cast: Wild Growth \u2192 Forest #1",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Wild Growth"
+      ],
+      "actions": [
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        }
+      ]
+    },
+    {
+      "index": 147,
+      "summary": "land=Forest; cast: Wild Growth \u2192 Forest #2",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Wild Growth"
+      ],
+      "actions": [
+        {
+          "card": "Wild Growth",
+          "enchant_target": 21,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #2"
+        }
+      ]
+    },
+    {
+      "index": 148,
+      "summary": "land=none; cast: Living Wish \u2192 Galvanic Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Living Wish"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 157,
+      "summary": "land=none; cast: Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 158,
+      "summary": "land=none; cast: Wild Growth \u2192 Forest #1",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Wild Growth"
+      ],
+      "actions": [
+        {
+          "card": "Wild Growth",
+          "enchant_target": 20,
+          "enchant_target_name": "Forest",
+          "enchant_target_label": "Forest #1"
+        }
+      ]
+    },
+    {
+      "index": 159,
+      "summary": "land=Forest; cast: (nothing)",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [],
+      "actions": []
+    },
+    {
+      "index": 160,
+      "summary": "land=none; cast: (nothing)",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [],
+      "actions": []
+    }
+  ],
+  "plans_hidden": 134,
+  "pass": {
+    "index": -1,
+    "summary": "pass -- cast nothing this phase"
+  },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}

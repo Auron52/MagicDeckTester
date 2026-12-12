@@ -1,0 +1,57 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "recovery661-AA-1060761-trial-hold-d8b0",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1060761,
+      "game_index": 1060761,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": true,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "recovery661-AA-1060958-trial-hold-d8b0",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1060958,
+      "game_index": 1060958,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": true,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    }
+  ]
+}

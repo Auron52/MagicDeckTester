@@ -21,6 +21,10 @@ ground truth, defaults or mana-clean ledger changes.
   library Banneret→Vial blocks further access. Original and trial normal
   search both achieve earliest possibleT5. Evaluated for this witness only;
   raw payment reports retained, no universal prune or mana-clean claim.
+- Recovery661/663: current-source full-game actuald8/b0 restores AA0761T3,
+  AA0958T5, Gods0172T5 and Cyclone0419T4. Both drivers/engines0,0FD.
+  Alchemist holdingON; native-tailON throughout. Normal finite losses still
+  open. Cold human handoff660 is not native finite-result attribution.
 - Published before this checkpoint: ca1383a85 (source98179). Windows run
   48940967495 is still building; CI watch owner98044, functions5300.
   Previous95bed run48935815240 SUCCESS verified; queued94550 cancelled by
@@ -66,5 +70,5 @@ Scratch root `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
 5. Archive final results, update report/checkpoint, push validated prototype
    batch to its private branch. Do not adopt or change defaults/GT/ledger.
 
-Detailed evidence: `docs/design/mana-proto-a-report.md` §§104–106;
+Detailed evidence: `docs/design/mana-proto-a-report.md` §§104–107;
 `logs/mana-proto-a/{pgo649,diagnostic650,merfolk658,whole651-prep}/`.

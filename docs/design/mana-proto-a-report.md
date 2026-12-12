@@ -6317,3 +6317,35 @@ standard/real2HG cohorts for8affected families. Original-Hollow controls
 separate Fluctuator's funded rule from the payer. Its16workers are the
 recorded RSS exception to freshnproc32. No population quality or cost
 verdict is claimed until all groups and controls are analyzed.
+
+## 107. Current-source full-game unlimited recovery of the four remaining targets
+
+Recovery661 and663 use frozeni91PGO in two successive two-job small-lane
+pools, at actualdepth8/budget0 with ignore_play_profile. Both engine/driver
+exits are0, all four actual settings are checked, inputs remain unchanged,
+and there are no fidelity observations. They retain the normal native-tail
+policy; the Alchemist jobs hold life-gain fuel, as the user requested.
+
+| target | original normal | trial normal | current trial full-game d8/b0 |
+|---|---:|---:|---:|
+| Alchemist1060761, holdON |3|4|3|
+| Alchemist1060958, holdON |5|6|5|
+| Gods1060172 |6|7|5|
+| Cyclone1060419 |4|5|4|
+
+The Alchemist d8/b0 play digests also match the original normal controls
+exactly. Gods' earlierT5 is not labelled an original-d8 omission: this table
+compares its current unlimited result to the original normal target. These
+results establish current full-game recovery for the four selected losses;
+they do not resolve the finite-budget losses or prove all future651 slower
+games recover. The separate EDF565 older-source deep pair remains unfinished.
+
+Alchemist660 first authors the retained0761 prefix and hands itsT3 board to
+search. Normal search winsT5 in both payer modes from that cold handoff,
+whereas actuald8/b0 findsT3. That normal handoff does not reproduce the full
+native game's originalT3/trialT4 behavior and is not used to attribute those
+native losses. The subsequent full-game661 results above are the stronger
+recovery evidence. Human proposal counts are not native search-menu counts.
+
+Evidence: `logs/mana-proto-a/recovery661-663/`. No source, defaults, strategy,
+ground truth, mana-clean ledger or adoption changes.

@@ -1,0 +1,779 @@
+{
+  "cardNumbering": {
+    "Accomplished Alchemist": [
+      1,
+      2,
+      3
+    ],
+    "Arbor Elf": [
+      4,
+      5,
+      6
+    ],
+    "Crab Umbra": [
+      7,
+      8,
+      9,
+      10
+    ],
+    "Elvish Harbinger": [
+      11,
+      12,
+      13,
+      14
+    ],
+    "Ezuri, Renegade Leader": [
+      15
+    ],
+    "Feed the Clan": [
+      16,
+      17,
+      18,
+      19
+    ],
+    "Forest": [
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37
+    ],
+    "Living Wish": [
+      38,
+      39,
+      40,
+      41
+    ],
+    "Nourish": [
+      42,
+      43,
+      44,
+      45
+    ],
+    "Seedcradle Witch": [
+      46
+    ],
+    "Staff of Domination": [
+      47,
+      48,
+      49,
+      50
+    ],
+    "Stroke of Genius": [
+      51,
+      52,
+      53,
+      54
+    ],
+    "Utopia Sprawl": [
+      55,
+      56,
+      57,
+      58
+    ],
+    "Weather the Storm": [
+      59
+    ],
+    "Wild Growth": [
+      60
+    ]
+  },
+  "deckId": "d1",
+  "gameNumber": 0,
+  "mulliganSequence": [
+    {
+      "attempt": 0,
+      "hand": [
+        {
+          "card": 1,
+          "cardName": "Accomplished Alchemist"
+        },
+        {
+          "card": 20,
+          "cardName": "Forest"
+        },
+        {
+          "card": 21,
+          "cardName": "Forest"
+        },
+        {
+          "card": 38,
+          "cardName": "Living Wish"
+        },
+        {
+          "card": 22,
+          "cardName": "Forest"
+        },
+        {
+          "card": 59,
+          "cardName": "Weather the Storm"
+        },
+        {
+          "card": 60,
+          "cardName": "Wild Growth"
+        }
+      ],
+      "kept": true
+    }
+  ],
+  "openingHand": [
+    {
+      "card": 1,
+      "cardName": "Accomplished Alchemist"
+    },
+    {
+      "card": 20,
+      "cardName": "Forest"
+    },
+    {
+      "card": 21,
+      "cardName": "Forest"
+    },
+    {
+      "card": 38,
+      "cardName": "Living Wish"
+    },
+    {
+      "card": 22,
+      "cardName": "Forest"
+    },
+    {
+      "card": 59,
+      "cardName": "Weather the Storm"
+    },
+    {
+      "card": 60,
+      "cardName": "Wild Growth"
+    }
+  ],
+  "result": {
+    "turn": 3,
+    "winner": "player"
+  },
+  "runId": "then_auto",
+  "seed": 1060761,
+  "turns": [
+    {
+      "actions": [
+        {
+          "card": 4,
+          "cardName": "Arbor Elf",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [],
+        "graveyard": [],
+        "hand": [
+          1,
+          20,
+          21,
+          38,
+          22,
+          59,
+          60,
+          4
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100048,
+            "cardName": "Kitchen",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          1,
+          21,
+          38,
+          22,
+          59,
+          60
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100048,
+            "cardName": "Kitchen",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          1,
+          21,
+          38,
+          22,
+          59,
+          60
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100048,
+            "cardName": "Kitchen",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          1,
+          21,
+          38,
+          22,
+          59,
+          60
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100048,
+            "cardName": "Kitchen",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 23,
+          "cardName": "Forest",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          1,
+          21,
+          38,
+          22,
+          59,
+          60,
+          23
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100048,
+            "cardName": "Kitchen",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100043,
+            "cardName": "Conservatory",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          38,
+          22,
+          59,
+          23
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100048,
+            "cardName": "Kitchen",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100043,
+            "cardName": "Conservatory",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          38,
+          22,
+          59,
+          23
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100048,
+            "cardName": "Kitchen",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100043,
+            "cardName": "Conservatory",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          38,
+          22,
+          59,
+          23
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100048,
+            "cardName": "Kitchen",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100043,
+            "cardName": "Conservatory",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 51,
+          "cardName": "Stroke of Genius",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          38,
+          22,
+          59,
+          23,
+          51
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100048,
+            "cardName": "Kitchen",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100043,
+            "cardName": "Conservatory",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100049,
+            "cardName": "Shivan Gorge",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 22,
+          "cardName": "Forest",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 38,
+          "cardName": "Living Wish",
+          "manaPaid": "{1}{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            200001
+          ],
+          "lookedAt": [
+            {
+              "card": 200001,
+              "cardName": "Galvanic Alchemist",
+              "to": "to hand"
+            }
+          ],
+          "source": "Living Wish (searched)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 59,
+          "cardName": "Weather the Storm",
+          "manaPaid": "{1}{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 200001,
+          "cardName": "Galvanic Alchemist",
+          "manaPaid": "{2}{U}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "ability": "combo route: win",
+          "card": 0,
+          "cardName": "Combo Off",
+          "type": "ABILITY"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 200001,
+            "cardName": "Galvanic Alchemist",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          59,
+          51
+        ],
+        "hand": [
+          23
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100048,
+            "cardName": "Kitchen",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100043,
+            "cardName": "Conservatory",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100049,
+            "cardName": "Shivan Gorge",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 26,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 3
+    }
+  ]
+}

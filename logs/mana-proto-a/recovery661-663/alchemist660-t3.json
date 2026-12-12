@@ -1,0 +1,836 @@
+{
+  "decision_index": 7,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [
+    {
+      "turn": 3,
+      "card": "Stroke of Genius"
+    }
+  ],
+  "events": [
+    {
+      "turn": 2,
+      "kind": "land",
+      "text": "opponent plays Shivan Gorge"
+    }
+  ],
+  "mdfc_backs": [],
+  "me": {
+    "life": 20,
+    "battlefield": [
+      {
+        "name": "Accomplished Alchemist",
+        "idx": 7,
+        "num": 1,
+        "is_land": false,
+        "taps": "WUBRG",
+        "yield": 1,
+        "power": 2,
+        "toughness": 5
+      },
+      {
+        "name": "Arbor Elf",
+        "idx": 4,
+        "num": 4,
+        "is_land": false,
+        "taps": "G",
+        "power": 1,
+        "toughness": 1
+      },
+      {
+        "name": "Forest",
+        "idx": 3,
+        "num": 20,
+        "is_land": true,
+        "taps": "G",
+        "yield": 2
+      },
+      {
+        "name": "Forest",
+        "idx": 5,
+        "num": 21,
+        "is_land": true,
+        "taps": "G"
+      },
+      {
+        "name": "Wild Growth",
+        "idx": 6,
+        "num": 60,
+        "is_aura": true,
+        "attached_to": 20,
+        "attached_to_idx": 3,
+        "is_land": false
+      }
+    ],
+    "vial_counters": [],
+    "hand": [
+      {
+        "num": 22,
+        "name": "Forest",
+        "cost": "",
+        "mv": 0,
+        "kind": "land"
+      },
+      {
+        "num": 23,
+        "name": "Forest",
+        "cost": "",
+        "mv": 0,
+        "kind": "land"
+      },
+      {
+        "num": 38,
+        "name": "Living Wish",
+        "cost": "{1}{G}",
+        "mv": 2,
+        "kind": "nonpermanent"
+      },
+      {
+        "num": 51,
+        "name": "Stroke of Genius",
+        "cost": "{X}{2}{U}",
+        "mv": 3,
+        "kind": "nonpermanent",
+        "is_draw": true
+      },
+      {
+        "num": 59,
+        "name": "Weather the Storm",
+        "cost": "{1}{G}",
+        "mv": 2,
+        "kind": "nonpermanent"
+      }
+    ],
+    "graveyard": [],
+    "library_size": 50,
+    "land_drops_left": 1,
+    "life_gained_this_turn": 0,
+    "upcoming_draws": [
+      "Arbor Elf",
+      "Feed the Clan",
+      "Nourish",
+      "Feed the Clan",
+      "Stroke of Genius",
+      "Forest"
+    ]
+  },
+  "opponent": {
+    "life": 20,
+    "battlefield": [
+      {
+        "name": "Conservatory",
+        "idx": 1,
+        "num": 100043,
+        "is_land": true
+      },
+      {
+        "name": "Kitchen",
+        "idx": 0,
+        "num": 100048,
+        "is_land": true
+      },
+      {
+        "name": "Shivan Gorge",
+        "idx": 2,
+        "num": 100049,
+        "is_land": true
+      }
+    ],
+    "library_size": 51,
+    "hand_size": 6,
+    "graveyard": []
+  },
+  "plans": [
+    {
+      "index": 0,
+      "summary": "land=Forest; cast: Living Wish \u2192 Galvanic Alchemist, Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Living Wish",
+        "Weather the Storm"
+      ],
+      "cast_order_canonical": [
+        "Living Wish",
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "summary": "land=Forest; cast: Weather the Storm, Living Wish \u2192 Galvanic Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Weather the Storm",
+        "Living Wish"
+      ],
+      "cast_order_canonical": [
+        "Weather the Storm",
+        "Living Wish"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "summary": "land=Forest; cast: Living Wish \u2192 Galvanic Alchemist, Stroke of Genius (X chosen at cast) \u2192 you draw",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Living Wish",
+        "Stroke of Genius"
+      ],
+      "cast_order_canonical": [
+        "Living Wish",
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "self",
+          "x": 1
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "summary": "land=Forest; cast: Stroke of Genius (X chosen at cast) \u2192 you draw, Living Wish \u2192 Galvanic Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Stroke of Genius",
+        "Living Wish"
+      ],
+      "cast_order_canonical": [
+        "Stroke of Genius",
+        "Living Wish"
+      ],
+      "actions": [
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "self",
+          "x": 1
+        },
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "summary": "land=Forest; cast: Stroke of Genius (X chosen at cast) \u2192 you draw, Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Stroke of Genius",
+        "Weather the Storm"
+      ],
+      "cast_order_canonical": [
+        "Stroke of Genius",
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "self",
+          "x": 1
+        },
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "summary": "land=Forest; cast: Weather the Storm, Stroke of Genius (X chosen at cast) \u2192 you draw",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Weather the Storm",
+        "Stroke of Genius"
+      ],
+      "cast_order_canonical": [
+        "Weather the Storm",
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "self",
+          "x": 1
+        }
+      ]
+    },
+    {
+      "index": 37,
+      "summary": "land=Forest; cast: Living Wish \u2192 Galvanic Alchemist, Stroke of Genius (X chosen at cast) \u2192 opponent draws, Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Living Wish",
+        "Stroke of Genius",
+        "Weather the Storm"
+      ],
+      "cast_order_canonical": [
+        "Living Wish",
+        "Stroke of Genius",
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "opponent"
+        },
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "summary": "land=Forest; cast: Living Wish \u2192 Galvanic Alchemist, Weather the Storm, Stroke of Genius (X chosen at cast) \u2192 opponent draws",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Living Wish",
+        "Weather the Storm",
+        "Stroke of Genius"
+      ],
+      "cast_order_canonical": [
+        "Living Wish",
+        "Weather the Storm",
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "opponent"
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "summary": "land=Forest; cast: Stroke of Genius (X chosen at cast) \u2192 opponent draws, Weather the Storm, Living Wish \u2192 Galvanic Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Stroke of Genius",
+        "Weather the Storm",
+        "Living Wish"
+      ],
+      "cast_order_canonical": [
+        "Stroke of Genius",
+        "Weather the Storm",
+        "Living Wish"
+      ],
+      "actions": [
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "opponent"
+        },
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "summary": "land=Forest; cast: Weather the Storm, Living Wish \u2192 Galvanic Alchemist, Stroke of Genius (X chosen at cast) \u2192 opponent draws",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Weather the Storm",
+        "Living Wish",
+        "Stroke of Genius"
+      ],
+      "cast_order_canonical": [
+        "Weather the Storm",
+        "Living Wish",
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "opponent"
+        }
+      ]
+    },
+    {
+      "index": 73,
+      "summary": "land=none; cast: Living Wish \u2192 Galvanic Alchemist, Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Living Wish",
+        "Weather the Storm"
+      ],
+      "cast_order_canonical": [
+        "Living Wish",
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 74,
+      "summary": "land=none; cast: Weather the Storm, Living Wish \u2192 Galvanic Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Weather the Storm",
+        "Living Wish"
+      ],
+      "cast_order_canonical": [
+        "Weather the Storm",
+        "Living Wish"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 91,
+      "summary": "land=none; cast: Living Wish \u2192 Galvanic Alchemist, Stroke of Genius (X chosen at cast) \u2192 you draw",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Living Wish",
+        "Stroke of Genius"
+      ],
+      "cast_order_canonical": [
+        "Living Wish",
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "self",
+          "x": 1
+        }
+      ]
+    },
+    {
+      "index": 92,
+      "summary": "land=none; cast: Stroke of Genius (X chosen at cast) \u2192 you draw, Living Wish \u2192 Galvanic Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Stroke of Genius",
+        "Living Wish"
+      ],
+      "cast_order_canonical": [
+        "Stroke of Genius",
+        "Living Wish"
+      ],
+      "actions": [
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "self",
+          "x": 1
+        },
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 108,
+      "summary": "land=none; cast: Stroke of Genius (X chosen at cast) \u2192 you draw, Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Stroke of Genius",
+        "Weather the Storm"
+      ],
+      "cast_order_canonical": [
+        "Stroke of Genius",
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "self",
+          "x": 1
+        },
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 109,
+      "summary": "land=none; cast: Weather the Storm, Stroke of Genius (X chosen at cast) \u2192 you draw",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Weather the Storm",
+        "Stroke of Genius"
+      ],
+      "cast_order_canonical": [
+        "Weather the Storm",
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "self",
+          "x": 1
+        }
+      ]
+    },
+    {
+      "index": 110,
+      "summary": "land=Forest; cast: Living Wish \u2192 Galvanic Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Living Wish"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 119,
+      "summary": "land=Forest; cast: Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 120,
+      "summary": "land=Forest; cast: Stroke of Genius (X chosen at cast) \u2192 you draw",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "self",
+          "x": 1
+        }
+      ]
+    },
+    {
+      "index": 121,
+      "summary": "land=Forest; cast: Living Wish \u2192 Galvanic Alchemist, Stroke of Genius (X chosen at cast) \u2192 opponent draws",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Living Wish",
+        "Stroke of Genius"
+      ],
+      "cast_order_canonical": [
+        "Living Wish",
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "opponent"
+        }
+      ]
+    },
+    {
+      "index": 130,
+      "summary": "land=Forest; cast: Stroke of Genius (X chosen at cast) \u2192 opponent draws, Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Stroke of Genius",
+        "Weather the Storm"
+      ],
+      "cast_order_canonical": [
+        "Stroke of Genius",
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "opponent"
+        },
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 131,
+      "summary": "land=Forest; cast: Weather the Storm, Stroke of Genius (X chosen at cast) \u2192 opponent draws",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Weather the Storm",
+        "Stroke of Genius"
+      ],
+      "cast_order_canonical": [
+        "Weather the Storm",
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "opponent"
+        }
+      ]
+    },
+    {
+      "index": 132,
+      "summary": "land=none; cast: Living Wish \u2192 Galvanic Alchemist",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Living Wish"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        }
+      ]
+    },
+    {
+      "index": 141,
+      "summary": "land=none; cast: Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 142,
+      "summary": "land=none; cast: Stroke of Genius (X chosen at cast) \u2192 you draw",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "self",
+          "x": 1
+        }
+      ]
+    },
+    {
+      "index": 143,
+      "summary": "land=none; cast: Living Wish \u2192 Galvanic Alchemist, Stroke of Genius (X chosen at cast) \u2192 opponent draws",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Living Wish",
+        "Stroke of Genius"
+      ],
+      "cast_order_canonical": [
+        "Living Wish",
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Living Wish",
+          "tutor_target": "Galvanic Alchemist"
+        },
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "opponent"
+        }
+      ]
+    },
+    {
+      "index": 152,
+      "summary": "land=none; cast: Stroke of Genius (X chosen at cast) \u2192 opponent draws, Weather the Storm",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Stroke of Genius",
+        "Weather the Storm"
+      ],
+      "cast_order_canonical": [
+        "Stroke of Genius",
+        "Weather the Storm"
+      ],
+      "actions": [
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "opponent"
+        },
+        {
+          "card": "Weather the Storm"
+        }
+      ]
+    },
+    {
+      "index": 153,
+      "summary": "land=none; cast: Weather the Storm, Stroke of Genius (X chosen at cast) \u2192 opponent draws",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Weather the Storm",
+        "Stroke of Genius"
+      ],
+      "cast_order_canonical": [
+        "Weather the Storm",
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Weather the Storm"
+        },
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "opponent"
+        }
+      ]
+    },
+    {
+      "index": 154,
+      "summary": "land=Forest; cast: (nothing)",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [],
+      "actions": []
+    },
+    {
+      "index": 155,
+      "summary": "land=Forest; cast: Stroke of Genius (X chosen at cast) \u2192 opponent draws",
+      "declared_order_payability": "not_verified",
+      "land": "Forest",
+      "casts": [
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "opponent"
+        }
+      ]
+    },
+    {
+      "index": 156,
+      "summary": "land=none; cast: (nothing)",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [],
+      "actions": []
+    },
+    {
+      "index": 157,
+      "summary": "land=none; cast: Stroke of Genius (X chosen at cast) \u2192 opponent draws",
+      "declared_order_payability": "not_verified",
+      "land": null,
+      "casts": [
+        "Stroke of Genius"
+      ],
+      "actions": [
+        {
+          "card": "Stroke of Genius",
+          "draw_target": "opponent"
+        }
+      ]
+    }
+  ],
+  "plans_total": 254,
+  "pass": {
+    "index": -1,
+    "summary": "pass -- cast nothing this phase"
+  },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}

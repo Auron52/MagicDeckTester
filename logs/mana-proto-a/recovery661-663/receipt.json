@@ -1,0 +1,287 @@
+{
+  "source_commit": "98179ab7a",
+  "files": [
+    {
+      "source": "recovery661-traces/recovery661-AA-1060761-trial-hold-d8b0_gi1060761.json",
+      "archive": "recovery661-traces/recovery661-AA-1060761-trial-hold-d8b0_gi1060761.json",
+      "bytes": 14993,
+      "sha256": "11d2d4e55a95df99881f8accdd37dc121df19721a0cadec8a0799c89f9eefc7c"
+    },
+    {
+      "source": "recovery661-traces/recovery661-AA-1060958-trial-hold-d8b0_gi1060958.json",
+      "archive": "recovery661-traces/recovery661-AA-1060958-trial-hold-d8b0_gi1060958.json",
+      "bytes": 30017,
+      "sha256": "ca2c38b822f3143abf7704b5b135ae5ead1bbba6c1a5ec1a8ed7a8e5617b1da8"
+    },
+    {
+      "source": "recovery661.err",
+      "archive": "recovery661.err.gz",
+      "bytes": 2727,
+      "sha256": "f099cce6e9dcb4f12514ae4311bd1f1e499887eaa5276a38c9a0605e1100568c"
+    },
+    {
+      "source": "recovery661.py",
+      "archive": "recovery661.py",
+      "bytes": 2565,
+      "sha256": "a39c2449eae2858f91c493eaf46379be8e7f4009b1685c0c50ffcf3da4a24bdc"
+    },
+    {
+      "source": "recovery661.out",
+      "archive": "recovery661.out.gz",
+      "bytes": 324,
+      "sha256": "63bb68d46493eb847c7f8d7506ba84f8ae0282882620a669c3626e30bd493002"
+    },
+    {
+      "source": "recovery661-meta.json",
+      "archive": "recovery661-meta.json",
+      "bytes": 1762,
+      "sha256": "76c1dd14c0d1fea840f310578901b9fd553264d5151b0ffa93db6bf09ce04df7"
+    },
+    {
+      "source": "recovery661.json",
+      "archive": "recovery661.json",
+      "bytes": 1864,
+      "sha256": "a90941933f70b6419a81b005b9048fe7d4e405981126690b43c2222b0b564ef6"
+    },
+    {
+      "source": "recovery661-wins/recovery661-AA-1060761-trial-hold-d8b0.units",
+      "archive": "recovery661-wins/recovery661-AA-1060761-trial-hold-d8b0.units.gz",
+      "bytes": 14,
+      "sha256": "196a2ea769fa2c25b5e30cd88aa0bdeb51593206940f20f9220276afcc116712"
+    },
+    {
+      "source": "recovery661-wins/recovery661-AA-1060761-trial-hold-d8b0.wins",
+      "archive": "recovery661-wins/recovery661-AA-1060761-trial-hold-d8b0.wins.gz",
+      "bytes": 27,
+      "sha256": "ebc559c6d5ac7c59e05a3b1e3e71b419cb6c472d5d47e343b81317b400593dcd"
+    },
+    {
+      "source": "recovery661-wins/recovery661-AA-1060958-trial-hold-d8b0.units",
+      "archive": "recovery661-wins/recovery661-AA-1060958-trial-hold-d8b0.units.gz",
+      "bytes": 14,
+      "sha256": "96c6f92c554aed53507fc0c5fe2b4a8a783ef3778c8feab95ec0b8a9fa2261e4"
+    },
+    {
+      "source": "recovery661-wins/recovery661-AA-1060958-trial-hold-d8b0.wins",
+      "archive": "recovery661-wins/recovery661-AA-1060958-trial-hold-d8b0.wins.gz",
+      "bytes": 27,
+      "sha256": "d881ad9bd52befd9774d0ba7fb24d577cd25aee013aef0cad0bc4a59b012cd80"
+    },
+    {
+      "source": "recovery663-wins/recovery663-Gods-1060172-trial-d8b0.units",
+      "archive": "recovery663-wins/recovery663-Gods-1060172-trial-d8b0.units.gz",
+      "bytes": 14,
+      "sha256": "5ca6463592758f24bb3a8a487cedc5b74f070cd80eb5ed400c633c8ed6754f8d"
+    },
+    {
+      "source": "recovery663-wins/recovery663-Gods-1060172-trial-d8b0.wins",
+      "archive": "recovery663-wins/recovery663-Gods-1060172-trial-d8b0.wins.gz",
+      "bytes": 27,
+      "sha256": "e23b068284276ed8f2601bc27a40539861af840620e63bdc5cd6606b7a8b9241"
+    },
+    {
+      "source": "recovery663-wins/recovery663-UnpredictableCyclone-1060419-trial-d8b0.units",
+      "archive": "recovery663-wins/recovery663-UnpredictableCyclone-1060419-trial-d8b0.units.gz",
+      "bytes": 15,
+      "sha256": "31727fcd19ca631a7ce604a788e7751b0d1fb43f1ca8ee0b7db06d2606ae3cf9"
+    },
+    {
+      "source": "recovery663-wins/recovery663-UnpredictableCyclone-1060419-trial-d8b0.wins",
+      "archive": "recovery663-wins/recovery663-UnpredictableCyclone-1060419-trial-d8b0.wins.gz",
+      "bytes": 27,
+      "sha256": "80260b29b98e8da4982c6071616fda7458b2f87b4e8d193c9b42126ac5a41448"
+    },
+    {
+      "source": "recovery663.err",
+      "archive": "recovery663.err.gz",
+      "bytes": 3274,
+      "sha256": "74e26bc6f393b6ac4bed5ad3f08909757ec80ad8a26b7ef5ea440031c3dc2b8a"
+    },
+    {
+      "source": "recovery663.out",
+      "archive": "recovery663.out.gz",
+      "bytes": 370,
+      "sha256": "b9addd637d5874cee6ca37df04bfec3716a4fccca170c91806cb5917e6ba8cdd"
+    },
+    {
+      "source": "recovery663.py",
+      "archive": "recovery663.py",
+      "bytes": 2584,
+      "sha256": "7a2877de0817e7d6d931e2a4934f88a8fd2b53394f62b7c54b6b623eaf4d2ca8"
+    },
+    {
+      "source": "recovery663-meta.json",
+      "archive": "recovery663-meta.json",
+      "bytes": 2569,
+      "sha256": "72cb306ef2da0c0c1b641b99fff3af6600623dcc4c6893095eaad44afbeb3ced"
+    },
+    {
+      "source": "recovery663.json",
+      "archive": "recovery663.json",
+      "bytes": 1800,
+      "sha256": "5b122cd8f3e76e07a2a3b6189e988398dae8dd3638086efe436ff775fcfdc027"
+    },
+    {
+      "source": "recovery663-traces/recovery663-Gods-1060172-trial-d8b0_gi1060172.json",
+      "archive": "recovery663-traces/recovery663-Gods-1060172-trial-d8b0_gi1060172.json",
+      "bytes": 41583,
+      "sha256": "72e756702458cbbbe14a810ba9b4549a5b411c844d7823db791648f1e166f55e"
+    },
+    {
+      "source": "recovery663-traces/recovery663-UnpredictableCyclone-1060419-trial-d8b0_gi1060419.json",
+      "archive": "recovery663-traces/recovery663-UnpredictableCyclone-1060419-trial-d8b0_gi1060419.json",
+      "bytes": 50457,
+      "sha256": "a5c9fff76f3d92ba1fceb6ae19ad05d2450abf5252388a016e0d138e0a2f0008"
+    },
+    {
+      "source": "alchemist660-deep-trial.out",
+      "archive": "alchemist660-deep-trial.out.gz",
+      "bytes": 4273,
+      "sha256": "f2a45ee7d6f71538182b5d0d72222bd450a26fd8e1f650d605fa11226cce340c"
+    },
+    {
+      "source": "alchemist660-t2-main.out",
+      "archive": "alchemist660-t2-main.out.gz",
+      "bytes": 13063,
+      "sha256": "0203a2c923a4c8133531a5da2cbf5170780efbc6955d0a86bca62cedd2766264"
+    },
+    {
+      "source": "alchemist660-normal-trial.err",
+      "archive": "alchemist660-normal-trial.err.gz",
+      "bytes": 923,
+      "sha256": "54d1d1a9bd9509ee5e2d8f2daa53ba21afee421666a5e04536d47db28a65d413"
+    },
+    {
+      "source": "alchemist660-deep-trial.err",
+      "archive": "alchemist660-deep-trial.err.gz",
+      "bytes": 954,
+      "sha256": "b3a6994312ec2ffdad4322294a9f6e99967a865f9239afba55a5c569bb3ee17d"
+    },
+    {
+      "source": "alchemist660-normal-old-traces/claude_s1060761_gi0.json",
+      "archive": "alchemist660-normal-old-traces/claude_s1060761_gi0.json",
+      "bytes": 27021,
+      "sha256": "bbabf6d3488bc319a59f89d9dbd49ab434cb7bb8b40fa6515c4fdc26e77aeaf3"
+    },
+    {
+      "source": "alchemist660-normal-old-traces/then_auto_s1060761_gi0_game.json",
+      "archive": "alchemist660-normal-old-traces/then_auto_s1060761_gi0_game.json",
+      "bytes": 36159,
+      "sha256": "dcfbb982b363fec3901929f1e5dfd998eea62057a752e4c5352dac5320b23bf4"
+    },
+    {
+      "source": "alchemist660-t3.out",
+      "archive": "alchemist660-t3.out.gz",
+      "bytes": 14473,
+      "sha256": "8462ed13e49ebc56898222d3637a6f4a6ae424203f80ed14e8761e7b5d74a9d9"
+    },
+    {
+      "source": "alchemist660-t2.err",
+      "archive": "alchemist660-t2.err.gz",
+      "bytes": 414,
+      "sha256": "f446ee86e2b7dc0a77a001394005db6a0e1f67b30b452376f4207d27c52a609e"
+    },
+    {
+      "source": "alchemist660-t1.err",
+      "archive": "alchemist660-t1.err.gz",
+      "bytes": 414,
+      "sha256": "f446ee86e2b7dc0a77a001394005db6a0e1f67b30b452376f4207d27c52a609e"
+    },
+    {
+      "source": "alchemist660-normal-trial-traces/claude_s1060761_gi0.json",
+      "archive": "alchemist660-normal-trial-traces/claude_s1060761_gi0.json",
+      "bytes": 31380,
+      "sha256": "c5adc3ac9d8b1c0c6039c9e89926ace2509fd4ca3a8e6d53adaa651198420972"
+    },
+    {
+      "source": "alchemist660-normal-trial-traces/then_auto_s1060761_gi0_game.json",
+      "archive": "alchemist660-normal-trial-traces/then_auto_s1060761_gi0_game.json",
+      "bytes": 35134,
+      "sha256": "820f733ad6d13a1b887b3f8ba555cd047ea35dfd1005fc3f2e70b4a248f9e64a"
+    },
+    {
+      "source": "alchemist660-t3.json",
+      "archive": "alchemist660-t3.json",
+      "bytes": 20239,
+      "sha256": "4692f3b2362e66ed1a9e880a7aa2937b24b10920cd8fe618ced38c374096e449"
+    },
+    {
+      "source": "alchemist660-deep-trial-traces/claude_s1060761_gi0.json",
+      "archive": "alchemist660-deep-trial-traces/claude_s1060761_gi0.json",
+      "bytes": 27874,
+      "sha256": "a3602c12190863dc0fc2f4594e064aee252ef399f6adbebd13d40200c428a804"
+    },
+    {
+      "source": "alchemist660-deep-trial-traces/then_auto_s1060761_gi0_game.json",
+      "archive": "alchemist660-deep-trial-traces/then_auto_s1060761_gi0_game.json",
+      "bytes": 15349,
+      "sha256": "2108b4430db299c9cc627e1941de136c66d9ac2603d26a297e973005f5b86a1b"
+    },
+    {
+      "source": "alchemist660-t1.out",
+      "archive": "alchemist660-t1.out.gz",
+      "bytes": 2786,
+      "sha256": "f384e9b2debe395d96f353c2d4e2e2093fad98c5aea990ed8e7353d0c8831d08"
+    },
+    {
+      "source": "alchemist660-t2.out",
+      "archive": "alchemist660-t2.out.gz",
+      "bytes": 1985,
+      "sha256": "a25697619025be86c5974bf44b037d32213d33c0ddaf791777e4e76ef0b556c0"
+    },
+    {
+      "source": "alchemist660-t2-main.err",
+      "archive": "alchemist660-t2-main.err.gz",
+      "bytes": 414,
+      "sha256": "f446ee86e2b7dc0a77a001394005db6a0e1f67b30b452376f4207d27c52a609e"
+    },
+    {
+      "source": "alchemist660-normal-old.out",
+      "archive": "alchemist660-normal-old.out.gz",
+      "bytes": 4505,
+      "sha256": "ee03c61537a990fb3a9ffaf5976f1460d8501e4f8bfd810894d88c42a074bf0a"
+    },
+    {
+      "source": "alchemist660-t2-main.json",
+      "archive": "alchemist660-t2-main.json",
+      "bytes": 18344,
+      "sha256": "14afa41fb28ffcd291ff573fd510c95b43f302ffd367e7a29535d48a4d1b23c9"
+    },
+    {
+      "source": "alchemist660-normal-old.err",
+      "archive": "alchemist660-normal-old.err.gz",
+      "bytes": 919,
+      "sha256": "21d5e93e069f458e950d131a6fc481bb7539739d6dbc04d036d2f68f5f322bb8"
+    },
+    {
+      "source": "alchemist660.py",
+      "archive": "alchemist660.py",
+      "bytes": 1784,
+      "sha256": "d7558f42c9bb1910381ae391f6aa78ba2558033272e4a86b93ccb59816a7a628"
+    },
+    {
+      "source": "alchemist660-t1.json",
+      "archive": "alchemist660-t1.json",
+      "bytes": 3645,
+      "sha256": "9a63cc77badb3e516db570c0222c3b05202e79bd9db28c7c8fbf22ff06e74cc6"
+    },
+    {
+      "source": "alchemist660-t2.json",
+      "archive": "alchemist660-t2.json",
+      "bytes": 2551,
+      "sha256": "42a91e072cc2901adaed17ae5c19f236f243a5d2399100af0708cea74169b2d1"
+    },
+    {
+      "source": "alchemist660-normal-trial.out",
+      "archive": "alchemist660-normal-trial.out.gz",
+      "bytes": 8435,
+      "sha256": "e1d0aeedb46a3bdbfc199bb2e251ab8fb02aa5091321dfc13cf8cbf5907a0618"
+    },
+    {
+      "source": "alchemist660-t3.err",
+      "archive": "alchemist660-t3.err.gz",
+      "bytes": 414,
+      "sha256": "f446ee86e2b7dc0a77a001394005db6a0e1f67b30b452376f4207d27c52a609e"
+    }
+  ]
+}

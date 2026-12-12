@@ -1,0 +1,35 @@
+{
+  "status": "COMPLETE",
+  "driver_pid": 3115247,
+  "source_commit": "98179ab7a",
+  "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+  "started_utc": "2026-12-12T07:14:29.986931+00:00",
+  "scope": "Two current-source full-game A holdingON actuald8/b0 recoveries; original normal targets3/5. No original-unrecoverability claim.",
+  "workers": 2,
+  "rss_cap_gb": 8,
+  "inputs": {
+    "src/cards/data/cards.json": "6ba2299815ac81769cfe0834dee1ce476bd0c73a87250cf5ba59f5e0ed6a7ee9",
+    "src/ai/data/heuristic_defaults.env": "3892412d17225ff0b05eee916c0233e0b92e9682571d69aff7ae3be9020e10bc",
+    "decks/Accomplished Alchemist/Accomplished Alchemist.cod": "1cde952eaddbd627331098609e1a5839878a72acb0baff0547534b5a627d4644",
+    "decks/Accomplished Alchemist/Accomplished Alchemist.keepmodel.exhaustive.profile.json.gz": "09640b944086ef40969c91dd2806d9522b4cf53566a6ad5f63c5e144ea7dac2b",
+    "decks/Accomplished Alchemist/Accomplished Alchemist.keepmodel.exhaustive.raw.json.gz": "59eb8cfc5bfd6fa5f2b83860cf094edee8f121c0c7d90fa1c7cf7af7d8d92795",
+    "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json": "da170d638d59841f228dfdb0824abb307c39756469a73bdb756c915367def1e9",
+    "decks/Accomplished Alchemist/Accomplished Alchemist.value.json": "1dfa3fe71d7fc1ff995a41886277ac6d31a2411c7e151cb55c7e4e1ad3d1a00c"
+  },
+  "lane_pid": 3115253,
+  "engine_own_exit": 0,
+  "results": {
+    "recovery661-AA-1060761-trial-hold-d8b0": {
+      "gi": 1060761,
+      "wt": 3,
+      "digest": "7898e2f0fc8d05f1"
+    },
+    "recovery661-AA-1060958-trial-hold-d8b0": {
+      "gi": 1060958,
+      "wt": 5,
+      "digest": "b7ca308d6540f1ae"
+    }
+  },
+  "fd_observations": [],
+  "completed_utc": "2026-12-12T07:14:39.524453+00:00"
+}
