@@ -234,7 +234,11 @@
 // `scepter_imprinted_card_number`. Classification: EXACT-MATCH per-object state; the physical
 // imprinted instant determines what this Scepter may cast, and two Scepters can hold different
 // cards. Fold it below only when nonzero so decks without Scepter retain their prior key.
-static_assert(sizeof(Permanent) == 344,
+// Coin Flip: CounterList now stores all seven counter types, including luck.
+// Luck and coin counts are folded as exact-match fields in Build() below.
+// DotH source marker: a transient original-object link, rejected by AtCleanBoundary.
+// 344 + 8 (merge: Scepter imprint and Coin Flip both added 8 bytes; each folded its own field).
+static_assert(sizeof(Permanent) == 352,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // The point of CounterList: this is what makes the erase path a memmove. If a future field breaks
@@ -733,7 +737,12 @@ static_assert(sizeof(Player) == 224,
 // deck_has_upkeep_exchange (DECK CONSTANTS stamped in StampDeckTraits -- nothing to fold); opponent_lost_in_own_turn
 // (terminal: set only when OpponentHasLost is already true -- nothing to fold). (Puca's Mischief rides the existing
 // upkeep land-search pin stream, already folded.) Padding took the rest.
-static_assert(sizeof(GameState) == 1824,   // + the Donate cluster's stamps (8, with padding)
+// Coin Flip: the physical-card event tape and phased-out objects are folded in Build() below.
+// +8 bytes (2026-12-10, Coin Flip flip-blind): GameState::coin_flip_salt -- future-determining (it selects the
+// flip tape) on a blinded search copy, FOLDED in Build() value-gated (0 in real play and every unblinded search).
+// DotH pending queue/cursor (+32): transient obligations are rejected by AtCleanBoundary.
+// 1912 + 8 (merge with the Donate cluster stamps; both sides folded their own fields).
+static_assert(sizeof(GameState) == 1920,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -931,6 +940,9 @@ inline bool Covers(const DomSnap& A, const DomSnap& B)
 // leaves float behind when UpkeepFloatClearEnabled is off), which is exactly why it is checked.
 inline bool AtCleanBoundary(const GameState& s)
 {
+    // Pending upkeep triggers are transient, identity-sensitive obligations, not a clean
+    // dominance boundary. Fully keyed by the sim/physical keys; memberwise board equality.
+    if (!s.upkeep_sac_tutor_triggers.empty() || s.next_upkeep_sac_tutor != 0) { return false; }
     if (!s.stack.empty())                     { return false; }
     if (s.floating_mana.Total() > 0)          { return false; }
     if (s.floating_creature_mana.Total() > 0) { return false; }   // creature-only float: same class
@@ -946,6 +958,7 @@ inline bool AtCleanBoundary(const GameState& s)
     {
         // Until-end-of-turn state that cleanup is supposed to have cleared. If any survives, the
         // state is not where we think it is and no comparison is safe.
+        if (p.upkeep_sac_tutor_source) { return false; }
         if (p.damage != 0 || p.pending_death_trigger != 0)          { return false; }
         if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)     { return false; }
         if (p.temp_haste || p.is_animated || p.exile_at_end
@@ -1080,6 +1093,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     if (s.deck_reads_mv_cast) { fold(static_cast<std::uint64_t>(s.mv_cast_this_turn)); }
     fold(static_cast<std::uint64_t>(s.casts_remaining_this_turn));
     fold(static_cast<std::uint64_t>(s.free_casts_available));
+    if (s.yusri_free_cast_this_turn) { fold(0x7A5F1ull); }
     fold(static_cast<std::uint64_t>(s.scripted_cheat_choice));
     fold(static_cast<std::uint64_t>(s.scripted_discard_choice));
     // Surtland Flinger's searched victim pin: written during the turn's apply, consumed in the
@@ -1481,6 +1495,26 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // DICE ROLLED (Neverwinter Hydra; Player::dice_rolled): per-GAME, future-determining (the next
         // roll's index into the seeded stream). Value-gated, so every deck that rolls nothing keeps its key.
         if (p.dice_rolled > 0) { fold(0xD1CEull); fold(static_cast<std::uint64_t>(p.dice_rolled)); }
+        if (!s.coin_flip_events_by_card.empty())
+        {
+            fold(0xC01Full);
+            for (const auto& [card_number, count] : s.coin_flip_events_by_card)
+            { fold(static_cast<std::uint64_t>(card_number)); fold(static_cast<std::uint64_t>(count)); }
+        }
+        // The flip-blind salt (blind search copies only; 0 = real play) selects the tape: value-gated.
+        if (s.coin_flip_salt != 0) { fold(0xC01F5ull); fold(s.coin_flip_salt); }
+        if (!s.phased_out_permanents.empty())
+        {
+            fold(0xC01F0ull);
+            for (const Permanent& held : s.phased_out_permanents)
+            {
+                fold(static_cast<std::uint64_t>(held.card.m_number));
+                fold(held.card.m_name_hash);
+                fold(static_cast<std::uint64_t>(held.controller_index));
+                for (const Counter& c : held.counters)
+                { fold(static_cast<std::uint64_t>(c.type)); fold(static_cast<std::uint64_t>(c.count)); }
+            }
+        }
         // RAD COUNTERS (Mariposa Military Base): NOT per-turn scratch like the three counters
         // above -- they persist across untaps and are future-determining twice over (they cheapen
         // Mariposa's draw, and they mill + cost life at every precombat main). Gated on nonzero so
@@ -1755,6 +1789,14 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.AttacksThisTurn() != 0)           { mfold(0xA77C0ull + static_cast<std::uint64_t>(p.AttacksThisTurn())); }
         // Vanishing's time counters (Keldon Marauders): exact-match, gated on nonzero (see the 328 -> 336 note).
         if (p.time_counters != 0)               { mfold(0x7133Eull); mfold(static_cast<std::uint64_t>(p.time_counters)); }
+        for (const Counter& c : p.counters)
+        {
+            if (c.type == Counter::Type::Coin || c.type == Counter::Type::Luck)
+            {
+                mfold(c.type == Counter::Type::Coin ? 0xC01C0ull : 0xC01C1ull);
+                mfold(static_cast<std::uint64_t>(c.count));
+            }
+        }
         if (wired)
         {
             mfold(0xA77Aull);
@@ -1792,6 +1834,11 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
                     raw[static_cast<std::size_t>(DomAxis::PoisonCounter)]    += c.count; break;
                 case Counter::Type::Depletion:
                     raw[static_cast<std::size_t>(DomAxis::DepletionCounter)] += c.count; break;
+                case Counter::Type::Coin:
+                case Counter::Type::Luck:
+                    // These are threshold/provenance counters, with no safe dominance direction.
+                    // Their exact count is included in the permanent's identity key below.
+                    break;
                 // No default: adding a Counter::Type must not compile until it is dispositioned
                 // here AND given a direction in DominanceAxisDirection.
             }

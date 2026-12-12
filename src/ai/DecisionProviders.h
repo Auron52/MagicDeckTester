@@ -2101,9 +2101,34 @@ public:
 class HinataProvider : public DeckProvider
 {
 public:
+    bool UsesAutomaticOrchardPreparations() const override;
+    bool MayOfferAutomaticOrchardSetup(const GameState& s, bool pre) const override;
+    void AutomaticOrchardSetupActions(const GameState& s, bool pre,
+        const std::vector<Action>& legal, std::vector<Action>& out,
+        bool first_setup = false) const override;
+    bool AutomaticOrchardSetupTailAllowed(const GameState& s,
+        const std::vector<Action>& actions, bool pre) const override;
+
+    bool RestrictsSelectedPrefixActions() const override;
+    bool SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+        const std::vector<int>& sel, bool is_pre_combat) const override;
+    bool CollectedOrchardTailAllowed(const GameState& prefix,
+        const std::vector<Action>& tail, bool is_pre_combat) const override;
+    bool AutomaticOrchardPreparations(const GameState& s, bool is_pre_combat,
+        const Card& payoff, const std::vector<Action>& legal_taps,
+        std::vector<std::vector<Action>>& preparations) const override;
+    int BankManaTapEval(const GameState& s, const Permanent& source,
+                       const CardDefinition* def, bool is_pre_combat) const override;
+    bool HasGreedyPrefixValueAdjustment() const override;
+    int GreedyPrefixValueAdjustment(const GameState& before, const GameState& prefix,
+                                     const std::vector<Action>& cands,
+                                     const std::vector<int>& sel, bool is_pre_combat) const override;
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "Hinata"; }
+    bool RestrictsCollectedActions() const override { return true; }
+    bool CollectedActionAllowed(const GameState& s, const Action& a,
+                                bool is_pre_combat) const override;
     // The Irencrag waste gate (MTG_IRENCRAG_WASTE + the MTG_IRENCRAG_* rule arms): see the definition.
     bool RestrictorSubsetWasted(const GameState& s, const std::vector<Action>& cands,
                                 const std::vector<int>& sel, int j, int pool_total,
@@ -2185,6 +2210,8 @@ public:
     //
     // DEFAULT OFF -> byte-identical.
     bool ClassifiesMainPhases() const override;
+    bool PlaysOnlySecondMain() const override;
+    bool Main1LandDropFolded(const GameState&) const override;
     // ...and the per-card doctrine that makes "everything" literal, rather than leaving it to the
     // base template classifier (which sends Draw* to Both and Tier-3 `None` to Main1-by-doubt).
     std::optional<MainPhase> MainPhaseOverride(const GameState&,
@@ -2248,6 +2275,8 @@ public:
     // Archetype gates relocated out of the solver (audit B1/B2): the untap-ritual cast variant and
     // Soulfire's own-target branch only earn their keep with Hinata's discount online.
     bool ShouldEmitUntapRitual(const GameState&) const override;
+    std::vector<LiteralManaTapPins> UntapRitualTapChoices(const GameState&,
+        const std::vector<LiteralManaTapSource>&) const override;
     bool BranchSoulfireOwnTargets(const GameState&) const override;
     // Hold mana dorks back from combat: a 0-power, no-trigger creature (Ornithopter of Paradise)
     // deals nothing when it swings and only taps itself -- forfeiting the mana that the (now
@@ -2602,6 +2631,10 @@ public:
     //   FREE-GAIN: Suture Priest, Soul Warden, Essence Warden, Birds of Paradise, Varchild's War-Riders -- no
     //     enter trigger and nothing on the battlefield that can cost us vs the goldfish, so on the stable shuffle
     //     the put weakly dominates leaving the copy in the library (the mimic argument in the doc).
+    bool CanRespondToSacTutor(const GameState&, const GameState::UpkeepSacTutorTrigger&) const override;
+    std::vector<int> SacTutorResponseTaps(const GameState&,
+        const GameState::UpkeepSacTutorTrigger&, bool,
+        const std::vector<std::string>&) const override;
     bool SacTutorPutsCommute(const CardDefinition& a, const CardDefinition& b) const override;
     bool SacTutorFreeGainPut(const CardDefinition& d) const override;
 };
@@ -4715,6 +4748,8 @@ public:
 class StuffyDollProvider : public DeckProvider
 {
 public:
+    int BankManaTapEval(const GameState& s, const Permanent& source,
+                       const CardDefinition* def, bool is_pre_combat) const override;
     void ReflectTargetCandidates(const GameState& s, int src_number, int controller, int amount, int kind,
                                  std::vector<int>& io) const override;
     // Step 9b, USER-approved HEURISTIC prunes (restrict-only; lifted by MTG_UNPRUNE=redirectwindow / gchost /
@@ -4742,6 +4777,9 @@ public:
     //     those plans stay searched but are move-ordered LAST (PlanMoveOrderBack). Definitions hold the USER rulings.
     bool RestrictsCollectedActions() const override;
     bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    bool RestrictsSelectedPrefixActions() const override;
+    bool SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+                                       const std::vector<int>& sel, bool is_pre_combat) const override;
     bool PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands,
                            const std::vector<int>& sel, bool projected_lethal) const override;
     std::optional<MainPhase> MainPhaseOverride(const GameState& s, const CardDefinition& def) const override;
@@ -6632,6 +6670,47 @@ public:
     static constexpr int kDiscardManaQuotaRipple = 4;   // a granter on bf ("3 or 4 mana maximum"; 4 = the most needed)
 };
 
+// Coin Flip: a zero-cost Efreet stack has arbitrarily many legal sizes. Keep
+// the search on payoff milestones found from that card's deterministic flip tape.
+class CoinFlipProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "CoinFlip"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "Coin-flip combo search and deck-out bound not assessed." }; }
+    std::vector<int> FreneticStackCounts(const GameState& s, const Permanent& source,
+                                        int max_count) const override;
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller,
+                                             const CardParams& pp) const override;
+    int EnumGroupCap() const override;
+    void TavernVictimCandidates(const GameState& s, const Permanent& source,
+                                std::vector<int>& indices) const override;
+    bool DrawXCopyOffered(const GameState& s, const CardDefinition& def, int hand_index,
+                          bool target_opponent) const override;
+    std::vector<int> DrawXCandidates(const GameState& s, const CardDefinition& def,
+                                     bool target_opponent, int max_affordable) const override;
+    // Cleanup discard (MTG_COIN_SMART_DISCARD, default ON since 2026-12-10): combo-aware keep buckets, see the .cpp.
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    std::vector<int> CleanupDiscardShedOrder(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    std::vector<int> CoinCleanupRanking(const GameState& s) const;
+    bool OfferDuplicateLegendCast(const GameState& s, int controller,
+                                  const CardDefinition& def) const override;
+    int YusriFlipCount(const GameState& s, const Permanent& source, int max_count) const override;
+    std::vector<int> FieryStopCounts(const GameState& s, const Card& source,
+                                    int max_count) const override;
+    bool ShouldAttackWith(const GameState& s, const Permanent& attacker) const override;
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool MayOpenRestrictedSecondMain() const override { return true; }
+    bool ComboCardValue(const GameState& s, const CardDefinition& def,
+                        int dmg_unit, int& out) const override;
+    bool PlanMoveOrderFront(const GameState& s, const std::vector<Action>& cands,
+                            const std::vector<int>& sel, bool projected_lethal) const override;
+    // The Tavern + Efreet + Braingeyser go-off as one verified ComboRoute action (MTG_COIN_ROUTE).
+    bool CoinRouteEnabled() const override;
+};
+
 class PiratesProvider : public DeckProvider
 {
 public:
@@ -6982,6 +7061,8 @@ bool TopResolveActive(const GameState& s);
 // (pooled sweeps), then an EXPLICITLY SET env value (nonzero = that mode, "0" = hard off --
 // the =0-means-off convention, and the A/B control over an opt-in), then the provider's
 // adopted opt-in. Env unset + no heurarm + no opt-in = 0, byte-identical off.
+bool ProviderMain2Only(const GameState& s);
+
 inline int M2FixModeFor(const GameState& s)
 {
     if (heurarm::Flag(heurarm::M2_FIX_RESOLVE, false)) { return 2; }
@@ -7172,6 +7253,16 @@ bool AlchemistComboOffWon(const GameState& s, int controller);
 
 // The ONE dispatch of Action::Kind::ComboRoute (rollout, executor main plan, executor continuation):
 // whichever route the provider owns. Three routes share the kind; they are mutually exclusive per deck.
+// THE COIN FLIP GO-OFF (DecisionProvider::CoinRouteEnabled; Coin Flip, USER 2026-12-09). Same
+// all-or-nothing shape as the equip route:
+//   PiecesInPlace -- the cheap inventory + mana gate (a NECESSARY condition only).
+//   Trial         -- play the go-off out on a COPY; 1 iff the opponent has lost.
+//   Apply         -- the identical procedure on the live state (the lockstep law).
+bool CoinRoutePiecesInPlace(const GameState& s, int controller);
+int  CoinRouteTrial(const GameState& s, int controller);      // 0 no, 1 WIN (lethal this turn)
+int  CoinRouteApply(GameState& s, int controller);            // same codes; live run on `s`
+bool CoinRouteInProgress();                                   // true inside a route playout (trial or apply)
+bool CoinRouteTraceOn();                                      // MTG_COIN_ROUTE_TRACE (diagnostic)
 int  ComboRouteApplyFor(GameState& s, int controller);
 
 // Abiding Grace's DOMINANCE FOLDS for a lifegain deck provider's GraceOptions override (USER-visible

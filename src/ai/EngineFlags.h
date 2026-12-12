@@ -9,12 +9,22 @@
 #include "../core/GameLogger.h"   // HumanPlayActive / HumanKarooFloatRuleOn (the legacy Karoo replay gate)
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
 #include <string>
 #include <utility>
 #include <vector>
+
+// Numeric diagnostic selector, unset=-1. Shared by rollout observation and the
+// live checkpoint log; it never enables replay or changes a searched choice.
+inline bool NonconvTraceSeedMatches(std::uint64_t game_seed)
+{
+    static const char* e = std::getenv("MTG_NONCONV_TRACE_SEED");
+    static const long long seed = e ? std::atoll(e) : -1;
+    return static_cast<long long>(game_seed) == seed;
+}
 
 // Worldfire's three red suspend costs plus a blue cantrip on Bloom and two
 // Steam Vents have one payable colour allocation: Bloom red, Vents blue.

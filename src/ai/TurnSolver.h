@@ -1,5 +1,6 @@
 #pragma once
 #include "../core/GameState.h"
+#include "../core/LiteralManaTaps.h"
 #include "../cards/CardDatabase.h"
 #include "PlanContext.h"   // PlanTraits (ComputePlanTraits below); header is Action-free on purpose
 #include "SearchBudget.h"
@@ -9,6 +10,7 @@ struct SuspendArrivalCtx;   // SpellEffects.h (the executor's suspended-tutor re
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -74,6 +76,7 @@ struct ContPins
     }
 };
 
+struct ObservedBreakpointFrame;
 struct PlanTrailFlips;   // SpellEffects.h (Morph INT-6: the plan's trail flips, TurnSolver::PlanTrailFlipsFor)
 
 // The line hold a recorded continuation cast was paid under (Action::rec_line_hold).
@@ -902,6 +905,7 @@ struct Action
                                        // 2026-09-30), also for a cast after a SAME-PLAN Hatchery
                                        // (MTG_REPLICATE_PENDING) and keyed by the autonomous dedup
                                        // (MTG_REPLICATE_SIG); never offered to the greedy picker.
+    LiteralManaTapPins ritual_taps; // owned literal choices for this untap ritual only
     InternedName remand_by;            // REMAND RIDER (CardParams::counters_target_spell_to_hand). Non-empty
                                        // = this CastFromHand of card_name (X) is immediately answered by a
                                        // Remand-type card of this NAME from hand, targeting X on the stack
@@ -1062,6 +1066,9 @@ struct Action
     // ran after the FIRST Hunt, the base plan's second Hunt then could not pay, T4 kill -> T5).
     // Nested records (breakpoint_casts) keep 0 -- they replay under their own recorded cast.
     int rec_bp_ord = 0;
+    // Realized owned admission tap, recorded before this continuation's casts.
+    // Ordinary trailing BankManaTap records retain their existing placement.
+    bool rec_orchard_collection_prefix = false;
     // A SITE-9-AFTER-DEFERRED SEGMENT (MTG_SITE9_AFTER_DEFERRED): the top-level records one site-9 continuation that
     // followed a deferred continuation appended to the deferred continuation's sink, stamped with the continuation
     // traits that continuation was applied under (one shared object per continuation, so pointer identity is the
@@ -1269,6 +1276,7 @@ struct CastRiders
                                         // AT PAYMENT if the bank holds one (the rollout's apply_one; the
                                         // executor passes Action::free_cast to cast_by_name positionally
                                         // and spends at the same point in CastSpellFromHand)
+    LiteralManaTapPins ritual_taps; // owned literal choices for this untap ritual only
     InternedName remand_by;             // Action::remand_by: answer this cast with a Remand of that name
                                         // (the rollout's apply_one and the executor's CastSpellFromHand)
     int      player_target   = 0;       // Action::player_target (Heroes' Reunion / Rest for the Weary:
@@ -1320,6 +1328,7 @@ struct CastRiders
         CastRiders r;
         r.delve_exile       = a.delve_exile;
         r.cast_from_top = a.cast_from_top;
+        r.ritual_taps = a.ritual_taps;
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;
         r.legend_keep       = a.legend_keep;
@@ -1497,12 +1506,50 @@ public:
         bool operator==(const PreTap&) const = default;
     };
 
+    // Owned admission segment. This is neither an observed-phase entry nor a
+    // captured tail: the whole plan still executes from its real original entry.
+    // Immutable values survive copies, canon continuation tagging and cache hits.
+    struct OrchardCollectionPrefix
+    {
+        std::vector<Action> taps;
+        std::vector<int> hand_numbers; // physical post-trigger hand used by tail collection
+        int next_token_number = 0;
+        bool operator==(const OrchardCollectionPrefix&) const = default;
+    };
+    struct OrchardCollectionPrefixRef
+    {
+        std::shared_ptr<const OrchardCollectionPrefix> value;
+        explicit operator bool() const { return static_cast<bool>(value); }
+        const OrchardCollectionPrefix* operator->() const { return value.get(); }
+        const OrchardCollectionPrefix& operator*() const { return *value; }
+        OrchardCollectionPrefixRef& operator=(std::shared_ptr<const OrchardCollectionPrefix> v)
+        { value = std::move(v); return *this; }
+        bool operator==(const OrchardCollectionPrefixRef& other) const
+        {
+            return value == other.value || (value && other.value && *value == *other.value);
+        }
+    };
+
+    struct MainSetupPrefix;
+    struct MainSetupPrefixRef
+    {
+        std::shared_ptr<const MainSetupPrefix> value;
+        explicit operator bool() const { return static_cast<bool>(value); }
+        const MainSetupPrefix* operator->() const { return value.get(); }
+        const MainSetupPrefix& operator*() const { return *value; }
+        bool operator==(const MainSetupPrefixRef& other) const;
+    };
+
     struct Plan
     {
         // The set of plays to execute this main phase. Execution order is canonical
         // (ActivateVial -> hand casts -> sacrifice-land casts -> graveyard casts ->
         // Land's Edge discards), applied by ApplyPlanDirect / AIEngine::TakeTurn.
         std::vector<Action> actions;
+        OrchardCollectionPrefixRef orchard_collection_prefix;
+        // A fully materialized, no-reveal setup followed by a recollected tail.
+        // Actions execute flat, while payment context switches exactly once.
+        MainSetupPrefixRef main_setup_prefix;
         int  value          = -1;   // -1 = nothing castable
         // EnumeratePlansWithLand scratch: the provider's land-drop key among equal plans
         // (DecisionProvider::LandPlanTieKey), stamped just before that function's final sort and read
@@ -2451,6 +2498,16 @@ public:
         bool operator==(const Plan&) const = default;
     };
 
+    struct MainSetupPrefix
+    {
+        Plan head;
+        Plan tail; // semantic post-head indices; never owns another setup
+        std::vector<int> entry_hand_numbers;
+        std::vector<int> post_head_hand_numbers;
+        std::string content_key;
+        bool operator==(const MainSetupPrefix&) const = default;
+    };
+
     // ============================================================================================
     // THE GREEDY PERMIT -- USER HARD RULE 2026-09-30 (docs/design/no-greedy-in-search-window.md):
     // "We need to make sure all of them are purged ... the code that calls that way should be
@@ -2495,7 +2552,9 @@ public:
     // ...whose greedy walk is SolveUncachedBody; SolveUncached adds the crack-first comparison (a battlefield
     // fetch whose untapped land pays this main's casts -- see "CRACK-FIRST ROOTS" in TurnSolver.cpp).
     // `floor_num`: only sources numbered above it (one canonical order per set of cracks).
-    static Plan SolveUncachedBody(const GameState& state, bool is_pre_combat, const GreedyPermit& permit);
+    static Plan SolveUncachedBody(const GameState& state, bool is_pre_combat, const GreedyPermit& permit,
+                                   bool include_orchard_banks = true,
+                                   const GameState* prefix_value_entry = nullptr);
     static Plan SolveCrackFirst(const GameState& state, bool is_pre_combat, const GreedyPermit& permit,
                                 int floor_num);
     // The rollout / d0 Arcanum Wings combat-swap pin (MTG_ROLLOUT_AURA_SWAP, Bruna sweep E): applied
@@ -2592,6 +2651,10 @@ public:
     // Card numbers in the active player's hand, for the breakpoint snapshot above. Cheap (one
     // small vector per armed breakpoint) and taken BEFORE the draw resolves.
     static std::vector<int> HandCardNumbers(const GameState& state);
+    static bool IsCollectedOrchardPrefixAction(const Plan& plan, const Action& action);
+    static int CollectedOrchardPreludeMask(const Plan& plan);
+    static void RebindCollectedOrchardHand(const GameState& state, Plan& plan);
+
 
     // ...and the AUTOMATIC "this cast put a card in hand" test built on it (MTG_BP_PUT_IN_HAND; see
     // EngineFlags.h for why the whitelists it replaces are the defect). Shared by both worlds --
@@ -3209,6 +3272,67 @@ public:
     // flips run at their queued steps). Read by both plan summaries (LineSummaryOfPlan, main.cpp SummarizePlan).
     static std::vector<std::size_t> FaceUpDisplayOrder(const GameState* state, const Plan& plan);
     static void              ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat);
+    // Mechanical transport only; callers must certify the no-reveal setup before
+    // recollection. A tail with a new phase-entry action is not a flat cast tail.
+    static std::optional<Plan> ComposeMainSetupPlan(const GameState& entry, const Plan& head,
+                                                   const GameState& post_head, const Plan& tail);
+    // Observe an ordinary scoring apply without changing its choices, timing or work.
+    // complete covers this apply's BREAKPOINT records only, not implicit root land,
+    // combat, turn boundaries or a complete future winning certificate. Unsupported
+    // scoring/recorded ordering is explicitly incomplete; callers must reject it.
+    enum class PassiveBreakpointOrigin
+    {
+        Unknown, InlineCantrip, TreasureHunt, StagedDraw, CastDraw, InlineEquipment,
+        SearchedCycle, PodChain, SnowLook, MainPostEntry, MainPostEntryReopen,
+        Deferred, DeferredPostEntry, DigDraw, DigChainEnd
+    };
+    struct PassiveBreakpointEvent
+    {
+        PassiveBreakpointOrigin origin = PassiveBreakpointOrigin::Unknown;
+        int site = -1;
+        std::size_t occurrence = 0;       // ALL actual resolver calls, never the conditional bp_seen
+        std::size_t site_occurrence = 0;  // zero-based among this site's actual calls
+        int seen_before = -1;             // original bp_seen, unchanged for masked/base plans
+        int main_ordinal = -1;            // original open main segment; -1 when no segment is open
+        bool class_on = false;
+        bool eligible = false;
+        bool resolved_by_plan = false;
+        std::vector<std::size_t> path;        // enclosing event occurrences, then this event
+        std::vector<std::size_t> record_path; // action indexes leading to this event's sink
+        bool has_record_sink = false;        // distinguishes a root sink from NO sink
+        std::size_t action_begin = 0;
+        std::size_t action_end = 0;           // [begin,end), including an explicitly empty interval
+        bool decision_returned = false;
+        bool closed = false;                 // ordinary continuation extent reached its explicit end
+        // Actual decision, independent of the legacy action-only playback script.
+        std::shared_ptr<const Plan> selected_plan;
+        std::shared_ptr<const GameState> entry;
+        std::shared_ptr<const GameState> exit;
+        std::shared_ptr<const ObservedBreakpointFrame> frame;
+        std::optional<std::vector<std::int64_t>> native_context;
+    };
+    struct PassiveBreakpointRecords
+    {
+        enum ClosureLimit : unsigned
+        {
+            ExecutorTimingNotVerified = 1u << 0,
+            DeferredOrNestedOrdering = 1u << 1,
+            NoReplaySink = 1u << 2,
+            DeferredPostCombatTail = 1u << 3,
+            UnscopedDecision = 1u << 4,
+            IncompleteActionRecords = 1u << 5,
+            UnclosedObservedEvent = 1u << 6
+        };
+        std::vector<Action> actions;
+        bool complete = true;   // legacy ACTION recording completeness; no replay authorization
+        std::vector<PassiveBreakpointEvent> events;
+        // Deliberately false: explicit observed closures do not establish executor
+        // timing/mandatory-effect coverage, particularly deferred/nested/tail paths.
+        bool all_bp_events_closed = false;
+        unsigned closure_limits = ExecutorTimingNotVerified;
+    };
+    static PassiveBreakpointRecords ApplyPlanWithPassiveRecords(
+        GameState& state, const Plan& plan, bool is_pre_combat);
     // Build the real dynamic replay script while applying a fixed plan, for executor parity tests.
     static void ApplyPlanWithRecordsForTest(GameState& state, Plan& plan, bool is_pre_combat);
     // How many candidates the SUMMIT-TWIN FOLD has declined in this process (TurnSolver.cpp SummitTwinFold).
@@ -3228,6 +3352,8 @@ public:
     // The post-apply state identity every candidate dedup keys on (BuildDedupKey), folded to 64 bits.
     // Tests only: it is how a unit case checks that two states collide (or do not) in that key.
     static std::uint64_t     DedupKeyOf(const GameState& state);
+    // Tests: simulation TT identity before the extra plan-dedup/breakpoint pin folds.
+    static std::uint64_t     SimulationKeyForTest(const GameState& state);
     // The land-order-canonical form of that key the search's post-apply dedup sets use (MTG_FOLD_LAND_ORDER_SEEN,
     // P5b-2): equal to DedupKeyOf unless the fold applies. Tests only.
     static std::uint64_t     LandOrderSeenKeyOf(const GameState& state);
@@ -3763,6 +3889,20 @@ public:
                                      bool mint_prefix = false, bool hand_demand = false,
                                      bool allow_partial = false);
     static bool IsPreTrickPut(const std::vector<Action>& acts, const Action& put);
+    // FORBIDDEN ORCHARD PRE-CAST TAP (MTG_ORCHARD_PRECAST_TAP, DEFAULT ON; a rules fix). A plan's Orchard
+    // BankManaTap ("tap for mana; create the opponent's Spirit") runs BEFORE the plan's casts, in both plan
+    // appliers (ApplyPlanDirect and AIEngine::TakeTurn, at the IsPreTrickPut point), and the trailing pass skips
+    // it. The Spirit has to exist when a spell's total cost is locked (CR 601.2f: Blasphemous Act's "{1} less for
+    // each creature on the battlefield") or its targets are chosen (601.2c: Fiery Gambit, Hinata's per-target
+    // discount); a tap made while paying (601.2g) or after the cast is too late. The floating mana then pays the
+    // casts. True only for a BankManaTap whose source is a taps_spawn_opp_token land (Kruphix banking keeps the
+    // trailing pass). The single reader of the flag for both worlds.
+    static bool IsOrchardPreCastTap(const Action& a);
+    // Scratch-board projection of the automatic pre-cast pass. Uses each selected tap's actual
+    // face and the real tap/Spirit pipeline; false means a selected tap cannot execute. Does not
+    // copy a board. Explicit human orders keep their existing ordered execution path.
+    static bool ApplyOrchardPreCastTaps(GameState& scratch, const std::vector<Action>& acts,
+                                        const std::vector<int>* selected = nullptr);
     // DOUBLER AFTER EXALTED (MTG_DOUBLER_AFTER_EXALTED, USER 2026-11-13; GameState::dbl_defer_* note):
     // the CR 500.4 half. Called by BOTH plan appliers (ApplyPlanDirect, the executor's TakeTurn) at the
     // same point, just before the whole-turn prepay: when the plan casts a power doubler and exalted is
@@ -4182,6 +4322,9 @@ public:
     static std::vector<Action> CollectActionsForTest(const GameState& state, bool is_pre_combat);
     // BuildSimKey (d3, 8 turns, no second main) folded to one word -- the state-key sensitivity tests (delve).
     static std::uint64_t SimKeyDigestForTest(const GameState& state);
+    // The same raw candidate list, for a provider-side go-off route that drives the engine's own actions link by
+    // link (CoinRouteTrial): each link is one of these actions, applied alone with ApplyPlan.
+    static std::vector<Action> CollectActionsForRoute(const GameState& state, bool is_pre_combat);
     // The cast-cap rules (TurnSolver.cpp): does executing `acts` in order cast past the cap; does a subset of
     // `cands` hold more casts than a cap LIVE at `state` leaves.
     static bool OrderBreachesCastCapForTest(const GameState& state, const std::vector<Action>& acts);
@@ -4731,6 +4874,7 @@ public:
     // recursive future turns. Null outside a lookahead solve.
     static const GameState* CurrentSearchRootState();
     static const GameState* CurrentFullSearchRootState();
+    struct ObservedContinuation;
     static Plan SolveWithLookahead(const GameState& state, bool is_pre_combat,
                                    int depth, int max_turns = 20,
                                    SearchBudget* budget = nullptr,
@@ -4738,7 +4882,8 @@ public:
                                    bool second_main = false,
                                    TranspositionTable* tt = nullptr,
                                    int* out_committed_win = nullptr,
-                                   int* out_committed_sub_depth = nullptr);
+                                   int* out_committed_sub_depth = nullptr,
+                                   ObservedContinuation* out_observed = nullptr);
 
     // One committed phase of a full-depth line: the plan to execute and whether it
     // is the pre-combat (true) or post-combat second main (false) of its turn.
@@ -4751,6 +4896,55 @@ public:
         // leaves it false. The executor's committed-line mirrors key on it.
         bool verified = false;
     };
+
+    // A conditional suffix observed during ACTUAL simulation, never a scalar leaf
+    // estimate or a searched-horizon certificate. Entry includes raw TurnSeq and
+    // ordered physical zones through complete GameState equality. No verified bit is set.
+    struct ObservedPhase
+    {
+        PhasePlan phase;
+        std::shared_ptr<const GameState> entry;
+        std::vector<std::int64_t> resolution_context;
+        const DecisionProvider* provider = nullptr;   // program-lifetime provider, never a search-root pointer
+        std::size_t index = 0;   // order WITHIN this conditional suffix, including repeated same-round mains
+        std::vector<PassiveBreakpointEvent> breakpoint_events;
+        bool all_bp_events_closed = false;   // never inferred from PhasePlan::verified or action counts
+        unsigned breakpoint_closure_limits = PassiveBreakpointRecords::ExecutorTimingNotVerified;
+        std::shared_ptr<const Plan> original_plan;   // root context before legacy BP actions were attached
+        std::shared_ptr<const GameState> exit;   // actual ApplyPlanDirect completion, after its scope drains
+        std::vector<std::int64_t> exit_resolution_context;
+    };
+    struct ObservedContinuation
+    {
+        enum class Provenance { None, SimulatedSuffix };
+        Provenance provenance = Provenance::None;
+        int win_turn = 0;
+        std::vector<ObservedPhase> phases;
+        std::shared_ptr<const GameState> terminal;
+        bool Complete() const
+        { return provenance == Provenance::SimulatedSuffix && terminal && !phases.empty(); }
+    };
+    // The future replay owner must pass its NEXT saved-phase cursor. This guards
+    // trail order, not executor checkpoint/reentry parity (not wired in this slice).
+    // Semantic context at an ordinary DEFERRED native node. Local apply depth is
+    // structural; payer frames are owned/rebound separately. All external choices
+    // and arming watermarks retain exact values; unsupported effect frames reject.
+    static std::optional<std::vector<std::int64_t>> ObservedNativeBreakpointContext(const GameState& state);
+    static bool ObservedCoinNativePhaseSupported(const ObservedPhase& phase);
+    static bool PlainCantripBreakpointClassOn();
+    static bool ObservedPhaseMatches(const ObservedPhase& phase, const GameState& state, bool pre,
+                                     std::size_t next_phase_index);
+    // Read-only diagnostics; no plan derivation, state normalization or replay authority.
+    static std::string DescribeObservedPhaseMismatch(const ObservedPhase& phase, const GameState& state);
+    static std::optional<ObservedPhase> ObserveNativePhaseForTest(GameState& state, const Plan& plan, bool pre);
+    static void ObserveAppliedPlanForTest(GameState& state, const Plan& plan, bool pre,
+                                         ObservedContinuation* out);
+    static void ObserveAppliedPhasesForTest(GameState& state, const std::vector<PhasePlan>& phases,
+                                           ObservedContinuation* out);
+    // Test hook: the real memoizing rollout wrapper. A scalar cache hit returns no payload.
+    static int SimulateObservedForTest(const GameState& state, int depth, int max_turns,
+                                      bool second_main, TranspositionTable* tt,
+                                      ObservedContinuation* out);
 
     // The optimal line found by a full-depth search: the win turn it achieves and
     // the exact sequence of per-turn phase plans (pre-combat, then second main when
@@ -5064,3 +5258,8 @@ extern thread_local std::vector<std::string>* g_human_step_fail_sink;
 
 // The kick-count cap CollectActions offers multikicker / squad casts up to (the opponent's starting life; TurnSolver.cpp).
 int MultikickCountCap();
+
+inline bool TurnSolver::MainSetupPrefixRef::operator==(const MainSetupPrefixRef& other) const
+{
+    return value == other.value || (value && other.value && *value == *other.value);
+}

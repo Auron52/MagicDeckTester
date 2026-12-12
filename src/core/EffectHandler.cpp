@@ -2,6 +2,7 @@
 #include "SpellEffects.h"
 #include "RolloutTouch.h"
 #include "IndexCarry.h"
+#include "GameLogger.h"   // g_real_resolution + heurarm::t_job_name (MTG_DRAWX_TRACE)
 #include <algorithm>
 #include "EnvFlags.h"
 #include <mutex>
@@ -460,7 +461,30 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
 
         case CardTemplate::DirectDamage:
         {
-            ResolveDirectDamage(state, entry, def);
+            if (def.params.fiery_gambit)
+            {
+                // Krark's copy may have killed the creature targeted by the
+                // original. Resolve by physical identity, not a shifted index;
+                // an all-illegal-target spell does not flip or grant riders.
+                int target_index = -1;
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                {
+                    const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+                    if (p.card.m_number == entry.enchant_target && p.card.IsCreature()
+                        && SpellCanTargetPermanent(state, entry.controller_index, p))
+                    { target_index = i; break; }
+                }
+                if (target_index < 0) { MoveToGraveyard(state, entry); return true; }
+                StackEntry resolved = entry;
+                resolved.targets.front().permanent_index = target_index;
+                const int wins = ResolveFieryGambitFlips(
+                    state, entry.controller_index, entry.source, entry.chosen_x.value_or(3));
+                CardDefinition hit = def;
+                hit.params.damage = wins >= 1 ? 3 : 0;
+                ResolveDirectDamage(state, resolved, hit);
+                ResolveFieryGambitRiders(state, entry.controller_index, wins);
+            }
+            else { ResolveDirectDamage(state, entry, def); }
             return true;
         }
 
@@ -919,9 +943,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 }
                 // Extra-turn sorceries grant the turn only on successful resolution.
                 // A cast trigger (Emrakul) is handled separately above the spell.
-                for (int k = 0; k < def.params.extra_turns_on_resolve; ++k)
-                { ResolveCastTriggerExtraTurn(state, def.card.m_name.str(),
-                    entry.player_target != 0 ? 1 - entry.controller_index : entry.controller_index); }
+                if (!def.params.extra_turn_requires_coin_win
+                    || FlipCoin(state, entry.controller_index, entry.source))
+                {
+                    for (int k = 0; k < def.params.extra_turns_on_resolve; ++k)
+                    { ResolveCastTriggerExtraTurn(state, def.card.m_name.str(),
+                        entry.player_target != 0 ? 1 - entry.controller_index : entry.controller_index); }
+                }
                 // Worldfire: exile every permanent / hand / graveyard, then each life total becomes 1 --
                 // the LAST effect before the spell itself moves to the (emptied) graveyard. Shared resolver;
                 // rollout twin in apply_one just before its graveyard move (lockstep). Two param tests else.
@@ -1003,14 +1031,14 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
         {
             damage = SnowPermanentCount(state, entry.controller_index);
         }
-        // Soulfire Eruption: bounded multi-target dig. Exile + STAGE the top N cards (opponent +
-        // opp creatures + self-if-safe), the face takes the highest MV, the controller the lowest.
-        // Mirrors ApplyPlanDirect (lockstep). `damage` = face damage, applied to the opp by the
-        // target loop below; self-damage is applied here.
+        // Resolve the cast-time Soulfire declaration in its fixed positional order.
+        // Payment-created creatures are not additional targets. The shared helper
+        // stages each legal target's card and returns the face/self damage.
         if (def.params.damage_equals_top_mv)
         {
             SoulfireResult sr = SoulfireDig(state, entry.controller_index,
-                                            entry.soulfire_own_targets.value_or(0), &def, "exec");
+                                            entry.soulfire_own_targets.value_or(0), &def, "exec",
+                                            entry.soulfire_targets ? &*entry.soulfire_targets : nullptr);
             damage = sr.face_damage;
             state.players[entry.controller_index].life -= sr.self_damage;
             state.MarkPlayerDealtDamage(entry.controller_index, sr.self_damage);
@@ -1390,6 +1418,21 @@ void EffectHandler::ResolveDrawX(GameState& state, const StackEntry& entry,
             if (t.type == Target::Type::Player) { at_opponent = (t.player_index != entry.controller_index); break; }
         }
     }
+    // MTG_DRAWX_TRACE (DIAGNOSTIC, default OFF; no play change): one stderr line per REAL draw-X resolution, so a
+    // pooled A/B can pair the arms' Braingeyser sizes game by game (the Coin Flip non-clairvoyant keep-back study).
+    if (g_real_resolution)
+    {
+        static const bool s_trace = EnvOn("MTG_DRAWX_TRACE");
+        if (s_trace)
+        {
+            std::fprintf(stderr, "[drawx] job=%s seed=%llu T%d opp=%d X=%d lib=%d hand=%d\n",
+                         heurarm::t_job_name ? heurarm::t_job_name : "-",
+                         static_cast<unsigned long long>(state.game_seed), state.turn_number, at_opponent ? 1 : 0,
+                         entry.chosen_x.value_or(0),
+                         static_cast<int>(state.players[static_cast<std::size_t>(entry.controller_index)].library.size()),
+                         static_cast<int>(state.players[static_cast<std::size_t>(entry.controller_index)].hand.size()));
+        }
+    }
     PerformDrawX(state, entry.controller_index, at_opponent, entry.chosen_x.value_or(0));
     MoveToGraveyard(state, entry);
 }
@@ -1480,6 +1523,23 @@ void EffectHandler::PushCastTriggers(GameState& state, const CardDefinition& def
         te.source           = def.card;
         te.controller_index = controller;
         state.stack.push_back(std::move(te));
+    }
+    if (def.card.IsInstant() || def.card.IsSorcery())
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != controller) { continue; }
+            const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+            if (!pd || !pd->params.krark_cast_flip) { continue; }
+            StackEntry te;
+            te.type = StackEntry::EntryType::Triggered;
+            te.trigger_kind = StackEntry::TriggerKind::KrarkCoin;
+            te.source = def.card;
+            te.source.m_number = number;
+            te.controller_index = controller;
+            te.enchant_target = p.card.m_number;
+            state.stack.push_back(std::move(te));
+        }
     }
     // Emrakul, the Aeons Torn: "When you cast this spell, take an extra turn after this one." One entry per
     // granted turn. Lockstep twin: apply_one's inline cast-trigger block. 0 for every other card.
@@ -1613,6 +1673,16 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     e.source.m_number  = card.m_number;   // preserve per-copy ID
     e.controller_index = controller;
     e.is_copy          = cast_copy;
+    if (def->params.damage_equals_top_mv)
+    {
+        e.soulfire_targets = DeclareSoulfireTargets(state, controller, 0, *def, true);
+        // SoulfireDig returns the combined opposing-face damage for the shared
+        // direct-damage target loop, just as on a paid hand cast.
+        Target face;
+        face.type = Target::Type::Player;
+        face.player_index = 1 - controller;
+        e.targets.push_back(face);
+    }
     // A free cast (cascade / ripple / readiness) is not a cast FROM HAND: a rebound spell cast this way is not
     // exiled for rebound (CR 702.88a). Gated on the param so every other free cast keeps its old entry exactly.
     if (def->params.rebound) { e.cast_from_hand = false; }
@@ -1740,6 +1810,76 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
             if (!original) { return true; }
             auto copy = MakeAscensionCopy(state, *original, def);
             if (copy) { state.stack.push_back(std::move(*copy)); }
+            return true;
+        }
+        case StackEntry::TriggerKind::KrarkCoin:
+        {
+            Card krark;
+            krark.m_name = "Krark, the Thumbless";
+            krark.RehashName();
+            krark.m_number = entry.enchant_target;
+            const bool won = FlipCoin(state, entry.controller_index, krark);
+            for (int i = static_cast<int>(state.stack.size()) - 1; i >= 0; --i)
+            {
+                StackEntry& original = state.stack[static_cast<std::size_t>(i)];
+                if (original.type != StackEntry::EntryType::Spell || original.is_copy
+                    || original.source.m_number != entry.source.m_number) { continue; }
+                if (won)
+                {
+                    StackEntry copy = original;
+                    copy.is_copy = true;
+                    // Krark permits new targets for the copy. Fiery Gambit is the
+                    // creature-targeted spell in this deck; offer the live board.
+                    if (def.params.fiery_gambit && g_play_target_chooser)
+                    {
+                        std::vector<ChosenTarget> suggested;
+                        for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+                        {
+                            if (state.battlefield[static_cast<std::size_t>(bi)].card.m_number
+                                == copy.enchant_target)
+                            { suggested.push_back({1, bi, 0}); break; }
+                        }
+                        const auto picked = (*g_play_target_chooser)(state, def,
+                            entry.controller_index, 1, 3, suggested);
+                        if (!picked.empty() && picked[0].kind == 1
+                            && picked[0].index >= 0
+                            && picked[0].index < static_cast<int>(state.battlefield.size())
+                            && state.battlefield[static_cast<std::size_t>(picked[0].index)].card.IsCreature())
+                        {
+                            copy.targets.clear();
+                            Target t;
+                            t.type = Target::Type::Permanent;
+                            t.permanent_index = picked[0].index;
+                            copy.targets.push_back(t);
+                            copy.enchant_target = state.battlefield[static_cast<std::size_t>(picked[0].index)].card.m_number;
+                        }
+                    }
+                    if (def.params.draw_target_player && g_play_target_chooser)
+                    {
+                        for (Target& t : copy.targets)
+                        {
+                            if (t.type != Target::Type::Player) { continue; }
+                            const auto picked = (*g_play_target_chooser)(state, def,
+                                entry.controller_index, 1, 0,
+                                { ChosenTarget{ 0, t.player_index, 0 } });
+                            if (!picked.empty() && picked[0].kind == 0
+                                && (picked[0].index == entry.controller_index
+                                    || picked[0].index == 1 - entry.controller_index))
+                            { t.player_index = picked[0].index; }
+                            break;
+                        }
+                    }
+                    state.stack.push_back(std::move(copy));
+                }
+                else
+                {
+                    Card returned = original.source;
+                    returned.m_is_staged = false;
+                    state.stack.erase(state.stack.begin() + i);
+                    EnterHand(state, entry.controller_index, returned, HandEntryReason::Bounce);
+                }
+                break;
+            }
             return true;
         }
         case StackEntry::TriggerKind::ExtraTurn:

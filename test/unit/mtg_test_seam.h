@@ -109,6 +109,31 @@ struct MtgTestSeam
         e.m_committed_line.push_back(pp);
     }
 
+    // Install one native phase independently of the production suffix owner.
+    // A copied phase keeps event payload alive through real MainPhase.
+    static void CommitObservedNativePhase(AIEngine& e, const TurnSolver::ObservedPhase& phase)
+    {
+        e.m_observed_native_phase = phase;
+        CommitPhasePlan(e, *phase.original_plan, phase.phase.is_pre_combat);
+    }
+    static long long ObservedNativeNodes(const AIEngine& e) { return e.m_observed_native_nodes; }
+    static long long ObservedNativeRejections(const AIEngine& e) { return e.m_observed_native_rejections; }
+    static bool HasObservedNativePhase(const AIEngine& e) { return e.m_observed_native_phase.has_value(); }
+    static void GeMainPhase(GameEngine& g, GameState& s, bool pre) { g.MainPhase(s, pre); }
+    static void GeBeginMainPhase(GameEngine& g, GameState& s, bool pre) { g.BeginMainPhase(s, pre); }
+
+    static void SetPendingObserved(AIEngine& e, TurnSolver::ObservedContinuation observed)
+    { e.ClearObservedContinuation(); e.m_pending_observed = std::move(observed); }
+    static const TurnSolver::ObservedContinuation& PendingObserved(const AIEngine& e)
+    { return e.m_pending_observed; }
+    static std::size_t ObservedNext(const AIEngine& e) { return e.m_pending_observed_next; }
+    static void SetObservedNext(AIEngine& e, std::size_t next) { e.m_pending_observed_next = next; }
+    static long long ObservedNativePhases(const AIEngine& e) { return e.m_observed_native_phases; }
+    static bool ObservedTerminalEqual(const AIEngine& e) { return e.m_observed_terminal_equal; }
+    static std::size_t CommittedPhases(const AIEngine& e) { return e.m_committed_line.size(); }
+    static int RolloutFrom(AIEngine& e, GameState trial, int max_turns, GameEngine::ResumeAt from)
+    { return e.RolloutWinTurnFrom(std::move(trial), max_turns, from); }
+
     // What every plan-execution site does before cast_by_name: arm the land-put credit the cast's
     // variant carries (Action::rock_mana -- Search for Tomorrow hard-cast), a cast rider taken by the
     // next cast entry onto StackEntry::land_put_credit.
@@ -134,6 +159,8 @@ struct MtgTestSeam
     // GameEngine's private executor steps (Boars LK: the legend-rule SBA checkpoints).
     static void GeResolveStack(GameEngine& g, GameState& s) { g.ResolveStack(s); }
     static void GeEndStep(GameEngine& g, GameState& s) { g.EndStep(s); }
+    static void GeDrawStep(GameEngine& g, GameState& s) { g.DrawStep(s); }
+    static bool GeRunQueuedExtraCombats(GameEngine& g, GameState& s) { return g.RunQueuedExtraCombats(s); }
     static void GeCombatPhase(GameEngine& g, GameState& s) { g.CombatPhase(s); }   // EE lock step 2: the float empties
     static void GeCheckSba(GameEngine& g, GameState& s) { g.CheckStateBasedActions(s); }
     // ...and the untap + upkeep (Boars LK3: the next-upkeep legend keep opens at the untap, closes at the upkeep's end).

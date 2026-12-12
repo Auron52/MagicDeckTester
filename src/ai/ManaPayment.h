@@ -82,6 +82,9 @@ ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, i
 int DelveMaxExile(const CardDefinition& def, const GameState& state);
 int DelveExileCount(const CardDefinition& def, const GameState& state, int pin);
 int DelveAddBack(const CardDefinition& def, const GameState& state, int pin);
+// Soulfire's declared set, including the human's subset, determines Hinata's discount
+// before mana is paid. Other reductions and the generic floor remain shared.
+ManaCost SoulfireDeclaredSpellCost(const CardDefinition& def, const GameState& state, int targets);
 // Splice reveals other cards still in the actual hand at cast time. Staged exile
 // cards can be cast, but are not in hand and cannot be revealed for splice.
 bool SpliceHandHasReveals(const GameState& state, const Card& base, int splice_count);

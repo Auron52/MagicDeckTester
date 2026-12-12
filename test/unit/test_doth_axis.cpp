@@ -28,6 +28,7 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include "mtg_test_seam.h"
 
 #include <algorithm>
 #include <map>
@@ -143,6 +144,16 @@ int RankOf(const std::vector<std::vector<std::string>>& menu, const std::vector<
 {
     for (std::size_t i = 0; i < menu.size(); ++i) { if (menu[i] == lst) { return static_cast<int>(i); } }
     return -1;
+}
+
+// Zero-power Birds tie in the horizon provider, whose legal default may put one.
+// These snapshot fixtures request the two-card searched line explicitly.
+void PinBirdPairDh(GameState& s)
+{
+    const auto menu = CgProvDh().SacTutorPutOptions(s, 0, DothParams(), 2);
+    const int ranks[1] = { RankOf(menu, {"Birds of Paradise", "Birds of Paradise"}) };
+    REQUIRE(ranks[0] >= 0);
+    s.scripted_doth_put = DothPinPack(1, ranks);
 }
 
 struct ArmDh
@@ -269,6 +280,7 @@ TEST_CASE("DotH: the rollout's upkeep and the executor's upkeep resolve the same
         ex.scripted_doth_put = DothPinPack(1, rr);
         AIEngine eng(MulliganProfile::DefaultProfile(), 0, 0);
         GameEngine ge(eng);
+        BeginUpkeepSacTutor(ex);
         ge.PlayOutFrom(ex, ex.turn_number, GameEngine::ResumeAt::UpkeepTail);
         CHECK(ex.scripted_doth_put == -1);
         CHECK(Puts(board, ex) == AsSet(menu[static_cast<std::size_t>(r)]));
@@ -410,4 +422,199 @@ TEST_CASE("DotH extra turn: a d1 constant leaf still searches the same-round upk
     CHECK(crossed.in_extra_turn);
     CHECK(crossed.players[1].life <= 0);
     CHECK(search(0).win_turn > 3);   // a provider-only crossing cannot find this same-round kill
+}
+
+
+TEST_CASE("DotH intervening-if: Varchild gifts cannot create a beginning-upkeep trigger")
+{
+    GameState start = BoardDh(1, 100);
+    start.battlefield.pop_back();   // only two opposing creatures at upkeep start
+    PutDh(start, "Varchild's War-Riders", 88);
+    start.battlefield.back().age_counters = 1;   // two gifts bring the live count to four
+    const auto has_defense = [](const GameState& s)
+    {
+        return std::any_of(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+            { return p.card.m_name == "Defense of the Heart"; });
+    };
+    SUBCASE("executor")
+    {
+        AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+        GameEngine ge(ai);
+        MtgTestSeam::GeUpkeepStep(ge, start);
+        CHECK(CreatureCount(start, 1) == 4);
+        CHECK(has_defense(start));
+        CHECK(start.upkeep_sac_tutor_triggers.empty());
+    }
+    SUBCASE("rollout")
+    {
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(start));
+        CHECK(CreatureCount(start, 1) == 4);
+        CHECK(has_defense(start));
+        CHECK(start.upkeep_sac_tutor_triggers.empty());
+    }
+}
+
+TEST_CASE("DotH intervening-if: resolution checks again and consumes the searched pin")
+{
+    GameState s = BoardDh(1, 100);
+    BeginUpkeepSacTutor(s);
+    REQUIRE(s.upkeep_sac_tutor_triggers.size() == 1);
+    s.battlefield.pop_back();   // one opposing creature leaves while the trigger is pending
+    const auto before = s.players[0].library.size();
+    s.scripted_doth_put = 0;
+    PerformUpkeepSacTutor(s);
+    CHECK(s.players[0].library.size() == before);
+    CHECK(s.scripted_doth_put == -1);
+    CHECK(s.upkeep_sac_tutor_triggers.empty());
+    CHECK(std::any_of(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+        { return p.card.m_number == 11 && !p.upkeep_sac_tutor_source; }));
+}
+
+TEST_CASE("DotH snapshot: a new source cannot join this upkeep's already queued triggers")
+{
+    GameState s = BoardDh(1, 100);
+    s.players[0].library = Library{};
+    s.players[0].library.push_back(PhDh("Birds of Paradise", 40));
+    s.players[0].library.push_back(PhDh("Birds of Paradise", 41));
+    BeginUpkeepSacTutor(s);
+    PutDh(s, "Defense of the Heart", 99);
+    PinBirdPairDh(s);
+    PerformUpkeepSacTutor(s);
+    CHECK(std::none_of(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+        { return p.card.m_number == 11; }));
+    CHECK(std::any_of(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+        { return p.card.m_number == 99; }));
+    CHECK(CreatureCount(s, 0) == 3);   // the original Priest and two put Birds
+}
+
+TEST_CASE("DotH snapshot: an empty beginning condition stays empty after later gifts")
+{
+    GameState s = BoardDh(1, 100);
+    s.battlefield.pop_back();
+    BeginUpkeepSacTutor(s);
+    CHECK(s.upkeep_sac_tutor_triggers.empty());
+    OppTokenDh(s, 999);
+    const auto before = s.players[0].library.size();
+    PerformUpkeepSacTutor(s);
+    CHECK(s.players[0].library.size() == before);
+}
+
+TEST_CASE("DotH snapshot: a departed source's trigger survives without sacrificing a returned object")
+{
+    GameState s = BoardDh(1, 100);
+    s.players[0].library = Library{};
+    s.players[0].library.push_back(PhDh("Birds of Paradise", 40));
+    s.players[0].library.push_back(PhDh("Birds of Paradise", 41));
+    BeginUpkeepSacTutor(s);
+    s.battlefield.erase(std::remove_if(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+        { return p.card.m_number == 11; }), s.battlefield.end());
+    SUBCASE("source remains absent") {}
+    SUBCASE("same physical card returned as a new permanent") { PutDh(s, "Defense of the Heart", 11); }
+    const auto before = s.battlefield.size();
+    PinBirdPairDh(s);
+    GameState copy = s;   // the pending obligation survives a searched resume copy
+    PerformUpkeepSacTutor(copy);
+    CHECK(copy.players[0].library.empty());
+    CHECK(copy.battlefield.size() == before + 2);
+    CHECK(copy.players[0].graveyard.empty());
+    CHECK(copy.upkeep_sac_tutor_triggers.empty());
+    CHECK(copy.next_upkeep_sac_tutor == 0);
+}
+
+TEST_CASE("DotH pending state: physical source identity and remaining rank stay in the cache key")
+{
+    GameState a = BoardDh(2, 100);
+    BeginUpkeepSacTutor(a);
+    REQUIRE(a.upkeep_sac_tutor_triggers.size() == 2);
+    // One queued original and one identically named returned object: switching which
+    // physical object bears the marker must change the canonical battlefield key.
+    a.upkeep_sac_tutor_triggers.resize(1);
+    auto first = std::find_if(a.battlefield.begin(), a.battlefield.end(), [](const Permanent& p)
+        { return p.card.m_number == 11; });
+    auto second = std::find_if(a.battlefield.begin(), a.battlefield.end(), [](const Permanent& p)
+        { return p.card.m_number == 12; });
+    REQUIRE(first != a.battlefield.end()); REQUIRE(second != a.battlefield.end());
+    second->upkeep_sac_tutor_source = false;
+    GameState b = a;
+    for (Permanent& p : b.battlefield)
+    {
+        if (p.card.m_number == 11 || p.card.m_number == 12)
+        { p.upkeep_sac_tutor_source = !p.upkeep_sac_tutor_source; }
+    }
+    CHECK(TurnSolver::DedupKeyOf(a) != TurnSolver::DedupKeyOf(b));
+    CHECK(TurnSolver::SimulationKeyForTest(a) != TurnSolver::SimulationKeyForTest(b));
+    const int ranks0[1] = {0}, ranks1[1] = {1};
+    b = a;
+    a.scripted_doth_put = DothPinPack(1, ranks0);
+    b.scripted_doth_put = DothPinPack(1, ranks1);
+    CHECK(TurnSolver::DedupKeyOf(a) != TurnSolver::DedupKeyOf(b));
+    CHECK(TurnSolver::SimulationKeyForTest(a) != TurnSolver::SimulationKeyForTest(b));
+    b = a; b.next_upkeep_sac_tutor = 1;
+    CHECK(TurnSolver::DedupKeyOf(a) != TurnSolver::DedupKeyOf(b));
+    CHECK(TurnSolver::SimulationKeyForTest(a) != TurnSolver::SimulationKeyForTest(b));
+}
+
+
+TEST_CASE("DotH pending identity: shared target folds keep the queued original distinct")
+{
+    GameState s = BoardDh(1, 100);
+    auto it = std::find_if(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+        { return p.card.m_number == 11; });
+    REQUIRE(it != s.battlefield.end());
+    Permanent original = *it, returned = *it;
+    std::uint64_t key = 0;
+    CHECK(LandfallTargetFoldKey(s, original, key));   // ordinary control is foldable
+    original.upkeep_sac_tutor_source = true;
+    CHECK_FALSE(LandfallTargetFoldKey(s, original, key));
+    CHECK(RemovalSelfTargetFoldKey(s, original) != RemovalSelfTargetFoldKey(s, returned));
+    returned.upkeep_sac_tutor_source = true;
+    returned.card.m_number = 12;
+    CHECK(RemovalSelfTargetFoldKey(s, original) != RemovalSelfTargetFoldKey(s, returned));
+}
+
+TEST_CASE("DotH pending resume: the saved cursor uses the second trigger's searched rank")
+{
+    GameState s = BoardDh(2, 100);
+    BeginUpkeepSacTutor(s);
+    REQUIRE(s.upkeep_sac_tutor_triggers.size() == 2);
+    s.battlefield.erase(std::remove_if(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+        { return p.card.m_number == 11; }), s.battlefield.end());
+    s.next_upkeep_sac_tutor = 1;   // the first trigger already finished before this resume
+    const auto menu = CgProvDh().SacTutorPutOptions(s, 0, DothParams(), 2);
+    REQUIRE(menu.size() >= 3);
+    REQUIRE(menu.front() != menu.back());
+    const int ranks[2] = {0, static_cast<int>(menu.size()) - 1};
+    s.scripted_doth_put = DothPinPack(2, ranks);
+    GameState resumed = s;
+    PerformUpkeepSacTutor(resumed);
+    CHECK(Puts(s, resumed) == AsSet(menu.back()));
+    CHECK(resumed.scripted_doth_put == -1);
+    CHECK(resumed.next_upkeep_sac_tutor == 0);
+    CHECK(resumed.upkeep_sac_tutor_triggers.empty());
+}
+
+
+TEST_CASE("DotH snapshot: non-DotH games retain empty state and late definition-cache warming")
+{
+    EnsureCardsDh();
+    GameState s;
+    s.deck_has_sac_tutor = false;
+    PutDh(s, "Forest", 1);
+    s.battlefield[0].card.m_def = nullptr;   // a valid uncached physical card
+    const GameState before = s;
+    BeginUpkeepSacTutor(s);
+    CHECK(s == before);
+    CHECK(s.upkeep_sac_tutor_triggers.capacity() == 0);
+    PerformUpkeepSacTutor(s);
+    CHECK(s.battlefield[0].card.m_def != nullptr);
+    CHECK(s.upkeep_sac_tutor_triggers.capacity() == 0);
+    CHECK(s.next_upkeep_sac_tutor == 0);
+    CHECK(s.scripted_doth_put == -1);
+    // A conservative trait (Garth/unstamped state) may scan eligibility, but its
+    // new early snapshot must still leave the old mutable definition cache alone.
+    s.deck_has_sac_tutor = true;
+    s.battlefield[0].card.m_def = nullptr;
+    const GameState conservative_before = s;
+    BeginUpkeepSacTutor(s);
+    CHECK(s == conservative_before);
 }

@@ -9,7 +9,7 @@
 
 struct Counter
 {
-    enum class Type { PlusOnePlusOne, MinusOneMinusOne, Loyalty, Poison, Depletion, Coin };
+    enum class Type { PlusOnePlusOne, MinusOneMinusOne, Loyalty, Poison, Depletion, Coin, Luck };
     Type type;
     int count = 1;
     bool operator==(const Counter&) const = default;   // (BoardsEqual)
@@ -58,10 +58,10 @@ inline std::atomic<std::uint64_t> g_counter_overflows{0};
 struct CounterList
 {
     // Counter::Type has five values and storage is canonical, so five entries is the most a
-    // permanent can hold; the sixth slot is spare (and keeps sizeof(Permanent) where it was).
-    static constexpr int kCap = 6;
+    // permanent can hold; Chance Encounter adds a seventh kind (luck).
+    static constexpr int kCap = 7;
     // Keep in step with the LAST Counter::Type enumerator.
-    static_assert(static_cast<int>(Counter::Type::Coin) < kCap,
+    static_assert(static_cast<int>(Counter::Type::Luck) < kCap,
                   "CounterList::kCap must cover every Counter::Type (storage is one entry per type)");
 
     using value_type     = Counter;
@@ -104,7 +104,7 @@ struct CounterList
     std::string KeyFragment() const
     {
         std::string k;
-        for (int t = 0; t <= static_cast<int>(Counter::Type::Depletion); ++t)
+        for (int t = 0; t <= static_cast<int>(Counter::Type::Luck); ++t)
         {
             for (std::int32_t i = 0; i < m_n; ++i)
             {
@@ -448,6 +448,11 @@ enum class PermAbilityMode
     // (SacrificeTogether). Emitted out of band (never a K block). Appended LAST.
     TapSacTransform,
     ScepterCast,     // {2}, {T}: cast a copy of this copy's imprinted instant
+    // Frenetic Efreet: choose a finite number of {0} activations and put them on the
+    // stack before any resolve. All flips occur even if the first resolution removes it.
+    FreneticStack,
+    // Tavern Scoundrel: {1}, {T}, sacrifice another permanent to flip.
+    TavernFlip,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
@@ -483,6 +488,7 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::CounterPing          // Walking Ballista: "remove a counter: 1 damage"
         && m != PermAbilityMode::CounterDestroyArtEnch // Steelbane Hydra: "{2}{G}, remove a counter: destroy"
         && m != PermAbilityMode::PingLoop             // the Heliod + Ballista loop (pings, no {T})
+        && m != PermAbilityMode::FreneticStack        // {0}, no tap, even while summoning-sick
         && m != PermAbilityMode::SacNamedTutorPut
         && m != PermAbilityMode::FigureTwo
         && m != PermAbilityMode::FigureFour
@@ -547,6 +553,9 @@ struct Permanent
     // summoning sickness when they are stolen". Cleared with entered_this_turn at turn start; haste
     // still overrides, exactly as for a freshly-cast creature.
     bool      gained_control_this_turn = false;
+    // Identity of an ORIGINAL DotH source whose upkeep trigger is queued. A returned or
+    // newly copied permanent starts false even when its physical card number is reused.
+    bool      upkeep_sac_tutor_source = false;
     bool      marked_for_destruction = false;
     bool      is_animated          = false; // land animated as a creature (e.g. Mutavault); reset each cleanup
     // Does this animation confer the types its EFFECT NAMED, rather than every creature type?

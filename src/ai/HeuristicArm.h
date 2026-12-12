@@ -86,7 +86,7 @@ enum Slot : int
     BP_SITE3,                 // MTG_BP_SITE3              make the PLAIN-CANTRIP continuation searchable
     BP_SITE3_DEFER,           // MTG_BP_SITE3_DEFER        ...and keep it OUT OF WAVE 0 (cost only)
     BP_PARTITION_CANTRIP,     // MTG_BP_PARTITION_CANTRIP  THE PARTITION SHAPE for plain cantrips
-    HINATA_ALL_MAIN2,         // MTG_HINATA_ALL_MAIN2      every cast is a SECOND-MAIN cast
+    HINATA_ALL_MAIN2,         // MTG_HINATA_ALL_MAIN2      every cast is a SECOND-MAIN cast; DEFAULT ON, =0 disables
     BP_NODE,                  // MTG_BP_NODE               plain-cantrip breakpoint = REAL SEARCH NODE
     HINATA_RANGE,             // MTG_HINATA_RANGE          condemnation RANGES: engine/find tiers' latest
     CANTRIP_ORDER,            // MTG_CANTRIP_ORDER         canonical cantrip order bans permutation chains
@@ -1019,7 +1019,10 @@ enum Slot : int
     PO_UNLOCK_ORDER,          // MTG_PO_UNLOCK_ORDER  the UNLOCK-ORDER domain of the payable-order search: a line whose mana creature a same-line haste unlocks (a haste-Equipment unlock equip, or Surrak and Goreclaw's enters-haste beside a mana-dork cast) is ordered by the enumeration's sequential walk (SeqWalkFixedOrder, which fires ApplyManaUnlockEquips as the apply does) -- the given order when it pays, else the nearest permutation that pays (prefix-pruned). Apply site (PayableCastOrderCore's fallback, executor AND rollout) and enumeration site (SubsetPayableSequentialTail's retry). Jumbo Cactuar's 'GSZ -> Arbor Elf / Chariot first, equip, re-tap' orders were never tried and the rank order dropped GSZ or Chariot (mana-clean gate claude-regate-20261118: 291 APPLY-DROP-ORDER). A completeness fix: only the realisation order moves, only when the given order does not pay. DEFAULT ON; =0 -> as before. docs/design/jumbo-apply-drop-order-2026-11-18.md
     SEQ_TRAILING_EQUIP,       // MTG_SEQ_TRAILING_EQUIP  the enumeration's sequential walk (SeqWalkFixedOrder; SubsetPayableSequential, OrderPaysSequentially) prices a PAID equip that unlocks no mana -- and a planned unlock its host no longer needed (Surrak hasted it) -- at its end, as both apply worlds pay it in the trailing equip pass, instead of refusing the subset as an unmodelled kind. Jumbo Cactuar s30119376 T5 {Tooth and Nail, Surrak, Satyr x2, equip Chariot} (ENUM-GAP x19, ef-walk-fail) was unfindable at any budget while the same line without the equip was offered. A completeness fix of the walk. DEFAULT ON; =0 -> refused as before. docs/design/jumbo-apply-drop-order-2026-11-18.md
     RFX_FAN_CHARGE,           // MTG_RFX_FAN_CHARGE  the damage-reflection fans of AppendSubdecisionAxes (main + combat) charge each probe (one plan apply + combat) to the decision budget (unitsite rfx_fan). Before 2026-11-19 the fans' probe work was UNCHARGED, so a fan that grew was invisible to the budget and its Overrun backstop could never fire (Stuffy Doll held-out d3 gi8, unpruned: 8 GB in 21.7 min). A budget-accounting fix; DEFAULT ON, =0 restores the uncharged fans (measurement arm)
-    STUFFY_LETHAL_ORCHARD_LEGACY,// MTG_STUFFY_LETHAL_ORCHARD_LEGACY  MEASUREMENT arm for the Stuffy Doll split-lethal fix (2026-11-19): StuffyDollProvider::ExtraLethalDamage counted one extra creature (Chain Reaction's X) and one extra Shaman pull target per UNTAPPED Forbidden Orchard of ours, but the engine makes Orchard Spirits at turn start / on the Orchard's play (SpawnForbiddenOrchardTokensTurnStart, LandPlay's on-play spawn), never at a tap, so the Spirit is already counted in the board's creatures. DEFAULT OFF (the fixed projection); =1 restores the over-count (with MTG_RFX_FAN_CHARGE=0 too: the f53235400 play)
+    ORCHARD_PREFIX_STATE_FOLD, // MTG_ORCHARD_PREFIX_STATE_FOLD: exact board + used-source + prefix-value transpositions. DEFAULT ON; =0 restores the unfurled walk.
+    HINATA_ORCHARD_JOINT_EVAL, // Temporary provider A/B: bare bank -1; twice actual Soulfire generic saved by its prefix. DEFAULT OFF.
+    STUFFY_ORCHARD_HOLD_EVAL, // Stuffy bare Orchard tap ties the greedy idle sentinel (-1). DEFAULT ON; =0 restores tap value 2.
+    STUFFY_LETHAL_ORCHARD_LEGACY,// MTG_STUFFY_LETHAL_ORCHARD_LEGACY  MEASUREMENT arm for the Stuffy Doll split-lethal projection: count one extra creature (Chain Reaction's X) and one extra Shaman pull target per UNTAPPED Forbidden Orchard. Spirits now appear on committed mana taps, so this is an upper bound when the spell does not use every Orchard. DEFAULT OFF; =1 restores the old over-count (with MTG_RFX_FAN_CHARGE=0 too: the f53235400 play)
     STUFFY_ESCAPE_SCRY_PRUNE, // MTG_STUFFY_ESCAPE_SCRY_PRUNE  Stuffy Doll arm P (2026-11-19, USER 11-17 ~21:35 "perhaps even not castable. It is essentially a Scry 1" / 11-19 ~06:20 "the purpose of that card in the deck is primarily for indestructible and the combo, not for incidental scry 1"): StuffyDollProvider::CollectedActionAllowed refuses a Loran's Escape cast whose grant cannot matter this turn (StuffyEscapeCastIsScryOnly: not our creature, already indestructible, or no damage source this turn). LOSSY (the scry-only line becomes unfindable), DEFAULT OFF, A/B arm only
     STUFFY_ESCAPE_SCRY_LAST,  // MTG_STUFFY_ESCAPE_SCRY_LAST  Stuffy Doll arm W (2026-11-19): the same scry-only Loran's Escape plans stay on the menu but are MOVE-ORDERED LAST among their wins tier (StuffyDollProvider::PlanMoveOrderBack, MoveOrderLess's provider tier = -1). ORDER only: nothing refused at any budget; a budget reaches real lines first; a scry line wins only when strictly better. Inert at d0 (the runner never move-orders). DEFAULT OFF, A/B arm
     STUFFY_LETHAL_PULL_LEGACY,// MTG_STUFFY_LETHAL_PULL_LEGACY  MEASUREMENT arm for the Stuffy Doll split-lethal gate (2026-11-20): the gate (StuffyDollProvider::CollectedActionAllowed under MTG_STUFFY_SPLIT_LETHAL_M1) projected the main-1 sweeper WITH the Shaman en-Kor pull credit, but an unpinned pull is {stop} (dmgrx::AddPullRider's front), so the depth-0 runner and every beyond-horizon playout never pull: d0 gi134 cast a main-1 Chain Reaction 4 short (exactly the pull's share) and lost Nemesis. DEFAULT OFF (the gate projects without pulls); =1 restores the pull credit in the gate
@@ -1238,6 +1241,12 @@ enum Slot : int
     DONATE_BRAINSTORM_NO_SHUFFLE_FULL, // MTG_DONATE_BRAINSTORM_NO_SHUFFLE_FULL  Keep full put-back fan until a fetch is available; DEFAULT OFF.
     DONATE_BRAINSTORM_STAGE_ILLUSIONS, // MTG_DONATE_BRAINSTORM_STAGE_ILLUSIONS  Stage an uncastable Illusions as the next draw instead of returning a needed land; DEFAULT ON.
     DONATE_DIG_TWO_PAIRS,      // MTG_DONATE_DIG_TWO_PAIRS  Search the first two bucket-ranked Dig Through Time take pairs; DEFAULT ON.
+    COIN_GEYSER_MENU,         // MTG_COIN_GEYSER_MENU  Coin Flip: the USER's Braingeyser X menu (lethal / max draw / min-draw keep-backs; CoinFlipProvider::DrawXCandidates). DEFAULT ON since 2026-12-10 (USER)
+    COIN_GEYSER_FORCE_CAP,    // MTG_COIN_GEYSER_FORCE_CAP  MEASUREMENT ARM under the menu: the maximum draw only (non-clairvoyant policy arm). Default OFF
+    COIN_GEYSER_FORCE_KEEP,   // MTG_COIN_GEYSER_FORCE_KEEP  MEASUREMENT ARM under the menu: only the keep-backs whenever one qualifies. Default OFF
+    COIN_TAVERN_KEEP_ENGINE,  // MTG_COIN_TAVERN_KEEP_ENGINE  Coin Flip: no coin-engine Tavern victim while a land/Treasure can pay (CoinFlipProvider::TavernVictimCandidates). DEFAULT ON since 2026-12-10 (USER)
+    COIN_TAVERN_LAND_REP,     // MTG_COIN_TAVERN_LAND_REP  Coin Flip: land victims = the cheapest tapped + cheapest untapped land only. DEFAULT ON since 2026-12-10 (USER)
+    HINATA_PAYOFF_ORCHARD_PREP, // Concrete pre-declaration payoff preparation; DEFAULT ON, =0 disables.
     COUNT
 };
 
@@ -2201,6 +2210,9 @@ inline const char* Name(int slot)
         "MTG_PO_UNLOCK_ORDER",
         "MTG_SEQ_TRAILING_EQUIP",
         "MTG_RFX_FAN_CHARGE",
+        "MTG_ORCHARD_PREFIX_STATE_FOLD",
+        "MTG_HINATA_ORCHARD_JOINT_EVAL",
+        "MTG_STUFFY_ORCHARD_HOLD_EVAL",
         "MTG_STUFFY_LETHAL_ORCHARD_LEGACY",
         "MTG_STUFFY_ESCAPE_SCRY_PRUNE",
         "MTG_STUFFY_ESCAPE_SCRY_LAST",
@@ -2420,6 +2432,12 @@ inline const char* Name(int slot)
         "MTG_DONATE_BRAINSTORM_NO_SHUFFLE_FULL",
         "MTG_DONATE_BRAINSTORM_STAGE_ILLUSIONS",
         "MTG_DONATE_DIG_TWO_PAIRS",
+        "MTG_COIN_GEYSER_MENU",
+        "MTG_COIN_GEYSER_FORCE_CAP",
+        "MTG_COIN_GEYSER_FORCE_KEEP",
+        "MTG_COIN_TAVERN_KEEP_ENGINE",
+        "MTG_COIN_TAVERN_LAND_REP",
+        "MTG_HINATA_PAYOFF_ORCHARD_PREP",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

@@ -1295,6 +1295,10 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 { tag += " (discard " + a.discard_name.str() + ")"; }
                 if (a.ability_mode == Action::AbilityMode::ThresholdLoot)
                 { tag += a.draw_target ? " (opponent draws)" : " (you draw)"; }
+                // Distinct Tavern sacrifices are distinct plans. Name the victim
+                // (including its copy ordinal) in the external-play menu.
+                if (a.ability_mode == Action::AbilityMode::TavernFlip)
+                { tag += " -- sacrifice " + AuraHostLabel(s, a.sac_victim_id); }
                 // Kessig Wolf Run's pump: the X and the TARGET are the whole decision (the blink lesson).
                 // Immaculate Magistrate has no {X}: name its counter COUNT instead of "X=0" (display only).
                 if (a.ability_mode == Action::AbilityMode::TapTargetPump && a.def != nullptr
@@ -3397,6 +3401,12 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                 {
                     os << ", \"act_label\": ";
                     JsonStr(os, PermAbilityLabelFor(ac.ability_mode, ac.def));
+                    if (ac.ability_mode == Action::AbilityMode::TavernFlip)
+                    {
+                        os << ", \"victim_num\": " << ac.sac_victim_id
+                           << ", \"victim_name\": ";
+                        JsonStr(os, AuraHostLabel(s, ac.sac_victim_id));
+                    }
                 }
                 // `verb` = the LineSpec token the GUI must write for this activation. Absent means the
                 // ordinary `cast=<card>` (matched inside CheckLine's orderNames multiset), which is
@@ -3986,6 +3996,17 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                     if (ael != EnchantTargetName(s, ac.attach_equip_id))
                     { os << ", \"attach_equip_label\": "; JsonStr(os, ael); }
                 }
+            }
+            if (ac.ritual_taps)
+            {
+                os << ", \"ritual_taps\": [";
+                bool first_tap = true;
+                for (const auto& tap : *ac.ritual_taps)
+                {
+                    if (!first_tap) { os << ','; } first_tap = false;
+                    os << "{\"source\":" << tap.source_number << ",\"color\":" << static_cast<int>(tap.color) << '}';
+                }
+                os << ']';
             }
             os << " }";
         }
@@ -7194,6 +7215,11 @@ if (!log_dir.empty())
     // Same contract for the CR 510.4 two-step combat damage (CombatDamageStepsOn, GameLogger.h): a
     // reference without `combat_damage_steps` predates it and replays under --legacy-single-damage-step.
     if (CombatDamageStepsOn()) { out << ", \"combat_damage_steps\": 1"; }
+    // ...and for Forbidden Orchard's tap trigger (OrchardTapTriggerStampOn, GameLogger.h): a reference without
+    // `orchard_tap_trigger` was played while the engine credited an Orchard's Spirits at entry and turn start; if it
+    // fails to replay as recorded, the checker's fallback retries it under --legacy-orchard-turn-tap, which performs
+    // those taps legally.
+    if (OrchardTapTriggerStampOn()) { out << ", \"orchard_tap_trigger\": 1"; }
     // RECORDING-RULE STAMP: this game's auto-payments ran under the Prevent Damage PAIN DEFERRAL
     // (dmgev::PainDeferEnabled -- keep the painful lands for after a lifegain amplifier resolves).
     // A reference WITHOUT the key predates it and is replayed with --legacy-pain-pay. Same contract
@@ -10296,7 +10322,7 @@ void ClaudePlayHarness::InstallLandAndSoulfireChoosers(AIEngine& ai)
 
     // Soulfire Eruption targeting: the player picks the FULL target set on the board, exactly like
     // Crackle. `legal` is the canonical target order (sentinels for the faces + battlefield indices);
-    // `min_targets` is the affordability floor (the count the cast already paid the discount for). We
+    // `min_targets` is the affordability floor before paying the declared set's cost. We
     // reuse the generic `target` decision + EnumerateTargetSets, tagged random_damage so the viewer
     // shows "a random card's mana value each" instead of a fixed number. The reply is an option index;
     // we map the chosen target set back to the sentinel encoding SoulfireDig expects.
@@ -10362,7 +10388,7 @@ void ClaudePlayHarness::InstallLandAndSoulfireChoosers(AIEngine& ai)
             // option was only 8), so a human wanting to hit all opponent creatures had their pick silently
             // dropped to the heuristic floor. Read ONE int per legal target (1 = targeted), like the
             // `divide` decision -- uncapped, so any subset (incl. all creatures) is expressible. The
-            // caller (SoulfireDig) validates count >= min_targets and re-charges owed mana. Reference-
+            // caller (DeclareSoulfireTargets) validates the set before its cost is paid. Reference-
             // safe: no saved reference casts Soulfire (all replay Crackle single-target). This chooser is
             // human-play only (nulled for the search), so batch ground truth is unaffected.
             const int need = static_cast<int>(legal_ct.size());
@@ -12693,6 +12719,7 @@ int main(int argc, char* argv[])
         if (flag == "--legacy-human-fetch-hold") { g_play_legacy_human_fetch_hold = true; continue; } // replay references recorded under the human-play fetch hold (no fetch_on_play stamp; see LegacyHumanFetchHoldOn)
         if (flag == "--legacy-pain-pay")     { g_play_legacy_pain_pay = true; continue; }    // replay a reference recorded before the Prevent Damage pain deferral (value-less; see GameLogger.h)
         if (flag == "--legacy-single-damage-step") { g_play_legacy_single_damage_step = true; continue; } // replay a reference recorded before the CR 510.4 two-step combat damage (value-less; see GameLogger.h)
+        if (flag == "--legacy-orchard-turn-tap") { g_play_legacy_orchard_turn_tap = true; continue; } // replay a reference recorded before Forbidden Orchard's tap trigger (no orchard_tap_trigger stamp): tap each Orchard at main-1 start / on entry (value-less; see GameLogger.h)
         if (flag == "--legacy-cavern-type")  { g_play_legacy_cavern_type = true; continue; }  // replay a reference recorded before Cavern of Souls stored its chosen type (value-less; see GameLogger.h)
         if (flag == "--legacy-spell-copy")   { g_play_legacy_spell_copy = true; continue; }  // replay a reference recorded before the resolved-spell copy id (value-less; see GameLogger.h, Cyclone Q53)
         if (flag == "--legacy-opponent-land-entry") { g_play_legacy_opponent_land_entry = true; continue; } // replay a reference recorded before the opponent's land entry rules (no opponent_land_entry stamp; value-less; see GameLogger.h)

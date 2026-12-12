@@ -246,10 +246,21 @@ def _run_tier(keys, tier=TIER):
         cmd.append(f"--{tier}")
     cmd.append("--deck=" + ",".join(keys))
     print(f"  measuring: {' '.join(shlex.quote(c) for c in cmd)}", flush=True)
+    log = os.path.join(ROOT, f"test/logs/{tier}/batch.log")
+    before = os.path.getmtime(log) if os.path.exists(log) else None
     p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     if p.returncode not in (0, 1):   # 1 = a tier FAIL, which still produced timings
         sys.stderr.write(p.stdout[-3000:] + p.stderr[-2000:])
         raise SystemExit(f"regression.sh failed rc={p.returncode} while measuring {','.join(keys)}")
+    # rc 1 is ALSO what regression.sh returns when it aborts BEFORE the batch (a unit-gate failure, a build
+    # failure, a scenario abort), and then batch.log is the PREVIOUS run's. 2026-12-10 the Coin Flip gate
+    # printed a stale 7.61x verdict that way (identical to the run 7 h earlier) while mtg-regression-test
+    # had failed. A measurement that measured nothing must fail, never report old numbers as new.
+    after = os.path.getmtime(log) if os.path.exists(log) else None
+    if after is None or (before is not None and after <= before):
+        sys.stderr.write(p.stdout[-3000:] + p.stderr[-2000:])
+        raise SystemExit(f"regression.sh rc={p.returncode} wrote no new {log} -- it aborted before the batch "
+                         f"(see the output above); nothing was measured for {','.join(keys)}")
 
 
 def measure(deck_path, key, tier=TIER, run=True):
@@ -501,11 +512,16 @@ def mode_measure_all(tier=TIER, run=True):
     if run:
         cmd = ["bash", "test/regression.sh"] + ([] if tier == "regression" else [f"--{tier}"])
         print(f"  ONE pooled tier run (no --accept, so GT is untouched): {' '.join(cmd)}", flush=True)
+        before = os.path.getmtime(log) if os.path.exists(log) else None
         p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
         if p.returncode not in (0, 1):
             sys.stderr.write(p.stdout[-3000:] + p.stderr[-2000:])
             raise SystemExit(f"regression.sh failed rc={p.returncode}")
-        tail = [l for l in p.stdout.splitlines() if l.startswith(("Result:", "ALL PASS", "REGRESSION"))]
+        after = os.path.getmtime(log) if os.path.exists(log) else None
+        if after is None or (before is not None and after <= before):   # aborted before the batch (see _run_tier)
+            sys.stderr.write(p.stdout[-3000:] + p.stderr[-2000:])
+            raise SystemExit(f"regression.sh rc={p.returncode} wrote no new {log} -- nothing was measured")
+        tail =[l for l in p.stdout.splitlines() if l.startswith(("Result:", "ALL PASS", "REGRESSION"))]
         for l in tail:
             print("  " + l)
     cache = load_cache()

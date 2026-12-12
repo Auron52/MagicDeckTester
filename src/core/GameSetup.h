@@ -143,4 +143,11 @@ inline long long BlindSearchSalt()
     }();
     return t_setup.blind_salt >= 0 ? t_setup.blind_salt : s_env;
 }
+// Blind mode also hides COIN FLIPS (MTG_SEARCH_BLIND_FLIPS, DEFAULT ON inside blind mode; =0 restores the
+// library-only blind of 2026-10-28). Off under MTG_SEARCH_BLIND_NOOP, which blinds nothing by design.
+inline bool BlindFlipsOn()
+{
+    static const bool s_flips = EnvOn("MTG_SEARCH_BLIND_FLIPS", true) && !EnvOn("MTG_SEARCH_BLIND_NOOP");
+    return s_flips && BlindSearchSalt() >= 0;
+}
 }   // namespace gamesetup

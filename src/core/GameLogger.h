@@ -1700,6 +1700,28 @@ inline bool SpellCopyIdOn()
 inline bool g_play_legacy_single_damage_step = false;
 inline bool CombatDamageStepsOn() { return !g_play_legacy_single_damage_step; }
 
+// FORBIDDEN ORCHARD'S TAP TRIGGER (Coin Flip admission, 2026-12-08): "Whenever you tap this land for mana, target
+// opponent creates a 1/1 colorless Spirit." Before that correction the engine made the Spirit on the Orchard's entry
+// and again at each of its controller's turn starts, whether or not it was ever tapped -- the design's "tap every
+// Orchard at the start of main 1" model, which no game state actually did. A reference recorded under that model
+// carries no `orchard_tap_trigger` stamp, and its human never tapped an Orchard by hand, because the Spirits came for
+// free. Most such references never needed those Spirits and replay as recorded; for one that fails to,
+// test/viewer_protocol_check.py's FALLBACK repair retries with `--legacy-orchard-turn-tap`, which replays it by
+// PERFORMING the taps that model stood for, under the
+// CORRECTED rule: each untapped Orchard of the active player is tapped for mana at the start of its precombat main
+// and as it enters untapped (LegacyOrchardReplayTap, SpellEffects.h). Every one is a legal tap -- the mana floats
+// as one any-colour unit until the phase ends and the trigger makes the one Spirit the tap earns -- so a replay
+// never gets a Spirit the rules would not give; it restores the line, not the old rule. Replay only (human play):
+// inert in autonomous play, and a new recording (stamped) replays without it.
+inline bool g_play_legacy_orchard_turn_tap = false;
+inline bool OrchardTapTriggerStampOn() { return !g_play_legacy_orchard_turn_tap; }
+// The replay taps' any-colour units stay WILD across decision frames (ConcretiseHumanFloat skips this many) until
+// a payment spends them or the phase ends: the colour is the one the recorded line's payment needed, which the
+// human would have named at the tap. Committing it at the frame boundary by hand-pip demand picked {R} where the
+// recorded Hinata + Ponder needed {U} (Hinata/claude_s10_gi9 T4). Reset at each main phase's start; always 0
+// without the replay flag.
+inline int g_legacy_orchard_wild_hold = 0;
+
 // THE PASSIVE OPPONENT'S LAND ENTRY RULES (ce5866171, 2026-11-21, opponentdeck::PlayLeftmostLandFrom in
 // SpellEffects.h): from then on the opponent's land drop follows each land's own entry rules (an MDFC's land
 // face, a Karoo's bounce, Lake of the Dead's sacrifice, enters-tapped conditions per head, ETB life gain, the

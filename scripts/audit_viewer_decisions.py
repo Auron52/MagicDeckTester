@@ -68,6 +68,13 @@ def positive(v):      return isinstance(v, (int, float)) and v > 0
 def real_target(v):   return isinstance(v, str) and v not in ("none", "player", "")
 
 MANIFEST = {
+    # Coin Flip: physical-card flip tapes; modal stack sizes/stops and victims are
+    # main-phase variants, attack/Thumb picks use the shared dig chooser.
+    "coin_flip_double": ("dig", truthy),
+    "attack_coin_flips_max": ("dig", positive),
+    "fiery_gambit": ("main_phase", truthy),
+    "frenetic_coin_ability": ("main_phase", truthy),
+    "tavern_flip_cost": ("main_phase", present),
     # Mill: cast modes, player targets, and Oboro activation are plan choices.
     "archive_trap_free_if_opponent_searched": ("main_phase", truthy),
     "landfall_mill_target_player": ("main_phase", truthy),
@@ -1295,6 +1302,13 @@ INERT_PARAMS = {
     "pump_per_unspent_green_mana": "Omnath's +1/+1 per unspent green mana -- a characteristic-style static read off the pools, no choice",
     "end_step_untap_lands": "Wilderness Reclamation's 'untap all lands you control' at our end step -- mandatory, untargeted; the bank fold after it is a sound dominance fold",
     "each_upkeep_untap_all": "Awakening's 'untap all creatures and lands' at each upkeep -- mandatory, untargeted; the bank fold after it (opponent's upkeep) is a sound dominance fold",
+    "coin_win_luck": "Chance Encounter automatically gets one luck counter on each won flip",
+    "coin_win_treasure": "Tavern Scoundrel automatically makes two Treasures on each won flip",
+    "counter_target_instant_sorcery_only": "Muddle's target-type restriction; the existing target chooser supplies legal spells",
+    "extra_turn_requires_coin_win": "Stitch's mandatory flip and conditional result; the flip-retention choice belongs to Thumb",
+    "krark_cast_flip": "Krark's mandatory cast trigger; changing a copy's target uses the target chooser",
+    "tutor_max_power": "Imperial Recruiter's printed-power eligibility filter; the tutor picker supplies legal targets",
+    "upkeep_win_luck": "Chance Encounter's mandatory upkeep win threshold",
     # Walls (2026-12-01) -- statics and filters, no choice.
     "own_creatures_toughness_damage": "Assault Formation's 'each creature you control assigns combat damage equal to its toughness' -- a static rule, no choice",
     "own_defenders_toughness_damage": "Arcades, the Strategist's toughness-damage static for defenders -- a static rule, no choice",
@@ -2871,7 +2885,8 @@ def modeled_tokens(card):
             or p.get("etb_modal_fight_opp_creature") or p.get("remove_counter_destroy_art_ench_cost") \
             or p.get("donate_own_permanent") or p.get("upkeep_exchange_control_nonland"):
         t.add("target")
-    if p.get("sacrifice_land"):                                            t.add("sacrifice")
+    if p.get("sacrifice_land") or p.get("tavern_flip_cost"):
+        t.add("sacrifice")  # Tavern's victim is a named main-phase plan variant.
     if p.get("etb_scry", 0) > 0 or p.get("cast_scry", 0) > 0:              t.add("scry")
     if p.get("cycle_or_discard_trigger_scry", 0) > 0:                      t.add("scry")   # Curator
     if p.get("etb_surveil", 0) > 0:                                        t.add("surveil")
@@ -3090,12 +3105,16 @@ def step(deck, prof, seed, gi, choices, max_turns, jitte=None, force_attackers=N
     # `Stoneforge Mystic: tap_put_from_hand_cost -> NO plan action carried 'verb:sfput'` across 240
     # driven games for an ability that is enumerated every one of them. test/viewer_protocol_check.py
     # carries the identical note on its own replay() for the same reason.
-    out = subprocess.run(cmd, capture_output=True, text=True,
-                         env=dict(os.environ, MTG_PLAY_PLANS_CAP="0")).stdout
-    if RES_RE.search(out):
+    result = subprocess.run(cmd, capture_output=True, text=True,
+                            env=dict(os.environ, MTG_PLAY_PLANS_CAP="0"))
+    if result.returncode not in (0, 70):
+        raise RuntimeError(f"viewer engine exited {result.returncode}: {result.stderr[-2000:]}")
+    if RES_RE.search(result.stdout):
         return None
-    m = DEC_RE.search(out)
-    return json.loads(m.group(1)) if m else None
+    m = DEC_RE.search(result.stdout)
+    if m is None:
+        raise RuntimeError(f"viewer engine emitted no decision or result: {result.stderr[-2000:]}")
+    return json.loads(m.group(1))
 
 
 def pick(d):
@@ -3510,6 +3529,13 @@ def run_sweep(deck, prof, base_seed, n_games, max_turns, mana_names=frozenset())
     # A finite cap prevents a broken decision loop. Extra-turn decks can reach this
     # cap during real play, so distinguish those games by recent turn_seq progress.
     GUARD = 160
+    # A selected Frenetic action queues a finite number of flips. With a Thumb,
+    # each flip can add a separate keep-choice prompt without advancing the turn.
+    # Give only explicitly chosen batches their declared prompt allowance; an
+    # unproductive decision loop still exhausts the ordinary guard.
+    deck_cards, _ = load_deck_cards(deck)
+    finite_flip_sources = {c["name"] for c in deck_cards
+                           if c.get("parameters", {}).get("frenetic_coin_ability")}
     observed = collections.Counter()
     activations = set()             # activation markers OFFERED (board-activation gate, below)
     # name -> the most mana the controller plausibly had while that permanent sat UNTAPPED. Proxy
@@ -3520,9 +3546,10 @@ def run_sweep(deck, prof, base_seed, n_games, max_turns, mana_names=frozenset())
     productive_truncations = 0      # games still advancing through extra turns at the cap
     for gi in range(n_games):
         choices, jitte, guard = [], [], 0
+        guard_limit = GUARD
         seen_states = set()         # (turn, plan-summaries) already offered this game -- see below
         recent_turn_seqs = collections.deque(maxlen=32)
-        while guard < GUARD:
+        while guard < guard_limit:
             guard += 1
             d = step(deck, prof, base_seed, gi, choices, max_turns, jitte)
             if d is None:
@@ -3570,9 +3597,13 @@ def run_sweep(deck, prof, base_seed, n_games, max_turns, mana_names=frozenset())
                         # not a cast of Sink's targeted front face. Count only actions.
                         cast_text.append(" ".join(str(a.get("card", "")).lower()
                                                   for a in pl.get("actions", [])))
+                        guard_limit += sum(a["x"] for a in pl.get("actions", [])
+                                           if a.get("activate")
+                                           and a.get("card") in finite_flip_sources
+                                           and isinstance(a.get("x"), int) and a["x"] > 0)
                         break
             push_choice(choices, choice)
-        if guard >= GUARD:
+        if guard >= guard_limit:
             if len(recent_turn_seqs) > 1 and recent_turn_seqs[-1] > recent_turn_seqs[0]:
                 productive_truncations += 1
             else:

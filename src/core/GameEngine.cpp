@@ -291,11 +291,15 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // Resumed from inside the Vial charge loop: finish the upkeep the caller interrupted.
         UpkeepTail(state);
     }
+    // Chance Encounter and other upkeep triggers can win before the draw step.
+    // Do not ask the viewer for another choice after that game has ended.
+    if (CheckWinCondition(state)) { return; }
     if (at <= static_cast<int>(ResumeAt::Draw))
     {
         DrawStep(state);
         if (state.player_lost_on_draw) { return; }
     }
+    if (CheckWinCondition(state)) { return; }
     if (at <= static_cast<int>(ResumeAt::Main1)) { MainPhase(state, /*is_pre_combat=*/true); }
     // A main phase that killed the opponent ends the game here (CR 704.5a / 104.3a), exactly like
     // the post-combat check below. Without it a main-1 kill (Walking Ballista pings, a Heliod loop)
@@ -441,6 +445,7 @@ void GameEngine::UntapStep(GameState& state)
     RefreshRepeatingUpkeepObligations(state);
     state.phase = Phase::Beginning;
     state.step  = Step::Untap;
+    PhaseInCoinPermanents(state, state.active_player_index);
     state.opponent_lost_life_this_turn = false;
     state.opponent_searched_library_this_turn = false;
     state.players_cant_gain_life_this_turn = false;
@@ -455,8 +460,10 @@ void GameEngine::UntapStep(GameState& state)
     // KEEP MANA: the bank fold just before our untap step (USER: "Just before any untaps"), ahead of the boundary
     // that converts / keeps what it banks. Lockstep twin before the rollout's turn-start CrossManaBoundary.
     PerformPreUntapBank(state, m_logger);
+    PerformOrchardLastPriorityTaps(state);   // Orchard tapped at the last priority before our untap (lockstep twin)
     CrossManaBoundary(state, state.active_player_index);
     state.spells_cast_this_turn = 0;    // STORM counter resets each turn (lockstep w/ SimulateEndAndStartNextTurn); no-op for non-storm decks
+    state.yusri_free_cast_this_turn = false;
     state.mv_cast_this_turn     = 0;    // CFT damage accumulator resets with its pair
     DrainPendingZeroToughness(state);   // safety net: a 0/0 Walking Ballista entrant (lockstep w/ the rollout)
     DrainPendingSelfBounces(state);     // safety net: an off-cascade bounce (e.g. off-suspend Dragon) lands by turn start
@@ -623,11 +630,7 @@ void GameEngine::UntapStep(GameState& state)
                                   static_cast<int>(state.battlefield.size()) - 1);
     }
 
-    // Forbidden Orchard: one opponent 1/1 Spirit per Orchard the active player controls this turn
-    // (assume each is tapped for mana). Same point + order as the rollout (TurnSolver SimulateToEnd)
-    // so the executor and the search stay in lockstep. On-play copies are handled in TryPlaySpecificLand.
-    SpawnForbiddenOrchardTokensTurnStart(state);
-    // ENCHANTED EVENING + OPALESCENCE: a spawn body (and an Orchard Spirit) is a definition-less token of mana value
+    // ENCHANTED EVENING + OPALESCENCE: a spawn body is a definition-less token of mana value
     // 0 -- under both statics a 0/0 enchantment creature, dead to the toughness SBA as it appears (these sites push
     // directly, no enter cascade). Lockstep twin: the rollout's spawn site. A no-op without deck_has_type_statics.
     TypeStaticsSbaCheckpoint(state);
@@ -636,6 +639,7 @@ void GameEngine::UntapStep(GameState& state)
 void GameEngine::UpkeepStep(GameState& state)
 {
     state.step = Step::Upkeep;
+    BeginUpkeepSacTutor(state);   // CR 603.4: before any beginning-of-upkeep resolution
     // KEEP MANA: Awakening at OUR upkeep -- per copy, the bank fold (the trigger is on the stack and we hold
     // priority, so tapping first is a real extra tap) then untap all creatures and lands. Lockstep twin before the
     // rollout's PerformEpharaUpkeep. A no-op without an Awakening.
@@ -838,6 +842,7 @@ void GameEngine::UpkeepTail(GameState& state)
     // SimulateEndAndStartNextTurn asks the same question at the same point, so a provider that
     // overrides StorageLandHold cannot split the executor from the search.
     PerformUpkeepStorageHolds(state);
+    ResolveUpkeepCoinWins(state, state.active_player_index);
 
     // Emeria, the Sky Ruin: its intervening if and legal targets are fixed as the beginning-of-upkeep
     // triggers go on the stack -- BEFORE any of the upkeep triggers below resolves (CR 603.3d / 603.4).
@@ -889,9 +894,9 @@ void GameEngine::UpkeepTail(GameState& state)
     // twin in TurnSolver::SimulateEndAndStartNextTurn; deck-gated -> inert elsewhere.
     PerformUpkeepDestroyLeastPower(state);
 
-    // Creature Giving upkeep triggers, in controller-optimal order: Varchild's War-Riders
-    // cumulative-upkeep gifts FIRST (the fresh Survivors count toward DotH's >= 3), then the
-    // Defense of the Heart sac-tutor check. Mirrors the rollout's identical block in
+    // Varchild gifts may resolve before already-triggered Defense of the Heart abilities,
+    // but cannot make a missing beginning-of-upkeep trigger eligible (BeginUpkeepSacTutor).
+    // Defense rechecks the live threshold at resolution. Mirrors the rollout's identical block in
     // TurnSolver::SimulateEndAndStartNextTurn (lockstep); param-gated -> byte-identical elsewhere.
     PerformUpkeepCumulativeGifts(state);
     // Defense of the Heart: resolves the searched put list the previous turn's plan pinned
@@ -1112,6 +1117,13 @@ void GameEngine::BeginMainPhase(GameState& state, bool is_pre_combat)
     // logger's phase marker so the mill is not attributed to a cast. Lockstep with the rollout.
     if (is_pre_combat) { ApplyRadMill(state, state.active_player_index); }
     if (is_pre_combat) { PerformKlothysFirstMain(state); }
+    // A reference recorded before Forbidden Orchard's tap trigger was corrected is replayed with every Orchard
+    // tapped here, the start of the main 1 its Spirits were credited to (no-op otherwise; LegacyOrchardReplayTap).
+    if (g_play_legacy_orchard_turn_tap)
+    {
+        g_legacy_orchard_wild_hold = 0;   // a new phase's float holds none of the previous phase's units
+        if (is_pre_combat) { LegacyOrchardReplayTap(state); }
+    }
 }
 
 void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
@@ -1144,6 +1156,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     bool may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
     ResolveStack(state);  // resolve any trailing entries; usually empty after sequential casts
     if (state.player_lost_on_draw) { return; }
+    m_ai.OnMainPlanComplete(state, is_pre_combat);
     if (nc_redraw) { may_draw_spells = nc_unknown_draws > 0; }
 
     // Give the AI a second opportunity to cast those newly drawn spells.
@@ -1158,6 +1171,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
         ResolveStack(state);
         if (state.player_lost_on_draw) { return; }
+        m_ai.OnMainPlanComplete(state, is_pre_combat);
         if (nc_redraw) { may_draw_spells = nc_unknown_draws > 0; }
     }
 
@@ -1177,14 +1191,18 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     // two adjacent is_pre_combat=false plans never straddle a turn boundary. Bounded: a
     // re-entry that finds nothing castable fires no breakpoint, and the hard cap backstops an
     // adversarial draw chain.
-    for (int fp = 0; !is_pre_combat && M2FixModeFor(state) != 0 && fp < 8; ++fp)
+    // A saved same-phase suffix is finite and advances on each exact completion;
+    // it must not inherit the legacy speculative reentry count limit.
+    for (int fp = 0; !is_pre_combat
+         && ((M2FixModeFor(state) != 0 && fp < 8) || m_ai.HasObservedPhasePlan(state, false)); ++fp)
     {
         if (OpponentHasLost(state)) { break; }
-        if (m_ai.HasCommittedPhasePlan(false))
+        if (m_ai.HasCommittedPhasePlan(false) || m_ai.HasObservedPhasePlan(state, false))
         {
             // A committed same-turn m2 continuation (search-scored) -- replay in order.
             m_ai.TakeTurn(state, is_pre_combat, resolver);
             ResolveStack(state);
+            m_ai.OnMainPlanComplete(state, is_pre_combat);
             continue;
         }
         // Non-committed second main whose execution DREW: the kill-only scan (mode 1) or the
@@ -1212,6 +1230,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
 
     // Prevent Damage backstop (armed only): no tap-trigger may outlive the main phase.
     dmgev::BackstopFlush(state, "GameEngine::MainPhase"); dmgrx::VerifyQuiescent(state, "GameEngine::MainPhase");
+    m_ai.OnObservedMainPhaseComplete(state);
 
     if (m_logger)
     {
@@ -1235,6 +1254,7 @@ bool GameEngine::RunQueuedExtraCombats(GameState& state)
 
 void GameEngine::CombatPhase(GameState& state, bool additional)
 {
+    state.StampCombatEntryMarkers();   // before the first combat can change either resource count
     // Mana empties when leaving the pre-combat main phase (CR 500.4): drop any reserve
     // floated this main phase. Mirrors TurnSolver::SimulateCombat (lockstep). Off
     // (MTG_NO_FLOAT_LEFTOVER) -> no-op; byte-identical for non-floating decks regardless.

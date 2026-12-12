@@ -28,11 +28,14 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/AIEngine.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
+#include "core/GameEngine.h"
+#include "mtg_test_seam.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 
@@ -194,6 +197,146 @@ bool OffersAnyWithHo(const GameState& s, const std::string& name)
 TurnSolver::Plan GreedyHo(const GameState& s)
 {
     return TurnSolver::Solve(s, true, TurnSolver::GreedyPermit(TurnSolver::GreedySite::HorizonLeaf, 0));
+}
+
+
+void TakePhaseHo(AIEngine& ai, GameState& state, bool pre)
+{
+    GameEngine game(ai);
+    ai.TakeTurn(state, pre, [&](GameState& current) { MtgTestSeam::GeResolveStack(game, current); });
+}
+
+TEST_CASE("Hinata main2-only arm passes the first main at search and horizon, including the land")
+{
+    HoArms arms(true);
+    arms.Set(heurarm::HINATA_ALL_MAIN2, true);
+    GameState s = BoardHo({"Mountain"}, {"Sol Ring", "Island"}, 20, 701);
+    s.uses_second_main = true;
+    s.players[0].lands_played_this_turn = 0;
+    s.StampMain1Hand();
+    REQUIRE(ProviderMain2Only(s));
+    const auto menu = TurnSolver::EnumerateMainPlans(s, true);
+    REQUIRE(menu.size() == 1);
+    CHECK(menu.front().actions.empty());
+    CHECK(menu.front().land_to_play.empty());
+    CHECK(menu.front().land_decided);
+    CHECK(GreedyHo(s).actions.empty());
+    CHECK(GreedyHo(s).land_decided);
+    int committed = 999;
+    const auto searched = TurnSolver::SolveWithLookahead(s, true, 2, 8, nullptr, false,
+                                                        true, nullptr, &committed);
+    CHECK(searched.actions.empty());
+    CHECK(searched.land_decided);
+    CHECK(committed == 9);   // max_turns + 1: this idle pass proves no win
+    GameState after = s;
+    TurnSolver::ApplyPlan(after, menu.front(), true);
+    CHECK(after.players[0].lands_played_this_turn == 0);
+    CHECK(after.battlefield.size() == s.battlefield.size());
+    CHECK(after.players[0].hand.size() == s.players[0].hand.size());
+    const auto post = TurnSolver::EnumerateMainPlans(after, false);
+    CHECK(std::any_of(post.begin(), post.end(), [](const TurnSolver::Plan& p)
+          { return p.land_to_play == "Island"; }));
+    CHECK(std::any_of(post.begin(), post.end(), [](const TurnSolver::Plan& p)
+          { return std::any_of(p.actions.begin(),p.actions.end(),[](const Action& a)
+                   { return a.card_name == "Sol Ring"; }); }));
+}
+
+TEST_CASE("Hinata main2-only arm cannot delete a first main when the second main is unavailable")
+{
+    HoArms arms(true);
+    arms.Set(heurarm::HINATA_ALL_MAIN2, true);
+    GameState s = BoardHo({"Mountain"}, {"Sol Ring"}, 20, 702);
+    s.uses_second_main = false;
+    CHECK_FALSE(ProviderMain2Only(s));
+    const auto menu = TurnSolver::EnumerateMainPlans(s, true);
+    CHECK(std::any_of(menu.begin(),menu.end(),[](const TurnSolver::Plan& p)
+          { return !p.actions.empty(); }));
+}
+
+TEST_CASE("Hinata main2-only d0 executor plays its initial land after combat")
+{
+    HoArms arms(true);
+    arms.Set(heurarm::HINATA_ALL_MAIN2, true);
+    GameState s = BoardHo({}, {"Mountain", "Sol Ring"}, 20, 703);
+    s.uses_second_main = true;
+    s.players[0].lands_played_this_turn = 0;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    ai.SetSearchPostCombat(true);
+    TakePhaseHo(ai, s, true);
+    CHECK(s.players[0].lands_played_this_turn == 0);
+    CHECK(s.spells_cast_this_turn == 0);
+    TakePhaseHo(ai, s, false);
+    CHECK(s.players[0].lands_played_this_turn == 1);
+    CHECK(s.spells_cast_this_turn == 1);
+}
+
+
+TEST_CASE("Hinata main2-only searched executor retains the committed hybrid continuation")
+{
+    HoArms arms(true);
+    arms.Set(heurarm::HINATA_ALL_MAIN2, true);
+    for (const int budget_ms : {0, 100})
+    {
+        CAPTURE(budget_ms);
+        // X=1 costs {1}{1}{1}{R}{R}: five mana without a live Hinata.
+        GameState s = BoardHo({"Mountain", "Mountain", "Mountain", "Sol Ring"},
+                              {"Crackle with Power"}, 5, 704);
+        s.uses_second_main = true;
+        AIEngine ai(MulliganProfile::DefaultProfile(), 2, budget_ms);
+        ai.SetMaxTurns(8);
+        ai.SetSearchPostCombat(true);
+        TakePhaseHo(ai, s, true);
+        CHECK(s.spells_cast_this_turn == 0);
+        CHECK(s.Opponent().life == 5);
+        REQUIRE(ai.HasCommittedPhasePlan(false));
+        TakePhaseHo(ai, s, false);
+        CHECK(s.Opponent().life <= 0);
+        CHECK(s.spells_cast_this_turn == 1);
+    }
+}
+
+TEST_CASE("Hinata main2-only horizon funds its spells with the moved land before solving")
+{
+    HoArms arms(true);
+    arms.Set(heurarm::HINATA_ALL_MAIN2, true);
+    for (const int kind : {0, 1, 2, 3})
+    {
+        CAPTURE(kind);
+        // Four mana on board; only the available untapped fifth land makes X=1 payable.
+        GameState s = BoardHo({"Mountain", "Mountain", "Sol Ring"},
+                              {"Crackle with Power"}, 5, 705 + kind);
+        s.uses_second_main = true;
+        s.players[0].lands_played_this_turn = kind == 1 ? 1 : 0;
+        if (kind != 3)
+        {
+            Card land = DefHo(kind == 2 ? "Mystic Monastery" : "Mountain").card;
+            land.m_number = 100;
+            s.players[0].hand.push_back(land);
+        }
+        s.StampMain1Hand();   // an initially held land remains legal in main 2
+        const int horizon = TurnSolver::SimulateToEndForTest(
+            s, 0, s.turn_number, s.turn_number + 1, true);
+        GameState real = s;
+        AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+        ai.SetSearchPostCombat(true);
+        TakePhaseHo(ai, real, true);
+        CHECK(real.players[0].lands_played_this_turn == s.players[0].lands_played_this_turn);
+        TakePhaseHo(ai, real, false);
+        const bool wins = kind == 0;
+        CHECK((real.Opponent().life <= 0) == wins);
+        CHECK(horizon == s.turn_number + (wins ? 0 : 1));
+    }
+}
+
+TEST_CASE("Hinata main2-only held-land fold uses its effective phase gate")
+{
+    HoArms arms(true);
+    arms.Set(heurarm::HINATA_ALL_MAIN2, true);
+    GameState s = BoardHo({}, {"Mountain"}, 20, 710);
+    s.uses_second_main = true;
+    CHECK(HoProv().Main1LandDropFolded(s) == ProviderMain2Only(s));
+    s.uses_second_main = false;
+    CHECK_FALSE(HoProv().Main1LandDropFolded(s));
 }
 
 int InHandHo(const GameState& s, const std::string& name)

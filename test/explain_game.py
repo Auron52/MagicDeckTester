@@ -23,6 +23,7 @@ It is also imported by audit_changed_games.py, which calls diff_game(...) inline
 searched-depth SLOWER game so the diff is in the audit output by default.
 """
 import sys, os, re, json, glob, tempfile, shutil, subprocess
+from snapshot_replay_env import baseline_environment
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -143,7 +144,7 @@ def run_game(binary, r, gi, baseline=False):
                         with open(old_cards, "wb") as f:
                             f.write(cards.stdout)
                         cmd.extend(["--cards-json", old_cards])
-        env = os.environ.copy()
+        env = baseline_environment(binary, os.environ) if baseline else os.environ.copy()
         # This replay is explanatory, after the batch has already recorded the
         # score. A pathological single game must not hold the entire tier's
         # audit indefinitely (Merfolk overnight s4028/gi24 did so in 2026-11).

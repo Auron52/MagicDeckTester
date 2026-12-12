@@ -36,7 +36,9 @@
 #include "ManaPayment.h"            // AvailableManaPool (echo "no gas" check; MTG_LACKEY_RANK=uncast)
 #include "GameWorkMeter.h"          // gamework::t_used (MTG_AA_ROUTE_STATS: the work a route walk runs)
 #include "TurnCensus.h"             // whole-game trial tag for Gods' bottoming-only Loam A/B
-#include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's per-board memo
+#include "../core/WorkCounters.h" // immediate-win response previews are real work
+#include "../core/RouteTape.h"     // active route replay/recording blocks native response previews
+#include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
 
 int DecisionProvider::ProphetsMerfolkVictimWidth(
     const GameState&, const std::vector<Action>& actions,
@@ -3678,12 +3680,26 @@ bool StuffyDollProvider::PlanMoveOrderBack(const GameState& s, const std::vector
     return false;
 }
 
+int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& source,
+                                      const CardDefinition* def, bool is_pre_combat) const
+{
+    // A bare Orchard tap can spend the mana a main-2 sweeper needs while
+    // displacing a zero-valued Doll or Escape in main 1. Tying the untouched
+    // greedy pass (-1) leaves the tap for a line that actually uses it.
+    // Held-out 9,635 games improve 409 total turns; all 29 searched slower
+    // cases recover at depth 8 / unlimited. Every tap/cast plan stays offered.
+    static const bool hold = EnvOn("MTG_STUFFY_ORCHARD_HOLD_EVAL", true); // DEFAULT ON; =0 restores tap value 2
+    if (def != nullptr && def->params.taps_spawn_opp_token
+        && heurarm::Flag(heurarm::STUFFY_ORCHARD_HOLD_EVAL, hold)) { return -1; }
+    return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
+}
+
 bool StuffyDollProvider::RestrictsCollectedActions() const { return StuffyMainSplitOn() || StuffyEscapeScryPruneOn(); }
 
 static int StuffyLethalProjection(const GameState& s, const std::vector<const CardDefinition*>& casting, bool credit_pulls,
                                   bool credit_combat);
 
-bool StuffyDollProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+static bool StuffyCollectedActionAllowedOnBoard(const GameState& s, const Action& a, bool is_pre_combat)
 {
     if (StuffyEscapeScryPruneOn() && StuffyEscapeCastIsScryOnly(s, a)) { return false; }   // arm P (DEFAULT OFF)
     if (!is_pre_combat || !StuffyMainSplitOn()) { return true; }
@@ -3713,6 +3729,51 @@ bool StuffyDollProvider::CollectedActionAllowed(const GameState& s, const Action
     const bool legacy = heurarm::Flag(heurarm::STUFFY_LETHAL_PULL_LEGACY, s_pull_legacy_env);
     return StuffyLethalProjection(s, { d }, legacy, !legacy)
         >= s.players[static_cast<std::size_t>(1 - s.active_player_index)].life;
+}
+
+bool StuffyDollProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    if (StuffyCollectedActionAllowedOnBoard(s, a, is_pre_combat)) { return true; }
+    // Optimistic COLLECTION only: keep a main-1 sweeper whose existing lethal exception could
+    // become true after legal pre-cast Orchard taps. The selected-prefix hook below rechecks the
+    // identical exception, so no unselected Spirit or same-line creature is credited to admission.
+    if (!is_pre_combat || !StuffyMainSplitOn() || !StuffySplitLethalM1On()
+        || a.kind != Action::Kind::CastFromHand) { return false; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    if (d == nullptr || !StuffyIsCreatureSweeper(*d)) { return false; }
+    std::vector<Action> taps;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.tapped) { continue; }
+        const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+        if (pd == nullptr || !pd->params.taps_spawn_opp_token) { continue; }
+        const HumanPreTapOffer offer = HumanPreTapOfferFor(s, p);
+        if (offer.free_faces.empty()) { continue; }
+        Action tap;
+        tap.kind = Action::Kind::BankManaTap;
+        tap.card_name = p.card.m_name;
+        tap.sac_source_id = p.card.m_number;
+        // Colour cannot affect the lethal projection. This is a legal face for the admission
+        // upper bound, never a replacement for the actual selected colour's payment check.
+        tap.chosen_float_color = std::string(1, offer.free_faces.front());
+        if (TurnSolver::IsOrchardPreCastTap(tap)) { taps.push_back(std::move(tap)); }
+    }
+    if (taps.empty()) { return false; }
+    GameState prefix = s;
+    return TurnSolver::ApplyOrchardPreCastTaps(prefix, taps)
+        && StuffyCollectedActionAllowedOnBoard(prefix, a, is_pre_combat);
+}
+
+bool StuffyDollProvider::RestrictsSelectedPrefixActions() const { return StuffyMainSplitOn(); }
+bool StuffyDollProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+                                                      const std::vector<int>& sel, bool is_pre_combat) const
+{
+    for (int j : sel)
+    {
+        if (!StuffyCollectedActionAllowedOnBoard(prefix, cands[static_cast<std::size_t>(j)], is_pre_combat))
+        { return false; }
+    }
+    return true;
 }
 
 // The --cast-order-report's "main" column, and nothing in play: this deck opts into neither the classifier filter
@@ -3840,13 +3901,11 @@ static int StuffyLethalProjection(const GameState& s, const std::vector<const Ca
         if (is_doll(d)) { doll_cast = true; }
         if (d->card.IsCreature()) { ++cast_creatures; }
     }
-    // FORBIDDEN ORCHARD (fix 2026-11-19): tapping an Orchard for the sweeper adds NO creature in this engine. Its
-    // Spirit is made at turn start for every Orchard already in play and at the play of a new one
-    // (SpawnForbiddenOrchardTokensTurnStart, LandPlay's on-play spawn; design section 12, the "tap every Orchard at
-    // the start of main 1" model), so it is already among board_creatures. The projection used to add one Chain
-    // Reaction X (and one Shaman pull target) per untapped Orchard: on the split-lethal arm (MTG_STUFFY_SPLIT_LETHAL_M1)
-    // 27 of its 29 slower d0 games cast a main-1 Chain 1-4 life short and killed their own attackers.
-    // MTG_STUFFY_LETHAL_ORCHARD_LEGACY=1 (heurarm, per-job; DEFAULT OFF) restores the over-count (measurement arm).
+    // Forbidden Orchard now makes its Spirit on a committed mana tap. The board
+    // count includes Spirits from earlier taps; an untapped Orchard may add one
+    // while paying for this spell. The optional legacy projection counts every
+    // untapped Orchard as if it will pay, an upper bound that caused false lethal
+    // predictions in the Stuffy split-lethal measurement. Default stays conservative.
     static const bool s_orchard_legacy_env = EnvOn("MTG_STUFFY_LETHAL_ORCHARD_LEGACY");
     const bool orchard_legacy = heurarm::Flag(heurarm::STUFFY_LETHAL_ORCHARD_LEGACY, s_orchard_legacy_env);
     int board_creatures = 0, orchards = 0;
@@ -6981,7 +7040,433 @@ static bool BounceReplayEntersUntapped(const GameState& s, int controller, int i
 
 bool DecisionProvider::BounceUserRuleActive() const { return BounceUserRuleOn(); }
 
+// Temporary measurement arm. Price an Orchard tap with the payoff it discounts:
+// bare taps lose to idle, while a real saved generic mana can justify one. This
+// does not infer savings from mana paid later during the spell's own costs.
+static bool HinataOrchardJointEvalOn()
+{
+    static const bool on = EnvOn("MTG_HINATA_ORCHARD_JOINT_EVAL"); // DEFAULT OFF; A/B only
+    return heurarm::Flag(heurarm::HINATA_ORCHARD_JOINT_EVAL, on);
+}
+
+static bool HinataPayoffOrchardPrepOn()
+{
+    static const bool on = EnvOn("MTG_HINATA_PAYOFF_ORCHARD_PREP", true); // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::HINATA_PAYOFF_ORCHARD_PREP, on)
+        && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+// The initial setup policy is cast-only and land-free; ordinary plans remain.
+static bool HinataSetupNativeBoard(const GameState& s)
+{
+    static const std::vector<std::string> own_names{
+        "Forbidden Orchard", "Izzet Boilerworks", "Cascade Bluffs", "Island", "Mountain",
+        "Mystic Monastery", "Reflecting Pool", "Sol Ring", "Ornithopter of Paradise", "Hinata, Dawn-Crowned"};
+    std::vector<int> ids;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.card.m_number <= 0 || std::find(ids.begin(), ids.end(), p.card.m_number) != ids.end()) { return false; }
+        ids.push_back(p.card.m_number);
+        Permanent native;
+        native.controller_index = p.controller_index;
+        native.owner_index = p.owner_index;
+        native.tapped = p.tapped; native.entered_this_turn = p.entered_this_turn;
+        native.damage = p.damage;
+        native.attacks_b0 = p.attacks_b0; native.attacks_b1 = p.attacks_b1; native.attacks_b2 = p.attacks_b2;
+        native.mana_flex = p.mana_flex; // scratch payer residue, never a legal choice
+        if (p.controller_index == s.active_player_index)
+        {
+            if (p.owner_index != s.active_player_index || p.is_token
+                || std::find(own_names.begin(), own_names.end(), p.card.m_name.str()) == own_names.end())
+            { return false; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr) { return false; }
+            native.card = d->card;
+        }
+        else
+        {
+            if (p.owner_index != p.controller_index) { return false; }
+            // OpponentLandEnters uses the printed LAND face under controller 1
+            // for either passive head. These lands share the battlefield with
+            // our setup; rejecting them disabled every real post-T1 setup menu.
+            const bool passive_land_number = p.card.m_number >= opponentdeck::kNumberBase
+                && p.card.m_number < opponentdeck::kNumberBase2 + opponentdeck::kHeadBandWidth;
+            const CardDefinition* passive_land = !p.is_token && p.controller_index == 1
+                && passive_land_number ? CardDatabase::Instance().LookupCached(p.card) : nullptr;
+            if (passive_land != nullptr && passive_land->card.IsLand()
+                && !passive_land->card.IsCreature())
+            { native.card = passive_land->card; }
+            // The two native passive bodies have distinct canonical builders.
+            else if (p.is_token && p.card.m_name == "1/1 Spirit Token")
+            {
+                const TokenProto token = BuildTokenProto(1, 1, {"Spirit"}, "", {});
+                native.card = token.card; native.is_token = true; native.def_absent = token.def_absent;
+            }
+            else if (!p.is_token && p.card.m_number >= GameState::kFirstOppSpawnNumber)
+            {
+                native.card.m_power = p.card.m_power; native.card.m_toughness = p.card.m_toughness;
+                native.card.m_name = std::to_string(p.card.m_power.value_or(0)) + "/"
+                    + std::to_string(p.card.m_toughness.value_or(0)) + " Creature";
+                native.card.RehashName(); native.card.AddType(CardType::Creature);
+            }
+            else { return false; }
+        }
+        native.card.m_number = p.card.m_number;
+        Permanent actual = p;
+        native.card.m_def = nullptr; actual.card.m_def = nullptr;
+        // Defaulted equality rejects future foreign metadata too. Native state
+        // is copied explicitly; no attachment/ability/stat/counter blacklist.
+        if (actual != native) { return false; }
+    }
+    return true;
+}
+
+static bool HinataAutomaticOrchardSetupBoard(const GameState& s, bool pre)
+{
+    if (!HinataPayoffOrchardPrepOn() || pre || !HinataSetupNativeBoard(s)) { return false; }
+    const bool orchard = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == s.active_player_index && p.card.m_name == "Forbidden Orchard"; });
+    if (!orchard) { return false; }
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && (d->params.damage_equals_top_mv || IsCrackleCountSpell(*d) || d->params.damage_divided))
+        { return true; }
+    }
+    return false;
+}
+
+bool HinataProvider::MayOfferAutomaticOrchardSetup(const GameState& s, bool pre) const
+{
+    if (!HinataPayoffOrchardPrepOn() || pre) { return false; }
+    // No setup menu exists without its first physical hand cast. In particular,
+    // do not disable the ordinary memo hosts merely for a held payoff. This is
+    // an entry test; a completed HEAD may have consumed the last setup card.
+    const bool hinata = HinataInPlay(s);
+    const bool setup = std::any_of(s.ActivePlayer().hand.begin(), s.ActivePlayer().hand.end(),
+        [&](const Card& c)
+        {
+            return !c.m_is_staged && c.m_name == (hinata ? "Reality Spasm" : "Hinata, Dawn-Crowned");
+        });
+    return setup && HinataAutomaticOrchardSetupBoard(s, pre);
+}
+
+void HinataProvider::AutomaticOrchardSetupActions(const GameState& s, bool pre,
+    const std::vector<Action>& legal, std::vector<Action>& out, bool first_setup) const
+{
+    out.clear();
+    if (!MayOfferAutomaticOrchardSetup(s, pre) || !SpasmUntapLiteralOn()) { return; }
+    const bool hinata = HinataInPlay(s);
+    std::vector<Action> offered;
+    for (const Action& a : legal)
+    {
+        if (a.kind != Action::Kind::CastFromHand || a.hand_index < 0
+            || static_cast<std::size_t>(a.hand_index) >= s.ActivePlayer().hand.size()) { continue; }
+        const Card& c = s.ActivePlayer().hand[static_cast<std::size_t>(a.hand_index)];
+        if (c.m_is_staged || (hinata ? c.m_name != "Reality Spasm" : c.m_name != "Hinata, Dawn-Crowned"))
+        { continue; }
+        // Plain interchangeable physical setup copies are provider-canonical.
+        // Use the actual first same-name hand card, as the execution host does.
+        const auto first = std::find_if(s.ActivePlayer().hand.begin(), s.ActivePlayer().hand.end(),
+            [&](const Card& x) { return x.m_name == c.m_name; });
+        if (first == s.ActivePlayer().hand.end() || first->m_number != c.m_number
+            || std::find(offered.begin(), offered.end(), a) != offered.end()) { continue; }
+        Action plain;
+        plain.kind = a.kind; plain.card_name = a.card_name; plain.def = a.def;
+        plain.hand_index = a.hand_index; plain.chosen_x = a.chosen_x;
+        plain.cost = a.cost; plain.eval = a.eval; plain.ritual_float = a.ritual_float;
+        plain.card_mv = a.card_mv; plain.is_noncreature = a.is_noncreature;
+        plain.ritual_taps = a.ritual_taps;
+        // All alternative/free/Remand/recorded/reveal riders remain excluded.
+        if (a != plain || (hinata && a.chosen_x <= 0)) { continue; }
+        if (hinata && first_setup
+            && plain.cost.blue > s.floating_mana.blue + s.floating_mana.wild)
+        {
+            // No earlier setup spell can fund the first cast. This deliberately
+            // optimistic test counts gross output even from unusable/conditional
+            // sources. A first cast cannot borrow blue from its own untap, and
+            // a loose upper bound cannot discard a payable literal recipe.
+            int blue_cap = s.floating_mana.blue + s.floating_mana.wild;
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.controller_index != s.active_player_index || p.tapped) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d == nullptr) { blue_cap = plain.cost.blue; break; }
+                std::uint8_t mask = 0; int amount = 0;
+                SourceColorCapLive(s, p, *d, mask, amount);
+                if ((mask & (1u << static_cast<int>(Color::Blue))) != 0) { blue_cap += amount; }
+                if (blue_cap >= plain.cost.blue) { break; }
+            }
+            if (blue_cap < plain.cost.blue) { continue; }
+        }
+        offered.push_back(a);
+        if (hinata)
+        {
+            // The post-setup collector has not selected a tail yet. Keep its
+            // concrete surplus-color alternatives here, instead of multiplying
+            // every ordinary Spasm action throughout unrelated search menus.
+            auto sources = RitualLiteralSources(s);
+            if (first_setup)
+            {
+                // A source tapped at setup entry cannot activate before this
+                // first Spasm untaps it. Its unused recipe face is not a choice.
+                // Later setup casts recollect their own sources on the real
+                // post-prefix board and retain the conservative full recipe.
+                std::erase_if(sources, [&](const LiteralManaTapSource& source)
+                {
+                    const auto p = std::find_if(s.battlefield.begin(), s.battlefield.end(),
+                        [&](const Permanent& p) { return p.card.m_number == source.source_number; });
+                    return p != s.battlefield.end() && p->tapped;
+                });
+            }
+            // When X reaches every source, the tap-ahead visits each ready
+            // pinned source before paying UU. Its literal face, rather than its
+            // potential colors, bounds that contribution. Below this threshold
+            // a pin may be unused and the ordinary payer can choose another face.
+            const bool pin_blue_bound = first_setup && a.chosen_x >= ::ManaSourceCount(s);
+            int other_blue_cap = s.floating_mana.blue + s.floating_mana.wild;
+            if (pin_blue_bound)
+            {
+                for (const Permanent& p : s.battlefield)
+                {
+                    if (p.controller_index != s.active_player_index || p.tapped) { continue; }
+                    if (std::any_of(sources.begin(), sources.end(), [&](const LiteralManaTapSource& source)
+                        { return source.source_number == p.card.m_number; })) { continue; }
+                    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                    if (d == nullptr) { other_blue_cap = plain.cost.blue; break; }
+                    std::uint8_t mask = 0; int amount = 0;
+                    SourceColorCapLive(s, p, *d, mask, amount);
+                    if ((mask & (1u << static_cast<int>(Color::Blue))) != 0) { other_blue_cap += amount; }
+                    if (other_blue_cap >= plain.cost.blue) { break; }
+                }
+            }
+            for (const auto& pins : UntapRitualTapChoices(s, sources))
+            {
+                if (pin_blue_bound && pins)
+                {
+                    int blue_cap = other_blue_cap;
+                    for (const LiteralManaTap& tap : *pins)
+                    { if (tap.color == Color::Blue) { ++blue_cap; } }
+                    if (blue_cap < plain.cost.blue) { continue; }
+                }
+                Action variant = plain; variant.ritual_taps = pins; out.push_back(std::move(variant));
+            }
+        }
+        else { out.push_back(std::move(plain)); }
+
+    }
+}
+
+bool HinataProvider::AutomaticOrchardSetupTailAllowed(const GameState& s,
+    const std::vector<Action>& actions, bool pre) const
+{
+    if (!HinataAutomaticOrchardSetupBoard(s, pre)) { return false; }
+    for (const Action& a : actions)
+    {
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        return d != nullptr && (d->params.damage_equals_top_mv || IsCrackleCountSpell(*d) || d->params.damage_divided);
+    }
+    return false;
+}
+
+bool HinataProvider::UsesAutomaticOrchardPreparations() const { return HinataPayoffOrchardPrepOn(); }
+
+bool HinataProvider::RestrictsSelectedPrefixActions() const { return HinataPayoffOrchardPrepOn(); }
+
+bool HinataProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+    const std::vector<int>& sel, bool) const
+{
+    if (!HinataPayoffOrchardPrepOn() || HinataInPlay(prefix)) { return true; }
+    bool bank = false, soulfire = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        bank = bank || (a.kind == Action::Kind::BankManaTap && a.card_name == "Forbidden Orchard");
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        soulfire = soulfire || (a.kind == Action::Kind::CastFromHand && d != nullptr
+                               && d->params.damage_equals_top_mv);
+    }
+    // Before Hinata, retain the legal pre-declaration Spirit for a selected
+    // Soulfire, rather than fanning idle banks merely because it is in hand.
+    return !bank || soulfire;
+}
+
+bool HinataProvider::CollectedOrchardTailAllowed(const GameState& prefix,
+    const std::vector<Action>& tail, bool) const
+{
+    if (!HinataPayoffOrchardPrepOn() || HinataInPlay(prefix)) { return true; }
+    for (const Action& a : tail)
+    {
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (a.kind == Action::Kind::CastFromHand && d != nullptr
+            && d->params.damage_equals_top_mv) { return true; }
+    }
+    return false;
+}
+
+bool HinataProvider::AutomaticOrchardPreparations(const GameState& s, bool pre,
+    const Card& payoff, const std::vector<Action>& legal_taps,
+    std::vector<std::vector<Action>>& preparations) const
+{
+    preparations.clear();
+    if (!HinataPayoffOrchardPrepOn() || pre || !HinataInPlay(s)) { return false; }
+    const CardDefinition* pd = CardDatabase::Instance().LookupCached(payoff);
+    if (pd == nullptr
+        || !(pd->params.damage_equals_top_mv || IsCrackleCountSpell(*pd) || pd->params.damage_divided))
+    { return false; }
+    // Only the immutable coloured pips are known before target/X variants.
+    // They are a necessary admission test, not a selected-suffix payment proof.
+    // The prepared-board collector and actual payer validate the complete bill.
+    ManaCost bill = EffectiveSpellCost(*pd, s);
+    bill.generic = 0;
+    // The provider offers concrete colour-count allocations for every certified
+    // Orchard. A first-success payment query's used sources/faces are not forced
+    // choices: it can waste an Orchard on surplus W before paying RRR elsewhere.
+    // Keep actual U/R alternatives across unknown reveals, with no recolouring
+    // at spend time. Canonical physical order and tapping all supported sources
+    // are named provider prunes; their quality and cost remain measured gates.
+    std::vector<int> sources;
+    std::string colors;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.tapped
+            || p.card.m_name != "Forbidden Orchard") { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || ManaProducedPerTap(*d) != 1 || LandAuraBonus(s, p) != 0) { continue; }
+        const HumanPreTapOffer offer = HumanPreTapOfferFor(s, p);
+        if (offer.route != HumanPreTapOffer::Route::Plain || offer.sacrifice) { continue; }
+        sources.push_back(p.card.m_number);
+    }
+    std::sort(sources.begin(), sources.end());
+    // legal_taps already carries CollectBankManaActions' demanded-colour fold.
+    // Four W/U/R sources have fifteen count allocations; an explicit full-face
+    // oracle may expose more, and each literal board needs its own collector.
+    for (char face : std::string("URWBG"))
+    {
+        bool all = !sources.empty();
+        for (int source : sources)
+        {
+            all = all && std::any_of(legal_taps.begin(), legal_taps.end(), [&](const Action& tap)
+                { return tap.sac_source_id == source && tap.chosen_float_color == std::string(1, face); });
+        }
+        if (all) { colors.push_back(face); }
+    }
+    std::vector<int> counts(colors.size(), 0);
+    std::function<void(std::size_t, int)> assign = [&](std::size_t slot, int left)
+    {
+        if (slot == colors.size())
+        {
+            if (left != 0) { return; }
+            std::vector<Action> taps;
+            std::size_t source_index = 0;
+            for (std::size_t c = 0; c < colors.size(); ++c)
+            {
+                for (int k = 0; k < counts[c]; ++k)
+                {
+                    const int source = sources[source_index++];
+                    for (const Action& tap : legal_taps)
+                    {
+                        if (tap.sac_source_id == source && tap.chosen_float_color == std::string(1, colors[c]))
+                        { taps.push_back(tap); taps.back().eval = -1; break; }
+                    }
+                }
+            }
+            if (taps.empty()) { return; }
+            std::sort(taps.begin(), taps.end(), [](const Action& a, const Action& b)
+                { return a.sac_source_id < b.sac_source_id; });
+            GameState prepared = s;
+            if (!TurnSolver::ApplyOrchardPreCastTaps(prepared, taps)) { return; }
+            // Query on a copy only. Its additional taps and flexible bookkeeping
+            // are discarded; the returned preparation owns literal Orchard faces.
+            GameState paid = prepared;
+            ManaPool leftover, produced;
+            BtFlexCollectScope collect(true);
+            if (!TapForCostBacktrack(paid, bill, false, prepared.floating_mana,
+                nullptr, nullptr, &leftover, 0, -1, 0, &produced)) { return; }
+            preparations.push_back(std::move(taps));
+            return;
+        }
+        for (int k = left; k >= 0; --k) { counts[slot] = k; assign(slot + 1, left - k); }
+    };
+    if (!colors.empty()) { assign(0, static_cast<int>(sources.size())); }
+    return !preparations.empty();
+}
+
+int HinataProvider::BankManaTapEval(const GameState& s, const Permanent& source,
+                                   const CardDefinition* def, bool is_pre_combat) const
+{
+    if ((HinataOrchardJointEvalOn() || HinataPayoffOrchardPrepOn())
+        && def != nullptr && def->params.taps_spawn_opp_token)
+    { return -1; }
+    return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
+}
+
+bool HinataProvider::HasGreedyPrefixValueAdjustment() const { return HinataOrchardJointEvalOn(); }
+
+int HinataProvider::GreedyPrefixValueAdjustment(const GameState& before, const GameState& prefix,
+                                                const std::vector<Action>& cands,
+                                                const std::vector<int>& sel, bool) const
+{
+    if (!HinataOrchardJointEvalOn() || !HinataInPlay(before)) { return 0; }
+    int saved = 0;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        const CardDefinition* d = a.def;
+        if (a.kind != Action::Kind::CastFromHand || d == nullptr || !d->params.damage_equals_top_mv
+            || a.free_cast || a.alt_cost || a.evoke || a.emerge || a.awaken || a.face_down != 0)
+        { continue; }
+        // Actual locked-cost readers, including this variant's declared own
+        // targets. Once generic reaches zero a second tap earns no credit.
+        const auto generic = [&](const GameState& board)
+        {
+            const ManaCost cost = EffectiveSpellCost(*d, board, a.splice_count + 1);
+            return std::max(0, cost.generic
+                - SoulfireOwnTargetDiscount(*d, board, board.active_player_index, a.soulfire_own_targets));
+        };
+        saved += std::max(0, generic(before) - generic(prefix));
+    }
+    return 2 * saved;
+}
+
 // Hinata carries its own rule (MTG_HINATA_BOUNCE_RULE), so it is live here whatever the base default.
+bool HinataProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool) const
+{
+    // This deck normally taps Orchard while paying for its X spells. An empty
+    // pre-tap for a Spirit crowds out the searched cantrip/payoff plans at its
+    // shipped budget. The viewer and unpruned search retain every legal face.
+    if (DecisionUnpruned()) { return true; }
+    // MTG_HINATA_ORCHARD_TAP_PRUNE (DEFAULT ON; =0 lifts every part of this provider prune).
+    static const bool s_prune = EnvOn("MTG_HINATA_ORCHARD_TAP_PRUNE", true);
+    if (!s_prune) { return true; }
+    if (HinataPayoffOrchardPrepOn() && HinataInPlay(s)
+        && a.kind == Action::Kind::BankManaTap && a.card_name == "Forbidden Orchard") { return false; }
+    if ((HinataOrchardJointEvalOn() || HinataPayoffOrchardPrepOn()) && a.kind == Action::Kind::BankManaTap
+        && a.card_name == "Forbidden Orchard")
+    {
+        // Offer the joint line with a real Soulfire payoff in hand. An extra
+        // Spirit is another exile target even after the generic cost reaches
+        // zero (Hinata2HG gi45 needs that reveal to find Reality Spasm).
+        // Without the payoff, the unconditional lift only fanned unrelated
+        // cantrip plans into the materialized Orchard prefix space.
+        // Soulfire also benefits from another exile target without Hinata.
+        // Requiring live Hinata discarded the legal T5 Soulfire line in solo
+        // seed 2028: bank Orchard before declaration to reveal one more card.
+        // Measurement proposal: spend this provider's explicit tap on Soulfire's
+        // three required red pips. Other colours remain in human/unpruned play;
+        // this is a named heuristic, not a generic equivalence claim.
+        if (a.chosen_float_color != "R") { return false; }
+        for (const Card& card : s.ActivePlayer().hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+            if (d != nullptr && d->params.damage_equals_top_mv) { return true; }
+        }
+        return false;
+    }
+    return a.kind != Action::Kind::BankManaTap || a.card_name != "Forbidden Orchard";
+}
+
 bool HinataProvider::BounceUserRuleActive() const
 {
     return (HinataBounceRuleOn() && KarooTapInResponseOn()) || BounceUserRuleOn();
@@ -18649,8 +19134,30 @@ static int HinataFullOrderRank(const CardDefinition& def)
 // reasoning, the 2026-08-16 failure this supersedes, and why MTG_MAIN2_DROP is a prerequisite.
 bool HinataProvider::ClassifiesMainPhases() const
 {
-    static const bool s_env = EnvOn("MTG_HINATA_ALL_MAIN2");
+    static const bool s_env = EnvOn("MTG_HINATA_ALL_MAIN2", true); // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::HINATA_ALL_MAIN2, s_env);
+}
+
+bool HinataProvider::PlaysOnlySecondMain() const
+{
+    // USER 2026-12-11: Hinata needs only main 2. The explicit =0 arm retains
+    // the baseline policy for comparisons; automatic preparation remains provider-owned.
+    return ClassifiesMainPhases();
+}
+
+bool ProviderMain2Only(const GameState& s)
+{
+    static const bool disabled = EnvOn("MTG_NO_PHASE_CLASSIFY");
+    return s.uses_second_main && !HumanPlayActive() && !disabled
+        && !DecisionUnpruned(UnprunedGate::MainPhase)
+        && ResolveProvider(s).PlaysOnlySecondMain();
+}
+
+bool HinataProvider::Main1LandDropFolded(const GameState& s) const
+{
+    // Use the same effective policy as both phase hosts. The classifier kill
+    // switch must restore ordinary held-land handling as well as spell timing.
+    return ProviderMain2Only(s);
 }
 
 std::optional<DecisionProvider::MainPhase>
@@ -19416,6 +19923,39 @@ std::vector<int> HinataProvider::CleanupDiscardCandidates(
 // prune) was REMOVED 2026-07-30 with user approval: its recorded outcome was "perf/quality
 // tradeoff, NOT adopted", and its redesign lives on the recovered/hinata-spasm-gate-redesign
 // branch. Emission is back to the pre-gate rule: whenever Hinata is online.
+std::vector<LiteralManaTapPins> HinataProvider::UntapRitualTapChoices(const GameState& s,
+    const std::vector<LiteralManaTapSource>& sources) const
+{
+    if (HumanPlayActive() || DecisionUnpruned())
+    { return DecisionProvider::UntapRitualTapChoices(s, sources); }
+    // Named Hinata policy: W/U/R cover this pool's spells, including unseen
+    // reveals. Retain concrete residual color-count alternatives, never a wildcard.
+    // Same-name source assignments use canonical physical order, a measured
+    // provider restriction (not a generic claim of full-state equivalence).
+    std::vector<LiteralManaTapPins> out;
+    std::vector<LiteralManaTap> taps;
+    const auto source_name = [&](int number) -> InternedName
+    {
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == number) { return p.card.m_name; } }
+        return {};
+    };
+    const auto visit = [&](auto&& self, std::size_t i) -> void
+    {
+        if (i == sources.size()) { out.emplace_back(taps); return; }
+        int lower = -1;
+        for (std::size_t j = 0; j < i; ++j)
+        { if (source_name(sources[j].source_number) == source_name(sources[i].source_number))
+            { lower = static_cast<int>(taps[j].color); } }
+        for (Color color : sources[i].colors)
+        {
+            if (color != Color::White && color != Color::Blue && color != Color::Red) { continue; }
+            if (static_cast<int>(color) < lower) { continue; }
+            taps.push_back({sources[i].source_number, color}); self(self, i + 1); taps.pop_back();
+        }
+    };
+    visit(visit, 0); return out;
+}
+
 bool HinataProvider::ShouldEmitUntapRitual(const GameState& s) const
 {
     // Same-subset credit (MTG_HINATA_SUBSET_CREDIT): the ritual is also emit-worthy when she is
@@ -24933,6 +25473,147 @@ bool CreatureGivingProvider::SacTutorFreeGainPut(const CardDefinition& d) const
     return CgPutClassOf(d) == CgPutClass::kFreeGain;
 }
 
+namespace
+{
+bool CgResponseNativeBoard(const GameState& s)
+{
+    static const std::vector<std::string> own_names{
+        "Forbidden Orchard", "Reflecting Pool", "City of Brass", "Windswept Heath", "Temple Garden",
+        "Breeding Pool", "Azorius Chancery", "Stomping Ground", "Tree of Tales", "Forest",
+        "Misty Rainforest", "Overgrown Tomb", "Defense of the Heart", "Hunted Phantasm", "Suture Priest",
+        "Massacre Wurm", "Soul Warden", "Essence Warden", "Varchild's War-Riders", "Birds of Paradise"};
+    std::vector<int> ids;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.card.m_number <= 0 || std::find(ids.begin(), ids.end(), p.card.m_number) != ids.end()) { return false; }
+        ids.push_back(p.card.m_number);
+        Permanent native;
+        native.owner_index = p.owner_index; native.controller_index = p.controller_index;
+        native.tapped = p.tapped; native.entered_this_turn = p.entered_this_turn; native.damage = p.damage;
+        native.attacks_b0 = p.attacks_b0; native.attacks_b1 = p.attacks_b1; native.attacks_b2 = p.attacks_b2;
+        native.mana_flex = p.mana_flex;
+        if (p.controller_index == s.active_player_index)
+        {
+            if (p.owner_index != s.active_player_index || p.is_token
+                || std::find(own_names.begin(), own_names.end(), p.card.m_name.str()) == own_names.end())
+            { return false; }
+            const CardDefinition* d = CardDatabase::Instance().Lookup(p.card.m_name);
+            if (d == nullptr) { return false; }
+            native.card = d->card;
+            if (p.card.m_name == "Varchild's War-Riders") { native.age_counters = p.age_counters; }
+            if (p.card.m_name == "Defense of the Heart")
+            { native.upkeep_sac_tutor_source = p.upkeep_sac_tutor_source; }
+        }
+        else
+        {
+            if (p.controller_index != 1 || p.owner_index != 1) { return false; }
+            const bool land_number = p.card.m_number >= opponentdeck::kNumberBase
+                && p.card.m_number < opponentdeck::kNumberBase2 + opponentdeck::kHeadBandWidth;
+            const CardDefinition* d = !p.is_token && land_number
+                ? CardDatabase::Instance().Lookup(p.card.m_name) : nullptr;
+            if (d != nullptr && d->card.IsLand() && !d->card.IsCreature()) { native.card = d->card; }
+            else if (p.is_token)
+            {
+                std::string subtype;
+                for (const char* sub : {"Spirit", "Goblin", "Survivor"})
+                { if (p.card.m_name == std::string("1/1 ") + sub + " Token") { subtype = sub; break; } }
+                if (subtype.empty()) { return false; }
+                const TokenProto token = BuildTokenProto(1, 1, {subtype}, "", {});
+                native.card = token.card; native.is_token = true; native.def_absent = token.def_absent;
+            }
+            else if (p.card.m_number >= GameState::kFirstOppSpawnNumber)
+            {
+                native.card.m_name = std::to_string(p.card.m_power.value_or(0)) + "/"
+                    + std::to_string(p.card.m_toughness.value_or(0)) + " Creature";
+                native.card.RehashName(); native.card.AddType(CardType::Creature);
+                native.card.m_power = p.card.m_power; native.card.m_toughness = p.card.m_toughness;
+            }
+            else { return false; }
+        }
+        native.card.m_number = p.card.m_number;
+        Permanent actual = p; actual.card.m_def = nullptr; native.card.m_def = nullptr;
+        if (actual != native) { return false; }
+    }
+    return true;
+}
+
+bool CgResponseForeignContext(const GameState& s)
+{
+    return HumanPlayActive() || DecisionUnpruned() || g_honest_teacher || g_play_sac_tutor_chooser
+        || routetape::t_mode != routetape::kOff || g_actual_draw_observer != nullptr
+        || g_triggered_draw_deferral != nullptr || g_deferred_orchard_spirits != nullptr
+        || g_madness_payer != nullptr || g_paid_exile_cast != nullptr || g_etb_optional_payer != nullptr
+        || g_in_blink_loop || g_gy_batch_scope_active || g_enter_from_graveyard
+        || g_own_etb_depth != 0 || g_lifegain_watch_depth != 0 || g_draw_ping_depth != 0
+        || !g_pending_look_top.empty() || !g_pending_self_bounces.empty() || !g_pending_etb_bounces.empty()
+        || !g_pending_etb_free_casts.empty() || !g_pending_saga_enters.empty()
+        || !g_pending_zero_toughness.empty() || !g_draw_ping_stack.empty() || !g_opp_loss_gains.empty()
+        || g_look_top_draining || g_opp_loss_draining || g_enters_with_preapplied != nullptr
+        || PendingScaledEntrants().k != 0 || ScaledEntrantCreditArmed() || !g_dies_counter_lki.empty()
+        || manaoracle::t_hook != nullptr || s.dmg_events_armed || s.reflect_armed || !s.stack.empty()
+        || !s.pending_incinerator_damage.empty() || s.players_cant_gain_life_this_turn
+        || s.cant_gain_life_rest_of_game_mask != 0;
+}
+}
+
+bool CreatureGivingProvider::CanRespondToSacTutor(const GameState& s,
+    const GameState::UpkeepSacTutorTrigger& trigger) const
+{
+    if (trigger.source_def != CardDatabase::Instance().Lookup("Defense of the Heart")
+        || trigger.controller != s.active_player_index || s.active_player_index != 0
+        || s.ActivePlayer().HasLost() || s.player_lost_on_draw
+        || g_sac_tutor_orchard_tap == nullptr
+        || CgResponseForeignContext(s)) { return false; }
+    const bool ready_orchard = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == s.active_player_index && !p.tapped && p.card.m_name == "Forbidden Orchard"; });
+    if (!ready_orchard || !CgResponseNativeBoard(s)) { return false; }
+    // All native puts have no draw trigger. This lets the closed per-trigger host
+    // flush its own search scope without changing foreign multi-trigger deferral.
+    for (const Card& c : s.ActivePlayer().library)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(c.m_name);
+        if (d != nullptr && d->card.IsCreature() && CgPutClassOf(*d) == CgPutClass::kUnproven)
+        { return false; }
+    }
+    return true;
+}
+
+std::vector<int> CreatureGivingProvider::SacTutorResponseTaps(const GameState& s,
+    const GameState::UpkeepSacTutorTrigger& trigger, bool original_source,
+    const std::vector<std::string>& selected) const
+{
+    if (selected.size() != 2 || selected[0] != "Massacre Wurm" || selected[1] != "Massacre Wurm"
+        || !CanRespondToSacTutor(s, trigger) || s.ActivePlayer().HasLost() || s.player_lost_on_draw
+        || OpponentHasLost(s)) { return {}; }
+    int copies = 0;
+    for (const Card& c : s.ActivePlayer().library) { copies += c.m_name == "Massacre Wurm"; }
+    if (copies < 2) { return {}; }
+    std::vector<int> taps;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == s.active_player_index && !p.tapped && p.card.m_name == "Forbidden Orchard")
+        { taps.push_back(p.card.m_number); }
+    }
+    if (taps.empty()) { return {}; }
+    std::sort(taps.begin(), taps.end());
+    workctr::Inc(workctr::kApply); // real production preview, charged like an apply
+    GameState probe = s;
+    {
+        RevealLogPause quiet;
+        for (int source : taps)
+        {
+            if (!g_sac_tutor_orchard_tap(probe, source)) { return {}; }
+            if (OpponentHasLost(probe)) { break; }
+        }
+        if (!OpponentHasLost(probe))
+        { ResolveSelectedUpkeepSacTutor(probe, trigger, original_source, selected); }
+    }
+    // A certified immediate win dominates preserving main-phase mana. This is
+    // not a payment exemption and grants no nonlethal automatic tap-all policy.
+    return OpponentHasLost(probe) && !probe.ActivePlayer().HasLost() && !probe.player_lost_on_draw
+        ? taps : std::vector<int>{};
+}
+
 // ---- FiveColourProvider -----------------------------------------------------
 //
 // Fetch policy for the 5-colour domain shell (USER-DIRECTED 2026-08-07; see the class comment):
@@ -29924,6 +30605,7 @@ namespace
     const MerfolkTurnsProvider   g_merfolk_turns;
     const SpiritsProvider        g_spirits;
     const ShadowbornProvider     g_shadowborn;
+    const CoinFlipProvider       g_coin_flip;
     const PreventDamageProvider  g_prevent_damage;
     const BlackDrainProvider     g_black_drain;
     const MazesEndProvider       g_mazes_end;
@@ -29941,6 +30623,1260 @@ bool PreventDamageProvider::SelfDamageUseful(const GameState& s, int controller)
 {
     return dmgev::SelfDamageGainEngine(s, controller);
 }
+
+std::vector<int> CoinFlipProvider::FreneticStackCounts(
+    const GameState& s, const Permanent& source, int max_count) const
+{
+    // Once queued, each activation past the first has no further cost and can
+    // only add Treasure/luck counters in this deck. Use the first prefix that
+    // reaches the live payoff; smaller stacks cannot improve the current board.
+    // The unpruned audit still exposes every represented stack size.
+    if (DecisionUnpruned())
+    {
+        std::vector<int> all;
+        for (int k = 1; k <= max_count; ++k) { all.push_back(k); }
+        return all;
+    }
+    const int me = source.controller_index;
+    int treasure_per_win = 0;
+    int chance_to_win = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d) { continue; }
+        treasure_per_win += d->params.coin_win_treasure;
+        if (d->params.upkeep_win_luck > 0)
+        {
+            int luck = 0;
+            for (const Counter& c : p.counters)
+            { if (c.type == Counter::Type::Luck) { luck = c.count; break; } }
+            chance_to_win = std::max(chance_to_win, d->params.upkeep_win_luck - luck);
+        }
+    }
+    int goal = chance_to_win;
+    if (treasure_per_win > 0)
+    {
+        // Braingeyser needs X plus {U}{U}; allow three more mana to find it
+        // with Muddle/Recruiter and preserve two flexible Treasure pips.
+        const int lethal_x = opponentdeck::ForcedDrawLethalX(s);
+        const ManaPool available = AvailableManaPool(s);
+        const int treasure_need = std::max({0, lethal_x + 5 - available.Total(),
+                                             2 - available.blue - available.wild});
+        if (treasure_need > 0)
+        { goal = std::max(goal, (treasure_need + treasure_per_win - 1) / treasure_per_win); }
+    }
+    if (goal <= 0) { return {}; }
+    const int source_id = CoinFlipSourceId(source.card);
+    const int start = CoinFlipEventIndex(s, source_id);
+    const int thumbs = CoinFlipThumbCount(s, me);
+    int wins = 0;
+    for (int k = 1; k <= max_count; ++k)
+    {
+        wins += CoinFlipPredictAt(s, source_id, start + k - 1, thumbs, true);
+        if (wins >= goal) { return {k}; }
+    }
+    return {max_count};
+}
+
+std::vector<int> CoinFlipProvider::FieryStopCounts(
+    const GameState& s, const Card& source, int max_count) const
+{
+    std::vector<int> out;
+    const int source_id = CoinFlipSourceId(source);
+    const int start = CoinFlipEventIndex(s, source_id);
+    const int thumbs = CoinFlipThumbCount(s, s.active_player_index);
+    bool winning = true;
+    for (int n = 1; n <= max_count; ++n)
+    {
+        winning = winning && CoinFlipPredictAt(s, source_id, start + n - 1, thumbs, true);
+        if (n <= 3 || (winning && (n == 4 || n == 6 || n == 8 || n == 10 || n == 16 || n == 32)))
+        { out.push_back(n); }
+        // Every larger stop reaches the same first loss and consumes the same
+        // flips, so later sizes are exact duplicates of this action's result.
+        if (!winning) { break; }
+    }
+    return out;
+}
+
+std::vector<std::string> CoinFlipProvider::TutorCandidates(
+    const GameState& s, int controller, const CardParams& pp) const
+{
+    std::vector<std::string> all = DeckProvider::TutorCandidates(s, controller, pp);
+    if (all.size() < 2) { return all; }
+    static const bool s_tutor_pieces = EnvOn("MTG_COIN_TUTOR_PIECES", true);
+    auto held = [&](const std::string& name)
+    {
+        for (const Card& c : s.players[controller].hand)
+        { if (c.m_name == name) { return true; } }
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == controller && p.card.m_name == name) { return true; } }
+        return false;
+    };
+    auto rank = [&](const std::string& name)
+    {
+        if (pp.tutor_max_power >= 0)
+        {
+            if (name == "Frenetic Efreet") { return held(name) ? 70 : 0; }
+            if (name == "Tavern Scoundrel") { return held(name) ? 80 : 10; }
+            if (name == "Yusri, Fortune's Flame") { return 30; }
+            return 100;
+        }
+        if (pp.tutor_exact_mv == 2)
+        {
+            if (name == "Tavern Scoundrel") { return held(name) ? 70 : 0; }
+            if (name == "Braingeyser") { return held(name) ? 80 : 10; }
+            if (name == "Krark's Thumb") { return held(name) ? 90 : 30; }
+            return 100;
+        }
+        return 100;
+    };
+    std::stable_sort(all.begin(), all.end(), [&](const std::string& a, const std::string& b)
+    { return rank(a) < rank(b); });
+    // Gamble's unrestricted tutor menu multiplies every base plan at the
+    // post-dedup tutor axis. Keep the missing combo pieces and the live flip
+    // payoffs in the searched menu; human play and unpruned audits retain all
+    // legal targets. The flag keeps the prior menu available for paired runs.
+    static const bool s_gamble_pieces = EnvOn("MTG_COIN_GAMBLE_PIECES", true);
+    int lands_in_play = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == controller && p.card.IsLand()) { ++lands_in_play; } }
+    if (s_gamble_pieces && pp.discard_random_after_tutor && lands_in_play >= 3
+        && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor))
+    {
+        std::vector<std::string> needed;
+        const bool flip_spell = held("Stitch in Time") || held("Fiery Gambit");
+        for (const std::string& name : all)
+        {
+            if (held(name)) { continue; }
+            if (name == "Tavern Scoundrel" || name == "Frenetic Efreet"
+                || name == "Braingeyser"
+                || (name == "Chance Encounter" && held("Frenetic Efreet"))
+                || (name == "Krark's Thumb" && flip_spell))
+            { needed.push_back(name); }
+        }
+        // A fourth land can still be the best Gamble target for the two blue
+        // pips of Braingeyser. Keep one untapped colour fixer in that state.
+        if (lands_in_play <= 4)
+        {
+            for (const std::string& name : {"Shivan Reef", "Forbidden Orchard", "Steam Vents",
+                                            "Sulfur Falls", "Island", "Mountain"})
+            {
+                if (held(name) || std::find(all.begin(), all.end(), name) == all.end()) { continue; }
+                needed.push_back(name);
+                break;
+            }
+        }
+        if (!needed.empty()) { return needed; }
+        all.resize(1);
+        return all;
+    }
+    if (!s_tutor_pieces || HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor)
+        || (pp.tutor_max_power < 0 && pp.tutor_exact_mv != 2))
+    { return all; }
+
+    // Tutor-target axes clone every base plan for each legal name. Keep the
+    // missing main-line pieces, and Thumb when a live flip spell can use it.
+    // A fallback preserves a useful target when the main line is already held.
+    const bool thumb_spell = held("Stitch in Time") || held("Fiery Gambit");
+    std::vector<std::string> needed;
+    for (const std::string& name : all)
+    {
+        if (held(name)) { continue; }
+        const bool main_piece = pp.tutor_max_power >= 0
+            ? (name == "Frenetic Efreet" || name == "Tavern Scoundrel")
+            : pp.tutor_exact_mv == 2
+                && (name == "Tavern Scoundrel" || name == "Braingeyser");
+        const bool support = pp.tutor_exact_mv == 2 && name == "Krark's Thumb" && thumb_spell;
+        if (main_piece || support) { needed.push_back(name); }
+    }
+    if (!needed.empty()) { return needed; }
+    if (!all.empty()) { all.resize(1); }
+    return all;
+}
+
+int CoinFlipProvider::EnumGroupCap() const
+{
+    // A deep Braingeyser hand can present 9-12 distinct cast groups. The
+    // generic cap multiplies these into millions of payment questions.
+    // Keep the first eight ranked groups; the engine's unpruned mode and
+    // MTG_SOLVE_GROUP_CAP still expose the wider search for verification.
+    static const bool s_cap8 = EnvOn("MTG_COIN_GROUP_CAP8", true);
+    return s_cap8 ? 8 : DeckProvider::EnumGroupCap();
+}
+
+void CoinFlipProvider::TavernVictimCandidates(
+    const GameState& s, const Permanent&, std::vector<int>& indices) const
+{
+    if (DecisionUnpruned()) { return; }
+    // Treasure copies with the same readiness and fresh-hold status are
+    // interchangeable sacrifice costs here. Retain both tapped and untapped
+    // classes; sacrificing an untapped Treasure can reduce future mana.
+    std::set<std::tuple<bool, bool, bool, std::string>> seen_treasure;
+    indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.card.m_name != "Treasure Token") { return false; }
+        return !seen_treasure.emplace(p.tapped, p.fresh_hold_exempt,
+                                      p.entered_this_turn, p.counters.KeyFragment()).second;
+    }), indices.end());
+
+    // IDENTICAL-PERMANENT FOLD (MTG_COIN_TAVERN_VICTIM_FOLD, default ON; an identity fold, not a prune).
+    // Four untapped Mountains were four victims, so every Tavern activation fanned out 4x over one
+    // board (measured: 8-option victim groups of which four were Mountains #31-#34). Two non-token
+    // permanents that compare EQUAL in every field once the physical card number is normalised, and
+    // that nothing is attached to, leave identical boards when sacrificed: the flip tape is keyed by the
+    // SOURCE (Tavern Scoundrel), never by the victim. Any differing field (tapped, counters, entered this
+    // turn, a mana mark, ...) keeps both.
+    static const bool s_victim_fold = EnvOn("MTG_COIN_TAVERN_VICTIM_FOLD", true);
+    if (s_victim_fold)
+    {
+        auto free_of_links = [&](const Permanent& p)
+        {
+            if (p.aura_attached_to != 0 || p.equipped_to != 0) { return false; }
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number) { return false; }
+            }
+            return true;
+        };
+        std::vector<Permanent> reps;
+        indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            if (p.is_token || !free_of_links(p)) { return false; }
+            Permanent norm = p;
+            norm.card.m_number = 0;
+            for (const Permanent& r : reps) { if (r == norm) { return true; } }
+            reps.push_back(std::move(norm));
+            return false;
+        }), indices.end());
+    }
+
+    // KEEP THE ENGINE (MTG_COIN_TAVERN_KEEP_ENGINE, DEFAULT ON since 2026-12-10 (USER, after the held-out A/B: -3 turns /
+    // 0.78x units over 1320 games, flip-clairvoyant); =0 restores the full menu; a HEURISTIC prune, lossy). While a
+    // land or a Treasure can pay the sacrifice, do not offer the deck's coin engine as the victim: Krark's Thumb,
+    // Krark, Chance Encounter, a Frenetic Efreet, Yusri or another Tavern. Lossy because the flip tape is known: a
+    // Krark about to lose flips can be worth less than a land. Branch census: Tavern victims lead 2003/1's odometer.
+    static const bool s_keep_engine = EnvOn("MTG_COIN_TAVERN_KEEP_ENGINE", true);
+    if (heurarm::Flag(heurarm::COIN_TAVERN_KEEP_ENGINE, s_keep_engine) && !HumanPlayActive())
+    {
+        auto engine = [&](const Permanent& p)
+        {
+            if (p.is_token || p.card.HasType(CardType::Land)) { return false; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr) { return false; }
+            const CardParams& q = d->params;
+            return q.coin_flip_double || q.krark_cast_flip || q.coin_win_luck || q.frenetic_coin_ability
+                || q.tavern_flip_cost.has_value() || q.attack_coin_flips_max > 0;
+        };
+        bool cheap_victim = false;
+        for (int i : indices)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            if (!engine(p) && (p.card.HasType(CardType::Land) || p.card.m_name == "Treasure Token"))
+            { cheap_victim = true; break; }
+        }
+        if (cheap_victim)
+        {
+            indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
+            { return engine(s.battlefield[static_cast<std::size_t>(i)]); }), indices.end());
+        }
+    }
+
+    // LAND REPRESENTATIVES (MTG_COIN_TAVERN_LAND_REP, DEFAULT ON since 2026-12-10 (USER; with KEEP_ENGINE: -6 turns /
+    // 0.61x units held-out, gate 2.51x); =0 restores every land victim; a HEURISTIC prune, lossy). Branch
+    // census 2026-12-10 (seed 2020 d5 b20, 55M greedy-walk visits): the heaviest walk shapes are two Taverns' victim
+    // groups of 7-8 options each (Orchard, Cascade Bluffs, Mountain, Island, a second Mountain, Thumb, the other Tavern,
+    // a Treasure), multiplied per rollout turn. Among LAND victims keep only the cheapest TAPPED land and the cheapest
+    // UNTAPPED land (the tapped one has already paid this turn; the untapped one can still tap first). A land's value is
+    // the sum, over the colours it makes, of 1 / (1 + other lands of ours making that colour): a fourth red source is
+    // cheap, the only blue source and the five-colour Orchard are dear. Ties keep the earlier index. Lossy because the
+    // value ignores what the rest of the game needs (e.g. a land drop still to come).
+    static const bool s_land_rep = EnvOn("MTG_COIN_TAVERN_LAND_REP", true);
+    if (heurarm::Flag(heurarm::COIN_TAVERN_LAND_REP, s_land_rep) && !HumanPlayActive())
+    {
+        const int me = s.active_player_index;
+        auto land_colours = [&](const Permanent& p) -> unsigned
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr) { return 0u; }
+            unsigned m = 0;
+            for (Color c : EffectiveProducesFor(s, me, *d, &p))
+            { const int ci = static_cast<int>(c); if (ci >= 0 && ci < 6) { m |= 1u << ci; } }
+            return m;
+        };
+        int sources[6] = {0, 0, 0, 0, 0, 0};
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != me || !q.card.HasType(CardType::Land)) { continue; }
+            const unsigned m = land_colours(q);
+            for (int c = 0; c < 6; ++c) { if (m & (1u << c)) { ++sources[c]; } }
+        }
+        int best[2] = {-1, -1};
+        double best_v[2] = {1e9, 1e9};
+        for (int i : indices)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            if (p.is_token || !p.card.HasType(CardType::Land)) { continue; }
+            const unsigned m = land_colours(p);
+            double v = 0.0;
+            for (int c = 0; c < 6; ++c) { if (m & (1u << c)) { v += 1.0 / static_cast<double>(sources[c]); } }   // sources[c] counts p itself
+            const int k = p.tapped ? 0 : 1;
+            if (v < best_v[k]) { best_v[k] = v; best[k] = i; }
+        }
+        indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            return !p.is_token && p.card.HasType(CardType::Land) && i != best[0] && i != best[1];
+        }), indices.end());
+    }
+
+    // Coin-only dominance: both choices pay the same Tavern cost
+    // and use the same flip tape. A plain untapped U/R dual can supply every
+    // colour this deck can spend, now and again after untapping; a Treasure
+    // supplies one such mana once. Retain the Treasure sacrifice and the dual.
+    static const bool s_treasure_over_dual = EnvOn("MTG_COIN_TAVERN_TREASURE_OVER_DUAL", true);
+    if (!s_treasure_over_dual || HumanPlayActive()) { return; }
+    auto unattached = [&](const Permanent& p)
+    {
+        if (p.aura_attached_to != 0 || p.equipped_to != 0) { return false; }
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number)
+            { return false; }
+        }
+        return true;
+    };
+    auto plain = [&](const Permanent& p)
+    {
+        return p.controller_index == s.active_player_index
+            && p.owner_index == p.controller_index && !p.tapped
+            && !p.pay_sac_eaten && !p.marked_for_destruction
+            && !p.is_animated && !p.exile_at_end && !p.sac_at_end_step
+            && !p.skip_next_untap && !p.etb_tap_pending
+            && !p.storage_hold_this_turn && p.mana_tap_mark == 0
+            && p.counters.empty() && p.charge_counters == 0
+            && p.storage_counters == 0 && unattached(p);
+    };
+    bool treasure_victim = false;
+    for (int i : indices)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.card.m_name == "Treasure Token" && p.is_token && plain(p))
+        { treasure_victim = true; break; }
+    }
+    if (!treasure_victim) { return; }
+    // The Coin list has no land-ID action for these two duals (its only
+    // BankManaTap land is Forbidden Orchard), nor an artifact-count payoff.
+    indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        return (p.card.m_name == "Steam Vents" || p.card.m_name == "Sulfur Falls")
+            && !p.is_token && plain(p);
+    }), indices.end());
+}
+
+// BRAINGEYSER X MENU (MTG_COIN_GEYSER_MENU, DEFAULT ON since 2026-12-10 at MIN_DRAW 5 / MIN_DRAW_BOTH 10, USER:
+// "sounds good on the X=5 or more call. Let's go with it." -- clairvoyant A/B 0.94x units alone, 0.64x with smart
+// discard, no row slower; blind study: keep-backs drawing < 5 cards lost 7-29, 5+ neutral-to-better; =0 -> the base.
+// A provider prune, USER design
+// 2026-12-10: "When we have enough mana to finish the opponent just do so. When we are low on mana just
+// draw the maximum and only when we have like maybe 12+ mana should we consider keeping enough mana to go
+// off with the combo.", later refined to a minimum draw, below). The census put ~98% of the candidate plans on Braingeyser's self-draw menu
+// {cap, half, 1, 2, 3}, and at d5/b20 the heavy decisions overran every pass. So:
+//   * the minimal lethal X at the opponent is affordable -> that cast is the only Braingeyser offered
+//     (no self target at all);
+//   * otherwise no opponent cast (the base's non-lethal "mill max now, finish next turn" option goes),
+//     and the self target offers the maximum draw only;
+//   * the self target also offers keep-back X values for the combo creatures we must still DRAW (not on the
+//     battlefield, not in hand), each only when it still draws MTG_COIN_GEYSER_MIN_DRAW (default 5) cards -- 9 mana
+//     for a missing Tavern, 10 for a missing Efreet -- and the keep-back for BOTH only when it draws
+//     MTG_COIN_GEYSER_MIN_DRAW_BOTH (default 10) cards, i.e. 17 mana (Tavern Scoundrel {1}{R} = 2, Frenetic
+//     Efreet {1}{U}{R} = 3, both = 5), so a drawn piece can be cast the same turn. With both on the
+//     battlefield the go-off itself is free ({0} activations), so the maximum is the only X.
+// LOSSY, by design: the half/1/2/3 draws and the two-turn mill are no longer findable. MTG_UNPRUNED=xspell
+// (DecisionUnpruned) restores the base menu; human play keeps the base's one representative per target.
+// MEASUREMENT ARMS (per job via heurarm, so one pooled blind batch holds every arm). USER 2026-12-10: "we should
+// judge the quality keeping in mind that clairvoyance can cause issues in this situation ... At which point does it
+// make sense to hold back mana non-clairvoyantly?" The searched menu lets the search pick cap vs keep-back after
+// reading the library, so two FORCED POLICIES answer the question instead: MTG_COIN_GEYSER_FORCE_CAP offers the
+// maximum draw only; MTG_COIN_GEYSER_FORCE_KEEP offers only the keep-backs whenever one qualifies (the maximum
+// otherwise). Neither is a play candidate; both default OFF.
+std::vector<int> CoinFlipProvider::DrawXCandidates(const GameState& s, const CardDefinition& def,
+                                                   bool target_opponent, int max_affordable) const
+{
+    std::vector<int> base = DeckProvider::DrawXCandidates(s, def, target_opponent, max_affordable);
+    static const bool s_menu = EnvOn("MTG_COIN_GEYSER_MENU", true);
+    if (!heurarm::Flag(heurarm::COIN_GEYSER_MENU, s_menu) || DecisionUnpruned(UnprunedGate::XSpell) || HumanPlayActive()) { return base; }
+    const int lethal = opponentdeck::ForcedDrawLethalX(s);
+    const bool lethal_now = lethal > 0 && lethal <= max_affordable;
+    if (target_opponent)
+    {
+        if (lethal_now) { return { lethal }; }
+        return {};
+    }
+    if (lethal_now) { return {}; }
+    const int lib = static_cast<int>(s.ActivePlayer().library.size());
+    const int cap = std::min(max_affordable, lib);
+    if (cap <= 0) { return {}; }
+    std::vector<int> out{cap};
+    static const bool s_force_cap = EnvOn("MTG_COIN_GEYSER_FORCE_CAP");
+    if (heurarm::Flag(heurarm::COIN_GEYSER_FORCE_CAP, s_force_cap)) { return out; }
+    // USER 2026-12-10: "It might actually be best to do it based on drawing at least x (let's say 5) cards instead.
+    // So, for example, if you have an Efreet out, you could draw 5 and play the Scoundrel for 9 mana. With a scoundrel
+    // out, you could draw 5 and play the efreet for 10 mana. With neither out, you could draw 5 and play both for 12
+    // mana." So a keep-back X is offered only when it still draws MTG_COIN_GEYSER_MIN_DRAW (default 5) cards.
+    static const int s_min_draw = EnvInt("MTG_COIN_GEYSER_MIN_DRAW", 5);
+    int pips = def.card.m_mana_cost.x_pips; if (pips < 1) { pips = 1; }
+    {
+        // A piece on the battlefield OR in hand needs no keep-back. USER 2026-12-10, on keeping back for both: "the
+        // odds of drawing them both is pretty low even with X=5. Unless we happen to have one in hand, but then we
+        // should play that one." Casting the held piece and then drawing reaches the same position as keeping its
+        // mana back, so only pieces we must DRAW count.
+        bool tavern = false, efreet = false;
+        auto mark = [&](const Card& c)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (!d) { return; }
+            if (d->params.tavern_flip_cost.has_value()) { tavern = true; }
+            if (d->params.frenetic_coin_ability) { efreet = true; }
+        };
+        for (const Permanent& p : s.battlefield) { if (p.controller_index == s.active_player_index) { mark(p.card); } }
+        for (const Card& c : s.ActivePlayer().hand) { mark(c); }
+        // USER 2026-12-10: keep back for "whichever or both of Tavern Scoundrel or Frenetic Efreet"; "it might
+        // actually be a good idea to go even higher for both pieces" -> MTG_COIN_GEYSER_MIN_DRAW_BOTH (default 10).
+        static const int s_min_draw_both = EnvInt("MTG_COIN_GEYSER_MIN_DRAW_BOTH", 10);
+        std::vector<std::pair<int, int>> needs;   // (mana kept back, minimum draw)
+        if (!tavern) { needs.push_back({2, s_min_draw}); }
+        if (!efreet) { needs.push_back({3, s_min_draw}); }
+        if (!tavern && !efreet) { needs.push_back({5, s_min_draw_both}); }
+        for (const auto& [need, min_draw] : needs)
+        {
+            const int keep = cap - (need + pips - 1) / pips;
+            if (keep >= std::max(1, min_draw) && keep < cap && std::find(out.begin(), out.end(), keep) == out.end())
+            { out.push_back(keep); }
+        }
+    }
+    static const bool s_force_keep = EnvOn("MTG_COIN_GEYSER_FORCE_KEEP");
+    if (out.size() > 1 && heurarm::Flag(heurarm::COIN_GEYSER_FORCE_KEEP, s_force_keep)) { out.erase(out.begin()); }
+    return out;
+}
+
+// SMART CLEANUP DISCARD (MTG_COIN_SMART_DISCARD, DEFAULT ON since 2026-12-10, USER: "It is fine to just turn on
+// without blind search." A/B: 0.81x units alone, 0.64x with the Braingeyser menu, no row slower; =0 -> the base). USER
+// 2026-12-10: "We also need a smart discard heuristic, though, as drawing the maximum can put important cards at
+// risk." and "For the discard heuristic we should use bucketing. Tutors should fill in for missing pieces that they
+// can get when the piece itself is missing. Note that for Frenetic Efreet the sacrifice doesn't reallly matter as we
+// only activate it a whole lot when we go off ... and otherwise leave the ability alone."
+// The base sheds the highest mana value first: Chance Encounter, then Efreet / Recruiter / Stitch.
+// ROLES the go-off needs: the KILL (Braingeyser), TAVERN (unless one is on the battlefield) and EFREET (likewise).
+// A role is filled by the piece in hand; when the piece is missing, by ONE tutor that can fetch it:
+//   Muddle the Mixture (transmute, mana value 2): Braingeyser, Tavern;  Imperial Recruiter (creature, power <= 2):
+//   Tavern, Efreet;  Gamble: anything, but only for a role no specific tutor covers (its discard is random).
+// BUCKETS, last to go first:
+//   CORE 900+     the role fillers (pieces 960/940, specific tutors 920, a Gamble filling a gap 900);
+//   LANDS 860     the land drops that reach 3 mana;
+//   BACKUP 840    Chance Encounter while Tavern (not in play) or Braingeyser is missing, and its 4th land (830);
+//   STITCH 800    first Stitch in Time (810 with a Krark's Thumb in play or hand); a first Thumb 790 beside it or
+//                 beside a live Fiery Gambit; Fiery Gambit 780 while the opponent controls a creature to target;
+//   SUPPORT       one more land drop below seven 600, 2nd Braingeyser 600, first Thumb (no Stitch) 550, 2nd Tavern
+//                 (doubles the Treasures) 500, spare tutor 450, spare Gamble 420, Krark 400, Yusri 350, Fiery Gambit
+//                 (no target) 300, Chance Encounter (pieces present) 250;
+//   SURPLUS <200  further Stitch / Braingeyser, extra Efreet (no backup needed), extra lands, extra Thumb / Chance.
+// Slots go to the LOWEST hand index of each name and the tutor assignment takes the lowest-index tutor of each kind,
+// so shedding an unkept card never changes what is kept: the ranking is prefix-stable (CleanupDiscardShedStable).
+// Candidates (the searched cleanup fan) are the two most expendable distinct names; the shed order is the whole hand.
+std::vector<int> CoinFlipProvider::CoinCleanupRanking(const GameState& s) const
+{
+    const Player& ap = s.ActivePlayer();
+    const int me = s.active_player_index;
+    int lands_bf = 0;
+    bool tavern_bf = false, efreet_bf = false, thumb_bf = false, luck_bf = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        if (p.card.IsLand()) { ++lands_bf; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d) { continue; }
+        if (d->params.tavern_flip_cost.has_value()) { tavern_bf = true; }
+        if (d->params.frenetic_coin_ability) { efreet_bf = true; }
+        if (d->params.coin_flip_double) { thumb_bf = true; }
+        if (d->params.coin_win_luck) { luck_bf = true; }
+    }
+    const int n = static_cast<int>(ap.hand.size());
+    auto is = [&](int i, const char* nm) { return ap.hand[static_cast<std::size_t>(i)].m_name.str() == nm; };
+    auto first_of = [&](const char* nm, const std::vector<signed char>& used)
+    {
+        for (int i = 0; i < n; ++i) { if (!used[static_cast<std::size_t>(i)] && is(i, nm)) { return i; } }
+        return -1;
+    };
+    std::vector<signed char> core(static_cast<std::size_t>(n), 0);   // 0 = not core, else the CORE rank (-1 = Gamble filler)
+    // Pieces first.
+    const int geyser = first_of("Braingeyser", core);
+    if (geyser >= 0) { core[static_cast<std::size_t>(geyser)] = 3; }
+    const int tavern = tavern_bf ? -1 : first_of("Tavern Scoundrel", core);
+    if (tavern >= 0) { core[static_cast<std::size_t>(tavern)] = 2; }
+    const int efreet = efreet_bf ? -1 : first_of("Frenetic Efreet", core);
+    if (efreet >= 0) { core[static_cast<std::size_t>(efreet)] = 2; }
+    // Then one tutor per missing role. USER 2026-12-10: "Gamble should be prioritized below other tutors because
+    // of the random effect, but should fill in any remaining gaps." So the specific tutors go first, the most
+    // constrained role first (Efreet: Recruiter only; the kill: Muddle only; Tavern: either), and Gamble then fills
+    // whichever roles are still open, at a lower CORE rank.
+    bool need_efreet = !efreet_bf && efreet < 0, need_kill = geyser < 0, need_tavern = !tavern_bf && tavern < 0;
+    auto fill = [&](bool& need, std::initializer_list<const char*> tutors, signed char rank_code)
+    {
+        if (!need) { return; }
+        for (const char* t : tutors)
+        {
+            const int i = first_of(t, core);
+            if (i >= 0) { core[static_cast<std::size_t>(i)] = rank_code; need = false; return; }
+        }
+    };
+    fill(need_efreet, {"Imperial Recruiter"}, 1);
+    fill(need_kill, {"Muddle the Mixture"}, 1);
+    fill(need_tavern, {"Muddle the Mixture", "Imperial Recruiter"}, 1);
+    fill(need_efreet, {"Gamble"}, -1);
+    fill(need_kill, {"Gamble"}, -1);
+    fill(need_tavern, {"Gamble"}, -1);
+    // USER 2026-12-10: "Another good card is Stitch in Time, particularly if we are using it with Krark's thumb, but
+    // these go below hitting 3 mana and the combo. Chance Encounter can be kept if we are missing key pieces like
+    // Scoundrel or Braingeyser. In that case we would need 4 mana."
+    bool thumb_any = thumb_bf, stitch_hand = false;
+    for (int i = 0; i < n; ++i)
+    {
+        if (is(i, "Krark's Thumb")) { thumb_any = true; }
+        if (is(i, "Stitch in Time")) { stitch_hand = true; }
+    }
+    const bool keep_luck = !luck_bf && (geyser < 0 || (!tavern_bf && tavern < 0));
+    // USER 2026-12-10: "Similarily Fiery Gambit can be good as a backup if the opponent has a creature target. It
+    // should go below 1 thumb, since you almost require thumb to succeed on all 3 flips."
+    bool opp_creature = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me && (p.card.IsCreature() || p.is_animated)) { opp_creature = true; break; }
+    }
+    const int lands_to3 = std::max(0, 3 - lands_bf);
+    const int lands_to4 = keep_luck ? std::max(0, 4 - lands_bf) : lands_to3;
+    const int lands_more = (lands_bf + lands_to4 < 7) ? 1 : 0;   // one more drop toward a bigger Braingeyser
+    std::vector<int> rank(static_cast<std::size_t>(n), 300);
+    int seen_geyser = 0, seen_tavern = 0, seen_land = 0, seen_thumb = 0, seen_stitch = 0, seen_luck = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(i)];
+        int& r = rank[static_cast<std::size_t>(i)];
+        const int cr = core[static_cast<std::size_t>(i)];
+        if (c.m_is_staged) { r = 10000; continue; }
+        if (cr > 0) { r = 900 + 20 * cr; continue; }
+        if (cr < 0) { r = 900; continue; }                     // Gamble filling a role: below the specific tutors
+        if (c.IsLand())
+        {
+            const int k = seen_land++;
+            r = k < lands_to3 ? 860 : (k < lands_to4 ? 830 : (k < lands_to4 + lands_more ? 600 : 100));
+            continue;
+        }
+        if (is(i, "Braingeyser")) { r = seen_geyser++ == 0 ? 600 : 120; continue; }
+        if (is(i, "Tavern Scoundrel")) { r = seen_tavern++ == 0 ? 500 : 150; continue; }
+        if (is(i, "Frenetic Efreet")) { r = 140; continue; }
+        if (is(i, "Muddle the Mixture") || is(i, "Imperial Recruiter")) { r = 450; continue; }
+        if (is(i, "Gamble")) { r = 420; continue; }
+        if (is(i, "Krark's Thumb"))
+        { r = (seen_thumb++ + (thumb_bf ? 1 : 0)) == 0 ? ((stitch_hand || opp_creature) ? 790 : 550) : 80; continue; }
+        if (is(i, "Stitch in Time")) { r = seen_stitch++ == 0 ? (thumb_any ? 810 : 800) : 180; continue; }
+        if (is(i, "Krark, the Thumbless")) { r = 400; continue; }
+        if (is(i, "Yusri, Fortune's Flame")) { r = 350; continue; }
+        if (is(i, "Fiery Gambit")) { r = opp_creature ? 780 : 300; continue; }
+        if (is(i, "Chance Encounter"))
+        { r = (seen_luck++ + (luck_bf ? 1 : 0)) == 0 ? (keep_luck ? 840 : 250) : 60; continue; }
+    }
+    std::vector<int> order(static_cast<std::size_t>(n));
+    std::iota(order.begin(), order.end(), 0);
+    std::stable_sort(order.begin(), order.end(), [&](int x, int y)
+    { return rank[static_cast<std::size_t>(x)] < rank[static_cast<std::size_t>(y)]; });
+    return order;
+}
+
+std::vector<int> CoinFlipProvider::CleanupDiscardShedOrder(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    static const bool s_on = EnvOn("MTG_COIN_SMART_DISCARD", true);
+    if (!s_on) { return DeckProvider::CleanupDiscardShedOrder(s, required_pieces); }
+    return CoinCleanupRanking(s);
+}
+
+std::vector<int> CoinFlipProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    static const bool s_on = EnvOn("MTG_COIN_SMART_DISCARD", true);
+    if (!s_on) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const std::vector<int> order = CoinCleanupRanking(s);
+    const Player& ap = s.ActivePlayer();
+    std::vector<int> out;
+    for (int i : order)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(i)];
+        bool dup = false;
+        for (int j : out) { if (ap.hand[static_cast<std::size_t>(j)].m_name == c.m_name) { dup = true; break; } }
+        if (dup) { continue; }
+        out.push_back(i);
+        if (out.size() >= 2) { break; }
+    }
+    return out;
+}
+
+// BRAINGEYSER COPY SPLIT (MTG_COIN_GEYSER_SPLIT, default OFF pending its A/B; a provider prune).
+// The branch census (seed 3024/21, d5/b20) put ~85M of 95M odometer on Braingeyser: every copy in
+// hand offers ~5 self-draw X values plus the lethal X at the opponent, so three copies are ~(1+7)^3.
+// The copies are identical (Braingeyser flips no coin of its own), and with no Krark trigger
+// possible this turn a second cast of the SAME target adds nothing:
+//   * two self casts X then Y draw the same X+Y cards as one cast for UU less, and the first draw
+//     is a breakpoint whose re-solve offers the next cast against the cards it actually drew;
+//   * a second cast at the opponent after a lethal one never resolves into anything.
+// So the first copy (in hand order, per side of the m1-hand snapshot, as HandCastEquivTag splits
+// them) offers the self target, the second offers the opponent target, and later copies offer
+// nothing. A single copy keeps both. LOSSY CASE, why it is not a fold: X+Y may fall outside the
+// self X menu {cap, half, 1, 2, 3}. Off under Krark (each cast is a flip that can copy the spell
+// and feed Tavern / Chance Encounter), while Krark is in hand, or while a tutor in hand can fetch
+// him from the library.
+bool CoinFlipProvider::DrawXCopyOffered(const GameState& s, const CardDefinition& def, int hand_index,
+                                        bool target_opponent) const
+{
+    static const bool s_on = EnvOn("MTG_COIN_GEYSER_SPLIT");
+    if (!s_on || DecisionUnpruned() || HumanPlayActive()) { return true; }
+    const Player& ap = s.ActivePlayer();
+    if (hand_index < 0 || hand_index >= static_cast<int>(ap.hand.size())) { return true; }
+    const int me = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->params.krark_cast_flip) { return true; }
+    }
+    bool tutor_in_hand = false;
+    for (const Card& c : ap.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d && d->params.krark_cast_flip) { return true; }
+        const std::string& n = c.m_name.str();
+        if (n == "Gamble" || n == "Muddle the Mixture" || n == "Imperial Recruiter") { tutor_in_hand = true; }
+    }
+    if (tutor_in_hand)
+    {
+        for (const Card& c : ap.library)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d && d->params.krark_cast_flip) { return true; }
+        }
+    }
+    const bool m1_live = s.m1_hand_n > 0 && s.m1_hand_turn == s.TurnSeq();
+    auto m1_side = [&](const Card& c)
+    {
+        if (!m1_live) { return false; }
+        for (int k = 0; k < s.m1_hand_n; ++k) { if (s.m1_hand[k] == c.m_number) { return true; } }
+        return false;
+    };
+    const Card& self = ap.hand[static_cast<std::size_t>(hand_index)];
+    const bool side = m1_side(self);
+    int rank = 0, copies = 0;
+    for (int k = 0; k < static_cast<int>(ap.hand.size()); ++k)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(k)];
+        if (c.m_name != self.m_name || m1_side(c) != side) { continue; }
+        if (k < hand_index) { ++rank; }
+        ++copies;
+    }
+    (void)def;
+    if (copies < 2) { return true; }
+    if (rank == 0) { return !target_opponent; }
+    if (rank == 1) { return target_opponent; }
+    return false;
+}
+
+// SECOND KRARK'S THUMB (MTG_COIN_DUP_THUMB, DEFAULT ON: a sound dominance fold for THIS pool). Krark's Thumb is
+// legendary, so a second copy cast while we control one dies to the legend rule (CR 704.5j) and the board after is
+// the board before, minus {2} and the card. The generic REDUNDANT-LEGEND FOLD (DuplicateLegendCastDominated) declines
+// here because the Coin Flip pool is not watch_free, so this checks the deck's watchers one by one instead:
+//   * Krark, the Thumbless watches INSTANT/SORCERY casts (an artifact cast is not seen);
+//   * Chance Encounter, Tavern Scoundrel and Yusri watch coin flips (the cast flips nothing);
+//   * Tavern's "sacrifice another permanent" cannot use the copy (the legend rule is an SBA before priority);
+//   * Gamble discards at RANDOM: an extra dead card held only lowers the odds of losing the tutored card;
+//   * nothing in the list reads the graveyard, the mana spent or the hand size.
+// So holding the copy weakly dominates casting it. Autonomous play only (the base already excludes human play).
+bool CoinFlipProvider::OfferDuplicateLegendCast(const GameState& s, int controller,
+                                                const CardDefinition& def) const
+{
+    if (!DeckProvider::OfferDuplicateLegendCast(s, controller, def)) { return false; }
+    static const bool s_on = EnvOn("MTG_COIN_DUP_THUMB", true);
+    if (!s_on || HumanPlayActive() || !def.params.coin_flip_double) { return true; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == controller && p.card.m_name == def.card.m_name) { return false; }
+    }
+    return true;
+}
+
+int CoinFlipProvider::YusriFlipCount(const GameState& s, const Permanent& source,
+                                    int max_count) const
+{
+    const int me = source.controller_index;
+    const int id = CoinFlipSourceId(source.card);
+    const int start = CoinFlipEventIndex(s, id);
+    const int thumbs = CoinFlipThumbCount(s, me);
+    int best = 1;
+    int best_score = std::numeric_limits<int>::min();
+    int wins = 0, losses = 0;
+    for (int n = 1; n <= max_count; ++n)
+    {
+        if (CoinFlipPredictAt(s, id, start + n - 1, thumbs, true)) { ++wins; }
+        else { ++losses; }
+        int score = wins * 100 - losses * 45;
+        if (losses * 2 >= s.players[me].life
+            || wins > static_cast<int>(s.players[me].library.size())) { score -= 100000; }
+        if (n == 5 && wins == 5 && !s.players[me].hand.empty()) { score += 1000; }
+        if (score > best_score) { best_score = score; best = n; }
+    }
+    return best;
+}
+
+bool CoinFlipProvider::ShouldAttackWith(const GameState& s, const Permanent& attacker) const
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(attacker.card);
+    if (d != nullptr && d->params.attack_coin_flips_max > 0
+        && s.players[attacker.controller_index].life <= 2)
+    {
+        const int id = CoinFlipSourceId(attacker.card);
+        if (!CoinFlipPredictAt(s, id, CoinFlipEventIndex(s, id),
+                              CoinFlipThumbCount(s, attacker.controller_index), true))
+        { return false; }
+    }
+    return DeckProvider::ShouldAttackWith(s, attacker);
+}
+
+bool CoinFlipProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    // Reopen the search when combat, main-1 draws, or newly made combo
+    // resources create a useful second decision window.
+    if (s.yusri_free_cast_this_turn || s.ActivePlayer().cards_drawn_this_turn > 1)
+    { return true; }
+    const int me = s.active_player_index;
+    bool any_attacker = false;
+    bool fresh_treasure = false;
+    bool efreet_live = false;
+    bool fresh_flip_piece = false;
+    bool tavern_ready = false;
+    bool coin_payoff = false;
+    bool fresh_opponent_creature = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me)
+        {
+            if (p.card.IsCreature() && p.entered_this_turn) { fresh_opponent_creature = true; }
+            continue;
+        }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d) { continue; }
+        if (p.entered_this_turn && CardHasSubtype(p.card, "Treasure"))
+        { fresh_treasure = true; }
+        if (p.AttacksThisTurn() > 0)
+        {
+            any_attacker = true;
+            if (d->params.attack_coin_flips_max > 0) { return true; }
+        }
+        if (d->params.frenetic_coin_ability) { efreet_live = true; }
+        if (p.entered_this_turn && (d->params.frenetic_coin_ability
+            || d->params.coin_win_treasure > 0 || d->params.coin_win_luck
+            || d->params.coin_flip_double)) { fresh_flip_piece = true; }
+        if (d->params.tavern_flip_cost.has_value() && !p.tapped && CanTapNow(p, s.battlefield))
+        { tavern_ready = true; }
+        if (d->params.coin_win_treasure > 0 || d->params.coin_win_luck)
+        { coin_payoff = true; }
+    }
+    // Tavern's main-1 activation mints spendable Treasures after the plan's
+    // cast list. Main 2 is the first fresh window that can use them.
+    if (fresh_treasure) { return true; }
+    if (fresh_opponent_creature)
+    {
+        for (const Card& c : s.players[me].hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d && d->params.fiery_gambit) { return true; }
+        }
+    }
+    // A zero-cost Efreet cast in main 1 cannot be activated in that plan's
+    // initial action set. Main 2 is its first fresh decision window; likewise
+    // for a payoff or Thumb just cast alongside an Efreet already in play.
+    if (efreet_live && coin_payoff && (any_attacker || fresh_flip_piece)) { return true; }
+    if (!any_attacker) { return false; }
+    if (tavern_ready) { return true; }
+    for (const Card& c : s.players[me].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d && d->params.fiery_gambit) { return true; }
+    }
+    return false;
+}
+
+static bool CoinComboValueOn()
+{
+    // DEFAULT OFF: a broad card-value boost recovered one combo line but
+    // doubled its wall cost. =1 retains the isolated A/B arm.
+    static const bool on = EnvOn("MTG_COIN_COMBO_VALUE");
+    return on;
+}
+
+static bool CoinTutorFrontOn()
+{
+    // DEFAULT ON; =0 restores ordinary plan order for A/B.
+    static const bool on = EnvOn("MTG_COIN_TUTOR_FRONT", true);
+    return on;
+}
+
+bool CoinFlipProvider::ComboCardValue(const GameState& s, const CardDefinition& def,
+                                      int dmg_unit, int& out) const
+{
+    if (!CoinComboValueOn()) { return false; }
+    const int me = s.active_player_index;
+    auto in_play = [&](const char* name)
+    {
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == me && p.card.m_name == name) { return true; } }
+        return false;
+    };
+    auto in_hand = [&](const char* name)
+    {
+        for (const Card& c : s.players[me].hand)
+        { if (c.m_name == name) { return true; } }
+        return false;
+    };
+    const std::string name = def.card.m_name.str();
+    if (name == "Tavern Scoundrel")
+    {
+        out = (in_play("Tavern Scoundrel") ? 5 : 18) * dmg_unit;
+        return true;
+    }
+    if (name == "Frenetic Efreet")
+    {
+        const bool payoff = in_play("Tavern Scoundrel") || in_hand("Tavern Scoundrel")
+                         || in_play("Chance Encounter") || in_hand("Chance Encounter");
+        out = (in_play("Frenetic Efreet") ? 1 : payoff ? 18 : 4) * dmg_unit;
+        return true;
+    }
+    if (name == "Imperial Recruiter")
+    {
+        out = (!in_play("Frenetic Efreet") || !in_play("Tavern Scoundrel") ? 12 : 2) * dmg_unit;
+        return true;
+    }
+    if (name == "Krark's Thumb")
+    {
+        const bool live_spell = in_hand("Stitch in Time") || in_hand("Fiery Gambit")
+                             || in_play("Yusri, Fortune's Flame") || in_play("Krark, the Thumbless");
+        out = (in_play("Krark's Thumb") ? 1 : live_spell ? 4 : 0) * dmg_unit;
+        return true;
+    }
+    return false;
+}
+
+bool CoinFlipProvider::PlanMoveOrderFront(const GameState&,
+                                          const std::vector<Action>& cands,
+                                          const std::vector<int>& sel, bool) const
+{
+    if (!CoinTutorFrontOn()) { return false; }
+    // Tutor actions have little generic evaluation before the searched card
+    // enters play. Reach the main combo's tutor plans early under a budget.
+    for (int j : sel)
+    {
+        if (j < 0 || j >= static_cast<int>(cands.size())) { continue; }
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::Channel && a.card_name == "Muddle the Mixture"
+            && (a.tutor_target == "Tavern Scoundrel" || a.tutor_target == "Braingeyser"))
+        { return true; }
+        if (a.kind == Action::Kind::CastFromHand && a.card_name == "Imperial Recruiter"
+            && (a.tutor_target == "Tavern Scoundrel" || a.tutor_target == "Frenetic Efreet"))
+        { return true; }
+    }
+    return false;
+}
+
+// ---- THE COIN FLIP GO-OFF (CoinRouteTrial / CoinRouteApply; USER 2026-12-09) ------------------------
+//
+// USER: *"We need go-off heuristics for this deck. It is pretty easy to go-off when you have the three combo
+// pieces."* The pieces are Tavern Scoundrel ("whenever you win a coin flip, create two Treasures"), Frenetic
+// Efreet ({0}: flip; win -> phase out, lose -> sacrifice) and Braingeyser ({X}{U}{U}: target player draws X).
+// With Tavern and Efreet on the battlefield every stacked Efreet activation resolves (the ability exists
+// apart from its source), each won flip makes two spendable Treasures, and the Treasures pay Braingeyser's X
+// at the opponent for the deck-out. Muddle the Mixture transmutes for Braingeyser or Tavern ({1}{U}{U}, MV 2)
+// and Imperial Recruiter fetches Tavern or Efreet, so either can stand in for a missing piece.
+//
+// WHY A ROUTE. The searched main-phase plan cannot express this turn: abilities are enumerated from the
+// battlefield, so an Efreet cast in a plan has no activation in it, and a plan's Braingeyser is cast BEFORE
+// its trailing Efreet stack makes the Treasures that pay for it. The go-off therefore spans two or three
+// decision windows, each one a full enumeration, and a missed second-main window costs the whole turn (the
+// ledger's seed 1012 t5: 54 Treasures made in main 2 and Braingeyser cast on t6).
+//
+// SOUND, NOT A PROJECTION. The action is emitted only when this procedure, run on a COPY, kills the opponent
+// this turn. A win this turn is maximal under turn-to-win, so the emitted action can never be the wrong
+// choice, and the search hosts may end a frame on it (the equip route's cut). A board where the procedure
+// does not win emits nothing and is searched exactly as before. The procedure itself makes no choice the
+// search would branch on: each link is the engine's own action (CollectActions), the Efreet count is the
+// provider's milestone for the live need, and Braingeyser's X is the minimal lethal X.
+namespace coinroute
+{
+inline bool On() { static const bool v = EnvOn("MTG_COIN_ROUTE", true); return v; }
+inline bool Trace() { static const bool v = EnvOn("MTG_COIN_ROUTE_TRACE"); return v; }
+inline bool& InRouteFlag() { static thread_local bool v = false; return v; }
+struct Scope
+{
+    Scope() : prev(InRouteFlag()) { InRouteFlag() = true; }
+    ~Scope() { InRouteFlag() = prev; }
+    Scope(const Scope&) = delete;
+    Scope& operator=(const Scope&) = delete;
+private:
+    bool prev;
+};
+
+enum class Role { None, Tavern, Efreet, Geyser, Muddle, Recruiter };
+inline Role RoleOf(const CardDefinition* d)
+{
+    if (d == nullptr) { return Role::None; }
+    const CardParams& pp = d->params;
+    if (pp.coin_win_treasure > 0)                                         { return Role::Tavern; }
+    if (pp.frenetic_coin_ability)                                         { return Role::Efreet; }
+    if (d->tmpl == CardTemplate::DrawX && pp.draw_target_player)          { return Role::Geyser; }
+    if (pp.transmute_cost.has_value())                                    { return Role::Muddle; }
+    if (pp.tutor_max_power >= 0 && d->card.IsCreature())                  { return Role::Recruiter; }
+    return Role::None;
+}
+
+struct Inv
+{
+    bool tav_bf = false, efr_bf = false;
+    int  tav_hand = 0, efr_hand = 0, geyser_hand = 0, muddle_hand = 0, recruiter_hand = 0, land_hand = 0;
+};
+inline Inv Inventory(const GameState& s, int me)
+{
+    Inv v;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const Role r = RoleOf(CardDatabase::Instance().LookupCached(p.card));
+        if (r == Role::Tavern) { v.tav_bf = true; }
+        if (r == Role::Efreet) { v.efr_bf = true; }
+    }
+    for (const Card& c : s.players[me].hand)
+    {
+        if (c.m_is_staged) { continue; }
+        if (c.IsLand()) { ++v.land_hand; continue; }
+        switch (RoleOf(CardDatabase::Instance().LookupCached(c)))
+        {
+            case Role::Tavern:    ++v.tav_hand;       break;
+            case Role::Efreet:    ++v.efr_hand;       break;
+            case Role::Geyser:    ++v.geyser_hand;    break;
+            case Role::Muddle:    ++v.muddle_hand;    break;
+            case Role::Recruiter: ++v.recruiter_hand; break;
+            default: break;
+        }
+    }
+    return v;
+}
+
+// A cheap fingerprint of what a link can change; an apply that leaves it equal did nothing.
+inline std::uint64_t Progress(const GameState& s, int me)
+{
+    std::uint64_t h = 1469598103934665603ULL;
+    auto mix = [&h](std::uint64_t x) { h ^= x; h *= 1099511628211ULL; };
+    mix(s.players[me].hand.size()); mix(s.battlefield.size()); mix(s.phased_out_permanents.size());
+    mix(s.players[me].graveyard.size()); mix(s.players[1 - me].library.size());
+    mix(s.players[me].library.size()); mix(OpponentHasLost(s) ? 1 : 0);
+    return h;
+}
+
+inline bool Payable(const GameState& s, const Action& a)
+{
+    return TurnSolver::CostPayableExact(s, a.cost, a.def != nullptr && a.def->card.IsCreature());
+}
+
+// The next link of the go-off on `s`, or -1 when the procedure has nothing left to do.
+inline int NextLink(const GameState& s, int me, const std::vector<Action>& acts)
+{
+    const Inv v = Inventory(s, me);
+    auto role = [&](const Action& a) { return RoleOf(a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str())); };
+    auto find = [&](auto pred) -> int
+    {
+        for (int j = 0; j < static_cast<int>(acts.size()); ++j)
+        { if (pred(acts[static_cast<std::size_t>(j)])) { return j; } }
+        return -1;
+    };
+    // 1. The finisher: Braingeyser at the opponent for a lethal X, once it is payable.
+    const int lethal = opponentdeck::ForcedDrawLethalX(s);
+    if (lethal > 0 && v.geyser_hand > 0)
+    {
+        const int j = find([&](const Action& a)
+        {
+            return a.kind == Action::Kind::CastFromHand && a.draw_target == 1 && a.chosen_x >= lethal
+                && role(a) == Role::Geyser && Payable(s, a);
+        });
+        if (j >= 0) { return j; }
+    }
+    // 2. The engine: every won flip is two Treasures. The provider sizes the stack to the live need
+    //    (FreneticStackCounts); take the largest offered so the Treasures cover the finisher.
+    if (v.tav_bf && v.efr_bf)
+    {
+        int best = -1;
+        for (int j = 0; j < static_cast<int>(acts.size()); ++j)
+        {
+            const Action& a = acts[static_cast<std::size_t>(j)];
+            if (a.kind != Action::Kind::ActivatePermAbility || a.ability_mode != Action::AbilityMode::FreneticStack)
+            { continue; }
+            if (best < 0 || a.chosen_x > acts[static_cast<std::size_t>(best)].chosen_x) { best = j; }
+        }
+        if (best >= 0) { return best; }
+    }
+    // 3. Tavern: cast it, or find it (Muddle while Braingeyser is held or a second Muddle remains;
+    //    Recruiter while Efreet is already accounted for).
+    if (!v.tav_bf)
+    {
+        int j = find([&](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && role(a) == Role::Tavern && Payable(s, a); });
+        if (j >= 0) { return j; }
+        if (v.tav_hand == 0)
+        {
+            if (v.geyser_hand > 0 || v.muddle_hand > 1)
+            {
+                j = find([&](const Action& a)
+                {
+                    return a.kind == Action::Kind::Channel && role(a) == Role::Muddle
+                        && a.tutor_target == "Tavern Scoundrel" && Payable(s, a);
+                });
+                if (j >= 0) { return j; }
+            }
+            if (v.efr_bf || v.efr_hand > 0 || v.recruiter_hand > 1)
+            {
+                j = find([&](const Action& a)
+                {
+                    return a.kind == Action::Kind::CastFromHand && role(a) == Role::Recruiter
+                        && a.tutor_target == "Tavern Scoundrel" && Payable(s, a);
+                });
+                if (j >= 0) { return j; }
+            }
+        }
+        // No Tavern link now: fall through. Treasures already made still pay for the finisher.
+    }
+    // 4. Efreet: cast it, or fetch it with Recruiter.
+    if (!v.efr_bf)
+    {
+        int j = find([&](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && role(a) == Role::Efreet && Payable(s, a); });
+        if (j >= 0) { return j; }
+        if (v.efr_hand == 0)
+        {
+            j = find([&](const Action& a)
+            {
+                return a.kind == Action::Kind::CastFromHand && role(a) == Role::Recruiter
+                    && a.tutor_target == "Frenetic Efreet" && Payable(s, a);
+            });
+            if (j >= 0) { return j; }
+        }
+        // No Efreet link now -- typically the stack already ran (a won flip phases the Efreet out, a lost one
+        // sacrifices it): fall through so the Treasures it made can fetch and pay for the finisher.
+    }
+    // 5. Braingeyser not held: transmute Muddle for it (paid from the Treasures).
+    if (v.geyser_hand == 0)
+    {
+        const int j = find([&](const Action& a)
+        {
+            return a.kind == Action::Kind::Channel && role(a) == Role::Muddle
+                && a.tutor_target == "Braingeyser" && Payable(s, a);
+        });
+        if (j >= 0) { return j; }
+    }
+    return -1;
+}
+
+// The distinct lands in hand, in hand order (the land-drop variants the trial tries after "no land").
+inline std::vector<std::string> LandChoices(const GameState& s, int me)
+{
+    std::vector<std::string> out;
+    const Player& pl = s.players[me];
+    if (pl.lands_played_this_turn >= pl.LandDropsAvailable()) { return out; }
+    for (const Card& c : pl.hand)
+    {
+        if (c.m_is_staged || !c.IsLand()) { continue; }
+        const std::string nm = c.m_name.str();
+        if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); }
+    }
+    return out;
+}
+
+// Play the go-off on `s`. `land` = "" plays no land first. 1 = the opponent lost, else 0 (and `s` is left
+// wherever the procedure stopped -- the caller runs this on a copy unless the trial already proved it).
+inline int Run(GameState& s, int me, const std::string& land)
+{
+    Scope _guard;                                       // no nested route emission for the whole playout
+    if (!land.empty())
+    {
+        TurnSolver::Plan lp;
+        lp.value = 0;
+        lp.land_decided = true;
+        lp.land_to_play = land;
+        const std::uint64_t before = Progress(s, me);
+        TurnSolver::ApplyPlan(s, lp, /*is_pre_combat=*/true);
+        if (Progress(s, me) == before) { return 0; }
+    }
+    constexpr int kMaxLinks = 12;
+    for (int link = 0; link < kMaxLinks; ++link)
+    {
+        if (OpponentHasLost(s)) { return s.players[me].life > 0 ? 1 : 0; }
+        const std::vector<Action> acts = TurnSolver::CollectActionsForRoute(s, /*is_pre_combat=*/true);
+        const int j = NextLink(s, me, acts);
+        if (j < 0)
+        {
+            if (Trace())
+            {
+                std::fprintf(stderr, "[coin-route] t%d stop: no link (%d links); %zu actions, pool %d:\n", s.turn_number,
+                             link, acts.size(), AvailableManaPool(s).Total());
+                for (const Action& a : acts)
+                {
+                    std::fprintf(stderr, "[coin-route]     kind=%d %s x=%d tutor=%s payable=%d\n", static_cast<int>(a.kind),
+                                 a.card_name.str().c_str(), a.chosen_x, a.tutor_target.c_str(), Payable(s, a) ? 1 : 0);
+                }
+            }
+            return 0;
+        }
+        TurnSolver::Plan p;
+        p.value = 0;
+        p.land_decided = true;                          // the route owns the land drop (played above or not at all)
+        p.actions.push_back(acts[static_cast<std::size_t>(j)]);
+        const std::uint64_t before = Progress(s, me);
+        TurnSolver::ApplyPlan(s, p, /*is_pre_combat=*/true);
+        if (Trace())
+        {
+            const Action& a = acts[static_cast<std::size_t>(j)];
+            std::fprintf(stderr, "[coin-route] t%d link %d: %s x=%d tutor=%s -> hand=%zu bf=%zu opp_lib=%zu\n",
+                         s.turn_number, link, a.card_name.str().c_str(), a.chosen_x, a.tutor_target.c_str(),
+                         s.players[me].hand.size(), s.battlefield.size(), s.players[1 - me].library.size());
+        }
+        if (Progress(s, me) == before) { return 0; }   // the link did nothing: stop rather than loop
+    }
+    return OpponentHasLost(s) && s.players[me].life > 0 ? 1 : 0;
+}
+
+// The land choice that wins ("" = no land), or nullopt. Runs every attempt on a fresh copy.
+inline std::optional<std::string> WinningLand(const GameState& s, int me)
+{
+    RevealLogPause _rlp;                                // a trial leaks no reveal/draw events into the game log
+    {
+        GameState probe = s;
+        if (Run(probe, me, std::string()) == 1) { return std::string(); }
+    }
+    for (const std::string& land : LandChoices(s, me))
+    {
+        GameState probe = s;
+        if (Run(probe, me, land) == 1) { return land; }
+    }
+    return std::nullopt;
+}
+
+// SOUND MEMO of WinningLand. The procedure is a pure function of the board: every link is the engine's own action
+// on a copy, and a coin flip hashes (game_seed, card number, n) from the state's own flip counters, so two boards
+// that are BoardsEqual (complete memberwise equality, BoardIdentity.h) get the same answer. The search asks the
+// same board many times (each enumeration node that collects actions, the cut's re-verify, the executor's apply),
+// so a small per-thread ring keyed on BoardHash and confirmed by BoardsEqual removes the repeats and nothing else.
+struct MemoEntry
+{
+    std::uint64_t              hash = 0;
+    int                        me = -1;
+    GameState                  board;
+    std::optional<std::string> land;
+};
+inline thread_local std::vector<MemoEntry> t_memo;
+inline thread_local std::size_t            t_memo_next = 0;
+inline thread_local long long              t_memo_hits = 0, t_memo_miss = 0;
+inline thread_local long long              t_trial_ns = 0, t_apply_ns = 0;   // MTG_COIN_ROUTE_TRACE wall split
+inline bool& t_memo_hit_last() { static thread_local bool v = false; return v; }
+
+inline std::optional<std::string> WinningLandMemo(const GameState& s, int me)
+{
+    constexpr std::size_t kRing = 32;
+    const std::uint64_t h = boardid::BoardHash(s);
+    for (const MemoEntry& e : t_memo)
+    {
+        if (e.hash == h && e.me == me && boardid::BoardsEqual(e.board, s))
+        { ++t_memo_hits; t_memo_hit_last() = true; return e.land; }
+    }
+    ++t_memo_miss; t_memo_hit_last() = false;
+    const auto t0 = std::chrono::steady_clock::now();
+    std::optional<std::string> land = WinningLand(s, me);
+    t_trial_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+    if (t_memo.size() < kRing) { t_memo.push_back(MemoEntry{h, me, s, land}); }
+    else { MemoEntry& e = t_memo[t_memo_next]; e.hash = h; e.me = me; e.board = s; e.land = land; }
+    t_memo_next = (t_memo_next + 1) % kRing;
+    return land;
+}
+}   // namespace coinroute
+
+bool CoinRouteInProgress() { return coinroute::InRouteFlag(); }
+bool CoinRouteTraceOn()    { return coinroute::Trace(); }
+
+bool CoinRoutePiecesInPlace(const GameState& s, int me)
+{
+    if (!coinroute::On() || coinroute::InRouteFlag() || HumanPlayActive()) { return false; }
+    if (!s.stack.empty()) { return false; }
+    const coinroute::Inv v = coinroute::Inventory(s, me);
+    // NECESSARY CONDITIONS ONLY. A payoff, an engine and a finisher, each in play, in hand, or one tutor away.
+    const bool tavern = v.tav_bf || v.tav_hand > 0 || v.muddle_hand > 0 || v.recruiter_hand > 0;
+    const bool efreet = v.efr_bf || v.efr_hand > 0 || v.recruiter_hand > 0;
+    const bool geyser = v.geyser_hand > 0 || v.muddle_hand > 0;
+    if (!tavern || !efreet || !geyser) { return false; }
+    // The mana to put Tavern and Efreet on the battlefield must exist before any Treasure does: a cast is
+    // {1}{R} / {1}{U}{R}, a tutor {2}{R} or {1}{U}{U} on top of the cast. The cheapest route to each bounds
+    // the need from below; the land drop counts as one more source.
+    const int tav_need = v.tav_bf ? 0 : v.tav_hand > 0 ? 2 : 5;
+    const int efr_need = v.efr_bf ? 0 : v.efr_hand > 0 ? 3 : 6;
+    const Player& pl = s.players[me];
+    const int drop = (v.land_hand > 0 && pl.lands_played_this_turn < pl.LandDropsAvailable()) ? 1 : 0;
+    return AvailableManaPool(s).Total() + drop >= tav_need + efr_need;
+}
+
+int CoinRouteTrial(const GameState& s, int me)
+{
+    if (!CoinRoutePiecesInPlace(s, me)) { return 0; }
+    const std::optional<std::string> land = coinroute::WinningLandMemo(s, me);
+    if (coinroute::Trace())
+    {
+        std::fprintf(stderr, "[coin-route] TRIAL t%d -> %s%s%s [memo %lld hit / %lld miss]\n", s.turn_number,
+                     land ? "WIN" : "no", land && !land->empty() ? (" (land " + *land + ")").c_str() : "",
+                     coinroute::t_memo_hit_last() ? " (memo)" : "", coinroute::t_memo_hits, coinroute::t_memo_miss);
+    }
+    return land ? 1 : 0;
+}
+
+int CoinRouteApply(GameState& s, int me)
+{
+    if (!coinroute::On()) { return 0; }
+    // ALL-OR-NOTHING: the trial on copies decides; only a proven kill is played on the live state.
+    std::optional<std::string> land;
+    {
+        manaoracle::RouteTapeSuspend _no_tape;
+        if (!CoinRoutePiecesInPlace(s, me)) { return 0; }
+        land = coinroute::WinningLandMemo(s, me);
+    }
+    if (!land)
+    {
+        if (coinroute::Trace()) { std::fprintf(stderr, "[coin-route] APPLY t%d: trial refuted, nothing played\n", s.turn_number); }
+        return 0;
+    }
+    const auto t0 = std::chrono::steady_clock::now();
+    const int r = coinroute::Run(s, me, *land);
+    coinroute::t_apply_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+    if (coinroute::Trace())
+    {
+        std::fprintf(stderr, "[coin-route] APPLY t%d -> %d [trial %.2fs apply %.2fs]\n", s.turn_number, r,
+                     coinroute::t_trial_ns / 1e9, coinroute::t_apply_ns / 1e9);
+    }
+    return r;
+}
+
+bool CoinFlipProvider::CoinRouteEnabled() const { return coinroute::On(); }
 
 std::vector<ManaCost> PreventDamageProvider::PaymentHoldUp(const GameState& s, int controller) const
 {
@@ -33560,6 +35496,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // black staples), Lotus Bloom (Dragonstorm). Must beat `anti` (the tutors' tutor_to_hand), so it
     // routes FIRST; the signature is carried by no other deck, so the position is free.
     bool shadowborn = false;
+    bool coin_flip = false;
     // MAZE'S END (onboarding 2026-11-17): OR of three params no other card carries -- Maze's End's
     // distinct-names alternate win, Guild Summit's tap-Gates draw, Gates Ablaze's per-Gate X -- so a list
     // that cuts one card still routes. Returns FIRST (a land-tutor list would otherwise risk `anti`).
@@ -33641,6 +35578,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         // exchanged during deck screening without reverting to another deck's provider.
         if (p.pyromancer_ascension || p.scepter_imprint_instant)
         { creatureless_burn = true; }
+        if (p.frenetic_coin_ability || p.coin_win_treasure || p.coin_flip_double
+            || p.attack_coin_flips_max > 0)
+        { coin_flip = true; }
         // Each term is unique to a Beasts card in cards.json. The OR survives a
         // single card swap and outranks Herald's shared Boars signature below.
         if (p.attack_choose_one || p.combat_damage_dig_per_damage > 0
@@ -34339,6 +36279,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // fetchlands) and Black Drain's (Thoughtseize / Toxic Deluge).
     if (donate_lock || (donate_spell && donate_ltb_loss)) { return g_donate; }
     if (keep_mana)     { return g_keep_mana; }
+    if (coin_flip)     { return g_coin_flip; }
     if (walls)         { return g_walls; }
     // Clerics: FIRST -- its signature is carried by no other deck, so the position is free, and it must beat
     // `soldiers` (Glowrider) and `critter` (Voice of the Blessed / Heliod), which the full list sets.
@@ -51463,6 +53404,13 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     v.push_back(s.scripted_upkeep_gy_reanimate);
     v.push_back(s.scripted_echo);
     v.push_back(s.scripted_doth_put);
+    if (!s.upkeep_sac_tutor_triggers.empty())
+    {
+        v.push_back(0xD07A6034LL); v.push_back(static_cast<long long>(s.next_upkeep_sac_tutor));
+        v.push_back(static_cast<long long>(s.upkeep_sac_tutor_triggers.size()));
+        for (const auto& t : s.upkeep_sac_tutor_triggers)
+        { v.push_back(t.source_number); v.push_back(t.source_def->card.m_name_hash); v.push_back(t.controller); }
+    }
     if (s.scripted_attack_choose_mode != -1) { v.push_back(0x6A26C000LL + s.scripted_attack_choose_mode); }   // Gargaroth, value-gated
     if (s.scripted_combat_dig != -1) { v.push_back(0xC0D16A00LL + s.scripted_combat_dig); }   // Harbinger dig rank, value-gated
     if (const long long dk = s.DoublerDeferKey(); dk != -1) { v.push_back(dk); }   // doubler-after-exalted run
@@ -51472,6 +53420,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     for (const Permanent& p : s.battlefield)
     {
         SigCard(v, p.card);
+        if (p.upkeep_sac_tutor_source) { v.push_back(0xD07A6034LL); v.push_back(p.card.m_number); }
         v.push_back(p.controller_index); v.push_back(p.owner_index); v.push_back(p.tapped); v.push_back(p.def_absent);
         v.push_back(p.is_token); v.push_back(p.entered_this_turn); v.push_back(p.fresh_hold_exempt);
         v.push_back(p.gained_control_this_turn); v.push_back(p.marked_for_destruction); v.push_back(p.is_animated);
@@ -51726,6 +53675,8 @@ static void TapLand(Ctx& cx, int bf_idx)
     }
     TapSourceIntoFloat(cx.s, cx.me, p, *d, best, cx.s.floating_mana, nullptr,
                        /*for_creature=*/false, aura_colors.empty() ? nullptr : &aura_colors);
+    if (IsForbiddenOrchard(d) && !LandNonManaAbilitiesSuppressed(cx.s))
+    { SpawnOpponentSpirit(cx.s); }
 }
 
 // Pay a FLAT cost out of the float: coloured pips from their colour then from wild, {C} pips from
@@ -64038,6 +65989,7 @@ int ComboRouteApplyFor(GameState& s, int me)
     const DecisionProvider& p = ResolveProvider(s);
     if (p.EquipRouteEnabled())     { return EquipRouteApply(s, me); }
     if (p.UntapLoopRouteEnabled()) { return AlchemistComboRouteApply(s, me); }
+    if (p.CoinRouteEnabled())      { return CoinRouteApply(s, me); }
     return EdfComboRouteApply(s, me);
 }
 

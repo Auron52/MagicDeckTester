@@ -62,6 +62,7 @@
 #include "../core/EnvFlags.h"   // EnvOn: SearchesWalkerCastActivation's lever
 #include "../core/GameState.h"
 #include "../core/ManaPool.h"
+#include "../core/LiteralManaTaps.h"
 #include "../cards/CardDatabase.h"
 #include "../core/LandAbilityLoss.h"   // Blood Sun: LandNonManaAbilitiesSuppressed
 #include "KeepModel.h"    // KeepGuard (Undecided / ForceKeep / ForceMulligan) for the keep-floor hook
@@ -537,6 +538,14 @@ public:
     // can ask the search to re-evaluate after the tutor resolves.
     virtual bool PostCreatureTutorBreakpoint(const GameState&, const CardDefinition&) const
     { return false; }
+
+    // A closed provider may move a certified immediate-winning Orchard activation
+    // before an already-queued sac-tutor resolves. No trigger is discovered here.
+    // The default declines: nonlethal responses remain real searched decisions.
+    virtual bool CanRespondToSacTutor(const GameState&, const GameState::UpkeepSacTutorTrigger&) const { return false; }
+    virtual std::vector<int> SacTutorResponseTaps(const GameState&,
+        const GameState::UpkeepSacTutorTrigger&, bool,
+        const std::vector<std::string>&) const { return {}; }
 
     // SacTutorPutList -- Defense of the Heart upkeep sac-tutor ("search your library for up to two
     // creature cards, put those cards onto the battlefield"): which creature cards (by NAME, an
@@ -1806,6 +1815,16 @@ public:
     // MTG_FUNGUS_DEVOUR_LANDMARKS side. Generic = false.
     virtual bool EquipRouteEnabled() const { return false; }
 
+    // CoinRouteEnabled -- does this deck get the COIN FLIP GO-OFF as a searched plan action
+    // (CoinRouteTrial / CoinRouteApply in DecisionProviders.cpp)? The fourth ComboRoute sibling, same
+    // contract: ONE standalone action, emitted in autonomous play only when playing the go-off out on a
+    // copy WINS this turn. USER 2026-12-09: "We need go-off heuristics for this deck. It is pretty easy to
+    // go-off when you have the three combo pieces." The pieces are Tavern Scoundrel, Frenetic Efreet and
+    // Braingeyser (or Muddle the Mixture to transmute for it); the line casts what is missing, stacks the
+    // Efreet's free flips for Tavern Treasures, and casts Braingeyser at the opponent for the lethal X.
+    // Generic = false.
+    virtual bool CoinRouteEnabled() const { return false; }
+
     // ProvenWinlessThisTurn -- an ADMISSIBLE PRUNING CERTIFICATE, and the only hook on this
     // interface whose contract is a PROOF rather than a judgement.
     //
@@ -2342,6 +2361,13 @@ public:
     virtual std::vector<int> DrawXCandidates(const GameState& s, const CardDefinition& def,
                                              bool target_opponent, int max_affordable) const;
 
+    // DrawXCopyOffered -- whether the hand copy at `hand_index` offers its `target_opponent` variants
+    // at all (asked per copy and target, before DrawXCandidates). Default true: every copy offers both.
+    // A provider may split identical copies' targets across copies when a second cast of the same
+    // target is dominated (CoinFlipProvider, MTG_COIN_GEYSER_SPLIT).
+    virtual bool DrawXCopyOffered(const GameState&, const CardDefinition&, int /*hand_index*/,
+                                  bool /*target_opponent*/) const { return true; }
+
     // OpponentDrawCandidates -- the OPPONENT target of a "target player draws" effect that is not a
     // hand-cast draw_x spell: Garth One-Eye's conjured Braingeyser ("Target player draws X cards"; `def`
     // = Braingeyser, one pick of X cards, so max_picks = the X the pool pays and draws_per_pick = 1) and
@@ -2484,6 +2510,26 @@ public:
         std::vector<int> out;
         if (target != 0) { if (max_counters >= 1) { out.push_back(max_counters); } return out; }
         for (int k = 1; k <= max_counters; ++k) { out.push_back(k); }
+        return out;
+    }
+
+    // Frenetic Efreet's zero-cost activations must be stacked before any resolve.
+    // This finite action representation is a deck heuristic: providers choose the
+    // strategically useful stack sizes; human play may offer the full local range.
+    virtual std::vector<int> FreneticStackCounts(const GameState&, const Permanent&, int max_count) const
+    {
+        std::vector<int> out;
+        for (int n = 1; n <= max_count; ++n) { out.push_back(n); }
+        return out;
+    }
+    virtual void TavernVictimCandidates(const GameState&, const Permanent&,
+                                        std::vector<int>&) const {}
+    virtual int YusriFlipCount(const GameState&, const Permanent&, int max_count) const
+    { return max_count; }
+    virtual std::vector<int> FieryStopCounts(const GameState&, const Card&, int max_count) const
+    {
+        std::vector<int> out;
+        for (int n = 1; n <= max_count; ++n) { out.push_back(n); }
         return out;
     }
 
@@ -3418,6 +3464,12 @@ public:
     // `HinataInPlay(state)` check in TurnSolver (audit B2); default false = byte-identical for every
     // non-Hinata deck, HinataProvider returns HinataInPlay(s).
     virtual bool ShouldEmitUntapRitual(const GameState& s) const { (void)s; return false; }
+    // Preserve the ordinary unpinned mana-payment policy for other providers
+    // and manual/oracle play. The shared payer commits/records actual colors.
+    // Named autonomous providers may offer concrete surplus-float alternatives.
+    virtual std::vector<LiteralManaTapPins> UntapRitualTapChoices(const GameState&,
+        const std::vector<LiteralManaTapSource>&) const
+    { return {LiteralManaTapPins{}}; }
 
     // ModalSplitCandidates -- which splits S of a "choose N, repeats allowed" modal spell to EMIT.
     // Unite the Coalition is {2}{W}{U}{B}{R}{G} modelled as S x (2 damage to face) + (N-S) x (draw),
@@ -3632,6 +3684,12 @@ public:
     // MTG_UNPRUNE=mainphase keep the full pre-combat set.
     virtual bool ClassifiesMainPhases() const { return false; }
 
+    // A provider-owned single-main policy, including d0 and horizon play. The
+    // first main passes without collecting plans; its land drop moves with the
+    // casts. Human/unpruned policy and the second-main availability gate belong
+    // to ProviderMain2Only, shared by executor and rollout hosts.
+    virtual bool PlaysOnlySecondMain() const { return false; }
+
 
     // SkipsUnproductiveSecondMain -- opt IN to the post-combat PRODUCTIVITY gate
     // (SolveSecondMainInSearch): inside the SEARCH, do not solve the post-combat main on a turn
@@ -3755,12 +3813,43 @@ public:
     // and before Needle Drop and Skewer the Critics").
     virtual bool HoistsFaceGraveyardDamage(const GameState& s) const { (void)s; return false; }
     virtual bool RestrictsCollectedActions() const { return false; }
+    // A provider-owned, concrete preparation for a particular physical payoff.
+    // The host replays these legal mana activations BEFORE collecting targets and
+    // prices; it never interprets a colour mask as floated mana. False defers the
+    // choice to the ordinary menu. No mutation of the entry board is permitted.
+    virtual bool UsesAutomaticOrchardPreparations() const { return false; }
+    // Materialized, provider-requested no-reveal setup casts. The host
+    // replays each cumulative prefix before recollecting complete payoff tails.
+    // first_setup means no earlier setup cast precedes this action. A false
+    // default preserves conservative coverage for callers without that proof.
+    virtual bool MayOfferAutomaticOrchardSetup(const GameState&, bool) const { return false; }
+    virtual void AutomaticOrchardSetupActions(const GameState&, bool,
+        const std::vector<Action>&, std::vector<Action>&, bool first_setup = false) const {}
+    virtual bool AutomaticOrchardSetupTailAllowed(const GameState&,
+        const std::vector<Action>&, bool) const { return false; }
+
+    // Judge a tail collected after an explicit Orchard prefix. Unlike the
+    // subset hook, these taps are already owned outside the tail's actions.
+    virtual bool CollectedOrchardTailAllowed(const GameState& prefix,
+        const std::vector<Action>& tail, bool is_pre_combat) const
+    { (void)prefix; (void)tail; (void)is_pre_combat; return true; }
+    virtual bool AutomaticOrchardPreparations(const GameState& s, bool is_pre_combat,
+        const Card& payoff, const std::vector<Action>& legal_taps,
+        std::vector<std::vector<Action>>& preparations) const
+    { (void)s; (void)is_pre_combat; (void)payoff; (void)legal_taps; (void)preparations; return false; }
     // OffersLandDeferral -- may the PRE-combat enumeration offer the plans that play NO land while the drop is
     // open and a land is in hand (defer to main 2 / hold it)? false drops them (EnumeratePlansWithLandUncached;
     // a restriction, never a pick: every land plan stays searched). Default true -> byte-identical.
     virtual bool OffersLandDeferral(const GameState& s) const { (void)s; return true; }
     virtual bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
     { (void)s; (void)a; (void)is_pre_combat; return true; }
+    // Recheck a collection restriction on the SELECTED automatic pre-cast prefix. Collection may
+    // admit a cast that a legal prefix could enable; admission must then use the prefix actually
+    // chosen by this subset. Defaults incur no board copy or per-subset virtual call.
+    virtual bool RestrictsSelectedPrefixActions() const { return false; }
+    virtual bool SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+                                               const std::vector<int>& sel, bool is_pre_combat) const
+    { (void)prefix; (void)cands; (void)sel; (void)is_pre_combat; return true; }
 
     // Main1PlanFoldLive / Main1PlanAdmitted -- a provider's PLAN-level fold of the PRE-combat main (first user:
     // Shadowborn's USER main-1 rule, MTG_SB_MAIN1_RULE). Where CollectedActionAllowed judges one action, this
@@ -5815,6 +5904,22 @@ public:
     // most combat damage first (CombatDamageOf x double strike), then bodies with NO {T} ability of their own (a
     // Battlement's mana, a Tree's exchange stay available), then the lowest m_number.
     virtual void OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const;
+    // D0/horizon ranking: price a selected, actually applied prefix with its
+    // casts. Opt-in avoids per-subset work for every other provider.
+    virtual bool HasGreedyPrefixValueAdjustment() const { return false; }
+    virtual int GreedyPrefixValueAdjustment(const GameState&, const GameState&,
+                                             const std::vector<Action>&,
+                                             const std::vector<int>&, bool) const { return 0; }
+
+    // Candidate value of a committed mana tap. The default preserves the
+    // existing bank/Orchard ranking; archetypes may price the phase's spent tap.
+    virtual int BankManaTapEval(const GameState&, const Permanent& source,
+                               const CardDefinition* def, bool is_pre_combat) const
+    {
+        return def != nullptr && def->params.taps_spawn_opp_token ? 2
+             : is_pre_combat && source.card.IsCreature() ? -1 : 1;
+    }
+
 };
 
 // ---------------------------------------------------------------------------------------------------

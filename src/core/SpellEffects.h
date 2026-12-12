@@ -1,4 +1,5 @@
 #pragma once
+#include "LiteralManaTaps.h"
 // NOTE ON THE HEADER/SOURCE SPLIT. This header is included by 15 translation units (directly, and
 // transitively via CardDatabase.h / Permanent.h / DecisionProvider.h), so every `inline` body here
 // is parsed AND code-generated in all of them -- one edit recompiles the world. The largest COLD
@@ -3031,6 +3032,9 @@ inline bool TutorNumericFilterOk(const Card& card, const CardParams& pp)
     if (pp.tutor_max_toughness >= 0
         && (!card.m_toughness.has_value()
             || card.m_toughness.value() > pp.tutor_max_toughness)) { return false; }
+    if (pp.tutor_max_power >= 0
+        && (!card.m_power.has_value()
+            || card.m_power.value() > pp.tutor_max_power)) { return false; }
     // "...a card NAMED X" (Legion Angel: "you may reveal a card you own named Legion Angel from
     // outside the game"). One more CONJUNCT on top of the type/colour/MV filters -- the same move
     // tutor_max_mv and tutor_max_toughness made -- which is what makes it reach every tutor filter
@@ -13417,6 +13421,7 @@ struct LandfallSimultaneousScope
 inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, std::uint64_t& key,
                                   const std::vector<int>* linked = nullptr, bool mix_doom = false)
 {
+    if (p.upkeep_sac_tutor_source) { return false; }   // original object tied to a pending upkeep trigger
     if (p.damage != 0 || p.pending_death_trigger != 0 || p.marked_for_destruction) { return false; }
     if (p.aura_attached_to != 0 || p.equipped_to != 0 || p.paired_with != 0)      { return false; }
     if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)                       { return false; }
@@ -14168,6 +14173,8 @@ inline std::string DescribeCountersOn(const Permanent& p)
             case Counter::Type::Loyalty:          add(c.count, "loyalty");  break;
             case Counter::Type::Poison:           add(c.count, "poison");   break;
             case Counter::Type::Depletion:        add(c.count, "depletion"); break;
+            case Counter::Type::Coin:             add(c.count, "coin");      break;
+            case Counter::Type::Luck:             add(c.count, "luck");      break;
             default:                              add(c.count, "other");    break;
         }
     }
@@ -30341,6 +30348,7 @@ inline void ApplyAttackExileDefenderTop(GameState& state, int controller,
 }
 
 // ---- Two-Headed Hellkite: "Whenever this creature attacks, draw two cards." ---------------------
+inline bool FlipCoin(GameState& state, int controller, const Card& source, bool prefer_win = true);
 // Self-only attack-trigger draw (CardParams::attack_draw_cards), applied once per attacking copy at
 // declare-attackers alongside ApplyAttackSelfPumps, in BOTH worlds (GameEngine::CombatPhase executor
 // + TurnSolver::SimulateCombat rollout) so search and execution agree on the drawn resources.
@@ -30392,7 +30400,53 @@ inline void ApplyAttackDrawTriggers(GameState& state, int controller,
         const Permanent& self = state.battlefield[idx];
         if (self.controller_index != controller) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
-        if (!d || d->params.attack_draw_cards <= 0) { continue; }
+        if (!d) { continue; }
+        if (d->params.attack_coin_flips_max > 0)
+        {
+            const Card coin_source = self.card; // FlipCoin may append Treasures and reallocate the board.
+            int count = ResolveProvider(state).YusriFlipCount(state, self, d->params.attack_coin_flips_max);
+            if (g_play_dig_chooser)
+            {
+                std::vector<Card> choices;
+                std::vector<int> legal;
+                for (int n = 1; n <= d->params.attack_coin_flips_max; ++n)
+                {
+                    Card choice;
+                    choice.m_name = std::to_string(n) + (n == 1 ? " coin flip" : " coin flips");
+                    choice.RehashName();
+                    choices.push_back(std::move(choice));
+                    legal.push_back(n - 1);
+                }
+                const DigRoleScope role("coin_flip_count");
+                const int picked = (*g_play_dig_chooser)(state, controller, coin_source.m_name.str(),
+                                                          choices, legal, count - 1);
+                if (picked >= 0 && picked < static_cast<int>(choices.size())) { count = picked + 1; }
+            }
+            int wins = 0;
+            for (int n = 0; n < count; ++n)
+            {
+                if (FlipCoin(state, controller, coin_source))
+                {
+                    ++wins;
+                    const DrawAttemptResult draw = AttemptDrawIntoHand(state, controller, HandEntryReason::Draw);
+                    if (!draw.satisfied) { state.player_lost_on_draw = true; }
+                    pl.cards_drawn_this_turn += draw.drawn_count;
+                    if (g_play_draw_sink) { ForEachActualDraw(draw, [&](int, const InternedName& name, bool)
+                        { g_play_draw_sink->push_back({ state.turn_number, name.str() }); }); }
+                }
+                else
+                {
+                    state.players[controller].life -= 2;
+                    RecordNoncombatDamageToPlayer(state, controller, controller, 2);
+                }
+            }
+            if (count == 5 && wins == 5)
+            {
+                state.yusri_free_cast_this_turn = true;
+                state.free_casts_available = std::max(state.free_casts_available, 60);
+            }
+        }
+        if (d->params.attack_draw_cards <= 0) { continue; }
         for (int k = 0; k < d->params.attack_draw_cards; ++k)
         {
             const DrawAttemptResult draw = AttemptDrawIntoHand(state, controller, HandEntryReason::Draw);
@@ -33141,26 +33195,50 @@ inline void FinishSuspendArrivalsForNode(GameState& state, int controller, const
     state.scripted_suspend_tutor = -1;
 }
 
-// Forbidden Orchard: "{T}: Add one mana of any color. Whenever you tap this land for mana, target
-// opponent creates a 1/1 colorless Spirit creature token." Modelled (per user) as: assume each
-// Orchard the active player controls is tapped for mana EVERY turn it is in play -> the opponent
-// gets one 1/1 colourless Spirit per Orchard per turn. The Spirit is a real opponent creature, so it
-// is a first-class target for Soulfire (extra dig) / Crackle (discount) / removal automatically.
-// In the passive-opponent goldfish (Hinata flies) the Spirits never block -- they are pure targets.
+// Forbidden Orchard: its opponent Spirit is created after a committed mana tap.
+// The Spirit is a real opponent creature and can be targeted by later spells.
 inline bool IsForbiddenOrchard(const CardDefinition* d)
 {
     return d && d->params.taps_spawn_opp_token;
 }
 
 // Create one 1/1 colourless Spirit for the opponent (the Forbidden Orchard token).
+// A speculative tap-ahead queues its triggers until the enclosing spell's
+// payment commits. An illegal cast rolls back the tap and discards the queue.
+inline thread_local int* g_deferred_orchard_spirits = nullptr;
 inline void SpawnOpponentSpirit(GameState& state)
 {
+    if (g_deferred_orchard_spirits != nullptr)
+    { ++*g_deferred_orchard_spirits; return; }
     CreateToken(state, 1 - state.active_player_index, 1, 1, std::vector<std::string>{"Spirit"});
 }
 
-// Turn-start spawn: one Spirit per Orchard the ACTIVE player already controls (re-tapped this turn).
-// Called where opponent_spawns are materialised, in BOTH the rollout and the executor -> lockstep.
-// Count first (CreateToken appends to battlefield) so we don't iterate over the new tokens.
+// FORBIDDEN ORCHARD, LAST-PRIORITY TAP (MTG_ORCHARD_LAST_PRIORITY_TAP, DEFAULT ON: a sound fold + a missing legal timing).
+// An Orchard still untapped when the turn cycle ends can be tapped for mana at the last priority before our untap
+// step (the opponent's end step; our own end step before an extra turn). The mana empties unused, the Orchard untaps
+// a moment later, and its trigger gives the opponent a Spirit. In this goldfish the opponent's creatures never block,
+// attack or act, and every card that reads them only gains from one more (Defense of the Heart, Blasphemous Act,
+// Massacre Wurm, Suture Priest / Wardens, Soulfire / Fiery Gambit targets), so the tap weakly dominates leaving the
+// land untapped. It runs AFTER the opponent's turn and every off-turn activation, so an Orchard used off-turn is
+// already tapped and is not counted. The engine has no decision point there, so without this the line is unfindable
+// at any budget (the 2026-12-10 audit: Creature Giving lost ~0.5 turn/game at d5 after the turn-start free Spirit was
+// removed). This is the LEGAL form of the old per-turn Spirit: one per Orchard per turn cycle, never a free extra.
+// Executor (GameEngine::UntapStep) and rollout (TurnSolver) call it at the same point, lockstep. =0 disables.
+inline void PerformOrchardLastPriorityTaps(GameState& state)
+{
+    static const bool s_on = EnvOn("MTG_ORCHARD_LAST_PRIORITY_TAP", true);
+    if (!s_on || LandNonManaAbilitiesSuppressed(state)) { return; }
+    int n = 0;
+    for (Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+        if (!IsForbiddenOrchard(CardDatabase::Instance().LookupCached(p.card))) { continue; }
+        p.tapped = true;   // untapped again by the untap step that follows
+        ++n;
+    }
+    for (int i = 0; i < n; ++i) { SpawnOpponentSpirit(state); }
+}
+
 // RAD COUNTERS (Mariposa Military Base). The rule is not printed on the card -- it is inherent to
 // the counter type: "At the beginning of each player's precombat main phase, that player mills a
 // number of cards equal to the number of rad counters they have. For each NONLAND card milled this
@@ -33202,19 +33280,6 @@ inline void ApplyRadMill(GameState& state, int controller)
             if (p.rad_counters > 0) { --p.rad_counters; }
         }
     }
-}
-
-inline void SpawnForbiddenOrchardTokensTurnStart(GameState& state)
-{
-    int n = 0;
-    // BLOOD SUN (G6): the Orchard's "whenever you tap this land for mana" is a TRIGGER, lost under Blood Sun.
-    if (LandNonManaAbilitiesSuppressed(state)) { return; }
-    for (const Permanent& p : state.battlefield)
-    {
-        if (p.controller_index == state.active_player_index
-            && IsForbiddenOrchard(CardDatabase::Instance().LookupCached(p.card))) { ++n; }
-    }
-    for (int i = 0; i < n; ++i) { SpawnOpponentSpirit(state); }
 }
 
 // Number of creatures `controller_index` controls (including itself and tokens, plus
@@ -34482,56 +34547,178 @@ inline std::vector<std::string> DothUpkeepPutList(const GameState& s, int contro
     return menu[static_cast<std::size_t>(std::min(rank, sz - 1))];
 }
 
-// Defense of the Heart: "At the beginning of your upkeep, if an opponent controls three or more
-// creatures, sacrifice this enchantment, search your library for up to two creature cards, put
-// those cards onto the battlefield, then shuffle." The intervening-if is checked here (trigger
-// time == resolution time in this engine's upkeep). WHICH creatures + their enter ORDER is SEARCHED
-// (MTG_DOTH_AXIS, above): the previous turn's plan left GameState::scripted_doth_put, a rank per
-// trigger ordinal into the provider's menu (DothUpkeepPutList); an uncovered trigger takes the
-// provider's SacTutorPutList (default: closed-form immediate-drain maximisation). A human override
-// rides g_play_sac_tutor_chooser (nulled by RevealLogPause -> search/rollout byte-identical). Each put
-// creature enters through the shared cascades, so a put Hunted Phantasm gifts its Goblins (draining
-// per Suture Priest) and a put Massacre Wurm sweeps. `search_note` (the rollout's census split,
-// TurnSolver) and `real_searched` (the executor's upkeep in a searched game) feed MTG_DOTH_AXIS_STATS
-// only. Called IDENTICALLY by both worlds (GameEngine::UpkeepTail, SimulateEndAndStartNextTurn).
+// CR 603.4: latch eligible Defense of the Heart triggers before ANY upkeep ability
+// resolves. Varchild gifts or mana taps during upkeep cannot create a missed trigger.
+// Call only at the true upkeep start, never from an upkeep continuation/resume.
+inline void BeginUpkeepSacTutor(GameState& state)
+{
+    state.upkeep_sac_tutor_triggers.clear();
+    state.next_upkeep_sac_tutor = 0;
+    if (!state.deck_has_sac_tutor) { return; }   // fresh non-DotH games keep this queue unallocated
+    const int active = state.active_player_index;
+    const int opposing_creatures = CreatureCount(state, 1 - active);
+    for (Permanent& p : state.battlefield)
+    {
+        p.upkeep_sac_tutor_source = false;
+        if (p.controller_index != active || p.def_absent) { continue; }
+        // Eligibility must not warm mutable Card::m_def earlier than the legacy
+        // upkeep path: complete-board memo equality includes that derived pointer.
+        const CardDefinition* d = CardDatabase::Instance().Lookup(p.card.m_name);
+        if (!d || d->params.upkeep_sac_tutor_creatures <= 0
+            || opposing_creatures < d->params.upkeep_sac_tutor_opp_min) { continue; }
+        p.upkeep_sac_tutor_source = true;
+        state.upkeep_sac_tutor_triggers.push_back({p.card.m_number, d, active});
+    }
+}
+
+// Defense of the Heart checks its intervening-if again on RESOLUTION. The searched
+// put list still uses the stable original trigger ordinal. CR 113.7a: the trigger
+// survives its source leaving; the text has no "if you do", so a failed sacrifice
+// does not prevent the search. An original-object marker avoids sacrificing a
+// returned copy of the same physical card. Both executor and rollout use this helper.
+// Installed by the real mana activation host. This makes one literal U mana
+// and the actual Orchard Spirit; it never fabricates a flexible pool credit.
+inline bool (*g_sac_tutor_orchard_tap)(GameState&, int source_number) = nullptr;
+
+// Resolve a frozen put list without selecting a menu, advancing the trigger queue,
+// or invoking a response policy. The caller owns ordinal/cover/chooser bookkeeping.
+// sacrifice_original is only supplied by the closed native response path: it has
+// retained the original-source witness and admits no leave/return interaction.
+inline int ResolveSelectedUpkeepSacTutor(GameState& state,
+    const GameState::UpkeepSacTutorTrigger& trigger, bool sacrifice_original,
+    const std::vector<std::string>& put_list)
+{
+    SearchPutTriggerScope trigger_scope(state);
+    const int active = state.active_player_index;
+    const int max_puts = trigger.source_def->params.upkeep_sac_tutor_creatures;
+    const std::string src_name = trigger.source_def->card.m_name.str();
+    Player& ap = state.players[trigger.controller];
+    if (sacrifice_original)
+    {
+        for (auto it = state.battlefield.begin(); it != state.battlefield.end(); ++it)
+        {
+            if (it->card.m_number != trigger.source_number
+                || it->controller_index != trigger.controller
+                || it->card.m_name != trigger.source_def->card.m_name) { continue; }
+            state.players[it->owner_index].graveyard.push_back(RevealedCard(it->card));
+            state.battlefield.erase(it);
+            break;
+        }
+    }
+    // The chosen creatures enter SIMULTANEOUSLY ("put those cards onto the battlefield"),
+    // then their enter-triggers resolve, in list order. Pass 1 moves every card onto the
+    // battlefield; pass 2 fires the shared cascades. This is what makes a double Massacre
+    // Wurm put drain 4 per swept creature (each death is seen by BOTH Wurms) and lets two
+    // simultaneously-put enter-watchers see each other (the paired-Soul-Warden ruling).
+    // Pass 2 re-finds each put by its per-copy card number: an earlier cascade's sweep can
+    // erase lower battlefield slots (tokens carry no number, so puts are unambiguous).
+    int puts = 0;
+    std::vector<std::pair<std::string, int>> placed;   // (name, per-copy number)
+    // As-enters +1/+1 counters belong to this one event: applied in pass 1 at the PRE-event
+    // doubler shift (a pure read, taken before the first push), and kept from re-applying in
+    // pass 2 by the scope below (EntersWithPreappliedScope).
+    const int enters_with_shift = DoublerShift(state, active, /*for_tokens=*/false);
+    const std::size_t pre_event_board_size = state.battlefield.size();
+    std::vector<int> enters_with_done;
+    for (const std::string& nm : put_list)
+    {
+        if (puts >= max_puts) { break; }
+        int idx = -1;
+        for (int i = 0; i < static_cast<int>(ap.library.size()); ++i)
+        { if (ap.library[i].m_name == nm) { idx = i; break; } }
+        if (idx < 0) { continue; }
+        Card raw = ap.library[idx];
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
+        if (!d || !d->card.IsCreature()) { continue; }
+        ap.library.erase(ap.library.begin() + idx);
+        Permanent perm;
+        perm.card              = d->card;
+        perm.card.m_number     = raw.m_number;
+        perm.controller_index  = active;
+        perm.owner_index       = active;
+        perm.entered_this_turn = true;
+        ApplyEntersWithOnPut(perm, *d, enters_with_shift, enters_with_done,
+                             state, pre_event_board_size);
+        state.battlefield.push_back(perm);
+        placed.emplace_back(nm, raw.m_number);
+        ++puts;
+    }
+    EntersWithPreappliedScope enters_with_scope(enters_with_done.empty() ? g_enters_with_preapplied
+                                                                         : &enters_with_done);
+    for (const auto& pl : placed)
+    {
+        int slot = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[i];
+            if (q.controller_index == active && !q.is_token
+                && q.card.m_number == pl.second && q.card.m_name == pl.first)
+            { slot = i; break; }
+        }
+        if (slot < 0) { continue; }
+        FireEtbWatchers(state, active, slot);   // universal cascade (enter-watchers fire here)
+        FireOwnEtbTriggers(state, active, slot);   // param-gated ETBs: Phantasm gift / Wurm sweep
+    }
+
+    // "...then shuffle" (deterministic + lockstep). ON BY DEFAULT; MTG_NO_SEARCH_SHUFFLE opts out.
+    ShuffleAfterSearch(state, active);
+
+    if (g_play_event_sink)   // nulled by RevealLogPause during search/rollout -> byte-identical
+    {
+        EmitPlayEvent(state.turn_number, "tutor",
+                      "\xF0\x9F\x92\x9A " + src_name + ": " + std::to_string(puts)
+                      + " creature(s) onto the battlefield");
+    }
+    return puts;
+}
+
 using DothSearchNote = void (*)(const GameState&, int ordinal, int pin);
-inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note = nullptr,
-                                  bool real_searched = false)
+inline void PerformUpkeepSacTutorLegacy(GameState& state, DothSearchNote search_note,
+                                        bool real_searched)
 {
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
     const int active = state.active_player_index;
-    // The searched pin (Plan::doth_put_choice) is CONSUMED by this upkeep whatever it finds, in both worlds,
-    // so a pin whose trigger did not fire (the intervening if failed) cannot leak into the turn it opens.
-    const int doth_pin = state.scripted_doth_put;
-    state.scripted_doth_put = -1;
-    int doth_ord = 0;
-    // Snapshot the triggering copies first: resolving one (sacrifice + puts) mutates the
-    // battlefield. Two copies both fire if the condition holds for each in turn.
-    for (;;)
+    if (state.upkeep_sac_tutor_triggers.empty())
     {
-        int   src_index = -1;
-        const CardDefinition* src_def = nullptr;
+        // Preserve the old no-source scan's late definition-cache warming. This is
+        // read-only game logic, but LookupCached fills Card::m_def, which participates
+        // in complete-board equality and can affect memo hits/work budgets.
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index == active) { (void)CardDatabase::Instance().LookupCached(p.card); }
+        }
+        state.next_upkeep_sac_tutor = 0;
+        state.scripted_doth_put = -1;
+        return;
+    }
+    // Keep the queue, cursor and pin on STATE until all triggers finish: a searched
+    // continuation inside an entry cascade must retain the remaining triggers.
+    const int doth_pin = state.scripted_doth_put;
+    while (state.next_upkeep_sac_tutor < state.upkeep_sac_tutor_triggers.size())
+    {
+        const int doth_ord = static_cast<int>(state.next_upkeep_sac_tutor++);
+        const auto trigger = state.upkeep_sac_tutor_triggers[static_cast<std::size_t>(doth_ord)];
+        int src_index = -1;
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         {
-            const Permanent& p = state.battlefield[i];
-            if (p.controller_index != active) { continue; }
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (!d || d->params.upkeep_sac_tutor_creatures <= 0) { continue; }
-            if (CreatureCount(state, 1 - active) < d->params.upkeep_sac_tutor_opp_min) { continue; }
-            src_index = i; src_def = d; break;
+            Permanent& p = state.battlefield[i];
+            if (p.card.m_number != trigger.source_number || !p.upkeep_sac_tutor_source) { continue; }
+            p.upkeep_sac_tutor_source = false;
+            if (p.controller_index == trigger.controller) { src_index = i; }
+            break;
         }
-        if (src_index < 0) { return; }
-
-        const CardParams& pp       = src_def->params;
-        const int         max_puts = pp.upkeep_sac_tutor_creatures;
-        const std::string src_name = state.battlefield[src_index].card.m_name.str();
-        Player&           ap       = state.players[active];
-
-        // Sacrifice the enchantment (the cost of the resolution) BEFORE the search.
-        state.players[state.battlefield[src_index].owner_index].graveyard.push_back(
-            RevealedCard(state.battlefield[src_index].card));
-        state.battlefield.erase(state.battlefield.begin() + src_index);
+        const CardParams& pp = trigger.source_def->params;
+        if (CreatureCount(state, 1 - trigger.controller) < pp.upkeep_sac_tutor_opp_min) { continue; }
+        const int max_puts = pp.upkeep_sac_tutor_creatures;
+        const std::string src_name = trigger.source_def->card.m_name.str();
+        Player& ap = state.players[trigger.controller];
+        if (src_index >= 0)
+        {
+            state.players[state.battlefield[src_index].owner_index].graveyard.push_back(
+                RevealedCard(state.battlefield[src_index].card));
+            state.battlefield.erase(state.battlefield.begin() + src_index);
+        }
 
         // The put-list: the searched rank into the provider's menu (the provider's pick when the pin does
         // not cover this ordinal) -- ONE function in both worlds -- overridable by the human chooser.
@@ -34543,7 +34730,7 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
             if (doth_ord >= DothPinCover(doth_pin)) { g_doth_real_uncovered.fetch_add(1, std::memory_order_relaxed); }
         }
         std::vector<std::string> put_list =
-            DothUpkeepPutList(state, active, pp, max_puts, doth_ord++, doth_pin);
+            DothUpkeepPutList(state, active, pp, max_puts, doth_ord, doth_pin);
         if (g_play_sac_tutor_chooser)
         {
             // Candidates = every library creature card (one entry per copy), in library order.
@@ -34581,71 +34768,80 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
             }
         }
 
-        // The chosen creatures enter SIMULTANEOUSLY ("put those cards onto the battlefield"),
-        // then their enter-triggers resolve, in list order. Pass 1 moves every card onto the
-        // battlefield; pass 2 fires the shared cascades. This is what makes a double Massacre
-        // Wurm put drain 4 per swept creature (each death is seen by BOTH Wurms) and lets two
-        // simultaneously-put enter-watchers see each other (the paired-Soul-Warden ruling).
-        // Pass 2 re-finds each put by its per-copy card number: an earlier cascade's sweep can
-        // erase lower battlefield slots (tokens carry no number, so puts are unambiguous).
-        int puts = 0;
-        std::vector<std::pair<std::string, int>> placed;   // (name, per-copy number)
-        // As-enters +1/+1 counters belong to this one event: applied in pass 1 at the PRE-event
-        // doubler shift (a pure read, taken before the first push), and kept from re-applying in
-        // pass 2 by the scope below (EntersWithPreappliedScope).
-        const int enters_with_shift = DoublerShift(state, active, /*for_tokens=*/false);
-        const std::size_t pre_event_board_size = state.battlefield.size();
-        std::vector<int> enters_with_done;
-        for (const std::string& nm : put_list)
-        {
-            if (puts >= max_puts) { break; }
-            int idx = -1;
-            for (int i = 0; i < static_cast<int>(ap.library.size()); ++i)
-            { if (ap.library[i].m_name == nm) { idx = i; break; } }
-            if (idx < 0) { continue; }
-            Card raw = ap.library[idx];
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
-            if (!d || !d->card.IsCreature()) { continue; }
-            ap.library.erase(ap.library.begin() + idx);
-            Permanent perm;
-            perm.card              = d->card;
-            perm.card.m_number     = raw.m_number;
-            perm.controller_index  = active;
-            perm.owner_index       = active;
-            perm.entered_this_turn = true;
-            ApplyEntersWithOnPut(perm, *d, enters_with_shift, enters_with_done,
-                                 state, pre_event_board_size);
-            state.battlefield.push_back(perm);
-            placed.emplace_back(nm, raw.m_number);
-            ++puts;
-        }
-        EntersWithPreappliedScope enters_with_scope(enters_with_done.empty() ? g_enters_with_preapplied
-                                                                             : &enters_with_done);
-        for (const auto& pl : placed)
-        {
-            int slot = -1;
-            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-            {
-                const Permanent& q = state.battlefield[i];
-                if (q.controller_index == active && !q.is_token
-                    && q.card.m_number == pl.second && q.card.m_name == pl.first)
-                { slot = i; break; }
-            }
-            if (slot < 0) { continue; }
-            FireEtbWatchers(state, active, slot);   // universal cascade (enter-watchers fire here)
-            FireOwnEtbTriggers(state, active, slot);   // param-gated ETBs: Phantasm gift / Wurm sweep
-        }
-
-        // "...then shuffle" (deterministic + lockstep). ON BY DEFAULT; MTG_NO_SEARCH_SHUFFLE opts out.
-        ShuffleAfterSearch(state, active);
-
-        if (g_play_event_sink)   // nulled by RevealLogPause during search/rollout -> byte-identical
-        {
-            EmitPlayEvent(state.turn_number, "tutor",
-                          "\xF0\x9F\x92\x9A " + src_name + ": " + std::to_string(puts)
-                          + " creature(s) onto the battlefield");
-        }
+        // The source has already been sacrificed on this legacy path.
+        ResolveSelectedUpkeepSacTutor(state, trigger, false, put_list);
     }
+    state.upkeep_sac_tutor_triggers.clear();
+    state.next_upkeep_sac_tutor = 0;
+    state.scripted_doth_put = -1;
+}
+
+// The closed native path runs before the legacy all-trigger draw deferral.
+// Unsupported current triggers enter the legacy host without consuming their
+// ordinal/marker/menu. Already completed triggers are never replayed.
+inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note = nullptr,
+    bool real_searched = false, bool note_pre_response_safe = false)
+{
+    bool consumed_native = false;
+    while (state.next_upkeep_sac_tutor < state.upkeep_sac_tutor_triggers.size()
+        && (search_note == nullptr || note_pre_response_safe))
+    {
+        const auto trigger = state.upkeep_sac_tutor_triggers[state.next_upkeep_sac_tutor];
+        if (trigger.source_def == nullptr || trigger.controller != state.active_player_index
+            || !ResolveProvider(state).CanRespondToSacTutor(state, trigger)) { break; }
+        consumed_native = true;
+        const int ordinal = static_cast<int>(state.next_upkeep_sac_tutor++);
+        bool original_source = false;
+        for (Permanent& p : state.battlefield)
+        {
+            if (p.card.m_number != trigger.source_number || !p.upkeep_sac_tutor_source) { continue; }
+            p.upkeep_sac_tutor_source = false;
+            original_source = p.controller_index == trigger.controller;
+            break;
+        }
+        const CardParams& pp = trigger.source_def->params;
+        if (CreatureCount(state, 1 - trigger.controller) < pp.upkeep_sac_tutor_opp_min) { continue; }
+        const int pin = state.scripted_doth_put;
+        NoteDothCover(pin, ordinal);
+        // The sole searched callback is census-only. A custom callback must opt
+        // into this earlier point; otherwise the legacy post-sac call is kept.
+        if (search_note != nullptr) { search_note(state, ordinal, pin); }
+        if (real_searched && DothCensusOn())
+        {
+            g_doth_real_resolutions.fetch_add(1, std::memory_order_relaxed);
+            if (ordinal >= DothPinCover(pin)) { g_doth_real_uncovered.fetch_add(1, std::memory_order_relaxed); }
+        }
+        // DotH itself contributes no input to the native CG menu. Freeze this
+        // exact selected list before any response changes opposing toughnesses.
+        const auto selected = DothUpkeepPutList(state, trigger.controller, pp,
+            pp.upkeep_sac_tutor_creatures, ordinal, pin);
+        const auto taps = ResolveProvider(state).SacTutorResponseTaps(state, trigger, original_source, selected);
+        if (!taps.empty())
+        {
+            const GameState before_response = state;
+            for (int source : taps)
+            {
+                if (!g_sac_tutor_orchard_tap(state, source)) { state = before_response; break; }
+                if (OpponentHasLost(state)) { break; }
+            }
+        }
+        // A Priest can end the game on the response itself: no sacrifice/search
+        // takes place after that. Otherwise replay the real frozen resolution.
+        if (!OpponentHasLost(state))
+        { ResolveSelectedUpkeepSacTutor(state, trigger, original_source, selected); }
+        if (OpponentHasLost(state) || state.ActivePlayer().HasLost() || state.player_lost_on_draw) { break; }
+    }
+    if (!consumed_native)
+    { PerformUpkeepSacTutorLegacy(state, search_note, real_searched); return; }
+    if (state.next_upkeep_sac_tutor < state.upkeep_sac_tutor_triggers.size()
+        && !OpponentHasLost(state) && !state.ActivePlayer().HasLost() && !state.player_lost_on_draw)
+    { PerformUpkeepSacTutorLegacy(state, search_note, real_searched); return; }
+    // Preserve the original empty-queue scan/cache warming as well as cleanup.
+    if (state.upkeep_sac_tutor_triggers.empty())
+    { PerformUpkeepSacTutorLegacy(state, search_note, real_searched); return; }
+    state.upkeep_sac_tutor_triggers.clear();
+    state.next_upkeep_sac_tutor = 0;
+    state.scripted_doth_put = -1;
 }
 
 // Marit Lage's Slumber clause 2: "At the beginning of your upkeep, if you control ten or more
@@ -37162,9 +37358,9 @@ inline int CountTreasuresControlled(const GameState& state, int controller)
 
 // Create n "Treasure Token" artifact permanents (the existing cards.json token def -- its
 // sac_for_mana_amount:1 makes each a live, searched SacForMana source; the Jared precedent).
-// `fresh_hold_exempt` (MTG_ETB_TREASURE_SPEND): the caller passes true ONLY for a FREE enter-trigger
-// Treasure (Corsair Captain); the Gold Rush call site keeps the default, so a spell-minted Treasure
-// stays under the §2a fresh-hold doctrine and Mirrorwing is byte-identical.
+// `fresh_hold_exempt`: callers pass true for free triggered Treasures, including
+// Corsair Captain and Tavern Scoundrel. The Gold Rush spell call site keeps the
+// default, so its spell-minted Treasure stays under the fresh-hold doctrine.
 inline void CreateTreasureTokens(GameState& state, int controller, int n, bool fresh_hold_exempt)
 {
     for (int k = 0; k < n; ++k)
@@ -37181,6 +37377,218 @@ inline void CreateTreasureTokens(GameState& state, int controller, int n, bool f
         token.is_token          = true;
         token.fresh_hold_exempt = fresh_hold_exempt;
         state.battlefield.push_back(token);
+    }
+}
+
+// A coin-flip EVENT belongs to its physical source card. Event k samples independent raw
+// bits keyed by (game_seed, source number, k, raw-bit number); the turn and flips made by
+// other cards are absent. Adding or delaying another card cannot move this card along its
+// tape. Multiple Krark's Thumbs replace one event with 2^N raw flips, of which exactly one
+// is retained. The caller chooses which result to retain when both are present.
+inline std::uint64_t CoinFlipMix(std::uint64_t x)
+{
+    x ^= x >> 30; x *= 0xBF58476D1CE4E5B9ull;
+    x ^= x >> 27; x *= 0x94D049BB133111EBull;
+    return x ^ (x >> 31);
+}
+
+inline int CoinFlipSourceId(const Card& source)
+{
+    return source.m_number != 0 ? source.m_number
+         : static_cast<int>(source.m_name_hash & 0x7fffffffull);
+}
+
+inline int CoinFlipEventIndex(const GameState& state, int source_id)
+{
+    const auto& events = state.coin_flip_events_by_card;
+    const auto it = std::lower_bound(events.begin(), events.end(), source_id,
+        [](const auto& entry, int id) { return entry.first < id; });
+    return it != events.end() && it->first == source_id ? it->second : 0;
+}
+
+inline int CoinFlipThumbCount(const GameState& state, int controller)
+{
+    int n = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->params.coin_flip_double) { ++n; }
+    }
+    return std::min(n, 8); // physical deck copies bound this to four; guard malformed states
+}
+
+inline bool CoinFlipResultSalted(std::uint64_t game_seed, std::uint64_t salt, int source_id, int event_index,
+                                 int thumbs, bool prefer_win)
+{
+    const int raw_count = 1 << thumbs;
+    bool any_win = false, any_loss = false;
+    for (int raw = 0; raw < raw_count; ++raw)
+    {
+        const std::uint64_t x = game_seed * 0x9E3779B97F4A7C15ull
+            ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(source_id)) * 0xD1B54A32D192ED03ull
+            ^ static_cast<std::uint64_t>(event_index + 1) * 0xCA5A826395121157ull
+            ^ static_cast<std::uint64_t>(raw + 1) * 0xA24BAED4963EE407ull
+            ^ salt * 0x94D049BB133111EBull   // 0 in real play: the unsalted hash, byte-identical
+            ^ 0xC01F11F5ull;
+        if ((CoinFlipMix(x) & 1ull) != 0) { any_win = true; }
+        else { any_loss = true; }
+    }
+    return prefer_win ? any_win : !any_loss;
+}
+// The flip that WILL happen in this state (the resolution's own read; a blinded search copy flips its own salt).
+inline bool CoinFlipResultAt(const GameState& state, int source_id, int event_index,
+                             int thumbs, bool prefer_win)
+{
+    return CoinFlipResultSalted(state.game_seed, state.coin_flip_salt, source_id, event_index, thumbs, prefer_win);
+}
+// What the AI may PREDICT about a flip (providers, the solver's enumeration). Identical to CoinFlipResultAt except
+// in flip-blind mode on the REAL state (salt 0): a decision made there (Yusri's count, an attack) must not read the
+// real tape either, so it reads an independent blind tape instead.
+inline bool CoinFlipPredictAt(const GameState& state, int source_id, int event_index,
+                              int thumbs, bool prefer_win)
+{
+    std::uint64_t salt = state.coin_flip_salt;
+    if (salt == 0 && gamesetup::BlindFlipsOn())
+    { salt = CoinFlipMix(static_cast<std::uint64_t>(gamesetup::BlindSearchSalt()) * 0xB11DF11Bull
+                         ^ state.game_seed) | 1ull; }
+    return CoinFlipResultSalted(state.game_seed, salt, source_id, event_index, thumbs, prefer_win);
+}
+
+inline bool FlipCoin(GameState& state, int controller, const Card& source, bool prefer_win)
+{
+    const int source_id = CoinFlipSourceId(source);
+    auto& events = state.coin_flip_events_by_card;
+    auto it = std::lower_bound(events.begin(), events.end(), source_id,
+        [](const auto& entry, int id) { return entry.first < id; });
+    const int event_index = it != events.end() && it->first == source_id ? it->second : 0;
+    const int thumbs = CoinFlipThumbCount(state, controller);
+    bool won = CoinFlipResultAt(state, source_id, event_index, thumbs, prefer_win);
+    if (thumbs > 0 && g_play_dig_chooser)
+    {
+        const bool can_win = CoinFlipResultAt(state, source_id, event_index, thumbs, true);
+        const bool can_lose = !CoinFlipResultAt(state, source_id, event_index, thumbs, false);
+        if (can_win && can_lose)
+        {
+            std::vector<Card> choices(2);
+            choices[0].m_name = "Keep winning flip";
+            choices[1].m_name = "Keep losing flip";
+            choices[0].RehashName();
+            choices[1].RehashName();
+            const std::vector<int> legal{0, 1};
+            const DigRoleScope role("coin_flip_keep");
+            const int picked = (*g_play_dig_chooser)(state, controller, source.m_name.str(),
+                                                      choices, legal, prefer_win ? 0 : 1);
+            won = picked != 1;
+        }
+    }
+    if (it != events.end() && it->first == source_id) { ++it->second; }
+    else { events.insert(it, {source_id, 1}); }
+
+    if (won)
+    {
+        int treasures = 0;
+        for (Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != controller) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (!d) { continue; }
+            if (d->params.coin_win_luck) { p.counters.Add(Counter::Type::Luck, 1); }
+            treasures += d->params.coin_win_treasure;
+        }
+        // Tavern's Treasure is a free triggered reward, not a paid Gold Rush
+        // spell. It can be sacrificed for mana immediately, this turn.
+        if (treasures > 0)
+        { CreateTreasureTokens(state, controller, treasures, /*fresh_hold_exempt=*/true); }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "coin_flip", source.m_name.str()
+            + " flip " + std::to_string(event_index + 1)
+            + (thumbs > 0 ? " (Krark's Thumb)" : "")
+            + (won ? ": won" : ": lost"));
+    }
+    return won;
+}
+
+inline void ResolveUpkeepCoinWins(GameState& state, int controller)
+{
+    if (controller != 0 || state.won_by_effect) { return; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d || d->params.upkeep_win_luck <= 0) { continue; }
+        int luck = 0;
+        for (const Counter& c : p.counters)
+        { if (c.type == Counter::Type::Luck) { luck = c.count; break; } }
+        if (luck < d->params.upkeep_win_luck) { continue; }
+        state.won_by_effect = true;
+        if (g_play_event_sink)
+        { EmitPlayEvent(state.turn_number, "win", p.card.m_name.str() + ": " + std::to_string(luck) + " luck counters"); }
+        return;
+    }
+}
+
+inline void PhaseInCoinPermanents(GameState& state, int controller)
+{
+    auto& held = state.phased_out_permanents;
+    for (std::size_t i = 0; i < held.size(); )
+    {
+        if (held[i].controller_index != controller) { ++i; continue; }
+        state.battlefield.push_back(std::move(held[i]));
+        held.erase(held.begin() + static_cast<std::ptrdiff_t>(i));
+    }
+}
+
+// All N activations are placed on the stack before the first one resolves.  Its
+// first result moves the source away, but every already-queued activation still
+// resolves and flips, so Chance Encounter and Tavern Scoundrel see all N results.
+inline void ResolveFreneticStack(GameState& state, int controller, int source_id, int count)
+{
+    int source_index = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (state.battlefield[i].card.m_number == source_id
+            && state.battlefield[i].controller_index == controller)
+        { source_index = i; break; }
+    }
+    if (source_index < 0 || count <= 0) { return; }
+    const Card source = state.battlefield[static_cast<std::size_t>(source_index)].card;
+    for (int i = 0; i < count; ++i)
+    {
+        const bool won = FlipCoin(state, controller, source);
+        if (i != 0) { continue; }
+        if (won)
+        {
+            state.phased_out_permanents.push_back(std::move(state.battlefield[static_cast<std::size_t>(source_index)]));
+            state.battlefield.erase(state.battlefield.begin() + source_index);
+        }
+        else { SacrificePermanentAt(state, controller, source_index); }
+    }
+}
+
+inline bool TavernFlipVictimLive(const GameState& state, int controller, int source_id, int victim_id)
+{
+    if (victim_id == 0 || victim_id == source_id) { return false; }
+    for (const Permanent& p : state.battlefield)
+    { if (p.controller_index == controller && p.card.m_number == victim_id) { return true; } }
+    return false;
+}
+
+inline void ResolveTavernFlip(GameState& state, int controller, int source_id, int victim_id)
+{
+    if (!TavernFlipVictimLive(state, controller, source_id, victim_id)) { return; }
+    Card source;
+    for (const Permanent& p : state.battlefield)
+    { if (p.controller_index == controller && p.card.m_number == source_id) { source = p.card; break; } }
+    if (source.m_number == 0) { return; }
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (state.battlefield[i].card.m_number != victim_id) { continue; }
+        SacrificePermanentAt(state, controller, i);
+        FlipCoin(state, controller, source);
+        return;
     }
 }
 
@@ -39694,118 +40102,87 @@ inline int SoulfireOwnTargetDiscount(const CardDefinition& def, const GameState&
     return std::min(cap, base + own_targets) - std::min(cap, base);   // >= 0
 }
 
-// Apply (mutates): exile the top N cards and STAGE them all (playable through next turn -- the deck's
-// real dig of N), assigning the exiled mana values to targets in a FIXED, NON-clairvoyant order:
-//   1. opponent's face   (the TOP card -- the controller cannot steer the biggest flip here)
-//   2. you               (next card, only if life > 9 so a self-flip can't be lethal)
-//   3. opponent creatures (board order; each dealt the next card, DESTROYED if lethal -> they leave
-//                          the target pool for later target-dependent spells, the faithful interaction)
-//   4. your own creatures (expendable-first, Hinata last; the SEARCHED own_targets count; destroyed
-//                          if lethal -- the search weighs the deeper dig + discount against the loss)
-// Returns face/self damage. Deterministic given (state, controller, own_targets) so the rollout
-// (ApplyPlanDirect) and executor (EffectHandler) realise the identical board (lockstep). Choosing
-// the target SET (which/how-many own creatures, self if safe) is a legal non-clairvoyant decision;
-// what is removed here is steering the unknown random flip onto the best target. `def` (the Soulfire
-// card definition) is used only to size the human's minimum-target FLOOR from spare mana; null (or a
-// null chooser) leaves the autonomous default untouched.
-inline int SpareUntappedMana(const GameState& state, int controller);   // defined below (mana helpers)
-inline bool ConsumeFloatingAny(ManaPool& floating, Color& took);        // defined below (mana helpers)
-// `perm` is the source PERMANENT when the caller has it (every battlefield walk does). It is needed
-// only for land Auras, whose extra mana is a property of what is ATTACHED to the source rather than
-// of the source's own CardDefinition -- the one yield modifier in this engine the def cannot see.
-// nullptr (a source not yet on the battlefield: a rock about to be cast) -> no aura credit, which
-// is exactly right, and keeps every pre-existing call byte-identical.
+inline int SpareUntappedMana(const GameState& state, int controller);
+inline bool ConsumeFloatingAny(ManaPool& floating, Color& took);
 inline void AddSourceToPool(ManaPool& pool, const GameState& state, const CardDefinition& def,
-                            int yield_override = -1, const Permanent* perm = nullptr);  // below
-inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targets = 0,
-                                  const CardDefinition* def = nullptr,
-                                  const char* trace_side = "?")
+                            int yield_override = -1, const Permanent* perm = nullptr);
+ManaCost SoulfireDeclaredSpellCost(const CardDefinition& def, const GameState& state, int targets);
+
+// CR 601.2c precedes mana abilities (601.2g), payment and cast triggers. Capture
+// actual targets now, so an Orchard Spirit created by THIS spell's payment cannot
+// join its target set. Explicit pre-cast banks have already resolved and are legal.
+inline std::vector<int> DeclareSoulfireTargets(const GameState& state, int controller,
+                                              int own_targets, const CardDefinition& def,
+                                              bool free_cast = false)
 {
-    Player& ap = state.players[controller];
-
-    // Full canonical target order (opp face, self-if-safe, opp creatures, own creatures Hinata-last).
     const std::vector<int> order = SoulfireTargetOrder(state, controller);
-    // The DEFAULT (autonomous / search) target set = base (opp face + opp creatures + self-if-safe) +
-    // the searched own_targets. Because own creatures are LAST in `order`, the first `default_count`
-    // entries of `order` ARE that set -- byte-identical to the historical "base + first own_targets"
-    // list, so the autonomous/search path below (chooser null) is unchanged.
-    const int base = gamesetup::OpponentHeads() + (ap.life > 9 ? 1 : 0)
-                   + static_cast<int>(SoulfireOppCreatureOrder(state, controller).size());
-    const int default_count = std::min(static_cast<int>(order.size()), base + std::max(0, own_targets));
-    std::vector<int> chosen(order.begin(), order.begin() + default_count);   // autonomous default
-
-    // Human play (claude-play): let the player target ANY subset in [min_targets, order.size()] -- the
-    // opponent face, self, opponent creatures, and your own creatures are ALL individually pickable
-    // (mirroring Crackle). The MINIMUM is a real MANA-affordability floor, not the base count: the cast
-    // paid for `default_count` targets, with Hinata's discount CLAMPED to the spell's generic pips (you
-    // can't discount the coloured {R}{R}{R}). Each fewer target loses {1} of discount = costs {1} more,
-    // so the player may drop targets only as far as the SPARE untapped mana covers -- down to 1. So
-    // min = max(1, effective_discount - spare_mana), where effective_discount = min(cap, default_count,
-    // generic_pips). (E.g. Soulfire {6}{R}{R}{R} = 9, 6 mana out: discount clamps to 6, spare = 3 ->
-    // min = 3, NOT the 7 base targets.) Picking MORE than min-required only deepens the dig / raises the
-    // discount (a free over-pay). The chooser is nulled by RevealLogPause for the search/rollout, so the
-    // default set stands there (byte-identical). Positional assignment follows canonical order, so we
-    // re-canonicalise the player's pick.
+    bool self = false;
+    const int count = std::min(static_cast<int>(order.size()),
+        SoulfireTargetCount(state, controller, self) + std::max(0, own_targets));
+    std::vector<int> chosen(order.begin(), order.begin() + count);
     if (g_play_soulfire_chooser)
     {
-        int discount_applied = default_count;
-        if (def)
+        int minimum = 0;
+        if (!free_cast)
         {
-            const int cap = def->params.discount_max_targets > 0 ? def->params.discount_max_targets : default_count;
-            const int generic = def->card.m_mana_cost.generic;
-            discount_applied = std::min(std::min(cap, default_count), generic);
+            const int available = SpareUntappedMana(state, controller);
+            while (minimum < count
+                && SoulfireDeclaredSpellCost(def, state, minimum).ManaValue() > available)
+            { ++minimum; }
         }
-        const int spare = SpareUntappedMana(state, controller);
-        int min_targets = std::max(1, discount_applied - spare);
-        if (min_targets > default_count) { min_targets = default_count; }   // never above the paid set
-        std::vector<int> pick =
-            (*g_play_soulfire_chooser)(state, controller, "Soulfire Eruption", order, min_targets, chosen);
-        bool ok = (static_cast<int>(pick.size()) >= min_targets)
-                && (static_cast<int>(pick.size()) <= static_cast<int>(order.size()));
+        const std::vector<int> picked = (*g_play_soulfire_chooser)(
+            state, controller, "Soulfire Eruption", order, minimum, chosen);
+        bool valid = static_cast<int>(picked.size()) >= minimum;
         std::vector<int> seen;
-        for (int t : pick)
+        for (int target : picked)
         {
-            if (!ok) { break; }
-            if (std::find(order.begin(), order.end(), t) == order.end()
-                || std::find(seen.begin(), seen.end(), t) != seen.end()) { ok = false; break; }
-            seen.push_back(t);
+            if (std::find(order.begin(), order.end(), target) == order.end()
+                || std::find(seen.begin(), seen.end(), target) != seen.end())
+            { valid = false; break; }
+            seen.push_back(target);
         }
-        if (ok)
+        if (valid)
         {
-            std::vector<int> ordered;
-            for (int t : order) { if (std::find(pick.begin(), pick.end(), t) != pick.end()) { ordered.push_back(t); } }
-            chosen = ordered;
-        }
-        // Charge the reduced target count's real cost: the cast already paid for `default_count`
-        // targets' discount (`discount_applied`). If the human picked FEWER, each dropped target
-        // restores {1} of generic cost -- tap that owed mana NOW so the line stays legal and the freed
-        // mana can't be spent on another cast this turn. The floor guaranteed enough spare exists.
-        // Overshoot from a >1 source (Sol Ring) is dropped, never granting extra mana (conservative).
-        int real_discount = static_cast<int>(chosen.size());
-        if (def)
-        {
-            const int cap = def->params.discount_max_targets > 0 ? def->params.discount_max_targets : default_count;
-            real_discount = std::min(std::min(cap, static_cast<int>(chosen.size())), def->card.m_mana_cost.generic);
-        }
-        int owed = discount_applied - real_discount;
-        while (owed > 0 && state.floating_mana.Total() > 0) { Color took; if (!ConsumeFloatingAny(state.floating_mana, took)) { break; } --owed; }
-        ClampHasteFloat(state);   // Generator Servant's tagged {C} is spent last
-        for (Permanent& p : state.battlefield)
-        {
-            if (owed <= 0) { break; }
-            if (p.controller_index != controller || p.tapped) { continue; }
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (!d) { continue; }
-            const bool is_land = (d->tmpl == CardTemplate::BasicLand);
-            const bool is_dork = (d->tmpl == CardTemplate::ManaDork && CanTapNow(p, state.battlefield)) || d->params.mana_rock;
-            if (!is_land && !is_dork) { continue; }
-            ManaPool one; AddSourceToPool(one, state, *d);
-            if (one.Total() <= 0) { continue; }
-            p.tapped = true;
-            owed -= one.Total();   // overshoot dropped -> never grants extra mana
+            chosen.clear();
+            for (int target : order)
+            { if (std::find(picked.begin(), picked.end(), target) != picked.end()) { chosen.push_back(target); } }
         }
     }
+    // Preserve object identity across appends/erases between declaration and resolution.
+    for (int& target : chosen)
+    { if (target >= 0) { target = state.battlefield[target].card.m_number; } }
+    return chosen;
+}
 
+inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targets = 0,
+                                  const CardDefinition* def = nullptr,
+                                  const char* trace_side = "?",
+                                  const std::vector<int>* declared_targets = nullptr)
+{
+    Player& ap = state.players[controller];
+    std::vector<int> fallback;
+    if (declared_targets == nullptr)
+    {
+        // Direct-resolution callers have no casting/payment window. Production cast
+        // paths always supply their declaration, including a legal empty declaration.
+        const CardDefinition* actual_def = def ? def : CardDatabase::Instance().Lookup("Soulfire Eruption");
+        if (!actual_def) { return {}; }
+        fallback = DeclareSoulfireTargets(state, controller, own_targets, *actual_def);
+        declared_targets = &fallback;
+    }
+    std::vector<int> chosen;
+    for (int target : *declared_targets)
+    {
+        if (target < 0) { chosen.push_back(target); continue; }
+        for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+        {
+            if (state.battlefield[bi].card.m_number == target
+                && state.battlefield[bi].card.IsCreature())
+            { chosen.push_back(bi); break; }
+        }
+    }
+    // CR 608.2b: an illegal target does not get an exile/damage assignment; new
+    // creatures never replace it. Remaining legal targets keep canonical order.
     const int n = static_cast<int>(chosen.size());
 
     // Dig trace (MTG_SOULFIRE_TRACE; DIAGNOSIS ONLY, no behaviour). The target COUNT is what decides
@@ -39838,10 +40215,10 @@ inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targ
             }
             std::fprintf(stderr,
                          "[soulfire] %-5s T%-2d search_count=%llu life=%d opp_creatures=%zu"
-                         " own_targets=%d base=%d n=%d hand=%zu lib=%zu targets=[%s] exile=[%s]\n",
+                         " own_targets=%d declared=%zu n=%d hand=%zu lib=%zu targets=[%s] exile=[%s]\n",
                          trace_side, state.turn_number,
                          static_cast<unsigned long long>(state.search_count), ap.life,
-                         SoulfireOppCreatureOrder(state, controller).size(), own_targets, base, n,
+                         SoulfireOppCreatureOrder(state, controller).size(), own_targets, declared_targets->size(), n,
                          ap.hand.size(), ap.library.size(), tgts.c_str(), top.c_str());
         }
     }
@@ -40243,21 +40620,12 @@ inline void RitualUntapSources(GameState& state, int count)
     }
 }
 
-// ONE REAL TAP of a mana source into the turn-scoped float (state.floating_mana), with the colour
-// rule every REAL float shares. The caller has already tapped the permanent; this only books its
-// output. Shared by the ritual TAP-AHEAD (RitualTapAheadIntoFloat, below) and the Karoo
-// TAP-IN-RESPONSE (FloatKarooBouncedLand) so the two can never commit colours differently.
-// `perm` selects per-PERMANENT colour resolution (EffectiveProducesFor); the tap-ahead passes
-// nullptr, i.e. the definition's colours, exactly as it always has (byte-identical).
-//
-// EffectiveProduces' thread_local buffer is consumed immediately, before the next call.
-// constrain_partial_choice: this float is REAL spendable mana, so a choice-limited source commits to
-// a colour here rather than floating wild (see AddRefloatContribution). The committed colour is
-// NEED-AWARE: the hand's remaining coloured-pip demand picks it (a first-listed commit measured 4
-// extra d0 losses incl. one unwon -- the greedy committed {U} off a Signet when the hand's casts
-// wanted {R}). Ties keep list order. A FULL-rainbow source (Forbidden Orchard) stays WILD: there the
-// controller genuinely chooses any colour, and wild cannot pay a {C} pip the source could not make
-// either. A lumpy multi-colour source (a Karoo's one-of-each) gives one of each colour.
+// Historical bookkeeping shared by fixed/lumpy ritual sources and Karoo
+// compatibility callers. RitualTapAheadIntoFloat bypasses this helper for
+// unit rainbow choices: those now carry a literal per-cast physical recipe.
+// This legacy helper still has abstract rainbow behavior for its other callers;
+// it is NOT evidence that a real already-floated unit may change color later.
+// Partial-choice callers retain their existing need-aware policy below.
 inline void FloatSourceTapCommitted(GameState& state, int active, const CardDefinition& d,
                                     const Permanent* perm)
 {
@@ -40322,6 +40690,46 @@ inline void FloatSourceTapCommitted(GameState& state, int active, const CardDefi
         AddRefloatContribution(state.floating_mana, amt, prod,
                                /*constrain_partial_choice=*/true);
     }
+    // This is a real committed mana tap, including ritual tap-ahead, tapping
+    // before a Karoo bounce, and tapping ahead of an untap ability. Orchard's
+    // nonmana trigger fires on each such tap unless Blood Sun removes it.
+    if (d.params.taps_spawn_opp_token && !LandNonManaAbilitiesSuppressed(state))
+    { SpawnOpponentSpirit(state); }
+}
+
+// REPLAY OF A PRE-CORRECTION ORCHARD REFERENCE (--legacy-orchard-turn-tap; see g_play_legacy_orchard_turn_tap in
+// GameLogger.h). Tap the active player's untapped Forbidden Orchard numbered `card_number` (any copy when < 0) for
+// mana, exactly as a committed payment tap does: the any-colour unit floats WILD until the phase ends
+// (FloatSourceTapCommitted) and the trigger makes the opponent's Spirit. Called at the head of the precombat main
+// and right after an Orchard enters untapped, which reproduces the Spirit count the reference was recorded with by
+// legal taps only. A no-op unless the replay flag is set in human play.
+inline void LegacyOrchardReplayTap(GameState& state, int card_number = -1)
+{
+    if (!g_play_legacy_orchard_turn_tap || !HumanPlayActive()) { return; }
+    const int active = state.active_player_index;
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        Permanent& p = state.battlefield[i];
+        if (p.controller_index != active || p.tapped) { continue; }
+        if (card_number >= 0 && p.card.m_number != card_number) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!IsForbiddenOrchard(d)) { continue; }
+        const int num = p.card.m_number;
+        const std::string name = p.card.m_name.str();
+        p.tapped = true;
+        const int wild_before = state.floating_mana.wild;
+        FloatSourceTapCommitted(state, active, *d, &p);   // may append the Spirit: `p` is not used after this
+        g_legacy_orchard_wild_hold += std::max(0, state.floating_mana.wild - wild_before);
+        if (g_play_event_sink)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          name + " #" + std::to_string(num) + " -- tapped for {any} (floating until the phase ends);"
+                          " opponent creates a 1/1 Spirit [replay of a reference recorded before the Orchard"
+                          " tap trigger]");
+        }
+        if (card_number >= 0) { return; }
+        // The Spirit appended to the battlefield is not an Orchard, so the scan simply continues past it.
+    }
 }
 
 // MTG_SPASM_UNTAP_LITERAL phase 3 -- TAP-AHEAD (docs/design/reality-spasm-phase2.md §8). Called
@@ -40336,51 +40744,174 @@ inline void FloatSourceTapCommitted(GameState& state, int active, const CardDefi
 // top-X output) EXACT instead of optimistic: realised mana after the cast = float(board) +
 // refreshed board = pool + HinataRitualNetBonus, the same arithmetic the planner uses.
 //
-// Colour per source = AddRefloatContribution (the one shared rule). Filters/signets contribute
-// their engine-wide NET model (ManaProducedPerTap = 1 free) -- the same approximation the
-// refloat credit and AddSourceToPool already carry. Sources whose tap has a SIDE EFFECT
-// (Deathrite's graveyard exile, pain lands, storage bursts, Faeburrow's board-dependent yield,
-// creature-only mana, depletion counters) are skipped: no untap-ritual deck runs one, so the
-// skip is byte-inert today and safe-by-construction if that ever changes. Caps at `chosen_x`
-// TOTAL tapped sources so the resolution's min(X, #tapped) always covers everything tapped here.
-inline void RitualTapAheadIntoFloat(GameState& state, int chosen_x)
+// Unit rainbow sources use owned physical/color recipes; unpinned casts
+// commit a real color from the pending bill and cumulative known line. Neither
+// path may retain wildcard surplus after payment. Fixed/lumpy and existing
+// partial-choice source handling remains below; broad converter/aura transport
+// is outside this recipe's unit-free-source contract. Caps at chosen_x TOTAL
+// tapped sources so min(X,#tapped) covers every activation performed here.
+inline bool RitualTapAheadSource(const GameState& state, const Permanent& p,
+                                 const CardDefinition& d)
 {
-    if (!SpasmUntapLiteralOn() || chosen_x <= 0) { return; }
-    ++g_tap_ahead_calls;   // diagnostic (the mana oracle's unscripted-tap check)
-    const int active = state.active_player_index;
-    auto is_src = [&](const Permanent& p, const CardDefinition& d)
+    if (p.controller_index != state.active_player_index || p.tapped) { return false; }
+    if (!(d.card.IsLand() || d.params.mana_rock
+        || (d.tmpl == CardTemplate::ManaDork && CanTapNow(p, state.battlefield)))) { return false; }
+    const CardParams& q = d.params;
+    if (q.gy_land_exile_mana || q.tap_self_damage > 0 || q.tap_opponent_lifegain > 0
+        || q.tap_mana_damage_each_opponent > 0 || q.storage_land || q.domain_mana
+        || q.colored_creature_only) { return false; }
+    for (const Counter& c : p.counters)
+    { if (c.type == Counter::Type::Depletion) { return false; } }
+    return d.tmpl != CardTemplate::ManaDork || ManaSubtypeGateLive(state, state.active_player_index, d);
+}
+// Only genuinely free unit activations can bypass the ordinary payer here.
+// In particular, a Hub's colored mode spends energy and a converter needs feed.
+inline bool RitualLiteralFreeUnitSource(const GameState& state, const Permanent& p,
+                                       const CardDefinition& d)
+{
+    const CardParams& q = d.params;
+    // Prediction-only fetch colors, restricted mana, counter/fuel costs, and
+    // variable-yield modes are not free unit activations. Keep their real
+    // activation and accounting in the ordinary payer (BankFoldFace's contract).
+    return ManaProducedPerTap(d) == 1 && !IsManaConversionSource(q)
+        && !IsScaledManaDork(d) && !IsScaledManaLand(d)
+        && q.fetch_land_types.empty() && q.sac_for_mana_amount == 0
+        && q.sac_for_mana_victim_land_subtype.empty() && !q.untap_creature_cost.has_value()
+        && !q.storage_land && !q.domain_mana && !q.gy_land_exile_mana
+        && q.energy_per_colored_tap == 0 && q.enters_with_mana_counters == 0
+        && !q.mana_counters_are_mining && !q.sacrifice_when_mana_counters_empty
+        && q.enters_tapped_with_depletion == 0
+        && !q.creature_mana_only && !q.colored_creature_only && q.mana_only_subtype.empty()
+        && q.mana_only_spell_min_mv == 0 && !q.mana_only_spell_or_x
+        && q.tap_self_damage == 0 && !q.tap_is_life_payment && !q.tap_self_damage_any_mode
+        && q.tap_opponent_lifegain == 0 && q.tap_mana_damage_each_opponent == 0
+        && !state.dmg_events_armed && LandAuraBonus(state, p) == 0;
+}
+inline std::vector<LiteralManaTapSource> RitualLiteralSources(const GameState& state)
+{
+    std::vector<LiteralManaTapSource> out;
+    for (const Permanent& p : state.battlefield)
     {
-        return d.card.IsLand()
-            || (d.tmpl == CardTemplate::ManaDork && CanTapNow(p, state.battlefield))
-            || d.params.mana_rock;
-    };
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        Permanent ready = p; ready.tapped = false;
+        // An earlier Spasm can untap this physical source before THIS cast.
+        // Bind its face now too, without inventing a future source or library card.
+        if (d == nullptr || !RitualTapAheadSource(state, ready, *d)
+            || !RitualLiteralFreeUnitSource(state, p, *d)) { continue; }
+        const std::vector<Color> colors = EffectiveProducesFor(state, state.active_player_index, *d, &p);
+        if (colors.size() >= 5) { out.push_back({p.card.m_number, colors}); }
+    }
+    return out;
+}
+inline int LiteralColorNeed(const ManaCost& bill, Color c)
+{
+    switch (c)
+    {
+        case Color::White: return bill.white; case Color::Blue: return bill.blue;
+        case Color::Black: return bill.black; case Color::Red: return bill.red;
+        case Color::Green: return bill.green; case Color::Colorless: return bill.colorless;
+        default: return 0;
+    }
+}
+inline int LiteralColorHave(const ManaPool& pool, Color c)
+{
+    switch (c)
+    {
+        case Color::White: return pool.white; case Color::Blue: return pool.blue;
+        case Color::Black: return pool.black; case Color::Red: return pool.red;
+        case Color::Green: return pool.green; case Color::Colorless: return pool.colorless;
+        default: return 0;
+    }
+}
+inline bool RitualTapAheadIntoFloat(GameState& state, int chosen_x,
+    const ManaCost* pending = nullptr, const LiteralManaTapPins& pins = {},
+    const ManaCost* remaining_line = nullptr, std::vector<LiteralManaTap>* realized = nullptr)
+{
+    if (!SpasmUntapLiteralOn() || chosen_x <= 0) { return true; }
+    ++g_tap_ahead_calls;
+    const int active = state.active_player_index;
+    // Validate the entire immutable recipe before mutating. A source already
+    // tapped by an earlier cast is simply unused; it cannot activate again here.
+    if (pins)
+    {
+        std::vector<int> seen;
+        for (const LiteralManaTap& tap : *pins)
+        {
+            if (std::find(seen.begin(), seen.end(), tap.source_number) != seen.end()) { return false; }
+            seen.push_back(tap.source_number);
+            const auto it = std::find_if(state.battlefield.begin(), state.battlefield.end(),
+                [&](const Permanent& p) { return p.card.m_number == tap.source_number; });
+            if (it == state.battlefield.end() || it->controller_index != active) { return false; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(it->card);
+            if (d == nullptr || !RitualLiteralFreeUnitSource(state, *it, *d)) { return false; }
+            const auto& colors = EffectiveProducesFor(state, active, *d, &*it);
+            if (colors.size() < 5 || std::find(colors.begin(), colors.end(), tap.color) == colors.end()
+                || (!it->tapped && !RitualTapAheadSource(state, *it, *d))) { return false; }
+        }
+    }
     int tapped_n = 0;
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != active || !p.tapped) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && is_src(p, *d)) { ++tapped_n; }
+        if (d != nullptr && (d->card.IsLand() || d->params.mana_rock
+            || (d->tmpl == CardTemplate::ManaDork && CanTapNow(p, state.battlefield)))) { ++tapped_n; }
     }
-    for (Permanent& p : state.battlefield)
+    // Index iteration is intentional: a real Orchard trigger can append a Spirit.
+    for (std::size_t i = 0; i < state.battlefield.size() && tapped_n < chosen_x; ++i)
     {
-        if (tapped_n >= chosen_x) { break; }
-        if (p.controller_index != active || p.tapped) { continue; }
+        Permanent& p = state.battlefield[i];
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d == nullptr || !is_src(p, *d)) { continue; }
-        const CardParams& q = d->params;
-        if (q.gy_land_exile_mana || q.tap_self_damage > 0 || q.tap_opponent_lifegain > 0
-            || q.tap_mana_damage_each_opponent > 0   // Zhur-Taa ping: a side effect, like the drip
-            || q.storage_land || q.domain_mana || q.colored_creature_only) { continue; }
-        bool depletion = false;
-        for (const Counter& c : p.counters)
-        { if (c.type == Counter::Type::Depletion) { depletion = true; break; } }
-        if (depletion) { continue; }
-        if (d->tmpl == CardTemplate::ManaDork && !ManaSubtypeGateLive(state, active, *d))
-        { continue; }
-        p.tapped = true;
-        ++tapped_n;
-        FloatSourceTapCommitted(state, active, *d, nullptr);
+        if (d == nullptr || !RitualTapAheadSource(state, p, *d)) { continue; }
+        const std::vector<Color> colors = EffectiveProducesFor(state, active, *d, &p);
+        const int amount = ManaProducedPerTap(*d);
+        if (colors.empty()) { continue; }
+        if (amount == 1 && colors.size() >= 5)
+        {
+            // NULL/unrecorded casts obey the same free-activation contract as
+            // owned recipes. Leave paid modes to the real ordinary payer.
+            if (!RitualLiteralFreeUnitSource(state, p, *d)) { continue; }
+            Color color = colors.front();
+            if (pins)
+            {
+                const auto pin = std::find_if(pins->begin(), pins->end(), [&](const LiteralManaTap& t)
+                    { return t.source_number == p.card.m_number; });
+                // A recipe binds only its named physical choices. Newly arrived
+                // flexible sources stay untapped for the real ordinary payer.
+                if (pin == pins->end()) { continue; }
+                color = pin->color;
+            }
+            else
+            {
+                // Unrecorded payment fallback commits NOW using only the actual
+                // pending bill and cumulative known line. It never reads library.
+                int best = -1;
+                for (Color c : colors)
+                {
+                    const int have = LiteralColorHave(state.floating_mana, c);
+                    const int own = pending ? std::max(0, LiteralColorNeed(*pending, c) - have) : 0;
+                    const int line = remaining_line ? std::max(0, LiteralColorNeed(*remaining_line, c) - have) : 0;
+                    const int score = own * 100000 + line;
+                    if (score > best) { best = score; color = c; }
+                }
+            }
+            const int number = p.card.m_number;
+            p.tapped = true; ++tapped_n;
+            state.floating_mana.Add(color, 1);
+            if (realized != nullptr) { realized->push_back({number, color}); }
+            if (d->params.taps_spawn_opp_token && !LandNonManaAbilitiesSuppressed(state))
+            { SpawnOpponentSpirit(state); }
+        }
+        else
+        {
+            // Existing fixed/lumpy and partial-choice sources already commit
+            // literal colors. Do not create an ambiguous multi-yield rainbow.
+            if (colors.size() >= 5) { continue; }
+            p.tapped = true; ++tapped_n;
+            FloatSourceTapCommitted(state, active, *d, &p);
+        }
     }
+    return true;
 }
 
 // A FAILED untap-ritual cast leaves NO trace (Blood Sun integration 2, 2026-11-22). RitualTapAheadIntoFloat runs
@@ -40400,6 +40931,8 @@ struct TapAheadUndo
     GameState*       st = nullptr;
     ManaPool         fl;
     std::vector<int> tapped;   // m_numbers the tap-ahead tapped
+    int              pending_spirits = 0;
+    int*             prior_spirit_queue = nullptr;
     void Before(GameState& s, int active, std::vector<int>& untapped_out) const
     {
         untapped_out.clear();
@@ -40411,9 +40944,14 @@ struct TapAheadUndo
     {
         std::vector<int> was_untapped;
         Before(s, active, was_untapped);
-        const ManaPool before = s.floating_mana;
+        if (st == nullptr)
+        {
+            st = &s;
+            fl = s.floating_mana;
+            prior_spirit_queue = g_deferred_orchard_spirits;
+            g_deferred_orchard_spirits = &pending_spirits;
+        }
         fn();
-        if (st == nullptr) { st = &s; fl = before; }   // the FIRST tap-ahead's float is the baseline
         for (const Permanent& p : s.battlefield)
         {
             if (p.controller_index != active || !p.tapped) { continue; }
@@ -40421,7 +40959,18 @@ struct TapAheadUndo
             { tapped.push_back(p.card.m_number); }
         }
     }
-    void Commit() { st = nullptr; tapped.clear(); }
+    void Commit()
+    {
+        if (st == nullptr) { return; }
+        GameState* committed = st;
+        const int spirits = pending_spirits;
+        g_deferred_orchard_spirits = prior_spirit_queue;
+        st = nullptr;
+        tapped.clear();
+        pending_spirits = 0;
+        prior_spirit_queue = nullptr;
+        for (int k = 0; k < spirits; ++k) { SpawnOpponentSpirit(*committed); }
+    }
     // Undo now (true if there was a tap-ahead to undo); the destructor is the same call.
     bool Restore()
     {
@@ -40431,7 +40980,11 @@ struct TapAheadUndo
         {
             if (std::find(tapped.begin(), tapped.end(), p.card.m_number) != tapped.end()) { p.tapped = false; }
         }
-        Commit();
+        g_deferred_orchard_spirits = prior_spirit_queue;
+        st = nullptr;
+        tapped.clear();
+        pending_spirits = 0;
+        prior_spirit_queue = nullptr;
         return true;
     }
     ~TapAheadUndo() { Restore(); }
@@ -45911,6 +46464,8 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::CounterDestroyArtEnch: return "remove a +1/+1 counter: destroy target artifact or enchantment";
         case PermAbilityMode::FadeExileCreature:     return "remove a fade counter: exile target creature";
         case PermAbilityMode::PingLoop:       return "Heliod loop: ping until the opponent is dead";
+        case PermAbilityMode::FreneticStack:  return "stack coin-flip activations";
+        case PermAbilityMode::TavernFlip:     return "sacrifice another permanent: flip a coin";
         case PermAbilityMode::SacNamedTutorPut:
                                               return "sacrifice six of them: search for a Demon, put it onto the battlefield";
         default:                              return "activate";
@@ -50626,6 +51181,12 @@ inline void ConcretiseHumanFloat(GameState& state, int controller, ConcreteSite 
     ManaPool& f = state.floating_mana;
     const int phantom = std::min(f.wild_phantom, f.wild);
     int convertible = f.wild - phantom;
+    // Replay of a pre-correction Orchard reference only (g_legacy_orchard_wild_hold, GameLogger.h; 0 otherwise).
+    if (g_play_legacy_orchard_turn_tap)
+    {
+        g_legacy_orchard_wild_hold = std::min(g_legacy_orchard_wild_hold, std::max(0, convertible));
+        convertible -= g_legacy_orchard_wild_hold;
+    }
     if (convertible <= 0) { return; }
     int wild_c = std::min(f.wild_c, f.wild);        // how many of them can legally become {C}
     int need[6] = { 0, 0, 0, 0, 0, 0 };
@@ -52366,6 +52927,22 @@ inline bool IsPaySacSource(const CardDefinition& def)
     return def.params.sac_for_mana_amount == 1
         && def.params.produces.empty()
         && TreasurePaySourceEnabled();
+}
+
+// PAY-SAC COLOURS IN THE BACKTRACKER (MTG_BT_PAYSAC_COLORS, DEFAULT ON; =0 restores the old reading).
+// A pay-sac source (Treasure: "{T}, Sacrifice this: Add one mana of any color") has an EMPTY
+// `produces` -- its colours live in EffectiveProduces' pay-sac branch (any colour, or the pinned
+// sac_for_mana_color of an Eldrazi Spawn). The backtracker's worker, its flow oracle and its colour
+// gate (SourceColorCapLive) each inline their own colour resolution and read the raw vector, so every
+// Treasure the fallback tapped booked {C}: it could never pay a coloured pip with one, which the greedy
+// payer always could. Coin Flip scoring game 15 (seed 3001016, T7): a {2}{U}{U}{R}{R} payment cracked
+// ~50 Treasures for useless {C} and took 590-6,617 DFS nodes per success before reaching lands played
+// later in the turn. Also orders pay-sac sources LAST in the worker's candidate list (consumed forever;
+// the greedy's rank 26) -- an order only, every source is still tried.
+inline bool BtPaySacColoursOn()
+{
+    static const bool v = EnvOn("MTG_BT_PAYSAC_COLORS", true);
+    return v;
 }
 
 // ---- ON-DEMAND sac-for-mana sources (Lotus Bloom, Lake of the Dead) -----------------------------------
@@ -64961,6 +65538,8 @@ inline void PerformLandTutorToBattlefield(GameState& state, int controller_index
         const LandEntryPinScope _entry_pin(put_pin);
         EnterLand(state, *def, lc.m_number, false, true,
                   pp.tutor_land_enters_tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural, -1, &looks);
+        // Replay of a pre-correction Orchard reference only (a no-op otherwise; see LegacyOrchardReplayTap).
+        if (IsForbiddenOrchard(EffectiveLandDef(state, def))) { LegacyOrchardReplayTap(state, lc.m_number); }
         // Lotus Field's enter trigger is MANDATORY on every entry; this put keeps resolve_full_etb off for the Karoo
         // reason above, so the Field's sacrifice is resolved here (param-gated: no other land is touched).
         if (def->params.etb_sacrifice_lands > 0)
@@ -64971,7 +65550,6 @@ inline void PerformLandTutorToBattlefield(GameState& state, int controller_index
                 { ResolveLotusFieldSacrifice(state, controller_index, *def, li, put_pin); break; }
             }
         }
-        if (IsForbiddenOrchard(EffectiveLandDef(state, def))) { SpawnOpponentSpirit(state); }   // G6 (Blood Sun)
     }
     else
     {
@@ -65593,7 +66171,11 @@ inline void SourceColorCapLive(const GameState& state, const Permanent& pp, cons
         amt = std::max(1, per + LandAuraBonus(state, pp));
     }
     mask = static_cast<std::uint8_t>(1u << static_cast<int>(Color::Colorless));
-    for (Color c : dd.params.produces)
+    // A Treasure's colours are EffectiveProduces' (its raw `produces` is empty): see BtPaySacColoursOn.
+    // Without this the gate credited it {C} only and pruned a coloured payment the worker can make.
+    for (Color c : (BtPaySacColoursOn() && IsPaySacSource(dd))
+                       ? EffectiveProducesFor(state, pp.controller_index, dd, &pp, /*in_hand=*/false)
+                       : dd.params.produces)
     { mask |= static_cast<std::uint8_t>(1u << static_cast<int>(c)); }
     // LAND AURAS add colours the HOST's `produces` does not list (Trace of Abundance on Adarkar
     // Wastes is the only route to green on that board), and the Aura permanent is not itself a mana
@@ -66777,6 +67359,8 @@ inline bool CounterRiderCanTarget(const GameState& state, int controller,
 {
     if (!counter.params.counters_target_spell_to_hand
         && !counter.params.counters_target_spell_to_graveyard) { return false; }
+    if (counter.params.counter_target_instant_sorcery_only
+        && !target.card.IsInstant() && !target.card.IsSorcery()) { return false; }
     if (counter.params.modal_counter_or_destroy_by_controller_graveyard
         && target.card.m_mana_cost.ManaValue()
              > static_cast<int>(state.players[controller].graveyard.size())) { return false; }
@@ -67621,6 +68205,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
 {
     const int num = p.card.m_number;
     std::string k = p.card.m_name.str();
+    if (p.upkeep_sac_tutor_source) { k += "|dothsource#" + std::to_string(p.card.m_number); }
     auto add = [&k](long long v) { k += '|'; k += std::to_string(v); };
     if (!p.copy_printed_name.empty()) { k += "|cp:" + p.copy_printed_name.str(); }
     add(p.owner_index);
@@ -68210,6 +68795,42 @@ inline int PerformDrawX(GameState& state, int controller, bool target_opponent, 
     state.players[controller].cards_drawn_this_turn += draws.drawn;
     if (draws.satisfied < n) { state.player_lost_on_draw = true; }
     return draws.drawn;
+}
+
+// Fiery Gambit's stop choice is made between flips; the searched action fixes
+// the intended stop after any positive number of wins. Losing any flip erases the spell's
+// effects, but every earlier won flip has already fired coin-win triggers.
+inline int ResolveFieryGambitFlips(GameState& state, int controller, const Card& source,
+                                  int stop_after_wins)
+{
+    const int stop = std::max(1, stop_after_wins);
+    for (int k = 0; k < stop; ++k)
+    { if (!FlipCoin(state, controller, source)) { return 0; } }
+    return stop;
+}
+
+inline void ResolveFieryGambitRiders(GameState& state, int controller, int wins)
+{
+    if (wins >= 2)
+    {
+        NoncombatTriggerScope damage_scope(state);
+        const int opp = 1 - controller;
+        const int damage = 6 * gamesetup::OpponentHeads();
+        state.players[opp].life -= damage;
+        RecordNoncombatDamageToPlayer(state, controller, opp, damage);
+        state.opponent_lost_life_this_turn = true;
+        FireOppLifeLossWatchersEachHead(state, opp, 6);
+        if (g_play_event_sink)
+        { EmitPlayEvent(state.turn_number, "damage", "Fiery Gambit: " + std::to_string(damage) + " to opponent"); }
+    }
+    if (wins >= 3)
+    {
+        PerformDrawX(state, controller, false, 9);
+        int lands = 0;
+        for (const Permanent& p : state.battlefield)
+        { if (p.controller_index == controller && p.card.IsLand()) { ++lands; } }
+        EtbUntapLands(state, controller, lands);
+    }
 }
 
 // =================================================================================================

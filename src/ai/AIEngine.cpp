@@ -4,10 +4,13 @@
 #include "../core/EnvFlags.h"
 #include "AIEngine.h"
 #include "ContPinScope.h"
+#include "ObservedBreakpointFrame.h"
+#include "BoardIdentity.h"
 #include "DecisionProviders.h"
 #include "EscStats.h"   // escstats::t_job / t_gi: fidelity diagnostics name their batch job + game
 #include "Dominance.h"   // ModelFeatureMask (stamped onto GameState::m_model_feat_mask)
 #include "ManaPayment.h"
+#include "MainSetupPayment.h"
 #include "ManaOracle.h"   // MTG_MANA_ORACLE: the real-decision audit hook
 #include "PayRollback.h"   // MTG_PAY_ROLLBACK: the dig-gate rescue (lockstep with TurnSolver's twin)
 #include "LandPlay.h"
@@ -1110,6 +1113,49 @@ void AIEngine::SetSearchSettings(int lookahead_depth, int budget_ms)
     TurnSolver::SetSearchedPlay(lookahead_depth > 0);
 }
 
+bool AIEngine::HasObservedPhasePlan(const GameState& state, bool pre) const
+{
+    if (!m_pending_observed.Complete() || m_observed_awaiting_completion
+        || m_pending_observed_next >= m_pending_observed.phases.size()) { return false; }
+    const auto& next = m_pending_observed.phases[m_pending_observed_next];
+    return next.entry && next.entry->TurnSeq() == state.TurnSeq()
+        && next.phase.is_pre_combat == pre;
+}
+
+void AIEngine::OnMainPlanComplete(const GameState& state, bool pre)
+{
+    if (!m_observed_awaiting_completion) { return; }
+    auto phase = std::move(*m_observed_awaiting_completion);
+    m_observed_awaiting_completion.reset();
+    auto owner = std::move(m_observed_completion_owner);
+    m_observed_completion_owner.reset();
+    // Compare the actual post-apply boundary, including the ordinary trailing
+    // ResolveStack. No staged-card or other state field is normalized away.
+    phase.entry = phase.exit;
+    phase.resolution_context = phase.exit_resolution_context;
+    const bool same = phase.exit && TurnSolver::ObservedPhaseMatches(phase, state, pre, phase.index);
+    if (NonconvTraceSeedMatches(state.game_seed))
+    { std::fprintf(stderr, "[observed-suffix] COMPLETE index=%zu exact=%d%s\n", phase.index,
+        same ? 1 : 0, same ? "" : TurnSolver::DescribeObservedPhaseMismatch(phase, state).c_str()); }
+    if (!same)
+    { ++m_observed_native_rejections; ClearCommittedContinuation(); return; }
+    ++m_observed_native_phases;
+    if (owner && owner == m_pending_observed.terminal && phase.index == m_pending_observed_next)
+    { ++m_pending_observed_next; }
+}
+
+void AIEngine::OnObservedMainPhaseComplete(const GameState& state)
+{
+    if (!m_pending_observed.Complete() || m_pending_observed_next != m_pending_observed.phases.size()
+        || !OpponentHasLost(state)) { return; }
+    m_observed_terminal_equal = boardid::BoardsEqual(*m_pending_observed.terminal, state);
+    if (NonconvTraceSeedMatches(state.game_seed))
+    { std::fprintf(stderr, "[observed-suffix] TERMINAL exact=%d phases=%zu verified=0\n",
+        m_observed_terminal_equal ? 1 : 0, m_pending_observed_next); }
+    if (!m_observed_terminal_equal)
+    { ++m_observed_native_rejections; ClearCommittedContinuation(); }
+}
+
 void AIEngine::OnGameEnd(const GameState& state, int win_turn)
 {
     if (!s_fd_oracle) { return; }
@@ -1180,7 +1226,7 @@ void AIEngine::HandleMulligan(GameState& state, int max_turns)
     m_nonconv_best_turn = 0;
 
     // New game: drop any committed full-depth line from a previous game.
-    m_committed_line.clear();
+    ClearCommittedContinuation();
     m_discard_choice_pin = -1;
     m_vial_choice_pin    = -1;
     m_atk_release_pin    = -1;
@@ -2062,6 +2108,7 @@ inline void BlindInPlace(GameState& s, std::uint64_t h)
     const std::uint64_t salt = Mix(h, 0x5A17ull) | (1ull << 62);   // never the real (small) salts
     s.shuffle_salt        = salt;
     s.shuffle_salt_search = salt;
+    if (gamesetup::BlindFlipsOn()) { s.coin_flip_salt = Mix(h, 0xF11Bull) | 1ull; }   // flips too (never 0)
 }
 // The state a real decision's search reads: the real one (mode off) or a blinded copy held in `scratch`.
 inline const GameState& View(const GameState& real, std::optional<GameState>& scratch, std::uint64_t tag)
@@ -2215,11 +2262,11 @@ int AIEngine::RolloutWinTurn(GameState trial, int max_turns, int* lands_out)
 // and therefore what the search that built m_committed_line -- assumed, the queued line is stale
 // by construction: it plans around resources the deviation just spent, and replaying it is a
 // train/serve split (label from a fresh search, realised game from a stale plan). Every such
-// caller must `m_committed_line.clear()` on the deviating branch. There are exactly three today
-// (the searched cleanup discard, the searched Vial charge, and the Land's Edge fire count) and it
-// took three separate bug hunts -- the last of them costing two full turns on TH s3304 gi301,
-// unrecoverable at depth 8 / budget 60000 -- to fix them one at a time. A fourth site added later
-// needs the same clear. See docs/design/th-colourless-first-s3003-gi301.md §7.6.
+// caller must ClearCommittedContinuation() on the deviating branch, including its
+// pending observed suffix. Cleanup discard, Vial charge and Land's Edge each needed
+// separate bug hunts; the last cost two full turns on TH s3304 gi301, unrecoverable
+// at depth 8 / budget 60000. New deviation sites need the same invalidation.
+// See docs/design/th-colourless-first-s3003-gi301.md §7.6.
 int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
                                  GameEngine::ResumeAt from, int* lands_out)
 {
@@ -2256,7 +2303,13 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
     // line, then restore. Otherwise the rollout would consume/overwrite the line the
     // real game is mid-way through replaying.
     std::deque<TurnSolver::PhasePlan> saved_line = std::move(m_committed_line);
-    m_committed_line.clear();
+    TurnSolver::ObservedContinuation saved_observed = std::move(m_pending_observed);
+    auto saved_native = std::move(m_observed_native_phase);
+    const auto saved_observed_next = m_pending_observed_next;
+    auto saved_awaiting = std::move(m_observed_awaiting_completion);
+    auto saved_completion_owner = std::move(m_observed_completion_owner);
+    const bool saved_terminal_equal = m_observed_terminal_equal;
+    ClearCommittedContinuation();
     const int saved_discard_pin = m_discard_choice_pin;
     m_discard_choice_pin = -1;
     const int saved_vial_pin = m_vial_choice_pin;
@@ -2277,6 +2330,12 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
         *lands_out = n;
     }
     m_committed_line = std::move(saved_line);
+    m_pending_observed = std::move(saved_observed);
+    m_observed_native_phase = std::move(saved_native);
+    m_pending_observed_next = saved_observed_next;
+    m_observed_awaiting_completion = std::move(saved_awaiting);
+    m_observed_completion_owner = std::move(saved_completion_owner);
+    m_observed_terminal_equal = saved_terminal_equal;
     m_discard_choice_pin = saved_discard_pin;
     m_vial_choice_pin    = saved_vial_pin;
     m_atk_release_pin    = saved_atk_pin;
@@ -3370,26 +3429,26 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     if (pin != -2)
     {
         state.scripted_suspend_tutor = static_cast<std::int16_t>(pin);
-        if (!SuspendTutorPinIsFront(pin)) { m_committed_line.clear(); }
+        if (!SuspendTutorPinIsFront(pin)) { ClearCommittedContinuation(); }
     }
     const auto reanim = TurnSolver::ChooseRealCrossingReanimate(view, m_lookahead_depth, m_max_turns, &budget,
                                                                 m_search_post_combat);
     if (reanim.first != -2)
     {
         state.scripted_grace_choice = static_cast<std::int16_t>(reanim.first);
-        if (reanim.first != 0) { m_committed_line.clear(); }
+        if (reanim.first != 0) { ClearCommittedContinuation(); }
     }
     if (reanim.second != -2)
     {
         state.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(reanim.second);
-        if (reanim.second != 0) { m_committed_line.clear(); }
+        if (reanim.second != 0) { ClearCommittedContinuation(); }
     }
     const int land_pin = TurnSolver::ChooseRealCrossingLand(view, m_lookahead_depth, m_max_turns, &budget,
                                                             m_search_post_combat);
     if (land_pin != -2)
     {
         state.scripted_upkeep_land_search = land_pin;
-        if (land_pin != 0) { m_committed_line.clear(); }
+        if (land_pin != 0) { ClearCommittedContinuation(); }
     }
     // Herald's Horn's residual take/leave (Boars I1), when the committed line's crossing recorded none. A leave
     // deviates from what the queued line assumed (its playout took), so it clears that line.
@@ -3398,7 +3457,7 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     if (horn_pin != -2)
     {
         state.scripted_upkeep_horn = horn_pin;
-        if (horn_pin != 0) { m_committed_line.clear(); }
+        if (horn_pin != 0) { ClearCommittedContinuation(); }
     }
     // The NEXT upkeep's legend-rule keep (Boars LK3), when the committed line's crossing recorded none (no-op without
     // an upkeep entry route beside a legend of ours). A pick other than the provider's deviates from the queued line.
@@ -3407,7 +3466,7 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     if (ulk_pin != -2)
     {
         SetLegendKeepUpkeepPin(state, ulk_pin);
-        if (ulk_pin != kLegendKeepUpkeepFollow) { m_committed_line.clear(); }
+        if (ulk_pin != kLegendKeepUpkeepFollow) { ClearCommittedContinuation(); }
     }
     // Morph's opponent-end-step flip, when the committed line's crossing recorded none (no-op without a face-down
     // permanent). A pick other than the front deviates from what the queued line assumed, so it clears that line.
@@ -3416,7 +3475,7 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     if (fu_pin != -2)
     {
         state.scripted_eot_face_up = static_cast<std::int16_t>(fu_pin);
-        if (fu_pin != 0) { m_committed_line.clear(); }
+        if (fu_pin != 0) { ClearCommittedContinuation(); }
     }
     // Manabond / Burgeoning (Maze's End I3), when the committed line's crossing recorded none (no-op without either).
     // A pick other than all-front deviates from what the queued line assumed, so it clears that line.
@@ -3425,7 +3484,7 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     if (cl_pin != -2)
     {
         state.scripted_crossing_lands = cl_pin;
-        if (cl_pin != 0) { m_committed_line.clear(); }
+        if (cl_pin != 0) { ClearCommittedContinuation(); }
     }
 }
 // ...and its RESOLUTION node (TurnSolver::ChooseRealResolutionFetch has the why): an uncovered suspended-tutor search
@@ -3444,7 +3503,7 @@ int AIEngine::DecideResolutionFetch(GameState& state, int controller, const Card
     const GameState& view = blindsearch::View(state, _bsv, 0x5354524Full);
     const int rank = TurnSolver::ChooseRealResolutionFetch(view, controller, pp, card, ctx, m_lookahead_depth,
                                                            m_max_turns, &budget, m_search_post_combat);
-    if (rank > 0) { m_committed_line.clear(); }
+    if (rank > 0) { ClearCommittedContinuation(); }
     return rank;
 }
 int AIEngine::RealStutNodeThunk(void* owner, GameState& state, int controller, const CardParams& pp, const Card& card,
@@ -3464,7 +3523,7 @@ int AIEngine::DecideResolutionLand(GameState& state, int controller, const CardP
     const GameState& view = blindsearch::View(state, _bsv, 0x534C414Eull);
     const int rank = TurnSolver::ChooseRealResolutionLand(view, controller, pp, card, ctx, m_lookahead_depth,
                                                           m_max_turns, &budget, m_search_post_combat);
-    if (rank > 0) { m_committed_line.clear(); }
+    if (rank > 0) { ClearCommittedContinuation(); }
     return rank;
 }
 int AIEngine::RealLandNodeThunk(void* owner, GameState& state, int controller, const CardParams& pp,
@@ -3486,7 +3545,7 @@ void AIEngine::DecideAttackLand(GameState& state, const std::vector<int>& attack
     const int pin = TurnSolver::ChooseRealAttackLand(view, attackers, additional, m_lookahead_depth,
                                                      m_max_turns, &budget, m_search_post_combat);
     if (pin < 0) { return; }
-    if (pin != state.scripted_attack_land_search) { m_committed_line.clear(); }
+    if (pin != state.scripted_attack_land_search) { ClearCommittedContinuation(); }
     state.scripted_attack_land_search = pin;
 }
 
@@ -3734,6 +3793,36 @@ struct LinePayAuditGuard
 bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         const std::function<void(GameState&)>& resolve_stack)
 {
+    auto observed_native = std::move(m_observed_native_phase);
+    m_observed_native_phase.reset();
+    bool observed_node_consumed = false;
+    auto observed_native_owner = m_pending_observed.terminal;
+    auto reject_observed_native = [&]()
+    {
+        ++m_observed_native_rejections;
+        if (observed_native && NonconvTraceSeedMatches(state.game_seed))
+        { std::fprintf(stderr, "[observed-native] abandon index=%zu consumed=%d owner=%d next=%zu\n",
+            observed_native->index, observed_node_consumed ? 1 : 0,
+            observed_native_owner == m_pending_observed.terminal ? 1 : 0, m_pending_observed_next); }
+        observed_native.reset();
+        ClearCommittedContinuation();
+    };
+    struct ObservedNativeExit
+    {
+        std::function<void()> complete;
+        ~ObservedNativeExit() { complete(); }
+    } observed_native_exit{[&]()
+    {
+        if (!observed_native) { return; }
+        if (std::uncaught_exceptions() != 0
+            || (!observed_native->breakpoint_events.empty() && !observed_node_consumed))
+        { reject_observed_native(); return; }
+        if (observed_native_owner && (observed_native_owner != m_pending_observed.terminal
+            || observed_native->index != m_pending_observed_next))
+        { reject_observed_native(); return; }
+        m_observed_awaiting_completion = *observed_native;
+        m_observed_completion_owner = observed_native_owner;
+    }};
     // MANA COMPLETENESS ORACLE (MTG_MANA_ORACLE, default OFF; ManaOracle.h): audit this REAL decision
     // before anything moves -- on copies, under a RevealLogPause, so play itself is untouched.
     if (manaoracle::On() && g_real_resolution && !m_in_rollout && !HumanPlayActive())
@@ -3855,7 +3944,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         if (!s_drop_replan || !m_real_drop_this_pass || m_in_rollout
             || m_lookahead_depth <= 0 || m_external_chooser) { return false; }
         m_real_drop_this_pass = false;
-        m_committed_line.clear();
+        ClearCommittedContinuation();
         return true;
     };
     // BREAKPOINT SITE 9 input (lockstep twin of ApplyPlanDirect's capture): the permanents this
@@ -3919,6 +4008,83 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // plan is chosen -- pre-land, pre-cast -- because the split-turn affordability test
         // needs the chosen plan's cast costs. See the stamp call below fold_land's block and
         // TurnSolver::StampM1Hand.
+    }
+
+    // An unfinished prior application cannot be reused by an unexpected direct reentry.
+    if (m_observed_awaiting_completion) { ClearCommittedContinuation(); }
+    const bool observed_route = !m_in_rollout && m_shared_tt == nullptr && !m_external_chooser
+        && m_lookahead_depth > 0 && !HumanPlayActive() && !blindsearch::On()
+        && !NcSearchOn() && !g_honest_teacher && ResolveProvider(state).CoinRouteEnabled();
+    if (!observed_native && m_pending_observed.Complete()
+        && m_pending_observed_next < m_pending_observed.phases.size())
+    {
+        const bool supported = observed_route && m_committed_line.empty()
+            && std::all_of(m_pending_observed.phases.begin(), m_pending_observed.phases.end(),
+                [](const auto& phase)
+                {
+                    if (!phase.exit || !TurnSolver::ObservedCoinNativePhaseSupported(phase)) { return false; }
+                    for (const GameState* boundary : {phase.entry.get(), phase.exit.get()})
+                    {
+                        for (const Player& player : boundary->players)
+                        {
+                            if (!player.staged_cards.empty()) { return false; }
+                            for (const Card& card : player.hand) { if (card.m_is_staged) { return false; } }
+                        }
+                        for (const Permanent& permanent : boundary->battlefield)
+                        {
+                            if (permanent.card.m_name == "Land's Edge") { return false; }
+                            for (const Counter& counter : permanent.counters)
+                            { if (counter.type == Counter::Type::Depletion) { return false; } }
+                        }
+                    }
+                    return true;
+                })
+            // This adapter owns main-phase applications only. A terminal after
+            // combat needs a separate exact combat checkpoint before admission.
+            && boardid::BoardsEqual(*m_pending_observed.terminal,
+                                    *m_pending_observed.phases.back().exit);
+        if (!supported) { ClearObservedContinuation(); }
+        else
+        {
+            const auto& next = m_pending_observed.phases[m_pending_observed_next];
+            const auto expected = std::pair{next.entry->TurnSeq(), next.phase.is_pre_combat ? 0 : 1};
+            const auto actual = std::pair{state.TurnSeq(), is_pre_combat_main ? 0 : 1};
+            if (actual > expected) { ClearObservedContinuation(); }
+            else if (actual == expected)
+            {
+                if (TurnSolver::ObservedPhaseMatches(next, state, is_pre_combat_main, m_pending_observed_next))
+                { observed_native = next; }
+                else { reject_observed_native(); }
+            }
+        }
+    }
+
+    if (observed_native && (m_in_rollout || m_shared_tt != nullptr || m_external_chooser
+        || HumanPlayActive() || blindsearch::On() || NcSearchOn() || g_honest_teacher
+        || !TurnSolver::ObservedCoinNativePhaseSupported(*observed_native)
+        || !TurnSolver::ObservedPhaseMatches(*observed_native, state, is_pre_combat_main,
+                                             observed_native->index)))
+    { reject_observed_native(); }
+
+    // Seed-selected diagnostics retain the full exact entry comparison.
+    if (!m_in_rollout && NonconvTraceSeedMatches(state.game_seed) && m_pending_observed.Complete())
+    {
+        for (const auto& phase : m_pending_observed.phases)
+        {
+            if (phase.entry->TurnSeq() != state.TurnSeq() || phase.phase.is_pre_combat != is_pre_combat_main)
+            { continue; }
+            const GameState& expected = *phase.entry;
+            std::fprintf(stderr, "[observed-suffix] shadow index=%zu round=%d seq=%d pre=%d exact=%d "
+                                 "players=%d battlefield=%d phased=%d phase=%d step=%d flips=%d\n",
+                         phase.index, state.turn_number, state.TurnSeq(), is_pre_combat_main ? 1 : 0,
+                         TurnSolver::ObservedPhaseMatches(phase, state, is_pre_combat_main, phase.index) ? 1 : 0,
+                         expected.players == state.players, expected.battlefield == state.battlefield,
+                         expected.phased_out_permanents == state.phased_out_permanents,
+                         expected.phase == state.phase, expected.step == state.step,
+                         expected.coin_flip_events_by_card == state.coin_flip_events_by_card);
+            std::fprintf(stderr, "[observed-suffix] mismatch:%s\n",
+                         TurnSolver::DescribeObservedPhaseMismatch(phase, state).c_str());
+        }
     }
 
     // Enumerate-all-earliest-wins dump (offline rule-miner; inert unless MTG_DUMP_EWINS).
@@ -4035,8 +4201,18 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     if (is_pre_combat_main && t_tail_m2_owner == this) { t_tail_m2_owner = nullptr; t_tail_m2_turn = -1; }
     const bool tail_m2_reentry = !is_pre_combat_main && t_tail_m2_owner == this && t_tail_m2_turn == state.TurnSeq();
     if (!is_pre_combat_main && state.m2_tail) { t_tail_m2_owner = this; t_tail_m2_turn = state.TurnSeq(); }
+    // Searched play still plans from main 1: FullSearchLineHybrid owns the
+    // complete turn, including combat and the post-combat phase. Only the d0
+    // runner can pass before that planning host. Restore staged zones on both
+    // pass paths just as the ordinary end of TakeTurn does.
+    if (is_pre_combat_main && ProviderMain2Only(state) && m_lookahead_depth <= 0)
+    {
+        TurnSolver::StampM1Hand(state, nullptr, false);
+        ReturnStagedFromHand(state);
+        return false;
+    }
     bool play_this_phase =
-        is_pre_combat_main || m_search_post_combat || UntapSecondMainLive(state)
+        observed_native.has_value() || is_pre_combat_main || m_search_post_combat || UntapSecondMainLive(state)
         || DigSecondMainLive(state) || ProviderSecondMainLive(state) || use_external || tail_m2_reentry;
 
     // External-controller intercept (Claude-play / human-play prototype, opt-in via
@@ -4137,7 +4313,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // Human play only (this whole branch is use_external && !m_in_rollout, and the chooser is
         // nulled by RevealLogPause everywhere else), so the autonomous search keeps the plan-variant
         // path and every deck without a live bank is byte-identical.
-        if (!is_pre_combat_main && state.free_casts_available > 0 && g_play_free_cast_chooser)
+        if (!is_pre_combat_main && state.free_casts_available > 0
+            && !state.yusri_free_cast_this_turn && g_play_free_cast_chooser)
         {
             // One enumerated plan per castable hand card, each a single free CastFromHand.
             std::vector<TurnSolver::Plan> fc_plans = TurnSolver::EnumerateMainPlans(state, is_pre_combat_main);
@@ -4777,8 +4954,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // searched-land too -- EnumeratePlansWithLand folds the still-open drop post-combat,
         // so the executor follows the plan's land exactly like the first main (the greedy
         // suppression note below remains true for the flag-off world it describes).
-        const bool fold_land = (m_lookahead_depth > 0
-                                && (is_pre_combat_main || Main2DropEnabled()
+        const bool fold_land = observed_native.has_value() || (m_lookahead_depth > 0
+                                && (is_pre_combat_main || Main2DropEnabled() || ProviderMain2Only(state)
                                     || (state.deck_has_cant_lose_lock
                                         && ResolveProvider(state).Main1LandDropFolded(state))
                                     // Reconsider mode (MTG_M2_RECONSIDER): m2 land handling is
@@ -4790,7 +4967,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
 
         if (!fold_land)
         {
-            if (is_pre_combat_main && ap_ref.lands_played_this_turn == 0)
+            if ((is_pre_combat_main || ProviderMain2Only(state)) && ap_ref.lands_played_this_turn == 0)
             {
                 // The deck's "hold the drop for the draw" rule (DecisionProvider::
                 // LandDropAfterDrawEngine): TreasureHuntProvider defers the drop to the second
@@ -4906,7 +5083,20 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                return (e && *e) ? std::atoi(e) : 8; }();
             static const int  s_nc_depth = []{ const char* e = std::getenv("MTG_NC_DEPTH");
                                                return (e && *e) ? std::atoi(e) : 2; }();
-            if (s_nc_search)
+            if (observed_native)
+            {
+                plan = *observed_native->original_plan;
+                if (!plan.land_decided) { plan.land_decided = true; plan.land_to_play.clear(); }
+                // The test seam may install one legacy placeholder; production owns no such queue.
+                if (!m_committed_line.empty()) { m_committed_line.pop_front(); }
+                fd_plan_committed = false;
+                fd_plan_verified = false;
+                if (NonconvTraceSeedMatches(state.game_seed))
+                { std::fprintf(stderr, "[observed-suffix] POP index=%zu round=%d seq=%d pre=%d verified=0 %s\n",
+                    observed_native->index, state.turn_number, state.TurnSeq(), is_pre_combat_main ? 1 : 0,
+                    FdPlanText(plan).c_str()); }
+            }
+            else if (s_nc_search)
             {
                 // Both mains use the reshuffle-averaged non-clairvoyant search -- NO greedy play on
                 // a searched turn (the executed second main is searched, not Solve'd).
@@ -5113,6 +5303,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         line.phases.resize(keep);
                     }
 
+                    if (!line.phases.empty()) { ClearObservedContinuation(); }
                     for (TurnSolver::PhasePlan pp : line.phases)
                     {
                         pp.verified = verified_win;
@@ -5124,9 +5315,24 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     && m_committed_line.front().is_pre_combat == is_pre_combat_main)
                 {
                     plan = m_committed_line.front().plan;
+                    if (observed_native)
+                    {
+                        // Preserve the original root scopes. Legacy breakpoint_actions
+                        // can contain future casts that were absent when scoring paid root.
+                        plan = *observed_native->original_plan;
+                        if (!plan.land_decided)
+                        {
+                            // Passive capture admitted only a declined implicit drop.
+                            // Keep that observed decision explicit without attaching
+                            // future breakpoint casts to the root payer's action list.
+                            plan.land_decided = true;
+                            plan.land_to_play.clear();
+                        }
+                    }
                     fd_plan_verified = m_committed_line.front().verified;
                     m_committed_line.pop_front();
-                    fd_plan_committed = true;
+                    fd_plan_committed = !observed_native.has_value();
+                    if (observed_native) { fd_plan_verified = false; }
                     if (s_fd_trace)
                     { std::fprintf(stderr, "[fd] T%d pre=%d POP committed %s (left %zu)\n", state.turn_number,
                                    is_pre_combat_main ? 1 : 0, FdPlanText(plan).c_str(), m_committed_line.size()); }
@@ -5150,6 +5356,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     {
                         // Nothing to play for: the game ends after this turn (GameState::proven_no_win).
                         plan = TurnSolver::Plan{};
+                        ClearObservedContinuation();
                     }
                     else
                     {
@@ -5157,12 +5364,57 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     { std::fprintf(stderr, "[fd] T%d pre=%d FALLBACK lookahead\n", state.turn_number, is_pre_combat_main ? 1 : 0); }
                     SearchBudget fallback_budget = DecisionBudget();
                     std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
+                    // Initial capture integration is confined to real Coin-route play.
+                    // It has no consumer: endpoint/checkpoint parity is still required.
+                    const bool observe_suffix = !m_in_rollout && m_shared_tt == nullptr
+                        && !m_external_chooser && !HumanPlayActive() && !blindsearch::On()
+                        && !NcSearchOn() && !g_honest_teacher && ResolveProvider(state).CoinRouteEnabled();
+                    TurnSolver::ObservedContinuation observed;
                     plan = TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, is_pre_combat_main ? 0x4C41ull : 0x4C42ull),
                                                           is_pre_combat_main,
                                                           m_lookahead_depth, m_max_turns,
                                                           &fallback_budget, true,
                                                           m_search_post_combat, m_shared_tt,
-                                                          &committed_win, &committed_sub_depth);
+                                                          &committed_win, &committed_sub_depth,
+                                                          observe_suffix ? &observed : nullptr);
+                    // Even an empty/scalar-only result replaces this selection's payload.
+                    ClearObservedContinuation();
+                    m_pending_observed = std::move(observed);
+                    if (NonconvTraceSeedMatches(state.game_seed))
+                    {
+                        std::fprintf(stderr, "[observed-suffix] selected round=%d seq=%d pre=%d complete=%d win=%d phases=%zu\n",
+                                     state.turn_number, state.TurnSeq(), is_pre_combat_main ? 1 : 0,
+                                     m_pending_observed.Complete() ? 1 : 0, m_pending_observed.win_turn,
+                                     m_pending_observed.phases.size());
+                        for (const auto& phase : m_pending_observed.phases)
+                        {
+                            std::fprintf(stderr, "[observed-suffix]   index=%zu round=%d seq=%d pre=%d verified=%d %s\n",
+                                         phase.index, phase.entry->turn_number, phase.entry->TurnSeq(),
+                                         phase.phase.is_pre_combat ? 1 : 0, phase.phase.verified ? 1 : 0,
+                                         FdPlanText(phase.phase.plan).c_str());
+                            std::fprintf(stderr, "[observed-suffix]   events=%zu limits=%u closed=%d\n",
+                                         phase.breakpoint_events.size(), phase.breakpoint_closure_limits,
+                                         phase.all_bp_events_closed ? 1 : 0);
+                            for (const auto& event : phase.breakpoint_events)
+                            {
+                                auto indices = [](const std::vector<std::size_t>& path)
+                                {
+                                    std::string out;
+                                    for (std::size_t i : path) { out += (out.empty() ? "" : "/") + std::to_string(i); }
+                                    return out.empty() ? std::string("root") : out;
+                                };
+                                std::fprintf(stderr, "[observed-suffix]     origin=%d site=%d occurrence=%zu site_occ=%zu "
+                                             "seen=%d ordinal=%d class=%d eligible=%d by_plan=%d path=%s sink=%d:%s "
+                                             "range=%zu:%zu returned=%d closed=%d\n",
+                                             static_cast<int>(event.origin), event.site, event.occurrence, event.site_occurrence,
+                                             event.seen_before, event.main_ordinal, event.class_on ? 1 : 0,
+                                             event.eligible ? 1 : 0, event.resolved_by_plan ? 1 : 0,
+                                             indices(event.path).c_str(), event.has_record_sink ? 1 : 0,
+                                             indices(event.record_path).c_str(), event.action_begin, event.action_end,
+                                             event.decision_returned ? 1 : 0, event.closed ? 1 : 0);
+                            }
+                        }
+                    }
                     }
                 }
             }
@@ -5344,6 +5596,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 static const bool s_condemn_trace = EnvOn("MTG_CONDEMN_TRACE");
                 TurnSolver::StampM1Hand(state, &plan.actions,
                                         s_condemn_trace && !m_in_rollout);
+            }
+            if (is_pre_combat_main && ProviderMain2Only(state))
+            {
+                // Consume the idle main-1 phase above, keeping its searched
+                // main-2 continuation and the ordinary hybrid/profile telemetry.
+                ReturnStagedFromHand(state);
+                return false;
             }
             split_post_combat_tail();   // after the stamp (the WHOLE m1 decision), before the land / casts
 
@@ -5633,7 +5892,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // TapReserve choice re-priced under default rules would make any sweep measure a chimera, so the
     // replay pays in the world the line was scored in. A searched breakpoint re-solve replaces the
     // pair for the rest of the phase (rs_pay, below).
-    PlanPaymentPinScope _pay_exec(plan);
+    const TurnSolver::Plan& payment_plan = plan.main_setup_prefix ? plan.main_setup_prefix->head : plan;
+    PlanPaymentPinScope _pay_exec(payment_plan);
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
     WorldfirePonderDoubleBlueBankScope _ponder_double_blue(plan.tapmode_choice == 6);
@@ -6387,11 +6647,32 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // END of main 1). After that pass they apply at once.
     std::vector<Action> pending_cont_acts;
     bool                main_trailing_done = false;
+    auto exec_collected_orchard_prefix = [&](TurnSolver::Plan& cp)
+    {
+        if (!cp.orchard_collection_prefix) { return; }
+        for (const Action& tap : cp.orchard_collection_prefix->taps)
+        { exec_trailing_activations(std::vector<Action>{tap}); }
+        TurnSolver::RebindCollectedOrchardHand(state, cp);
+    };
     auto exec_continuation_activations = [&](const std::vector<Action>& acts)
     {
         if (main_trailing_done) { exec_trailing_activations(acts); return; }
         for (const Action& a : acts)
         { if (TurnSolver::IsTrailingActivation(a.kind)) { pending_cont_acts.push_back(a); } }
+    };
+    auto exec_continuation_trailing = [&](const TurnSolver::Plan& cp, bool inline_now)
+    {
+        if (!cp.orchard_collection_prefix)
+        {
+            if (inline_now) { exec_trailing_activations(cp.actions); }
+            else { exec_continuation_activations(cp.actions); }
+            return;
+        }
+        std::vector<Action> remaining;
+        for (const Action& a : cp.actions)
+        { if (!TurnSolver::IsCollectedOrchardPrefixAction(cp, a)) { remaining.push_back(a); } }
+        if (inline_now) { exec_trailing_activations(remaining); }
+        else { exec_continuation_activations(remaining); }
     };
     // A live continuation's reveal outlets PINNED BEFORE ITS CASTS (position 0; LifegainHeliodCombo's Martyr
     // of Sands -- its site-9 continuation starts right after its own cast): run right before the cast loop,
@@ -6690,6 +6971,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             }
             // A reveal outlet pinned BEFORE its continuation's casts (position 0): recorded ahead of them by
             // apply_continuation_plan, so it is dispatched here, where it stands.
+            else if (a.rec_orchard_collection_prefix)
+            { exec_trailing_activations(std::vector<Action>{a}); }
             else if (TurnSolver::RevealOutletSlot(a) == 0) { exec_trailing_activations(std::vector<Action>{ a }); }
             // A continuation's board activation: the rollout applied it AFTER the continuation's
             // casts, so it is dispatched as one trailing pass once the casts are replayed.
@@ -6825,11 +7108,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // The list whose line hold the executor is carrying (ExecBindContinuationLine's `invoker`): the plan's,
     // and a re-derived continuation's own while its cast loop runs (a nested breakpoint takes over from it).
     // Twin of ApplyPlanDirect's line_section_acts.
-    const std::vector<Action>* exec_line_invoker = &plan.actions;
+    const std::vector<Action>* exec_line_invoker = plan.main_setup_prefix ? &plan.main_setup_prefix->head.actions : &plan.actions;
+    bool observed_deferred_dispatch = false;
     std::function<void(int)> resolve_draw_breakpoint = [&](int bp_depth)
     {
         // Consumed on entry: a nested breakpoint inside this continuation re-enters here and is NOT
         // the committed site-8 occurrence (see COMMITTED SITE-8 MIRROR below).
+        const bool native_deferred = std::exchange(observed_deferred_dispatch, false);
         const std::string site8_committed_found = std::move(rdb_site8_committed_found);
         rdb_site8_committed_found.clear();
         if (bp_depth >= kMaxDrawBreakpointDepth || ++rdb_calls > kMaxDrawBreakpointCalls) { return; }
@@ -6905,7 +7190,58 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // The choice the plan carries for THIS occurrence: bp_choice at bp_at (every one under bp_all),
         // or a deviation sequence's earlier entry (MTG_BP_DEV_SEQ) -- the rollout's own reader.
         const int bp_ch = TurnSolver::BpChoiceAt(plan, bp_idx);
-        if (bp_idx >= 0 && bp_ch >= 0 && !blindsearch::NoReplay())
+        const TurnSolver::PassiveBreakpointEvent* native_event = nullptr;
+        std::optional<ObservedBreakpointFrameScope> native_frame;
+        if (observed_native)
+        {
+            bool same = native_deferred && bp_depth == 0 && !observed_node_consumed
+                && observed_native->breakpoint_events.size() == 1 && rdb_site != nullptr
+                && rdb_site->card.m_name == "Imperial Recruiter";
+            if (!same && NonconvTraceSeedMatches(state.game_seed))
+            { std::fprintf(stderr, "[observed-native] dispatch reject deferred=%d depth=%d consumed=%d events=%zu source=%s\n",
+                native_deferred ? 1 : 0, bp_depth, observed_node_consumed ? 1 : 0,
+                observed_native->breakpoint_events.size(), rdb_site ? rdb_site->card.m_name.c_str() : "null"); }
+            if (same)
+            {
+                const auto& event = observed_native->breakpoint_events.front();
+                native_frame.emplace(*event.frame);
+                const auto context = TurnSolver::ObservedNativeBreakpointContext(state);
+                // The actual Recruiter acquisition is deferred site 3. The exact
+                // conditional seen/eligibility remains distinct from occurrence 0.
+                const bool eligible = plan.bp_choice >= 0 && (plan.bp_all || bp_ch >= 0);
+                same = event.class_on == TurnSolver::PlainCantripBreakpointClassOn() && event.class_on
+                    && event.seen_before == bp_idx && event.eligible == eligible
+                    && boardid::BoardsEqual(*event.entry, state)
+                    && context && *context == *event.native_context;
+                if (!same && NonconvTraceSeedMatches(state.game_seed))
+                {
+                    std::size_t first = 0;
+                    if (context)
+                    {
+                        while (first < context->size() && first < event.native_context->size()
+                            && (*context)[first] == (*event.native_context)[first]) { ++first; }
+                    }
+                    std::fprintf(stderr, "[observed-native] node reject site=%d seen=%d/%d class=%d/%d "
+                                         "eligible=%d/%d board=%d context=%d sizes=%zu/%zu first=%zu\n",
+                                 event.site, event.seen_before, bp_idx, event.class_on ? 1 : 0,
+                                 TurnSolver::PlainCantripBreakpointClassOn() ? 1 : 0,
+                                 event.eligible ? 1 : 0, eligible ? 1 : 0,
+                                 boardid::BoardsEqual(*event.entry, state) ? 1 : 0,
+                                 context && *context == *event.native_context ? 1 : 0,
+                                 event.native_context->size(), context ? context->size() : 0, first);
+                }
+                if (same)
+                {
+                    native_event = &event;
+                    extra = *event.selected_plan;
+                    // Reuse this observed decision, including explicit EMPTY. No
+                    // enumeration, rank lookup, cached candidate or fresh solve.
+                    bp_searched_here = true;
+                }
+            }
+            if (!same) { native_frame.reset(); reject_observed_native(); }
+        }
+        if (!bp_searched_here && bp_idx >= 0 && bp_ch >= 0 && !blindsearch::NoReplay())
         {
             // Blood Sun step 6 lockstep: a continuation-wave variant (Plan::rv_cont_wave) scored its TARGETED
             // occurrence from the wave-k list, so the executor indexes that same list there.
@@ -7153,6 +7489,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         const ContPins rdb_pins = ContPinsOf(extra);
         std::optional<ContPinScope> rdb_scope;
         if (rdb_pins.Any()) { rdb_scope.emplace(&rdb_pins, state); }
+        exec_collected_orchard_prefix(extra);
         // Lockstep trace (MTG_BP_TRACE): the EXECUTOR's breakpoint sequence, to be diffed against
         // ApplyPlanDirect's [bp-apply] lines for the same committed line. Diagnosis only.
         if (BpTraceEnabled())
@@ -7409,8 +7746,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // unrun when that same pass ends. MTG_EXEC_SITE8_CONT_INLINE (EngineFlags.h).
         if (!extra.cont_canon)   // Plan::cont_canon (lockstep)
         {
-            if (rdb_acts_inline) { exec_trailing_activations(extra.actions); }
-            else                 { exec_continuation_activations(extra.actions); }
+            exec_continuation_trailing(extra, rdb_acts_inline);
         }
         // SITE 9 AFTER THE DEFERRED CONTINUATION (MTG_SITE9_AFTER_DEFERRED), the rollout's chain test for test:
         // the first follow-up needs the snapshot taken at entry, a non-empty continuation as occurrence 0 and nothing
@@ -7458,6 +7794,25 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
               TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top); }
         }
         }   // the continuation / site-9 chain loop
+        if (native_event != nullptr)
+        {
+            const bool same = boardid::BoardsEqual(*native_event->exit, state);
+            if (!same)
+            {
+                if (NonconvTraceSeedMatches(state.game_seed))
+                { std::fprintf(stderr, "[observed-native] node exit mismatch site=%d\n", native_event->site); }
+                reject_observed_native();
+            }
+            else
+            {
+                observed_node_consumed = true; ++m_observed_native_nodes;
+                if (NonconvTraceSeedMatches(state.game_seed))
+                { std::fprintf(stderr, "[observed-native] node complete exact=1 index=%zu\n", observed_native->index); }
+            }
+            // The observed continuation already owns its explicit land decision.
+            // Scoring closes this node here; fallback flood-keep is a new decision.
+            return;
+        }
         // Flood-keep (fallback path): if the draw overfilled the hand and the land drop is
         // still open (deferred before Treasure Hunt), play it now -- TryPlayLand prioritizes a
         // drawn Reliquary Tower when flooding (see its pre-pass), keeping the whole draw as
@@ -7878,6 +8233,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     const ContPins ca_pins = ContPinsOf(extra);   // the continuation's during-cast pins (ContPins)
                     std::optional<ContPinScope> ca_scope;
                     if (ca_pins.Any()) { ca_scope.emplace(&ca_pins, state); }
+                    exec_collected_orchard_prefix(extra);
                     for (const Action& ca : extra.actions)
                     {
                         if (ca.kind == Action::Kind::SacForMana)
@@ -7965,7 +8321,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     pod_lrc.reset();      // MTG_CONT_LINE_KEEP: the rung's seed before the hold it follows
                     pod_lou.reset();      // ...and with it the continuation's line
                     pod_luc.reset();
-                    exec_trailing_activations(extra.actions);
+                    exec_continuation_trailing(extra, true);
                 }
             }
         }
@@ -8018,7 +8374,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             if (ApplyKruphixBankTap(state, a.sac_source_id,
                                     a.chosen_float_color.str().empty() ? 'C' : a.chosen_float_color.str()[0])
                 && m_logger)
-            { m_logger->LogAbility(a.sac_source_id, a.card_name.str(), "bank mana with Kruphix"); }
+            { m_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                a.card_name == "Forbidden Orchard" ? "tap for mana; create opponent Spirit" : "bank mana with Kruphix"); }
         }
         else if (a.kind == Action::Kind::Eternalize)
         {
@@ -8175,7 +8532,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 a.ability_mode == Action::AbilityMode::CounterPing ? a.sac_victim_id : 0);
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
                                                           src_id, a.ability_mode,
-                                                          &a.discard_name.str()))
+                                                          &a.discard_name.str())
+                && (a.ability_mode != Action::AbilityMode::TavernFlip
+                    || TavernFlipVictimLive(state, state.active_player_index, src_id, a.sac_victim_id)))
             {
                 if (tpump && g_play_target_chooser != nullptr)
                 { g_tap_target_pump_pin.target = ChooseTapTargetPumpTargetAtActivation(
@@ -8184,6 +8543,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 if (tfight) { ChooseTapFightTargetsAtActivation(state, state.active_player_index, *a.def); }
                 // {T} half first -- see the rollout twin and SetPermTapped.
                 const bool taps = PermAbilityTaps(a.ability_mode);   // SacDraw/Drain/ExileTop have no {T}
+                std::optional<PlanSourceReserveScope> tavern_reserve;
+                if (a.ability_mode == Action::AbilityMode::TavernFlip)
+                {
+                    std::vector<int> reserve = g_plan_reserved_sources;
+                    reserve.push_back(a.sac_victim_id);
+                    tavern_reserve.emplace(std::move(reserve));
+                }
                 // Lockstep twin of the rollout's creature-source pay scope (D12: Secluded Courtyard
                 // may pay an ability of a creature source). Covers the K-1 repeat payments too.
                 std::optional<CreatureAbilityPayScope> creature_ability_scope;
@@ -8244,8 +8610,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     if (snow_look && TurnSolver::BreakpointHandSnapshotWanted(state))
                     { snow_hand_before = TurnSolver::HandCardNumbers(state); }
                     const ThresholdLootTargetScope _loot_target(a.draw_target);
-                    ApplyPermAbility(state, state.active_player_index, src_id,
-                                     a.ability_mode);
+                    if (a.ability_mode == Action::AbilityMode::FreneticStack)
+                    { ResolveFreneticStack(state, state.active_player_index, src_id, a.chosen_x); }
+                    else if (a.ability_mode == Action::AbilityMode::TavernFlip)
+                    { ResolveTavernFlip(state, state.active_player_index, src_id, a.sac_victim_id); }
+                    else { ApplyPermAbility(state, state.active_player_index, src_id, a.ability_mode); }
                     if (m_logger)
                     {
                         // Gated look (Scrying Sheets / Frost Augur): the find is a PUT-IN-HAND,
@@ -8268,7 +8637,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // books; the rest are paid here out of what the turn actually produced. If only
                     // one world ran this loop the search would predict a kill the real game never
                     // deals -- the [fd-diverge] shape.
-                    if (!taps && a.chosen_x > 1)
+                    if (!taps && a.chosen_x > 1 && a.ability_mode != Action::AbilityMode::FreneticStack)
                     {
                         // The spore outlet's cost is COUNTERS, so it takes the counter-bounded twin:
                         // SpendRepeatActivations prices in mana and would bail at `per <= 0`,
@@ -9160,7 +9529,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         if (acts_pending && watcher && ++exec_ls_act_seen == plan.land_search_act_slot)
         {
             const bool top_new_before = TurnSolver::TopLandNewlyPlayable(rdb_top, state, karoo_deferred);
-            TurnSolver::ApplyLandSearchActs(state, plan.actions, m_logger);
+            TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, exec_ls_act_first_mask, false), m_logger);
             exec_ls_act_done = true;
             rdb_top_verdict  = top_new_before ? 1 : 0;
         }
@@ -9185,23 +9554,23 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // Under the shipped flags no autonomous payment reads the hold -- its readers are human-play
     // gated or behind MTG_HOLD_C_FOR_LINE -- so this move is byte-identical by construction for
     // every default-flag game; it is what makes that lever's executor half exist at all.
-    LineUnpaidCostScope _luc(LineCastCostTotal(plan.actions));
+    LineUnpaidCostScope _luc(LineCastCostTotal(payment_plan.actions));
     // ...and the line's same-turn reducer credit (MTG_LINE_REDUCER_KEEP), the twin of ApplyPlanDirect's scope.
-    const int _lrc_credit = LineReducerCredit(state, plan.actions);
-    const int _lrc_bound = LineKeepBound(plan.actions);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
-    LineReducerCreditScope _lrc(_lrc_credit, (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(plan.actions) : 0,
+    const int _lrc_credit = LineReducerCredit(state, payment_plan.actions);
+    const int _lrc_bound = LineKeepBound(payment_plan.actions);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
+    LineReducerCreditScope _lrc(_lrc_credit, (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(payment_plan.actions) : 0,
                                 _lrc_bound);
     // ...and whether the line casts a breakpoint opener (g_line_opens_unseen), seeded at the same point
     // and from the same actions as ApplyPlanDirect's scope (lockstep).
-    LineOpensUnseenScope _lou(LineOpensUnseenCasts(state, plan.actions));
+    LineOpensUnseenScope _lou(LineOpensUnseenCasts(state, payment_plan.actions));
     // ...and the creature casts that can take Generator Servant's haste (MTG_SERVANT_HASTE_KEEP), same seed.
-    LineHasteTakersScope _lht(LineHasteTakerCount(plan.actions));
+    LineHasteTakersScope _lht(LineHasteTakerCount(payment_plan.actions));
     // ...and the line's noncreature casts still to pay (MTG_LINE_NC_LEFT), same seed; counted down at the cast site.
-    LineNoncreatureLeftScope _lnl(LineNoncreatureLeftCount(plan.actions));
+    LineNoncreatureLeftScope _lnl(LineNoncreatureLeftCount(payment_plan.actions));
     // ...and the line's casts in order (MTG_LINE_SEQ_REST), ApplyPlanDirect's twin; stepped in CastSpellFromHand.
-    LineSeqScope _lsq(plan.actions);
+    LineSeqScope _lsq(payment_plan.actions);
     // ...and the plan's TRAIL flips for the cast-time largest-attacker pick (Morph INT-6; ApplyPlanDirect's twin).
-    PlanTrailFlipsScope _ptf(TurnSolver::PlanTrailFlipsFor(state, plan.actions));
+    PlanTrailFlipsScope _ptf(TurnSolver::PlanTrailFlipsFor(state, payment_plan.actions));
     // ORDER (2026-11-13, Shadowborn s7007 gi183): these scopes are installed BEFORE the Lotus / suspend /
     // convoke pre-pass below, as ApplyPlanDirect installs them (its entry) before its own pre-pass. The
     // pre-pass PAYS (ApplySuspend's suspend cost, a Lake on-demand crack) and the payer reads this hold:
@@ -9210,6 +9579,20 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // Lotus Bloom: apply SacForMana (float the chosen colour) and Suspend BEFORE the batch pre-pay /
     // casts, exactly as the rollout's ApplyPlanDirect does at this same logical point -> lockstep. Both
     // loops are empty for every deck without a Lotus (no SacForMana/Suspend action) -> byte-identical.
+    // Lockstep with ApplyPlanDirect: restore the board used to collect the
+    // tail before any of that tail's preparation can spend the selected float.
+    const bool exec_orchard_pre = !(plan.human_action_order && plan.searched_order && HumanPlayActive());
+    if (exec_orchard_pre && plan.orchard_collection_prefix)
+    {
+        const int required = TurnSolver::CollectedOrchardPreludeMask(plan);
+        if (!exec_ls_act_done && required != 0)
+        {
+            TurnSolver::ApplyLandSearchActs(state,
+                TurnSolver::LandSearchActsMasked(plan.actions, required & ~exec_ls_act_first_mask, true), m_logger);
+            exec_ls_act_first_mask |= required;
+        }
+        exec_collected_orchard_prefix(plan);
+    }
     for (const Action& a : plan.actions)
     {
         if (a.kind == Action::Kind::SacForMana)
@@ -9240,15 +9623,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     }
     if (plan.land_search_act_slot == 0 && !exec_ls_act_done)
     {
-        TurnSolver::ApplyLandSearchActs(state, plan.actions, m_logger);
+        TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, exec_ls_act_first_mask, false), m_logger);
         exec_ls_act_done = true;
     }
     // ...the PRE-CAST SUBSET (slot <= -2) -- lockstep twin of ApplyPlanDirect's: only the masked
     // activations run now, the rest keep the trailing pass.
     else if (const int fm = TurnSolver::LandSearchActFirstMask(plan.land_search_act_slot); fm != 0)
     {
-        TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, fm, true), m_logger);
-        exec_ls_act_first_mask = fm;
+        TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, fm & ~exec_ls_act_first_mask, true), m_logger);
+        exec_ls_act_first_mask |= fm;
     }
     // The plan's reveal outlets at position 0 (Martyr of Sands) -- twin of ApplyPlanDirect's pre-cast
     // dispatch, at the same point (after the land-search pass, before the plan traits / batch prepay).
@@ -9267,7 +9650,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // PLAN TRAITS -- executor mirror of ApplyPlanDirect (lockstep, same builder): in scope over the
     // prepay and every cast payment below. Null scope (levers off) changes nothing.
     PlanTraits _plan_traits;
-    if (PlanTraitsWanted()) { _plan_traits = TurnSolver::ComputePlanTraits(state, plan.actions); }
+    if (PlanTraitsWanted()) { _plan_traits = TurnSolver::ComputePlanTraits(state, payment_plan.actions); }
     PlanTraitsScope _plan_traits_scope(PlanTraitsWanted() ? &_plan_traits : nullptr);
     TapKeepLastScope _keep_last(PumpTargetHoldEnabled() ? _plan_traits.pump_target_card : 0);
     // Lockstep twin of ApplyPlanDirect: the face-targeted Lavamancer activation
@@ -9299,7 +9682,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     });
     for (const Action& a : plan.actions)
     { if (TurnSolver::IsPreTrickPut(plan.actions, a)) { exec_trailing_activations({a}); } }
-    if (!loam_target_plan)
+    // Owned prefixes already ran before tail preparation. Legacy plans retain
+    // their previous pre-cast tap position.
+    if (exec_orchard_pre && !plan.orchard_collection_prefix)
+    {
+        for (const Action& a : plan.actions)
+        { if (TurnSolver::IsOrchardPreCastTap(a)) { exec_trailing_activations({a}); } }
+    }
+    if (!plan.main_setup_prefix && !loam_target_plan)
     {
         // MTG_OWED_ACTS_JOINT_PAY (Maze's End F5; lockstep twin of ApplyPlanDirect's): when the usual payment
         // would strand the trailing activations' mana and one joint solve pays the whole line, pay it jointly.
@@ -9340,6 +9730,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // realises the same line ApplyPlanDirect's explicit-order path produced. Without this
     // the executor would re-bucket enabler-first and diverge from the committed ordering.
     std::vector<int> mihail_precast_sources;
+    std::vector<Action> setup_tail_execution;
+    std::unique_ptr<MainSetupPaymentScope> setup_tail_payment;
+    if (plan.main_setup_prefix)
+    { setup_tail_execution.assign(plan.actions.begin() + plan.main_setup_prefix->head.actions.size(), plan.actions.end()); }
     if (plan.searched_order)
     {
         if (UserOrderTraceOn() && !m_in_rollout)   // MTG_USER_ORDER_TRACE (diagnostic)
@@ -9354,6 +9748,19 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         }
         for (const Action& a : plan.actions)
         {
+            if (plan.main_setup_prefix && !setup_tail_payment
+                && static_cast<std::size_t>(&a - plan.actions.data()) == plan.main_setup_prefix->head.actions.size())
+            {
+                const auto& setup = *plan.main_setup_prefix;
+                if (TurnSolver::HandCardNumbers(state) != setup.post_head_hand_numbers)
+                { throw std::logic_error("setup physical hand diverged"); }
+                if (setup.tail.orchard_collection_prefix
+                    && !TurnSolver::ApplyOrchardPreCastTaps(state, setup.tail.orchard_collection_prefix->taps))
+                { throw std::logic_error("setup Orchard preparation failed"); }
+                setup_tail_payment = std::make_unique<MainSetupPaymentScope>(state, setup.tail, setup_tail_execution);
+                exec_line_invoker = &setup_tail_execution;
+            }
+
             if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
             if (a.kind == Action::Kind::ActivatePermAbility
                 && a.ability_mode == Action::AbilityMode::TapTutorPut
@@ -9735,7 +10142,16 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             && equip_bp_truncates(BpNameOf(a), a.draw_target)
             && !(clean_bpd != nullptr && TurnSolver::EquipmentDrawBreakpointInline()
                  && TurnSolver::EquipmentDrawBreakpoint(state, *clean_bpd));
-        if (trunc_deferred)
+        // An observed native acquisition proves this clean cast actually opened
+        // the deferred node in ApplyPlanDirect. Soulfire also arms that node in
+        // the rollout without an observed receipt: mirror it here so a clean
+        // fallback can search its newly playable exiles after the trailing pass.
+        // Keep the other unobserved acquisition families on their existing policy.
+        const bool native_acq_deferred = observed_native
+            && !observed_native->breakpoint_events.empty() && acq_deferred(BpNameOf(a));
+        const bool clean_soulfire_deferred = s_full_depth && clean_bpd != nullptr
+            && clean_bpd->params.damage_equals_top_mv && acq_deferred(BpNameOf(a));
+        if (trunc_deferred || native_acq_deferred || clean_soulfire_deferred)
         { if (!fd_plan_committed && cast_paid) { arm_acq_deferred(BpNameOf(a)); } }
         else if (s_full_depth && equip_bp_truncates(BpNameOf(a), a.draw_target))
         {
@@ -9914,7 +10330,18 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         pre_trick_filtered.erase(std::remove_if(pre_trick_filtered.begin(), pre_trick_filtered.end(),
             [&](const Action& a) { return TurnSolver::IsPreTrickPut(plan.actions, a); }), pre_trick_filtered.end());
     }
-    const std::vector<Action>& own_final = has_pre_trick_put ? pre_trick_filtered : after_mihail;
+    const std::vector<Action>& own_trick = has_pre_trick_put ? pre_trick_filtered : after_mihail;
+    // ...and the Forbidden Orchard taps the pre-cast pass already applied (rollout twin).
+    std::vector<Action> orchard_filtered;
+    const bool has_orchard_pre = exec_orchard_pre && std::any_of(own_trick.begin(), own_trick.end(),
+        [](const Action& a) { return TurnSolver::IsOrchardPreCastTap(a); });
+    if (has_orchard_pre)
+    {
+        orchard_filtered = own_trick;
+        orchard_filtered.erase(std::remove_if(orchard_filtered.begin(), orchard_filtered.end(),
+            [](const Action& a) { return TurnSolver::IsOrchardPreCastTap(a); }), orchard_filtered.end());
+    }
+    const std::vector<Action>& own_final = has_orchard_pre ? orchard_filtered : own_trick;
     // The section window forgets every card that has left the hand by now (TurnSolver::SectionForgetHandExits;
     // rollout twin before ApplyPlanDirect's trailing pass), so a cast card the trailing pass returns is new.
     if (BpHandEntryEnabled()) { TurnSolver::SectionForgetHandExits(exec_hand_at_section, state); }
@@ -10016,6 +10443,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 const ContPins ca_pins = ContPinsOf(extra);   // the continuation's during-cast pins (ContPins)
                 std::optional<ContPinScope> ca_scope;
                 if (ca_pins.Any()) { ca_scope.emplace(&ca_pins, state); }
+                exec_collected_orchard_prefix(extra);
                 for (const Action& ca : extra.actions)
                 {
                     if (ca.kind == Action::Kind::SacForMana)
@@ -10149,7 +10577,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 pe_lrc.reset();      // MTG_CONT_LINE_KEEP: the rung's seed before the hold it follows
                 pe_lou.reset();      // ...and with it the continuation's line
                 pe_luc.reset();
-                exec_trailing_activations(extra.actions);
+                exec_continuation_trailing(extra, true);
             }
             if (!pe_searched || !s9_reopen || reopen >= kSite9ReopenCeiling || extra.actions.empty()
                 || OpponentHasLost(state)
@@ -10279,6 +10707,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 rdb_plan_casts.push_back(std::hash<std::string>{}(pa.card_name));
             }
         }
+        observed_deferred_dispatch = observed_native.has_value();
         resolve_draw_breakpoint(0);
         exec_drop_rearm_loop();
     }
@@ -10400,7 +10829,6 @@ bool AIEngine::TryPlaySpecificLand(GameState& state, const std::string& name,
         o.fetch_target         = fetch_target;
         o.land_face            = land_face;
         o.label_look_source    = true;
-        o.spawn_orchard_spirit = true;
         o.record_touch         = true;
         o.rad_mode             = rad_mode;
         o.logger               = m_logger;
@@ -10429,7 +10857,6 @@ bool AIEngine::TryPlaySpecificLand(GameState& state, const std::string& name,
         o.fetch_target       = fetch_target;
         o.land_face          = land_face;
         o.label_look_source  = true;    // executor labels the reveal log with the land's name
-        o.spawn_orchard_spirit = true;  // searched drop: the on-play Spirit fires
         o.record_touch       = true;
         o.rad_mode           = rad_mode;   // the SEARCH's rad choice, so the drop realises the plan
         // Deliberately NOT setting honor_entry_chooser: that flag governs the older shock/reveal
@@ -10498,13 +10925,8 @@ bool AIEngine::TryPlayLand(GameState& state)
     {
         LandPlayOptions o;
         o.label_look_source = true;
-        // Forbidden Orchard's on-play Spirit. The GREEDY drop used to omit it while the executor's
-        // searched drop, the rollout's drop, and the turn-start spawn all fire it -- so an Orchard
-        // played on this path silently skipped the opponent's Spirit for that turn, and the rollout
-        // scored lines against a board the executor would not produce. Fires here too, per the
-        // card's modelled approximation (the active player is assumed to tap each Orchard for mana
-        // every turn it is in play; a freshly-played untapped copy is tapped THIS turn).
-        o.spawn_orchard_spirit = true;
+        // Forbidden Orchard creates a Spirit only when tapped for mana, including a
+        // deliberate searched tap for the token; playing the land itself does not.
         o.record_touch      = true;
         o.logger            = m_logger;
         return PlayLandFromHand(state, static_cast<std::size_t>(it - ap.hand.begin()), def, o);
@@ -10523,7 +10945,6 @@ bool AIEngine::TryPlayLand(GameState& state)
         if (!tdef) { return false; }
         LandPlayOptions o;
         o.label_look_source    = true;
-        o.spawn_orchard_spirit = true;
         o.record_touch         = true;
         o.logger               = m_logger;
         return PlayLandFromLibraryTop(state, *tdef, o);
@@ -11628,6 +12049,15 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             break;
     }
 
+    // Preserve Fiery Gambit's target identity across Krark copies and battlefield
+    // index shifts. A copied spell may kill this creature before the original resolves.
+    if (def->params.fiery_gambit && !entry.targets.empty())
+    {
+        const int idx = entry.targets.front().permanent_index;
+        if (idx >= 0 && idx < static_cast<int>(state.battlefield.size()))
+        { entry.enchant_target = state.battlefield[static_cast<std::size_t>(idx)].card.m_number; }
+    }
+
     // Desperate Ritual SPLICE: pay (splice_count+1)*printed cost (single Medallion floor inside
     // EffectiveCost). Matches the enum's a.cost and the rollout's apply_one -> lockstep. copies=1 for
     // every non-spliced cast -> byte-identical.
@@ -11676,6 +12106,12 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // enumeration cost and the rollout's apply_one -> lockstep).
     effective.generic = std::max(0, effective.generic
                           - SoulfireOwnTargetDiscount(*def, state, state.active_player_index, own_targets));
+    if (def->params.damage_equals_top_mv)
+    {
+        entry.soulfire_targets = DeclareSoulfireTargets(
+            state, state.active_player_index, own_targets, *def, free_cast);
+        effective = SoulfireDeclaredSpellCost(*def, state, static_cast<int>(entry.soulfire_targets->size()));
+    }
     // Twinflame Strive: each searched EXTRA target (own_targets, reused) costs +strive_cost.
     // Mirrors the enumeration's a.cost surcharge and the rollout's apply_one -> lockstep. Inert without strive_cost.
     if (def->params.strive_cost.has_value() && own_targets > 0)
@@ -11793,7 +12229,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         TapAheadUndo _tau;
         if (def->params.untap_x_mana_sources && SpasmUntapLiteralOn())
         {
-            _tau.Run(state, state.active_player_index, [&] { RitualTapAheadIntoFloat(state, chosen_x); });
+            bool valid_taps = true;
+            _tau.Run(state, state.active_player_index, [&]
+            { valid_taps = RitualTapAheadIntoFloat(state, chosen_x, &effective, riders.ritual_taps, &g_line_unpaid_cost); });
+            if (!valid_taps) { return; }
             {   // MTG_EXEC_TAP_TRACE: the tap-ahead's float (diagnosis only, default off)
                 static const bool s_tr = EnvOn("MTG_EXEC_TAP_TRACE");
                 if (s_tr)
@@ -12038,19 +12477,27 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             else { continue; }
             tgts.push_back(std::move(d));
         }
-        // Soulfire Eruption: the searched own creatures are extra targets (deeper dig) but are NOT
-        // in entry.targets (the face-damage loop), so add them to the log here for visibility.
-        if (own_targets > 0 && def->params.damage_equals_top_mv)
+        if (entry.soulfire_targets)
         {
-            std::vector<int> own = SoulfireOwnCreatureOrder(state, state.active_player_index);
-            for (int oi = 0; oi < own_targets && oi < static_cast<int>(own.size()); ++oi)
+            tgts.clear();
+            for (int target : *entry.soulfire_targets)
             {
-                const Permanent& cp = state.battlefield[own[oi]];
                 GameLogger::TargetDesc d;
-                d.kind      = "permanent";
-                d.who       = "you";
-                d.card_num  = cp.card.m_number;
-                d.card_name = cp.card.m_name;
+                if (target < 0)
+                {
+                    d.kind = "player";
+                    d.who = target == TARGET_SELF_FACE ? "you" : "opponent";
+                }
+                else
+                {
+                    const auto found = std::find_if(state.battlefield.begin(), state.battlefield.end(),
+                        [&](const Permanent& p) { return p.card.m_number == target; });
+                    if (found == state.battlefield.end()) { continue; }
+                    d.kind = "permanent";
+                    d.who = found->controller_index == state.active_player_index ? "you" : "opponent";
+                    d.card_num = found->card.m_number;
+                    d.card_name = found->card.m_name;
+                }
                 tgts.push_back(std::move(d));
             }
         }
@@ -12537,7 +12984,7 @@ Card* AIEngine::ChooseDiscard(GameState& state)
                 // the trial on an empty one). Replaying it anyway is a train/serve split: the label
                 // came from a fresh search, the realised game from a stale plan. Drop the line so
                 // next turn re-searches the state we actually created.
-                if (s_discard_reline) { m_committed_line.clear(); }
+                if (s_discard_reline) { ClearCommittedContinuation(); }
                 return &ap.hand[j];
             }
         }

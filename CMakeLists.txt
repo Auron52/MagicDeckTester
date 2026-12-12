@@ -534,6 +534,7 @@ add_executable(mtg-test
     test/unit/test_scute_cub.cpp
     test/unit/test_moraug.cpp
     test/unit/test_combat_staged_out.cpp
+    test/unit/test_combat_entry_markers.cpp
     test/unit/test_sac_fodder_menu.cpp
     test/unit/test_kessig_wolf_run.cpp
     test/unit/test_landfall_self_payoffs.cpp
@@ -633,6 +634,9 @@ add_executable(mtg-test
     test/unit/test_generator_servant.cpp
     test/unit/test_garth_lotus_crack.cpp
     test/unit/test_opponent_draw_targets.cpp
+    test/unit/test_coin_route.cpp
+    test/unit/test_passive_bp_records.cpp
+    test/unit/test_observed_continuation.cpp
     test/unit/test_rock_seq_credit.cpp
     test/unit/test_rock_feed_order.cpp
     test/unit/test_servant_haste_keep.cpp
@@ -746,6 +750,13 @@ add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_keep_table.cpp
     test/unit/test_provider_heuristic_required.cpp
     test/unit/test_rollout_cut_store.cpp
+    test/unit/test_passive_bp_records.cpp
+    test/unit/test_observed_continuation.cpp
+    test/unit/test_bloodsun_nestedbp.cpp
+    test/unit/test_combat_entry_markers.cpp
+    test/unit/test_doth_axis.cpp
+    test/unit/test_hinata_cast_order.cpp
+    test/unit/test_rfx_pipeline.cpp
 )
 target_link_libraries(mtg-regression-test PRIVATE mtg-core doctest::doctest)
 # Unit-test TUs are compile-heavy and are never used by the simulator. On the

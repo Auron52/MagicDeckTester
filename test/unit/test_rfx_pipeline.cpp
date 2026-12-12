@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
+#include "ai/BoardIdentity.h"
 #include "ai/Combat.h"
 #include "ai/DecisionProviders.h"
 #include "ai/ManaPayment.h"
@@ -3357,4 +3358,1614 @@ TEST_CASE("escape-scry arm W: a scry-only Escape plan is move-ordered LAST; noth
     std::vector<Action> cands{ EscapeAt(4002) };
     CHECK(P.PlanMoveOrderBack(s, cands, { 0 }, false));
     CHECK_FALSE(P.PlanMoveOrderBack(s, cands, {}, false));
+}
+
+// ---- Forbidden Orchard tapped BEFORE Blasphemous Act (TurnSolver::IsOrchardPreCastTap) ----------------------
+// Stuffy smoke d5 s1001 gi6 T3: Orchard + Mountain + Sacred Foundry, two creatures of ours and three of the
+// opponent's. The Act reads {3}{R} off five creatures -- one mana short. Tapping the Orchard FIRST (its Spirit is
+// the sixth creature, the mana floats) and then casting the Act for {2}{R} is legal; a Spirit made while paying is
+// too late (CR 601.2f locks the total cost before the mana abilities of 601.2g). The search must price that line
+// as payable, and both plan appliers must apply the tap before the cast.
+namespace
+{
+GameState OrchardActBoard()
+{
+    EnsureCardsRfx();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number         = 5;
+    s.phase               = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 1501);
+    PutRfx(s, "Mountain", 1502);
+    PutRfx(s, "Sacred Foundry", 1503);
+    TokenRfx(s, 1504, 0, 1, 1, "Goblin").entered_this_turn = true;   // summoning-sick: no attack line
+    TokenRfx(s, 1505, 0, 1, 1, "Goblin").entered_this_turn = true;
+    TokenRfx(s, 1506, 1, 3, 3, "Beast");
+    TokenRfx(s, 1507, 1, 1, 1, "Spirit");
+    TokenRfx(s, 1508, 1, 1, 1, "Spirit");
+    Card act = DefRfx("Blasphemous Act").card;
+    act.m_number = 1520;
+    s.players[0].hand.push_back(act);
+    for (int i = 0; i < 10; ++i)
+    { Card m = DefRfx("Mountain").card; m.m_number = 1530 + i; s.players[0].library.push_back(m); }
+    return s;
+}
+bool CastsAct(const TurnSolver::Plan& p)
+{
+    return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Blasphemous Act"; });
+}
+bool TapsOrchard(const TurnSolver::Plan& p)
+{
+    return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+        { return a.kind == Action::Kind::BankManaTap && a.card_name.str() == "Forbidden Orchard"; });
+}
+int CreatureCount(const GameState& s)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.card.IsCreature()) { ++n; } }
+    return n;
+}
+}   // namespace
+
+TEST_CASE("Forbidden Orchard: tap it, then Blasphemous Act for {2}{R} -- offered, paid, lockstep")
+{
+    const GameState initial = OrchardActBoard();
+    REQUIRE(EffectiveSpellCost(DefRfx("Blasphemous Act"), initial).generic == 3);   // five creatures: {3}{R}
+    const auto plans = TurnSolver::EnumerateMainPlans(initial, true);
+    int checked = 0;
+    for (const auto& p : plans)
+    {
+        if (!CastsAct(p) || !TapsOrchard(p)) { continue; }
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, true);
+        GameState exec = initial;
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, p, true);
+        eng.TakeTurn(exec, true, ResolveStackRfx);
+        for (const GameState* g : { &roll, &exec })
+        {
+            CHECK(GyCount(*g, 0, "Blasphemous Act") == 1);   // it was cast, for {2}{R}
+            CHECK(CreatureCount(*g) == 0);                    // and swept all six creatures, the new Spirit too
+            for (const Permanent& q : g->battlefield)
+            { if (q.card.IsLand()) { CHECK(q.tapped); } }
+        }
+        ++checked;
+    }
+    CHECK(checked >= 1);   // the line is enumerated (the Orchard's Spirit credited to the Act's cost)
+}
+
+TEST_CASE("Forbidden Orchard: IsOrchardPreCastTap names an Orchard BankManaTap only")
+{
+    Action orchard;
+    orchard.kind = Action::Kind::BankManaTap;
+    orchard.card_name = "Forbidden Orchard";
+    CHECK(TurnSolver::IsOrchardPreCastTap(orchard));
+    Action mountain = orchard;
+    mountain.card_name = "Mountain";
+    CHECK_FALSE(TurnSolver::IsOrchardPreCastTap(mountain));
+    Action cast = orchard;
+    cast.kind = Action::Kind::CastFromHand;
+    CHECK_FALSE(TurnSolver::IsOrchardPreCastTap(cast));
+}
+
+
+namespace
+{
+Action OrchardTapRfx(int id, char face)
+{
+    Action a;
+    a.kind = Action::Kind::BankManaTap;
+    a.card_name = "Forbidden Orchard";
+    a.sac_source_id = id;
+    a.chosen_float_color = std::string(1, face);
+    return a;
+}
+Action HandCastRfx(const GameState& s, const char* name)
+{
+    Action a;
+    a.kind = Action::Kind::CastFromHand;
+    a.def = &DefRfx(name);
+    a.card_name = a.def->card.m_name;
+    a.hand_index = 0;
+    a.cost = EffectiveSpellCost(*a.def, s);
+    a.is_noncreature = !a.def->card.IsCreature();
+    return a;
+}
+bool CastsRfx(const TurnSolver::Plan& p, const char* name)
+{
+    return std::any_of(p.actions.begin(), p.actions.end(), [&](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && a.card_name.str() == name; });
+}
+GameState OrchardChainPrefixBoardRfx()
+{
+    GameState s = ArmedState();
+    s.m_provider = &StuffyP();
+    s.phase = Phase::PreCombatMain;
+    s.uses_second_main = true;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 1601);
+    PutRfx(s, "Forbidden Orchard", 1602);
+    PutRfx(s, "Mountain", 1603);
+    PutRfx(s, "Mountain", 1604);
+    PutRfx(s, "Mogg Maniac", 1605);
+    PutRfx(s, "Mogg Maniac", 1606);
+    for (int i = 0; i < 6; ++i) { TokenRfx(s, 1610 + i, 1, 1, 1, "Spirit"); }
+    HandRfx(s, "Chain Reaction", 1620);
+    for (int i = 0; i < 10; ++i)
+    { Card m = DefRfx("Mountain").card; m.m_number = 1630 + i; s.players[0].library.push_back(m); }
+    return s;
+}
+}   // namespace
+
+TEST_CASE("Forbidden Orchard: pinned colours must pay Mogg before a d0 plan replaces best")
+{
+    GameState s = ArmedState();
+    s.m_provider = &StuffyP();
+    s.phase = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 1701);
+    PutRfx(s, "Forbidden Orchard", 1702);
+    HandRfx(s, "Mogg Maniac", 1703);
+    const Action mogg = HandCastRfx(s, "Mogg Maniac");
+    std::vector<Action> acts{ mogg, OrchardTapRfx(1701, 'W'), OrchardTapRfx(1702, 'W') };
+    const std::vector<int> order{ 0, 1, 2 };
+    CHECK_FALSE(TurnSolver::OrderPaysSequentially(s, acts, order));
+    acts[2].chosen_float_color = "R";
+    CHECK(TurnSolver::OrderPaysSequentially(s, acts, order));
+    acts[1].chosen_float_color = "R";
+    CHECK(TurnSolver::OrderPaysSequentially(s, acts, order));
+    const auto p = TurnSolver::SolveUncached(s, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(p, "Mogg Maniac"));
+    GameState applied = s;
+    TurnSolver::ApplyPlan(applied, p, true);
+    CHECK(applied.players[0].hand.empty());
+    CHECK(std::any_of(applied.battlefield.begin(), applied.battlefield.end(), [](const Permanent& q)
+        { return q.controller_index == 0 && q.card.m_name.str() == "Mogg Maniac"; }));
+}
+
+TEST_CASE("Forbidden Orchard: selected Spirits enable Chain's main-1 lethal exception; unselected taps do not")
+{
+    const StuffyArm arm(1, 1);
+    const GameState s = OrchardChainPrefixBoardRfx();
+    const Action chain = HandCastRfx(s, "Chain Reaction");
+    const std::vector<Action> acts{ chain, OrchardTapRfx(1601, 'R'), OrchardTapRfx(1602, 'R') };
+    const std::vector<int> none{ 0 }, one{ 0, 1 }, both{ 0, 1, 2 };
+    REQUIRE(StuffyP().CollectedActionAllowed(s, chain, true));   // collection keeps the possible line
+    CHECK_FALSE(StuffyP().SelectedPrefixActionsAllowed(s, acts, none, true));
+    CHECK(StuffyP().ExtraLethalDamage(s, { chain.def }) == 16);   // 8 creatures, two reflectors
+    GameState p1 = s;
+    REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(p1, acts, &one));
+    CHECK_FALSE(StuffyP().SelectedPrefixActionsAllowed(p1, acts, one, true));
+    GameState p2 = s;
+    REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(p2, acts, &both));
+    CHECK(StuffyP().SelectedPrefixActionsAllowed(p2, acts, both, true));
+    CHECK(StuffyP().ExtraLethalDamage(p2, { chain.def }) == 20);  // 10 creatures; actual selected prefix
+    for (const auto& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (!CastsRfx(p, "Chain Reaction")) { continue; }
+        CHECK(std::count_if(p.actions.begin(), p.actions.end(), TurnSolver::IsOrchardPreCastTap) == 2);
+    }
+    const auto p = TurnSolver::SolveUncached(s, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(p, "Chain Reaction"));
+    CHECK(p.wins_this_turn);
+    CHECK(std::count_if(p.actions.begin(), p.actions.end(), TurnSolver::IsOrchardPreCastTap) == 2);
+    GameState applied = s;
+    TurnSolver::ApplyPlan(applied, p, true);
+    CHECK(applied.players[1].life <= 0);
+}
+
+
+namespace
+{
+struct StuffyOrchardEvalArm
+{
+    std::int8_t saved = heurarm::t_arm[heurarm::STUFFY_ORCHARD_HOLD_EVAL];
+    StuffyOrchardEvalArm() { heurarm::t_arm[heurarm::STUFFY_ORCHARD_HOLD_EVAL] = 1; }
+    ~StuffyOrchardEvalArm() { heurarm::t_arm[heurarm::STUFFY_ORCHARD_HOLD_EVAL] = saved; }
+};
+GameState StuffyOrchardGreedyBoard()
+{
+    GameState s = ArmedState();
+    s.m_provider = &StuffyP();
+    s.phase = Phase::PreCombatMain;
+    s.uses_second_main = true;
+    s.deck_has_spell_target_watch = false;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 18001);
+    PutRfx(s, "Plains", 18002);
+    PutRfx(s, "Mountain", 18003);
+    PutRfx(s, "Mountain", 18004);
+    for (int i = 0; i < 8; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 18100 + i; s.players[0].library.push_back(c); }
+    return s;
+}
+}
+
+TEST_CASE("Stuffy Orchard greedy: deploy the zero-power combo engine before crossing combat")
+{
+    const StuffyOrchardEvalArm hold;
+    GameState s = StuffyOrchardGreedyBoard();
+    PutRfx(s, "Mountain", 18005);
+    HandRfx(s, "Stuffy Doll", 18010);
+    const auto p = TurnSolver::SolveUncached(s, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(p, "Stuffy Doll"));
+    TurnSolver::ApplyPlan(s, p, true);
+    CHECK(s.players[0].hand.empty());
+    CHECK(FindByName(s, "Stuffy Doll") != nullptr);
+}
+
+TEST_CASE("Stuffy Orchard greedy: protect the Guilty Conscience reflector before actual combat")
+{
+    const StuffyOrchardEvalArm hold;
+    GameState initial = StuffyOrchardGreedyBoard();
+    initial.players[1].life = 17;
+    PutRfx(initial, "Screaming Nemesis", 18006);
+    AttachGc(initial, 18007, 18006);
+    HandRfx(initial, "Loran's Escape", 18010);
+    const auto p = TurnSolver::SolveUncached(initial, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(p, "Loran's Escape"));
+    REQUIRE(LoranTargetOf(p) == 18006);
+    GameState roll = initial;
+    TurnSolver::ApplyPlan(roll, p, true);
+    REQUIRE(Find(roll, 18006) != nullptr);
+    CHECK(Find(roll, 18006)->HasKeyword(Keyword::Indestructible));
+    RolloutSimulateCombat(roll);
+    CHECK(roll.players[1].life <= 0);
+    GameState actual = initial;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, p, true);
+    eng.TakeTurn(actual, true, ResolveStackRfx);
+    actual.phase = Phase::Combat;
+    GameEngine game(eng);
+    MtgTestSeam::GeCombatPhase(game, actual);
+    CHECK(actual.players[1].life <= 0);
+    CHECK(actual.players[1].life == roll.players[1].life);
+}
+
+TEST_CASE("Stuffy Orchard greedy: retain the fourth main-2 mana when main-1 has no cast")
+{
+    const StuffyOrchardEvalArm hold;
+    GameState s = StuffyOrchardGreedyBoard();
+    s.players[1].life = 20;
+    HandRfx(s, "Stuffy Doll", 18010); // five mana: not yet castable
+    const auto p = TurnSolver::SolveUncached(s, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    TurnSolver::ApplyPlan(s, p, true);
+    REQUIRE(Find(s, 18001) != nullptr);
+    CHECK_FALSE(Find(s, 18001)->tapped);
+    RolloutSimulateCombat(s);
+    CHECK(AvailableManaPool(s).Total() == 4);
+}
+
+
+TEST_CASE("Orchard prefix admission: Escape can target the Spirit a real selected tap creates")
+{
+    GameState initial = ArmedState();
+    initial.m_provider = &StuffyP();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 20001);
+    HandRfx(initial, "Loran's Escape", 20002);
+    for (int i = 0; i < 6; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 20100 + i; initial.players[0].library.push_back(c); }
+    REQUIRE(initial.battlefield.size() == 1);
+    REQUIRE_FALSE(initial.battlefield.front().card.IsCreature());
+    REQUIRE_FALSE(initial.battlefield.front().card.HasType(CardType::Artifact));
+    bool found = false;
+    for (const auto& p : TurnSolver::EnumerateMainPlans(initial, false))
+    {
+        if (!CastsRfx(p, "Loran's Escape")) { continue; }
+        const auto bank_count = std::count_if(p.actions.begin(), p.actions.end(), TurnSolver::IsOrchardPreCastTap);
+        REQUIRE(bank_count == 1);
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, false);
+        REQUIRE(GyCount(roll, 0, "Loran's Escape") == 1);
+        const auto spirit = std::find_if(roll.battlefield.begin(), roll.battlefield.end(), [](const Permanent& q)
+            { return q.controller_index == 1 && q.is_token && q.card.IsCreature(); });
+        REQUIRE(spirit != roll.battlefield.end());
+        CHECK(spirit->HasKeyword(Keyword::Indestructible));
+        const int actual_spirit_id = spirit->card.m_number;
+        GameState actual = initial;
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        eng.SetSearchPostCombat(true);
+        MtgTestSeam::CommitPhasePlan(eng, p, false);
+        eng.TakeTurn(actual, false, ResolveStackRfx);
+        REQUIRE(GyCount(actual, 0, "Loran's Escape") == 1);
+        const Permanent* committed_spirit = Find(actual, actual_spirit_id);
+        REQUIRE(committed_spirit != nullptr);
+        CHECK(committed_spirit->HasKeyword(Keyword::Indestructible));
+        CHECK(actual.next_token_number == roll.next_token_number);
+        found = true;
+        break;
+    }
+    CHECK(found);
+}
+
+TEST_CASE("Orchard prefix admission: a later Soulstoke put preserves the selected Orchard payment")
+{
+    GameState initial = ArmedState();
+    const GenericProvider provider;
+    initial.m_provider = &provider;
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 21001);
+    PutRfx(initial, "Mountain", 21002);
+    PutRfx(initial, "Plains", 21003);
+    PutRfx(initial, "Forest", 21004);
+    PutRfx(initial, "Incandescent Soulstoke", 21005);
+    HandRfx(initial, "Avenger of Zendikar", 21010);
+    HandRfx(initial, "Loran's Escape", 21011);
+    HandRfx(initial, "Might of Old Krosa", 21012);
+    for (int i = 0; i < 6; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 21100 + i; initial.players[0].library.push_back(c); }
+    const int spirit_number = initial.next_token_number;
+    bool found = false;
+    for (const auto& p : TurnSolver::EnumerateMainPlans(initial, false))
+    {
+        if (!p.orchard_collection_prefix) { continue; }
+        const bool spirit_trick = std::any_of(p.actions.begin(), p.actions.end(), [&](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand && a.card_name == "Loran's Escape"
+                && a.enchant_target == spirit_number; });
+        const bool put_trick = std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand && a.trick_put_target
+                && a.trick_hand_target == "Avenger of Zendikar"; });
+        const bool put = std::any_of(p.actions.begin(), p.actions.end(), [&](const Action& a)
+            { return TurnSolver::IsPreTrickPut(p.actions, a); });
+        if (!spirit_trick || !put_trick || !put) { continue; }
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, false);
+        const Permanent* spirit = Find(roll, spirit_number);
+        REQUIRE(spirit != nullptr);
+        CHECK(spirit->controller_index == 1);
+        CHECK(spirit->HasKeyword(Keyword::Indestructible));
+        CHECK(GyCount(roll, 0, "Loran's Escape") == 1);
+        CHECK(GyCount(roll, 0, "Might of Old Krosa") == 1);
+        CHECK(Find(roll, 21010) != nullptr);
+        GameState actual = initial;
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        eng.SetSearchPostCombat(true);
+        MtgTestSeam::CommitPhasePlan(eng, p, false);
+        eng.TakeTurn(actual, false, ResolveStackRfx);
+        const Permanent* committed = Find(actual, spirit_number);
+        REQUIRE(committed != nullptr);
+        CHECK(committed->controller_index == 1);
+        CHECK(committed->HasKeyword(Keyword::Indestructible));
+        CHECK(GyCount(actual, 0, "Loran's Escape") == 1);
+        CHECK(GyCount(actual, 0, "Might of Old Krosa") == 1);
+        CHECK(Find(actual, 21010) != nullptr);
+        CHECK(actual.next_token_number == roll.next_token_number);
+        found = true;
+        break;
+    }
+    CHECK(found);
+}
+
+TEST_CASE("Orchard prefix admission: a required fetch remains before the bank and consumes its pin once")
+{
+    GameState initial = ArmedState();
+    const GenericProvider provider;
+    initial.m_provider = &provider;
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    initial.deck_has_land_search = true;
+    PutRfx(initial, "Forbidden Orchard", 22001);
+    PutRfx(initial, "Arid Mesa", 22002);
+    HandRfx(initial, "Loran's Escape", 22010);
+    HandRfx(initial, "Lightning Bolt", 22011);
+    for (int i = 0; i < 6; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 22100 + i; initial.players[0].library.push_back(c); }
+    const int spirit_number = initial.next_token_number;
+    bool found = false;
+    for (const auto& p : TurnSolver::EnumerateMainPlans(initial, false))
+    {
+        if (!p.orchard_collection_prefix || TurnSolver::CollectedOrchardPreludeMask(p) == 0) { continue; }
+        if (!CastsRfx(p, "Loran's Escape") || !CastsRfx(p, "Lightning Bolt")) { continue; }
+        const auto check = [&](const GameState& s)
+        {
+            CHECK(Find(s, 22002) == nullptr);
+            CHECK(GyCount(s, 0, "Arid Mesa") == 1);
+            CHECK(GyCount(s, 0, "Loran's Escape") == 1);
+            CHECK(GyCount(s, 0, "Lightning Bolt") == 1);
+            REQUIRE(Find(s, spirit_number) != nullptr);
+            CHECK(Find(s, spirit_number)->controller_index == 1);
+            CHECK(Find(s, spirit_number)->HasKeyword(Keyword::Indestructible));
+            CHECK(s.players[0].life == initial.players[0].life - 1);
+            CHECK(s.players[1].life == initial.players[1].life - 3);
+        };
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, false);
+        check(roll);
+        GameState actual = initial;
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        eng.SetSearchPostCombat(true);
+        MtgTestSeam::CommitPhasePlan(eng, p, false);
+        eng.TakeTurn(actual, false, ResolveStackRfx);
+        check(actual);
+        CHECK(actual.next_token_number == roll.next_token_number);
+        found = true;
+        break;
+    }
+    CHECK(found);
+}
+
+
+namespace
+{
+// These mechanics fixtures deliberately exercise an already selected first-main
+// cast. Keep that explicit escape arm independent of the shipped main-two policy.
+struct HinataFirstMainMechanicsArm
+{
+    std::int8_t saved = heurarm::t_arm[heurarm::HINATA_ALL_MAIN2];
+    HinataFirstMainMechanicsArm() { heurarm::t_arm[heurarm::HINATA_ALL_MAIN2] = 0; }
+    ~HinataFirstMainMechanicsArm() { heurarm::t_arm[heurarm::HINATA_ALL_MAIN2] = saved; }
+};
+struct HinataOrchardJointArm
+{
+    const HinataFirstMainMechanicsArm first_main;
+    std::int8_t saved = heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL];
+    std::int8_t saved_prep = heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP];
+    HinataOrchardJointArm()
+    {
+        // Exercise the legacy joint arm independently of automatic preparation.
+        heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+        heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 1;
+    }
+    ~HinataOrchardJointArm()
+    {
+        heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = saved;
+        heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = saved_prep;
+    }
+};
+GameState HinataOrchardJointBoard()
+{
+    static const HinataProvider provider;
+    GameState s = ArmedState();
+    s.m_provider = &provider;
+    s.phase = Phase::PreCombatMain;
+    s.uses_second_main = true;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Reflecting Pool", 19001);
+    PutRfx(s, "Forbidden Orchard", 19002);
+    PutRfx(s, "Ornithopter of Paradise", 19003);
+    PutRfx(s, "Reflecting Pool", 19004);
+    PutRfx(s, "Hinata, Dawn-Crowned", 19005);
+    PutRfx(s, "Forbidden Orchard", 19006);
+    TokenRfx(s, 19010, 1, 3, 3, "Creature");
+    TokenRfx(s, 19011, 1, 1, 1, "Spirit");
+    TokenRfx(s, 19012, 1, 1, 1, "Spirit");
+    for (int i = 0; i < 16; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 19100 + i; s.players[0].library.push_back(c); }
+    return s;
+}
+int JointOrchardBanks(const TurnSolver::Plan& p)
+{
+    return static_cast<int>(std::count_if(p.actions.begin(), p.actions.end(), TurnSolver::IsOrchardPreCastTap));
+}
+}
+
+TEST_CASE("Hinata Orchard joint ranking: actual discounted Soulfire retains two continuation mana")
+{
+    const HinataOrchardJointArm arm;
+    const GameState initial = []
+    {
+        GameState s = HinataOrchardJointBoard();
+        HandRfx(s, "Soulfire Eruption", 19020);
+        return s;
+    }();
+    REQUIRE(EffectiveSpellCost(DefRfx("Soulfire Eruption"), initial).generic == 1);
+    const auto p = TurnSolver::SolveUncached(initial, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(p, "Soulfire Eruption"));
+    CHECK(JointOrchardBanks(p) == 1); // another tap cannot reduce below RRR
+    GameState roll = initial;
+    TurnSolver::ApplyPlan(roll, p, true);
+    CHECK(GyCount(roll, 0, "Soulfire Eruption") == 1);
+    CHECK(AvailableManaPool(roll).Total() >= 2);
+    GameState actual = initial;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, p, true);
+    eng.TakeTurn(actual, true, ResolveStackRfx);
+    CHECK(GyCount(actual, 0, "Soulfire Eruption") == 1);
+    CHECK(AvailableManaPool(actual).Total() >= 2);
+    CHECK(actual.players[1].life == roll.players[1].life);
+}
+
+TEST_CASE("Hinata Orchard joint ranking: bare taps do not spend next-phase mana")
+{
+    const HinataOrchardJointArm arm;
+    GameState s = HinataOrchardJointBoard();
+    const auto p = TurnSolver::SolveUncached(s, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    CHECK(JointOrchardBanks(p) == 0);
+    TurnSolver::ApplyPlan(s, p, true);
+    CHECK(AvailableManaPool(s).Total() == 5);
+}
+
+TEST_CASE("Hinata Orchard joint ranking: no redundant prefix after the discount is saturated")
+{
+    const HinataOrchardJointArm arm;
+    GameState s = HinataOrchardJointBoard();
+    TokenRfx(s, 19013, 1, 1, 1, "Spirit");
+    HandRfx(s, "Soulfire Eruption", 19020);
+    REQUIRE(EffectiveSpellCost(DefRfx("Soulfire Eruption"), s).generic == 0);
+    const auto p = TurnSolver::SolveUncached(s, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(p, "Soulfire Eruption"));
+    CHECK(JointOrchardBanks(p) == 0);
+}
+
+TEST_CASE("Hinata Orchard prefix affordability: new Spirit enables pinned own-target-zero Soulfire")
+{
+    const HinataOrchardJointArm arm;
+    GameState initial = HinataOrchardJointBoard();
+    initial.battlefield.erase(std::remove_if(initial.battlefield.begin(), initial.battlefield.end(),
+        [](const Permanent& q) { return q.card.m_number == 19001 || q.card.m_number == 19003; }),
+        initial.battlefield.end()); // two Orchards and one Reflecting Pool: three actual mana
+    HandRfx(initial, "Soulfire Eruption", 19020);
+    REQUIRE(AvailableManaPool(initial).Total() == 3);
+    REQUIRE(EffectiveSpellCost(DefRfx("Soulfire Eruption"), initial).generic == 1);
+    bool found = false;
+    for (const auto& p : TurnSolver::EnumerateMainPlans(initial, true))
+    {
+        if (JointOrchardBanks(p) != 1) { continue; }
+        const auto cast = std::find_if(p.actions.begin(), p.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand && a.card_name == "Soulfire Eruption"
+                  && a.soulfire_own_targets == 0; });
+        if (cast == p.actions.end()) { continue; }
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, true);
+        if (GyCount(roll, 0, "Soulfire Eruption") != 1) { continue; }
+        GameState actual = initial;
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, p, true);
+        eng.TakeTurn(actual, true, ResolveStackRfx);
+        REQUIRE(GyCount(actual, 0, "Soulfire Eruption") == 1);
+        CHECK(Find(actual, 19005) != nullptr); // the declared variant did not target Hinata
+        found = true;
+        break;
+    }
+    CHECK(found);
+}
+
+TEST_CASE("Soulfire target declaration: a payment Spirit is too late, a pre-cast Spirit is legal")
+{
+    const HinataFirstMainMechanicsArm first_main;
+    bool bank_first = false;
+    SUBCASE("Spirit created during payment") { bank_first = false; }
+    SUBCASE("Spirit created before target declaration") { bank_first = true; }
+    static const HinataProvider provider;
+    GameState initial = ArmedState();
+    initial.m_provider = &provider;
+    initial.phase = Phase::PreCombatMain;
+    initial.uses_second_main = true;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Hinata, Dawn-Crowned", 19201);
+    PutRfx(initial, "Forbidden Orchard", 19202);
+    for (int i = 0; i < 3; ++i)
+    {
+        PutRfx(initial, "Mountain", 19210 + i);
+        TokenRfx(initial, 19220 + i, 1, 1, 1, "Spirit");
+    }
+    HandRfx(initial, "Soulfire Eruption", 19230);
+    for (int i = 0; i < 16; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 19300 + i; initial.players[0].library.push_back(c); }
+    bool targets_self = false;
+    const int declared_count = SoulfireTargetCount(initial, 0, targets_self) + (bank_first ? 1 : 0);
+    REQUIRE(targets_self);
+    TurnSolver::Plan plan;
+    if (bank_first) { plan.actions.push_back(OrchardTapRfx(19202, 'R')); }
+    plan.actions.push_back(HandCastRfx(initial, "Soulfire Eruption"));
+    const auto check = [&](const GameState& state)
+    {
+        CHECK(GyCount(state, 0, "Soulfire Eruption") == 1);
+        CHECK(state.players[0].library.size() == initial.players[0].library.size() - declared_count);
+        CHECK(std::count_if(state.players[0].hand.begin(), state.players[0].hand.end(),
+            [](const Card& c) { return c.m_is_staged; })
+            + static_cast<int>(state.players[0].staged_cards.size()) == declared_count);
+        CHECK(state.next_token_number == initial.next_token_number + 1);
+    };
+    GameState roll = initial;
+    TurnSolver::ApplyPlan(roll, plan, true);
+    check(roll);
+    GameState actual = initial;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, plan, true);
+    eng.TakeTurn(actual, true, ResolveStackRfx);
+    check(actual);
+}
+
+TEST_CASE("Soulfire target declaration: human subsets are chosen before payment and pay their real bill")
+{
+    bool empty = false;
+    SUBCASE("one target pays eight mana") { empty = false; }
+    SUBCASE("zero targets pays nine mana") { empty = true; }
+    GameState initial = ArmedState();
+    initial.phase = Phase::PreCombatMain;
+    initial.uses_second_main = true;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Hinata, Dawn-Crowned", 19401);
+    PutRfx(initial, "Forbidden Orchard", 19402);
+    for (int i = 0; i < 8; ++i) { PutRfx(initial, "Mountain", 19410 + i); }
+    HandRfx(initial, "Soulfire Eruption", 19430);
+    for (int i = 0; i < 16; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 19500 + i; initial.players[0].library.push_back(c); }
+    int asks = 0;
+    SoulfireTargetChooser chooser = [&](const GameState& state, int, const std::string&,
+        const std::vector<int>& legal, int minimum, const std::vector<int>&) -> std::vector<int>
+    {
+        ++asks;
+        CHECK(minimum == 0);
+        CHECK(SpareUntappedMana(state, 0) == 9);
+        CHECK(state.players[0].library.size() == 16);
+        CHECK(state.next_token_number == initial.next_token_number);
+        CHECK(legal.size() == static_cast<std::size_t>(gamesetup::OpponentHeads() + 2));
+        return empty ? std::vector<int>{} : std::vector<int>{ TARGET_OPP_FACE };
+    };
+    struct RestoreChooser
+    {
+        SoulfireTargetChooser* saved = g_play_soulfire_chooser;
+        ~RestoreChooser() { g_play_soulfire_chooser = saved; }
+    } restore;
+    g_play_soulfire_chooser = &chooser;
+    const auto check = [&](const GameState& state)
+    {
+        CHECK(GyCount(state, 0, "Soulfire Eruption") == 1);
+        CHECK(state.players[0].library.size() == static_cast<std::size_t>(empty ? 16 : 15));
+        CHECK(AvailableManaPool(state).Total() == (empty ? 0 : 1));
+    };
+    TurnSolver::Plan plan;
+    plan.actions.push_back(HandCastRfx(initial, "Soulfire Eruption"));
+    GameState roll = initial;
+    TurnSolver::ApplyPlan(roll, plan, true);
+    check(roll);
+    GameState actual = initial;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    ManaPool available = AvailableManaPool(actual);
+    MtgTestSeam::CastSpellFromHand(eng, actual, actual.players[0].hand.front(), available, 0);
+    REQUIRE(actual.stack.size() == 1);
+    REQUIRE(actual.stack.back().soulfire_targets.has_value());
+    CHECK(actual.stack.back().soulfire_targets->size() == static_cast<std::size_t>(empty ? 0 : 1));
+    ResolveStackRfx(actual);
+    check(actual);
+    CHECK(asks == 2);
+}
+
+TEST_CASE("Soulfire target declaration: removed targets do not redirect onto replacement creatures")
+{
+    GameState state = ArmedState();
+    PutRfx(state, "Hinata, Dawn-Crowned", 19601);
+    TokenRfx(state, 19602, 1, 1, 1, "Spirit");
+    TokenRfx(state, 19603, 1, 1, 1, "Spirit");
+    for (int i = 0; i < 16; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 19700 + i; state.players[0].library.push_back(c); }
+    const auto targets = DeclareSoulfireTargets(state, 0, 0, DefRfx("Soulfire Eruption"));
+    state.battlefield.erase(state.battlefield.begin() + 1);
+    TokenRfx(state, 19604, 1, 1, 1, "Spirit");
+    const int expected = static_cast<int>(targets.size()) - 1;
+    StackEntry entry;
+    entry.type = StackEntry::EntryType::Spell;
+    entry.source = DefRfx("Soulfire Eruption").card;
+    entry.controller_index = 0;
+    entry.soulfire_targets = targets;
+    EffectHandler::Resolve(state, entry, DefRfx("Soulfire Eruption"));
+    CHECK(state.players[0].library.size() == static_cast<std::size_t>(16 - expected));
+    REQUIRE(Find(state, 19604) != nullptr);
+    CHECK(Find(state, 19604)->damage == 0);
+}
+
+
+TEST_CASE("Soulfire target declaration: Krark's winning copy inherits the paid spell's target count")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PreCombatMain;
+    initial.uses_second_main = true;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Hinata, Dawn-Crowned", 19801);
+    PutRfx(initial, "Krark, the Thumbless", 19802);
+    PutRfx(initial, "Forbidden Orchard", 19803);
+    for (int i = 0; i < 3; ++i)
+    {
+        PutRfx(initial, "Mountain", 19810 + i);
+        TokenRfx(initial, 19820 + i, 1, 1, 1, "Spirit");
+    }
+    HandRfx(initial, "Soulfire Eruption", 19830);
+    bool self = false;
+    const int count = SoulfireTargetCount(initial, 0, self);
+    for (int i = 0; i < 24; ++i)
+    {
+        Card c = DefRfx(i == 0 || i == count ? "Lightning Bolt" : "Mountain").card;
+        c.m_number = 19900 + i;
+        initial.players[0].library.push_back(c);
+    }
+    for (initial.game_seed = 1; !CoinFlipResultAt(initial, 19802, 0, 0, true); ++initial.game_seed) {}
+    TurnSolver::Plan plan;
+    plan.actions.push_back(HandCastRfx(initial, "Soulfire Eruption"));
+    const auto check = [&](const GameState& state)
+    {
+        CHECK(GyCount(state, 0, "Soulfire Eruption") == 1);
+        CHECK(state.players[0].library.size() == static_cast<std::size_t>(24 - count * 2));
+        CHECK(state.players[1].life == initial.players[1].life - 2);
+        CHECK(state.next_token_number == initial.next_token_number + 1);
+        REQUIRE(state.coin_flip_events_by_card.size() == 1);
+        CHECK((state.coin_flip_events_by_card[0] == std::pair<int,int>{19802, 1}));
+    };
+    GameState roll = initial;
+    TurnSolver::ApplyPlan(roll, plan, true);
+    check(roll);
+    GameState actual = initial;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    ManaPool available = AvailableManaPool(actual);
+    MtgTestSeam::CastSpellFromHand(eng, actual, actual.players[0].hand.front(), available, 0);
+    ResolveStackRfx(actual);
+    check(actual);
+}
+
+
+TEST_CASE("Orchard prefix state fold preserves every physical outcome and prefix value")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 24001);
+    PutRfx(initial, "Forbidden Orchard", 24002);
+    // A real post-prefix target and cost dependency, besides the bank-only plans.
+    HandRfx(initial, "Loran's Escape", 24003);
+    for (int i = 0; i < 6; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 24100 + i; initial.players[0].library.push_back(c); }
+    struct Arm
+    {
+        std::int8_t saved = heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD];
+        ~Arm() { heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = saved; }
+    } restore;
+    heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 0;
+    const auto old = TurnSolver::EnumerateMainPlans(initial, false);
+    heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 1;
+    const auto folded = TurnSolver::EnumerateMainPlans(initial, false);
+    REQUIRE(folded.size() < old.size());
+    struct Outcome { GameState board; int value; bool wins; };
+    const auto apply = [&](const auto& plans)
+    {
+        std::vector<Outcome> out;
+        for (const auto& plan : plans)
+        {
+            GameState board = initial;
+            TurnSolver::ApplyPlan(board, plan, false);
+            out.push_back({std::move(board), plan.value, plan.wins_this_turn});
+        }
+        return out;
+    };
+    const auto before = apply(old), after = apply(folded);
+    const auto covers = [](const auto& a, const auto& b)
+    {
+        for (const auto& outcome : a)
+        {
+            CHECK(std::any_of(b.begin(), b.end(), [&](const auto& candidate)
+            { return outcome.value == candidate.value && outcome.wins == candidate.wins
+                  && boardid::BoardsEqual(outcome.board, candidate.board); }));
+        }
+    };
+    covers(before, after);
+    covers(after, before);
+}
+
+
+TEST_CASE("Orchard prefix state fold leaves speculative-payment trigger observers intact")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 25001);
+    PutRfx(initial, "Forbidden Orchard", 25002);
+    HandRfx(initial, "Loran's Escape", 25003);
+    struct Observer
+    {
+        std::int8_t saved = heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD];
+        int* prior = g_deferred_orchard_spirits;
+        int count = 0;
+        Observer() { g_deferred_orchard_spirits = &count; }
+        ~Observer()
+        {
+            g_deferred_orchard_spirits = prior;
+            heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = saved;
+        }
+    } observer;
+    heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 0;
+    const auto before = TurnSolver::EnumerateMainPlans(initial, false);
+    const int old_count = observer.count;
+    observer.count = 0;
+    heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 1;
+    const auto after = TurnSolver::EnumerateMainPlans(initial, false);
+    CHECK(old_count > 0);
+    CHECK(observer.count == old_count);
+    CHECK(after.size() == before.size());
+}
+
+TEST_CASE("Hinata automatic payoff preparation moves required red Orchard before Soulfire declaration")
+{
+    struct Arm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        Arm()
+        {
+            heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+            heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 0;
+        }
+        ~Arm() { heurarm::t_arm = saved; }
+    } arm;
+    static const HinataProvider provider;
+    GameState initial = ArmedState();
+    initial.m_provider = &provider;
+    initial.phase = Phase::PostCombatMain;
+    initial.uses_second_main = true;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Hinata, Dawn-Crowned", 19801);
+    PutRfx(initial, "Forbidden Orchard", 19802);
+    PutRfx(initial, "Mountain", 19803);
+    PutRfx(initial, "Mountain", 19804);
+    PutRfx(initial, "Island", 19805);
+    PutRfx(initial, "Sol Ring", 19806);
+    for (int i = 0; i < 6; ++i) { TokenRfx(initial, 19810 + i, 1, 1, 1, "Spirit"); }
+    HandRfx(initial, "Soulfire Eruption", 19830);
+    HandRfx(initial, "Remand", 19831);
+    HandRfx(initial, "Icy Blast", 19832);
+    for (int i = 0; i < 20; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 19900 + i; initial.players[0].library.push_back(c); }
+    REQUIRE(EffectiveSpellCost(DefRfx("Soulfire Eruption"), initial).generic == 0);
+    const std::vector<Action> legal{OrchardTapRfx(19802, 'R'), OrchardTapRfx(19802, 'U')};
+    std::vector<std::vector<Action>> preparations;
+    REQUIRE(provider.AutomaticOrchardPreparations(initial, false, initial.ActivePlayer().hand.front(), legal, preparations));
+    REQUIRE(preparations.size() == 1);
+    const auto& prep = preparations.front();
+    REQUIRE(prep.size() == 1);
+    CHECK(prep.front().chosen_float_color == "R");
+    GameState floated = initial;
+    REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(floated, prep));
+    CHECK(floated.floating_mana.red == 1);
+    CHECK(floated.floating_mana.wild == 0);
+    CHECK(floated.next_token_number == initial.next_token_number + 1);
+    bool targets_self = false;
+    const int declared = SoulfireTargetCount(floated, 0, targets_self);
+    bool found = false;
+    for (const auto& p : TurnSolver::EnumerateMainPlans(initial, false))
+    {
+        if (JointOrchardBanks(p) != 1 || !p.orchard_collection_prefix) { continue; }
+        int casts = 0; const Action* cast = nullptr;
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::CastFromHand) { ++casts; cast = &a; } }
+        if (casts != 1 || cast == nullptr || cast->card_name != "Soulfire Eruption"
+            || cast->soulfire_own_targets != 0 || !cast->remand_by.empty()
+            || !cast->remand_chain_by.empty()) { continue; }
+        const auto check = [&](const GameState& s)
+        {
+            CHECK(GyCount(s, 0, "Soulfire Eruption") == 1);
+            CHECK(s.players[0].library.size() == initial.players[0].library.size() - declared);
+            CHECK(Find(s, 19805) != nullptr);
+            CHECK_FALSE(Find(s, 19805)->tapped); // required red activation did not spend the blue suffix source
+            CHECK(s.floating_mana.wild == 0);
+        };
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, false);
+        check(roll);
+        GameState actual = initial;
+        AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+        engine.SetSearchPostCombat(true);
+        MtgTestSeam::CommitPhasePlan(engine, p, false);
+        engine.TakeTurn(actual, false, ResolveStackRfx);
+        check(actual);
+        found = true;
+        break;
+    }
+    CHECK(found);
+}
+
+TEST_CASE("Hinata automatic payoff preparation enables the generic-discount activation even when colored payment uses no Orchard")
+{
+    struct Arm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        Arm() { heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1; }
+        ~Arm() { heurarm::t_arm = saved; }
+    } arm;
+    static const HinataProvider provider;
+    GameState s = ArmedState();
+    s.m_provider = &provider;
+    s.players[0].life = 9; // suppress Soulfire's optional safe-self target: old8 -> new7
+    s.phase = Phase::PostCombatMain;
+    PutRfx(s, "Hinata, Dawn-Crowned", 20001);
+    PutRfx(s, "Forbidden Orchard", 20002);
+    PutRfx(s, "Island", 20003);
+    PutRfx(s, "Sol Ring", 20004);
+    for (int i = 0; i < 3; ++i) { PutRfx(s, "Mountain", 20010 + i); }
+    HandRfx(s, "Soulfire Eruption", 20020);
+    const ManaCost old_bill = EffectiveSpellCost(DefRfx("Soulfire Eruption"), s);
+    CHECK(old_bill.ManaValue() == 8);
+    CHECK(AvailableManaPool(s).Total() == 7);
+    std::vector<std::vector<Action>> preparations;
+    const std::vector<Action> legal{OrchardTapRfx(20002, 'R'), OrchardTapRfx(20002, 'U')};
+    REQUIRE(provider.AutomaticOrchardPreparations(s, false, s.ActivePlayer().hand.front(), legal, preparations));
+    REQUIRE(preparations.size() == 2);
+    for (const auto& prep : preparations)
+    {
+        REQUIRE(prep.size() == 1);
+        GameState board = s;
+        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(board, prep));
+        const ManaCost bill = EffectiveSpellCost(DefRfx("Soulfire Eruption"), board);
+        CHECK(bill.ManaValue() == 7);
+        ManaPool left, full;
+        CHECK(TapForCostBacktrack(board, bill, false, board.floating_mana,
+              nullptr, nullptr, &left, 0, -1, 0, &full));
+        CHECK(left.Total() == 0);
+    }
+    CHECK_FALSE(provider.AutomaticOrchardPreparations(s, true, s.ActivePlayer().hand.front(), legal, preparations));
+}
+
+TEST_CASE("Hinata automatic payoff preparation retains concrete cumulative blue and future red payment capacity")
+{
+    struct Arm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        Arm() { heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1; }
+        ~Arm() { heurarm::t_arm = saved; }
+    } arm;
+    static const HinataProvider provider;
+    GameState s = ArmedState();
+    s.m_provider = &provider;
+    s.phase = Phase::PostCombatMain;
+    PutRfx(s, "Hinata, Dawn-Crowned", 20101);
+    PutRfx(s, "Mountain", 20102);
+    PutRfx(s, "Mountain", 20103);
+    PutRfx(s, "Island", 20104);
+    PutRfx(s, "Sol Ring", 20105);
+    std::vector<Action> legal;
+    for (int i = 0; i < 4; ++i)
+    {
+        PutRfx(s, "Forbidden Orchard", 20110 + i);
+        legal.push_back(OrchardTapRfx(20110 + i, 'U'));
+        legal.push_back(OrchardTapRfx(20110 + i, 'R'));
+    }
+    for (int i = 0; i < 6; ++i) { TokenRfx(s, 20120 + i, 1, 1, 1, "Spirit"); }
+    HandRfx(s, "Soulfire Eruption", 20130);
+    HandRfx(s, "Ponder", 20131);
+    HandRfx(s, "Preordain", 20132);
+    HandRfx(s, "Reality Spasm", 20133);
+    std::vector<std::vector<Action>> preparations;
+    REQUIRE(provider.AutomaticOrchardPreparations(s, false, s.ActivePlayer().hand.front(), legal, preparations));
+    bool cumulative_blue = false, revealed_red = false;
+    for (const auto& prep : preparations)
+    {
+        REQUIRE(prep.size() == 4);
+        GameState board = s;
+        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(board, prep));
+        CHECK(board.floating_mana.wild == 0);
+        ManaPool left, full;
+        REQUIRE(TapForCostBacktrack(board, EffectiveSpellCost(DefRfx("Soulfire Eruption"), board),
+                false, board.floating_mana, nullptr, nullptr, &left, 0, -1, 0, &full));
+        board.floating_mana = left;
+        ManaCost blue; blue.blue = 4; blue.generic = 1; // U + U + (1 + UU), not max(UU)
+        ManaCost red; red.red = 2; red.generic = 1; // a future RR payoff without recolouring
+        const ManaPool remaining = AvailableManaPool(board);
+        cumulative_blue = cumulative_blue || remaining.CanPay(blue);
+        revealed_red = revealed_red || remaining.CanPay(red);
+    }
+    CHECK(cumulative_blue);
+    CHECK(revealed_red);
+}
+
+TEST_CASE("Hinata automatic payoff preparation restricts pre-Hinata banks to selected Soulfire")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+    static const HinataProvider provider;
+    GameState s = ArmedState(); s.m_provider = &provider; s.phase = Phase::PostCombatMain;
+    PutRfx(s, "Forbidden Orchard", 20201);
+    HandRfx(s, "Soulfire Eruption", 20202);
+    HandRfx(s, "Ponder", 20203);
+    Action soulfire; soulfire.kind = Action::Kind::CastFromHand;
+    soulfire.def = &DefRfx("Soulfire Eruption"); soulfire.card_name = soulfire.def->card.m_name;
+    soulfire.hand_index = 0;
+    soulfire.def = nullptr; // ordinary plain hand candidates may carry only their name
+    Action ponder; ponder.kind = Action::Kind::CastFromHand;
+    ponder.def = &DefRfx("Ponder"); ponder.card_name = ponder.def->card.m_name; ponder.hand_index = 1;
+    const std::vector<Action> cands{OrchardTapRfx(20201, 'R'), soulfire, ponder};
+    CHECK(provider.RestrictsSelectedPrefixActions());
+    CHECK_FALSE(provider.SelectedPrefixActionsAllowed(s, cands, {0}, false));
+    CHECK_FALSE(provider.SelectedPrefixActionsAllowed(s, cands, {0, 2}, false));
+    CHECK(provider.SelectedPrefixActionsAllowed(s, cands, {0, 1}, false));
+    CHECK(provider.SelectedPrefixActionsAllowed(s, cands, {2}, false));
+    CHECK_FALSE(provider.CollectedOrchardTailAllowed(s, {ponder}, false));
+    CHECK(provider.CollectedOrchardTailAllowed(s, {soulfire}, false));
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    CHECK_FALSE(provider.RestrictsSelectedPrefixActions());
+    CHECK(provider.SelectedPrefixActionsAllowed(s, cands, {0}, false));
+    CHECK(provider.CollectedOrchardTailAllowed(s, {}, false));
+}
+
+TEST_CASE("Hinata setup transport prepares a recollected Soulfire after the real setup cast")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+    static const HinataProvider provider;
+    for (const bool spasm : {false, true})
+    {
+        GameState entry = ArmedState();
+        entry.m_provider = &provider; entry.phase = Phase::PostCombatMain;
+        if (spasm)
+        {
+            entry.players[0].life = 9; // no optional self target
+            PutRfx(entry, "Island", 20310);
+            PutRfx(entry, "Island", 20311);
+            for (const int id : {20322, 20324, 20325})
+            { PutRfx(entry, "Forbidden Orchard", id).tapped = true; }
+            PutRfx(entry, "Hinata, Dawn-Crowned", 20323);
+        }
+        else
+        {
+            for (int i = 0; i < 5; ++i) { PutRfx(entry, "Mountain", 20301 + i); }
+            for (int i = 0; i < 3; ++i) { PutRfx(entry, "Island", 20310 + i); }
+            PutRfx(entry, "Mystic Monastery", 20320);
+            PutRfx(entry, "Sol Ring", 20321);
+            PutRfx(entry, "Forbidden Orchard", 20322);
+        }
+        const char* setup_name = spasm ? "Reality Spasm" : "Hinata, Dawn-Crowned";
+        HandRfx(entry, setup_name, 20330);
+        HandRfx(entry, "Soulfire Eruption", 20331);
+        if (!spasm) { for (int i = 0; i < 6; ++i)
+        { TokenRfx(entry, 20340 + i, 1, 1, 1, "Spirit").def_absent = true; } }
+        for (int i = 0; i < 30; ++i)
+        { Card c = DefRfx("Mountain").card; c.m_number = 20400 + i; entry.players[0].library.push_back(c); }
+        // Real goldfish games have passive-opponent lands on this SAME board.
+        // Build one through the production entry route, including the 2HG band.
+        const CardDefinition& enemy_land = DefRfx("Forest");
+        Card entering = enemy_land.card; entering.m_number = spasm ? 110001 : 100001;
+        std::vector<std::string> notes; std::vector<std::pair<std::string, int>> gains;
+        opponentdeck::OpponentLandEnters(entry, entering, enemy_land, false, spasm ? 2 : 1,
+            entry.players[1].hand, &entry.players[1].graveyard, notes, gains);
+        REQUIRE(provider.MayOfferAutomaticOrchardSetup(entry, false));
+        GameState foreign = entry;
+        for (Permanent& permanent : foreign.battlefield)
+        { if (permanent.card.m_number == entering.m_number) { permanent.temp_power_bonus = 1; } }
+        CHECK_FALSE(provider.MayOfferAutomaticOrchardSetup(foreign, false));
+        bool generated = false;
+        REQUIRE(provider.MayOfferAutomaticOrchardSetup(entry, false));
+        const auto searched = TurnSolver::EnumerateM2HostPlansForTest(entry);
+        CHECK(std::any_of(searched.begin(), searched.end(), [](const TurnSolver::Plan& p)
+            { return static_cast<bool>(p.main_setup_prefix); }));
+
+        for (const auto& candidate : TurnSolver::EnumerateMainPlans(entry, false))
+        {
+            if (!candidate.main_setup_prefix) { continue; }
+            REQUIRE(candidate.main_setup_prefix->head.actions.size() == 1);
+            CHECK(candidate.actions.front().card_name == setup_name);
+            GameState search = entry;
+            TurnSolver::Plan recorded = candidate;
+            TurnSolver::ApplyPlanWithRecordsForTest(search, recorded, false);
+            ReturnStagedFromHand(search);
+            GameState live = entry;
+            AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+            engine.SetSearchPostCombat(true);
+            MtgTestSeam::CommitPhasePlan(engine, recorded, false);
+            engine.TakeTurn(live, false, ResolveStackRfx);
+            CHECK(GyCount(search, 0, "Soulfire Eruption") == 1);
+            CHECK(boardid::BoardsEqual(search, live));
+            generated = true;
+            break;
+        }
+        CHECK(generated);
+        TurnSolver::Plan head;
+        head.land_decided = true; head.searched_order = true;
+        Action setup; setup.kind = Action::Kind::CastFromHand;
+        setup.card_name = setup_name; setup.def = &DefRfx(setup_name); setup.hand_index = 0;
+        setup.chosen_x = spasm ? 5 : 0;
+        setup.cost = EffectiveSpellCost(*setup.def, entry);
+        head.actions.push_back(setup);
+        GameState post_head = entry;
+        TurnSolver::ApplyPlan(post_head, head, false);
+        // The last setup card has resolved. No further HEAD can start, while
+        // its freshly recollected prepared payoff must remain admissible.
+        CHECK_FALSE(provider.MayOfferAutomaticOrchardSetup(post_head, false));
+        REQUIRE(GyCount(post_head, 0, "Reality Spasm") == (spasm ? 1 : 0));
+        REQUIRE(Find(post_head, 20322) != nullptr);
+        REQUIRE_FALSE(Find(post_head, 20322)->tapped);
+        if (spasm)
+        {
+            CHECK(post_head.floating_mana.wild == 0);
+            CHECK(AvailableManaPool(post_head).Total() == 5);
+            CHECK(EffectiveSpellCost(DefRfx("Soulfire Eruption"), post_head).ManaValue() == 8);
+        }
+        bool found = false;
+        for (const auto& tail : TurnSolver::EnumerateMainPlans(post_head, false))
+        {
+            if (!tail.orchard_collection_prefix) { continue; }
+            const auto first = std::find_if(tail.actions.begin(), tail.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand; });
+            if (first == tail.actions.end() || std::count_if(tail.actions.begin(), tail.actions.end(), [](const Action& a)
+                { return a.kind == Action::Kind::CastFromHand; }) != 1) { continue; }
+            const Action& payoff = *first;
+            if (payoff.card_name != "Soulfire Eruption" || payoff.soulfire_own_targets != 0
+                || !payoff.remand_by.empty() || !payoff.remand_chain_by.empty()) { continue; }
+            CHECK(provider.AutomaticOrchardSetupTailAllowed(post_head, tail.actions, false));
+            const auto flat = TurnSolver::ComposeMainSetupPlan(entry, head, post_head, tail);
+            if (!flat) { continue; }
+            REQUIRE(flat->actions.size() == 2);
+            CHECK(flat->actions[1].hand_index == 1); // post-head slot0 is original physical slot1
+            GameState expected = post_head;
+            TurnSolver::ApplyPlan(expected, tail, false);
+            GameState rollout = entry;
+            TurnSolver::Plan recorded = *flat;
+            TurnSolver::ApplyPlanWithRecordsForTest(rollout, recorded, false);
+            // TakeTurn closes the phase's staged-card view. ApplyPlan's caller
+            // owns this boundary, so close the identical view before comparing.
+            ReturnStagedFromHand(rollout);
+            ReturnStagedFromHand(expected);
+            GameState live = entry;
+            AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+            engine.SetSearchPostCombat(true);
+            MtgTestSeam::CommitPhasePlan(engine, recorded, false);
+            engine.TakeTurn(live, false, ResolveStackRfx);
+            CHECK(GyCount(rollout, 0, "Soulfire Eruption") == 1);
+            CHECK(GyCount(live, 0, "Soulfire Eruption") == 1);
+            CHECK(boardid::BoardsEqual(rollout, live));
+            CHECK(boardid::BoardsEqual(rollout, expected));
+            CHECK(rollout.floating_mana.wild == 0);
+            found = true;
+            break;
+        }
+        CHECK(found);
+    }
+}
+
+TEST_CASE("Spasm literal float: actual surplus color survives payment in both worlds")
+{
+    for (bool dork : {false, true}) for (Color surplus : {Color::Blue, Color::Red})
+    {
+        GameState initial = ArmedState(); initial.phase = Phase::PostCombatMain;
+        initial.uses_second_main = true; initial.players[0].lands_played_this_turn = 1;
+        PutRfx(initial, "Hinata, Dawn-Crowned", 21000);
+        for (int i = 0; i < 4; ++i)
+        { PutRfx(initial, dork ? "Ornithopter of Paradise" : "Forbidden Orchard", 21010 + i).tapped = i == 0; }
+        HandRfx(initial, "Reality Spasm", 21020);
+        TurnSolver::Plan plan; plan.land_decided = true; plan.searched_order = true;
+        Action spell = HandCastRfx(initial, "Reality Spasm"); spell.chosen_x = 4;
+        spell.ritual_taps = LiteralManaTapPins({{21010,Color::White},{21011,Color::Blue},
+            {21012,Color::Blue},{21013,surplus}});
+        plan.actions.push_back(spell);
+        CHECK(TurnSolver::OrderPaysSequentially(initial, plan.actions, {0}));
+        GameState rollout = initial; TurnSolver::Plan recorded = plan;
+        TurnSolver::ApplyPlanWithRecordsForTest(rollout, recorded, false); ReturnStagedFromHand(rollout);
+        GameState live = initial; AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+        engine.SetSearchPostCombat(true); MtgTestSeam::CommitPhasePlan(engine, recorded, false);
+        engine.TakeTurn(live, false, ResolveStackRfx);
+        CHECK(GyCount(rollout, 0, "Reality Spasm") == 1);
+        CHECK(rollout.floating_mana.Total() == 1);
+        CHECK(rollout.floating_mana.wild == 0);
+        CHECK(LiteralColorHave(rollout.floating_mana, surplus) == 1);
+        CHECK(boardid::BoardsEqual(rollout, live));
+        for (int i = 0; i < 4; ++i) { REQUIRE(Find(rollout, 21010+i)); CHECK_FALSE(Find(rollout,21010+i)->tapped); }
+    }
+}
+
+TEST_CASE("Spasm literal float: fallback commits and exports faces before a later reveal")
+{
+    GameState initial = ArmedState(); initial.phase = Phase::PostCombatMain;
+    PutRfx(initial,"Hinata, Dawn-Crowned",21100);
+    for(int i=0;i<4;++i) { PutRfx(initial,"Forbidden Orchard",21110+i).tapped=i==0; }
+    ManaCost pending; pending.blue=2;
+    ManaCost cumulative; cumulative.blue=4; cumulative.red=2;
+    std::vector<LiteralManaTap> actual;
+    GameState chosen=initial;
+    REQUIRE(RitualTapAheadIntoFloat(chosen,4,&pending,{},&cumulative,&actual));
+    CHECK(chosen.floating_mana.wild==0); CHECK(actual.size()==3);
+    GameState replay=initial;
+    REQUIRE(RitualTapAheadIntoFloat(replay,4,&pending,LiteralManaTapPins(actual),&cumulative));
+    CHECK(boardid::BoardsEqual(chosen,replay));
+    // Changing only the unseen library cannot change any already activated face.
+    Card reveal=DefRfx("Crackle with Power").card;reveal.m_number=21130;
+    replay.players[0].library.push_back(reveal);
+    const ManaPool before=replay.floating_mana;
+    StackEntry draw; draw.type=StackEntry::EntryType::Spell;
+    draw.source=DefRfx("Ponder").card; draw.controller_index=0;
+    EffectHandler::Resolve(replay,draw,DefRfx("Ponder"));
+    CHECK(replay.floating_mana==before); CHECK(replay.floating_mana.wild==0);
+    CHECK(LiteralManaTapPins(actual)==LiteralManaTapPins(actual));
+    auto altered=actual;altered.back().color=Color::Red;
+    CHECK_FALSE(LiteralManaTapPins(actual)==LiteralManaTapPins(altered));
+}
+
+TEST_CASE("Spasm literal float: recipes cover a source untapped by an earlier Spasm")
+{
+    GameState s=ArmedState();s.phase=Phase::PostCombatMain;
+    PutRfx(s,"Hinata, Dawn-Crowned",21200);
+    PutRfx(s,"Forbidden Orchard",21210).tapped=true;
+    PutRfx(s,"Forbidden Orchard",21211);PutRfx(s,"Forbidden Orchard",21212);
+    PutRfx(s,"Island",21213);PutRfx(s,"Island",21214);
+    const auto sources=RitualLiteralSources(s);
+    REQUIRE(sources.size()==3);
+    CHECK(std::any_of(sources.begin(),sources.end(),[](const auto& source){return source.source_number==21210;}));
+    HandRfx(s,"Reality Spasm",21220);HandRfx(s,"Reality Spasm",21221);
+    TurnSolver::Plan p;p.land_decided=true;p.searched_order=true;
+    Action a=HandCastRfx(s,"Reality Spasm");a.chosen_x=5;
+    a.ritual_taps=LiteralManaTapPins({{21210,Color::Red},{21211,Color::Blue},{21212,Color::Blue}});
+    Action b=a;b.hand_index=1;b.ritual_taps=LiteralManaTapPins({{21210,Color::Red},{21211,Color::Red},{21212,Color::Blue}});
+    p.actions={a,b};
+    CHECK(TurnSolver::OrderPaysSequentially(s,p.actions,{0,1}));
+    GameState rollout=s;TurnSolver::Plan recorded=p;
+    TurnSolver::ApplyPlanWithRecordsForTest(rollout,recorded,false);ReturnStagedFromHand(rollout);
+    GameState live=s;AIEngine e(MulliganProfile::DefaultProfile(),3,20);e.SetSearchPostCombat(true);
+    MtgTestSeam::CommitPhasePlan(e,recorded,false);e.TakeTurn(live,false,ResolveStackRfx);
+    CHECK(GyCount(rollout,0,"Reality Spasm")==2);
+    CHECK(rollout.floating_mana.wild==0);
+    CHECK(rollout.floating_mana.red==2);
+    CHECK(boardid::BoardsEqual(rollout,live));
+}
+
+TEST_CASE("Spasm literal float: invalid recipes and failed payment leave no tap or token")
+{
+    GameState s=ArmedState();s.phase=Phase::PostCombatMain;
+    PutRfx(s,"Hinata, Dawn-Crowned",21300);PutRfx(s,"Mystic Monastery",21301);
+    PutRfx(s,"Forbidden Orchard",21302);PutRfx(s,"Forbidden Orchard",21303);
+    ManaCost bill;bill.blue=2;
+    GameState copy=s;
+    CHECK_FALSE(RitualTapAheadIntoFloat(copy,3,&bill,LiteralManaTapPins({{21301,Color::Red}})));
+    CHECK(boardid::BoardsEqual(copy,s));
+    CHECK_FALSE(RitualTapAheadIntoFloat(copy,3,&bill,LiteralManaTapPins({{21302,Color::Red},{21302,Color::Blue}})));
+    CHECK(boardid::BoardsEqual(copy,s));
+    // Two full-rainbow sources fixed red cannot pay UU, and the lone Monastery
+    // is only one blue source. Its speculative tap and both Spirits roll back.
+    HandRfx(s,"Reality Spasm",21310);
+    TurnSolver::Plan p;p.land_decided=true;p.searched_order=true;
+    Action a=HandCastRfx(s,"Reality Spasm");a.chosen_x=3;
+    a.ritual_taps=LiteralManaTapPins({{21302,Color::Red},{21303,Color::Red}});p.actions={a};
+    GameState failed=s;TurnSolver::ApplyPlan(failed,p,false);
+    CHECK(GyCount(failed,0,"Reality Spasm")==0);
+    CHECK(failed.next_token_number==s.next_token_number);
+    CHECK(failed.floating_mana==s.floating_mana);
+    for(int number:{21301,21302,21303}) { REQUIRE(Find(failed,number));CHECK_FALSE(Find(failed,number)->tapped); }
+}
+
+TEST_CASE("Spasm literal float: unpinned payment fallback agrees in live and rollout")
+{
+    GameState s=ArmedState();s.phase=Phase::PostCombatMain;s.uses_second_main=true;
+    s.players[0].lands_played_this_turn=1;
+    PutRfx(s,"Hinata, Dawn-Crowned",21400);
+    for(int i=0;i<4;++i) { PutRfx(s,"Forbidden Orchard",21410+i).tapped=i==0; }
+    HandRfx(s,"Reality Spasm",21420);
+    TurnSolver::Plan p;p.land_decided=true;p.searched_order=true;
+    Action a=HandCastRfx(s,"Reality Spasm");a.chosen_x=4;p.actions={a};
+    GameState rollout=s;TurnSolver::Plan recorded=p;
+    TurnSolver::ApplyPlanWithRecordsForTest(rollout,recorded,false);ReturnStagedFromHand(rollout);
+    GameState live=s;AIEngine e(MulliganProfile::DefaultProfile(),3,20);e.SetSearchPostCombat(true);
+    MtgTestSeam::CommitPhasePlan(e,recorded,false);e.TakeTurn(live,false,ResolveStackRfx);
+    CHECK(GyCount(rollout,0,"Reality Spasm")==1);
+    CHECK(rollout.floating_mana.Total()==1);CHECK(rollout.floating_mana.wild==0);
+    CHECK(boardid::BoardsEqual(rollout,live));
+}
+
+TEST_CASE("Spasm literal float: energy sources remain for the real payer")
+{
+    GameState s = ArmedState(); s.phase = Phase::PostCombatMain;
+    s.uses_second_main = true; s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Hinata, Dawn-Crowned", 21500);
+    PutRfx(s, "Aether Hub", 21510); PutRfx(s, "Aether Hub", 21511);
+    s.players[0].energy_counters = 2;
+    HandRfx(s, "Reality Spasm", 21520);
+    // A Hub's colored activation has a real energy cost. Tap-ahead must leave
+    // it to the ordinary payer rather than treating it as a free rainbow.
+    CHECK(RitualLiteralSources(s).empty());
+    ManaCost bill; bill.blue = 2;
+    GameState ahead = s;
+    REQUIRE(RitualTapAheadIntoFloat(ahead, 2, &bill));
+    CHECK(ahead.floating_mana.Total() == 0);
+    CHECK(ahead.players[0].energy_counters == 2);
+    REQUIRE(Find(ahead, 21510)); REQUIRE(Find(ahead, 21511));
+    CHECK_FALSE(Find(ahead, 21510)->tapped); CHECK_FALSE(Find(ahead, 21511)->tapped);
+    TurnSolver::Plan p; p.land_decided = true; p.searched_order = true;
+    Action a = HandCastRfx(s, "Reality Spasm"); a.chosen_x = 2; p.actions = {a};
+    CHECK(TurnSolver::OrderPaysSequentially(s, p.actions, {0}));
+    GameState rollout = s; TurnSolver::Plan recorded = p;
+    TurnSolver::ApplyPlanWithRecordsForTest(rollout, recorded, false);
+    ReturnStagedFromHand(rollout);
+    GameState live = s; AIEngine e(MulliganProfile::DefaultProfile(), 3, 20);
+    e.SetSearchPostCombat(true); MtgTestSeam::CommitPhasePlan(e, recorded, false);
+    e.TakeTurn(live, false, ResolveStackRfx);
+    CHECK(GyCount(rollout, 0, "Reality Spasm") == 1);
+    CHECK(rollout.players[0].energy_counters == 0);
+    CHECK(rollout.floating_mana.Total() == 0);
+    CHECK(boardid::BoardsEqual(rollout, live));
+}
+
+TEST_CASE("Spasm literal float: restricted and counter activations stay with the payer")
+{
+    for (const char* name : {"Ancient Ziggurat", "Gemstone Mine", "Tendo Ice Bridge",
+                            "Vivid Creek", "Verdant Catacombs", "Accomplished Alchemist"})
+    {
+        CAPTURE(name);
+        GameState s = ArmedState(); s.phase = Phase::PostCombatMain;
+        Permanent& source = PutRfx(s, name, 21600);
+        if (DefRfx(name).params.enters_with_mana_counters > 0) { source.charge_counters = 2; }
+        CHECK(RitualLiteralSources(s).empty());
+        GameState ahead = s; ManaCost bill; bill.blue = 2;
+        REQUIRE(RitualTapAheadIntoFloat(ahead, 1, &bill));
+        REQUIRE(Find(ahead, 21600));
+        CHECK_FALSE(Find(ahead, 21600)->tapped);
+        CHECK(ahead.floating_mana.Total() == 0);
+        CHECK(Find(ahead, 21600)->charge_counters == source.charge_counters);
+    }
+    GameState restricted = ArmedState(); restricted.phase = Phase::PostCombatMain;
+    PutRfx(restricted, "Hinata, Dawn-Crowned", 21610);
+    PutRfx(restricted, "Ancient Ziggurat", 21611); PutRfx(restricted, "Ancient Ziggurat", 21612);
+    HandRfx(restricted, "Reality Spasm", 21620);
+    Action a = HandCastRfx(restricted, "Reality Spasm"); a.chosen_x = 2;
+    CHECK_FALSE(TurnSolver::OrderPaysSequentially(restricted, {a}, {0}));
+}
+
+TEST_CASE("Spasm literal float: mining counters and sacrifice are paid normally")
+{
+    GameState s = ArmedState(); s.phase = Phase::PostCombatMain;
+    s.uses_second_main = true; s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Hinata, Dawn-Crowned", 21700);
+    PutRfx(s, "Gemstone Mine", 21710).charge_counters = 1;
+    PutRfx(s, "Gemstone Mine", 21711).charge_counters = 1;
+    HandRfx(s, "Reality Spasm", 21720);
+    TurnSolver::Plan p; p.land_decided = true; p.searched_order = true;
+    Action a = HandCastRfx(s, "Reality Spasm"); a.chosen_x = 2; p.actions = {a};
+    CHECK(TurnSolver::OrderPaysSequentially(s, p.actions, {0}));
+    GameState rollout = s; TurnSolver::Plan recorded = p;
+    TurnSolver::ApplyPlanWithRecordsForTest(rollout, recorded, false); ReturnStagedFromHand(rollout);
+    GameState live = s; AIEngine e(MulliganProfile::DefaultProfile(), 3, 20);
+    e.SetSearchPostCombat(true); MtgTestSeam::CommitPhasePlan(e, recorded, false);
+    // Exhausting a Mine makes the post-resolution SBA observable. Use the real
+    // resolver, including its depletion sacrifice, rather than the bare effect
+    // resolver used by fixtures that have no state-based actions.
+    GameEngine game(e);
+    e.TakeTurn(live, false, [&](GameState& state) { MtgTestSeam::GeResolveStack(game, state); });
+    CHECK(GyCount(rollout, 0, "Reality Spasm") == 1);
+    CHECK(GyCount(rollout, 0, "Gemstone Mine") == 2);
+    CHECK(Find(rollout, 21710) == nullptr); CHECK(Find(rollout, 21711) == nullptr);
+    CHECK(rollout.floating_mana.Total() == 0);
+    CHECK(GyCount(live, 0, "Reality Spasm") == 1);
+    CHECK(GyCount(live, 0, "Gemstone Mine") == 2);
+    CHECK(Find(live, 21710) == nullptr); CHECK(Find(live, 21711) == nullptr);
+    CHECK(live.floating_mana.Total() == 0);
+    CHECK(boardid::BoardsEqual(rollout, live));
+}
+
+TEST_CASE("Spasm literal float: color frontiers belong to setup derivation")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    static const HinataProvider provider;
+    GameState s = ArmedState(); s.phase = Phase::PostCombatMain; s.m_provider = &provider;
+    PutRfx(s, "Hinata, Dawn-Crowned", 21800);
+    for (int i = 0; i < 4; ++i) { PutRfx(s, "Forbidden Orchard", 21810 + i).tapped = i == 0; }
+    PutRfx(s, "Island", 21815); PutRfx(s, "Island", 21816);
+    HandRfx(s, "Reality Spasm", 21820); HandRfx(s, "Soulfire Eruption", 21821);
+    for (int enabled : {0, 1})
+    {
+        heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = enabled;
+        const auto legal = TurnSolver::CollectActionsForTest(s, false);
+        int ordinary = 0;
+        for (const Action& a : legal)
+        {
+            if (a.kind != Action::Kind::CastFromHand || a.card_name != "Reality Spasm") { continue; }
+            ++ordinary; CHECK_FALSE(a.ritual_taps);
+        }
+        CHECK(ordinary == 1);
+        std::vector<Action> setup;
+        provider.AutomaticOrchardSetupActions(s, false, legal, setup);
+        if (enabled == 0) { CHECK(setup.empty()); continue; }
+        REQUIRE(setup.size() > 1);
+        bool red = false, blue = false;
+        for (const Action& a : setup)
+        {
+            REQUIRE(a.ritual_taps);
+            CHECK(std::any_of(a.ritual_taps.value->begin(), a.ritual_taps.value->end(),
+                [](const LiteralManaTap& tap) { return tap.source_number == 21810; }));
+            for (const auto& tap : *a.ritual_taps.value)
+            { red = red || tap.color == Color::Red; blue = blue || tap.color == Color::Blue; }
+        }
+        CHECK(blue); CHECK(red);
+        std::vector<Action> entry_setup;
+        provider.AutomaticOrchardSetupActions(s, false, legal, entry_setup, true);
+        REQUIRE_FALSE(entry_setup.empty());
+        CHECK(entry_setup.size() < setup.size());
+        for (const Action& a : entry_setup)
+        {
+            REQUIRE(a.ritual_taps);
+            CHECK(std::none_of(a.ritual_taps.value->begin(), a.ritual_taps.value->end(),
+                [](const LiteralManaTap& tap) { return tap.source_number == 21810; }));
+        }
+    }
+}
+
+TEST_CASE("Spasm literal float: first setup cannot borrow blue from its own untap")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+    static const HinataProvider provider;
+    GameState s = ArmedState(); s.phase = Phase::PostCombatMain; s.m_provider = &provider;
+    PutRfx(s, "Hinata, Dawn-Crowned", 21900);
+    PutRfx(s, "Forbidden Orchard", 21910).tapped = true;
+    PutRfx(s, "Island", 21911).tapped = true;
+    PutRfx(s, "Sol Ring", 21912);
+    HandRfx(s, "Reality Spasm", 21920); HandRfx(s, "Soulfire Eruption", 21921);
+    const auto legal = TurnSolver::CollectActionsForTest(s, false);
+    REQUIRE(std::any_of(legal.begin(), legal.end(),
+        [](const Action& a) { return a.card_name == "Reality Spasm"; }));
+    std::vector<Action> setup;
+    provider.AutomaticOrchardSetupActions(s, false, legal, setup, true);
+    CHECK(setup.empty());
+    // A nonempty cumulative HEAD can be repaid differently when extended.
+    // Its extension must not inherit an entry-only impossibility conclusion.
+    provider.AutomaticOrchardSetupActions(s, false, legal, setup, false);
+    CHECK_FALSE(setup.empty());
+    s.floating_mana.blue = 1;
+    provider.AutomaticOrchardSetupActions(s, false, legal, setup, true);
+    CHECK(setup.empty());
+    s.floating_mana.blue = 2;
+    provider.AutomaticOrchardSetupActions(s, false, legal, setup, true);
+    CHECK_FALSE(setup.empty());
+
+    GameState one_blue = s; one_blue.floating_mana.blue = 0;
+    for (Permanent& p : one_blue.battlefield)
+    { if (p.card.m_number == 21911) { p.tapped = false; } }
+    provider.AutomaticOrchardSetupActions(one_blue, false, legal, setup, true);
+    CHECK(setup.empty()); // One ready Island still cannot pay UU before untap.
+    one_blue.floating_mana.blue = 1;
+    provider.AutomaticOrchardSetupActions(one_blue, false, legal, setup, true);
+    CHECK_FALSE(setup.empty());
+
+    GameState filter = s; filter.floating_mana.blue = 0;
+    PutRfx(filter, "Cascade Bluffs", 21913);
+    provider.AutomaticOrchardSetupActions(filter, false, legal, setup, true);
+    // Credit gross output two, not net one; ignoring the absent feeder is an
+    // intentional over-count, so this necessary gate must retain the recipe.
+    CHECK_FALSE(setup.empty());
+}
+
+TEST_CASE("Spasm literal float: first full-source recipe must fund UU before untap")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+    static const HinataProvider provider;
+    GameState s = ArmedState(); s.phase = Phase::PostCombatMain; s.m_provider = &provider;
+    PutRfx(s, "Hinata, Dawn-Crowned", 21930);
+    PutRfx(s, "Forbidden Orchard", 21931); PutRfx(s, "Forbidden Orchard", 21932);
+    PutRfx(s, "Island", 21933).tapped = true;
+    PutRfx(s, "Sol Ring", 21934).tapped = true;
+    HandRfx(s, "Reality Spasm", 21940); HandRfx(s, "Soulfire Eruption", 21941);
+    auto legal = TurnSolver::CollectActionsForTest(s, false);
+    std::vector<Action> high;
+    provider.AutomaticOrchardSetupActions(s, false, legal, high, true);
+    REQUIRE(high.size() == 1);
+    REQUIRE(high.front().chosen_x == 4);
+    REQUIRE(high.front().ritual_taps);
+    CHECK(std::all_of(high.front().ritual_taps->begin(), high.front().ritual_taps->end(),
+        [](const LiteralManaTap& tap) { return tap.color == Color::Blue; }));
+    CHECK(TurnSolver::OrderPaysSequentially(s, {high.front()}, {0}));
+
+    for (Action& a : legal)
+    { if (a.card_name == "Reality Spasm") { a.chosen_x = 1; } }
+    std::vector<Action> low;
+    provider.AutomaticOrchardSetupActions(s, false, legal, low, true);
+    const auto rr = std::find_if(low.begin(), low.end(), [](const Action& a)
+    {
+        return a.ritual_taps && a.ritual_taps->size() == 2
+            && std::all_of(a.ritual_taps->begin(), a.ritual_taps->end(),
+                [](const LiteralManaTap& tap) { return tap.color == Color::Red; });
+    });
+    REQUIRE(rr != low.end());
+    // Two sources are already tapped: X1 does not use either recipe face,
+    // so the ordinary payer can tap both ready Orchards for the required UU.
+    CHECK(TurnSolver::OrderPaysSequentially(s, {*rr}, {0}));
+    Action impossible = *rr; impossible.chosen_x = 4;
+    CHECK_FALSE(TurnSolver::OrderPaysSequentially(s, {impossible}, {0}));
+
+    s.floating_mana.blue = 2;
+    legal = TurnSolver::CollectActionsForTest(s, false);
+    provider.AutomaticOrchardSetupActions(s, false, legal, high, true);
+    CHECK(std::any_of(high.begin(), high.end(), [](const Action& a)
+    {
+        return a.ritual_taps && a.ritual_taps->size() == 2
+            && std::all_of(a.ritual_taps->begin(), a.ritual_taps->end(),
+                [](const LiteralManaTap& tap) { return tap.color == Color::Red; });
+    }));
+}
+
+namespace
+{
+GameState CgUpkeepResponseRfx(int creatures = 3, int opposing_life = 20)
+{
+    EnsureCardsRfx();
+    static const CreatureGivingProvider provider;
+    GameState s; s.m_provider = &provider; s.phase = Phase::Beginning; s.step = Step::Upkeep;
+    s.active_player_index = 0; s.turn_number = 4; s.deck_has_sac_tutor = true;
+    s.players[0].life = 20; s.players[1].life = opposing_life;
+    PutRfx(s, "Defense of the Heart", 22000);
+    PutRfx(s, "Forbidden Orchard", 22001); PutRfx(s, "Forbidden Orchard", 22002);
+    for (int i = 0; i < creatures; ++i)
+    { TokenRfx(s, 22100 + i, 1, 1, 1, "Spirit").def_absent = true; }
+    for (int i = 0; i < 2; ++i)
+    { Card c = DefRfx("Massacre Wurm").card; c.m_number = 22200 + i; s.players[0].library.push_back(c); }
+    BeginUpkeepSacTutor(s);
+    return s;
+}
+}
+
+TEST_CASE("DotH upkeep response: already eligible double Wurm gets real Orchard taps")
+{
+    GameState s = CgUpkeepResponseRfx();
+    REQUIRE(s.upkeep_sac_tutor_triggers.size() == 1);
+    GameState live = s;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 3, 20); GameEngine game(ai);
+    MtgTestSeam::GeUpkeepStep(game, live);
+    CHECK(OpponentHasLost(live)); CHECK_FALSE(live.ActivePlayer().HasLost());
+    CHECK(Find(live, 22001)->tapped); CHECK(Find(live, 22002)->tapped);
+    CHECK(live.floating_mana.blue == 2); CHECK(live.floating_mana.wild == 0);
+    CHECK(Find(live, 22200) != nullptr); CHECK(Find(live, 22201) != nullptr);
+    PerformUpkeepSacTutor(s);
+    CHECK(OpponentHasLost(s)); CHECK_FALSE(s.ActivePlayer().HasLost());
+    REQUIRE(Find(s, 22001)); REQUIRE(Find(s, 22002));
+    CHECK(Find(s, 22001)->tapped); CHECK(Find(s, 22002)->tapped);
+    CHECK(s.floating_mana.blue == 2); CHECK(s.floating_mana.wild == 0);
+    CHECK(GyCount(s, 0, "Defense of the Heart") == 1);
+    CHECK(Find(s, 22200) != nullptr); CHECK(Find(s, 22201) != nullptr);
+    CHECK(s.upkeep_sac_tutor_triggers.empty());
+}
+
+TEST_CASE("DotH upkeep response: gifts cannot create a missed beginning trigger")
+{
+    GameState s = CgUpkeepResponseRfx(2);
+    REQUIRE(s.upkeep_sac_tutor_triggers.empty());
+    for (int i = 0; i < 2; ++i) { CreateToken(s, 1, 1, 1, std::vector<std::string>{"Spirit"}); }
+    PerformUpkeepSacTutor(s);
+    CHECK_FALSE(OpponentHasLost(s));
+    CHECK(Find(s, 22000) != nullptr); CHECK(Find(s, 22200) == nullptr);
+    CHECK_FALSE(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
+    CHECK(s.floating_mana.Total() == 0);
+}
+
+TEST_CASE("DotH upkeep response: rejected preview preserves mana and resolves once")
+{
+    GameState s = CgUpkeepResponseRfx(3, 40);
+    PerformUpkeepSacTutor(s);
+    CHECK(s.players[1].life == 28); // three real bodies, both Wurms see every death
+    CHECK_FALSE(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
+    CHECK(s.floating_mana.Total() == 0);
+    CHECK(GyCount(s, 0, "Defense of the Heart") == 1);
+    CHECK(Find(s, 22200) != nullptr); CHECK(Find(s, 22201) != nullptr);
+}
+
+TEST_CASE("DotH upkeep response: foreign metadata keeps the legacy resolution")
+{
+    GameState s = CgUpkeepResponseRfx();
+    const auto orchard = std::find_if(s.battlefield.begin(), s.battlefield.end(),
+        [](const Permanent& p) { return p.card.m_number == 22001; });
+    REQUIRE(orchard != s.battlefield.end());
+    orchard->temp_power_bonus = 1;
+    PerformUpkeepSacTutor(s);
+    CHECK(s.players[1].life == 8);
+    CHECK_FALSE(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
+    CHECK(s.floating_mana.Total() == 0);
+}
+
+TEST_CASE("DotH upkeep response: Priest lethal stops before sacrifice or search")
+{
+    GameState s = CgUpkeepResponseRfx(3, 1);
+    PutRfx(s, "Suture Priest", 22300);
+    PerformUpkeepSacTutor(s);
+    CHECK(OpponentHasLost(s)); CHECK(Find(s, 22000) != nullptr);
+    CHECK(GyCount(s, 0, "Defense of the Heart") == 0);
+    CHECK(Find(s, 22200) == nullptr); CHECK(Find(s, 22201) == nullptr);
+    CHECK(s.floating_mana.blue == 1);
+    CHECK(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
 }

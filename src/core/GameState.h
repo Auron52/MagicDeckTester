@@ -169,6 +169,10 @@ struct StackEntry
                                                // added as extra targets (deeper dig). EffectHandler
                                                // passes it to SoulfireDig so the executor's dig
                                                // matches the rollout's (lockstep). Unset elsewhere.
+    // CR 601.2c: fixed before mana payment / cast triggers. Creature entries are stable
+    // card numbers; negative entries are Soulfire's face sentinels. Empty is a legal
+    // zero-target declaration; unset is reserved for legacy direct-resolution callers.
+    std::optional<std::vector<int>> soulfire_targets;
     std::optional<int>  crackle_targets;       // Crackle with Power: searched # of extra beneficial
                                                // targets beyond the opp face (creatures/self) whose
                                                // {1}-each Hinata discount was taken; the cast deals 5X
@@ -285,7 +289,8 @@ struct StackEntry
                            // definition at resolution; ResolveCastTriggerTeamPump (both worlds).
         CastDraw,          // Kozilek, Butcher of Truth's "when you cast this spell, draw four cards"
                            // (cast_trigger_draw, re-read off the source's definition); ResolveCastTriggerDraw.
-        AscensionCopy      // Pyromancer Ascension: optional uncast copy of this spell
+        AscensionCopy,     // Pyromancer Ascension: optional uncast copy of this spell
+        KrarkCoin          // Krark's instant/sorcery cast trigger; source = that spell, enchant_target = Krark id.
     };
     TriggerKind         trigger_kind = TriggerKind::None;  // meaningful on EntryType::Triggered
     bool                is_copy     = false;  // demonstrate copy: resolves its payload but was
@@ -427,6 +432,9 @@ struct GameState
     Step                     step                  = Step::Untap;
     std::vector<StackEntry>  stack;
     std::vector<Permanent>   battlefield;
+    // Phased-out Frenetic Efreets retain their object identity and state, but are absent
+    // from the battlefield until their controller's next untap step.
+    std::vector<Permanent>   phased_out_permanents;
     std::vector<Card>        exile;
     // Per-copy id for TOKENS (Stage 6 directive, analysis-Mirrorwing Dragon.md): deck cards carry
     // 1..60 from deck setup; tokens draw unique ids from this counter (base 1000 keeps provenance
@@ -1035,6 +1043,18 @@ struct GameState
     // FUTURE-DETERMINING: folded value-gated in dominance::Build(), BuildDedupKey's combat pins and the
     // sim keys. Placed in the 4-byte hole after scripted_doth_put (sizeof(GameState) unchanged).
     std::int32_t             scripted_attack_reanimate = -1;
+    // CR 603.4: only sources eligible when upkeep BEGINS create triggers. This queue and
+    // its cursor survive searched Vial/suspend continuations and GameState copies. An empty
+    // queue is authoritative; the resolution helper never discovers new triggers.
+    struct UpkeepSacTutorTrigger
+    {
+        int source_number = 0;
+        const struct CardDefinition* source_def = nullptr;
+        int controller = 0;
+        bool operator==(const UpkeepSacTutorTrigger&) const = default;
+    };
+    std::vector<UpkeepSacTutorTrigger> upkeep_sac_tutor_triggers;
+    std::size_t next_upkeep_sac_tutor = 0;
     const struct CardParams* floating_bigspell_pp = nullptr;
     // STORM counter: number of spells cast THIS TURN (by the active player -- the only caster in
     // the goldfish). Incremented by exactly 1 at every shared cast site (AIEngine::CastSpellFromHand,
@@ -1510,7 +1530,8 @@ struct GameState
     int                      casts_remaining_this_turn = -1;
     // POST-COMBAT PRODUCTIVITY markers (USER 2026-08-19: "limit the search to productive options
     // and skip it for unproductive ones"). Stamped by SimulateCombat / the executor's combat phase
-    // with the active player's hand and battlefield sizes as combat BEGINS, so the post-combat main
+    // with the active player's available hand (including parked staged cards) and battlefield sizes
+    // as the FIRST combat BEGINS, so the post-combat main
     // can ask the one question that decides whether it has anything to do that main 1 could not:
     // did combat CREATE a resource? A card drawn mid-combat (Armored Skyhunter's put firing
     // Puresteel Paladin) grows the hand; an Equipment put onto the battlefield mid-combat grows the
@@ -1538,6 +1559,15 @@ struct GameState
     int                      m2_stage_turn             = -1;
     uint64_t                 m2_prestaged_mask[2]      = { 0, 0 };
     uint64_t                 game_seed             = 0;   // seed used to set up this game; used for mulligan reshuffles
+    // Coin-flip EVENT indices by physical source card number, sorted by number. A card's nth
+    // flip hashes (game_seed, card number, n), not the turn or the number of OTHER cards' flips.
+    // Empty for every deck without a coin flip; copied with search states for lockstep replay.
+    std::vector<std::pair<int, int>> coin_flip_events_by_card;
+    // FLIP-BLIND salt (2026-12-10, USER: "non-clairvoyant should also not be able to predict the coin flip").
+    // 0 in every real game (the flip hash is then exactly the old one: byte-identical). The blind search
+    // (BlindInPlace, MTG_SEARCH_BLIND_FLIPS default ON inside blind mode) sets it on the SEARCH copy only, so
+    // the search plans against flips drawn independently of the real ones. Copied with state.
+    uint64_t                 coin_flip_salt        = 0;
     uint64_t                 search_count          = 0;   // # library SEARCHES (fetch/tutor) this game; seeds the
                                                           // deterministic mid-game shuffle (ShuffleAfterSearch).
                                                           // Copied with state so the search rollout reproduces the
@@ -2131,6 +2161,10 @@ struct GameState
     // CAUTION (user): banking is only safe because the free cast carries nothing across a phase
     // boundary -- a future card producing MANA mid-combat must NOT reuse this pattern blindly.
     int                      free_casts_available = 0;
+    // Yusri's all-five-wins permission lasts for this turn and covers every
+    // spell cast from hand. The free-cast bank is filled to the deck size;
+    // this flag limits enumerated slots to cards actually in hand.
+    bool                     yusri_free_cast_this_turn = false;
     // NOTE (World War Hulk, Saga chapter I): a Saga's "the next red or green creature spell you
     // cast this turn can be cast without paying its mana cost" deliberately does NOT ride this
     // bank. The bank is a PHASE-BOUNDARY mechanism -- it is filled by combat damage and spent in
@@ -2396,6 +2430,23 @@ struct GameState
     const Player& ActivePlayer() const { return players[active_player_index]; }
     Player&       Opponent()           { return players[1 - active_player_index]; }
     const Player& Opponent()     const { return players[1 - active_player_index]; }
+
+    // Snapshot the first combat entry of this turn, before its boundary / triggers can move cards.
+    // Staged cards are already in the rollout hand but parked separately by the executor between
+    // decisions. Count the unexpired parked cards too: main 2 merging them creates no new resource.
+    // Additional combats preserve the first snapshot; both turn-start paths reset the sentinels.
+    void StampCombatEntryMarkers()
+    {
+        if (hand_size_at_combat < 0)
+        {
+            const Player& ap = ActivePlayer();
+            hand_size_at_combat = static_cast<int>(ap.hand.size());
+            for (const StagedCard& sc : ap.staged_cards)
+            { if (sc.expiry_turn >= TurnSeq()) { ++hand_size_at_combat; } }
+        }
+        if (battlefield_at_combat < 0)
+        { battlefield_at_combat = static_cast<int>(battlefield.size()); }
+    }
 
     // See m1start_hand_mask. StampMain1Hand records the active hand as main 1 begins; HeldSinceMain1 is
     // true only for a deck card that was in that hand (tokens / unnumbered cards read as NEW).

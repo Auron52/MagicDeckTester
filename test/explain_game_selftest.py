@@ -71,7 +71,7 @@ class ExplainGameSettingsTest(unittest.TestCase):
                 self.assertNotIn("--ignore-play-profile", cmd)
                 self.assertNotIn("--log-dir", cmd)
                 self.assertNotIn("--full-trace", cmd)
-                self.assertNotIn("timeout", kwargs)
+                self.assertEqual(kwargs["timeout"], 90)
                 for flag in [s for s in cmd[2:] if s.startswith("--")]:
                     self.assertIn(flag, accepted)
                 j = json.loads(Path(cmd[cmd.index("--batch")+1]).read_text())["jobs"][0]
@@ -82,7 +82,8 @@ class ExplainGameSettingsTest(unittest.TestCase):
                 (traces / "actual.json").write_text(json.dumps({"result":{"winner":"player","turn":6},"turns":[]}))
                 return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
-            with patch.object(explain.subprocess, "run", side_effect=fake_run) as mocked:
+            with patch.dict(explain.os.environ, {"MTG_EXPLAIN_TIMEOUT_SECONDS": "90"}), \
+                    patch.object(explain.subprocess, "run", side_effect=fake_run) as mocked:
                 result = explain.run_game("NEVER_EXECUTED", r, 143)
             self.assertEqual(result["win"], 6)
             mocked.assert_called_once()

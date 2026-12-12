@@ -569,6 +569,7 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         if (a.enduring_noncreature != b.enduring_noncreature) { fail(i, "enduring_noncreature"); }
         if (a.ice_counters != b.ice_counters)         { fail(i, "ice_counters"); }
         if (a.age_counters != b.age_counters)         { fail(i, "age_counters"); }
+        if (a.upkeep_sac_tutor_source != b.upkeep_sac_tutor_source) { fail(i, "upkeep_sac_tutor_source"); }
         if (a.temp_haste != b.temp_haste)             { fail(i, "temp_haste"); }
         // The other two until-EOT keyword grants. temp_lifelink was missing here since it was added
         // (2026-09-08) -- noticed while adding temp_double_strike beside it. Neither can be set by a
@@ -2892,10 +2893,42 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 fodder_capped = eaten >= g_pay_fodder_cap;
             }
             int dh_ncand = 0;   // MTG_PAY_DEPLETION_HOLD: candidates this pip compared (>1 -> an alternative exists)
+            // IDENTICAL-TREASURE SKIP (MTG_PAY_TREASURE_SKIP, DEFAULT ON, byte-identical; =0 scans every copy).
+            // This loop ranks every source on the board for EVERY pip. Coin Flip's Tavern Scoundrels leave hundreds
+            // of Treasures (seed 920184 gi 184: 300), and the scan took ~35% of a 1043 s d3 game. An untapped Treasure
+            // token that is field-for-field equal to one already ranked in this scan (Permanent::operator==, only
+            // the object id neutralised; not the pay-sac victim, not a reserved index) computes the same key, and
+            // `better` needs a strict improvement, so the earlier copy already holds any tie: skipping it cannot
+            // change the pick. dh_ncand only asks ">1", and the representative is still counted.
+            static const bool s_tr_skip = EnvOn("MTG_PAY_TREASURE_SKIP", true);
+            static const InternedName s_treasure_name("Treasure Token");   // pointer compare, not strcmp, per token per pip
+            int tr_rep[8];
+            int tr_nrep = 0;
             for (int i = 0; i < bn; ++i)
             {
                 Permanent& p = state.battlefield[i];
                 if (p.controller_index != active) { continue; }
+                // Large boards only: below ~32 permanents there are too few copies to repay the comparisons
+                // (measured 2026-12-10, ABBA x120 games: +2.6-5.7% wall on Maze's End / Pirates / Mirrorwing ungated).
+                if (s_tr_skip && bn >= 32 && p.is_token && !p.tapped && p.card.m_name == s_treasure_name
+                    && p.card.m_number != g_pay_sac_victim
+                    && !(i < 64 && (reserved_mask & (1ull << i))))
+                {
+                    bool dup = false;
+                    for (int r = 0; r < tr_nrep && !dup; ++r)
+                    {
+                        const Permanent& rep = state.battlefield[tr_rep[r]];
+                        if (rep.entered_this_turn != p.entered_this_turn || rep.fresh_hold_exempt != p.fresh_hold_exempt
+                            || rep.pay_sac_eaten != p.pay_sac_eaten || rep.created_by_number != p.created_by_number)
+                        { continue; }   // cheap mismatch first; operator== below is the authority
+                        const auto own_id = p.card.m_number;
+                        p.card.m_number = rep.card.m_number;
+                        dup = (p == rep);
+                        p.card.m_number = own_id;
+                    }
+                    if (dup) { continue; }
+                    if (tr_nrep < 8) { tr_rep[tr_nrep++] = i; }
+                }
                 // A TAPPED permanent is never a TAP source -- but §2b can still EAT it: sacrificing
                 // is not tapping, and "attack, then sac the attackers for mana" is the Skirk line
                 // this deck is built on. With the lever off (or no outlet on the board) sac_outlet
@@ -5009,7 +5042,7 @@ static int NoncreatureSpellTax(const CardDefinition& def, const GameState& state
 // exact: for a, b >= 0, max(0, a - g) + max(0, b - max(0, g - a)) == max(0, a + b - g).
 static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameState& state, int copies,
                                        const ManaCost* alternate_base, int* x_excess = nullptr,
-                                       bool apply_delve = true)
+                                       bool apply_delve = true, int soulfire_targets = -1)
 {
     // One floored generic reduction, recording what the floor discarded (the X-site excess).
     auto reduce_generic = [&](ManaCost& c, int r) {
@@ -5254,7 +5287,10 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     // sites where the whole generic, incl. X, is known -- CastSpellFromHand / apply_one).
     if (!def.card.m_mana_cost.has_x)
     {
-        cost.generic = std::max(0, cost.generic - HinataGenericDiscount(def, state, 0));
+        const int discount = soulfire_targets >= 0 && def.params.damage_equals_top_mv
+            ? (HinataInPlay(state) ? std::min(def.params.discount_max_targets, soulfire_targets) : 0)
+            : HinataGenericDiscount(def, state, 0);
+        cost.generic = std::max(0, cost.generic - discount);
     }
     // DELVE (CR 702.66) -- LAST: it works at payment (601.2g-h), after 601.2f locked the total, so it takes what is
     // left of the generic after every reduction above. Priced at the MAX delve (every eligible graveyard card, capped
@@ -5303,6 +5339,9 @@ bool SpliceHandHasReveals(const GameState& state, const Card& base, int splice_c
 
 ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, int copies)
 { return EffectiveSpellCostImpl(def, state, copies, nullptr); }
+
+ManaCost SoulfireDeclaredSpellCost(const CardDefinition& def, const GameState& state, int targets)
+{ return EffectiveSpellCostImpl(def, state, 1, nullptr, nullptr, /*apply_delve=*/true, std::max(0, targets)); }
 
 ManaCost EffectiveSpellCostWithBase(const CardDefinition& def, const GameState& state,
                                     const ManaCost& alternate_base)
@@ -15978,8 +16017,8 @@ static int VisibleCloserKeepPay(GameState& state, const ManaCost& cost_in, bool 
     return pay(state, available, &alts[static_cast<std::size_t>(pick)]) ? 1 : 0;
 }
 
-bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
-                      ManaPool* available, bool honor_legacy_cco)
+static bool TapForCostSharedBody(GameState& state, const ManaCost& cost_in, bool for_creature,
+                                 ManaPool* available, bool honor_legacy_cco)
 {
     if (g_line_opens_unseen && cost_in.generic > 0 && !t_visible_closer_busy && t_pilgrimage_pay_depth == 0
         && t_pay_nest == 0 && !t_pay_refining
@@ -17474,6 +17513,44 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     --t_pilgrimage_pay_depth;
     if (paid && outer_pilgrimage_pay)
     { ResolvePilgrimagePaymentTaps(state, pilgrimage_controller, pilgrimage_before); }
+    return paid;
+}
+
+bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
+                      ManaPool* available, bool honor_legacy_cco)
+{
+    // A mana payment may try and roll back several source assignments. Resolve Orchard's
+    // trigger only for the committed taps, after the payer releases battlefield references.
+    // The outer call also covers payment refinements that call this payer recursively.
+    static thread_local int payment_depth = 0;
+    const bool outer = payment_depth++ == 0;
+    std::vector<int> untapped_orchards;
+    if (outer)
+    {
+        static const InternedName orchard_name("Forbidden Orchard");
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped
+                || p.card.m_name != orchard_name) { continue; }
+            if (!LandNonManaAbilitiesSuppressed(state))
+            { untapped_orchards.push_back(p.card.m_number); }
+        }
+    }
+    const bool paid = TapForCostSharedBody(state, cost_in, for_creature,
+                                           available, honor_legacy_cco);
+    --payment_depth;
+    if (paid && outer)
+    {
+        for (int number : untapped_orchards)
+        {
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.card.m_number == number && p.controller_index == state.active_player_index
+                    && p.tapped)
+                { SpawnOpponentSpirit(state); break; }
+            }
+        }
+    }
     return paid;
 }
 
@@ -19481,6 +19558,7 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
     // granted face is the right answer here. See the ManaDefOf header for the caution that applies to
     // callers which ask NON-mana questions of the result; this is not one of them.
     const CardDefinition* def = ManaDefOf(state, *found, LiveManaGrant(state, active));
+    const bool orchard_trigger = IsForbiddenOrchard(def) && !LandNonManaAbilitiesSuppressed(state);
     if (def == nullptr) { return reject("'" + t.name + "' has no card definition"); }
     // ---- the land Aura's colour, when the human stated one ------------------------------------
     // "Whenever enchanted land is tapped for mana, its controller adds an additional one mana of
@@ -19608,6 +19686,7 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
         TapSourceIntoFloat(state, active, *found, *def, static_cast<Color>(t.color),
                            state.floating_mana, /*available=*/nullptr, /*for_creature=*/false, aura_pick);
     }
+    if (orchard_trigger) { SpawnOpponentSpirit(state); }
     // A manual mana activation is a complete, separate tap event. Its trigger
     // resolves now, after the selected ability has finished making its mana.
     if (pilgrimage_source && t_pilgrimage_pay_depth == 0)
@@ -19966,6 +20045,15 @@ struct LockPrefloatInstaller
 } s_lock_prefloat_installer;
 }
 
+namespace
+{
+struct SacTutorOrchardTapInstaller
+{
+    static bool Tap(GameState& state, int source) { return ApplyKruphixBankTap(state, source, 'U'); }
+    SacTutorOrchardTapInstaller() { g_sac_tutor_orchard_tap = &Tap; }
+} s_sac_tutor_orchard_tap_installer;
+}
+
 bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
 {
     bool kruphix = false;
@@ -19975,13 +20063,14 @@ bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d && d->params.kruphix_banks_mana) { kruphix = true; break; }
     }
-    if (!kruphix) { return false; }
     const std::string letters = "WUBRGC";
     const std::size_t pos = letters.find(face);
     if (pos == std::string::npos) { return false; }
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != state.active_player_index || p.card.m_number != source_id) { continue; }
+        const CardDefinition* source = CardDatabase::Instance().LookupCached(p.card);
+        if (!kruphix && !(source && source->params.taps_spawn_opp_token)) { return false; }
         TurnSolver::PreTap tap;
         tap.name = p.card.m_name.str();
         tap.num = source_id;

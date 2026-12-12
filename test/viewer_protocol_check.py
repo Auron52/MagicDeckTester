@@ -476,7 +476,7 @@ def recorded_tap_prefs(decisions):
     return prefs
 
 
-def recording_rule_args(ref):
+def recording_rule_args(ref, orchard_tap=False):
     """Engine flags that make a replay follow the RULES the reference was recorded under, where a
     later rule changed what the same picks do.
 
@@ -539,6 +539,18 @@ def recording_rule_args(ref):
     --legacy-single-damage-step -- the one summed step it was played with. CritterLifegain/claude_s6_gi5
     (recorded T5) otherwise replays T4. Inert on every deck without a first or double striker.
 
+    `orchard_tap_trigger` (2026-12-08, Coin Flip admission): from then on Forbidden Orchard makes the opponent's
+    Spirit only when it is TAPPED for mana (its printed trigger). Before, the engine made one on the Orchard's entry
+    and one at each of its controller's turn starts, so a human never tapped an Orchard by hand and some recorded
+    lines rely on those Spirits (Blasphemous Act's discount, Soulfire Eruption's targets and the cards it exiles:
+    Stuffy_Doll s4/s6, Hinata s1/s2/s4/s9/s10/s11 all broke). Most Orchard references never needed them and replay
+    as they are -- and tapping every Orchard up front would spend a land those games used differently (Creature
+    Giving s1/s8/s9, Hinata s7). So this one is NOT a blanket rule: `orchard_tap=True` (passed only by
+    check_reference's FALLBACK repair, after the plain replay failed) adds --legacy-orchard-turn-tap for an
+    unstamped reference, which performs the taps that model stood for, LEGALLY (each Orchard tapped at the start of
+    main 1 and as it enters; the mana floats, the trigger makes the Spirit). It does not restore the old free
+    Spirits. Inert on every deck without an Orchard.
+
     `opponent_land_entry` (2026-11-21, ce5866171): from then on the passive opponent's land drop follows each
     land's entry rules (MDFC land faces, Karoo bounce, Lake of the Dead, per-head enters-tapped conditions,
     ETB life, the legend rule per 2HG head). An `opponent_land_model` recording without the stamp was played
@@ -591,6 +603,8 @@ def recording_rule_args(ref):
         args.append("--legacy-cavern-type")
     if not ref.get("combat_damage_steps"):
         args.append("--legacy-single-damage-step")
+    if orchard_tap and not ref.get("orchard_tap_trigger"):
+        args.append("--legacy-orchard-turn-tap")
     if ref.get("magus_upkeep_prompt") or any(
         (item.get("decision") or {}).get("source") == "Magus of the Bazaar (upkeep ability)"
         for item in ref.get("decisions", [])
@@ -1680,7 +1694,70 @@ def sacrifice_intent(dec, kept, ri):
     return pick, f"recorded-board({want})"
 
 
+# Verdicts a fallback repair may replace: the recorded line did NOT reproduce. ok/repaired/beaten are kept as they
+# are (a repair never touches a reference that replays today), and so is a contract failure (a harness defect).
+_FALLBACK_FAILED = ("play", "shuffle-dead", "board-diverged", "unresolvable")
+# The detail prefix of a reference that reproduced only under the legacy Orchard taps; main() tallies it.
+ORCHARD_REPAIR_TAG = "repaired (legacy Orchard taps)"
+
+
+def _needs_orchard_fallback(path):
+    """An UNSTAMPED reference that names Forbidden Orchard anywhere (its deck, its board, its log): the only kind
+    --legacy-orchard-turn-tap can change. Cheap text test, so no other reference ever pays for a second walk."""
+    try:
+        with open(path) as f:
+            raw = f.read()
+        return "Forbidden Orchard" in raw and not json.loads(raw).get("orchard_tap_trigger")
+    except (OSError, ValueError):
+        return False
+
+
 def check_reference(path, collect=None):
+    """_check_reference_walk (the plain replay), then the FALLBACK REPAIR for a reference recorded before Forbidden
+    Orchard's tap-trigger correction (see recording_rule_args, `orchard_tap_trigger`).
+
+    The fallback replays the reference again with each Orchard TAPPED -- legally -- at the start of main 1 and as it
+    enters, which is the Spirit count the pre-correction engine credited for free. It runs ONLY when the plain
+    replay failed to reproduce the recorded line, and its verdict is taken ONLY when it reproduces the recorded line
+    AND outcome (ok / repaired; never `beaten`, which would be a different win turn). Otherwise the plain verdict
+    stands, with a note that the fallback was tried. So it cannot break a reference that replays today, and it is
+    never silent: the detail starts with ORCHARD_REPAIR_TAG and main() prints a tally of them.
+    """
+    c1 = {} if collect is not None else None
+    ok, kind, detail = _check_reference_walk(path, c1, orchard_tap=False)
+    if not (ok and kind in _FALLBACK_FAILED and _needs_orchard_fallback(path)):
+        if collect is not None and c1:
+            collect.clear(); collect.update(c1)
+        return ok, kind, detail
+    c2 = {} if collect is not None else None
+    ok2, kind2, detail2 = _check_reference_walk(path, c2, orchard_tap=True)
+    if ok2 and kind2 in _FALLBACK_FAILED and kind2 != "unresolvable":
+        # _check_reference_walk pins the recorded line by name only after an enum-gap, because on the plain path a
+        # board difference means the game diverged upstream. Under the taps the board DOES differ by construction
+        # (each Orchard is tapped where the recording shows it untapped, and its unit floats), and the extra float
+        # can widen a frame past the plan-space valve: Hinata/claude_s4_gi3 T6 goes 200 -> 12,719 plans and the
+        # recorded Reality Spasm + Irencrag Feat + Crackle line is dropped, yet enumerated once named. So the
+        # fallback's own walk gets the pin for every failing class. Still accepted only if line and outcome match.
+        c3 = {} if collect is not None else None
+        ok3, kind3, detail3 = walk_reference(path, collect=c3, valve=VALVE_POSITIONS, pin_lines=True,
+                                             orchard_tap=True)
+        if ok3 and kind3 in ("ok", "repaired"):
+            detail2 = (f"{detail3}; the recorded line was PINNED by name (the unpinned tapped walk: {kind2}: "
+                       f"{detail2[:200]})")
+            ok2, kind2, c2 = ok3, kind3, c3
+    if ok2 and kind2 in ("ok", "repaired"):
+        if collect is not None and c2:
+            collect.clear(); collect.update(c2)
+        return ok2, "repaired", (f"{ORCHARD_REPAIR_TAG}: the plain replay failed ({kind}: {detail[:200]}); with "
+                                 f"each Orchard tapped at main-1 start / on entry the recorded line and outcome "
+                                 f"reproduce; {detail2}")
+    if collect is not None and c1:
+        collect.clear(); collect.update(c1)
+    return ok, kind, (f"{detail} (legacy Orchard-tap fallback also failed: "
+                      f"{kind2 if ok2 else 'contract'}: {detail2[:300]})")
+
+
+def _check_reference_walk(path, collect=None, orchard_tap=False):
     """walk_reference at the replay plan-space bound, with ONE retry that additionally PINS the
     recorded line by name if the first attempt died inside the engine rather than reaching a
     verdict.
@@ -1708,13 +1785,14 @@ def check_reference(path, collect=None):
     """
     RETRYABLE = ("engine",        # the engine fell over (bad_alloc on a wide frame)
                  "unresolvable")  # enum-gap: possibly only the valve's doing -- see above
-    ok, kind, detail = walk_reference(path, collect=collect, valve=VALVE_POSITIONS)
+    ok, kind, detail = walk_reference(path, collect=collect, valve=VALVE_POSITIONS, orchard_tap=orchard_tap)
     if ok and kind != "unresolvable":
         return ok, kind, detail
     if kind not in RETRYABLE:
         return ok, kind, detail
     c2 = {} if collect is not None else None
-    ok2, kind2, detail2 = walk_reference(path, collect=c2, valve=VALVE_POSITIONS, pin_lines=True)
+    ok2, kind2, detail2 = walk_reference(path, collect=c2, valve=VALVE_POSITIONS, pin_lines=True,
+                                         orchard_tap=orchard_tap)
     if not ok2 or kind2 == "unresolvable":
         # Still failing: report the FIRST verdict, which describes the reference as it is actually
         # configured, and say the fallback was tried so the next reader does not repeat it. For an
@@ -1729,16 +1807,16 @@ def check_reference(path, collect=None):
                         f"plan-space valve had dropped it, the enumerator still offers it")
 
 
-def walk_reference(path, collect=None, valve=None, pin_lines=False):
+def walk_reference(path, collect=None, valve=None, pin_lines=False, orchard_tap=False):
     """See _walk_reference. Owns the walk's interactive replay child (closed on every exit)."""
     sess = _ReplaySession()
     try:
-        return _walk_reference(path, collect, valve, pin_lines, sess)
+        return _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap)
     finally:
         sess.close()
 
 
-def _walk_reference(path, collect, valve, pin_lines, sess):
+def _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap=False):
     """Replay one reference by INTENT, validating the contract at every step.
 
     collect: optional dict; on return it holds the replay ingredients ('deck', 'prof', 'seed',
@@ -1803,7 +1881,7 @@ def _walk_reference(path, collect, valve, pin_lines, sess):
     seed, gi = ref["seed"], ref["game_index"]
     # --firebreathe / --storage-hold / --cast-order the ref used (+ the recorded lines pinned by
     # name on the retry path; see side_channel_args).
-    side = side_channel_args(ref["decisions"], pin_lines=pin_lines) + recording_rule_args(ref)
+    side = side_channel_args(ref["decisions"], pin_lines=pin_lines) + recording_rule_args(ref, orchard_tap)
     ordmap = OrdinalMap()
     force = force_arg(ref)   # reconstruct the recorded opening hand when the reference carries it
     # The reference's own decisions, in the order the positional stream used to address them. Under
@@ -2077,7 +2155,7 @@ def _walk_reference(path, collect, valve, pin_lines, sess):
         # frame's own pick has not been applied yet, so its pins take effect from the NEXT replay.
         if rd.get("type") == "main_phase" and ordmap.learn(rd.get("main_ordinal"), dec.get("main_ordinal")):
             side = (side_channel_args(ref["decisions"], pin_lines=pin_lines, ordmap=ordmap)
-                    + recording_rule_args(ref))
+                    + recording_rule_args(ref, orchard_tap))
             if collect is not None:
                 collect["side"] = side
         # FIRST BOARD DIVERGENCE. The failure this file reports is wherever a recorded plan finally
@@ -2541,8 +2619,11 @@ def main():
         _save_ref_times(prev, {refs[i]: timed[i][1] for i in range(len(refs))})
     else:
         results = [check_reference(p) for p in refs]
+    orchard_repaired = 0
     for path, (c_ok, kind, detail) in zip(refs, results):
         rel = path[len("references/"):]
+        if c_ok and kind == "repaired" and detail.startswith(ORCHARD_REPAIR_TAG):
+            orchard_repaired += 1
         if not c_ok:
             print(f"  CONTRACT-FAIL {rel}: {detail}"); counts["contract"] += 1
         else:
@@ -2552,6 +2633,9 @@ def main():
           f"{counts['board-diverged']} board-diverged, "
           f"{counts['unresolvable']} enum-gap, {counts['mulligan']} mull-drift, "
           f"{counts['contract']} contract-fail  ({len(refs)} refs)")
+    if orchard_repaired:
+        print(f"  of the repaired: {orchard_repaired} {ORCHARD_REPAIR_TAG} -- recorded before Forbidden Orchard's tap "
+              f"trigger; replayed by tapping each Orchard at main-1 start / on entry (the fallback repair)")
     if INTERACTIVE_REPLAY:
         print(f"Interactive replay: {_replay_stats['fallbacks']} stateless fallbacks "
               f"in {_replay_stats['steps']} steps")

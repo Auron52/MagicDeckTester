@@ -31,6 +31,7 @@
 #include "RouteTape.h"
 #include <bit>            // std::popcount -- portable replacement for __builtin_popcount (MSVC has no such builtin)
 #include <memory>         // std::unique_ptr (MTG_MANA_CACHE_VERIFY_TAPS)
+#include <map>           // MTG_TAP_DEPTH_TRACE board census
 
 // core/WorkCounters.h: MTG_MUTE_NO_STORE (default ON; see the declaration).
 bool workctr::MuteNoStoreOn()
@@ -4151,7 +4152,8 @@ static bool TapFlowInfeasible(const GameState& state, const ManaCost& cost, bool
               def->params.reflecting                                  ? *rp_colors
             : (def->params.mana_colors_of_graveyard_legends
                || !def->params.mana_colors_of_controlled_subtype.empty()) ? gl_cols
-            : (def->params.etb_choose_color && EtbBtLockEnabled())
+            : ((def->params.etb_choose_color && EtbBtLockEnabled())
+                  || (BtPaySacColoursOn() && IsPaySacSource(*def)))   // Treasure: any colour (see BtPaySacColoursOn)
                   ? EffectiveProducesFor(state, active, *def, &state.battlefield[i], /*in_hand=*/false)
                   : def->params.produces;
         std::uint8_t bits = 0;
@@ -4485,6 +4487,24 @@ static void ScaledFedColourOrder(const GameState& state, const ManaCost& cost, C
     });
 }
 
+// GENERIC-SURPLUS helper: can one more unit of colour `c` still help pay `cost` from `floating`, given every generic pip
+// is already covered? Only if the cost has a pip of `c` the pool does not yet hold, or `c` is in a hybrid pip (kept
+// conservatively). Wild mana is not counted against the deficit, which only keeps more branches (never fewer).
+static bool BtColourStillHelps(const ManaCost& cost, const ManaPool& floating, Color c, unsigned hybrid_mask)
+{
+    if (hybrid_mask & (1u << static_cast<int>(c))) { return true; }
+    switch (c)
+    {
+        case Color::White:     return cost.white     > floating.white;
+        case Color::Blue:      return cost.blue      > floating.blue;
+        case Color::Black:     return cost.black     > floating.black;
+        case Color::Red:       return cost.red       > floating.red;
+        case Color::Green:     return cost.green     > floating.green;
+        case Color::Colorless: return cost.colorless > floating.colorless;
+        default:               return true;
+    }
+}
+
 static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                                 bool for_creature, ManaPool floating,
                                 const std::vector<Color>* rp_colors,
@@ -4502,6 +4522,37 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                                 const int* colcap = nullptr)
 {
     TapSpeculationScope _spec;   // suppress phantom drip-land life events from speculative taps
+    // MTG_TAP_DEPTH_TRACE (DIAGNOSTIC, default OFF; no play change): this worker recurses one level per tapped
+    // source with ~15 KB frames, and a Coin Flip blind batch (2026-12-10) overflowed the 8 MB thread stack here.
+    // Report the first descent past 300 levels per game (job, seed, turn, battlefield size, cost) to find the shape.
+    static thread_local int t_depth = 0;
+    static thread_local std::uint64_t t_reported_seed = ~0ull;
+    struct DepthGuard { DepthGuard() { ++t_depth; } ~DepthGuard() { --t_depth; } } _depth_guard;
+    if (t_depth == 300 && t_reported_seed != state.game_seed)
+    {
+        static const bool s_trace = EnvOn("MTG_TAP_DEPTH_TRACE");
+        if (s_trace)
+        {
+            t_reported_seed = state.game_seed;
+            std::map<std::string, std::pair<int, int>> census;   // name -> (tapped, untapped), active player's
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.controller_index != state.active_player_index) { continue; }
+                auto& c = census[p.card.m_name.str() + (p.pay_sac_eaten ? "(eaten)" : "") + (p.fresh_hold_exempt ? "(fresh)" : "")];
+                (p.tapped ? c.first : c.second)++;
+            }
+            std::string cs;
+            for (const auto& [nm, c] : census) { cs += " " + nm + "=" + std::to_string(c.first) + "t/" + std::to_string(c.second) + "u"; }
+            std::fprintf(stderr, "[tap-depth] job=%s seed=%llu T%d depth=300 battlefield=%d cost=%s for_creature=%d "
+                         "floating W%d U%d B%d R%d G%d C%d wild%d tot%d reserved=%llx real=%d ::%s\n",
+                         heurarm::t_job_name ? heurarm::t_job_name : "-",
+                         static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                         static_cast<int>(state.battlefield.size()), cost.ToString().c_str(), for_creature ? 1 : 0,
+                         floating.white, floating.blue, floating.black, floating.red, floating.green, floating.colorless,
+                         floating.wild, floating.Total(), static_cast<unsigned long long>(reserved_mask),
+                         g_real_resolution ? 1 : 0, cs.c_str());
+        }
+    }
     if (floating.CanPay(cost))
     {
         // Surface the over-produced remainder (forced filter/depletion over-tap) so the
@@ -4628,6 +4679,28 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         const bool s_cap_skip_reserved = heurarm::Flag(heurarm::GRANT_CAP_SKIP_RESERVED, s_cap_skip_reserved_env);
         const int granted_cap = std::max(1, cost.ManaValue());
         int granted_taken = 0;
+        // Coin Flip can make far more identical, free
+        // Tavern Treasures than one payment can spend. Above 64 mana sources
+        // the failure memo turns off, and the payer revisits their equivalent
+        // subsets. A cost of C can sacrifice at most C one-mana Treasures;
+        // every later plain copy can replace an unused earlier copy. Keep a
+        // pinned sacrifice victim separately so its exact identity survives.
+        // DEFAULT ON; =0 restores the uncapped source list for A/B.
+        static const bool s_coin_treasure_cap = EnvOn("MTG_COIN_TREASURE_SRC_CAP", true);
+        const bool coin_treasure_cap = s_coin_treasure_cap
+            && std::strcmp(ResolveProvider(state).Name(), "CoinFlip") == 0;
+        // ...AND THE OLD ONES (MTG_COIN_TREASURE_CAP_OLD, DEFAULT ON, sound; =0 -> the fresh-only cap). The cap
+        // used to admit only fresh_hold_exempt Treasures, and the untap step clears that bit, so every Tavern
+        // Treasure kept past its turn escaped it. 2026-12-10, seed 920184 gi 184: 300 carried-over Treasures
+        // put ~310 sources in this list, the memo switched off, the DFS recursed one 15 KB frame per Treasure
+        // and overflowed the 8 MB worker stack (and the same game, once that was fixed, took 1043 s on payment).
+        // A plain Treasure from an earlier turn is interchangeable with every other one (no entered_this_turn,
+        // spendable, same mana), so it is capped as its OWN class at the same C. The two classes stay separate
+        // because a this-turn Treasure carries entered_this_turn and the board after the payment can tell them apart.
+        static const bool s_coin_treasure_cap_old = EnvOn("MTG_COIN_TREASURE_CAP_OLD", true);
+        int coin_treasures_taken = 0;
+        int coin_old_treasures_taken = 0;
+        const int coin_treasure_cap_n = std::max(1, cost.ManaValue());
         for (int i = 0; i < n; ++i)
         {
             const Permanent& p = state.battlefield[i];
@@ -4646,7 +4719,22 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             }
             if (d->tmpl == CardTemplate::BasicLand || d->tmpl == CardTemplate::ManaDork
                 || d->params.mana_rock || IsPaySacSource(*d))   // §2a
-            { s_src_cands_buf.push_back({ i, d }); }
+            {
+                if (coin_treasure_cap && IsPaySacSource(*d) && p.is_token
+                    && p.card.m_name == "Treasure Token"
+                    && (p.fresh_hold_exempt || (s_coin_treasure_cap_old && !p.entered_this_turn))
+                    && !p.tapped && !p.pay_sac_eaten && p.counters.empty()
+                    && p.aura_attached_to == 0 && p.equipped_to == 0
+                    && p.card.m_number != g_pay_sac_victim
+                    && !(reserved_mask & (1ull << (i & 63)))
+                    && PaySacSpendableNow(state, p, *d))
+                {
+                    int& taken = p.entered_this_turn ? coin_treasures_taken : coin_old_treasures_taken;
+                    if (taken >= coin_treasure_cap_n) { continue; }
+                    ++taken;
+                }
+                s_src_cands_buf.push_back({ i, d });
+            }
             else if (GrantDefinedPayOn()
                      ? (GrantReaches(grant, p) && GrantedBodyCanTap(grant, p, state.battlefield))
                      : (EquipGrantReaches(grant, p) && GrantedBodyCanTap(grant, p, state.battlefield)))
@@ -4892,6 +4980,16 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             [&](const std::pair<int, const CardDefinition*>& a,
                 const std::pair<int, const CardDefinition*>& b)
             { return pain_class(a.second) < pain_class(b.second); });
+    }
+    // PAY-SAC SOURCES LAST (see BtPaySacColoursOn). A Treasure is consumed by its tap, so the first
+    // payment the DFS finds should crack one only when the reusable sources cannot cover the cost --
+    // the greedy payer's own rank for it. Now that a Treasure can pay a coloured pip, leaving it in
+    // battlefield order would let the DFS sacrifice Treasures in front of untapped lands. Stable, an
+    // order only (every source is still tried), and placed before the dup-collapse chain is built.
+    if (top_level && BtPaySacColoursOn() && s_src_cands_buf.size() > 1)
+    {
+        std::stable_partition(s_src_cands_buf.begin(), s_src_cands_buf.end(),
+            [](const std::pair<int, const CardDefinition*>& c) { return !IsPaySacSource(*c.second); });
     }
     const std::vector<std::pair<int, const CardDefinition*>>& cands = *src_cands;
 
@@ -5295,6 +5393,84 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         }
     }
 
+    // GENERIC-SURPLUS PRUNE (MTG_BT_GENERIC_SURPLUS, sound fold, DEFAULT ON; =0 restores the old DFS). Once the floating
+    // pool's TOTAL already reaches the cost's mana value, every generic pip is covered (each coloured / hybrid / {C} pip
+    // takes exactly one unit), so CanPay can only still fail on a COLOUR the pool is short of. A branch that adds a colour
+    // the pool is NOT short of (the cost does not name it, or the pool already holds every pip of it) cannot turn that
+    // failure into a success: it is a dead branch, and on a Treasure board it is a DEEP one. Coin Flip seed 920184 gi 184 (d3 b10, 2026-12-10): paying {3}{U}{R}{R} with 300
+    // Treasures, the DFS took each Treasure's first (white) branch 294 levels deep -- floating W294 U4 R0 -- before any
+    // red, and overflowed the 8 MB worker stack (SIGSEGV in this function); skipping only UNNAMED colours moved it to
+    // blue (floating U297 for a {U}{R}{R} cost), hence the per-colour deficit test (BtColourStillHelps). Excluded, because extra generic CAN help them:
+    // a TWOBRID pip ({2/B} paid as two generic) and a SNOW pip (a snow source's unit counts toward {S}).
+    unsigned cost_hybrid_mask = 0;   // colours in a hybrid pip: a unit of one may free the other half, so never skipped
+    for (int h = 0; h < cost.hybrid_count; ++h)
+    {
+        cost_hybrid_mask |= 1u << (cost.hybrid_pair[h] >> 4);
+        cost_hybrid_mask |= 1u << (cost.hybrid_pair[h] & 0xF);
+    }
+    static const bool s_generic_surplus = EnvOn("MTG_BT_GENERIC_SURPLUS", true);
+    bool generic_covered = s_generic_surplus && cost.twobrid_count == 0 && cost.snow_pips == 0
+                        && floating.Total() >= cost.ManaValue();
+    // FLOAT CONSUMERS. A source still untapped at this node that SPENDS floating mana (the ConsumeFloating sites in
+    // this worker: filter, ramp filter, any-colour filter, untap burst, fed scaled land) can turn a unit of a colour
+    // the cost does not name into the colour it lacks, so that unit is not surplus. 2026-12-10, Windows CI red:
+    // Nykthos fed for {R} off two Forests -- once the first Forest floats {G} the total covers {R}'s MV 1, and the
+    // second Forest's {G} (the other half of the {2} feed) was pruned (test_beasts_cards "Nykthos: the payer branches
+    // every colour"; test_merfolk_turns "A replaced Three Tree City").
+    //  * A fed SCALED land can net NEGATIVE ({2} in, devotion out), so "total >= MV" no longer proves the generic
+    //    covered: the prune is off at any node where one is untapped.
+    //  * Every other consumer nets >= 0 and eats ONE unit per activation, so one more unit of colour c can only
+    //    matter while the pool's surplus of c (beyond the cost's c pips) is below the number of untapped consumers
+    //    that accept c; at or above it, the floating surplus already feeds every one of them. The colour-specific
+    //    feeds (a strict filter's own colours, an untap burst's feed colour) count only toward their colours, so
+    //    Coin Flip's Cascade Bluffs keeps U/R one unit deeper and leaves the 300-Treasure W/B/G/C branches pruned.
+    int bt_feed_any = 0;
+    int bt_feed_col[6] = { 0, 0, 0, 0, 0, 0 };   // indexed by Color
+    if (generic_covered)
+    {
+        for (const auto& cand : cands)
+        {
+            const int i = cand.first;
+            if (state.battlefield[i].tapped || (reserved_mask & (1ull << i))) { continue; }
+            const CardParams& cp = cand.second->params;
+            if (IsScaledManaLand(*cand.second) && cp.mana_per_creature_feeder_generic > 0)
+            { generic_covered = false; break; }
+            if (cp.is_filter)
+            {
+                if (FilterFeedStrictOn())
+                {
+                    for (Color c : cp.produces) { ++bt_feed_col[static_cast<int>(c)]; }
+                    if (floating.wild > 0) { ++bt_feed_any; }   // conservative: a wild unit may feed it
+                }
+                else { ++bt_feed_any; }
+            }
+            else if (cp.ramp_filter || cp.any_color_filter) { ++bt_feed_any; }
+            if (cp.untap_creature_cost.has_value())
+            {
+                const std::optional<Color> feed = UntapBurstFeedColor(*cand.second);
+                if (feed.has_value()) { ++bt_feed_col[static_cast<int>(*feed)]; } else { ++bt_feed_any; }
+            }
+        }
+    }
+    auto bt_colour_still_helps = [&](Color c) -> bool
+    {
+        if (BtColourStillHelps(cost, floating, c, cost_hybrid_mask)) { return true; }
+        const int cap = bt_feed_any + bt_feed_col[static_cast<int>(c)];
+        if (cap == 0) { return false; }
+        int have = 0, need = 0;
+        switch (c)
+        {
+            case Color::White:     have = floating.white;     need = cost.white;     break;
+            case Color::Blue:      have = floating.blue;      need = cost.blue;      break;
+            case Color::Black:     have = floating.black;     need = cost.black;     break;
+            case Color::Red:       have = floating.red;       need = cost.red;       break;
+            case Color::Green:     have = floating.green;     need = cost.green;     break;
+            case Color::Colorless: have = floating.colorless; need = cost.colorless; break;
+            default:               return true;
+        }
+        return have - need < cap;
+    };
+
     for (std::size_t ci = 0; ci < cands.size(); ++ci)
     {
         const std::pair<int, const CardDefinition*>& cand = cands[ci];
@@ -5382,7 +5558,8 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             : (def->params.mana_colors_of_graveyard_legends
                || !def->params.mana_colors_of_controlled_subtype.empty()) ? gl_cols
             : ((def->params.etb_choose_color && EtbBtLockEnabled())
-                  || def->params.enters_with_mana_counters > 0)
+                  || def->params.enters_with_mana_counters > 0
+                  || (BtPaySacColoursOn() && IsPaySacSource(*def)))   // Treasure: any colour (see BtPaySacColoursOn)
                   ? EffectiveProducesFor(state, active, *def, &state.battlefield[i], /*in_hand=*/false)
                   : def->params.produces;
         // colored_creature_only (Unclaimed Territory / Cavern of Souls): a non-creature spell may take
@@ -6033,8 +6210,17 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                     continue;   // no single-colour branch exists for this source
                 }
                 bool generic_rep_done = false;   // collapse: explore one generic-only colour, skip the rest
+                // GENERIC-SURPLUS applies only when this tap's WHOLE yield is `amt` units of the branch colour:
+                // activate() adds a land-aura bonus, lens mana or an untap-land host's mana on top, and that
+                // extra unit may be the colour the cost still lacks (Mariposa Military Base under Fertile
+                // Ground: its {C} branch carries the aura's {U}; test_mana_oracle "Fertile Ground host").
+                const bool plain_yield = generic_covered
+                    && LandAuraBonus(state, state.battlefield[i]) == 0
+                    && LensBonusCount(state, state.battlefield[i]) == 0
+                    && (state.battlefield[i].card.IsLand() || UntapLandHostCount(state, state.battlefield[i]) == 0);
                 for (Color c : *order_ptr)
                 {
+                    if (plain_yield && !bt_colour_still_helps(c)) { continue; }   // see GENERIC-SURPLUS / FLOAT CONSUMERS
                     if (collapse_colors && !(special_mask & (1u << static_cast<int>(c))))
                     {
                         if (generic_rep_done) { continue; }   // interchangeable generic mana already tried
@@ -6164,7 +6350,7 @@ static bool TapForCostBacktrackSolve(GameState& state, const ManaCost& cost, boo
 // byte-identical across the full regression suite -- 50/50 digests, 0 play-changed, 184 refs 0 drift --
 // before adoption). Default ON (MTG_MANA_CACHE=0 disables). Correctness gates:
 //   * SHAPE: canonical batch-prepay only -- out_full_pool set, out_leftover/rp_colors null, empty
-//     floating, board <= 64 permanents (tap-set fits a bitmask, matching the fail-memo's own n<=64 cap).
+//     floating, at most 128 mana sources (two-word pre-tap snapshot; 64 with MTG_MANA_CACHE_SRC128=0).
 //   * SCALING sources are HASHED, not skipped (2026-08-14). Reflecting Pool always was: its effective
 //     colour set (a function of the other lands) goes into the key, so different reachable-colour
 //     boards get distinct entries. Domain (colours among ALL permanents) and scaled (creature count)
@@ -7297,6 +7483,10 @@ static void McVerifyHit(const GameState& state, const ManaCost& cost, bool for_c
                                               out_leftover ? &vleft : nullptr, tapped_mask,
                                               untapped_max, reserved_mask,
                                               out_full_pool ? &vfull : nullptr, src_cands);
+    // The live miss and hit paths both settle pay-sac sources before returning.
+    // Compare the verifier copy at that same point, or tapped Treasures still
+    // present in `vs` appear as false board differences against the replay.
+    if (vok) { CommitPaySacSacrifices(vs, vs.active_player_index); }
     g_paysac_cracked = saved_crack;
     const bool valt = g_bt_ramp_feed_alt;
     g_bt_ramp_feed_alt = saved_alt;
@@ -7370,7 +7560,7 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
     // excluded (see McLeftoverShape), so both payment questions are cacheable; =0 restores the old
     // batch-prepay-only reach.
     // SOURCE-ORDINAL INDEX SPACE (2026-08-16, same defect as the failure memo's n>64 gate). The only
-    // thing the 64-limit ever protected is `pre_tapped`, a bitmask whose sole consumer is the "newly
+    // thing the source-count limit protects is `pre_tapped`, whose sole consumer is the "newly
     // tapped by this solve" test in the store block -- a SOURCE-set quantity. Gating it on
     // battlefield.size() switched the whole payable-mana cache off on boards whose extra permanents
     // it would never index: Mirrorwing reaches 105 permanents against 33 mana sources, 63 of the
@@ -7387,12 +7577,14 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
     // are cache HITS that never read the map at all (only a miss does: `pre_tapped` and the store).
     // The only thing that had to move with it is `mc_fits`, which reads the source COUNT and so used
     // to have to precede the key build; it now reads the count the key build returns, and gates the
-    // RESULT instead. Same verdict either way -- an over-64 board is a cache skip in both orders --
+    // RESULT instead. Same verdict either way -- a board over the active source cap is skipped --
     // the only difference being that such a board now pays for a key it discards, which is exactly
     // the board where a wasted key is cheapest relative to the solve it would otherwise have done.
     static thread_local std::vector<int> mc_ord;
     int mc_nsrc = 0;
     static const bool s_mc_bf_gate = EnvOn("MTG_MANA_CACHE_BF_GATE");
+    // Retain the original 64-source gate for same-binary fixed-seed A/B checks.
+    static const bool s_mc_src128 = EnvOn("MTG_MANA_CACHE_SRC128", true);
     // Everything about the call SHAPE, which is all that can be known before the scan.
     bool island_mana_effect = false;
     for (const Permanent& p : state.battlefield)
@@ -7407,7 +7599,8 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
     const bool mc_shape = !island_mana_effect && ManaCacheEnabled() && rp_colors == nullptr
                     && (McLeftoverShape()
                         || (out_full_pool != nullptr && out_leftover == nullptr && floating.Total() == 0));
-    std::uint64_t mk1 = 0, mk2 = 0, pre_tapped = 0; bool mc_active = false;
+    std::uint64_t mk1 = 0, mk2 = 0;
+    std::uint64_t pre_tapped_lo = 0, pre_tapped_hi = 0; bool mc_active = false;
     std::uint64_t mc_ctx_pay = 0, mc_ctx_traits = 0;   // pre-solve context on a tier-1 miss (tier-2 overflow / verify)
     // Pre-solve snapshots, taken on a MISS only, so the store below can recover the two things the
     // final state does not spell out: how many storage counters each tap burned, and how much drip the
@@ -7428,7 +7621,8 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
     // collecting them (t_bt_flex_collect): key the two apart, so a collecting hit always replays a real label.
     if (mc_keyed && t_bt_flex_collect && out_full_pool != nullptr)
     { mk1 ^= 0x5F1E7A6B3C2D4E91ull; mk2 ^= 0xA3C59E1D7B6F2804ull; }
-    const bool mc_fits = s_mc_bf_gate ? (state.battlefield.size() <= 64) : (mc_nsrc <= 64);
+    const bool mc_fits = s_mc_bf_gate ? (state.battlefield.size() <= 64)
+                                      : (mc_nsrc <= (s_mc_src128 ? 128 : 64));
     const bool mc = mc_shape && mc_fits;
     if (!mc_fits) { mc_keyed = false; }
     if (tapstats::Enabled() && !mc_keyed)
@@ -7668,7 +7862,11 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
           // Bit = the SOURCE ORDINAL (see mc_ord above), so a token-flooded board cannot overflow
           // the mask. Under the A/B hatch the old battlefield-index bit is used instead.
           const int ob = s_mc_bf_gate ? i : mc_ord[static_cast<std::size_t>(i)];
-          if (p.tapped && ob >= 0) { pre_tapped |= (1ull << ob); }
+          if (p.tapped && ob >= 0)
+          {
+              if (ob < 64) { pre_tapped_lo |= (1ull << ob); }
+              else { pre_tapped_hi |= (1ull << (ob - 64)); }
+          }
           if (p.storage_counters > 0) { mc_storage_pre.push_back({ i, p.storage_counters }); } }
     }
 
@@ -7711,6 +7909,13 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
     else
     {
         const std::uint64_t nodes0 = tapstats::g_nodes.load(std::memory_order_relaxed);
+        // The [tap-big] dump marks a source tapped BEFORE this solve "(T)" and one this solve tapped
+        // "(NEW)", so an over-tapping payment is visible (MTG_TAP_STATS only; how the Coin Flip
+        // Treasure-as-{C} defect was found).
+        static thread_local std::vector<char> s_pre_tapped_dbg;
+        s_pre_tapped_dbg.assign(state.battlefield.size(), 0);
+        for (std::size_t q = 0; q < state.battlefield.size(); ++q)
+        { s_pre_tapped_dbg[q] = state.battlefield[q].tapped ? 1 : 0; }
         ok = TapForCostBacktrackSolve(state, cost, for_creature, floating, rp_colors, fail_memo,
                                       out_leftover, tapped_mask, untapped_max, reserved_mask,
                                       out_full_pool, src_cands);
@@ -7726,7 +7931,14 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
             {
                 if (p.controller_index != a) { continue; }
                 board += p.card.m_name.str();
-                if (p.tapped) { board += "(T)"; }
+                {
+                    const std::size_t q = static_cast<std::size_t>(&p - state.battlefield.data());
+                    const bool pre = q < s_pre_tapped_dbg.size() && s_pre_tapped_dbg[q];
+                    if (pre) { board += "(T)"; }
+                    else if (p.tapped) { board += "(NEW)"; }
+                    if (p.fresh_hold_exempt) { board += "[fx]"; }
+                    if (p.pay_sac_eaten) { board += "[eaten]"; }
+                }
                 for (const Counter& c : p.counters)
                 { board += "[" + std::to_string(static_cast<int>(c.type)) + ":" + std::to_string(c.count) + "]"; }
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
@@ -7881,7 +8093,9 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
                 // its own bit set and fell straight through this test.
                 const int ob = s_mc_bf_gate ? i : mc_ord[static_cast<std::size_t>(i)];
                 if (ob < 0) { continue; }
-                if (p.tapped && !((pre_tapped >> ob) & 1))   // newly tapped by this solve
+                const bool was_tapped = ob < 64 ? ((pre_tapped_lo >> ob) & 1ull) != 0
+                                                : ((pre_tapped_hi >> (ob - 64)) & 1ull) != 0;
+                if (p.tapped && !was_tapped)   // newly tapped by this solve
                 {
                     const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
                     if (!McAllSources() && !McSimpleTap(pd)) { storable = false; break; }
