@@ -1,3 +1,9 @@
+## V48 primitive verification frozen/launched — 2026-12-12T20:15:58.699619+00:00
+
+Primitive source0045ea2182ffd8fd11fb22af038ba474522ff6ef pushed0a4e73/0. Setup688c13/0 and freshverifyf469b0/0 freeze3791 source/input+1837 external+3scripts unchanged, exactly4changedpaths from V47 including new AttackDefenders.h. Originalaf37a6/session75103; exclusive2105 stores terminal before persistence; wrapper2962005/start55727335 exactS a3cf8c/0. Expected37registration/23isolated; native combat defenders:* plus native rollout horizon:* explicitly included in all5 relevant filters. Existing guarded continuation/focus/Human/prune/routine/writer/DOM stages retained. No source/script/input/dependency changes through genuine terminal+afterproof. V47 remains last combined PASS; primitive is not actual/forecast/search/viewer admission.
+
+Owner2091 next20:35:49.244605/2h22:05:50.406669; root4458 next20:26:57.616592; standby155 next20:36:51.733086. Same goal ACTIVE/solewriter, protected jobs unchanged. Full declaration node/menu/remaining-combat position/staged receipt draft stays separate scratch-only and incomplete.
+
 ## Defending-head primitives adopted for verification — 2026-12-12T20:14:09.580152+00:00
 
 Following preserved V47 combined PASS7f31d6062, all3 existing current-before byte checks and new-header absence checks passed. Adopted exactly4 reviewed files from combat-defender-primitive-v1 (root21797e/b67cf7 static PASS): physical declaration validation, captured event-time source/head/effect counts, owner-preserving selected-head exile and per-head annihilator with index repair. Two primitive families cover source departure, malformed captured heads, physical origin/exact head, delayed failed-draw loss and independent annihilator victims. Fresh V48 required37registration/23isolated; full existing gates retained. These APIs remain unbound to actual/forecast combat, searched node and viewer; sequential sacrifice callbacks/simultaneous/APNAP stay OPEN.
