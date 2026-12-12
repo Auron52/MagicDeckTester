@@ -1,0 +1,45 @@
+{
+  "base_source": "ee75e1076",
+  "status": "UNADOPTED UNBUILT WIP; global enable blocked",
+  "files": {
+    "src/ai/AIEngine.cpp": {
+      "before": "a3f68c916e9c81cc84cb03435152d590d993cbdc0ffe05c421c1436903156381",
+      "after": "889debad442bcc49522535e6c7bc57b9fc8cde86ab03ac7592177d8a1ff72585"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "before": "26376e58dee75f3cf92a222b2f2a2a1657e9063fc53d19a10f871214af2b2b24",
+      "after": "1988656a560ea02b356da844b40f1098ebcec6334b730bd56c7ebdf838cc7ee3"
+    },
+    "src/ai/TurnSolver.h": {
+      "before": "c20b8424be99952a811141273457e10f6026d68ad4e1d0e36b3ef7bf24bdd892",
+      "after": "7a22b25d44dc758aa03f61c5733ec4f7fd90889864f9abbc0693c1402d159ea6"
+    },
+    "src/core/EffectHandler.cpp": {
+      "before": "0188a96e052b91e39ba4f915b51a77fd88937dc7b8350350a9309cd120495b3b",
+      "after": "a25173ad3669634c6c7dda27d9aa6af272f03bc47c2433edcb9b106426e8172d"
+    },
+    "src/core/GameEngine.cpp": {
+      "before": "e2683ad1b2daf8a48fa7137ab25416f496ba7840caafc2a9c4c1da39d1865a1a",
+      "after": "8c8c83f7f2f47af7e4220936d098f279e805e34794681e5ba691f3fd459699fb"
+    },
+    "src/core/GameState.h": {
+      "before": "1490d3f859f1b1e42b80dd9165a89ab832f24c2ddc1f941107bbd113ec81bb25",
+      "after": "4b6481c0b125926fc916cd85b5aa2b2882fc25a4ab24dbbb4ce1de0563e25808"
+    },
+    "src/core/SpellEffects.h": {
+      "before": "0614807e4257a9b814838d29d66b1c4704e8671d15e8ae40a7d233483791dc2b",
+      "after": "4634a8143b317e3b834066a04631df6dacfa43d3f68392d69f884f63ae262723"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before": "53296f2d4172293bd5004f3a44f8a4c42e64f3f3192f288f4c66c0811d986f82",
+      "after": "a51541d05509994d57294186bf3e1ed31bdf284d26a012ca1f2646cd92e87327"
+    }
+  },
+  "open": [
+    "pre-inline APD cost-trigger ordering",
+    "Human forecast callback isolation and actual host",
+    "trailing activation-created pending triggers",
+    "APNAP/trigger registration ordering"
+  ],
+  "reviews": "primitive API/owner/batching reviewed; post-SBA main context/transfer/idle corrective delta under bounded review"
+}
