@@ -1,3 +1,30 @@
+## Bounded duplicate-query review, no source amendment — 2026-12-12 08:00 UTC
+
+Root source review confirms a CONDITIONAL future exact redundancy fold for the
+CURRENT Hinata automatic-preparation hook: within ONE entry request, reuse a
+positive or negative frontier only for the exact same immutable definition and
+unchanged board/pre/legal faces/TLS request. Preserve first physical hand order,
+ALL literal color allocations/source IDs and EVERY motivating physical payoff ID;
+preserve existing same-name/fullboard/tap grouping and append order. This is not
+a generic DecisionProvider contract, name-only equivalence, persistent cache,
+color prune or measured CPU attribution. LookupCached must still warm EACH card
+at its original admission point, including misses/nonpayoffs, after the same
+early guards. Query count/cache recency/diagnostic counters change, so actual
+units/digests and cost require verification. No implementation or source change.
+Any future amendment changesSRC and cannot silently join the two-default-only
+490-to7a equivalence certificate. Current490 study/future gates remain frozen.
+
+Runner archive05fef1d67 PUSHactual61fd05; heading-only timestamp correction
+4262c7598 PUSHactual897e1a. Archive6350B SHA feb799117a71029d6a895108570caf8ee3731dde3de2139572721aaf2a1dcbe0;
+readyfalse/no queue or engine. Mixed8/43 includes first125-game d3OFF row
+avg5.6400/FNVf7a41e42556183e7/5,552,174units; fourth shippedON incomplete,
+no fourthpair inference. ProtectedCG21physical stillRUNNING; no aggregateclaim.
+
+Root07:57 actual3323/0/30aded harvested/rearmed2801661/start51299194/session83429/
+cell3340,next08:22:00.260482; healthed045f alltimer/protected/mixed/queueslive,
+16,125,684KiBavailable/OOMall0. Owner1584 next08:11,2h09:46 unchanged; soleowner
+and fullgoalACTIVE. Private792 CI remains asynchronous; PRIMARY/viewer untouched.
+
 ## Cost-diagnostic runner prepared and reviewed — 2026-12-12 07:53 UTC
 
 Runner remains readyfalse, NO queue or engine. Root final bounded c6471a/1da973
