@@ -1,0 +1,96 @@
+diff --git a/src/ai/HeuristicArm.h b/src/ai/HeuristicArm.h
+index 2cda74e80..bef439b5f 100644
+--- a/src/ai/HeuristicArm.h
++++ b/src/ai/HeuristicArm.h
+@@ -1225,6 +1225,7 @@ enum Slot : int
+     FLUCT_HOLLOW_FIRST,       // MTG_FLUCT_HOLLOW_FIRST prototype: cycle Hollow One before spare lands while seeking Stinger (DEFAULT OFF)
+     AUGMENT_NONBINDING_BOUND, // MTG_AUGMENT_NONBINDING_BOUND prototype: skip added-capacity modeling when every walk position fits the old ceiling and its other consumers are inactive (DEFAULT OFF)
+     AUGMENT_NO_PLAN_PRICE,   // MTG_AUGMENT_NO_PLAN_PRICE prototype: don't bill A-added odometer positions that emit no plan; raw visits and callbacks are unchanged, finite budgets only (DEFAULT OFF)
++    AUGMENT_LAZY_CAND_RESET, // MTG_AUGMENT_LAZY_CAND_RESET prototype: reset only candidate validity until its summary is actually built; same model and work (DEFAULT OFF)
+     COUNT
+ };
+ 
+@@ -2394,6 +2395,7 @@ inline const char* Name(int slot)
+         "MTG_FLUCT_HOLLOW_FIRST",
+         "MTG_AUGMENT_NONBINDING_BOUND",
+         "MTG_AUGMENT_NO_PLAN_PRICE",
++        "MTG_AUGMENT_LAZY_CAND_RESET",
+     };
+     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
+     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
+diff --git a/src/ai/manasolve/ResourceSolver.cpp b/src/ai/manasolve/ResourceSolver.cpp
+index f5a668f1f..aa4a81868 100644
+--- a/src/ai/manasolve/ResourceSolver.cpp
++++ b/src/ai/manasolve/ResourceSolver.cpp
+@@ -4427,6 +4427,7 @@ struct AugPre
+     AugBoard b;
+     long long land_bonus = 0, lmax = 0;
+     bool pre = true, cost_context = false, scaled = false;
++    bool lazy_reset = false;
+     LineQuery q0;          // the empty line on this board (its keeps / controller: the board part's identity)
+     std::string part;      // the board part's key
+     std::vector<AugCand> c;
+@@ -4463,7 +4464,17 @@ signed char SearchedSection(const Action& a)
+ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_land, bool pre, AugPre& P)
+ {
+     ++t_aug_rebuilds;
+-    P.c.assign(acts.size(), AugCand{});
++    // Gods1060480 rebuilds this board context about2.9M times but builds only
++    // about1.1k candidate summaries. A state0 summary has no readable payload:
++    // defer its large arrays/string reset until AugBuildCand actually runs.
++    static const bool s_lazy_reset = EnvOn("MTG_AUGMENT_LAZY_CAND_RESET");   // experiment, DEFAULT OFF
++    P.lazy_reset = heurarm::Flag(heurarm::AUGMENT_LAZY_CAND_RESET, s_lazy_reset);
++    if (P.lazy_reset)
++    {
++        P.c.resize(acts.size());
++        for (AugCand& candidate : P.c) { candidate.state = 0; }
++    }
++    else { P.c.assign(acts.size(), AugCand{}); }
+     P.land_bonus = 0; P.pre = pre;
+     P.scaled = ScaledBoard(st);
+     for (const Action& action : acts)
+@@ -4538,6 +4549,11 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
+ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::size_t j, AugPre& P)
+ {
+     AugCand& o = P.c[j];
++    if (P.lazy_reset)
++    {
++        const AugCand empty;
++        o = empty;   // copy reset, matching assign's string-capacity reuse
++    }
+     o.state = 2;
+     TurnSolver::Plan p1; p1.land_decided = true; p1.searched_order = true; p1.actions.push_back(acts[j]);
+     const LineQuery q1 = LineQueryFromPlan(st, p1, P.pre);
+diff --git a/test/unit/test_manasolve_resource.cpp b/test/unit/test_manasolve_resource.cpp
+index d30894c2b..7a04f51b4 100644
+--- a/test/unit/test_manasolve_resource.cpp
++++ b/test/unit/test_manasolve_resource.cpp
+@@ -2005,6 +2005,28 @@ TEST_CASE("resource solver: ignored extra copies do not unbound the walk")
+     CHECK(extra < std::numeric_limits<int>::max());
+ }
+ 
++TEST_CASE("resource solver: reused candidate slots cannot retain earlier ritual supply")
++{
++    EnsureCards();
++    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
++    for (int lazy : { 0, 1 })
++    {
++        heurarm::t_arm[heurarm::AUGMENT_LAZY_CAND_RESET] = static_cast<std::int8_t>(lazy);
++        GameState s = Board({ "Swamp", "Swamp" }, { "Dark Ritual", "Phyrexian Obliterator" });
++        const auto ritual = Cast(s, "Dark Ritual");
++        const auto creature = Cast(s, "Phyrexian Obliterator");
++        std::uint64_t tag = 0x4C617A790000ULL + static_cast<unsigned>(lazy) * 16;
++        CHECK(manasolve::ResourceAugmentMayPay(s, { ritual }, { 0 }, false, true, ++tag));
++        // Replacing slot0 must lose Ritual's three units; two Swamps cannot pay BBBB.
++        CHECK_FALSE(manasolve::ResourceAugmentMayPay(s, { creature }, { 0 }, false, true, ++tag));
++        CHECK(manasolve::ResourceAugmentMayPay(s, { ritual, creature }, { 0, 1 }, false, true, ++tag));
++        CHECK_FALSE(manasolve::ResourceAugmentMayPay(s, { creature }, { 0 }, false, true, ++tag));
++        CHECK(manasolve::ResourceAugmentMayPay(s, { ritual }, { 0 }, false, true, ++tag));
++        s.battlefield[0].tapped = true;
++        CHECK_FALSE(manasolve::ResourceAugmentMayPay(s, { ritual, creature }, { 0, 1 }, false, true, ++tag));
++    }
++}
++
+ TEST_CASE("resource solver: fixed land arrivals do not need life-growth slack")
+ {
+     EnsureCards();

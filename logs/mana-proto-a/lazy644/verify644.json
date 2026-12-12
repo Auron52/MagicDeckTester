@@ -1,0 +1,79 @@
+{
+  "status": "COMPLETE",
+  "base_commit": "94550a91e50c3dc003e259b8556e65172a465cb0",
+  "source_hashes": {
+    "src/ai/manasolve/ResourceSolver.cpp": "07ec74ca6be6780c0576d1b6b57d5165edf1467f786a9c8bbd1bf56d83bc83e4",
+    "src/ai/HeuristicArm.h": "42c7cd7bba2f86978c70ef7fae3327c387c7327876e6d3bae983de9a39985ed2",
+    "test/unit/test_manasolve_resource.cpp": "8da91a30953f0f9b3e314ec48a8eefb943b01aad2ce4f93b45832434771f8409"
+  },
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i90-lazy-candidate",
+  "binary_sha256": "bdcfa210d044aa91b7ae114af28b48539a8903e52689ae5ce09bbfe3bde933be",
+  "compiler": "Release development equivalence, no CPU claim",
+  "workers": 32,
+  "rss_cap_gb": 28,
+  "jobs": 401,
+  "games": 1556,
+  "default": "OFF",
+  "started_utc": "2026-12-12T05:48:12.937424+00:00",
+  "purpose": "All priceOFF/ON baseline outcomes/work exact638 and both lazy-reset modes exact, including useful actuald8/b0 witnesses. Only preparation per model build changes; physical rebuild counters need not fall.",
+  "engine_own_exit": 0,
+  "default_control_changes": [],
+  "on_off_changes": [],
+  "file_changes": [],
+  "on_off_stats_changes": [],
+  "board_mismatches": 0,
+  "enabler_mismatches": 0,
+  "fd_observations": [
+    {
+      "seed": "1060075",
+      "job": "fluct569-witness-normal-0-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "no-plan638-fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "lazy644-fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "lazy644-no-plan638-fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    }
+  ],
+  "completed_utc": "2026-12-12T05:50:13.919249+00:00"
+}

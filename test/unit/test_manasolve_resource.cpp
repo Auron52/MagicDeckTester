@@ -2005,6 +2005,37 @@ TEST_CASE("resource solver: ignored extra copies do not unbound the walk")
     CHECK(extra < std::numeric_limits<int>::max());
 }
 
+TEST_CASE("resource solver: reused candidate slots cannot retain earlier ritual supply")
+{
+    EnsureCards();
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    for (int lazy : { 0, 1 })
+    {
+        heurarm::t_arm[heurarm::AUGMENT_LAZY_CAND_RESET] = static_cast<std::int8_t>(lazy);
+        GameState s = Board({ "Swamp", "Swamp" }, { "Dark Ritual", "Phyrexian Obliterator" });
+        // Distinct physical boards force fresh summaries in each mode. A cached
+        // complete summary would overwrite stale payload and mask a missing reset.
+        for (Permanent& permanent : s.battlefield) { permanent.card.m_number += 7000 + 20 * lazy; }
+        const auto ritual = Cast(s, "Dark Ritual");
+        const auto creature = Cast(s, "Phyrexian Obliterator");
+        std::uint64_t tag = 0x4C617A790000ULL + static_cast<unsigned>(lazy) * 16;
+        long long asks = 0, refused = 0, rebuilds = 0, before = 0, after_ritual = 0, after_creature = 0;
+        manasolve::ResourceAugmentPrefilterStats(asks, refused, rebuilds, before);
+        CHECK(manasolve::ResourceAugmentMayPay(s, { ritual }, { 0 }, false, true, ++tag));
+        manasolve::ResourceAugmentPrefilterStats(asks, refused, rebuilds, after_ritual);
+        CHECK_MESSAGE(after_ritual > before, "Ritual must exercise a fresh summary build");
+        // Replacing slot0 must lose Ritual's three units; two Swamps cannot pay BBBB.
+        CHECK_FALSE(manasolve::ResourceAugmentMayPay(s, { creature }, { 0 }, false, true, ++tag));
+        manasolve::ResourceAugmentPrefilterStats(asks, refused, rebuilds, after_creature);
+        CHECK_MESSAGE(after_creature > after_ritual, "The replacement must not be satisfied by a cached summary");
+        CHECK(manasolve::ResourceAugmentMayPay(s, { ritual, creature }, { 0, 1 }, false, true, ++tag));
+        CHECK_FALSE(manasolve::ResourceAugmentMayPay(s, { creature }, { 0 }, false, true, ++tag));
+        CHECK(manasolve::ResourceAugmentMayPay(s, { ritual }, { 0 }, false, true, ++tag));
+        s.battlefield[0].tapped = true;
+        CHECK_FALSE(manasolve::ResourceAugmentMayPay(s, { ritual, creature }, { 0, 1 }, false, true, ++tag));
+    }
+}
+
 TEST_CASE("resource solver: fixed land arrivals do not need life-growth slack")
 {
     EnsureCards();

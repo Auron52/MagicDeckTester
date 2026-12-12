@@ -1,0 +1,7 @@
+base arm: off   pairs: 4   jobs with results: 112
+
+on vs off: 4 paired games (2 off-first, 2 on-first), digests differing 0
+  metric   naive    off-1st     on-1st  BALANCED  order f   per-game off / on
+  ms       0.981      0.980      0.981     0.981    1.000   82,259 / 80,678
+  cpu      0.981      0.987      0.974     0.981    1.007   75,732 / 74,259
+  units    1.000      1.000      1.000     1.000       --   314,183 / 314,183

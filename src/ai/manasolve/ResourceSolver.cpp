@@ -4427,6 +4427,7 @@ struct AugPre
     AugBoard b;
     long long land_bonus = 0, lmax = 0;
     bool pre = true, cost_context = false, scaled = false;
+    bool lazy_reset = false;
     LineQuery q0;          // the empty line on this board (its keeps / controller: the board part's identity)
     std::string part;      // the board part's key
     std::vector<AugCand> c;
@@ -4463,7 +4464,17 @@ signed char SearchedSection(const Action& a)
 void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_land, bool pre, AugPre& P)
 {
     ++t_aug_rebuilds;
-    P.c.assign(acts.size(), AugCand{});
+    // Gods1060480 rebuilds this board context about2.9M times but builds only
+    // about1.1k candidate summaries. A state0 summary has no readable payload:
+    // defer its large arrays/string reset until AugBuildCand actually runs.
+    static const bool s_lazy_reset = EnvOn("MTG_AUGMENT_LAZY_CAND_RESET");   // experiment, DEFAULT OFF
+    P.lazy_reset = heurarm::Flag(heurarm::AUGMENT_LAZY_CAND_RESET, s_lazy_reset);
+    if (P.lazy_reset)
+    {
+        P.c.resize(acts.size());
+        for (AugCand& candidate : P.c) { candidate.state = 0; }
+    }
+    else { P.c.assign(acts.size(), AugCand{}); }
     P.land_bonus = 0; P.pre = pre;
     P.scaled = ScaledBoard(st);
     for (const Action& action : acts)
@@ -4538,6 +4549,11 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
 void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::size_t j, AugPre& P)
 {
     AugCand& o = P.c[j];
+    if (P.lazy_reset)
+    {
+        const AugCand empty;
+        o = empty;   // copy reset, matching assign's string-capacity reuse
+    }
     o.state = 2;
     TurnSolver::Plan p1; p1.land_decided = true; p1.searched_order = true; p1.actions.push_back(acts[j]);
     const LineQuery q1 = LineQueryFromPlan(st, p1, P.pre);

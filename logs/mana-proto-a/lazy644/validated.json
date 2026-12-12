@@ -1,0 +1,30 @@
+{
+  "status": "COMPLETE",
+  "build643_exit": 0,
+  "control644_exit": 0,
+  "full645_exit": 0,
+  "testbuild646_exit": 0,
+  "focused646_exit": 0,
+  "cpu647_exit": 0,
+  "full645_cases": 4848,
+  "full645_assertions": 3858055,
+  "full645_skipped": 0,
+  "full645_test_hash": "8da91a30953f0f9b3e314ec48a8eefb943b01aad2ce4f93b45832434771f8409",
+  "focused646_scope": "Only supplemental test changed to force/verify fresh summaries; production source unchanged. Focused1case/29assertions after explicit current test rebuild; no invented full-suite assertion count after adding4checks.",
+  "focused646_test_hash": "1a3ce6d7c2cd7b587aab5b3c90f96f0161dfd40c01cbbbe4114502318c2608ac",
+  "production_source_hashes": {
+    "src/ai/manasolve/ResourceSolver.cpp": "07ec74ca6be6780c0576d1b6b57d5165edf1467f786a9c8bbd1bf56d83bc83e4",
+    "src/ai/HeuristicArm.h": "42c7cd7bba2f86978c70ef7fae3327c387c7327876e6d3bae983de9a39985ed2"
+  },
+  "binary_sha256": "bdcfa210d044aa91b7ae114af28b48539a8903e52689ae5ce09bbfe3bde933be",
+  "games": 1556,
+  "baseline_games": 972,
+  "lazy_on_games": 584,
+  "all_outcomes_work_exact": true,
+  "board_mismatches": 0,
+  "enabler_mismatches": 0,
+  "fd_observations": 5,
+  "default": "OFF",
+  "adoption": false,
+  "cpu_scope": "Quick selected112-game matchedRelease balanced screen: overall0.994, hotGods0.981; no PGO/all-deck saving claim"
+}
