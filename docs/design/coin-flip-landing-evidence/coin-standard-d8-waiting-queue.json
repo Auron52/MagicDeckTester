@@ -1,0 +1,17 @@
+{
+  "status": "ACTUAL waiting queue admitted only; no engine/scope/results",
+  "pid": 2775190,
+  "start_ticks": "50428989",
+  "session": 73929,
+  "completion": 1382,
+  "predeclared_commit": "744ef9534",
+  "actual_launch": {
+    "chunk_id": "477249",
+    "session_id": 73929
+  },
+  "verified": {
+    "chunk_id": "e5978b",
+    "stage": "WAITING_EXACT_STANDARD_ACTUAL_COMPLETION"
+  },
+  "queue_freeze_sha256": "3941a151928f40ed4be5a1db75ac16c4f30d858548dd9ad73b22150324a3048d"
+}
