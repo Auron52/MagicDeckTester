@@ -1,3 +1,9 @@
+## V36 continuation verification live — 2026-12-12 17:14 UTC
+
+Source05bb77103 PUSHEDf5b245/0. Setup genuine595e89/0 completed BEFORE launch, all3790 source/input+1837 external unchanged; four changed source/fixture files. Original session82689, exclusive final-only1592 with immediate store before persistence; verified PID/start in PRIMARY build/scratch/codex-triple-v4-triad-v36/verified-launch.json. Two compiler4GiB slots in small lane beside protected CG. Source/scripts/inputs FROZEN through genuine terminal+after-proof. Requires11 families then combined focused PREPLAN_SHARE_VERIFY+signature, Human+Unpruned, prune, routine, actual writer/DOM. No V36 result yet.
+
+Root bounded source/fixture review PASS; E/K primitive remains unadopted until real+forecast mandatory interruption closes. Coin stays parked; same full goal ACTIVE. Owner1525 next17:15:49.980870/2h18:05:51.286425; standby130 next17:16:52.468164; root4158 next17:31:58.261173. No closed-host/crash guarantee.
+
 ## Native continuation prefix correction adopted — 2026-12-12 17:12 UTC
 
 Four-file correction applies owned preparation before every internal forecast continuation land/pins/actions and transports an owned record marker to the actual executor. Actual main breakpoint, chained site9, Pod and standalone site9 selections restart before ordinary land, unwind parent scopes, then fresh-match and commit one current choice. Priority-only context reset is narrow; ordinary baseline/tail derivations keep their parent context. Completed priority-only tails and legal no-preparation finish remain representable with no ordinary M2 cast. Exact script content joins record identity/accounting; marker is not a legal activation or dominance credit.
