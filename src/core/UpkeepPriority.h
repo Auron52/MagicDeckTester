@@ -175,8 +175,6 @@ struct UpkeepResponseProbe
     bool* invalid = nullptr;
 };
 inline thread_local UpkeepResponseProbe g_upkeep_response_probe;
-using UpkeepResponseChooser = std::function<int(const GameState&, const std::vector<UpkeepResponseChoice>&)>;
-inline thread_local UpkeepResponseChooser* g_play_upkeep_response_chooser = nullptr;
 
 inline bool HasTriadUpkeepSource(const GameState& state)
 {

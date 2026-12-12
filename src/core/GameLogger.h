@@ -1184,6 +1184,13 @@ struct DredgeChooser;
 extern thread_local DredgeChooser* g_dredge_chooser;
 void PauseHookAuditFail();
 
+// Owned upkeep/main priority choices use the same real-only hook isolation as
+// every other viewer decision. The choice is complete only in UpkeepPriority.h;
+// this declaration deliberately needs no engine/solver include cycle.
+struct UpkeepResponseChoice;
+using UpkeepResponseChooser = std::function<int(const GameState&, const std::vector<UpkeepResponseChoice>&)>;
+extern thread_local UpkeepResponseChooser* g_play_upkeep_response_chooser;
+
 // The pre-flag predicate, kept as the hatch + audit reference implementation.
 inline bool AllPlayHooksNull()
 {
@@ -1216,7 +1223,8 @@ inline bool AllPlayHooksNull()
         && g_play_etb_color_chooser == nullptr && g_play_etb_type_chooser == nullptr
         && g_play_etb_keywords_chooser == nullptr && g_play_creature_type_chooser == nullptr
         && g_play_madness_chooser == nullptr
-        && g_play_gy_return_one_chooser == nullptr;
+        && g_play_gy_return_one_chooser == nullptr
+        && g_play_upkeep_response_chooser == nullptr;
 }
 
 // 0 = flag fast path (DEFAULT). 1 = MTG_PAUSE_HOOK_FLAG=0, the original 26-pointer scan (identical
@@ -1237,6 +1245,7 @@ struct RevealLogPause
 {
     GameLogger* saved;
     TopChooser* saved_chooser;
+    UpkeepResponseChooser* saved_priority_chooser = nullptr;
     TargetChooser* saved_tchooser;
     BounceChooser* saved_bchooser;
     DigChooser* saved_dchooser;
@@ -1309,6 +1318,7 @@ struct RevealLogPause
         noop = !g_real_resolution && g_reveal_logger == nullptr && no_hooks;
         if (noop) { return; }
         saved = g_reveal_logger; saved_real = g_real_resolution; saved_chooser = g_play_top_chooser;
+        saved_priority_chooser = g_play_upkeep_response_chooser;
         saved_tchooser = g_play_target_chooser; saved_bchooser = g_play_bounce_chooser;
         saved_dchooser = g_play_dig_chooser; saved_dischooser = g_play_discard_chooser;
         saved_dredgechooser = g_dredge_chooser;
@@ -1371,6 +1381,7 @@ struct RevealLogPause
         g_play_cast_order_chooser = nullptr; g_play_storage_hold_chooser = nullptr;
         g_play_face_up_chooser = nullptr;
         g_play_eot_put_chooser = nullptr;
+        g_play_upkeep_response_chooser = nullptr;
         g_play_tutor_chooser = nullptr;
         g_play_attach_host_chooser = nullptr; g_play_jitte_chooser = nullptr;
         g_play_attackers_chooser = nullptr; g_play_tap_pref_chooser = nullptr;
@@ -1410,6 +1421,7 @@ struct RevealLogPause
                         g_play_storage_hold_chooser = saved_shchooser;
                         g_play_face_up_chooser = saved_fuchooser;
                         g_play_eot_put_chooser = saved_eotputchooser;
+                        g_play_upkeep_response_chooser = saved_priority_chooser;
                         g_play_tutor_chooser = saved_tutorchooser;
                         g_play_attach_host_chooser = saved_ahchooser;
                         g_play_jitte_chooser = saved_jitchooser;

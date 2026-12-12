@@ -81,6 +81,7 @@ thread_local int g_play_cur_main_ordinal = -1;
 thread_local StorageHoldChooser* g_play_storage_hold_chooser = nullptr;
 thread_local FaceUpChooser* g_play_face_up_chooser = nullptr;
 thread_local EotPutChooser* g_play_eot_put_chooser = nullptr;
+thread_local UpkeepResponseChooser* g_play_upkeep_response_chooser = nullptr;
 thread_local bool g_play_magus_upkeep_prompt = false;
 thread_local std::vector<std::pair<int, std::string>>* g_play_draw_sink = nullptr;
 thread_local std::vector<PlayEvent>* g_play_event_sink = nullptr;

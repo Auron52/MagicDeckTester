@@ -2,6 +2,7 @@
 #include "mtg_test_seam.h"
 #include "core/SpellEffects.h"
 #include <doctest/doctest.h>
+#include <stdexcept>
 #include "core/TriadPermissions.h"
 #include "core/CardOrigins.h"
 #include "core/EffectHandler.h"
@@ -1632,10 +1633,18 @@ TEST_CASE("native main continuation: recorded preparation precedes continuation 
     REQUIRE(probe != actions.end());
     TurnSolver::Plan base; base.land_decided = true; base.actions.push_back(*probe);
     REQUIRE(TurnSolver::PlanOpensBreakpointForTest(initial,base) != 0);
-    TurnSolver::Plan probe_only = base;
-    probe_only.bp_choice = TurnSolver::kBpEmptyChoice; // isolate the first post-draw boundary
-    GameState reached = initial; TurnSolver::ApplyPlan(reached,probe_only,true);
+    // Reach precisely the post-Probe state through the existing actual single-
+    // spell host. Applying an entire Plan may legally follow later breakpoints.
+    GameState reached = initial;
+    AIEngine setup_ai(MulliganProfile::DefaultProfile(),0);
+    ManaPool setup_mana = AvailableManaPool(reached);
+    MtgTestSeam::CastSpellFromHand(setup_ai,reached,reached.players[0].hand.front(),setup_mana,0);
+    ResolvePreparationStack(reached);
     REQUIRE_FALSE(OpponentHasLost(reached));
+    REQUIRE(std::any_of(reached.players[0].graveyard.begin(),reached.players[0].graveyard.end(),
+        [](const Card& card) { return card.m_number == 6; }));
+    REQUIRE(std::any_of(reached.players[0].hand.begin(),reached.players[0].hand.end(),
+        [](const Card& card) { return card.m_number == 7; }));
     const auto continuations = TurnSolver::EnumerateBreakpointPlans(reached,true);
     const auto winner = std::find_if(continuations.begin(),continuations.end(),[&](const auto& tail) {
         if (!tail.main_preparation || tail.land_to_play != "Forest") { return false; }
@@ -1742,4 +1751,43 @@ TEST_CASE("native pending priority: an empty-stack miracle offer cannot become a
             CHECK(replay.stack.empty());
         }
     }
+}
+
+TEST_CASE("priority viewer hook: forecasts suppress prompts and nested unwinding restores the real chooser")
+{
+    int calls = 0;
+    UpkeepResponseChooser choose = [&](const GameState&,const std::vector<UpkeepResponseChoice>& menu)
+    {
+        ++calls;
+        REQUIRE_FALSE(menu.empty());
+        return 0;
+    };
+    struct HookScope
+    {
+        UpkeepResponseChooser* saved = g_play_upkeep_response_chooser;
+        explicit HookScope(UpkeepResponseChooser* hook)
+        { g_play_hooks_installed = true; g_play_upkeep_response_chooser = hook; }
+        ~HookScope() { g_play_upkeep_response_chooser = saved; }
+    } installed(&choose);
+    CHECK_FALSE(AllPlayHooksNull());
+    GameState state; state.phase = Phase::PreCombatMain;
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    try
+    {
+        RevealLogPause outer;
+        CHECK(g_play_upkeep_response_chooser == nullptr);
+        {
+            RevealLogPause nested;
+            CHECK(g_play_upkeep_response_chooser == nullptr);
+            GameState forecast = state;
+            CHECK_FALSE(RunUpkeepResponses(forecast,game,false));
+            CHECK(calls == 0);
+        }
+        CHECK(g_play_upkeep_response_chooser == nullptr);
+        throw std::runtime_error("exercise chooser restoration on unwind");
+    }
+    catch (const std::runtime_error&) {}
+    CHECK(g_play_upkeep_response_chooser == &choose);
+    CHECK(RunUpkeepResponses(state,game,false));
+    CHECK(calls == 1);
 }
