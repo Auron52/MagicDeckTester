@@ -12,6 +12,7 @@
 #include "../core/SpellEffects.h"
 #include "../core/EnvFlags.h"
 #include "../cards/CardDatabase.h"
+#include "../cards/RevealedHands.h"
 #include <algorithm>
 #include <climits>
 #include <functional>
@@ -127,14 +128,39 @@ bool ReadsOpponentLibrary(const std::vector<Card>& mainboard)
     return false;
 }
 
+bool HandRevealed(const GameState& s, int player)
+{
+    if (!revealed_hands::Any()) { return false; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != player && revealed_hands::RevealsOpponentHands(q.card)) { return true; }
+    }
+    return false;
+}
+
+void MarkRevealedHand(GameState& s, int player)
+{
+    if (!HandRevealed(s, player)) { return; }
+    for (Card& c : s.players[static_cast<std::size_t>(player)].hand) { c.m_public_known = true; }
+}
+
 std::vector<Card> HiddenLibrary(const GameState& s, std::uint64_t seed)
 {
     const Player& p = s.players[0];
     Library pool;
-    for (const Card& c : p.hand) { pool.push_back(c); }
+    // NC public card knowledge (t_nc_known, duel-nc.md 7.5 / 7.8): the hand cards the viewer KNOWS are not in the pool
+    // the library is drawn from (they are in the hand), so only the unknown share of the hand is drawn off it.
+    const bool revealed = t_nc_known && HandRevealed(s, 0);
+    std::size_t unknown = 0;
+    for (const Card& c : p.hand)
+    {
+        if (t_nc_known && (revealed || c.m_public_known || c.m_is_staged)) { continue; }
+        pool.push_back(c);
+        ++unknown;
+    }
     for (std::size_t i = 0; i < p.library.size(); ++i) { pool.push_back(p.library.RawAt(i)); }
     pool.Shuffle(seed);
-    for (std::size_t i = 0; i < p.hand.size() && !pool.empty(); ++i) { pool.DrawTop(); }   // the hand's share
+    for (std::size_t i = 0; i < unknown && !pool.empty(); ++i) { pool.DrawTop(); }   // the hand's unknown share
     std::vector<Card> out;
     out.reserve(pool.size());
     for (std::size_t i = 0; i < pool.size(); ++i)
@@ -1517,12 +1543,14 @@ void DeterminiseSample(GameState& s, int player, std::uint64_t seed, int sample)
         return;
     }
     // NC: what the other side KNOWS stays (t_nc_known, docs/design/duel-nc.md 7.5): a hand card that entered publicly or
-    // is staged face up, and a card revealed onto the top that the owner still knows is there.
+    // is staged face up, and a card revealed onto the top that the owner still knows is there. A hand the other player
+    // sees (HandRevealed: Telepathy, duel-nc.md 7.8) is known whole.
     std::vector<Card> keep;
     std::vector<Card> hidden_hand;
+    const bool revealed = t_nc_known && HandRevealed(s, player);
     for (Card& c : p.hand)
     {
-        if (t_nc_known && (c.m_public_known || c.m_is_staged)) { keep.push_back(std::move(c)); }
+        if (t_nc_known && (revealed || c.m_public_known || c.m_is_staged)) { keep.push_back(std::move(c)); }
         else { hidden_hand.push_back(std::move(c)); }
     }
     const bool top_known = t_nc_known && !p.library.empty() && p.library.KnownTopRun() >= 1

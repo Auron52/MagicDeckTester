@@ -1,5 +1,6 @@
 #include "CardDatabase.h"
 #include "LandAbilityClasses.h"
+#include "RevealedHands.h"
 #include "../core/CreatureTypeCatalog.h"
 #include "../core/EnvFlags.h"
 #include <fstream>
@@ -233,6 +234,9 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         if (entry.contains("parameters"))
         {
             def.params = BuildParamsFromJson(entry["parameters"]);
+            // Telepathy (RevealedHands.h): information for the duel's non-clairvoyant model only.
+            if (entry["parameters"].is_object() && entry["parameters"].value("opponents_play_with_hands_revealed", false))
+            { revealed_hands::Note(entry.value("name", std::string())); }
         }
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
         def.duel_cross_side   = DuelCrossSideFromJson(entry);
@@ -3309,4 +3313,21 @@ bool IsBlockingOnlyParamKey(const std::string& k)
         "cant_block", "aura_grants_cant_block" };
     for (const char* a : kKeys) { if (k == a) { return true; } }
     return false;
+}
+
+// ---- "Your opponents play with their hands revealed." (RevealedHands.h) ----------------------------------------------
+namespace revealed_hands
+{
+static std::unordered_set<std::string>& Names()
+{
+    static std::unordered_set<std::string> s;
+    return s;
+}
+void Note(const std::string& name) { if (!name.empty()) { Names().insert(name); } }
+bool Any() { return !Names().empty(); }
+bool RevealsOpponentHands(const Card& c)
+{
+    const std::unordered_set<std::string>& n = Names();
+    return !n.empty() && n.count(c.m_name.str()) != 0;
+}
 }
