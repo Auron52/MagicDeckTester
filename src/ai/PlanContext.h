@@ -247,6 +247,7 @@ struct PlanTraits
     int  pd_victims[kMaxPdVictims] = {};       // sac-outlet victims (card.m_number)
     int  pd_victim_count       = 0;
     bool pd_hazard_other       = false;
+    bool operator==(const PlanTraits&) const = default;
 };
 
 // Null when no plan apply is in scope (or every consumer lever is off -- the builder is not run).

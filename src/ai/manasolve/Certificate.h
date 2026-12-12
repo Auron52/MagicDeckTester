@@ -94,6 +94,12 @@ bool CheckSafeScript(const GameState& board, const TurnSolver::Plan& plan, bool 
                      const std::vector<manaoracle::PayOption>& script, std::string* why = nullptr,
                      bool record_continuations = false);
 
+// Complete a candidate prefix using only the engine's existing suffix payments.
+// Requires the whole replay to reproduce every recorded action, then proves the
+// completed script strictly and in both SAFE contexts. Failure leaves it unchanged.
+bool CompletePrefixScript(const GameState& board, const TurnSolver::Plan& plan, bool pre_combat,
+                          std::vector<manaoracle::PayOption>& script);
+
 // Check a Payable verdict's certificate against the query (the form is picked as described at the top).
 CertCheck CheckCertificate(const LineQuery& q, const Certificate& c, GameState* end_board = nullptr);
 

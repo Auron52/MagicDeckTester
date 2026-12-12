@@ -561,7 +561,22 @@ bool AddedPlanPaymentScript(const GameState& st, const TurnSolver::Plan& plan, b
                      st.turn_number, complete ? 1 : 0, plan.bp_choice, plan.breakpoint_actions.size(), names.c_str());
     }
     if (complete) { ++t_plan_repair.complete; return false; }
-    return PlanCertificateScript(st, plan, pre_combat, script);
+    if (PlanCertificateScript(st, plan, pre_combat, script)) { return true; }
+    // A recorded child may contain cards drawn after the repaired main prefix.
+    // Re-solve that prefix with its child empty, then certify the actual whole
+    // line using the ordinary suffix. No child rank or strategic choice changes.
+    if (plan.breakpoint_actions.empty() || plan.bp_choice < 0
+        || plan.bp_choice == TurnSolver::kBpEmptyChoice || plan.bp_all || !plan.bp_pre.empty()
+        || std::any_of(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+           { return !a.breakpoint_casts.empty(); })) { return false; }
+    TurnSolver::Plan prefix = plan;
+    prefix.bp_choice = TurnSolver::kBpEmptyChoice;
+    prefix.breakpoint_actions.clear();
+    script.clear();
+    if (!PlanCertificateScript(st, prefix, pre_combat, script)) { return false; }
+    if (CompletePrefixScript(st, plan, pre_combat, script)) { return true; }
+    script.clear();
+    return false;
 }
 
 AugScope::AugScope()

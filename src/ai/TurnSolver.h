@@ -96,6 +96,7 @@ struct LineHoldStamp
     bool     seq_valid = false;
     int      seq_next = 0;
     std::shared_ptr<const std::vector<Action>> seq;
+    bool operator==(const LineHoldStamp&) const = default;
 };
 
 struct Action

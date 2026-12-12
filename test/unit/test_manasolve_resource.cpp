@@ -2252,7 +2252,25 @@ TEST_CASE("resource solver: recorded land-only tail retains the main payment cer
     CHECK(live.players[0].library.size() == searched.players[0].library.size());
     TurnSolver::Plan unknown = recorded;
     unknown.bp_choice = 0;
-    CHECK_FALSE(manasolve::play::AddedPlanPaymentScript(start, unknown, true, script));
+    // This used to be outside the land-only port. The completed-prefix port
+    // now proves this selected child and matches its exact land record too.
+    REQUIRE(manasolve::play::AddedPlanPaymentScript(start, unknown, true, script));
+    CHECK(manasolve::CheckScript(start, unknown, true, script).ok());
+    GameState child_live = start;
+    AIEngine child_engine(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(child_engine, unknown, true);
+    child_engine.TakeTurn(child_live, true, [](GameState& st)
+    {
+        while (!st.stack.empty())
+        {
+            const StackEntry entry = st.stack.back(); st.stack.pop_back();
+            const CardDefinition* def = CardDatabase::Instance().LookupCached(entry.source);
+            if (def != nullptr) { EffectHandler::Resolve(st, entry, *def); }
+        }
+    });
+    CHECK(held_calls(child_live) == 0);
+    CHECK(child_live.players[0].library.size() == live.players[0].library.size());
+    CHECK(child_live.players[0].life == live.players[0].life);
     TurnSolver::Plan different_land = recorded;
     different_land.breakpoint_actions[0].card_name = "Forest";
     CHECK_FALSE(manasolve::play::AddedPlanPaymentScript(start, different_land, true, script));
@@ -4241,4 +4259,109 @@ TEST_CASE("mana replay: explicit Aura payments can tap the host")
             CHECK(payer->h.next == 1); // host hold and its retry are one engine step
         }
     }
+}
+
+TEST_CASE("resource solver: a recorded child keeps its repaired main payment")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(
+        "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod"));
+    const auto path = ResolveHeuristicDefaultsPath(
+        "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json");
+    MulliganProfile profile = LoadDeckProfile(path);
+    AttachExhaustiveSidecar(profile, path);
+    AttachEvalSidecar(profile, path);
+    AttachValueSidecar(profile, path);
+    for (auto flag : { heurarm::MANA_SOLVER_PLAY, heurarm::EDF_HOLD_EARLY_UNTAPPERS,
+                       heurarm::AA_HOLD_EARLY_LIFE }) { heurarm::t_arm[flag] = 0; }
+    for (auto flag : { heurarm::MANA_SOLVER_AUGMENT, heurarm::MANA_PLAN_CERT,
+                       heurarm::MANA_IDEAL_ORDER, heurarm::MANA_NATIVE_TAIL,
+                       heurarm::AUGMENT_NONBINDING_BOUND, heurarm::AUGMENT_NO_PLAN_PRICE,
+                       heurarm::AUGMENT_LAZY_CAND_RESET }) { heurarm::t_arm[flag] = 1; }
+    GameState state = GoldFishRunner::SetupGame(deck, 1060992, 1060992);
+    GoldFishRunner::PopulateOpponentSpawns(state, 1060992);
+    GoldFishRunner::AssignCardNumbers(state, GoldFishRunner::BuildCardNumbering(deck));
+    AIEngine ai(profile, 5, 20);
+    ai.SetSearchPostCombat(GoldFishRunner::DeckUsesSecondMain(deck));
+    GameEngine engine(ai);
+    engine.SetStopAfterTurn(4);
+    gamework::Begin(0);
+    REQUIRE(engine.RunGame(state, 8) == -1);
+    REQUIRE(state.turn_number == 4);
+    state.AdvanceTurnCounter();
+    MtgTestSeam::GeUntapStep(engine, state);
+    MtgTestSeam::GeUpkeepStep(engine, state);
+    MtgTestSeam::GeDrawStep(engine, state);
+    MtgTestSeam::GeBeginMainPhase(engine, state);
+    REQUIRE(state.turn_number == 5);
+    REQUIRE(state.players[0].energy_counters == 0);
+    std::vector<int> hand;
+    for (const Card& c : state.players[0].hand) { hand.push_back(c.m_number); }
+    REQUIRE(hand == std::vector<int>{200002, 41, 54, 8});
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget unlimited(0);
+    const auto line = TurnSolver::FullSearchLine(state, 8, 8, false, nullptr, &unlimited);
+    REQUIRE(line.win_turn == 5);
+    REQUIRE_FALSE(line.phases.empty());
+    const auto& plan = line.phases.front().plan;
+    REQUIRE(plan.mana_solver_added);
+    TurnSolver::Plan prefix = plan;
+    prefix.bp_choice = TurnSolver::kBpEmptyChoice;
+    prefix.bp_pre.clear(); prefix.bp_all = false;
+    prefix.breakpoint_actions.clear();
+    for (Action& a : prefix.actions) { a.breakpoint_casts.clear(); }
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::AddedPlanPaymentScript(state, prefix, true, script));
+    REQUIRE(script.size() == 7);
+    const auto prefix_script = script;
+    REQUIRE(manasolve::CompletePrefixScript(state, plan, true, script));
+    CHECK(script.size() == 332);
+    CHECK(std::all_of(script.begin() + 7, script.end(), [](const auto& p) { return p.engine; }));
+    // Replaying a different recorded child cannot certify this prefix for it.
+    TurnSolver::Plan changed = plan;
+    REQUIRE_FALSE(changed.breakpoint_actions.empty());
+    ++changed.breakpoint_actions.front().chosen_x;
+    auto rejected = prefix_script;
+    CHECK_FALSE(manasolve::CompletePrefixScript(state, changed, true, rejected));
+    CHECK(rejected.size() == prefix_script.size());
+    changed = plan;
+    auto hold = changed.breakpoint_actions.front().rec_line_hold
+        ? std::make_shared<LineHoldStamp>(*changed.breakpoint_actions.front().rec_line_hold)
+        : std::make_shared<LineHoldStamp>();
+    ++hold->unpaid.generic;
+    changed.breakpoint_actions.front().rec_line_hold = hold;
+    rejected = prefix_script;
+    CHECK_FALSE(manasolve::CompletePrefixScript(state, changed, true, rejected));
+    changed = plan;
+    const auto& original_traits = changed.breakpoint_actions.front().rec_payment_traits;
+    auto traits = original_traits && *original_traits
+        ? std::make_shared<PlanTraits>(**original_traits) : std::make_shared<PlanTraits>();
+    ++traits->mana_casts;
+    changed.breakpoint_actions.front().rec_payment_traits = traits;
+    rejected = prefix_script;
+    CHECK_FALSE(manasolve::CompletePrefixScript(state, changed, true, rejected));
+    rejected = prefix_script;
+    REQUIRE_FALSE(rejected.front().taps.empty());
+    rejected.front().taps.front().num = 999999;
+    CHECK_FALSE(manasolve::CompletePrefixScript(state, plan, true, rejected));
+    CHECK(rejected.size() == prefix_script.size());
+    std::vector<manaoracle::PayOption> installed;
+    REQUIRE(manasolve::play::AddedPlanPaymentScript(state, plan, true, installed));
+    CHECK(installed.size() == script.size());
+    AIEngine executor(profile, 8, 0);
+    MtgTestSeam::CommitPhasePlan(executor, plan, true);
+    GameState live = state;
+    executor.TakeTurn(live, true, [](GameState& st)
+    {
+        while (!st.stack.empty())
+        {
+            const StackEntry entry = st.stack.back(); st.stack.pop_back();
+            const CardDefinition* def = CardDatabase::Instance().LookupCached(entry.source);
+            if (def != nullptr) { EffectHandler::Resolve(st, entry, *def); }
+        }
+    });
+    REQUIRE(OpponentHasLost(live));
+    gamework::End();
 }

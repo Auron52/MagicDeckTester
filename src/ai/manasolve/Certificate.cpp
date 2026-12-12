@@ -279,6 +279,79 @@ bool CheckSafeScript(const GameState& st, const TurnSolver::Plan& plan, bool pre
     return ok;
 }
 
+// Match records by value, including the traits and holds their payments read.
+// Continuation-pin and site-9 segment identities remain deliberately strict: a
+// newly derived object at either boundary stays outside this certificate port.
+static bool SameRecordedActions(const std::vector<Action>& expected, const std::vector<Action>& actual)
+{
+    if (expected.size() != actual.size()) { return false; }
+    for (std::size_t i = 0; i < expected.size(); ++i)
+    {
+        Action a = expected[i], b = actual[i];
+        if (a.rec_payment_traits.has_value() != b.rec_payment_traits.has_value()) { return false; }
+        if (a.rec_payment_traits)
+        {
+            const auto& x = *a.rec_payment_traits;
+            const auto& y = *b.rec_payment_traits;
+            if (static_cast<bool>(x) != static_cast<bool>(y) || (x && !(*x == *y))) { return false; }
+            a.rec_payment_traits = b.rec_payment_traits;
+        }
+        if (static_cast<bool>(a.rec_line_hold) != static_cast<bool>(b.rec_line_hold)) { return false; }
+        if (a.rec_line_hold)
+        {
+            LineHoldStamp x = *a.rec_line_hold, y = *b.rec_line_hold;
+            if (static_cast<bool>(x.seq) != static_cast<bool>(y.seq)) { return false; }
+            if (x.seq && !SameRecordedActions(*x.seq, *y.seq)) { return false; }
+            x.seq = y.seq;
+            if (!(x == y)) { return false; }
+            a.rec_line_hold = b.rec_line_hold;
+        }
+        if (!SameRecordedActions(a.breakpoint_casts, b.breakpoint_casts)) { return false; }
+        a.breakpoint_casts = b.breakpoint_casts;
+        if (!(a == b)) { return false; }
+    }
+    return true;
+}
+
+bool CompletePrefixScript(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
+                          std::vector<manaoracle::PayOption>& script)
+{
+    if (script.empty() || plan.breakpoint_actions.empty()) { return false; }
+    TurnSolver::ObserverIsolationScope isolate;
+    RevealLogPause quiet;
+    GameState copy = st;
+    std::vector<std::string> cast_drops, act_drops;
+    std::vector<std::string>* const saved_cast = g_play_dropped_cast_sink;
+    std::vector<std::string>* const saved_act = g_act_drop_sink;
+    g_play_dropped_cast_sink = &cast_drops;
+    g_act_drop_sink = &act_drops;
+    std::vector<Action> records;
+    bool prefix_ok = false;
+    std::size_t served = 0;
+    {
+        manaoracle::RealPayScope pay(copy, script);
+        TurnSolver::ApplyPlan(copy, plan, pre_combat, &records);
+        served = pay.h.next;
+        prefix_ok = !pay.h.abandoned && pay.h.first_fail < 0 && served >= script.size();
+    }
+    g_play_dropped_cast_sink = saved_cast;
+    g_act_drop_sink = saved_act;
+    if (!prefix_ok || !cast_drops.empty() || !act_drops.empty()
+        || copy.players[static_cast<std::size_t>(copy.active_player_index)].life <= 0
+        || !SameRecordedActions(plan.breakpoint_actions, records)) { return false; }
+
+    std::vector<manaoracle::PayOption> complete = script;
+    complete.resize(served);
+    for (std::size_t i = script.size(); i < complete.size(); ++i) { complete[i].engine = true; }
+    // The observed suffix is only a candidate. Keep the existing complete-proof
+    // contract: no frontier, no drops and exactly every entry in BOTH SAFE modes.
+    if (!CheckScript(st, plan, pre_combat, complete).ok()
+        || !CheckSafeScript(st, plan, pre_combat, complete)
+        || !CheckSafeScript(st, plan, pre_combat, complete, nullptr, true)) { return false; }
+    script = std::move(complete);
+    return true;
+}
+
 bool CheckCompleteCertificate(const LineQuery& q, Certificate& c, std::string* why)
 {
     const CertCheck strict = CheckCertificate(q, c);
