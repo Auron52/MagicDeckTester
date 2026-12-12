@@ -724,7 +724,34 @@ TEST_CASE("free cast source: actual Triple Triad upkeep grants legal main phase 
     Card other = FreeCastDef("Terastodon").card; other.m_number = 110007;
     state.opponent2_library.push_back(other);
     AIEngine upkeep_ai(MulliganProfile::DefaultProfile(),0); GameEngine game(upkeep_ai);
-    MtgTestSeam::GeUpkeepStep(game,state);
+    int priority_prompts = 0;
+    UpkeepResponseChooser pass = [&](const GameState& current,
+                                     const std::vector<UpkeepResponseChoice>& menu)
+    {
+        ++priority_prompts;
+        if (priority_prompts == 1)
+        {
+            REQUIRE(current.stack.size() == 1);
+            CHECK(current.stack.back().source.m_number == 41);
+            CHECK(current.stack.back().trigger_kind == StackEntry::TriggerKind::UpkeepTriad);
+            CHECK(current.exile.empty()); // the first choice precedes trigger resolution
+        }
+        else { CHECK(current.stack.empty()); }
+        const auto found = std::find_if(menu.begin(),menu.end(),[](const auto& choice)
+        { return choice.kind == UpkeepResponseChoice::Kind::Pass; });
+        REQUIRE(found != menu.end());
+        return static_cast<int>(found-menu.begin());
+    };
+    {
+        struct PriorityScope
+        {
+            UpkeepResponseChooser* previous = g_play_upkeep_response_chooser;
+            ~PriorityScope() { g_play_upkeep_response_chooser = previous; }
+        } priority;
+        g_play_upkeep_response_chooser = &pass;
+        MtgTestSeam::GeUpkeepStep(game,state);
+    }
+    CHECK(priority_prompts == 2); // resolve the trigger, then explicitly close priority
     REQUIRE(state.exile.size() == 3);
     CHECK(ExilePermissionFor(state,0,7) != nullptr);
     CHECK(ExilePermissionFor(state,0,100007) != nullptr);

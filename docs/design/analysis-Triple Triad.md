@@ -4,6 +4,12 @@ Sourcefb0478dd05e0cf416085d10cd5b61a17ad4ae591 pushed588a5e/0. Setupc14b9c plus 
 
 Owner2372/session8351/PID2981480/start56300603 next22:15:48.873779; separate2h22:05:50.406669. Standby165 genuine67de52/0 fired21:51:51.369361→22:16:51.369361; replacement168/session81484/PID2981770/start56308353 verified with recurring2803192 intact and fresh access/health ack. Root4619/session96076/PID2979716/start56248322 next22:06:57.241472. Same ACTIVE objective/solewriter/protected jobs unchanged. Next: harvest genuine V52 then afterproof, preserve result, continue directly shipped attack-trigger priority packet without reopening V50 defender selection or expanding general LKI/APNAP.
 
+## Explicit Human upkeep fixture adopted for V54 — 2026-12-12T22:11:21.064843+00:00
+
+V53 genuine RED preserved/pushedc68c427d5 and independently verified953610/4dfa2c. Roote1b890/ef902f/27710e attributes fixture708 to missing Human response input: native depth0 correctly refuses provider fallback. One-file exact-before correction after root55f86e static review installs a scoped explicit current-menu Pass chooser, verifies pending source41/Triad/exileempty at first prompt and empty-stack finalclose, requires exactly2 prompts and restores prior hook before main-world tests. All original permission/source/main/effect assertions retained; no engine/policy/assertion waiver. Next fresh V54 same53/39/all guarded stages. Last combinedPASS remainsV50.
+
+Owner2423/session62141/PID2984842/start56392350 next25m22:15:48.873779, actual2h22:05:49.959439→00:05:49.959439; root4650/session99787/PID2985060/start56398602 next22:31:57.153160; standby168 next22:16:51.369361. Same ACTIVE objective/solewriter/protected jobs unchanged.
+
 ## V53 genuine runtime RED preserved — 2026-12-12T22:09:40.226919+00:00
 
 Original2408/733c26 exit1 stored before persistence2306bb/0; body1/after0/outer1, all3791source/input+1837external+3scripts unchanged. Build/53registration/39isolated/hook2/70 PASS. Default39/3360 and Human39/3624 PASS (118sig/0 each), continuation1/41(sig18/0), focused179/9623(sig324/0)PASS. Broader Human176cases:175pass/1exception at test_free_cast_sources708 actualTripleTriadupkeep, uncovered/invalid response; all9986assertionspassed,208sig/0. Root bounded fixture-contract diagnosis requested. Prune/routine/writer/DOM UNRUN; no production diagnosis yet. Exact original/scripts/proofs/logs archived logs/codex-triple-v4-foundation/v53. Last combinedPASS remainsV50.
