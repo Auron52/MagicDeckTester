@@ -399,6 +399,8 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         {"Keep Mana", "KeepMana"},
         // High mana value burn cards use their own searched target and reveal policy.
         {"CMC Burn", "CmcBurn"},
+        // Donate's Illusions, Persecutor, and exchange choices use DonateProvider.
+        {"Donate", "Donate"},
     };
 
     namespace fs = std::filesystem;

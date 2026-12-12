@@ -49,6 +49,10 @@ KNOWN_TYPES = {
     # single-int reply follows the engine's autonomous keep. First hit by Walls (4 Arcades, 2 Boseiju).
     "legend_keep",
     "dig", "discard", "expressive_iteration", "retrace_discard", "replicate", "land_entry",
+    # Echo and cumulative upkeep use the same pay (1) / sacrifice (0) reply.
+    # WriteEchoDecisionJson exposes heuristic_default, so reply_for's generic
+    # single-int path follows the engine's choice.
+    "echo",
     # Utopia Sprawl's as-enters colour selection is a single option index with
     # the engine's default exposed by the viewer, so reply_for's generic path applies.
     "choose_color",
@@ -80,7 +84,7 @@ KNOWN_TYPES = {
     # attach host / soulbond pairing (main.cpp WriteAttachHostDecisionJson: Armored Skyhunter's
     # attach, Raubahn's two stages, Silverblade Paladin's and Tandem Lookout's soulbond). One int,
     # the engine pick exposed as heuristic_default -- the generic fallback below follows it.
-    # (Other emitted types still absent here -- attack_mode, echo, jitte, revive, ... -- have not
+    # (Other emitted types still absent here -- jitte, revive, ... -- have not
     # been checked for single-int shape; add each with its reply rule when a deck reaches it.)
     "attach_host",
     # Nykthos Paragon's "you may put that many +1/+1 counters" (main.cpp

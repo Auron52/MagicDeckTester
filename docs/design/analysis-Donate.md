@@ -9,14 +9,48 @@ and remain default off after play-quality losses. The user accepts leaving the
 strict order off for this landing, with a follow-up review. The main-2-only
 root-cause check found a shallow search budget loss, not a missing legal line;
 that lever also remains off. The Brainstorm and two-pair
-Dig caps pass the current-source same-run PGO 3× Hinata cost gate at 2.30×.
+Dig caps pass the final-source same-run PGO 3× Hinata cost gate at 1.57×.
 A baseline static-mulligan profile and smoke/regression suite ground truth are
 accepted. The 15-game Codex-play sweep found an upkeep mana-allocation bug,
 fixed in `76707e52d`, and a human Donate-target default error, fixed in
 `129eff019`. The corrected-source six-worker PGO build and regenerated profile
 were used for the accepted smoke/regression runs. The larger Stage 5c2 leaf
-check is complete and favors its default; the overnight tier and final runtime
-verifier remain in progress.
+check is complete and favors its default; the overnight tier is accepted.
+The runtime verifier's coverage, costs, viewer surface and wiring, two-seed
+d3/d5 mismatch sweeps, suite registration and provider-policy gates passed.
+Its sole failure was an invariant-driver gap for the already-wired `echo`
+decision; that driver is fixed and its focused rerun passes.
+
+The final-source PGO cost rerun on 2026-12-12 measured Donate at
+12,617.783 core-ms/game and Hinata at 8,058.760 core-ms/game (1.57×),
+using the same pooled regression. All 13 regression configurations matched
+their accepted per-game logs, with no changed game. Donate's overnight entry
+set completed on the final-source PGO binary: 14 jobs and 10,806 games,
+including four 2,000-game d0 blocks, four 400-game d3 blocks, four 300-game
+d5 blocks, and the two three-game unlimited-budget backstops. The pooled
+d0/d3/d5 averages were 8.0595 / 5.3969 / 5.3567 turns. The tier reported
+14 new keys, zero failures and no changed prior games. After the per-game
+audit, all 14 Donate overnight keys and logs were accepted; the ground-truth
+consistency check found zero stale or missing logs.
+
+The overnight preflight initially stopped at two stale unit expectations:
+`test_donate_buckets.cpp` assumed the now-default-on Brainstorm discard lever
+was off when isolating the older put-back lever, and the exhaustive provider
+routing table in `test_pirates_provider.cpp` lacked Donate. Both tests were
+updated, their individual cases passed, and the corrected full unit gate
+passed all 4,781 cases before the overnight game batch began.
+
+The full `verify_deck.py` run passed 22-card coverage, cost and field checks,
+all three accepted suite tiers, the 40-game viewer surface sweep (including
+ten wired decision types), d3/d5 nonconvergence and full-depth mismatch batches
+(two seeds × 60 games at each depth), Codex-play record, and provider policy.
+Its sole failing line was `play_invariants`: the generic driver had not yet
+listed the existing `echo` decision, so it stopped on eight games. Adding
+`echo` to the driver's known types and following its exposed pay/sacrifice
+default resolved the gap. A focused rerun drove eight games and 376 decisions
+with all determinism, integrity and progress invariants holding. Four advisory
+repeated-menu cycles on seed 7001 turn 6 were handled by the driver's pass
+rule and did not violate an invariant.
 
 ## User rulings (verbatim where available)
 
@@ -2525,7 +2559,9 @@ The full cast/ability order stays available for the requested later review.
 Card-model simplifications to disclose with the result are the exact Dig note
 fragments **"the rest on the bottom in any order" is look order** and
 **"instant timing collapsed to our main phase"**. The first can matter only
-if play reaches deep bottom cards without a shuffle; the second could matter
+if play reaches deep bottom cards without a shuffle, which the user expects to
+be practically irrelevant in any mode because the deck will not be drawn
+through; the second could matter
 if opponent-turn information or an instant-speed response becomes relevant.
 The current passive opponent has neither. Gitaxian Probe's opponent-hand look
 is information-only in this goldfish, and the opponent is treated as one team

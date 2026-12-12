@@ -413,15 +413,17 @@ TEST_CASE("Donate buckets: Brainstorm's put-back and Dig's take follow the bucke
     // The buckets alone leave the put-back on the GENERIC shed order (each lever moves its own consumer).
     std::vector<int> generic;
     {
-        DbArm off{{heurarm::DONATE_KEEP_BUCKETS, 0}, {heurarm::DONATE_PUTBACK_BUCKETS, 0}};
+        DbArm off{{heurarm::DONATE_KEEP_BUCKETS, 0}, {heurarm::DONATE_PUTBACK_BUCKETS, 0},
+                  {heurarm::DONATE_BRAINSTORM_DISCARD, 0}};
         generic = prov.PutBackRanking(s, 0);
         CHECK_FALSE(prov.PutBackRankingPerCard(s));
     }
     {
-        DbArm b{{heurarm::DONATE_KEEP_BUCKETS, 1}, {heurarm::DONATE_PUTBACK_BUCKETS, 0}};
+        DbArm b{{heurarm::DONATE_KEEP_BUCKETS, 1}, {heurarm::DONATE_PUTBACK_BUCKETS, 0},
+                {heurarm::DONATE_BRAINSTORM_DISCARD, 0}};
         CHECK(prov.PutBackRanking(s, 0) == generic);
     }
-    DbArm pb{{heurarm::DONATE_PUTBACK_BUCKETS, 1}};
+    DbArm pb{{heurarm::DONATE_PUTBACK_BUCKETS, 1}, {heurarm::DONATE_BRAINSTORM_DISCARD, 0}};
     const std::vector<int> rk = prov.PutBackRanking(s, 0);
     REQUIRE(rk.size() == 5);
     CHECK(HandName(s, rk[0]) == "Thoughtseize");
