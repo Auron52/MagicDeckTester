@@ -1,6 +1,6 @@
 {
   "utc": "2026-12-12T19:52:30.620856+00:00",
-  "status": "ADOPTED for fresh verification; UNBUILT",
+  "status": "ADOPTED / V46 combined PASS",
   "files": {
     "src/ai/TurnSolver.cpp": {
       "before": "1b582749174fae9febdb0abc027e683ab1bf8c891ce2a5ec6013e29262545485",
@@ -13,5 +13,6 @@
   },
   "reason": "Contain copied human menu priority transfers; preserve incomplete proposals without poststate dedup/win inference; restore/drop/quiet both capture scopes; actual emitted implicit payment fixture.",
   "registration_next": "34; isolated20",
-  "root_static_review": "0820c5 bounded static PASS after quiet3sink correction; no runtime"
+  "root_static_review": "0820c5 bounded static PASS after quiet3sink correction; no runtime",
+  "runtime": "2040/e2dfdc/0; manifest v46/manifest.json"
 }
