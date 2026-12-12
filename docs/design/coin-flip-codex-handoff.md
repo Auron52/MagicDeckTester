@@ -1,3 +1,55 @@
+## Private test-only successor pushed, fresh Windows verification active — 2026-12-12 08:36 UTC
+
+Private wip/coin-final-defaults HEAD nowbf614134c2800337a16a6e9d8e72afcca0a0d6a2,
+PUSH actual04863e/0. Actualpatch144 completed5fdcbe/0: only14changedlines in
+HinataOrchardJointArm, save/force/restore PREP0 alongsideJOINT1. Exact static
+proof410432 verifies outsidehelper byte-identical and everyCHECK/REQUIRE unchanged;
+source remains7a6ea0105752073f142e65ebc4cf0326136925e6. Broadfirstmainhelper and
+automaticfixtures unchanged. Root independent19e479/e20136/1fdad2 diagnosisPASS.
+No localdefault Release/PGO/engine/adoption; current490studies unaffected.
+
+Automatic push CI48953072039 exactbf614134c inprogress actual818824/0. V4-exclusive
+watch session79886/final-only151, ghPID2808351/start51530927 verifiedLIVE; exactargv/head
+captured. PendingCI nonblocking; only genuine fresh success closes earlierRED.
+Old792 failure remains original5dcd8e/1 with complete redarchive13155B SHA
+5a5c867122f03da6dabd0c61f20a3e9d63c79606da10bdb82860342bee2fe639,13members.
+See landing-evidence/ci-bf614134c-joint-fixture-repair.json. Five disabled local
+newdefaultpackets remainreadyfalse pinnedold792 and MUST be explicitly repinned/
+reviewed/refrozen before any later admission; no silent certificate extension.
+
+Current490 source/inputs/binaries and protectedCG unchanged; diagnostic124 waits
+globalactual0 and allproofs. Ownerwatch139/2807320 next08:55:51,2h10:05:53;
+v5watch14/2807463 next08:56:54, active-host only. Five oldactualcells exclusivelyv3,
+sole newwriter v4/fullgoalACTIVE. PRIMARY/viewer/references/benchmark/Triple preserved.
+
+## Windows792 actual RED pivot and owner timer checked — 2026-12-12 08:34 UTC
+
+OriginalCI5dcd8e exit1 already persisted08:15, preserved unchanged. Exact792 run
+48943015644 completedFAILURE: ReleasebuildPASS,4844unitcases/4842PASS/2failed,
+3857213assertions/4failed; viewer checks skipped. Failedlog actual274fac/0 SHA
+4c21f521c4eebf1257b5c612f2703b2b769bb674fcf44303dc7a24328459f002 archived with
+all raw CI/confirmation records in landing-evidence/ci-792da0040-red-pivot.*.
+Two legacyJOINT fixtures fail RFX3855/3859/3865/3923. Helper omitted PREP=0,
+so defaultPREP's liveHinata banktap rejection precedes JOINT. Root independent
+19e479/e20136/1fdad2 confirms narrow jointhelper-only save/force/restore PREP0;
+no assertion weakening/global firstmain PREP override. Patch toolcell144 pending;
+no build/default adoption/newengine. Fresh successor actualCI required.
+
+Missing consumed1509/session67291 did NOT mean receipt lost: originalfile exists.
+No generalization to other handles; five remaining actual cells stay exclusivev3.
+At v3 explicit idle request, v4 interrupted v3 SAMPLING ONLY (previousrunning);
+no OS engine/queue changes. followup_task v3 on exact terminal pins to harvest.
+
+Owner fire08:30:51.808067 ACTUAL97/0/831625 harvested; next08:55:51.808067,
+2h10:05:53.027691. Rearmed final-only139, PID2807320/start51503850 verifiedLIVE
+actual6ec48e at08:31:38. V5 actual08:31:54/cell8/2528fe/0 no takeover;
+rearmed14/session34167/PID2807463/start51507755, next08:56:54.292995.
+Healthbeda89 at08:30:27 all other12 exactpinsLIVE,16,693,200KiBavailable/OOM0.
+Mixed12complete summaries, no new fullpair beyond4d5+1d3. ProtectedCG2688203,
+current490pool and all dependentqueues unchanged. Diagnostic2805337/cell124 still
+WAITING; runnerreadyfalse/no engine. PRIMARY/userfiles/viewer remain preserved.
+Full Coin→proper landing→PRIMARYbuild/viewer→Triple goal ACTIVE, v4 solewriter.
+
 ## Read-only Triple inventory prepared while Coin runs — 2026-12-12 08:23 UTC
 
 No Triple simulation/analyzer/build/profile/source/viewer ran. Actual9265e1 only

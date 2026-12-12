@@ -1,0 +1,49 @@
+{
+  "utc": "2026-12-12T08:35:33.460674+00:00",
+  "head": "bf614134c2800337a16a6e9d8e72afcca0a0d6a2",
+  "old_head": "792da00406e44944cace0c23f5008d418df1b96e",
+  "source_tree": "7a6ea0105752073f142e65ebc4cf0326136925e6",
+  "changed_files": [
+    "test/unit/test_rfx_pipeline.cpp"
+  ],
+  "all_other_file_bytes_unchanged": true,
+  "all_assertions_unchanged": true,
+  "scope": "Only HinataOrchardJointArm now saves/forces/restores PREP0; broad first-main helper and automatic preparation fixtures byte-identical.",
+  "validation": "Static patch boundary/assertion/source identity verification PASS; fresh Windows CI required; no local default engine/build/PGO/adoption.",
+  "windows_watch": {
+    "utc": "2026-12-12T08:36:35.215272+00:00",
+    "command": {
+      "command": [
+        "gh",
+        "run",
+        "watch",
+        "48953072039",
+        "--interval",
+        "60",
+        "--exit-status"
+      ],
+      "watch_pid": 2808351,
+      "run_id": 48953072039,
+      "commit": "bf614134c2800337a16a6e9d8e72afcca0a0d6a2",
+      "started_utc": "2026-12-12T08:36:00.134367+00:00",
+      "policy": "asynchronous; pending nonblocking; actual failure investigated"
+    },
+    "pid": 2808351,
+    "start_ticks": "51530927",
+    "actual_argv": [
+      "gh",
+      "run",
+      "watch",
+      "48953072039",
+      "--interval",
+      "60",
+      "--exit-status"
+    ],
+    "session": 79886,
+    "final_only_cell": 151,
+    "script_sha256": "146096da5d27ca8a048da838d55f3d9e5987dc10e0c002ae7ce4ea11d0ab1dd7",
+    "policy": "Pending asynchronous; actual red pivots immediately; no local default build/PGO/engine/adoption"
+  },
+  "commit_push": "04863e exit0",
+  "independent_diagnosis": "Root19e479/e20136/1fdad2 PASS"
+}

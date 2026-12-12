@@ -1,0 +1,34 @@
+{
+  "utc": "2026-12-12T08:34:42.810621+00:00",
+  "archive": "ci-792da0040-red-pivot.tar.gz",
+  "bytes": 13155,
+  "sha256": "5a5c867122f03da6dabd0c61f20a3e9d63c79606da10bdb82860342bee2fe639",
+  "members": {
+    "actual-tool-result.json": "915b9e950d7bae748d28675511aa41252f43eebe29856930325589b799487b86",
+    "command.json": "3a52f99bee7892606db362402a10d09ff9ad06191973f240c90c51cf26d256a8",
+    "exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "failed-log-receipt.json": "09f467d64953d2918f105685883a977109046c6249c2a49fd4c828f70162263e",
+    "failed.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "failed.log": "4c21f521c4eebf1257b5c612f2703b2b769bb674fcf44303dc7a24328459f002",
+    "harvest-confirmation-v3.json": "bc91fcb5d313a9d63ece909ac42bfebe010cbb5cc065d7d38d0e679e6c24673b",
+    "observed.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed.json": "2ad3496181db72db923fe7a4321e2cc938fc0981a54ff85d78d6a3d2be67b7df",
+    "receipt.json": "5613bf787c7e547c5e5e108886bfb71413fcb4f540f37600b8473fa3c7e6e4d0",
+    "watch.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "watch.log": "3f6302b1dfd6a8184bc4197ceb7baf119ab78d8e55805ac671863fd4503c9943",
+    "watch.py": "7db19de77f6b69764253485c4a456906823b3227f2b265d2aff804d14d9c06ae"
+  },
+  "run_id": 48943015644,
+  "commit": "792da00406e44944cace0c23f5008d418df1b96e",
+  "actual_original_tool_receipt": "5dcd8e exit1 previously persisted08:15; preserved unchanged",
+  "independent_final_verification": "v3 GitHub3ebbd5 and logfetch274fac exit0; confirmation8d8c80 exit0",
+  "tests": {
+    "cases": 4844,
+    "passed": 4842,
+    "failed": 2,
+    "assertions": 3857213,
+    "failed_assertions": 4
+  },
+  "diagnosis": "Legacy HinataOrchardJointArm sets MAIN2=0 JOINT=1 but omitted PREP=0. New default PREP rejects live-Hinata ordinary banktap before JOINT rule. Narrow save/force/restore PREP0 only in joint helper; root independent19e479/e20136/1fdad2 PASS. Fresh successor CI required.",
+  "handle_correction": "Absent1509/session67291 was consistent with prior consumption/persistence, not evidence original receipt lost. No OS job or receipt loss observed; remaining five original handles stay exclusivev3."
+}
