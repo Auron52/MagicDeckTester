@@ -293,7 +293,9 @@ struct StackEntry
                            // (cast_trigger_draw, re-read off the source's definition); ResolveCastTriggerDraw.
         KrarkCoin,         // Krark's instant/sorcery cast trigger; source = that spell, enchant_target = Krark id.
         UpkeepTriad,      // Exile each player's current top; per-card free-play permission until EOT.
-        GraveyardShuffle // E/K graveyard-entry trigger; player_target owns exact head (0/1/2).
+        GraveyardShuffle, // E/K graveyard-entry trigger; player_target owns exact head (0/1/2).
+        DeclaredAnnihilator, // owned declaration source; player_target=head, chosen_x=effect count
+        DeclaredExileTop    // same declaration receipt for defending-player library exile
     };
     TriggerKind         trigger_kind = TriggerKind::None;  // meaningful on EntryType::Triggered
     bool                is_copy     = false;  // demonstrate copy: resolves its payload but was

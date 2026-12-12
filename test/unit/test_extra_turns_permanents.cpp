@@ -8,6 +8,7 @@
 #include "ai/TurnSolver.h"
 #include "mtg_test_seam.h"
 #include "core/UpkeepPriority.h"
+#include "core/EffectHandler.h"
 
 namespace {
 void Load()
@@ -1011,4 +1012,196 @@ TEST_CASE("native combat declaration: a searched keep trial chooses the same fai
     CHECK(trial_win == actual_win);
     CHECK(initial.opponent2_library.size() == 20); CHECK(initial.players[1].library.size() == 21);
     CHECK(initial.exile.empty()); CHECK(initial.players[0].library.size() == 1);
+}
+
+
+TEST_CASE("native attack membership: declaration taps before priority and repairs only surviving members")
+{
+    Load(); GameState state; state.triad_rules_observable = true;
+    state.phase = Phase::Combat; state.step = Step::DeclareAttackers;
+    Put(state,"Forest",1); Put(state,"Arbor Elf",7); Put(state,"Arbor Elf",8);
+    state.battlefield[2].temp_vigilance = true;
+    const auto unchanged = state;
+    CHECK_FALSE(MarkDeclaredAttackersForPriority(state,0,{1,1}));
+    CHECK(state == unchanged); // invalid complete declaration cannot tap or clear an old receipt
+    REQUIRE(MarkDeclaredAttackersForPriority(state,0,{1,2}));
+    CHECK(state.battlefield[1].tapped); CHECK_FALSE(state.battlefield[2].tapped);
+    CHECK(static_cast<bool>(state.battlefield[1].declared_attack_member)); CHECK(static_cast<bool>(state.battlefield[2].declared_attack_member));
+    CHECK(state.battlefield[1].AttacksThisTurn() == 0); // this receipt does not redeclare/count an attack
+    state.battlefield[1].tapped = false;
+    CHECK((RebuildDeclaredAttackersAfterPriority(state,0,{7,8}) == std::vector<int>{1,2}));
+    state.battlefield.erase(state.battlefield.begin());
+    CHECK((RebuildDeclaredAttackersAfterPriority(state,0,{7,8}) == std::vector<int>{0,1}));
+    ClearDeclaredAttackMembership(state);
+    CHECK(RebuildDeclaredAttackersAfterPriority(state,0,{7,8}).empty());
+}
+
+TEST_CASE("native attack membership: blink control change phasing and type loss never rejoin an old declaration")
+{
+    Load(); GameState original; original.triad_rules_observable = true;
+    original.phase = Phase::Combat; original.step = Step::DeclareAttackers;
+    Put(original,"Arbor Elf",7); Put(original,"Eldrazi Displacer",9);
+    REQUIRE(MarkDeclaredAttackersForPriority(original,0,{0}));
+    auto blink = original;
+    ApplyBlink(blink,0,9,7,false);
+    const auto returned = std::find_if(blink.battlefield.begin(),blink.battlefield.end(),[](const auto& permanent)
+    { return permanent.card.m_number == 7; });
+    REQUIRE(returned != blink.battlefield.end()); CHECK(returned->entered_this_turn);
+    CHECK_FALSE(static_cast<bool>(returned->declared_attack_member));
+    CHECK(RebuildDeclaredAttackersAfterPriority(blink,0,{7}).empty());
+    auto controlled = original;
+    GainControlOfPermanent(controlled,0,1,false,"test control change");
+    GainControlOfPermanent(controlled,0,0,true,"test control return");
+    CHECK(RebuildDeclaredAttackersAfterPriority(controlled,0,{7}).empty());
+    auto changed_type = original;
+    changed_type.battlefield[0].card = Copy("Forest",7);
+    RefreshDeclaredAttackMembership(changed_type,0);
+    changed_type.battlefield[0].card = Copy("Arbor Elf",7);
+    CHECK(RebuildDeclaredAttackersAfterPriority(changed_type,0,{7}).empty());
+    auto phased = original;
+    phased.battlefield[0].card = Copy("Frenetic Efreet",7);
+    // Exercise the actual whole-Permanent phase-out/phase-in path using a
+    // deterministic winning event; this is a primitive, not an advertised response.
+    while (!CoinFlipResultAt(phased,7,0,0,true)) { ++phased.game_seed; }
+    ResolveFreneticStack(phased,0,7,1);
+    REQUIRE(phased.phased_out_permanents.size() == 1);
+    CHECK_FALSE(static_cast<bool>(phased.phased_out_permanents.front().declared_attack_member));
+    PhaseInCoinPermanents(phased,0);
+    CHECK(RebuildDeclaredAttackersAfterPriority(phased,0,{7}).empty());
+}
+
+TEST_CASE("native attack membership: exact keys bind a member bit to its physical copy")
+{
+    Load(); GameState first; first.triad_rules_observable = true;
+    first.phase = Phase::Combat; first.step = Step::DeclareAttackers;
+    Put(first,"Arbor Elf",7,true); Put(first,"Arbor Elf",8,true);
+    first.battlefield[0].declared_attack_member = true;
+    auto second = first;
+    second.battlefield[0].declared_attack_member = false;
+    second.battlefield[1].declared_attack_member = true;
+    CHECK_FALSE(first == second);
+    for (const bool breakpoint : {false,true})
+    { CHECK(TurnSolver::PriorityStateKeyForTest(first,breakpoint)
+        != TurnSolver::PriorityStateKeyForTest(second,breakpoint)); }
+    std::vector<std::uint64_t> a,b;
+    FoldTriadRulesState(first,[&](auto value) { a.push_back(value); });
+    FoldTriadRulesState(second,[&](auto value) { b.push_back(value); });
+    CHECK(a != b);
+    std::uint64_t ignored = 0;
+    CHECK_FALSE(LandfallTargetFoldKey(first,first.battlefield[0],ignored,nullptr,true));
+    CHECK(RemovalSelfTargetFoldKey(first,first.battlefield[0])
+        != RemovalSelfTargetFoldKey(first,first.battlefield[1]));
+    ClearDeclaredAttackMembership(first); ClearDeclaredAttackMembership(second);
+    CHECK(first == second);
+}
+
+
+TEST_CASE("native attack priority: an explicitly ordered owned queue survives source departure")
+{
+    Load(); HumanPlaySuppress autonomous;
+    GameState state; state.triad_rules_observable = true;
+    state.phase = Phase::Combat; state.step = Step::DeclareAttackers;
+    state.opponent_library_dealt = true; state.opponent2_slot = 0;
+    Put(state,"Emrakul, the Aeons Torn",7);
+    Put(state,"Ulamog, the Ceaseless Hunger",110008);
+    state.battlefield.back().card.m_origin_head = Card::OriginHead::Opponent2;
+    state.battlefield.back().owner_index = 1; // foreign source controlled by us
+    for (int n = 0; n < 6; ++n)
+    {
+        Put(state,"Forest",110100+n);
+        auto& permanent = state.battlefield.back(); permanent.controller_index = permanent.owner_index = 1;
+        permanent.card.m_origin_head = Card::OriginHead::Opponent2;
+    }
+    for (int n = 0; n < 20; ++n)
+    {
+        auto card = Copy("Forest",100100+n); card.m_origin_head = Card::OriginHead::Player1;
+        state.players[1].library.push_back(card);
+    }
+    for (int n = 0; n < 21; ++n)
+    {
+        auto card = Copy("Forest",110200+n); card.m_origin_head = Card::OriginHead::Opponent2;
+        state.opponent2_library.push_back(card);
+    }
+    const auto captured = CaptureDeclaredAttackTriggers(state,0,{0,1},{{7,2},{110008,1}});
+    REQUIRE(captured);
+    const auto entries = DeclaredAttackTriggerEntries(state,0,*captured);
+    REQUIRE(entries); REQUIRE(entries->size() == 2);
+    CHECK((*entries)[0].source.m_number == 7); CHECK((*entries)[0].chosen_x == 6);
+    CHECK((*entries)[1].source.m_number == 110008); CHECK((*entries)[1].chosen_x == 20);
+    auto opposite = state;
+    REQUIRE(QueueDeclaredAttackTriggers(opposite,0,*captured,{0,1}));
+    CHECK(opposite.stack.back().source.m_number == 7);
+    REQUIRE(QueueDeclaredAttackTriggers(state,0,*captured,{1,0}));
+    REQUIRE(state.stack.size() == 2);
+    CHECK(state.stack.back().source.m_number == 110008);
+    CHECK(state.stack.back().source.m_origin_head == Card::OriginHead::Opponent2);
+    CHECK(state.stack.back().player_target == 1);
+    CHECK(state.players[1].library.size() == 20); CHECK(state.opponent2_library.size() == 21);
+    CHECK(state.opponent2_graveyard.empty()); // announcement has resolved no effect
+    // Primitive LKI witness: remove both source objects, retain the captured entries.
+    state.battlefield.erase(state.battlefield.begin(),state.battlefield.begin()+2);
+    EffectHandler handler;
+    auto resolve_one = [&]
+    {
+        REQUIRE_FALSE(state.stack.empty());
+        const auto entry = state.stack.back(); state.stack.pop_back();
+        const auto* definition = CardDatabase::Instance().LookupCached(entry.source);
+        REQUIRE(definition); REQUIRE(handler.Resolve(state,entry,*definition));
+    };
+    resolve_one();
+    CHECK(state.players[1].library.empty()); CHECK(state.opponent2_library.size() == 21);
+    REQUIRE(state.exile.size() == 20);
+    for (const auto& card : state.exile) { CHECK(card.m_origin_head == Card::OriginHead::Player1); }
+    CHECK_FALSE(OpponentHasLost(state));
+    REQUIRE(state.stack.size() == 1); CHECK(state.stack.back().source.m_number == 7);
+    CHECK(state.battlefield.size() == 6); CHECK(state.opponent2_graveyard.empty());
+    resolve_one();
+    CHECK(state.stack.empty()); CHECK(state.battlefield.empty());
+    CHECK(state.players[1].graveyard.empty()); REQUIRE(state.opponent2_graveyard.size() == 6);
+    for (const auto& card : state.opponent2_graveyard)
+    { CHECK(card.m_origin_head == Card::OriginHead::Opponent2); }
+}
+
+TEST_CASE("native attack priority: malformed explicit orders and captured entries do not mutate zones")
+{
+    Load();
+    auto initial = NativeDefenderNodeBoard();
+    Put(initial,"Emrakul, the Aeons Torn",8);
+    const auto captured = CaptureDeclaredAttackTriggers(initial,0,{0,1},{{7,2},{8,1}});
+    REQUIRE(captured);
+    StackEntry lower; lower.source = Copy("Lightning Bolt",90);
+    initial.stack.push_back(lower);
+    for (const std::vector<int> order : {std::vector<int>{},std::vector<int>{0},
+        std::vector<int>{0,0},std::vector<int>{2,0},std::vector<int>{-1,1},std::vector<int>{0,1,1}})
+    {
+        auto state = initial;
+        CHECK_FALSE(QueueDeclaredAttackTriggers(state,0,*captured,order));
+        REQUIRE(state.stack.size() == 1); CHECK(state.stack.front().source.m_number == 90);
+        CHECK(state.players[1].library.size() == 21); CHECK(state.opponent2_library.size() == 20);
+        CHECK(state.exile.empty()); CHECK(state.battlefield.size() == initial.battlefield.size());
+    }
+    for (const int head : {-1,3})
+    {
+        auto malformed = *captured; malformed.front().defender_head = head;
+        CHECK_FALSE(DeclaredAttackTriggerEntries(initial,0,malformed));
+        auto state = initial;
+        CHECK_FALSE(QueueDeclaredAttackTriggers(state,0,malformed,{0,1}));
+        CHECK(state.stack.size() == 1); CHECK(state.exile.empty());
+    }
+    auto malformed = *captured; malformed.front().exile_top = -1;
+    CHECK_FALSE(DeclaredAttackTriggerEntries(initial,0,malformed));
+    CHECK_FALSE(DeclaredAttackTriggerEntries(initial,1,*captured));
+    EffectHandler handler;
+    StackEntry bad; bad.type = StackEntry::EntryType::Triggered;
+    bad.trigger_kind = StackEntry::TriggerKind::DeclaredExileTop;
+    bad.source = Copy("Ulamog, the Ceaseless Hunger",7); bad.player_target = 2;
+    for (const int count : {-1,0})
+    {
+        auto state = initial; bad.chosen_x = count;
+        CHECK_FALSE(handler.Resolve(state,bad,Def("Ulamog, the Ceaseless Hunger")));
+        CHECK(state.opponent2_library.size() == 20); CHECK(state.exile.empty());
+    }
+    bad.chosen_x = 20; bad.player_target = 3;
+    CHECK_FALSE(handler.Resolve(initial,bad,Def("Ulamog, the Ceaseless Hunger")));
+    CHECK(initial.opponent2_library.size() == 20); CHECK(initial.exile.empty());
 }

@@ -757,6 +757,7 @@ bool IsPaySacPermanent(const Permanent& p)
 std::string ClassKey(const GameState& s, const Permanent& p, bool age = true)
 {
     std::string k = p.card.m_name.str();
+    if (p.declared_attack_member) { k += "|declared#" + std::to_string(p.card.m_number); }
     if (p.delayed_death_head != 0) { k += "|death:" + delayeddeath::Key(s, p.delayed_death_head); }
     k += "|"; k += p.card.IsLand() ? "L" : (p.card.IsCreature() ? "C" : "O");
     k += "|"; k += p.counters.KeyFragment();

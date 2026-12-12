@@ -2,6 +2,12 @@
 
 Current ownership is the first checkpoint below. Historical checkpoints retain their original run identifiers and are not live-job instructions. Coin remains parked; Triple Triad remains active.
 
+## Attack-trigger prerequisites adopted for fresh V55 — 2026-12-12T22:22:46.591279+00:00
+
+Exact-before12-file queue+membership composition adopted after root218033/913af8/c9c168/2b562c and final43a424 static review. Own captured trigger entries/order validation and source-left resolution primitives; packed current-combat membership with declaration tap, physical-ID/index keys, fold/cache protections and blink/control/phasing/type-loss helpers. Five new primitive families; no actual/forecast combat response host or new legal activation emission. Type-loss refresh remains a future host obligation after each response; simultaneous/APNAP/LKI and generic regeneration remain OPEN. Fresh V55 expected58registration/44isolated with both native attack priority:* and native attack membership:* in all five relevant filters. C++ remains UNBUILT/UNRUN; last combinedPASS V54. No analyzer/profile/deck simulation/Codex-play yet.
+
+Owner2458/session86484/PID2987239/start56453217 next25m22:40:48.786183/twohour00:05:49.959439; root4650/session99787/PID2985060/start56398602 next22:31:57.153160; standby171/session78193/PID2987533/start56462495 next22:41:51.281047. Same ACTIVE objective/solewriter/protected jobs unchanged. Next freeze and launch V55, retain original terminal+afterproof; write actual/forecast attack response host only in separate scratch while frozen.
+
 ## V54 genuine combined PASS preserved — 2026-12-12T22:14:22.754032+00:00
 
 Original2445/8a8ac5 exit0 stored before persistence282ade/0; independent674891 confirms body/after/outer0 and all3791source/input+1837external+3scripts unchanged. Fresh4/4 PASS,53registration/39isolated; hook2/70 PASS. Default39/3360 and Human39/3624 PASS(sig118/0each); continuation1/41(sig18/0); focus179/9631(sig324/0); Human176/10009(sig208/0); prune1/17; routine774/2,743,096(sig9364/0). Actual engine protocol validates physical upkeep/mana/Intent/currentcleanup-repeat-label/defending-head choices; DOM exact choices/escaping/stale-indices PASS. Exact originals/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v54. Last combinedPASS nowV54/sourceb05a9bb125040b5b8a6fa369b1c8afa09347a475. This validates bounded own discard-trigger cleanup, not SBA-only cleanup/opponent cleanup/APNAP/LKI or deck admission. No analyzer/profile/decksimulation/Codex-play run yet.

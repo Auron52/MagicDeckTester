@@ -41,6 +41,12 @@ inline void FoldCardOrigin(const Card& card, Emit emit)
 template<class Emit>
 inline void FoldTriadRulesState(const GameState& state, Emit emit)
 {
+    for (std::size_t index = 0; index != state.battlefield.size(); ++index)
+    {
+        const auto& permanent = state.battlefield[index];
+        if (!permanent.declared_attack_member) { continue; }
+        emit(0x4445434C4D454D42ull); emit(index); emit(permanent.card.m_number);
+    }
     if (state.scripted_upkeep_responses)
     {
         emit(0x55504B5343524950ull);

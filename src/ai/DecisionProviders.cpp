@@ -52842,6 +52842,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     {
         SigCard(v, p.card);
         v.push_back(p.controller_index); v.push_back(p.owner_index); v.push_back(p.tapped); v.push_back(p.def_absent);
+        if (p.declared_attack_member) { v.push_back(0x4445434C4D454D42LL); v.push_back(p.card.m_number); }
         v.push_back(p.is_token); v.push_back(p.entered_this_turn); v.push_back(p.fresh_hold_exempt);
         v.push_back(p.gained_control_this_turn); v.push_back(p.marked_for_destruction); v.push_back(p.is_animated);
         v.push_back(p.animated_printed_types); v.push_back(p.temp_haste); v.push_back(p.temp_lifelink);

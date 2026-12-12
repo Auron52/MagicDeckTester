@@ -6571,6 +6571,10 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
     // A payment may carry an announced spell and a copied visibility latch.
     // This compact replay cache does not encode that transient rules state.
     if (state.casting_library_mask != 0) { return false; }
+    // Old cached tap-set replay does not own current-combat source membership.
+    // Decline all cache tiers until their source transitions carry that receipt.
+    for (const auto& permanent : state.battlefield)
+    { if (permanent.declared_attack_member) { return false; } }
     auto mix = [](std::uint64_t& h, std::uint64_t v){ h ^= v; h *= 1099511628211ull; h ^= h >> 29; };
     std::uint64_t h1 = 1469598103934665603ull, h2 = 14695981039346656037ull;
     // Entries carry observed life deltas. Locks are live controller state, even

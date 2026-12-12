@@ -969,6 +969,7 @@ inline bool AtCleanBoundary(const GameState& s)
         if (p.temp_attack_despite_defender)                         { return false; }   // Assault Formation until-EOT grant
         if (p.temp_indestructible)                                  { return false; }   // Boros Charm until-EOT grant
         if (p.etb_tap_pending)                                      { return false; }   // Colossification deferral (mid-turn only)
+        if (p.declared_attack_member)                              { return false; }
         if (p.marked_for_destruction)                               { return false; }
         if (p.mana_tap_mark != 0 || p.mana_tap_life_loss != 0)       { return false; }   // Prevent Damage: an unflushed tap trigger
     }

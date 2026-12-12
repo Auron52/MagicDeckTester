@@ -1714,6 +1714,23 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
         case StackEntry::TriggerKind::GraveyardShuffle:
             if (entry.player_target < 0 || entry.player_target > 2) { return false; }
             PerformGraveyardShuffle(state, entry.player_target); return true;
+        case StackEntry::TriggerKind::DeclaredAnnihilator:
+        case StackEntry::TriggerKind::DeclaredExileTop:
+        {
+            const int count = entry.chosen_x.value_or(-1);
+            if (entry.controller_index != 0 || entry.source.m_number <= 0 || count <= 0) { return false; }
+            const bool annihilator = entry.trigger_kind == StackEntry::TriggerKind::DeclaredAnnihilator;
+            const DeclaredAttackTriggers captured{{entry.source,entry.player_target,
+                annihilator ? count : 0,annihilator ? 0 : count}};
+            if (!DeclaredAttackTriggerHeadsLegal(state,captured)) { return false; }
+            if (annihilator)
+            {
+                std::vector<int> no_borrowed_attackers;
+                ApplyAnnihilatorToDeclaredHeads(state,entry.controller_index,no_borrowed_attackers,captured);
+            }
+            else { ApplyDeclaredAttackExileDefenderTop(state,entry.controller_index,captured); }
+            return true;
+        }
         case StackEntry::TriggerKind::Cascade:
             ResolveCascadeTrigger(state, entry, def);   return true;
         case StackEntry::TriggerKind::Ripple:

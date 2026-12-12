@@ -683,6 +683,7 @@ inline uint64_t FungibilityKey(const GameState& state, const Permanent& p)
 {
     uint64_t h = 1469598103934665603ull;
     Mix(h, p.card.m_name_hash);
+    if (p.declared_attack_member) { Mix(h, 0x4445434C4D454D42ull); }
     FoldCardOrigin(p.card, [&](std::uint64_t value) { Mix(h, value); });
     Mix(h, static_cast<uint64_t>(p.card.m_type_mask)      << 32 | p.card.m_supertype_mask);
     // Keyword mask is 64-bit (enum Keyword has > 32 values). The LOW 32 bits keep their old slot beside
@@ -3781,6 +3782,7 @@ static std::string BoardSignature(const GameState& s)
         e += p.tapped ? "/T" : "/U";
         e += p.entered_this_turn ? "/S" : "/R";     // summoning sickness
         if (p.multiverse_free_cast_used) { e += "/multiverse-used"; }
+        if (p.declared_attack_member) { e += "/declared#" + std::to_string(p.card.m_number); }
         e += "/c" + p.counters.KeyFragment();
         e += "/ch" + std::to_string(p.charge_counters) + "," + std::to_string(p.storage_counters);
         if (p.age_counters > 0) { e += "/g" + std::to_string(p.age_counters); }   // cumulative upkeep
@@ -23795,7 +23797,7 @@ enum : int {
     kDamage = 0, kAttached, kMarked, kTempPT, kChargeVerseStorage, kStorageHold, kGarth, kLoyalty,
     kCastLifegain, kLifegainCountersUsed, kChosenColor, kIceAge, kSporeQuest, kTempHasteEtc,
     kChosenSubtype, kAnimatedToken,
-    kCopyName, kAttachedScan, kPlain, kReasonCount
+    kCopyName, kAttachedScan, kDeclaredAttack, kPlain, kReasonCount
 };
 static const char* kReasonNames[kReasonCount] = {
     "damage/death-trigger/counters", "aura-or-equip-on-self", "marked_for_destruction",
@@ -23804,7 +23806,7 @@ static const char* kReasonNames[kReasonCount] = {
     "lifegain_counters_used (Nykthos Paragon)", "chosen_color (locked mana rock)",
     "ice/age counters", "spore/quest counters", "temp_haste/lifelink/double_strike/exile_at_end",
     "chosen_subtype_id/keyword_mask/linked_exile", "is_animated/is_token/echo_resolved", "copy_printed_name",
-    "something ATTACHED to it", "PLAIN (folded)"
+    "something ATTACHED to it", "current declared attacker", "PLAIN (folded)"
 };
 static std::atomic<long long> g_n[kReasonCount];
 static std::atomic<const std::string*> g_name[kReasonCount];
@@ -23850,6 +23852,8 @@ static bool PermIsPlainForFold(const GameState& state, const Permanent& p)
 
 static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, int& why)
 {
+    why = foldcensus::kDeclaredAttack;
+    if (p.declared_attack_member) { return false; }
     why = foldcensus::kDamage;
     if (p.damage != 0 || p.delayed_death_head != 0 || !p.counters.empty()) { return false; }
     // SUMMONING SICKNESS IS AN ORDERING CONCERN, NOT A MEMBERSHIP ONE -- and this replaces an
@@ -47223,7 +47227,7 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
     for (const Card& c : mp.hand) { if (could_mark_entrant(c)) { return false; } }
     for (const Card& c : mp.graveyard) { if (could_mark_entrant(c)) { return false; } }
     const Permanent& q = state.battlefield[static_cast<std::size_t>(old_idx)];
-    if (q.entered_this_turn || q.tapped || q.is_token || q.gained_control_this_turn || !q.counters.empty()
+    if (q.declared_attack_member || q.entered_this_turn || q.tapped || q.is_token || q.gained_control_this_turn || !q.counters.empty()
         || q.damage != 0 || q.delayed_death_head != 0 || q.aura_attached_to != 0 || q.equipped_to != 0
         || q.marked_for_destruction || q.temp_power_bonus != 0 || q.temp_tough_bonus != 0
         || q.charge_counters != 0 || q.verse_counters != 0 || q.storage_counters != 0 || q.loyalty != 0
@@ -79497,6 +79501,8 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
     if (px == nullptr || py == nullptr || ax != 0 || ay != 0) { return false; }
     const Permanent& a = *px;
     const Permanent& b = *py;
+    // Current combat continuations name the physical declared incarnation.
+    if (a.declared_attack_member || b.declared_attack_member) { return false; }
     const Card& ca = a.card;
     const Card& cb = b.card;
     if (ca.m_origin_head != cb.m_origin_head) { return false; }
@@ -79518,6 +79524,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         if (a.counters[i].type != b.counters[i].type || a.counters[i].count != b.counters[i].count) { return false; }
     }
     return a.controller_index == b.controller_index && a.owner_index == b.owner_index
+        && a.declared_attack_member == b.declared_attack_member
         && a.tapped == b.tapped && a.def_absent == b.def_absent && a.is_token == b.is_token
         && a.entered_this_turn == b.entered_this_turn && a.fresh_hold_exempt == b.fresh_hold_exempt
         && a.gained_control_this_turn == b.gained_control_this_turn

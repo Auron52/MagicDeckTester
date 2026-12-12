@@ -11910,7 +11910,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
     for (int idx : dup)
     {
         const Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
-        if (p.damage != 0 || p.delayed_death_head != 0 || p.aura_attached_to != 0 || p.equipped_to != 0
+        if (p.declared_attack_member || p.damage != 0 || p.delayed_death_head != 0 || p.aura_attached_to != 0 || p.equipped_to != 0
             || p.marked_for_destruction || p.temp_power_bonus != 0 || p.temp_tough_bonus != 0
             || p.charge_counters != 0 || p.verse_counters != 0 || p.storage_counters != 0 || p.loyalty != 0
             || p.loyalty_activated_this_turn || p.temp_haste || p.temp_lifelink || p.temp_double_strike
@@ -13694,7 +13694,7 @@ struct LandfallSimultaneousScope
 inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, std::uint64_t& key,
                                   const std::vector<int>* linked = nullptr, bool mix_doom = false)
 {
-    if (p.damage != 0 || p.delayed_death_head != 0 || p.marked_for_destruction) { return false; }
+    if (p.declared_attack_member || p.damage != 0 || p.delayed_death_head != 0 || p.marked_for_destruction) { return false; }
     if (p.aura_attached_to != 0 || p.equipped_to != 0 || p.paired_with != 0)      { return false; }
     if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)                       { return false; }
     if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_attack_despite_defender
@@ -20246,6 +20246,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (pick >= 0)
         {
             Permanent& got = state.battlefield[pick];
+            got.declared_attack_member = false;
             got.controller_index = controller;
             // CR 302.6: summoning sickness tracks CONTROL duration. The spawn was created with
             // entered_this_turn = false ("already present"), so WITHOUT this it would attack the
@@ -24942,6 +24943,7 @@ inline void ResolveExpropriate(GameState& state, int caster, bool own_vote_time,
     // the voter still owns any remaining legal permanent and must choose one.
     if (chosen && chosen->controller_index != caster)
     {
+        chosen->declared_attack_member = false;
         chosen->controller_index = caster;
         chosen->gained_control_this_turn = true;
         if (g_play_event_sink && !g_tap_speculating)
@@ -30619,6 +30621,51 @@ inline std::optional<DeclaredAttackTriggers> CaptureDeclaredAttackTriggers(const
     return triggers;
 }
 
+// Expand event-time receipts into independent owned abilities. The list is a
+// menu, not a selected order. Callers must supply one complete explicit order
+// of these entries (first to resolve first) when queueing them.
+inline std::optional<std::vector<StackEntry>> DeclaredAttackTriggerEntries(const GameState& state,
+    int controller, const DeclaredAttackTriggers& triggers)
+{
+    if (controller != 0 || !DeclaredAttackTriggerHeadsLegal(state,triggers)) { return std::nullopt; }
+    std::vector<StackEntry> entries;
+    for (const auto& trigger : triggers)
+    {
+        if (trigger.source.m_number <= 0) { return std::nullopt; }
+        auto append = [&](StackEntry::TriggerKind kind, int count)
+        {
+            if (count == 0) { return; }
+            StackEntry entry;
+            entry.type = StackEntry::EntryType::Triggered; entry.trigger_kind = kind;
+            entry.source = trigger.source; entry.controller_index = controller;
+            entry.player_target = trigger.defender_head; entry.chosen_x = count;
+            entries.push_back(std::move(entry));
+        };
+        append(StackEntry::TriggerKind::DeclaredAnnihilator,trigger.annihilator);
+        append(StackEntry::TriggerKind::DeclaredExileTop,trigger.exile_top);
+    }
+    return entries;
+}
+
+inline bool QueueDeclaredAttackTriggers(GameState& state, int controller,
+    const DeclaredAttackTriggers& triggers, const std::vector<int>& resolution_order)
+{
+    const auto entries = DeclaredAttackTriggerEntries(state,controller,triggers);
+    if (!entries || resolution_order.size() != entries->size()) { return false; }
+    std::vector<bool> seen(entries->size(),false);
+    for (int index : resolution_order)
+    {
+        if (index < 0 || static_cast<std::size_t>(index) >= entries->size()
+            || seen[static_cast<std::size_t>(index)]) { return false; }
+        seen[static_cast<std::size_t>(index)] = true;
+    }
+    // Validate every requested entry before mutating the stack. Existing lower
+    // entries remain below this declaration's explicitly ordered abilities.
+    for (auto it = resolution_order.rbegin(); it != resolution_order.rend(); ++it)
+    { state.stack.push_back((*entries)[static_cast<std::size_t>(*it)]); }
+    return true;
+}
+
 inline void ApplyAnnihilatorToDeclaredHeads(GameState& state, int controller,
     std::vector<int>& attackers, const DeclaredAttackTriggers& triggers)
 {
@@ -32373,16 +32420,76 @@ using FbPayer = bool (*)(GameState&, const ManaCost&);
 // pump pays mana, make the declaration's tap visible to its payer: an attacking
 // Arbor Elf or Alchemist cannot also fund Ezuri's pump. Vigilant attackers stay
 // available. ResolveCombatDamage's later tap is idempotent.
-inline void TapDeclaredAttackersBeforePump(GameState& state, const std::vector<int>& attackers)
+inline void TapDeclaredAttackers(GameState& state, const std::vector<int>& attackers)
 {
-    static const bool s_tap_before_pump = EnvOn("MTG_ATTACK_TAP_BEFORE_PUMP", true);
-    if (!s_tap_before_pump) { return; }  // =0 replays the pre-fix combat baseline.
     for (int idx : attackers)
     {
         if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
         Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
         if (!CreatureHasVigilance(p, state)) { p.tapped = true; }
     }
+}
+
+// Preserve the legacy pump attribution switch; native declaration priority
+// uses the unconditional rule action above before offering any response.
+inline void TapDeclaredAttackersBeforePump(GameState& state, const std::vector<int>& attackers)
+{
+    static const bool s_tap_before_pump = EnvOn("MTG_ATTACK_TAP_BEFORE_PUMP", true);
+    if (s_tap_before_pump) { TapDeclaredAttackers(state, attackers); }
+}
+
+inline void ClearDeclaredAttackMembership(GameState& state)
+{
+    for (auto& permanent : state.battlefield) { permanent.declared_attack_member = false; }
+    for (auto& permanent : state.phased_out_permanents) { permanent.declared_attack_member = false; }
+}
+
+// Validate the complete declaration before clearing an earlier receipt or
+// tapping anything. This primitive does not open a priority window itself.
+inline bool MarkDeclaredAttackersForPriority(GameState& state, int controller,
+                                           const std::vector<int>& attackers)
+{
+    if (!state.triad_rules_observable || state.phase != Phase::Combat
+        || state.step != Step::DeclareAttackers
+        || !DefaultAttackDefenderDeclaration(state,controller,attackers)) { return false; }
+    ClearDeclaredAttackMembership(state);
+    for (const int index : attackers)
+    { state.battlefield[static_cast<std::size_t>(index)].declared_attack_member = true; }
+    TapDeclaredAttackers(state,attackers);
+    return true;
+}
+
+// CR 506.4: a change of controller or ceasing to be a creature removes the
+// object from combat. Tapping/untapping alone does not remove it (506.4b).
+inline void RefreshDeclaredAttackMembership(GameState& state, int controller)
+{
+    for (auto& permanent : state.battlefield)
+    {
+        if (permanent.declared_attack_member && (permanent.controller_index != controller
+            || permanent.def_absent || permanent.pay_sac_eaten
+            || (!permanent.card.IsCreature() && !permanent.is_animated)))
+        { permanent.declared_attack_member = false; }
+    }
+}
+
+// Reacquire only the SAME declared incarnation, in original declaration order.
+// An erased/re-entered Card retains its number but its fresh Permanent has no bit.
+inline std::vector<int> RebuildDeclaredAttackersAfterPriority(GameState& state, int controller,
+                                                           const std::vector<int>& numbers)
+{
+    RefreshDeclaredAttackMembership(state,controller);
+    std::vector<int> result;
+    for (const int number : numbers)
+    {
+        for (std::size_t index = 0; index != state.battlefield.size(); ++index)
+        {
+            const auto& permanent = state.battlefield[index];
+            if (permanent.card.m_number == number && permanent.controller_index == controller
+                && permanent.declared_attack_member)
+            { result.push_back(static_cast<int>(index)); break; }
+        }
+    }
+    return result;
 }
 
 // `attacker_indices` is taken by MUTABLE reference because a payer's successful payment can ERASE
@@ -37871,6 +37978,7 @@ inline void ResolveFreneticStack(GameState& state, int controller, int source_id
         if (i != 0) { continue; }
         if (won)
         {
+            state.battlefield[static_cast<std::size_t>(source_index)].declared_attack_member = false;
             state.phased_out_permanents.push_back(std::move(state.battlefield[static_cast<std::size_t>(source_index)]));
             state.battlefield.erase(state.battlefield.begin() + source_index);
         }
@@ -47992,6 +48100,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             for (Permanent& q : state.battlefield)
             {
                 if (q.card.m_number != target_number || !StealTargetLegal(q, controller)) { continue; }
+                q.declared_attack_member   = false;
                 q.controller_index         = controller;
                 q.gained_control_this_turn = true;
                 const std::string& add = d->params.steal_adds_subtype;
@@ -62026,6 +62135,7 @@ inline void GainControlOfPermanent(GameState& state, int idx, int new_controller
 {
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
     Permanent& q = state.battlefield[static_cast<std::size_t>(idx)];
+    if (q.controller_index != new_controller) { q.declared_attack_member = false; }
     q.controller_index         = new_controller;
     q.gained_control_this_turn = true;
     q.skip_next_untap          = false;
@@ -68271,6 +68381,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
 {
     const int num = p.card.m_number;
     std::string k = p.card.m_name.str();
+    if (p.declared_attack_member) { k += "|declared#" + std::to_string(p.card.m_number); }
     auto add = [&k](long long v) { k += '|'; k += std::to_string(v); };
     if (!p.copy_printed_name.empty()) { k += "|cp:" + p.copy_printed_name.str(); }
     add(p.owner_index);
