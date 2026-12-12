@@ -31,19 +31,33 @@ index-disable differences below the base. Its1,879,430 refusals emitted no
 native plan in the sample. That is useful evidence, not an engine-level
 impossibility theorem.
 
-## Proposed price experiment
+## Finite-budget price prototype
 
-Observe actual plan pushes before stream compaction, including every variant.
-For a selection above the pre-augmentation base, give a separate price credit
-only if its actual callback emits no plan. Preserve the raw visit counter,
-callback execution, ordering, menus and payment answers. Use a finite-budget
-guard; the price must be absent at budget0. The source must not treat A's
-negative verdict as a legal-payment proof.
+`MTG_AUGMENT_NO_PLAN_PRICE` is implemented defaultOFF. It observes actual
+plan pushes before stream compaction, including every variant. For a selection
+above the pre-augmentation base, it gives a separate price credit only if its
+actual callback emits no plan. The raw visit counter, cap polls, callback
+execution, ordering, menus and payment answers remain unchanged. The observer
+arms only when the existing enumeration price has a finite budget. A's
+negative verdict is not used as a legal-payment proof.
 
-Measure all known useful unlimited witnesses and baseline controls, then the
-slower normal cases and CPU. Freed budget can increase CPU by admitting more
-search; measure that cost. This is budget pricing, not a strategic exclusion.
-No repricing has been implemented yet.
+Build637 explicitly rebuilds engines and the unit target. Full639 passes all
+4,847 cases /3,858,030 assertions, with both performance prototypes enabled.
+Control638 runs972games: all680 default results/work remain exact; all24
+explicit unlimited jobs retain exact outcomes, final states and work, with
+zero price counters. Board/enabler checks are clean. Across292 paired A
+games,12 finish earlier and none later; eight of the13 selected normal losses
+are restored to the original turn. The other five remain open. Full per-deck
+means are not measured by these selected controls.
+
+Freed budget can increase CPU by admitting more search. The separate balanced
+Release screen640 measures14 selected cases, four copies/arm, in one32-worker
+pool with same-seed concurrency and balanced order. All112 replays match638
+exactly. Balanced thread CPU is1.008 overall; this selected screen does not
+measure whole-deck cost. Jumbo1060337 costs0.654 while Landfall1060114 costs
+1.534 as their finite search changes. Keep those costs visible alongside the
+earlier wins. This is budget pricing, not a strategic exclusion or a completed
+adoption. Evidence: `logs/mana-proto-a/price638/`.
 
 ## Cache context remains a separate issue
 

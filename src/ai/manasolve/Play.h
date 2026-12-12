@@ -64,6 +64,8 @@ int AugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, int c
 bool WalkCheckOn();
 bool WalkCheckRefusal(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel);
 void WalkCheckPlan(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat);
+// Diagnostic counters only; the caller has already decided the finite-budget price credit.
+void NoteWalkPrice(bool credited, long long visits);
 
 // MTG_MANA_PLAN_CERT=1 (default OFF): re-price a final A-admitted plan, verify its whole-line certificate on a copy,
 // and return the engine-native payment script. The first prototype serves only the plan's existing action order.

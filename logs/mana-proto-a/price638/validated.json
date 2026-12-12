@@ -1,0 +1,30 @@
+{
+  "status": "COMPLETE",
+  "build637_exit": 0,
+  "control638_exit": 0,
+  "full639_exit": 0,
+  "cpu640_exit": 0,
+  "cases": 4847,
+  "assertions": 3858030,
+  "skipped": 0,
+  "source_hashes": {
+    "src/ai/TurnSolver.cpp": "c267df3213498f3a8a1075767ec4dd06bcf865423a5a21e4010d0e0615b027d1",
+    "src/ai/HeuristicArm.h": "3f716f491f2dcdcec7a5022c69a6b37c99523c054f9db570032051f58121f7cf",
+    "src/ai/manasolve/Play.h": "f1a2511319bee01c6aac3251cf68f095cfcd559f17ae207e07ed9db4b183b10f",
+    "src/ai/manasolve/Play.cpp": "975dfd03d544f75ce516f5260f3ca44111cbe6a893226ec1ee1dcb52ca967cb8"
+  },
+  "binary_sha256": "f97162b4858eef7354d66dd38a35c8402f5f0941d0f6ea536db72309729df91c",
+  "default": "OFF",
+  "adoption": false,
+  "unlimited_jobs": 24,
+  "unlimited_exact": true,
+  "default_games": 680,
+  "paired_A_games": 292,
+  "earlier": 12,
+  "later": 0,
+  "known_losses_restored": 8,
+  "known_losses_remaining": 5,
+  "cpu_scope": "Selected112-game matchedRelease development screen; balanced CPU1.008, not PGO/all-deck timing",
+  "board_mismatches": 0,
+  "enabler_mismatches": 0
+}

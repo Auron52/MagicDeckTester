@@ -1,0 +1,9077 @@
+{
+  "status": "COMPLETE",
+  "base_commit": "95bed2715ef233cff6d870e4d607dfeafa94e9a3",
+  "source_hashes": {
+    "src/ai/TurnSolver.cpp": "c267df3213498f3a8a1075767ec4dd06bcf865423a5a21e4010d0e0615b027d1",
+    "src/ai/HeuristicArm.h": "3f716f491f2dcdcec7a5022c69a6b37c99523c054f9db570032051f58121f7cf",
+    "src/ai/manasolve/Play.h": "f1a2511319bee01c6aac3251cf68f095cfcd559f17ae207e07ed9db4b183b10f",
+    "src/ai/manasolve/Play.cpp": "975dfd03d544f75ce516f5260f3ca44111cbe6a893226ec1ee1dcb52ca967cb8"
+  },
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i89-no-plan-price",
+  "binary_sha256": "f97162b4858eef7354d66dd38a35c8402f5f0941d0f6ea536db72309729df91c",
+  "compiler": "Release quick development gate; no PGO/all-deck cost claim",
+  "workers": 32,
+  "rss_cap_gb": 28,
+  "jobs": 243,
+  "games": 972,
+  "default": "OFF",
+  "started_utc": "2026-12-12T05:30:31.107815+00:00",
+  "purpose": "Default equivalence, exact unlimited controls and finite quality attribution for no-plan price credit. Actual callbacks and emission observers run; no legal position is pruned.",
+  "engine_own_exit": 0,
+  "default_control_changes": [],
+  "default_file_changes": [],
+  "on_off_comparisons": [
+    {
+      "off": "edf407-1020480-augnative-normal-plain",
+      "on": "no-plan638-edf407-1020480-augnative-normal-plain",
+      "gi": 1020480,
+      "unlimited": false,
+      "old": {
+        "wt": -1,
+        "digest": "6852347a1a7df2bf",
+        "units": 58854,
+        "fp": "9852962198161331318",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": -1,
+        "digest": "6852347a1a7df2bf",
+        "units": 58845,
+        "fp": "9852962198161331318",
+        "price": [
+          576,
+          576,
+          576
+        ]
+      }
+    },
+    {
+      "off": "edf407-1020480-augnative-normal-hold",
+      "on": "no-plan638-edf407-1020480-augnative-normal-hold",
+      "gi": 1020480,
+      "unlimited": false,
+      "old": {
+        "wt": -1,
+        "digest": "dc76319f4a0c2bc6",
+        "units": 85187,
+        "fp": "3073333229027581802",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": -1,
+        "digest": "dc76319f4a0c2bc6",
+        "units": 85083,
+        "fp": "3073333229027581802",
+        "price": [
+          677,
+          677,
+          677
+        ]
+      }
+    },
+    {
+      "off": "edf407-1020669-augnative-normal-plain",
+      "on": "no-plan638-edf407-1020669-augnative-normal-plain",
+      "gi": 1020669,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "3cd29f25b3ea2540",
+        "units": 39827,
+        "fp": "2879800713741397253",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "3cd29f25b3ea2540",
+        "units": 38708,
+        "fp": "2879800713741397253",
+        "price": [
+          8542,
+          8542,
+          8542
+        ]
+      }
+    },
+    {
+      "off": "edf407-1020669-augnative-normal-hold",
+      "on": "no-plan638-edf407-1020669-augnative-normal-hold",
+      "gi": 1020669,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "e437a75d5f126872",
+        "units": 16896,
+        "fp": "5427048882941626013",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "e437a75d5f126872",
+        "units": 16896,
+        "fp": "5427048882941626013",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "Goblins-augnative-995403",
+      "on": "no-plan638-Goblins-augnative-995403",
+      "gi": 995403,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "ff33fa57e34184db",
+        "units": 58525,
+        "fp": "18388958108607699051",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "0026ce9768d42aa3",
+        "units": 52215,
+        "fp": "3962207161986532410",
+        "price": [
+          4064,
+          4064,
+          4064
+        ]
+      }
+    },
+    {
+      "off": "Bruna-augnative-995659",
+      "on": "no-plan638-Bruna-augnative-995659",
+      "gi": 995659,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "faa2d52d1c7bcf3d",
+        "units": 53238,
+        "fp": "12720728134050887694",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "faa2d52d1c7bcf3d",
+        "units": 53064,
+        "fp": "12720728134050887694",
+        "price": [
+          91,
+          91,
+          91
+        ]
+      }
+    },
+    {
+      "off": "FiveColour-augnative-995356",
+      "on": "no-plan638-FiveColour-augnative-995356",
+      "gi": 995356,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "ca5ba914755fa46f",
+        "units": 58039,
+        "fp": "3138889511417192389",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "ca5ba914755fa46f",
+        "units": 58039,
+        "fp": "3138889511417192389",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "Gods-augnative-995463",
+      "on": "no-plan638-Gods-augnative-995463",
+      "gi": 995463,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "f6305361421e7dca",
+        "units": 20709,
+        "fp": "1794604759342683457",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "f6305361421e7dca",
+        "units": 20709,
+        "fp": "1794604759342683457",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "Minotaur-augnative-995601",
+      "on": "no-plan638-Minotaur-augnative-995601",
+      "gi": 995601,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "aaf1c0733ea6dfa4",
+        "units": 16198,
+        "fp": "6720476654991450408",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "ad639c6f4364110e",
+        "units": 10629,
+        "fp": "6771733706526400379",
+        "price": [
+          1106,
+          1106,
+          1106
+        ]
+      }
+    },
+    {
+      "off": "Worldfire-augnative-995541",
+      "on": "no-plan638-Worldfire-augnative-995541",
+      "gi": 995541,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "d712bb6dc9aff54f",
+        "units": 32054,
+        "fp": "13823375243350963643",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "d712bb6dc9aff54f",
+        "units": 32054,
+        "fp": "13823375243350963643",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "AccomplishedAlchemist-augnative-995463",
+      "on": "no-plan638-AccomplishedAlchemist-augnative-995463",
+      "gi": 995463,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "d169d771d3bf93c9",
+        "units": 38817,
+        "fp": "15310895189698086714",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "c396f248c966e197",
+        "units": 38729,
+        "fp": "7989558277686746165",
+        "price": [
+          13844,
+          13684,
+          13684
+        ]
+      }
+    },
+    {
+      "off": "AccomplishedAlchemist-augnative-995591",
+      "on": "no-plan638-AccomplishedAlchemist-augnative-995591",
+      "gi": 995591,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "bd5501060fb16e49",
+        "units": 18126,
+        "fp": "8663570514598246122",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "bd5501060fb16e49",
+        "units": 18100,
+        "fp": "8663570514598246122",
+        "price": [
+          8240,
+          8240,
+          8240
+        ]
+      }
+    },
+    {
+      "off": "AccomplishedAlchemist-augnative-995587",
+      "on": "no-plan638-AccomplishedAlchemist-augnative-995587",
+      "gi": 995587,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "b9ae30602509d9fd",
+        "units": 86996,
+        "fp": "4088373045774531548",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "b9ae30602509d9fd",
+        "units": 87003,
+        "fp": "4088373045774531548",
+        "price": [
+          856,
+          69,
+          69
+        ]
+      }
+    },
+    {
+      "off": "AccomplishedAlchemist-augnative-995951",
+      "on": "no-plan638-AccomplishedAlchemist-augnative-995951",
+      "gi": 995951,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "bb9aa8e29fbd57ee",
+        "units": 37136,
+        "fp": "3580414601283849446",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "bb9aa8e29fbd57ee",
+        "units": 37029,
+        "fp": "3580414601283849446",
+        "price": [
+          1450,
+          1410,
+          1410
+        ]
+      }
+    },
+    {
+      "off": "EldraziDisplacerFlicker-augnative-995334",
+      "on": "no-plan638-EldraziDisplacerFlicker-augnative-995334",
+      "gi": 995334,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "c4f3c5a4e05d23c5",
+        "units": 27857,
+        "fp": "16811514841723635385",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "c4f3c5a4e05d23c5",
+        "units": 26498,
+        "fp": "16811514841723635385",
+        "price": [
+          929,
+          929,
+          929
+        ]
+      }
+    },
+    {
+      "off": "Spirits-augnative-995757",
+      "on": "no-plan638-Spirits-augnative-995757",
+      "gi": 995757,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "4932c053e6208be8",
+        "units": 38745,
+        "fp": "17877188837026810269",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "b17c099984bf92ce",
+        "units": 17832,
+        "fp": "8079502390716710852",
+        "price": [
+          16668,
+          16668,
+          16668
+        ]
+      }
+    },
+    {
+      "off": "AA-known-augnative-plain-single",
+      "on": "no-plan638-AA-known-augnative-plain-single",
+      "gi": 995587,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "b9ae30602509d9fd",
+        "units": 86996,
+        "fp": "4088373045774531548",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "b9ae30602509d9fd",
+        "units": 87003,
+        "fp": "4088373045774531548",
+        "price": [
+          856,
+          69,
+          69
+        ]
+      }
+    },
+    {
+      "off": "AA-known-augnative-hold-single",
+      "on": "no-plan638-AA-known-augnative-hold-single",
+      "gi": 995587,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "48f5c97c7e67bb3a",
+        "units": 74493,
+        "fp": "9165344573752113726",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "48f5c97c7e67bb3a",
+        "units": 74493,
+        "fp": "9165344573752113726",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960000,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "612e1f2fba86f7e5",
+        "units": 12074,
+        "fp": "2482283978244474918",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "612e1f2fba86f7e5",
+        "units": 12074,
+        "fp": "2482283978244474918",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960001,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "efd0bdd9a3e09e79",
+        "units": 2095,
+        "fp": "7389313992581901295",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "efd0bdd9a3e09e79",
+        "units": 2095,
+        "fp": "7389313992581901295",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960002,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "41ff379474abd017",
+        "units": 8108,
+        "fp": "5996016901100108417",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "41ff379474abd017",
+        "units": 8108,
+        "fp": "5996016901100108417",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960003,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "c8ddd218532db153",
+        "units": 45331,
+        "fp": "13012259076538757192",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "c8ddd218532db153",
+        "units": 45301,
+        "fp": "13012259076538757192",
+        "price": [
+          30,
+          30,
+          30
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960004,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "842868b80ab123e1",
+        "units": 13982,
+        "fp": "15394136630366464549",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "842868b80ab123e1",
+        "units": 13982,
+        "fp": "15394136630366464549",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960005,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "82b4ee3f0cfa1fa5",
+        "units": 9775,
+        "fp": "4090206450743897414",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "82b4ee3f0cfa1fa5",
+        "units": 9425,
+        "fp": "4090206450743897414",
+        "price": [
+          344,
+          344,
+          344
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960006,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "8b6da62a4934a986",
+        "units": 4288,
+        "fp": "3900972366534442828",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "8b6da62a4934a986",
+        "units": 4288,
+        "fp": "3900972366534442828",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960007,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "0dbfe286dc089969",
+        "units": 47878,
+        "fp": "14625298120694662261",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "0dbfe286dc089969",
+        "units": 47823,
+        "fp": "14625298120694662261",
+        "price": [
+          55,
+          55,
+          55
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960008,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "1946def72466d5f0",
+        "units": 9543,
+        "fp": "2321862524418302932",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "1946def72466d5f0",
+        "units": 9543,
+        "fp": "2321862524418302932",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960009,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "65a72fdf43790b59",
+        "units": 3143,
+        "fp": "17538255974059937166",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "65a72fdf43790b59",
+        "units": 3143,
+        "fp": "17538255974059937166",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960010,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "546f9bd2075aee83",
+        "units": 13765,
+        "fp": "7874160292467073689",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "546f9bd2075aee83",
+        "units": 13765,
+        "fp": "7874160292467073689",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960011,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "9acb7e162cc679c6",
+        "units": 12877,
+        "fp": "5606769361704561340",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "9acb7e162cc679c6",
+        "units": 12877,
+        "fp": "5606769361704561340",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960012,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "a00a8df95a99125c",
+        "units": 8556,
+        "fp": "13563126026426963287",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "a00a8df95a99125c",
+        "units": 8556,
+        "fp": "13563126026426963287",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960013,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "103373664ef86d7c",
+        "units": 8964,
+        "fp": "3549748459141092425",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "103373664ef86d7c",
+        "units": 8964,
+        "fp": "3549748459141092425",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960014,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "f20f6ee7edb4bd1f",
+        "units": 49345,
+        "fp": "16165661213671817893",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "f20f6ee7edb4bd1f",
+        "units": 49345,
+        "fp": "16165661213671817893",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960015,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "15fce2bc7df6ad2d",
+        "units": 7254,
+        "fp": "2737248029483891796",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "15fce2bc7df6ad2d",
+        "units": 7254,
+        "fp": "2737248029483891796",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras392-1020621-augnative",
+      "on": "no-plan638-hydras392-1020621-augnative",
+      "gi": 1020621,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "daa904c518ff9fab",
+        "units": 109196,
+        "fp": "16789433155931336178",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "daa904c518ff9fab",
+        "units": 109196,
+        "fp": "16789433155931336178",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "hydras392-1020858-augnative",
+      "on": "no-plan638-hydras392-1020858-augnative",
+      "gi": 1020858,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "11dfa7e04e0415d9",
+        "units": 17814,
+        "fp": "4350063159549854645",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "11dfa7e04e0415d9",
+        "units": 17814,
+        "fp": "4350063159549854645",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "witness515-Elves-augnative",
+      "on": "no-plan638-witness515-Elves-augnative",
+      "gi": 1060003,
+      "unlimited": true,
+      "old": {
+        "wt": 3,
+        "digest": "d62b372b3528f874",
+        "units": 163,
+        "fp": "13344730748261318407",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d62b372b3528f874",
+        "units": 163,
+        "fp": "13344730748261318407",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "witness515-AccomplishedAlchemist-augnative",
+      "on": "no-plan638-witness515-AccomplishedAlchemist-augnative",
+      "gi": 1060196,
+      "unlimited": true,
+      "old": {
+        "wt": 4,
+        "digest": "f74cd964e4723103",
+        "units": 3958,
+        "fp": "4502673666521352970",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "f74cd964e4723103",
+        "units": 3958,
+        "fp": "4502673666521352970",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "witness515-EldraziDisplacerFlicker-augnative",
+      "on": "no-plan638-witness515-EldraziDisplacerFlicker-augnative",
+      "gi": 1060774,
+      "unlimited": true,
+      "old": {
+        "wt": 3,
+        "digest": "da3cbb0a7fbfc29b",
+        "units": 1170,
+        "fp": "6788481228164607303",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "da3cbb0a7fbfc29b",
+        "units": 1170,
+        "fp": "6788481228164607303",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "witness515-MerfolkTurns-augnative",
+      "on": "no-plan638-witness515-MerfolkTurns-augnative",
+      "gi": 1060546,
+      "unlimited": true,
+      "old": {
+        "wt": 5,
+        "digest": "8191192589d7dd4a",
+        "units": 34600,
+        "fp": "3229377664675803740",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "8191192589d7dd4a",
+        "units": 34600,
+        "fp": "3229377664675803740",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "rad546-normal-0-augnative",
+      "on": "no-plan638-rad546-normal-0-augnative",
+      "gi": 1060398,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 18172,
+        "fp": "17324403241851688480",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 18358,
+        "fp": "17324403241851688480",
+        "price": [
+          1199,
+          1199,
+          1199
+        ]
+      }
+    },
+    {
+      "off": "rad546-normal-1-augnative",
+      "on": "no-plan638-rad546-normal-1-augnative",
+      "gi": 1060398,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 18172,
+        "fp": "17324403241851688480",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 18358,
+        "fp": "17324403241851688480",
+        "price": [
+          1199,
+          1199,
+          1199
+        ]
+      }
+    },
+    {
+      "off": "rad546-budget0-0-augnative",
+      "on": "no-plan638-rad546-budget0-0-augnative",
+      "gi": 1060398,
+      "unlimited": true,
+      "old": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 15139,
+        "fp": "17324403241851688480",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 15139,
+        "fp": "17324403241851688480",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "rad546-budget0-1-augnative",
+      "on": "no-plan638-rad546-budget0-1-augnative",
+      "gi": 1060398,
+      "unlimited": true,
+      "old": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 15139,
+        "fp": "17324403241851688480",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 15139,
+        "fp": "17324403241851688480",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "rad546-deep8-0-augnative",
+      "on": "no-plan638-rad546-deep8-0-augnative",
+      "gi": 1060398,
+      "unlimited": true,
+      "old": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 15139,
+        "fp": "17324403241851688480",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 15139,
+        "fp": "17324403241851688480",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "rad546-deep8-1-augnative",
+      "on": "no-plan638-rad546-deep8-1-augnative",
+      "gi": 1060398,
+      "unlimited": true,
+      "old": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 15139,
+        "fp": "17324403241851688480",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 15139,
+        "fp": "17324403241851688480",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171000,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "1d3ce55c312dc492",
+        "units": 6443,
+        "fp": "14460369166853651689",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "1d3ce55c312dc492",
+        "units": 6443,
+        "fp": "14460369166853651689",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171001,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "33256054645ebcb6",
+        "units": 474,
+        "fp": "6319179269215859903",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "33256054645ebcb6",
+        "units": 474,
+        "fp": "6319179269215859903",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171002,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "f738809a9677ce83",
+        "units": 1276,
+        "fp": "17785487105246493395",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "f738809a9677ce83",
+        "units": 1276,
+        "fp": "17785487105246493395",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171003,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "4b06008554ea92a2",
+        "units": 2124,
+        "fp": "2639860483691682640",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "4b06008554ea92a2",
+        "units": 2124,
+        "fp": "2639860483691682640",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171004,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "3fe4b196420f2f8b",
+        "units": 1978,
+        "fp": "17988534719521512826",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "3fe4b196420f2f8b",
+        "units": 1978,
+        "fp": "17988534719521512826",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171005,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "c148c1d83afe9163",
+        "units": 564,
+        "fp": "7433492918533293595",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "c148c1d83afe9163",
+        "units": 564,
+        "fp": "7433492918533293595",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171006,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "27685130415e53bb",
+        "units": 410,
+        "fp": "5256301024258259807",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "27685130415e53bb",
+        "units": 410,
+        "fp": "5256301024258259807",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171007,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "8c1daa7f2ed1e485",
+        "units": 1369,
+        "fp": "12376512061214507044",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "8c1daa7f2ed1e485",
+        "units": 1369,
+        "fp": "12376512061214507044",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171008,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "deff835f241f8ac6",
+        "units": 662,
+        "fp": "3478676704006316270",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "deff835f241f8ac6",
+        "units": 662,
+        "fp": "3478676704006316270",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171009,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "c970da23411faf24",
+        "units": 798,
+        "fp": "15315931328025590286",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "c970da23411faf24",
+        "units": 798,
+        "fp": "15315931328025590286",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171010,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "531693c8b8d1e006",
+        "units": 781,
+        "fp": "17789693555029604649",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "531693c8b8d1e006",
+        "units": 781,
+        "fp": "17789693555029604649",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171011,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "ce69abf729b93d1d",
+        "units": 612,
+        "fp": "10394165074654295568",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "ce69abf729b93d1d",
+        "units": 612,
+        "fp": "10394165074654295568",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171012,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "07dce07223653361",
+        "units": 5657,
+        "fp": "5238512670942626065",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "07dce07223653361",
+        "units": 5657,
+        "fp": "5238512670942626065",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171013,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "3149189ec29fe72d",
+        "units": 243,
+        "fp": "4582539225566356023",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "3149189ec29fe72d",
+        "units": 243,
+        "fp": "4582539225566356023",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171014,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "8ef74cf30cd7222a",
+        "units": 532,
+        "fp": "8251509078601712104",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "8ef74cf30cd7222a",
+        "units": 532,
+        "fp": "8251509078601712104",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171015,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "98e9d15244a7f34c",
+        "units": 5059,
+        "fp": "14910733671228969092",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "98e9d15244a7f34c",
+        "units": 5059,
+        "fp": "14910733671228969092",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171016,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "7db7b46f4ff5e87d",
+        "units": 2198,
+        "fp": "10091506962407463620",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "7db7b46f4ff5e87d",
+        "units": 2198,
+        "fp": "10091506962407463620",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171017,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "1fb7f4bffc34f5d8",
+        "units": 211,
+        "fp": "4162978356118842327",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "1fb7f4bffc34f5d8",
+        "units": 211,
+        "fp": "4162978356118842327",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171018,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "b024d9ca2a3d76f0",
+        "units": 712,
+        "fp": "11917171751750429907",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "b024d9ca2a3d76f0",
+        "units": 712,
+        "fp": "11917171751750429907",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171019,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "2deb20758e0ee9f2",
+        "units": 332,
+        "fp": "10347880543008149003",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "2deb20758e0ee9f2",
+        "units": 332,
+        "fp": "10347880543008149003",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171020,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "b496c9a05bcd7d9e",
+        "units": 31561,
+        "fp": "7849005924498367246",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "b496c9a05bcd7d9e",
+        "units": 31561,
+        "fp": "7849005924498367246",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171021,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "b76afafe21ddb3be",
+        "units": 629,
+        "fp": "5316123072500480139",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "b76afafe21ddb3be",
+        "units": 629,
+        "fp": "5316123072500480139",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171022,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "1ddb556bf5096619",
+        "units": 55,
+        "fp": "17807609162891642158",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "1ddb556bf5096619",
+        "units": 55,
+        "fp": "17807609162891642158",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171023,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "13cf0d1812090f93",
+        "units": 806,
+        "fp": "18297755137564974100",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "13cf0d1812090f93",
+        "units": 806,
+        "fp": "18297755137564974100",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171024,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "8b36f416ccb6d345",
+        "units": 231,
+        "fp": "4995387394188458025",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "8b36f416ccb6d345",
+        "units": 231,
+        "fp": "4995387394188458025",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171025,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "3325299bb031a4a2",
+        "units": 457,
+        "fp": "425198158273815675",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "3325299bb031a4a2",
+        "units": 457,
+        "fp": "425198158273815675",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171026,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "331aa23e74fd64ef",
+        "units": 332,
+        "fp": "12913256494575432628",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "331aa23e74fd64ef",
+        "units": 332,
+        "fp": "12913256494575432628",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171027,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "574ea3f7682ed71a",
+        "units": 263,
+        "fp": "698195882531874785",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "574ea3f7682ed71a",
+        "units": 263,
+        "fp": "698195882531874785",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171028,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "3b28752e9106c3d8",
+        "units": 914,
+        "fp": "11486921175349749808",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "3b28752e9106c3d8",
+        "units": 914,
+        "fp": "11486921175349749808",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171029,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "9989a6071f8a1f0c",
+        "units": 754,
+        "fp": "2934408488631763551",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "9989a6071f8a1f0c",
+        "units": 754,
+        "fp": "2934408488631763551",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171030,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "8f7e2fd29e366e46",
+        "units": 1190,
+        "fp": "10208560697738172557",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "8f7e2fd29e366e46",
+        "units": 1190,
+        "fp": "10208560697738172557",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171031,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "52d65a52b072dacd",
+        "units": 1035,
+        "fp": "7636174880690518523",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "52d65a52b072dacd",
+        "units": 1035,
+        "fp": "7636174880690518523",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171032,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "f11f3c8a45270b74",
+        "units": 230,
+        "fp": "16520970129966190673",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "f11f3c8a45270b74",
+        "units": 230,
+        "fp": "16520970129966190673",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171033,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "38659027e45ce5c2",
+        "units": 2288,
+        "fp": "4364833082373914131",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "38659027e45ce5c2",
+        "units": 2288,
+        "fp": "4364833082373914131",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171034,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "fd57a6ed89aa03b0",
+        "units": 379,
+        "fp": "10315042862140090264",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "fd57a6ed89aa03b0",
+        "units": 379,
+        "fp": "10315042862140090264",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171035,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "a794ff1b17679f94",
+        "units": 914,
+        "fp": "5965642770914183637",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "a794ff1b17679f94",
+        "units": 914,
+        "fp": "5965642770914183637",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171036,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "dd1547a85b15f1a8",
+        "units": 1162,
+        "fp": "13541737806098553643",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "dd1547a85b15f1a8",
+        "units": 1162,
+        "fp": "13541737806098553643",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171037,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "759a7880a8041ea0",
+        "units": 782,
+        "fp": "13753859148748095092",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "759a7880a8041ea0",
+        "units": 782,
+        "fp": "13753859148748095092",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171038,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "da0008c2580a3658",
+        "units": 3418,
+        "fp": "3504879708729654465",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "da0008c2580a3658",
+        "units": 3418,
+        "fp": "3504879708729654465",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171039,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "2d8e72e005ac9486",
+        "units": 33575,
+        "fp": "7201910838383127863",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "2d8e72e005ac9486",
+        "units": 33575,
+        "fp": "7201910838383127863",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171040,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "190359781eceef53",
+        "units": 717,
+        "fp": "8550390744317151524",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "190359781eceef53",
+        "units": 717,
+        "fp": "8550390744317151524",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171041,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "8bbcd8488a0518ca",
+        "units": 445,
+        "fp": "4752078060874124173",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "8bbcd8488a0518ca",
+        "units": 445,
+        "fp": "4752078060874124173",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171042,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "fdf95808e7d2124d",
+        "units": 93,
+        "fp": "3072192744084430273",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "fdf95808e7d2124d",
+        "units": 93,
+        "fp": "3072192744084430273",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171043,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "4272a8846cb3af3c",
+        "units": 2048,
+        "fp": "5709717795453669828",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "4272a8846cb3af3c",
+        "units": 2048,
+        "fp": "5709717795453669828",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171044,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d8f7e6e6d6403b62",
+        "units": 1526,
+        "fp": "16050423354255351654",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d8f7e6e6d6403b62",
+        "units": 1526,
+        "fp": "16050423354255351654",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171045,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "b15f51413dd05128",
+        "units": 295,
+        "fp": "8587538436818463738",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "b15f51413dd05128",
+        "units": 295,
+        "fp": "8587538436818463738",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171046,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "4863b97ec2c41248",
+        "units": 761,
+        "fp": "10836963425087332690",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "4863b97ec2c41248",
+        "units": 761,
+        "fp": "10836963425087332690",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171047,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "dd8752916240c082",
+        "units": 7034,
+        "fp": "17721746791800211653",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "dd8752916240c082",
+        "units": 7034,
+        "fp": "17721746791800211653",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171048,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "e0211995183cfebf",
+        "units": 157,
+        "fp": "15003770927561945002",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "e0211995183cfebf",
+        "units": 157,
+        "fp": "15003770927561945002",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171049,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d9bf756dd58f207e",
+        "units": 844,
+        "fp": "7141415304134683385",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d9bf756dd58f207e",
+        "units": 844,
+        "fp": "7141415304134683385",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171050,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "5eafe5e855c786d8",
+        "units": 202,
+        "fp": "12896422683948329009",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "5eafe5e855c786d8",
+        "units": 202,
+        "fp": "12896422683948329009",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171051,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "a1410eb6e89028f4",
+        "units": 86721,
+        "fp": "14813564661129651945",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "a1410eb6e89028f4",
+        "units": 86721,
+        "fp": "14813564661129651945",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171052,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "77863889733a76ea",
+        "units": 3361,
+        "fp": "7479682565484618568",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "77863889733a76ea",
+        "units": 3361,
+        "fp": "7479682565484618568",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171053,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d28a086faf145467",
+        "units": 566,
+        "fp": "15651748325524227254",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d28a086faf145467",
+        "units": 566,
+        "fp": "15651748325524227254",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171054,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "c2e71b7b9d71a85e",
+        "units": 1360,
+        "fp": "17312410959504790657",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "c2e71b7b9d71a85e",
+        "units": 1360,
+        "fp": "17312410959504790657",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171055,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "eef2d74f5cfbf550",
+        "units": 1325,
+        "fp": "15622035248725613851",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "eef2d74f5cfbf550",
+        "units": 1325,
+        "fp": "15622035248725613851",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171056,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "63553d4ffa9a8e3f",
+        "units": 767,
+        "fp": "17284241424542778803",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "63553d4ffa9a8e3f",
+        "units": 767,
+        "fp": "17284241424542778803",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171057,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "49c6243fd160109b",
+        "units": 1229,
+        "fp": "1110967872947624990",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "49c6243fd160109b",
+        "units": 1229,
+        "fp": "1110967872947624990",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171058,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "74ae18092308e0c3",
+        "units": 1177,
+        "fp": "12877214624970749884",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "74ae18092308e0c3",
+        "units": 1177,
+        "fp": "12877214624970749884",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171059,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d8da26f3b3676ed7",
+        "units": 556,
+        "fp": "10759103839245834666",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d8da26f3b3676ed7",
+        "units": 556,
+        "fp": "10759103839245834666",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171060,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "6645c6e88e60e7e4",
+        "units": 1085,
+        "fp": "281762901938219265",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "6645c6e88e60e7e4",
+        "units": 1085,
+        "fp": "281762901938219265",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171061,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "caeddc488be7dd9c",
+        "units": 966,
+        "fp": "730016593053528275",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "caeddc488be7dd9c",
+        "units": 966,
+        "fp": "730016593053528275",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171062,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "1e9ca82e9cb470af",
+        "units": 4824,
+        "fp": "7248929670585728187",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "1e9ca82e9cb470af",
+        "units": 4824,
+        "fp": "7248929670585728187",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171063,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "9cb92ac31a88a9a3",
+        "units": 639,
+        "fp": "11604045514815244580",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "9cb92ac31a88a9a3",
+        "units": 639,
+        "fp": "11604045514815244580",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171064,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "899415b10919f8e5",
+        "units": 100391,
+        "fp": "1854123914768133277",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "899415b10919f8e5",
+        "units": 100391,
+        "fp": "1854123914768133277",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171065,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "a5e942bc102a536a",
+        "units": 8342,
+        "fp": "3335796058660404503",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "a5e942bc102a536a",
+        "units": 8342,
+        "fp": "3335796058660404503",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171066,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d17ace36ab00861e",
+        "units": 293,
+        "fp": "11390757165990153461",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d17ace36ab00861e",
+        "units": 293,
+        "fp": "11390757165990153461",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171067,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "866d704973dd42d8",
+        "units": 770,
+        "fp": "12694302005679057328",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "866d704973dd42d8",
+        "units": 770,
+        "fp": "12694302005679057328",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171068,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "9797df990bcd6eee",
+        "units": 3030,
+        "fp": "5887565283615013604",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "9797df990bcd6eee",
+        "units": 3030,
+        "fp": "5887565283615013604",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171069,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "9982eae45aadb553",
+        "units": 371,
+        "fp": "7421006429564713228",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "9982eae45aadb553",
+        "units": 371,
+        "fp": "7421006429564713228",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171070,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "7beefabfdc86ae3d",
+        "units": 1138,
+        "fp": "2390897124045023462",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "7beefabfdc86ae3d",
+        "units": 1138,
+        "fp": "2390897124045023462",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171071,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "31373dcfedf8233f",
+        "units": 576,
+        "fp": "16768623567290423166",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "31373dcfedf8233f",
+        "units": 576,
+        "fp": "16768623567290423166",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171072,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "a6e6590773930581",
+        "units": 3691,
+        "fp": "4987593374323704848",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "a6e6590773930581",
+        "units": 3691,
+        "fp": "4987593374323704848",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171073,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "3b65097721bdfa3f",
+        "units": 914,
+        "fp": "3332947086009432890",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "3b65097721bdfa3f",
+        "units": 914,
+        "fp": "3332947086009432890",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171074,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "3bc934471bf46072",
+        "units": 353,
+        "fp": "10631470363867509568",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "3bc934471bf46072",
+        "units": 353,
+        "fp": "10631470363867509568",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171075,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "d7a90795927f20a7",
+        "units": 1398,
+        "fp": "10362902132258704373",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "d7a90795927f20a7",
+        "units": 1398,
+        "fp": "10362902132258704373",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171076,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "ccc9c5eaab55cbda",
+        "units": 2123,
+        "fp": "14836823898649615382",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "ccc9c5eaab55cbda",
+        "units": 2123,
+        "fp": "14836823898649615382",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171077,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "451223cd729838ba",
+        "units": 216,
+        "fp": "680422809480736043",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "451223cd729838ba",
+        "units": 216,
+        "fp": "680422809480736043",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171078,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "6676dfd494b80c73",
+        "units": 1011,
+        "fp": "10149749669545844801",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "6676dfd494b80c73",
+        "units": 1011,
+        "fp": "10149749669545844801",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171079,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "9a81e2db14e4e04a",
+        "units": 411,
+        "fp": "17450074249440153392",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "9a81e2db14e4e04a",
+        "units": 411,
+        "fp": "17450074249440153392",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171080,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "4299bbfe7c070bf2",
+        "units": 1382,
+        "fp": "10846461206743202659",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "4299bbfe7c070bf2",
+        "units": 1382,
+        "fp": "10846461206743202659",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171081,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "a5b0bf7dd88a1d04",
+        "units": 2898,
+        "fp": "8463869427695296958",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "a5b0bf7dd88a1d04",
+        "units": 2898,
+        "fp": "8463869427695296958",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171082,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "ce7be9e6124afa79",
+        "units": 3597,
+        "fp": "177779594782600716",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "ce7be9e6124afa79",
+        "units": 3597,
+        "fp": "177779594782600716",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171083,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "187c6ba1b9d46633",
+        "units": 2741,
+        "fp": "15641561413709111610",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "187c6ba1b9d46633",
+        "units": 2741,
+        "fp": "15641561413709111610",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171084,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "f2904a976f7fa090",
+        "units": 956,
+        "fp": "13739958318857745698",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "f2904a976f7fa090",
+        "units": 956,
+        "fp": "13739958318857745698",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171085,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "c6cee30451170c13",
+        "units": 797,
+        "fp": "1895815378641385358",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "c6cee30451170c13",
+        "units": 797,
+        "fp": "1895815378641385358",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171086,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d6170efb2abe3d70",
+        "units": 172,
+        "fp": "4994803586899602801",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d6170efb2abe3d70",
+        "units": 172,
+        "fp": "4994803586899602801",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171087,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "d6830e78c1349ee0",
+        "units": 520,
+        "fp": "13240983287152837344",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "d6830e78c1349ee0",
+        "units": 520,
+        "fp": "13240983287152837344",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171088,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "49be279382b6b1c5",
+        "units": 2181,
+        "fp": "8214797373017302603",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "49be279382b6b1c5",
+        "units": 2181,
+        "fp": "8214797373017302603",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171089,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "949db851cbc4ec70",
+        "units": 328,
+        "fp": "12866005512754648981",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "949db851cbc4ec70",
+        "units": 328,
+        "fp": "12866005512754648981",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171090,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "4fa1549c0bd691d6",
+        "units": 130,
+        "fp": "14761006977696929034",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "4fa1549c0bd691d6",
+        "units": 130,
+        "fp": "14761006977696929034",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171091,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "93de7ac8293aaaee",
+        "units": 1021,
+        "fp": "1031876363265462375",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "93de7ac8293aaaee",
+        "units": 1021,
+        "fp": "1031876363265462375",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171092,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "7d42df597e09b4ac",
+        "units": 500,
+        "fp": "3581882747804368095",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "7d42df597e09b4ac",
+        "units": 500,
+        "fp": "3581882747804368095",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171093,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "f83f3c34e5d15ee9",
+        "units": 437,
+        "fp": "7350051233922629521",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "f83f3c34e5d15ee9",
+        "units": 437,
+        "fp": "7350051233922629521",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171094,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d42251b666b561f3",
+        "units": 205,
+        "fp": "14545466484891730967",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d42251b666b561f3",
+        "units": 205,
+        "fp": "14545466484891730967",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171095,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "b7e994c8d4ffb461",
+        "units": 1692,
+        "fp": "6763220000090171740",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "b7e994c8d4ffb461",
+        "units": 1692,
+        "fp": "6763220000090171740",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171096,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "862dd5b4a73a9078",
+        "units": 161,
+        "fp": "1028138409286569368",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "862dd5b4a73a9078",
+        "units": 161,
+        "fp": "1028138409286569368",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171097,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "870acb1b9e046d15",
+        "units": 1468,
+        "fp": "2193835291357224579",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "870acb1b9e046d15",
+        "units": 1468,
+        "fp": "2193835291357224579",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171098,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "fd4bb03088444c0c",
+        "units": 219,
+        "fp": "15939755385979782357",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "fd4bb03088444c0c",
+        "units": 219,
+        "fp": "15939755385979782357",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-0-fresh",
+      "on": "no-plan638-fluct569-A-0-fresh",
+      "gi": 1171099,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "88624746027dc45a",
+        "units": 1505,
+        "fp": "17823129517921674019",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "88624746027dc45a",
+        "units": 1505,
+        "fp": "17823129517921674019",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171000,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "1d3ce55c312dc492",
+        "units": 6460,
+        "fp": "14460369166853651689",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "1d3ce55c312dc492",
+        "units": 6460,
+        "fp": "14460369166853651689",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171001,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "33256054645ebcb6",
+        "units": 474,
+        "fp": "6319179269215859903",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "33256054645ebcb6",
+        "units": 474,
+        "fp": "6319179269215859903",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171002,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "a2c8d93b7baca60e",
+        "units": 391,
+        "fp": "5391394412682596861",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "a2c8d93b7baca60e",
+        "units": 391,
+        "fp": "5391394412682596861",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171003,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "4b06008554ea92a2",
+        "units": 2122,
+        "fp": "2639860483691682640",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "4b06008554ea92a2",
+        "units": 2122,
+        "fp": "2639860483691682640",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171004,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "2b9d9e116afca014",
+        "units": 1479,
+        "fp": "14946892654011463467",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "2b9d9e116afca014",
+        "units": 1479,
+        "fp": "14946892654011463467",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171005,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "c148c1d83afe9163",
+        "units": 564,
+        "fp": "7433492918533293595",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "c148c1d83afe9163",
+        "units": 564,
+        "fp": "7433492918533293595",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171006,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "27685130415e53bb",
+        "units": 410,
+        "fp": "5256301024258259807",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "27685130415e53bb",
+        "units": 410,
+        "fp": "5256301024258259807",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171007,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "8c1daa7f2ed1e485",
+        "units": 1362,
+        "fp": "12376512061214507044",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "8c1daa7f2ed1e485",
+        "units": 1362,
+        "fp": "12376512061214507044",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171008,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "deff835f241f8ac6",
+        "units": 662,
+        "fp": "3478676704006316270",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "deff835f241f8ac6",
+        "units": 662,
+        "fp": "3478676704006316270",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171009,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "f3b4cdefd50a2a65",
+        "units": 378,
+        "fp": "8355256339854639640",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "f3b4cdefd50a2a65",
+        "units": 378,
+        "fp": "8355256339854639640",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171010,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "531693c8b8d1e006",
+        "units": 781,
+        "fp": "17789693555029604649",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "531693c8b8d1e006",
+        "units": 781,
+        "fp": "17789693555029604649",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171011,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "ce69abf729b93d1d",
+        "units": 612,
+        "fp": "10394165074654295568",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "ce69abf729b93d1d",
+        "units": 612,
+        "fp": "10394165074654295568",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171012,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "07dce07223653361",
+        "units": 5663,
+        "fp": "5238512670942626065",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "07dce07223653361",
+        "units": 5663,
+        "fp": "5238512670942626065",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171013,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "3149189ec29fe72d",
+        "units": 243,
+        "fp": "4582539225566356023",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "3149189ec29fe72d",
+        "units": 243,
+        "fp": "4582539225566356023",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171014,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "8ef74cf30cd7222a",
+        "units": 532,
+        "fp": "8251509078601712104",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "8ef74cf30cd7222a",
+        "units": 532,
+        "fp": "8251509078601712104",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171015,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "c6b63377b197a59d",
+        "units": 1630,
+        "fp": "17687407518972818621",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "c6b63377b197a59d",
+        "units": 1630,
+        "fp": "17687407518972818621",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171016,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "7db7b46f4ff5e87d",
+        "units": 2198,
+        "fp": "10091506962407463620",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "7db7b46f4ff5e87d",
+        "units": 2198,
+        "fp": "10091506962407463620",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171017,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "1fb7f4bffc34f5d8",
+        "units": 211,
+        "fp": "4162978356118842327",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "1fb7f4bffc34f5d8",
+        "units": 211,
+        "fp": "4162978356118842327",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171018,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "b024d9ca2a3d76f0",
+        "units": 712,
+        "fp": "11917171751750429907",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "b024d9ca2a3d76f0",
+        "units": 712,
+        "fp": "11917171751750429907",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171019,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "2deb20758e0ee9f2",
+        "units": 332,
+        "fp": "10347880543008149003",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "2deb20758e0ee9f2",
+        "units": 332,
+        "fp": "10347880543008149003",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171020,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "b496c9a05bcd7d9e",
+        "units": 31561,
+        "fp": "7849005924498367246",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "b496c9a05bcd7d9e",
+        "units": 31561,
+        "fp": "7849005924498367246",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171021,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "e6f2a891e712c974",
+        "units": 99,
+        "fp": "4031731729804966767",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "e6f2a891e712c974",
+        "units": 99,
+        "fp": "4031731729804966767",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171022,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "1ddb556bf5096619",
+        "units": 55,
+        "fp": "17807609162891642158",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "1ddb556bf5096619",
+        "units": 55,
+        "fp": "17807609162891642158",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171023,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "13cf0d1812090f93",
+        "units": 806,
+        "fp": "18297755137564974100",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "13cf0d1812090f93",
+        "units": 806,
+        "fp": "18297755137564974100",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171024,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "8b36f416ccb6d345",
+        "units": 231,
+        "fp": "4995387394188458025",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "8b36f416ccb6d345",
+        "units": 231,
+        "fp": "4995387394188458025",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171025,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "3325299bb031a4a2",
+        "units": 457,
+        "fp": "425198158273815675",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "3325299bb031a4a2",
+        "units": 457,
+        "fp": "425198158273815675",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171026,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "0b2c4050aa38a28f",
+        "units": 332,
+        "fp": "14918265016289344340",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "0b2c4050aa38a28f",
+        "units": 332,
+        "fp": "14918265016289344340",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171027,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "574ea3f7682ed71a",
+        "units": 263,
+        "fp": "698195882531874785",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "574ea3f7682ed71a",
+        "units": 263,
+        "fp": "698195882531874785",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171028,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "3b28752e9106c3d8",
+        "units": 914,
+        "fp": "11486921175349749808",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "3b28752e9106c3d8",
+        "units": 914,
+        "fp": "11486921175349749808",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171029,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "9989a6071f8a1f0c",
+        "units": 754,
+        "fp": "2934408488631763551",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "9989a6071f8a1f0c",
+        "units": 754,
+        "fp": "2934408488631763551",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171030,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "8f7e2fd29e366e46",
+        "units": 1190,
+        "fp": "10208560697738172557",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "8f7e2fd29e366e46",
+        "units": 1190,
+        "fp": "10208560697738172557",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171031,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "52d65a52b072dacd",
+        "units": 1035,
+        "fp": "7636174880690518523",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "52d65a52b072dacd",
+        "units": 1035,
+        "fp": "7636174880690518523",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171032,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "f11f3c8a45270b74",
+        "units": 230,
+        "fp": "16520970129966190673",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "f11f3c8a45270b74",
+        "units": 230,
+        "fp": "16520970129966190673",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171033,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "38659027e45ce5c2",
+        "units": 2288,
+        "fp": "4364833082373914131",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "38659027e45ce5c2",
+        "units": 2288,
+        "fp": "4364833082373914131",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171034,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "fd57a6ed89aa03b0",
+        "units": 379,
+        "fp": "10315042862140090264",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "fd57a6ed89aa03b0",
+        "units": 379,
+        "fp": "10315042862140090264",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171035,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "a794ff1b17679f94",
+        "units": 914,
+        "fp": "5965642770914183637",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "a794ff1b17679f94",
+        "units": 914,
+        "fp": "5965642770914183637",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171036,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "dd1547a85b15f1a8",
+        "units": 1162,
+        "fp": "13541737806098553643",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "dd1547a85b15f1a8",
+        "units": 1162,
+        "fp": "13541737806098553643",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171037,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "759a7880a8041ea0",
+        "units": 782,
+        "fp": "13753859148748095092",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "759a7880a8041ea0",
+        "units": 782,
+        "fp": "13753859148748095092",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171038,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "da0008c2580a3658",
+        "units": 3418,
+        "fp": "3504879708729654465",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "da0008c2580a3658",
+        "units": 3418,
+        "fp": "3504879708729654465",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171039,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "2d8e72e005ac9486",
+        "units": 33575,
+        "fp": "7201910838383127863",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "2d8e72e005ac9486",
+        "units": 33575,
+        "fp": "7201910838383127863",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171040,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "190359781eceef53",
+        "units": 717,
+        "fp": "8550390744317151524",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "190359781eceef53",
+        "units": 717,
+        "fp": "8550390744317151524",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171041,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "8bbcd8488a0518ca",
+        "units": 445,
+        "fp": "4752078060874124173",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "8bbcd8488a0518ca",
+        "units": 445,
+        "fp": "4752078060874124173",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171042,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "fdf95808e7d2124d",
+        "units": 93,
+        "fp": "3072192744084430273",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "fdf95808e7d2124d",
+        "units": 93,
+        "fp": "3072192744084430273",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171043,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "4272a8846cb3af3c",
+        "units": 2048,
+        "fp": "5709717795453669828",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "4272a8846cb3af3c",
+        "units": 2048,
+        "fp": "5709717795453669828",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171044,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "b59c7cf2863e38e7",
+        "units": 1271,
+        "fp": "5865634841180467860",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "b59c7cf2863e38e7",
+        "units": 1271,
+        "fp": "5865634841180467860",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171045,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "b15f51413dd05128",
+        "units": 295,
+        "fp": "8587538436818463738",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "b15f51413dd05128",
+        "units": 295,
+        "fp": "8587538436818463738",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171046,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "4863b97ec2c41248",
+        "units": 761,
+        "fp": "10836963425087332690",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "4863b97ec2c41248",
+        "units": 761,
+        "fp": "10836963425087332690",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171047,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "dd8752916240c082",
+        "units": 7034,
+        "fp": "17721746791800211653",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "dd8752916240c082",
+        "units": 7034,
+        "fp": "17721746791800211653",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171048,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "e0211995183cfebf",
+        "units": 157,
+        "fp": "15003770927561945002",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "e0211995183cfebf",
+        "units": 157,
+        "fp": "15003770927561945002",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171049,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d9bf756dd58f207e",
+        "units": 844,
+        "fp": "7141415304134683385",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d9bf756dd58f207e",
+        "units": 844,
+        "fp": "7141415304134683385",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171050,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "5eafe5e855c786d8",
+        "units": 202,
+        "fp": "12896422683948329009",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "5eafe5e855c786d8",
+        "units": 202,
+        "fp": "12896422683948329009",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171051,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "a1410eb6e89028f4",
+        "units": 86721,
+        "fp": "14813564661129651945",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "a1410eb6e89028f4",
+        "units": 86721,
+        "fp": "14813564661129651945",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171052,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "77863889733a76ea",
+        "units": 3361,
+        "fp": "7479682565484618568",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "77863889733a76ea",
+        "units": 3361,
+        "fp": "7479682565484618568",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171053,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d28a086faf145467",
+        "units": 566,
+        "fp": "15651748325524227254",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d28a086faf145467",
+        "units": 566,
+        "fp": "15651748325524227254",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171054,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "c2e71b7b9d71a85e",
+        "units": 1364,
+        "fp": "17312410959504790657",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "c2e71b7b9d71a85e",
+        "units": 1364,
+        "fp": "17312410959504790657",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171055,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "eef2d74f5cfbf550",
+        "units": 1325,
+        "fp": "15622035248725613851",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "eef2d74f5cfbf550",
+        "units": 1325,
+        "fp": "15622035248725613851",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171056,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "63553d4ffa9a8e3f",
+        "units": 767,
+        "fp": "17284241424542778803",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "63553d4ffa9a8e3f",
+        "units": 767,
+        "fp": "17284241424542778803",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171057,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "49c6243fd160109b",
+        "units": 1229,
+        "fp": "1110967872947624990",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "49c6243fd160109b",
+        "units": 1229,
+        "fp": "1110967872947624990",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171058,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "74ae18092308e0c3",
+        "units": 1177,
+        "fp": "12877214624970749884",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "74ae18092308e0c3",
+        "units": 1177,
+        "fp": "12877214624970749884",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171059,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d8da26f3b3676ed7",
+        "units": 556,
+        "fp": "10759103839245834666",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d8da26f3b3676ed7",
+        "units": 556,
+        "fp": "10759103839245834666",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171060,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "6645c6e88e60e7e4",
+        "units": 1085,
+        "fp": "281762901938219265",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "6645c6e88e60e7e4",
+        "units": 1085,
+        "fp": "281762901938219265",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171061,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "caeddc488be7dd9c",
+        "units": 966,
+        "fp": "730016593053528275",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "caeddc488be7dd9c",
+        "units": 966,
+        "fp": "730016593053528275",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171062,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "1e9ca82e9cb470af",
+        "units": 4828,
+        "fp": "7248929670585728187",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "1e9ca82e9cb470af",
+        "units": 4828,
+        "fp": "7248929670585728187",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171063,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "9cb92ac31a88a9a3",
+        "units": 639,
+        "fp": "11604045514815244580",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "9cb92ac31a88a9a3",
+        "units": 639,
+        "fp": "11604045514815244580",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171064,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "899415b10919f8e5",
+        "units": 100391,
+        "fp": "1854123914768133277",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "899415b10919f8e5",
+        "units": 100391,
+        "fp": "1854123914768133277",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171065,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "a5e942bc102a536a",
+        "units": 8336,
+        "fp": "3335796058660404503",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "a5e942bc102a536a",
+        "units": 8336,
+        "fp": "3335796058660404503",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171066,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d17ace36ab00861e",
+        "units": 293,
+        "fp": "11390757165990153461",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d17ace36ab00861e",
+        "units": 293,
+        "fp": "11390757165990153461",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171067,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "866d704973dd42d8",
+        "units": 770,
+        "fp": "12694302005679057328",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "866d704973dd42d8",
+        "units": 770,
+        "fp": "12694302005679057328",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171068,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "92bee56344d56e38",
+        "units": 2959,
+        "fp": "18021955689269244211",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "92bee56344d56e38",
+        "units": 2959,
+        "fp": "18021955689269244211",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171069,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "9982eae45aadb553",
+        "units": 371,
+        "fp": "7421006429564713228",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "9982eae45aadb553",
+        "units": 371,
+        "fp": "7421006429564713228",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171070,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "7beefabfdc86ae3d",
+        "units": 1138,
+        "fp": "2390897124045023462",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "7beefabfdc86ae3d",
+        "units": 1138,
+        "fp": "2390897124045023462",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171071,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "31373dcfedf8233f",
+        "units": 576,
+        "fp": "16768623567290423166",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "31373dcfedf8233f",
+        "units": 576,
+        "fp": "16768623567290423166",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171072,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "a6e6590773930581",
+        "units": 3691,
+        "fp": "4987593374323704848",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "a6e6590773930581",
+        "units": 3691,
+        "fp": "4987593374323704848",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171073,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "3b65097721bdfa3f",
+        "units": 914,
+        "fp": "3332947086009432890",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "3b65097721bdfa3f",
+        "units": 914,
+        "fp": "3332947086009432890",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171074,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "3bc934471bf46072",
+        "units": 353,
+        "fp": "10631470363867509568",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "3bc934471bf46072",
+        "units": 353,
+        "fp": "10631470363867509568",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171075,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "d7a90795927f20a7",
+        "units": 1396,
+        "fp": "10362902132258704373",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "d7a90795927f20a7",
+        "units": 1396,
+        "fp": "10362902132258704373",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171076,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "ccc9c5eaab55cbda",
+        "units": 2123,
+        "fp": "14836823898649615382",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "ccc9c5eaab55cbda",
+        "units": 2123,
+        "fp": "14836823898649615382",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171077,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "451223cd729838ba",
+        "units": 216,
+        "fp": "680422809480736043",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "451223cd729838ba",
+        "units": 216,
+        "fp": "680422809480736043",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171078,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "6676dfd494b80c73",
+        "units": 1011,
+        "fp": "10149749669545844801",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "6676dfd494b80c73",
+        "units": 1011,
+        "fp": "10149749669545844801",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171079,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "9a81e2db14e4e04a",
+        "units": 411,
+        "fp": "17450074249440153392",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "9a81e2db14e4e04a",
+        "units": 411,
+        "fp": "17450074249440153392",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171080,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "4299bbfe7c070bf2",
+        "units": 1382,
+        "fp": "10846461206743202659",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "4299bbfe7c070bf2",
+        "units": 1382,
+        "fp": "10846461206743202659",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171081,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "a5b0bf7dd88a1d04",
+        "units": 2898,
+        "fp": "8463869427695296958",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "a5b0bf7dd88a1d04",
+        "units": 2898,
+        "fp": "8463869427695296958",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171082,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "ce7be9e6124afa79",
+        "units": 3597,
+        "fp": "177779594782600716",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "ce7be9e6124afa79",
+        "units": 3597,
+        "fp": "177779594782600716",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171083,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "187c6ba1b9d46633",
+        "units": 2741,
+        "fp": "15641561413709111610",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "187c6ba1b9d46633",
+        "units": 2741,
+        "fp": "15641561413709111610",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171084,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "f2904a976f7fa090",
+        "units": 956,
+        "fp": "13739958318857745698",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "f2904a976f7fa090",
+        "units": 956,
+        "fp": "13739958318857745698",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171085,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "c6cee30451170c13",
+        "units": 797,
+        "fp": "1895815378641385358",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "c6cee30451170c13",
+        "units": 797,
+        "fp": "1895815378641385358",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171086,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d6170efb2abe3d70",
+        "units": 172,
+        "fp": "4994803586899602801",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d6170efb2abe3d70",
+        "units": 172,
+        "fp": "4994803586899602801",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171087,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "d6830e78c1349ee0",
+        "units": 520,
+        "fp": "13240983287152837344",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "d6830e78c1349ee0",
+        "units": 520,
+        "fp": "13240983287152837344",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171088,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "49be279382b6b1c5",
+        "units": 2181,
+        "fp": "8214797373017302603",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "49be279382b6b1c5",
+        "units": 2181,
+        "fp": "8214797373017302603",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171089,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "949db851cbc4ec70",
+        "units": 328,
+        "fp": "12866005512754648981",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "949db851cbc4ec70",
+        "units": 328,
+        "fp": "12866005512754648981",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171090,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "4fa1549c0bd691d6",
+        "units": 130,
+        "fp": "14761006977696929034",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "4fa1549c0bd691d6",
+        "units": 130,
+        "fp": "14761006977696929034",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171091,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "93de7ac8293aaaee",
+        "units": 1021,
+        "fp": "1031876363265462375",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "93de7ac8293aaaee",
+        "units": 1021,
+        "fp": "1031876363265462375",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171092,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "7d42df597e09b4ac",
+        "units": 500,
+        "fp": "3581882747804368095",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "7d42df597e09b4ac",
+        "units": 500,
+        "fp": "3581882747804368095",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171093,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "f83f3c34e5d15ee9",
+        "units": 437,
+        "fp": "7350051233922629521",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "f83f3c34e5d15ee9",
+        "units": 437,
+        "fp": "7350051233922629521",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171094,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d42251b666b561f3",
+        "units": 205,
+        "fp": "14545466484891730967",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d42251b666b561f3",
+        "units": 205,
+        "fp": "14545466484891730967",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171095,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "b7e994c8d4ffb461",
+        "units": 1683,
+        "fp": "6763220000090171740",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "b7e994c8d4ffb461",
+        "units": 1683,
+        "fp": "6763220000090171740",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171096,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "862dd5b4a73a9078",
+        "units": 161,
+        "fp": "1028138409286569368",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "862dd5b4a73a9078",
+        "units": 161,
+        "fp": "1028138409286569368",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171097,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "e9c6f210458ca305",
+        "units": 1461,
+        "fp": "13239847547776493925",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "e9c6f210458ca305",
+        "units": 1461,
+        "fp": "13239847547776493925",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171098,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "fd4bb03088444c0c",
+        "units": 219,
+        "fp": "15939755385979782357",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "fd4bb03088444c0c",
+        "units": 219,
+        "fp": "15939755385979782357",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-A-1-fresh",
+      "on": "no-plan638-fluct569-A-1-fresh",
+      "gi": 1171099,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "88624746027dc45a",
+        "units": 1505,
+        "fp": "17823129517921674019",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "88624746027dc45a",
+        "units": 1505,
+        "fp": "17823129517921674019",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-witness-normal-1-0",
+      "on": "no-plan638-fluct569-witness-normal-1-0",
+      "gi": 1060075,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "442c68a11b5e8afa",
+        "units": 16969,
+        "fp": "4059525006402696453",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "442c68a11b5e8afa",
+        "units": 16969,
+        "fp": "4059525006402696453",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-witness-normal-1-1",
+      "on": "no-plan638-fluct569-witness-normal-1-1",
+      "gi": 1060075,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "22b2c02b42fc91a1",
+        "units": 2219,
+        "fp": "8053839520608893985",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "22b2c02b42fc91a1",
+        "units": 2219,
+        "fp": "8053839520608893985",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-witness-deep-1-0",
+      "on": "no-plan638-fluct569-witness-deep-1-0",
+      "gi": 1060075,
+      "unlimited": true,
+      "old": {
+        "wt": 4,
+        "digest": "eee958fa78f7b3d9",
+        "units": 14330,
+        "fp": "14122951321514257361",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "eee958fa78f7b3d9",
+        "units": 14330,
+        "fp": "14122951321514257361",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct569-witness-deep-1-1",
+      "on": "no-plan638-fluct569-witness-deep-1-1",
+      "gi": 1060075,
+      "unlimited": true,
+      "old": {
+        "wt": 3,
+        "digest": "22b2c02b42fc91a1",
+        "units": 2219,
+        "fp": "8053839520608893985",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "22b2c02b42fc91a1",
+        "units": 2219,
+        "fp": "8053839520608893985",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-3845-normal-A-0",
+      "on": "no-plan638-fluct572-3845-normal-A-0",
+      "gi": 3845,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "4415f71e785bee27",
+        "units": 318,
+        "fp": "11716937577868158400",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "4415f71e785bee27",
+        "units": 318,
+        "fp": "11716937577868158400",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-3845-normal-A-1",
+      "on": "no-plan638-fluct572-3845-normal-A-1",
+      "gi": 3845,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "d06e4e0a120163c7",
+        "units": 318,
+        "fp": "11232770520663036054",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d06e4e0a120163c7",
+        "units": 318,
+        "fp": "11232770520663036054",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-3845-deep-A-0",
+      "on": "no-plan638-fluct572-3845-deep-A-0",
+      "gi": 3845,
+      "unlimited": true,
+      "old": {
+        "wt": 3,
+        "digest": "4415f71e785bee27",
+        "units": 318,
+        "fp": "11716937577868158400",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "4415f71e785bee27",
+        "units": 318,
+        "fp": "11716937577868158400",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-3845-deep-A-1",
+      "on": "no-plan638-fluct572-3845-deep-A-1",
+      "gi": 3845,
+      "unlimited": true,
+      "old": {
+        "wt": 3,
+        "digest": "d06e4e0a120163c7",
+        "units": 318,
+        "fp": "11232770520663036054",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "d06e4e0a120163c7",
+        "units": 318,
+        "fp": "11232770520663036054",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-4461-normal-A-0",
+      "on": "no-plan638-fluct572-4461-normal-A-0",
+      "gi": 4461,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "fb437e319386f96c",
+        "units": 3037,
+        "fp": "14764361204119366787",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "fb437e319386f96c",
+        "units": 3037,
+        "fp": "14764361204119366787",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-4461-normal-A-1",
+      "on": "no-plan638-fluct572-4461-normal-A-1",
+      "gi": 4461,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "fb437e319386f96c",
+        "units": 3036,
+        "fp": "14764361204119366787",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "fb437e319386f96c",
+        "units": 3036,
+        "fp": "14764361204119366787",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-4461-deep-A-0",
+      "on": "no-plan638-fluct572-4461-deep-A-0",
+      "gi": 4461,
+      "unlimited": true,
+      "old": {
+        "wt": 4,
+        "digest": "fb437e319386f96c",
+        "units": 3037,
+        "fp": "14764361204119366787",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "fb437e319386f96c",
+        "units": 3037,
+        "fp": "14764361204119366787",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-4461-deep-A-1",
+      "on": "no-plan638-fluct572-4461-deep-A-1",
+      "gi": 4461,
+      "unlimited": true,
+      "old": {
+        "wt": 4,
+        "digest": "fb437e319386f96c",
+        "units": 3036,
+        "fp": "14764361204119366787",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "fb437e319386f96c",
+        "units": 3036,
+        "fp": "14764361204119366787",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-7063-normal-A-0",
+      "on": "no-plan638-fluct572-7063-normal-A-0",
+      "gi": 7063,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "813b5ef6d94b730f",
+        "units": 530,
+        "fp": "5737995619045244873",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "813b5ef6d94b730f",
+        "units": 530,
+        "fp": "5737995619045244873",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-7063-normal-A-1",
+      "on": "no-plan638-fluct572-7063-normal-A-1",
+      "gi": 7063,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "813b5ef6d94b730f",
+        "units": 530,
+        "fp": "5737995619045244873",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "813b5ef6d94b730f",
+        "units": 530,
+        "fp": "5737995619045244873",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-7063-deep-A-0",
+      "on": "no-plan638-fluct572-7063-deep-A-0",
+      "gi": 7063,
+      "unlimited": true,
+      "old": {
+        "wt": 4,
+        "digest": "813b5ef6d94b730f",
+        "units": 530,
+        "fp": "5737995619045244873",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "813b5ef6d94b730f",
+        "units": 530,
+        "fp": "5737995619045244873",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-7063-deep-A-1",
+      "on": "no-plan638-fluct572-7063-deep-A-1",
+      "gi": 7063,
+      "unlimited": true,
+      "old": {
+        "wt": 4,
+        "digest": "813b5ef6d94b730f",
+        "units": 530,
+        "fp": "5737995619045244873",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "813b5ef6d94b730f",
+        "units": 530,
+        "fp": "5737995619045244873",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-7623-normal-A-0",
+      "on": "no-plan638-fluct572-7623-normal-A-0",
+      "gi": 7623,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "e85906309145afbe",
+        "units": 1516,
+        "fp": "15626685534062421015",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "e85906309145afbe",
+        "units": 1516,
+        "fp": "15626685534062421015",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-7623-normal-A-1",
+      "on": "no-plan638-fluct572-7623-normal-A-1",
+      "gi": 7623,
+      "unlimited": false,
+      "old": {
+        "wt": 3,
+        "digest": "e85906309145afbe",
+        "units": 1516,
+        "fp": "15626685534062421015",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "e85906309145afbe",
+        "units": 1516,
+        "fp": "15626685534062421015",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-7623-deep-A-0",
+      "on": "no-plan638-fluct572-7623-deep-A-0",
+      "gi": 7623,
+      "unlimited": true,
+      "old": {
+        "wt": 3,
+        "digest": "e85906309145afbe",
+        "units": 1516,
+        "fp": "15626685534062421015",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "e85906309145afbe",
+        "units": 1516,
+        "fp": "15626685534062421015",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-7623-deep-A-1",
+      "on": "no-plan638-fluct572-7623-deep-A-1",
+      "gi": 7623,
+      "unlimited": true,
+      "old": {
+        "wt": 3,
+        "digest": "e85906309145afbe",
+        "units": 1516,
+        "fp": "15626685534062421015",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "e85906309145afbe",
+        "units": 1516,
+        "fp": "15626685534062421015",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-4306-normal-A-0",
+      "on": "no-plan638-fluct572-4306-normal-A-0",
+      "gi": 4306,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "cf4d67f7d4208b30",
+        "units": 96150,
+        "fp": "166223007253142188",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "cf4d67f7d4208b30",
+        "units": 96150,
+        "fp": "166223007253142188",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-4306-normal-A-1",
+      "on": "no-plan638-fluct572-4306-normal-A-1",
+      "gi": 4306,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "cf4d67f7d4208b30",
+        "units": 95253,
+        "fp": "166223007253142188",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "cf4d67f7d4208b30",
+        "units": 95253,
+        "fp": "166223007253142188",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-4306-deep-A-0",
+      "on": "no-plan638-fluct572-4306-deep-A-0",
+      "gi": 4306,
+      "unlimited": true,
+      "old": {
+        "wt": 7,
+        "digest": "c6478ae5918d274e",
+        "units": 95875,
+        "fp": "5320161422325359951",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "c6478ae5918d274e",
+        "units": 95875,
+        "fp": "5320161422325359951",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-4306-deep-A-1",
+      "on": "no-plan638-fluct572-4306-deep-A-1",
+      "gi": 4306,
+      "unlimited": true,
+      "old": {
+        "wt": 7,
+        "digest": "c6478ae5918d274e",
+        "units": 93834,
+        "fp": "5320161422325359951",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "c6478ae5918d274e",
+        "units": 93834,
+        "fp": "5320161422325359951",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-5294-normal-A-0",
+      "on": "no-plan638-fluct572-5294-normal-A-0",
+      "gi": 5294,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "0493e6a7e9ce3c2d",
+        "units": 3329,
+        "fp": "2498276410047888245",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "0493e6a7e9ce3c2d",
+        "units": 3329,
+        "fp": "2498276410047888245",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-5294-normal-A-1",
+      "on": "no-plan638-fluct572-5294-normal-A-1",
+      "gi": 5294,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "0493e6a7e9ce3c2d",
+        "units": 3329,
+        "fp": "2498276410047888245",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "0493e6a7e9ce3c2d",
+        "units": 3329,
+        "fp": "2498276410047888245",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-5294-deep-A-0",
+      "on": "no-plan638-fluct572-5294-deep-A-0",
+      "gi": 5294,
+      "unlimited": true,
+      "old": {
+        "wt": 4,
+        "digest": "0493e6a7e9ce3c2d",
+        "units": 3329,
+        "fp": "2498276410047888245",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "0493e6a7e9ce3c2d",
+        "units": 3329,
+        "fp": "2498276410047888245",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-5294-deep-A-1",
+      "on": "no-plan638-fluct572-5294-deep-A-1",
+      "gi": 5294,
+      "unlimited": true,
+      "old": {
+        "wt": 4,
+        "digest": "0493e6a7e9ce3c2d",
+        "units": 3329,
+        "fp": "2498276410047888245",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "0493e6a7e9ce3c2d",
+        "units": 3329,
+        "fp": "2498276410047888245",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-7885-normal-A-0",
+      "on": "no-plan638-fluct572-7885-normal-A-0",
+      "gi": 7885,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "49b37d7ded6b24a6",
+        "units": 5084,
+        "fp": "4055320082388966717",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "49b37d7ded6b24a6",
+        "units": 5084,
+        "fp": "4055320082388966717",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-7885-normal-A-1",
+      "on": "no-plan638-fluct572-7885-normal-A-1",
+      "gi": 7885,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "49b37d7ded6b24a6",
+        "units": 4968,
+        "fp": "4055320082388966717",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "49b37d7ded6b24a6",
+        "units": 4968,
+        "fp": "4055320082388966717",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-7885-deep-A-0",
+      "on": "no-plan638-fluct572-7885-deep-A-0",
+      "gi": 7885,
+      "unlimited": true,
+      "old": {
+        "wt": 5,
+        "digest": "49b37d7ded6b24a6",
+        "units": 5084,
+        "fp": "4055320082388966717",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "49b37d7ded6b24a6",
+        "units": 5084,
+        "fp": "4055320082388966717",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "fluct572-7885-deep-A-1",
+      "on": "no-plan638-fluct572-7885-deep-A-1",
+      "gi": 7885,
+      "unlimited": true,
+      "old": {
+        "wt": 5,
+        "digest": "49b37d7ded6b24a6",
+        "units": 4968,
+        "fp": "4055320082388966717",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "49b37d7ded6b24a6",
+        "units": 4968,
+        "fp": "4055320082388966717",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "quality599-AccomplishedAlchemist-augnative-1060115",
+      "on": "no-plan638-quality599-AccomplishedAlchemist-augnative-1060115",
+      "gi": 1060115,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "87aa0f6f4e3b1609",
+        "units": 38498,
+        "fp": "1192596545839793712",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "187eab7f9b41a8d4",
+        "units": 36682,
+        "fp": "12658326302925155645",
+        "price": [
+          2762,
+          2762,
+          2762
+        ]
+      }
+    },
+    {
+      "off": "quality599-AccomplishedAlchemist-augnative-1060505",
+      "on": "no-plan638-quality599-AccomplishedAlchemist-augnative-1060505",
+      "gi": 1060505,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "39e10bcbee825d5a",
+        "units": 84767,
+        "fp": "252542931072140113",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "f872d9cdf9db4a37",
+        "units": 81164,
+        "fp": "3828887921823209177",
+        "price": [
+          61281,
+          61207,
+          61207
+        ]
+      }
+    },
+    {
+      "off": "quality599-AccomplishedAlchemist-augnative-1060761",
+      "on": "no-plan638-quality599-AccomplishedAlchemist-augnative-1060761",
+      "gi": 1060761,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "0453d9f027c5ad78",
+        "units": 64274,
+        "fp": "18332743913380615697",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "0453d9f027c5ad78",
+        "units": 64274,
+        "fp": "18332743913380615697",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "quality599-AccomplishedAlchemist-augnative-1060958",
+      "on": "no-plan638-quality599-AccomplishedAlchemist-augnative-1060958",
+      "gi": 1060958,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "0a942d8c082d74d0",
+        "units": 36925,
+        "fp": "10263586542803857677",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "0a942d8c082d74d0",
+        "units": 36880,
+        "fp": "10263586542803857677",
+        "price": [
+          8823,
+          8199,
+          8199
+        ]
+      }
+    },
+    {
+      "off": "quality599-AccomplishedAlchemist-augnative-1060994",
+      "on": "no-plan638-quality599-AccomplishedAlchemist-augnative-1060994",
+      "gi": 1060994,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "f2c3a50808ad2e75",
+        "units": 37032,
+        "fp": "15878438289314396637",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "f2c3a50808ad2e75",
+        "units": 37151,
+        "fp": "15878438289314396637",
+        "price": [
+          13111,
+          12894,
+          12894
+        ]
+      }
+    },
+    {
+      "off": "quality599-Bruna-augnative-1060587",
+      "on": "no-plan638-quality599-Bruna-augnative-1060587",
+      "gi": 1060587,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "b89fb05063ec181f",
+        "units": 56044,
+        "fp": "4727561649815964996",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "063c82cad3a691da",
+        "units": 36787,
+        "fp": "12501598977766615371",
+        "price": [
+          13800,
+          13800,
+          13800
+        ]
+      }
+    },
+    {
+      "off": "quality599-Gods-augnative-1060172",
+      "on": "no-plan638-quality599-Gods-augnative-1060172",
+      "gi": 1060172,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "81c5fbc57e2358c8",
+        "units": 146481,
+        "fp": "9547484348650229859",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "81c5fbc57e2358c8",
+        "units": 146481,
+        "fp": "9547484348650229859",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "off": "quality599-JumboCactuar-augnative-1060295",
+      "on": "no-plan638-quality599-JumboCactuar-augnative-1060295",
+      "gi": 1060295,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "318696328e4836fa",
+        "units": 37360,
+        "fp": "8328453074048474514",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "274892df5a4c3dab",
+        "units": 35626,
+        "fp": "1170466182744064263",
+        "price": [
+          8158,
+          8158,
+          8158
+        ]
+      }
+    },
+    {
+      "off": "quality599-JumboCactuar-augnative-1060337",
+      "on": "no-plan638-quality599-JumboCactuar-augnative-1060337",
+      "gi": 1060337,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "6a235c40041c2c35",
+        "units": 57327,
+        "fp": "2937953078722528999",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "c5f5672bfcbe6861",
+        "units": 14516,
+        "fp": "7421611731507724581",
+        "price": [
+          34130,
+          34130,
+          34130
+        ]
+      }
+    },
+    {
+      "off": "quality599-LandfallElementals-augnative-1060114",
+      "on": "no-plan638-quality599-LandfallElementals-augnative-1060114",
+      "gi": 1060114,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "a05793b62f822f19",
+        "units": 29568,
+        "fp": "11284773267783082580",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "4e04c2d52dc4a5e2",
+        "units": 29671,
+        "fp": "7612484104902246104",
+        "price": [
+          5780,
+          5780,
+          5780
+        ]
+      }
+    },
+    {
+      "off": "quality599-LandfallElementals-augnative-1060397",
+      "on": "no-plan638-quality599-LandfallElementals-augnative-1060397",
+      "gi": 1060397,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "6bdfc95921e14cab",
+        "units": 59218,
+        "fp": "13868289785413591143",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "09e91672d39ff209",
+        "units": 40398,
+        "fp": "16567723794663628106",
+        "price": [
+          30421,
+          30421,
+          30421
+        ]
+      }
+    },
+    {
+      "off": "quality599-MazesEnd-augnative-1060555",
+      "on": "no-plan638-quality599-MazesEnd-augnative-1060555",
+      "gi": 1060555,
+      "unlimited": false,
+      "old": {
+        "wt": 8,
+        "digest": "00102756669f451f",
+        "units": 116303,
+        "fp": "7743332184027035248",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "23beaabd1c1ccd2a",
+        "units": 109847,
+        "fp": "10383571570272118059",
+        "price": [
+          30804,
+          30804,
+          30804
+        ]
+      }
+    },
+    {
+      "off": "quality599-UnpredictableCyclone-augnative-1060419",
+      "on": "no-plan638-quality599-UnpredictableCyclone-augnative-1060419",
+      "gi": 1060419,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "aff1987175d9d95e",
+        "units": 60937,
+        "fp": "18209253747497011153",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "aff1987175d9d95e",
+        "units": 56556,
+        "fp": "18209253747497011153",
+        "price": [
+          4475,
+          4475,
+          4475
+        ]
+      }
+    },
+    {
+      "off": "profile514-Gods-augnative",
+      "on": "no-plan638-profile514-Gods-augnative",
+      "gi": 1060480,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "bfe79234503b9670",
+        "units": 314183,
+        "fp": "7946853026406640356",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "bfe79234503b9670",
+        "units": 314183,
+        "fp": "7946853026406640356",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "unlimited_jobs": [
+    "witness515-Elves-augnative",
+    "witness515-AccomplishedAlchemist-augnative",
+    "witness515-EldraziDisplacerFlicker-augnative",
+    "witness515-MerfolkTurns-augnative",
+    "rad546-budget0-0-augnative",
+    "rad546-budget0-1-augnative",
+    "rad546-deep8-0-augnative",
+    "rad546-deep8-1-augnative",
+    "fluct569-witness-deep-1-0",
+    "fluct569-witness-deep-1-1",
+    "fluct572-3845-deep-A-0",
+    "fluct572-3845-deep-A-1",
+    "fluct572-4461-deep-A-0",
+    "fluct572-4461-deep-A-1",
+    "fluct572-7063-deep-A-0",
+    "fluct572-7063-deep-A-1",
+    "fluct572-7623-deep-A-0",
+    "fluct572-7623-deep-A-1",
+    "fluct572-4306-deep-A-0",
+    "fluct572-4306-deep-A-1",
+    "fluct572-5294-deep-A-0",
+    "fluct572-5294-deep-A-1",
+    "fluct572-7885-deep-A-0",
+    "fluct572-7885-deep-A-1"
+  ],
+  "unlimited_changes": [],
+  "finite_changes": [
+    {
+      "off": "edf407-1020480-augnative-normal-plain",
+      "on": "no-plan638-edf407-1020480-augnative-normal-plain",
+      "gi": 1020480,
+      "unlimited": false,
+      "old": {
+        "wt": -1,
+        "digest": "6852347a1a7df2bf",
+        "units": 58854,
+        "fp": "9852962198161331318",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": -1,
+        "digest": "6852347a1a7df2bf",
+        "units": 58845,
+        "fp": "9852962198161331318",
+        "price": [
+          576,
+          576,
+          576
+        ]
+      }
+    },
+    {
+      "off": "edf407-1020480-augnative-normal-hold",
+      "on": "no-plan638-edf407-1020480-augnative-normal-hold",
+      "gi": 1020480,
+      "unlimited": false,
+      "old": {
+        "wt": -1,
+        "digest": "dc76319f4a0c2bc6",
+        "units": 85187,
+        "fp": "3073333229027581802",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": -1,
+        "digest": "dc76319f4a0c2bc6",
+        "units": 85083,
+        "fp": "3073333229027581802",
+        "price": [
+          677,
+          677,
+          677
+        ]
+      }
+    },
+    {
+      "off": "edf407-1020669-augnative-normal-plain",
+      "on": "no-plan638-edf407-1020669-augnative-normal-plain",
+      "gi": 1020669,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "3cd29f25b3ea2540",
+        "units": 39827,
+        "fp": "2879800713741397253",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "3cd29f25b3ea2540",
+        "units": 38708,
+        "fp": "2879800713741397253",
+        "price": [
+          8542,
+          8542,
+          8542
+        ]
+      }
+    },
+    {
+      "off": "Goblins-augnative-995403",
+      "on": "no-plan638-Goblins-augnative-995403",
+      "gi": 995403,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "ff33fa57e34184db",
+        "units": 58525,
+        "fp": "18388958108607699051",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "0026ce9768d42aa3",
+        "units": 52215,
+        "fp": "3962207161986532410",
+        "price": [
+          4064,
+          4064,
+          4064
+        ]
+      }
+    },
+    {
+      "off": "Bruna-augnative-995659",
+      "on": "no-plan638-Bruna-augnative-995659",
+      "gi": 995659,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "faa2d52d1c7bcf3d",
+        "units": 53238,
+        "fp": "12720728134050887694",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "faa2d52d1c7bcf3d",
+        "units": 53064,
+        "fp": "12720728134050887694",
+        "price": [
+          91,
+          91,
+          91
+        ]
+      }
+    },
+    {
+      "off": "Minotaur-augnative-995601",
+      "on": "no-plan638-Minotaur-augnative-995601",
+      "gi": 995601,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "aaf1c0733ea6dfa4",
+        "units": 16198,
+        "fp": "6720476654991450408",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "ad639c6f4364110e",
+        "units": 10629,
+        "fp": "6771733706526400379",
+        "price": [
+          1106,
+          1106,
+          1106
+        ]
+      }
+    },
+    {
+      "off": "AccomplishedAlchemist-augnative-995463",
+      "on": "no-plan638-AccomplishedAlchemist-augnative-995463",
+      "gi": 995463,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "d169d771d3bf93c9",
+        "units": 38817,
+        "fp": "15310895189698086714",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "c396f248c966e197",
+        "units": 38729,
+        "fp": "7989558277686746165",
+        "price": [
+          13844,
+          13684,
+          13684
+        ]
+      }
+    },
+    {
+      "off": "AccomplishedAlchemist-augnative-995591",
+      "on": "no-plan638-AccomplishedAlchemist-augnative-995591",
+      "gi": 995591,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "bd5501060fb16e49",
+        "units": 18126,
+        "fp": "8663570514598246122",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "bd5501060fb16e49",
+        "units": 18100,
+        "fp": "8663570514598246122",
+        "price": [
+          8240,
+          8240,
+          8240
+        ]
+      }
+    },
+    {
+      "off": "AccomplishedAlchemist-augnative-995587",
+      "on": "no-plan638-AccomplishedAlchemist-augnative-995587",
+      "gi": 995587,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "b9ae30602509d9fd",
+        "units": 86996,
+        "fp": "4088373045774531548",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "b9ae30602509d9fd",
+        "units": 87003,
+        "fp": "4088373045774531548",
+        "price": [
+          856,
+          69,
+          69
+        ]
+      }
+    },
+    {
+      "off": "AccomplishedAlchemist-augnative-995951",
+      "on": "no-plan638-AccomplishedAlchemist-augnative-995951",
+      "gi": 995951,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "bb9aa8e29fbd57ee",
+        "units": 37136,
+        "fp": "3580414601283849446",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "bb9aa8e29fbd57ee",
+        "units": 37029,
+        "fp": "3580414601283849446",
+        "price": [
+          1450,
+          1410,
+          1410
+        ]
+      }
+    },
+    {
+      "off": "EldraziDisplacerFlicker-augnative-995334",
+      "on": "no-plan638-EldraziDisplacerFlicker-augnative-995334",
+      "gi": 995334,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "c4f3c5a4e05d23c5",
+        "units": 27857,
+        "fp": "16811514841723635385",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "c4f3c5a4e05d23c5",
+        "units": 26498,
+        "fp": "16811514841723635385",
+        "price": [
+          929,
+          929,
+          929
+        ]
+      }
+    },
+    {
+      "off": "Spirits-augnative-995757",
+      "on": "no-plan638-Spirits-augnative-995757",
+      "gi": 995757,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "4932c053e6208be8",
+        "units": 38745,
+        "fp": "17877188837026810269",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "b17c099984bf92ce",
+        "units": 17832,
+        "fp": "8079502390716710852",
+        "price": [
+          16668,
+          16668,
+          16668
+        ]
+      }
+    },
+    {
+      "off": "AA-known-augnative-plain-single",
+      "on": "no-plan638-AA-known-augnative-plain-single",
+      "gi": 995587,
+      "unlimited": false,
+      "old": {
+        "wt": 7,
+        "digest": "b9ae30602509d9fd",
+        "units": 86996,
+        "fp": "4088373045774531548",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "b9ae30602509d9fd",
+        "units": 87003,
+        "fp": "4088373045774531548",
+        "price": [
+          856,
+          69,
+          69
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960003,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "c8ddd218532db153",
+        "units": 45331,
+        "fp": "13012259076538757192",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "c8ddd218532db153",
+        "units": 45301,
+        "fp": "13012259076538757192",
+        "price": [
+          30,
+          30,
+          30
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960005,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "82b4ee3f0cfa1fa5",
+        "units": 9775,
+        "fp": "4090206450743897414",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "82b4ee3f0cfa1fa5",
+        "units": 9425,
+        "fp": "4090206450743897414",
+        "price": [
+          344,
+          344,
+          344
+        ]
+      }
+    },
+    {
+      "off": "hydras390-augnative",
+      "on": "no-plan638-hydras390-augnative",
+      "gi": 960007,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "0dbfe286dc089969",
+        "units": 47878,
+        "fp": "14625298120694662261",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "0dbfe286dc089969",
+        "units": 47823,
+        "fp": "14625298120694662261",
+        "price": [
+          55,
+          55,
+          55
+        ]
+      }
+    },
+    {
+      "off": "rad546-normal-0-augnative",
+      "on": "no-plan638-rad546-normal-0-augnative",
+      "gi": 1060398,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 18172,
+        "fp": "17324403241851688480",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 18358,
+        "fp": "17324403241851688480",
+        "price": [
+          1199,
+          1199,
+          1199
+        ]
+      }
+    },
+    {
+      "off": "rad546-normal-1-augnative",
+      "on": "no-plan638-rad546-normal-1-augnative",
+      "gi": 1060398,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 18172,
+        "fp": "17324403241851688480",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "b3791889c6064367",
+        "units": 18358,
+        "fp": "17324403241851688480",
+        "price": [
+          1199,
+          1199,
+          1199
+        ]
+      }
+    },
+    {
+      "off": "quality599-AccomplishedAlchemist-augnative-1060115",
+      "on": "no-plan638-quality599-AccomplishedAlchemist-augnative-1060115",
+      "gi": 1060115,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "87aa0f6f4e3b1609",
+        "units": 38498,
+        "fp": "1192596545839793712",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "187eab7f9b41a8d4",
+        "units": 36682,
+        "fp": "12658326302925155645",
+        "price": [
+          2762,
+          2762,
+          2762
+        ]
+      }
+    },
+    {
+      "off": "quality599-AccomplishedAlchemist-augnative-1060505",
+      "on": "no-plan638-quality599-AccomplishedAlchemist-augnative-1060505",
+      "gi": 1060505,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "39e10bcbee825d5a",
+        "units": 84767,
+        "fp": "252542931072140113",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "f872d9cdf9db4a37",
+        "units": 81164,
+        "fp": "3828887921823209177",
+        "price": [
+          61281,
+          61207,
+          61207
+        ]
+      }
+    },
+    {
+      "off": "quality599-AccomplishedAlchemist-augnative-1060958",
+      "on": "no-plan638-quality599-AccomplishedAlchemist-augnative-1060958",
+      "gi": 1060958,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "0a942d8c082d74d0",
+        "units": 36925,
+        "fp": "10263586542803857677",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "0a942d8c082d74d0",
+        "units": 36880,
+        "fp": "10263586542803857677",
+        "price": [
+          8823,
+          8199,
+          8199
+        ]
+      }
+    },
+    {
+      "off": "quality599-AccomplishedAlchemist-augnative-1060994",
+      "on": "no-plan638-quality599-AccomplishedAlchemist-augnative-1060994",
+      "gi": 1060994,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "f2c3a50808ad2e75",
+        "units": 37032,
+        "fp": "15878438289314396637",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 6,
+        "digest": "f2c3a50808ad2e75",
+        "units": 37151,
+        "fp": "15878438289314396637",
+        "price": [
+          13111,
+          12894,
+          12894
+        ]
+      }
+    },
+    {
+      "off": "quality599-Bruna-augnative-1060587",
+      "on": "no-plan638-quality599-Bruna-augnative-1060587",
+      "gi": 1060587,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "b89fb05063ec181f",
+        "units": 56044,
+        "fp": "4727561649815964996",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "063c82cad3a691da",
+        "units": 36787,
+        "fp": "12501598977766615371",
+        "price": [
+          13800,
+          13800,
+          13800
+        ]
+      }
+    },
+    {
+      "off": "quality599-JumboCactuar-augnative-1060295",
+      "on": "no-plan638-quality599-JumboCactuar-augnative-1060295",
+      "gi": 1060295,
+      "unlimited": false,
+      "old": {
+        "wt": 4,
+        "digest": "318696328e4836fa",
+        "units": 37360,
+        "fp": "8328453074048474514",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 3,
+        "digest": "274892df5a4c3dab",
+        "units": 35626,
+        "fp": "1170466182744064263",
+        "price": [
+          8158,
+          8158,
+          8158
+        ]
+      }
+    },
+    {
+      "off": "quality599-JumboCactuar-augnative-1060337",
+      "on": "no-plan638-quality599-JumboCactuar-augnative-1060337",
+      "gi": 1060337,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "6a235c40041c2c35",
+        "units": 57327,
+        "fp": "2937953078722528999",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "c5f5672bfcbe6861",
+        "units": 14516,
+        "fp": "7421611731507724581",
+        "price": [
+          34130,
+          34130,
+          34130
+        ]
+      }
+    },
+    {
+      "off": "quality599-LandfallElementals-augnative-1060114",
+      "on": "no-plan638-quality599-LandfallElementals-augnative-1060114",
+      "gi": 1060114,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "a05793b62f822f19",
+        "units": 29568,
+        "fp": "11284773267783082580",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 4,
+        "digest": "4e04c2d52dc4a5e2",
+        "units": 29671,
+        "fp": "7612484104902246104",
+        "price": [
+          5780,
+          5780,
+          5780
+        ]
+      }
+    },
+    {
+      "off": "quality599-LandfallElementals-augnative-1060397",
+      "on": "no-plan638-quality599-LandfallElementals-augnative-1060397",
+      "gi": 1060397,
+      "unlimited": false,
+      "old": {
+        "wt": 6,
+        "digest": "6bdfc95921e14cab",
+        "units": 59218,
+        "fp": "13868289785413591143",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "09e91672d39ff209",
+        "units": 40398,
+        "fp": "16567723794663628106",
+        "price": [
+          30421,
+          30421,
+          30421
+        ]
+      }
+    },
+    {
+      "off": "quality599-MazesEnd-augnative-1060555",
+      "on": "no-plan638-quality599-MazesEnd-augnative-1060555",
+      "gi": 1060555,
+      "unlimited": false,
+      "old": {
+        "wt": 8,
+        "digest": "00102756669f451f",
+        "units": 116303,
+        "fp": "7743332184027035248",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 7,
+        "digest": "23beaabd1c1ccd2a",
+        "units": 109847,
+        "fp": "10383571570272118059",
+        "price": [
+          30804,
+          30804,
+          30804
+        ]
+      }
+    },
+    {
+      "off": "quality599-UnpredictableCyclone-augnative-1060419",
+      "on": "no-plan638-quality599-UnpredictableCyclone-augnative-1060419",
+      "gi": 1060419,
+      "unlimited": false,
+      "old": {
+        "wt": 5,
+        "digest": "aff1987175d9d95e",
+        "units": 60937,
+        "fp": "18209253747497011153",
+        "price": [
+          0,
+          0,
+          0
+        ]
+      },
+      "new": {
+        "wt": 5,
+        "digest": "aff1987175d9d95e",
+        "units": 56556,
+        "fp": "18209253747497011153",
+        "price": [
+          4475,
+          4475,
+          4475
+        ]
+      }
+    }
+  ],
+  "board_mismatches": 0,
+  "enabler_mismatches": 0,
+  "fd_observations": [
+    {
+      "seed": "1060075",
+      "job": "fluct569-witness-normal-0-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "no-plan638-fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1060075",
+      "job": "fluct569-witness-normal-1-0",
+      "gi": "0",
+      "realized_win": "4",
+      "predicted_win": "3",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    }
+  ],
+  "completed_utc": "2026-12-12T05:31:58.973148+00:00"
+}

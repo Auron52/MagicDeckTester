@@ -93241,10 +93241,12 @@ static int EnumChargeWeight()
 struct EnumChargeScope
 {
     long long visits = 0;
+    long long no_plan_extra_visits = 0;   // price credit only; never subtracted from raw visits or cap polls
     ~EnumChargeScope()
     {
         if (visits <= 0) { return; }
         workctr::Inc(workctr::kOdoVisit, visits);
+        const long long priced_visits = std::max(0LL, visits - no_plan_extra_visits);
         const int w = EnumChargeWeight();
         if (w <= 0)
         {
@@ -93252,13 +93254,13 @@ struct EnumChargeScope
             if (g_cw_bill_budget != nullptr)
             {
                 const long long cw = CanonWaveBillWeight();
-                ConsumeAtN(g_cw_bill_budget, unitsite::kEnumCharge, (visits + cw - 1) / cw);
+                ConsumeAtN(g_cw_bill_budget, unitsite::kEnumCharge, (priced_visits + cw - 1) / cw);
             }
             return;
         }
         SearchBudget* const b = TurnSolver::DecisionBudget();
         if (b == nullptr) { if (cachecharge::t_rec != nullptr) { CacheChargeNoteNull(); } return; }   // unlimited root / no decision: never charged
-        ConsumeAtN(b, unitsite::kEnumCharge, (visits + w - 1) / w);
+        ConsumeAtN(b, unitsite::kEnumCharge, (priced_visits + w - 1) / w);
     }
 };
 
@@ -95345,9 +95347,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // feasible, append the resulting plan. Mirrors the former per-mask body.
     std::function<void(const std::vector<int>&)> eval_and_push_body;
     bool walk_check_refused = false;
+    bool walk_price_observe_emits = false;
+    long long walk_price_emits = 0;
     auto push_checked_plan = [&](TurnSolver::Plan&& plan)
     {
         if (walk_check_refused) { manasolve::play::WalkCheckPlan(state, plan, is_pre_combat); }
+        if (walk_price_observe_emits) { ++walk_price_emits; }   // before every main/variant push and compaction
         plans.push_back(std::move(plan));
     };
     // MTG_LODGE_DEAD_UNTAP_FOLD: filled once mana_bound is known (below, before the walk); read by the body.
@@ -98847,14 +98852,35 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         eval_and_push(s);
     };
     const bool walk_check = augment_walk_widened && manasolve::play::WalkCheckOn();
+    // Diagnostic632 attributes charged enumeration to several lost finite-budget passes.
+    // Credit only positions A added above this base that ACTUALLY emit no plan.
+    // All callbacks, variant pushes, ordering and raw work counters remain intact.
+    // This changes a price, not a mana verdict; no model-negative proof is used.
+    static const bool s_no_plan_price = EnvOn("MTG_AUGMENT_NO_PLAN_PRICE");   // experiment, DEFAULT OFF
+    SearchBudget* const walk_price_budget = EnumChargeWeight() > 0
+        ? TurnSolver::DecisionBudget() : g_cw_bill_budget;
+    const bool walk_price = augment_walk_widened
+        && heurarm::Flag(heurarm::AUGMENT_NO_PLAN_PRICE, s_no_plan_price)
+        && walk_price_budget != nullptr && !walk_price_budget->Unlimited();
     auto eval_and_check_walk = [&](const std::vector<int>& s, bool exact_gate)
     {
         long long cost = 0;
         for (int j : s) { cost += cands[static_cast<std::size_t>(j)].cost.ManaValue(); }
         const bool saved = walk_check_refused;
-        walk_check_refused = cost > base_mana_bound && manasolve::play::WalkCheckRefusal(state, cands, s);
+        walk_check_refused = walk_check && cost > base_mana_bound && manasolve::play::WalkCheckRefusal(state, cands, s);
+        const bool saved_observe = walk_price_observe_emits;
+        walk_price_observe_emits = walk_price && cost > base_mana_bound;
+        const long long emits0 = walk_price_emits, visits0 = enum_charge.visits;
         if (exact_gate) { eval_and_push_gated(s); }
         else { eval_and_push(s); }
+        if (walk_price_observe_emits)
+        {
+            const long long visits = enum_charge.visits - visits0;
+            const bool credited = walk_price_emits == emits0 && visits > 0;
+            if (credited) { enum_charge.no_plan_extra_visits += visits; }
+            manasolve::play::NoteWalkPrice(credited, visits);
+        }
+        walk_price_observe_emits = saved_observe;
         walk_check_refused = saved;
     };
     // Precompute the accelerant-prefix order ONCE (choice-independent); per-choice check is a cheap walk.
@@ -99476,7 +99502,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                  }
                                  if (fso) { foldsel::g_from_odometer = true; }
                                  if (daf_twin) { dupactfold::t_twin = true; }
-                                 if (walk_check) { eval_and_check_walk(s, false); }
+                                 if (walk_check || walk_price) { eval_and_check_walk(s, false); }
                                  else { eval_and_push(s); }
                                  // MTG_ENUM_WALK_POLL: this walk prunes unpayable branches whole, so its
                                  // visits are its emissions -- poll here.
@@ -99668,7 +99694,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 // a claim to CHECK at runtime, not to argue.
                 if (FoldSearchOdometerOn(state)) { foldsel::g_from_odometer = true; }
                 if (daf_twin) { dupactfold::t_twin = true; }
-                if (walk_check) { eval_and_check_walk(sel, true); }
+                if (walk_check || walk_price) { eval_and_check_walk(sel, true); }
                 else { eval_and_push_gated(sel); }   // MTG_SEL_GATE_EXACT
                 if (enum_priced_stop) { break; }
             }
@@ -99748,7 +99774,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                [](const std::vector<int>&) { return true; },
                                [&](const std::vector<int>& s)
                                {
-                                   if (walk_check) { eval_and_check_walk(s, true); }
+                                   if (walk_check || walk_price) { eval_and_check_walk(s, true); }
                                    else { eval_and_push_gated(s); }
                                }, [&]   // MTG_SEL_GATE_EXACT
                                {

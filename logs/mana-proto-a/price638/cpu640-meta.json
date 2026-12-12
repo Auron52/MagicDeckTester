@@ -1,0 +1,22 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-12T05:33:55.374357+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i89-no-plan-price",
+  "binary_sha256": "f97162b4858eef7354d66dd38a35c8402f5f0941d0f6ea536db72309729df91c",
+  "source_hashes": {
+    "src/ai/TurnSolver.cpp": "c267df3213498f3a8a1075767ec4dd06bcf865423a5a21e4010d0e0615b027d1",
+    "src/ai/HeuristicArm.h": "3f716f491f2dcdcec7a5022c69a6b37c99523c054f9db570032051f58121f7cf",
+    "src/ai/manasolve/Play.h": "f1a2511319bee01c6aac3251cf68f095cfcd559f17ae207e07ed9db4b183b10f",
+    "src/ai/manasolve/Play.cpp": "975dfd03d544f75ce516f5260f3ca44111cbe6a893226ec1ee1dcb52ca967cb8"
+  },
+  "compiler": "Same Release binary, quick selected development screen; no PGO/all-deck CPU claim",
+  "workers": 32,
+  "rss_cap_gb": 28,
+  "jobs": 112,
+  "games": 112,
+  "scope": "13 known later games plus unchanged-cost Gods hot target, four copies/arm, balanced order and same_seed_inflight0",
+  "co_runner": "EDF565 two small slots, no second big job",
+  "engine_own_exit": 0,
+  "replay_changes": [],
+  "completed_utc": "2026-12-12T05:35:16.435404+00:00"
+}

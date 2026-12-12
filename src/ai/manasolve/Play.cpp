@@ -91,6 +91,8 @@ thread_local long long t_game0 = 0;
 thread_local int t_wt = -2, t_ggi = -1;
 thread_local unsigned long long t_fp = 0;
 thread_local unsigned long long t_binds0 = 0, t_reads0 = 0;
+struct WalkPriceAcc { long long probes = 0, credits = 0, visits = 0; };
+thread_local WalkPriceAcc t_walk_price;
 
 // Per-ask timing: the steady clock (a vDSO read), not ThreadCpuNs (a clock_gettime(CLOCK_THREAD_CPUTIME_ID) syscall):
 // augment asks ~10^4-10^5 times a game, and two syscalls an ask were themselves a visible share of its cost. On an
@@ -613,6 +615,12 @@ void WalkCheckPlan(const GameState& st, const TurnSolver::Plan& plan, bool pre_c
     }
 }
 
+void NoteWalkPrice(bool credited, long long visits)
+{
+    ++t_walk_price.probes;
+    if (credited) { ++t_walk_price.credits; t_walk_price.visits += visits; }
+}
+
 void GameBegin()
 {
     if (!On() && !AugmentOn() && !StatsOn()) { return; }
@@ -621,6 +629,7 @@ void GameBegin()
     t_plan_repair = PlanRepairAcc{};
     t_policy_proof = PolicyProofAcc{};
     t_walk_check = WalkCheckAcc{};
+    t_walk_price = WalkPriceAcc{};
     t_game0 = shadow::ThreadCpuNs();
     t_binds0 = budgetbind::t_binds; t_reads0 = budgetbind::t_reads;
     ResourceAugmentPrefilterStats(t_pf_asks0, t_pf_ref0, t_pf_rb0, t_pf_cb0);
@@ -703,6 +712,8 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
               + "/" + std::to_string(t_policy_proof.ns);
         line += " policy_native=" + std::to_string(t_policy_proof.native_asks) + "/"
               + std::to_string(t_policy_proof.native_pass) + "/" + std::to_string(t_policy_proof.native_ns);
+        line += " walk_price=" + std::to_string(t_walk_price.probes) + "/"
+              + std::to_string(t_walk_price.credits) + "/" + std::to_string(t_walk_price.visits);
         std::array<long long, 6> bill;
         ResourceConditionalBillStats(bill);
         line += " bill=";
