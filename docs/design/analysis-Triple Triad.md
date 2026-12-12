@@ -1,3 +1,11 @@
+## V34 compilation failure preserved — 2026-12-12 16:45 UTC
+
+Original session22748 terminal ACTUALf2e8ad/exit1, exact saverf86d5b/0. Earlier1492 returned nonterminal9c36f2/session22748; the next original-session wait returned the genuine final result. Build reached the new fixture TU; doctest rejected an unparenthesized boolean OR expression at test_triad_permissions.cpp1299. Engine/core linked, but no focused/Human/routine/protocol tests ran. After-proof PASS:3790 source/input+1837 external unchanged. Fourteen-member archive under logs/codex-triple-v4-foundation/v34 preserves receipt/log/frozen inputs. Source now unfrozen after actual closure.
+
+Prepared follow-up remains scratch only: native held-fetch provider/legacy shim consistency, fetch-only main preparation arming, and actual-current full-payload rebinding after old scopes unwind. Forecast/APD strict rank validation stays intact; the real catch must fresh-match the same payload while replacing only its context ordinal. New synthetic ordinal-change fixture is under root bounded review; it is not an observed provider reordering. Outer-parenthesis assertion correction preserves the original condition. Fresh combined V35 required; no runtime or deck admission claim.
+
+Owner1460/session68008/PID2914781/start54356869 next16:50:50.067659,2h18:05:51.286425. Standby126 next16:51:52.555056. Root actual4081/7453a7/0 fired16:41:58→17:06:58.347236; replacement4117/session93462/PID2917810/start54450377 verifiededc0b0/0. Protected CG live, four Coin launchers held, OOM0. Same full objective ACTIVE; Coin parked. No closed-host/crash guarantee.
+
 ## V34 native preparation verification live — 2026-12-12 16:31 UTC
 
 Source9249c82c3 PUSHED(actualdfd8f9/0). Setup ACTUALc348f7/0 completed BEFORE launch, all3790+1837 unchanged; exact6 changed source/fixture paths retained. Wrapper2915547/start54378767/session22748, exclusive final-only1477, launch17c857/0. Source/scripts/inputs FROZEN through genuine terminal and after-proof. Seven new families must register, then focused with PREPLAN_SHARE_VERIFY+signature checks, Human+Unpruned, prune, routine, actual writer and DOM. No V34 outcome yet.
