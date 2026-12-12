@@ -38834,6 +38834,17 @@ inline bool UntapLandTargetLegalFor(const GameState& s, const Permanent& q, int 
             || LandHasSubtypeNow(s, q, source.params.mana_requires_land_subtype));
 }
 
+// The rules activation has its own target restriction. A mana projection may
+// still have narrower legacy assumptions; those must not remove a human target.
+inline bool LiteralUntapLandTargetLegal(const GameState& s, const Permanent& q, int controller,
+                                       const CardDefinition& source)
+{
+    return source.params.untap_target_land && UntapLandTargetLegal(s, q, controller)
+        && !q.def_absent && !q.pay_sac_eaten
+        && (source.params.untap_target_land_subtype.empty()
+            || LandHasSubtypeNow(s, q, source.params.untap_target_land_subtype));
+}
+
 inline bool ManaSubtypeGateLive(const GameState& state, int controller, const CardDefinition& def)
 {
     if (def.params.mana_requires_land_subtype.empty()) { return true; }
@@ -46211,7 +46222,7 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             for (const Permanent& q : state.battlefield)
             {
                 if (want != 0 && q.card.m_number != want) { continue; }
-                if (UntapLandTargetLegal(state, q, controller)) { legal = true; break; }
+                if (LiteralUntapLandTargetLegal(state, q, controller, *td)) { legal = true; break; }
             }
             if (!legal) { return false; }
         }
@@ -48055,7 +48066,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             const int want = g_tap_target_pump_pin.target;
             for (Permanent& q : state.battlefield)
             {
-                if (q.card.m_number != want || !UntapLandTargetLegal(state, q, controller)) { continue; }
+                if (q.card.m_number != want || !LiteralUntapLandTargetLegal(state, q, controller, *d)) { continue; }
                 q.tapped = false;
                 if (g_play_event_sink && !g_tap_speculating)
                 { EmitPlayEvent(state.turn_number, "ability", src_name + ": untap " + q.card.m_name.str()); }

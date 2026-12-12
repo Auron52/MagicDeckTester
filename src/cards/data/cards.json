@@ -6707,7 +6707,9 @@
     "produces": [
      "G"
     ],
-    "mana_requires_land_subtype": "Forest"
+    "mana_requires_land_subtype": "Forest",
+    "untap_target_land": true,
+    "untap_target_land_subtype": "Forest"
    }
   },
   {

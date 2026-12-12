@@ -2821,6 +2821,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.produces_one_color           = params.value("produces_one_color", false);
     p.mana_requires_land_subtype   = params.value("mana_requires_land_subtype", std::string{});
     p.untap_target_land = params.value("untap_target_land", false);
+    p.untap_target_land_subtype = params.value("untap_target_land_subtype", std::string{});
     p.etb_team_pump_per_creature   = params.value("etb_team_pump_per_creature", false);
     p.etb_team_pump_power = params.value("etb_team_pump_power", 0);
     p.etb_team_pump_tough = params.value("etb_team_pump_tough", 0);

@@ -1966,7 +1966,7 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
         const CardDefinition* td = CardDatabase::Instance().LookupCached(top);
         os << ", \"library_top\": {\"name\": "; JsonStr(os, top.m_name.str());
         os << ", \"number\": " << top.m_number
-           << ", \"kind\": \"" << (td && td->card.IsLand() ? "land" : "spell") << "\""
+           << ", \"kind\": \"" << HandKind(td) << "\""
            << ", \"playable_land\": " << (PlayableTopLandNumber(s) != 0 ? "true" : "false")
            << ", \"playable_spell\": " << (PlayableTopSpellNumber(s) != 0 ? "true" : "false")
            << ", \"private\": " << (LibraryTopVisible(s) ? "false" : "true") << "}";

@@ -2821,7 +2821,7 @@ function renderBoard() {
        // it as the land drop FROM THE TOP (`landtop=`); a hand copy of the same name stays separate.
        (me.library_top ? `<span class="life libtop${isMain&&(me.library_top.playable_land||me.library_top.playable_spell)?' playable':''}" `+
          `data-libtop="${esc(me.library_top.name)}" title="Top of your library (${me.library_top.private?'visible to you':'revealed'})`+
-         `${isMain&&me.library_top.playable_land?' -- click to play it as your land drop':isMain&&me.library_top.playable_spell?' -- click to cast this Merfolk spell':''}">top `+
+         `${isMain&&me.library_top.playable_land?' -- click to play it as your land drop':isMain&&me.library_top.playable_spell?' -- click to cast this spell':''}">top `+
          `<img src="${scryImg(me.library_top.name)}" alt="${esc(me.library_top.name)}" `+
          `style="height:52px;vertical-align:middle;border-radius:3px;${isMain&&(me.library_top.playable_land||me.library_top.playable_spell)?'cursor:pointer;outline:2px solid #6c6;':''}"></span>` : '')+
        (isMain?`<span class="dh">▼ drop here to plan a play</span>`:'')+`</div>`;
@@ -2975,7 +2975,7 @@ function renderBoard() {
     board.querySelectorAll('[data-libtop]').forEach(el => {
       el.onclick = e => { e.stopPropagation(); e.preventDefault();
         queueCard(me.library_top.name,
-                  me.library_top.playable_land ? 'land' : 'creature', null, null, true);
+                  me.library_top.playable_land ? 'land' : (me.library_top.kind || 'nonpermanent'), null, null, true);
         flashHint(`${me.library_top.playable_land?'Playing':'Casting'} ${me.library_top.name} from the top of your library. Click again to take it back.`); };
     });
   }

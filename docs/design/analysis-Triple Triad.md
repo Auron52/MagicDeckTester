@@ -1,5 +1,13 @@
 # Triple Triad analysis — Codex
 
+## First Stage2 integration slice — 2026-12-12 09:05 UTC
+
+V4 added literal human untap-land emissions with per-source physical targets, source-specific rules validation in both apply hosts, and separate `untap_target_land_subtype` so Arbor requires a current Forest while Satyr permits any land. This does NOT repair the legacy automatic mana projection (still a tracked Stage2 gap); preserving its `mana_requires_land_subtype` avoids claiming that recipe migration is finished. Three production/legality test families added, UNBUILT/UNRUN. Live Scryfall refreshed Arbor/Satyr, costs/Oracle match. No new card entry/free host enabled.
+
+Viewer library-top JSON now uses existing HandKind classification; click queues actual kind instead of hardcoded creature; tooltip no longer says Merfolk for arbitrary spell. Node linebuild PASS6019lines/1068references and decisiontypes PASS46; C++ emitter still requires fresh build. Offline audit1030 hardfields match; tool exits1 due existing advisory Oracle divergences, not an all-gates PASS. Full cost audit/card-data snapshot remains owed before deck signoff.
+
+Root researched fresh Triad; v5 researched fresh OWM, both read-only. Shared requirements: free alternative base retains additional costs; physical permission/source/owner; stack-before-cost source visibility; repeated upkeep priority before pending triggers. Existing v6 universal scratch remains unadopted. Next verify this bounded slice with fresh small-lane build, then implement the shared casting/owner/trigger seams; no Triple simulation yet.
+
 ## ACTIVE: user prioritizes Triple immediately — 2026-12-12 08:59 UTC
 
 Coin is parked by explicit user request; its landing and PRIMARY viewer are no longer prerequisites for this analysis. V4 `/root/continuity_backup_v3/continuity_backup_v4` is sole writer/integrator, root independently reviews, and verified same-type v5 is read-only continuity standby. Existing full objective remains ACTIVE for Triple. Continue current clean f19b923741 source: Congregation at Dawn and Platinum Emperion already implemented; only Triple Triad and One with the Multiverse are absent. Preserve tested Athreos `PayNoEvents` correction and all existing user files. Scratch transaction-v6/untap/ordered packages remain proposals, not validated source; integrate coherent necessary parts only after review.

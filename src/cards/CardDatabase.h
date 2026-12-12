@@ -4356,6 +4356,9 @@ struct CardParams
     // Human play of an untap-land mana source exposes the literal target as a
     // main-phase action. Autonomous search keeps the equivalent mana abstraction.
     bool untap_target_land = false;
+    // Literal targeting is independent of the legacy automatic mana projection.
+    // Empty permits any land; Arbor Elf requires a current Forest.
+    std::string untap_target_land_subtype;
 
     // Craterhoof Behemoth ETB: "creatures you control gain trample and get +X/+X until end of
     // turn, where X is the number of creatures you control" (X counted AFTER it enters, so it

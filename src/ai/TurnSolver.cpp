@@ -56445,6 +56445,30 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
             }
 
+            // Literal untap abilities are choices of physical land, including
+            // an untapped or opposing land. Keep the existing automatic payment
+            // abstraction separate until its full land-recipe migration lands.
+            if (HumanPlayActive() && sd->params.untap_target_land
+                && !src.tapped && CanTapNow(src, state.battlefield))
+            {
+                for (const Permanent& target : state.battlefield)
+                {
+                    if (target.card.m_number == 0 || !LiteralUntapLandTargetLegal(
+                            state, target, state.active_player_index, *sd)) { continue; }
+                    Action a;
+                    a.kind = Action::Kind::ActivatePermAbility;
+                    a.card_name = src.card.m_name;
+                    a.def = sd;
+                    a.hand_index = -1;
+                    a.sac_source_id = src.card.m_number;
+                    a.sac_victim_id = target.card.m_number;
+                    a.ability_mode = Action::AbilityMode::UntapLand;
+                    a.chosen_x = 1;
+                    a.is_noncreature = true;
+                    actions.push_back(std::move(a));
+                }
+            }
+
             // ---- Kessig Wolf Run: "{X}{R}{G}, {T}: Target creature gets +X/+0 and gains trample until
             // end of turn." (PermAbilityMode::TapTargetPump; CardParams::tap_target_pump_*.) NOT in the
             // ModeSpec table: that table emits one TARGET-LESS action per activation count, and this

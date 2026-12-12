@@ -33,6 +33,7 @@
 #include "mtg_test_seam.h"
 
 #include <algorithm>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -1524,4 +1525,102 @@ TEST_CASE("untapper physical hosts: current Forest types and target protection g
     CHECK_FALSE(UntapLandTargetLegal(hexproof, hexproof.battlefield[land], 0));
     CHECK(UntapLandHostCount(hexproof, hexproof.battlefield[elf]) == 0);
     ManaCacheClearPerGame();
+}
+
+TEST_CASE("literal land untappers: Arbor targets current Forests and Satyr targets any land")
+{
+    GameState s = FreshMt();
+    const int arbor = PutMt(s, "Arbor Elf", 3701);
+    const int satyr = PutMt(s, "Voyaging Satyr", 3702);
+    const int forest = PutMt(s, "Breeding Pool", 3703);
+    const int foundry = PutMt(s, "Sacred Foundry", 3704);
+    const int opposing = PutMt(s, "Forest", 3705);
+    s.battlefield[opposing].controller_index = 1;
+    for (int source : {arbor, satyr})
+    {
+        const auto& d = DefMt(source == arbor ? "Arbor Elf" : "Voyaging Satyr");
+        CHECK(LiteralUntapLandTargetLegal(s, s.battlefield[forest], 0, d));
+        CHECK(LiteralUntapLandTargetLegal(s, s.battlefield[opposing], 0, d));
+        CHECK_FALSE(LiteralUntapLandTargetLegal(s, s.battlefield[arbor], 0, d));
+        CHECK(LiteralUntapLandTargetLegal(s, s.battlefield[foundry], 0, d) == (source == satyr));
+        const TapTargetPumpPinScope target(3704, 0);
+        CHECK(PermAbilitySourceLive(s, 0, s.battlefield[source].card.m_number,
+                                   PermAbilityMode::UntapLand) == (source == satyr));
+    }
+    // The targeted land need not be tapped; protection still applies.
+    s.battlefield[opposing].card.AddKeyword(Keyword::Hexproof);
+    CHECK_FALSE(LiteralUntapLandTargetLegal(s, s.battlefield[opposing], 0, DefMt("Voyaging Satyr")));
+    s.battlefield[opposing].controller_index = 0;
+    CHECK(LiteralUntapLandTargetLegal(s, s.battlefield[opposing], 0, DefMt("Voyaging Satyr")));
+}
+
+TEST_CASE("literal land untappers: both appliers consume the pinned source and untap only that land")
+{
+    for (const std::string name : {std::string("Arbor Elf"), std::string("Voyaging Satyr")})
+    {
+        GameState s = FreshMt();
+        PutMt(s, name, 3711);
+        const int first = PutMt(s, "Forest", 3712);
+        const int second = PutMt(s, "Breeding Pool", 3713);
+        s.battlefield[first].tapped = true;
+        s.battlefield[second].tapped = true;
+        Action action;
+        action.kind = Action::Kind::ActivatePermAbility;
+        action.card_name = name;
+        action.def = &DefMt(name);
+        action.hand_index = -1;
+        action.sac_source_id = 3711;
+        action.sac_victim_id = 3713;
+        action.ability_mode = Action::AbilityMode::UntapLand;
+        action.chosen_x = 1;
+        action.is_noncreature = true;
+        TurnSolver::Plan plan;
+        plan.actions.push_back(action);
+        GameState roll = s;
+        TurnSolver::ApplyPlan(roll, plan, true);
+        GameState exec = RunExecutorMt(s, plan);
+        for (const GameState* g : {&roll, &exec})
+        {
+            REQUIRE(FindMt(*g, 3711));
+            REQUIRE(FindMt(*g, 3712));
+            REQUIRE(FindMt(*g, 3713));
+            CHECK(FindMt(*g, 3711)->tapped);
+            CHECK(FindMt(*g, 3712)->tapped);
+            CHECK_FALSE(FindMt(*g, 3713)->tapped);
+            CHECK(g->floating_mana.Total() == 0);
+        }
+        // An Arbor cannot spend its tap on a non-Forest, even for a stale plan.
+        if (name == "Arbor Elf")
+        {
+            s.battlefield[second].card = DefMt("Sacred Foundry").card;
+            s.battlefield[second].card.m_number = 3713;
+            TurnSolver::ApplyPlan(s, plan, true);
+            CHECK_FALSE(FindMt(s, 3711)->tapped);
+            CHECK(FindMt(s, 3713)->tapped);
+        }
+    }
+}
+
+TEST_CASE("literal land untappers: human production menu exposes every physical legal target")
+{
+    if (!HumanPlayActive()) { return; } // repeated explicitly under MTG_HUMAN_PLAY=1
+    GameState s = FreshMt();
+    PutMt(s, "Arbor Elf", 3721);
+    PutMt(s, "Voyaging Satyr", 3722);
+    PutMt(s, "Breeding Pool", 3723);
+    const int foundry = PutMt(s, "Sacred Foundry", 3724);
+    s.battlefield[foundry].controller_index = 1;
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    std::set<std::pair<int, int>> targets;
+    for (const auto& plan : plans)
+    {
+        for (const auto& a : plan.actions)
+        {
+            if (a.kind == Action::Kind::ActivatePermAbility
+                && a.ability_mode == Action::AbilityMode::UntapLand)
+            { targets.emplace(a.sac_source_id, a.sac_victim_id); }
+        }
+    }
+    const std::set<std::pair<int, int>> expected{{3721, 3723}, {3722, 3723}, {3722, 3724}};
+    CHECK(targets == expected);
 }
