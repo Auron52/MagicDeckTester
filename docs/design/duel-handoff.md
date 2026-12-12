@@ -1135,3 +1135,17 @@ build/scratch/duel/replays_old/set2_nofd). CI 48774370067 watched in background.
   Gates chain c11fix7/gates (PID 3762993). On pass + HX not worse: land the HEX commit from wip/duel-cand11-fix7.
 - **nck A/B:** NK arm 1038/1199 at 06:21; NA arm next. Then the landing agent from
   .claude/worktrees/duel-nc-k/logs/duel/duel-nc-k-handoff.md. Then set3.
+
+## USER ruling 12-12 ~12:30 UTC (verbatim): Enchanted Evening's combo is also DEFENSIVE
+
+"Another comment on Enchanted Evening. The combo can be used defensively. Removal cannot hit any enchantment creature with
+Parallax Wave and Opalescence out because you can exile in response and after exile parallax wave to bring it back. Even
+sweepers are not capable of fully wiping the board, because Parallax Wave can guard other enchantments leaving only the two
+cards Parallax Wave and Opalescence on board. Since Opalescence is not a creature a creature sweeper will only kill Parallax
+Wave in this situation. Also, with two Parallax wave one can defend the other."
+
+Owed: audit whether EE's duel response windows can FIND these lines (targeted removal -> Wave exiles the target in
+response, then the Wave leaves and returns it; creature sweeper -> Wave exiles the other enchantment creatures, the
+sweeper kills only the Wave, its leave trigger returns them, Opalescence survives as a non-creature; two Waves guarding
+each other), and that the opponent's search/forecast models EE's defence when it weighs casting removal or a sweeper.
+Completeness defect if missing (searched options in the response window, never a greedy pick); agent launched 12-12.
