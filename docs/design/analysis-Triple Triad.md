@@ -2,6 +2,23 @@
 
 Current ownership is the first checkpoint below. Historical checkpoints retain their original run identifiers and are not live-job instructions. Coin remains parked; Triple Triad remains active.
 
+## V56 attack-response host PASS (Claude owner) — 2026-12-12 23:15 UTC
+
+Claude took ownership. The reviewed attack-host-v1 draft (18 paths) was applied exactly: every before/after SHA256 in
+`attack-host-v1-wip.json` matched; committed as e2f01e7da. V56 = V55's wrapper with V56 paths, `native attack responses:*`
+added at all six filter loci, expectations 63/49, fresh frozen.json (3791 source/input + 1837 external + 3 scripts;
+exactly the 18 patched paths differ from V55). One deliberate deviation: the build ran as the box's one big process
+under `build/scratch/claude_box.lock` at `--parallel 16` (the protected CG run was a 3-worker long tail) instead of
+`--parallel 2` in the small lane; output is identical, only wall differs.
+
+Result (genuine, outer/body/after exit 0, after-proof `changed: []`): fresh build 46/46; registration 63 / isolated 49;
+hook audit 2/70; default isolated 49/3922 and Human+Unpruned 49/4186; continuation 1/41; focus 189/10193; Human focus
+186/10571; prune 1/17; routine 784/2,743,658 (plan-sig-fast 9388 verified, 0 mismatch); attack/cleanup/defender engine
+protocol and DOM PASS. Archive: `logs/codex-triple-v4-foundation/v56-claude/` (archive-manifest.json SHA map).
+
+The bounded-scope limits in the Claude handoff still stand (mixed other attack triggers, APNAP/LKI, generic
+regeneration). Next: Stage 4 baseline profile, provider audit, suite cost gate / tier rows, Stage 5 verification.
+
 ## USER requested Claude handoff — 2026-12-12, current ownership
 
 **Codex implementation stopped. Claude is next owner; no V56 launched and no host source adopted.** See [the authoritative Claude handoff](triple-triad-claude-handoff.md). Last genuine combined PASS remains V55/source e9f3b519161f2ddb04a3b4dabd6b0488de35f49d, exact original f6b882/0, archive logs/codex-triple-v4-foundation/v55, independently verified root5f1fb4/4a5fad. No analyzer/profile/deck simulation/external-play or admission claim.
