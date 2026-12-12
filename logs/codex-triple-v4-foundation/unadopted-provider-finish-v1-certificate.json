@@ -1,0 +1,27 @@
+{
+  "scratch": "/workspaces/MagicDeckTester/build/scratch/codex-triple-v4-provider-finish-v1",
+  "status": "UNADOPTED_UNBUILT_UNRUN",
+  "patch_sha256": "9f0f765277af5411ff9107c4be3ad32874476047ed3f6e00b837814856c0a0da",
+  "members": {
+    "src/ai/DecisionProvider.h": {
+      "before_sha256": "127159cc54674d88441bd579d53f4c95f7b69b89702c49406f537a9618983f73",
+      "after_sha256": "314f90cacdbe9f258735782b5b82c0e1f2bfaa053ada3aee95694d93e4988a2c"
+    },
+    "src/ai/DecisionProviders.cpp": {
+      "before_sha256": "bdd0254137360f331255d5335a0f0b5f7d71830040a9d1e92f6e60d1bc825b34",
+      "after_sha256": "442219314ab7e82559925d2ea89ddc44634b8a92a3291a2aeaa0d76d77ef7793"
+    },
+    "src/ai/DecisionProviders.h": {
+      "before_sha256": "ddd05549ec05d8aaa51ca49c3ba6d49cd479669818891a48dbfdf3a147927e4e",
+      "after_sha256": "1518b75c704c6243a8e55bbf724c856a67f6f815b11be07671b715df133c3bcd"
+    },
+    "src/core/SpellEffects.cpp": {
+      "before_sha256": "8c0c4444770238d76816de42c2286a8b14da00ea7335f9406f62f051751aba19",
+      "after_sha256": "1d1f754e7e1058c5aaccc06566a5d62a45c9415331b78cbfc81466c9537fb7c0"
+    },
+    "test/unit/test_ordered_tutor.cpp": {
+      "before_sha256": "cbaf0a55e5524339a30f0478a2d469ce449f271725d8a955eaedb73a1ac93e16",
+      "after_sha256": "ae79f7401473bce8f1eb1da618c64987f885ed79750de0a55c8754c8d5a1ab2c"
+    }
+  }
+}
