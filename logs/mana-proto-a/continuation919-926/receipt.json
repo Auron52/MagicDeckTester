@@ -1,0 +1,8 @@
+{
+  "status": "COMPLETE",
+  "verified_members": 23,
+  "archive_sha256": "a96c241957d8a7629d27db6fa71270260511698fabca4f23b374a5618534dbdf",
+  "member_hashes_sha256": "a6e536075cfcb50411d5aa124b232ffa8873486ddbe2c30ee9a969d45310dcb4",
+  "created_utc": "2026-12-12T18:56:01.587814+00:00",
+  "scope": "Failed own-traits candidate919, corrected cycle-seed child proof923, focused recovery925, intermediate built-only926, exact observer parity924, safe refs915 and passed Windows868. Not the final930/full931/control932 result."
+}

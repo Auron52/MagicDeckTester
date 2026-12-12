@@ -1,9 +1,13 @@
 # Current continuation — see docs/design/mana-redesign-checkpoint.md
 
-Source98179 validated; PGO648/parity649 and diagnostic650 complete.
-Merfolk658 usefulness evaluated, original/trial both earliestT5.
-Whole651177000games LIVE, EDF565 LIVE; owners and exact next steps are in
-the short checkpoint. Prior headings below are historical, not live status.
+Validated engine27ba2a3fa /src0f099bd0. Reports150–154 cover completed gate899,
+Maze908 usefulness, failed hypotheses and the recovered authored filter-fuel
+original8/b0 miss (originalT7, legalprefeedT6, A nowT6 with committed Emrakul).
+Full9314861cases/3858425assertions/0skips;716control932 plays/finalFP exact,
+7Awork-only changes, original work and all26 forecast observations exact.
+CanonicalPGO935/parity936 are running on frozen source; NO C++ edits. Publication,
+Windows/ref ownership and next CPU/quality steps are in the short checkpoint.
+Earlier headings below are historical. No adoption/default/GT/ledger changes.
 
 # Live checkpoint: source98179 validated; PGO648/649 and diagnostic650 running
 

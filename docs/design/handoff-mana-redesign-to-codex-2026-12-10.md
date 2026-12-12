@@ -1,5 +1,15 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
+Latest continuation (2026-12-12): reports150–154 and the checkpoint supersede
+older statuses. Engine27ba/src0f099bd0 validates the continuation payment port:
+full4861cases/3858425assertions/0skips;716controls preserve every played outcome
+and finalFP, with7Awork-only changes and the same26 forecast reports. Authored
+original/A actual8/b0 T7 versus legalprefeedT6 is now recovered to A T6, including
+committed Emrakul and its extra-turn trigger. No-land/unchanged-order guard;
+no new strategic branch. CanonicalPGO935/parity936 are running; CPU and current
+population quality remain unmeasured. No adoption/defaults/GT/ledger change.
+Exact publication, job/CI/ref owners and next steps are in the checkpoint.
+
 Latest stage update (2026-12-12): read mana-redesign-checkpoint.md and
 reports138–149. Local25c/sourcea1b470 validates the child-certificate and
 nested-depletion fixes; full4860 cases/3858403 assertions, no skips. Canonical

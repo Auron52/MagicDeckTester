@@ -1,0 +1,19 @@
+{
+  "status": "COMPLETE",
+  "verified_members": 1134,
+  "archive_sha256": "d92c2f376dead36d9f7ec75b0da28d9f51d5894305489f3dd661f37830a3d2dc",
+  "member_hashes_sha256": "ca96cc1302c0b32ca6449fbf5f23a5b06ff4debd6a461c5588fcf399ebcda46d",
+  "engine_commit": "27ba2a3fa79d76b60f67bc8baf3835c3fb69bde6",
+  "engine_source_tree": "0f099bd014074cb31dc886b61be19c382bf1c30e",
+  "unit_own_exit": 0,
+  "unit_cases": 4861,
+  "unit_assertions": 3858425,
+  "control_games": 716,
+  "control_own_exit": 0,
+  "control_win_digest_final_exact": true,
+  "A_work_only_jobs": 7,
+  "original_work_exact": true,
+  "fidelity_multiset_exact": true,
+  "created_utc": "2026-12-12T19:02:52.371653+00:00",
+  "scope": "Validated no-land unchanged-order continuation certificate port. Includes intentional929 build cancellation, final930 source/test patches, full931 and all932 raw controls. Canonical PGO935/parity936 pending; no population/CPU/adoption claim."
+}

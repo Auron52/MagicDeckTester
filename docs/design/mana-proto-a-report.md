@@ -7662,3 +7662,104 @@ or exclusion is inferred while it runs. Maze's pre-existing cap remains open.
 Archives pgo874-gods875-882 (480 verified members) and diagnostics885-901
 (693 members) preserve the canonical build, red/perturbed diagnostics and
 completed/incomplete measurements. No defaults, GT, ledger or adoption changes.
+
+## 150. Finish the five-deck gate-cap follow-up
+
+899 completes all10 jobs/92 games on canonical i115, with the gate limit set
+to zero and the other query/decision limits retained. Every native win, digest
+and unit count matches896. No selected issue, CAPPED or UNMODELED report remains
+in these five decks' output. Goblins' five historical reports are still absent;
+this observation does not identify a fix or prove complete coverage. The raw
+nonselected classes and both attempts remain in the evidence.
+
+## 151. Evaluate the Maze cap against the retained objective
+
+908 replays both i115 payer arms at the exact T6 root reported by896: physical
+land IDs, taps, attachments, hand and life agree. Both retain a native T6 win.
+The capped query is Amulet of Vigor plus Maze's End(x5) on that T6 board, so it
+cannot improve the turn-to-win objective over the already retained T6 lethal.
+This evaluates its usefulness independently of payment-search completion.
+
+The raw cap remains a768MB board-memory limit. It establishes neither legal
+payment infeasibility nor a no-win result. This objective bound applies only to
+the two witnessed roots; no general Maze prune, oracle waiver or ledger change.
+
+## 152. A useful filter-fuel miss survives actual8/unlimited
+
+902/907/909 preserve Cyclone0419's native win, digest, work and final fingerprint
+while observing admitted payment queries. Of39 payable queries,26 ordinary
+applies drop an action and22 certificate replays pass. These are query witnesses,
+not live fallback successes. Multi tracing shows Brainstorm/Curator candidates
+are offered. Duplicate resulting-state counts alone cannot dismiss them.
+
+Authored fixture913 isolates a useful opportunity. At T6, two Steam Vents are
+tapped, Cascade Bluffs is ready, Cyclone and a mature Curator are on board, and
+UU floats. Hand contains Visions of Beyond, Curator and all four Emrakuls;
+library starts Brainstorm, Curator, then Islands. Opponent life is16.
+Engine-verified prefeeding U into Bluffs yields UUU and a searched T6 win:
+Visions draws Brainstorm; Brainstorm puts an Emrakul back; cycling Curator
+lets Cyclone cast it. Original and A from the unfunded common state both winT7
+at actual depth8/budget0. This is a useful original-engine payment omission,
+with no population-frequency or whole-deck improvement claim.
+
+Failed hypotheses are retained. Ponder fixture910 gives funded/original/A T7;
+911 fails preflight because Serum Visions is absent from the card database.
+914/916 initially fail to isolate the child because applying the opener also
+runs its continuation. Frontier capture917 obtains the correct post-draw board, but its reconstructed
+child omitted the definition pointer that marks a searched cycle seed. Thus
+trace918 ordinary=1 checked only the cast and cannot establish that the complete
+child pays. Candidate919 adds own inline traits and still gives original/A T7;
+its production change is removed. Fixture923 restores the searched cycle marker
+before evaluating the child certificate. It passes: native drops Curator, while
+the existing strict/both-SAFE certificate repairs both bills with two entries.
+Candidate925 carries that verified script in ContPins for search and committed
+replay, restricted to no-land continuations. Its full-header build is running;
+no recovery or population claim follows until validation completes.
+
+## 153. Carry a verified payment through the existing continuation record
+
+925 builds and passes the authored useful-line test:1case/27assertions, own0.
+At actual8/budget0 the original remainsT7 and A now findsT6. Committed executor
+replay puts Emrakul onto the battlefield. The fixed selected child actions are
+unchanged; this adds no strategic branch or cast-order search.
+
+PrepareContinuationPins asks the existing AddedPlanPaymentScript only for an
+A-added no-land child. A successful strict/both-SAFE repair rides the existing
+ContPins record and installs the same SAFE scope in search, recorded replay and
+re-derived execution. Recorded replay restores the enclosing payer once the
+script is consumed. Complete ordinary child payments retain their native payer.
+
+The final candidate930 also refuses a script when whole-plan normalization
+would change the inline child's existing order. Land entry and changed orders
+remain outside this port. The payment hook is heap allocated only for a repair,
+and plan caches account for the stored script and tap-vector payloads.
+929 was intentionally canceled to make the hook cold before broad validation;
+its owned compiler termination/exit1 is recorded separately from test failures.
+
+930's final fresh build, cleaned regression (including the extra-turn trigger),
+full931 and716-game control932 are pending. Frozen926/i117 is an intermediate
+build; the final freeze will be i118. No full-suite, population, CPU or adoption
+claim is made from the focused925 result.
+
+## 154. Validate the continuation port before refreshing measurements
+
+Engine commit27ba2a3fa79d76b60f67bc8baf3835c3fb69bde6, src tree
+0f099bd014074cb31dc886b61be19c382bf1c30e, contains the final930 port.
+Fresh build930 and focused regression pass (1case/22assertions); full931 passes
+4861cases/3858425assertions, zero skips. Both owned exits are0. The regression
+also checks the committed Emrakul's pending extra-turn trigger.
+
+Control932 completes200jobs/716games on frozen Release i118, engine/driver0.
+Every win, play digest and final fingerprint matches870. Original work is exact;
+seven A jobs change work only: five EDF contexts and two Alchemist contexts.
+The complete multiset of26 forecast observations is unchanged. This adds a
+useful authored original8/b0 recovery without changing this control population's
+played outcomes. It is not a new mean, CPU ratio or completeness verdict.
+
+Release i118 SHA256:
+`5f1b3ccac6732ce7001d7d14ec284b3f4d218f968609b2b9788a6e3b72b41ed5`.
+Archives queries899-918 (58verified members), continuation919-926 (23), and
+continuation930-932-validated (1134) retain the failed hypotheses, intentional
+build cancellation, final source/test patches and all control evidence.
+Canonical whole-suite PGO935 and same-source parity936 are next. No adoption,
+defaults, GT or mana-clean ledger changes.

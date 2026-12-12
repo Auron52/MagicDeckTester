@@ -1,0 +1,8 @@
+{
+  "status": "COMPLETE",
+  "verified_members": 58,
+  "archive_sha256": "5ea32d584fab7eaf2120beab235a5adeb6f0869cfaccf2a4adffe1ec4275e754",
+  "member_hashes_sha256": "73280aababbef8609dc6c56b248580282a8ace5440e3e844fe2945de765ea686",
+  "created_utc": "2026-12-12T18:29:02.607248+00:00",
+  "scope": "Completed gate-cap followup, payment-query observers, Maze same-state objective bound, and all authored fixture attempts before candidate919. Red fixture checks are retained as failed hypotheses, not a failed production fix. No adoption or completeness claim."
+}
