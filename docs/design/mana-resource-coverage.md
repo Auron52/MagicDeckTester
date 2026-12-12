@@ -6,7 +6,7 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint — 2026-12-12
 
-Private prototype remains unadopted. Latest validated i105 contains these
+Private prototype remains unadopted. Validated i107 retains these
 separate corrections beyond the historical whole651 source:
 
 - Captured-prefix SAFE payment context restores EDF1199239T4 in standard/2HG.
@@ -31,12 +31,22 @@ has0hits to recheck because the earlier win preempts the bad subtree; do not
 turn that into a general cache-clean claim. Reports122–129 retain every red/
 green result, failed diagnostic attempt and source receipt.
 
+Grove807/813 additionally corrects the existing sweep's2HG payoff scaling:
+manual tap's legalT3 win is now recovered by original actual8. Focused20assertions
+and fresh full4857cases/3858315assertions pass,0skips. All160affected win turns
+stay fixed, heads1play/work/finalFP exact; four2HG seed traces differ only in
+opponent life, with exact decisions. Report135 retains every changed record.
+
 Historical whole651 has177,000games: fixed-Hollow main69 has8better means,
 58ties,3worse (Gods, Maze, Cyclone),43earlier/6later wins and no lost wins;
 balanced threadCPU+10.5%. Those figures describe frozeni91. The newly found
 same-seed history channel requires corrected-source measurement before a
 new population readiness/cost claim; it does not erase the historical raw
-results. CanonicalPGO rebuild and a new matched population remain owed.
+results. CanonicalPGO796 on corrected source1b05/tree20e72 completes360jobs/9526games.
+Compiler797 and native799 parity are exact. Coverage800 retains the four useful
+original actual8 misses, including same-policy AA/EDF holding controls. Matched
+whole798 is running177000games on frozen i106; all cohorts reuse651seeds.
+Current per-deck means/CPU and complete regret review remain owed.
 
 Actual Grove C, canonical playable-exile audit input and explicit oracle
 cap reports are corrected. Goblins remains capped; legal reports are not
@@ -47,7 +57,11 @@ The reviewed Cloud/Trace resource comparison supports only its stated case:
 holding Cloud preserves next-turn Cloud→Drake, whereas early Cloud cannot
 pay Drake. Other body-only lines remain candidates for evaluation. Adjacent
 boundary-fold consumers are listed in constant-leaf-boundary-fold-review.md,
-without an assumed verdict. See the checkpoint for current source and jobs.
+without an assumed verdict. Early Magus evaluation806 finds a useful legal
+continuation behind its provider activation policy; a default no-win handback
+is not evidence for exclusion. Grove red802 finds an actual8 two-head payoff
+scaling miss; 807/813 validate the correction while whole798 stays on
+its frozen binary. See the checkpoint for current source, results and jobs.
 
 ### Previous measured checkpoint (historical)
 
@@ -432,7 +446,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | Companion outside-game fee | legacy fixed generic3 payment, separate from casting; i92 reports an unpaid fee in both apply worlds, with red/green74-assertion test | resource-model compound fee/cast support remains separate; classify the actual retained reports and evaluate usefulness before adding machinery |
 | Unknown/revealed cards | a whole draw plan may prove only when its complete apply is covered | new decisions need new segments on their actual resulting boards; no prefix presented as a whole-plan certificate |
 | Declared hand cycling | canonical ability bill, unstaged hand-copy binding, prefix Fluctuator reduction; zero/nonzero strict+SAFE proofs | life cycling, seed reserve splits, sacrifice-draw and multiple/unknown continuation seeds remain unsupported |
-| Other resources and fixed costs per tap | energy is shared; i78 refines a conflicting complete life-payment witness with physical activation fees and prefix gains, retaining strict/both-SAFE proofs | low-life Canyon/Tomb failures become Unmodeled; registered complete Canyon/Mystic lines recover. Exhaustion is not a complete negative proof. The authored optional Staff draw frontier remains ScriptShort; certificate-less gates stay optimistic, and reserve/continuation life coverage remains open |
+| Other resources and fixed costs per tap | energy is shared; i78 refines a conflicting complete life-payment witness with physical activation fees and prefix gains, retaining strict/both-SAFE proofs | low-life Canyon/Tomb failures become Unmodeled; registered complete Canyon/Mystic lines recover. Exhaustion is not a complete negative proof. The authored life535 frontier is a failed Canyon reactive-dig attempt, not a Staff ability (review815–817); genuine paid continuations and compound Staff loops remain separate. Certificate-less gates stay optimistic; reserve/continuation life coverage remains open |
 | Reaching the gate | narrow haste admission; resource-summary walk widening recovers the recorded AA subset; Cyclone T2's purported extra-land gap resolves through actual oracle land-entry provenance | i48 bypasses the current-supply selection index only on an actual ready scaled-source board; other early filters and the separate Solve rollout ceiling remain; preserve decided no-land versus undecided contracts; no broad projection justified by Cyclone or Nykthos witnesses |
 | Paying an old accepted plan | preserve complete ordinary payments; marked A-added repairs prove ordinary recording and committed applies; complete node-capable calls use the canonical hosted-site guard; live casts serve certified tap-ahead and query only the remaining plan after a successful land drop | node capture/resume and post-combat tails stay outside this path; an unmarked old-admitted plan can still drop and needs recovery from its original board |
 | Selecting order | one general ideal plus user-approved A–E constraints, only on A-added plans | C/E plus preserved-tap priority port; prefix and complete fixed-assignment proofs select at most one stronger-first candidate; B reviewed witness intentionally excluded; arbitrary order recovery remains outside scope |

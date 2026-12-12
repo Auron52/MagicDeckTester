@@ -98,6 +98,23 @@ in that block. This supports the conservative experiment's measured scope,
 not a general exclusion of every body-only plan or every mana-positive
 noncombo cast. No oracle waiver or adoption follows.
 
+## Early Magus: a failed handback does not establish wastefulness
+
+Gods1060172's forcedT2Magus handback reports no win at actual8/0 and stopsT2.
+The traced original-payer rerun confirms PROVEN NO-WIN throughT8. However,
+manual decline of its optionalT3upkeep activation followed by autonomous8/0
+winsT6, and the existing diagnostic restoring searched main-phase activation
+winsT5 from the early-Magus prefix. The default provider narrows this timing.
+Do not exclude the line on the strength of the default failed continuation.
+
+This is a scoped provider-coverage finding, not a new unrecoverable root game:
+the untouched original/A actual8 root already winsT5. No general policy change
+or added strategic branch follows without quality/cost evidence. Commands,
+matched-prefix limits and the retained raw results are described in
+[gods-early-magus-continuation-review.md](gods-early-magus-continuation-review.md)
+and report131. The relevant lesson for all exclusions is to check that the
+continuation can express the legal retained option before interpreting its loss.
+
 ## Other reviewed cases
 
 - **Stronger Aura before a preserved tap: implemented prototype port.** Ring can fund
@@ -477,3 +494,20 @@ replays are excluded from the comparison and retained. Goblins’s corrected
 audit is capped; no checked-population or general token-chain closure follows.
 Raw legal reports remain visible. Report118 and useful684-685 preserve the
 state matching, resource arguments and limits; no provider prune is added.
+
+
+## Scaling the evaluation: deferred state-level usefulness audit
+
+The repeated retained-lethal reviews suggest a measurement optimization:
+when an exact same-state, same-turn retained win has been independently
+realized, use that objective bound to resolve whether a missing sequence
+could improve the goldfish win turn. Such a proof can cover many alternative
+words at that state without adding each one to search. Require the actual
+physical state and complete realized kill; a game index, optimistic forecast,
+capped search or win on another board is insufficient.
+
+This is a deferred audit idea, not implemented pruning or an oracle waiver.
+Keep raw legality/cap reports separate; no clean-deck claim follows for states
+without a proof. Where no retained current-turn kill exists, compare the actual
+alternative and continue the original8/0 recovery check. This does not replace
+that evaluation or justify skipping early setup states in the heavy populations.

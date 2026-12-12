@@ -1,5 +1,14 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
+Latest running-stage update (2026-12-12): checkpoint and report130–131 supersede
+pending-PGO notes below. Corrected-source PGO796, compiler/native parity797/799
+and useful actual8 controls800 complete. Whole798 is running177000reused games
+on frozen i106, with a live dependent analyzer814; no complete means yet.
+Grove red802 finds a useful2HG sweep-scaling miss;807/813 validate its
+correction with4857unit cases and320affected before/after games. Early Magus806 is evaluated, not excluded: optional hold
+and existing searched-activation diagnostic recover useful continuations.
+All process ownership and exact next steps are in mana-redesign-checkpoint.md.
+
 Latest continuation (2026-12-12): read mana-redesign-checkpoint.md and report
 §§122–129 before the historical handoff. Validated i105 passes 4,856 unit
 cases / 3,858,295 assertions, zero skips, with all680 control play/work/final

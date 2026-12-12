@@ -1,0 +1,25 @@
+{
+  "status": "COMPLETE",
+  "verified_members": 16,
+  "members_sha256": {
+    "ci795.json": "0473807df98dfaac859d47232e8b6fe0e773118639d85523c89df43fe0633384",
+    "ci795.log": "557bd62f9ce34f3dceedd5d302bbdc2c10d947f1d53be8a81291d975d4b5ab12",
+    "finite819/analysis820.json": "e6aaaa42c759c4a188e27f8e7c620bb8132859dab92a47733b7d5a080196e180",
+    "finite819/batch.err": "276d3e50e436440c4557872547ae8880f4e3a0b3a917c30360c3f61b5423fa6d",
+    "finite819/batch.out": "54434c38b800537ff7b96998846112143953911e11ca3fe045f56ef5fcbf1de6",
+    "finite819/manifest.json": "a3a99bab3f4c298248ad324361a2bf32b9fbeff7a38848c0d6e49828442eee0c",
+    "finite819/meta.json": "f5370a485643cbc08da211ec4c223b915a8538a3340cd98d8dfef678304827cf",
+    "finite819/traces/finite819-Gods0172-old_gi1060172.json": "eb9b56850048a2135b24000c9596760c4598b8755f42030a07499af771139c07",
+    "finite819/traces/finite819-Gods0172-trial_gi1060172.json": "bbf5a397fb8db4211668d82915efa3d226566ace496bc387db682e9e733d50ca",
+    "finite819/wins/finite819-Gods0172-old.units": "f597c58b624bc876cf25a443270cf363cb55d2f4fed922e74fa451c035ca548f",
+    "finite819/wins/finite819-Gods0172-old.wins": "42032ba9560de638fac8f7bca65bac98f9d59c043c76bbe09bbe1cf2c2fb4b94",
+    "finite819/wins/finite819-Gods0172-trial.units": "ec62a539cb980d8af6d6d5814128a046c6fac32abe77e9e146169de56d08717f",
+    "finite819/wins/finite819-Gods0172-trial.wins": "15a7a6c8412f01814d1686b0c8656ce27a13e75cb9052732c1786620715050ef",
+    "finite819.py": "43adbad61148339fed5c897c2e305050f76930830e6a869a950db0d697d4cd85",
+    "refs808.json": "a115af59156067b237266b3560031003112aa393c0570fed584f275adae7b84b",
+    "refs808.log": "93bfcc104e114f209fc5555e99b58da1b9fb86f5e09c7befb66a39f12f826fae"
+  },
+  "archive_sha256": "e89659e32b4f896f45c1f84068ef7fb2a847eb3144af7365a7a452930bb201a5",
+  "scope": "FiniteFD_TRACE819 engine0/checker1: exact original/A wins/digests against untraced805/live798, A work -54units observer perturbation. Analysis820 records this, not a work-identity pass. Zero successful A admissions/certpayments observed, not identical-menu proof or cache attribution. Published1b05 Windows watch0 and refs808 safety own0. No source policy/adoption change.",
+  "created_utc": "2026-12-12T14:31:53.342546+00:00"
+}

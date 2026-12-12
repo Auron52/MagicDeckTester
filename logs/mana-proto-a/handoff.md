@@ -3928,3 +3928,33 @@ Archive endstep775-793 verifies771 members including failed778/779, intermediate
 census786gap2, GDB787, red788 and all exact source/test receipts. Reference777
 own0 /145trees safe. No adoption/default/GT/ledger or populationCPU claim.
 Next freeze clean source, canonicalPGO and new matched quality/CPU population.
+
+
+## Continuation — 2026-12-12 14:15 UTC
+
+Current source/process authority: docs/design/mana-redesign-checkpoint.md.
+User's latest clarification, verbatim: "I mean, I expect it to be excluded,
+but our process should evaluate that rather than assume."
+
+PGO796/797/799/800 complete, archive pgo796-800 verifies778members. whole798
+live frozen i106; engine waiter functions6091 and dependent analysis814
+unified81373/functions6180. Current partial regrets all recover at actual8;
+full means/CPU/FD analysis not complete. Grove red802 original actual8 miss
+has one-line source correction building807 on2slots, unified50807/functions6154.
+813 waits that green then runs fullunits/affectedafter, unified6261/functions6177.
+Baseline affected811160games complete; no duplicate launch. Reference safety808
+unified67428/functions6160 live. LatestWindows watcher6060 still live;5106green.
+Utility archive802-810 verifies145members. Magusdefaultproof confirms searched8
+no-win earlystop; manualholdT6/mainactivation diagnosticT5 refute wastefulness.
+No new strategic branch or provider policy. No adoption/GT/ledger/tier edits.
+
+
+### Grove i107 validation — 2026-12-12 15:11 UTC
+
+807build/focused20 assertions,813full4857cases/3858315assertions/0skips,
+320affected before/after games,827comparison and828allchanged-seed traces
+complete own0. All win turns fixed, heads1 exact. Four2HG AntiLife seed traces
+change only opponentlife under PlagueDrone/Grove;09work -184 per payer.
+Archive grove807-828 verifies87members. No new branch. Ready private commit.
+Live798/814/825 owners and prepared key823 trial are in the condensed checkpoint.
+This remains a private prototype; no adoption/GT/default/ledger/tier changes.

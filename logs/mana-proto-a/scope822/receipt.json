@@ -1,0 +1,23 @@
+{
+  "status": "COMPLETE",
+  "verified_members": 14,
+  "members_sha256": {
+    "scope822/batch.err": "364c0746dd414cfbe80b25dd7343774391eba4e50c1e104d6cac89fba13a783d",
+    "scope822/batch.out": "b035d71d5bb1450ace5484d692b547e61ab3c17b877dfb5d44905ab0ba7fdf5d",
+    "scope822/manifest.json": "41747969097b3a3caeb63144b6a1325e32aeba8db47052e3907df75c177fd60e",
+    "scope822/meta.json": "cc9cd8ee0d775d7de2034246d1017d0670aa5809a80fe0e98dc3ba8574f4c53d",
+    "scope822/traces/scope822-Gods0172-fulltail-finite_gi1060172.json": "702c0016df47fa3b69e010e54f343c8ae5028f2d3bba82c7c821f93b4102baeb",
+    "scope822/traces/scope822-Gods0172-six-unlimited-old_gi1060172.json": "572365c1232132256651a7bc21b89aa368e4b126f5a01f59c77a0ae06f3e6160",
+    "scope822/traces/scope822-Gods0172-six-unlimited-trial_gi1060172.json": "4ecda4486b78ec3839bd17ff20767cac830c72fb7f03f69c68248fe463be9b88",
+    "scope822/wins/scope822-Gods0172-fulltail-finite.units": "c42012c26f8f7de97545a74566c759a2dece62dbbaa1e51af7032838e67a795b",
+    "scope822/wins/scope822-Gods0172-fulltail-finite.wins": "42032ba9560de638fac8f7bca65bac98f9d59c043c76bbe09bbe1cf2c2fb4b94",
+    "scope822/wins/scope822-Gods0172-six-unlimited-old.units": "5ca6463592758f24bb3a8a487cedc5b74f070cd80eb5ed400c633c8ed6754f8d",
+    "scope822/wins/scope822-Gods0172-six-unlimited-old.wins": "e23b068284276ed8f2601bc27a40539861af840620e63bdc5cd6606b7a8b9241",
+    "scope822/wins/scope822-Gods0172-six-unlimited-trial.units": "5ca6463592758f24bb3a8a487cedc5b74f070cd80eb5ed400c633c8ed6754f8d",
+    "scope822/wins/scope822-Gods0172-six-unlimited-trial.wins": "e23b068284276ed8f2601bc27a40539861af840620e63bdc5cd6606b7a8b9241",
+    "scope822.py": "04fdff0a90242ea4573223016f70e6ad7b9904d74ddb04ec389ad3f082db1e61"
+  },
+  "archive_sha256": "00d8dd75108943862cb9f89157b6a6cc39c87ace80d6e71ab39293c10d38caac",
+  "scope": "CurrentGods0172 original/A actual6b0 bothT5/same digest83547units, as actual8. A full-tail finite returns originalT6/playdigest but95174vs95897units; includes323positive consider answers, so not a pure cache-domain control. All engine/driver exits0, noFD/board/enabler mismatch. Existing policy diagnostic only, no adoption.",
+  "created_utc": "2026-12-12T14:36:53.084753+00:00"
+}

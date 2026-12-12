@@ -2635,7 +2635,8 @@ inline void TapDripLandsIfUseful(GameState& state, int controller_index)
         if (state.dmg_events_armed)
         { dmgev::ArmedManaTap(state, controller_index, p, self_dmg); }
         else if (self_dmg > 0) { state.players[controller_index].life -= self_dmg; }
-        OpponentGainsLife(state, controller_index, def->params.tap_opponent_lifegain);
+        OpponentGainsLife(state, controller_index,
+                          def->params.tap_opponent_lifegain * gamesetup::OpponentHeads());
     }
     dmgev::FlushDamageEvents(state);   // no-op unless armed
 }

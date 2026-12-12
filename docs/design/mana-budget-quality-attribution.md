@@ -73,11 +73,14 @@ preserves exact play/work and does not change prices.
 
 ## Native-policy key placement: an untested follow-up
 
-The current two cache-policy discriminators use NativeManaTailActive: A's
-root has the old untagged key and native forecasting gets the tag. A possible
+The common BuildSimKeyBase discriminator uses NativeManaTailActive: A's
+root has the old untagged key and native forecasting gets the tag.
+PlanCacheCtxBits also records NativeManaTailActive for diagnostic comparison;
+it is not a second independent production key and should keep reporting the
+actual native context. A possible
 experiment is to discriminate AugmentGenerationOn instead: original/native
 policy remains untagged, A's changed generation policy gets the tag. Within
-an A job this reverses the two domains while preserving their separation;
+an A job this reverses the common key's two domains while preserving their separation;
 original jobs remain untagged. No cached answers from different policies
 may be merged.
 
@@ -117,3 +120,26 @@ This does not reproduce the historical differences and provides no basis for
 a plan-pool fix. The source's residency-independence mechanism survives this
 selected test. No cache, budget or payment policy changes follow. Evidence:
 `logs/mana-proto-a/pool682/`. Other cross-job causes remain unassigned.
+
+
+## Current zero-admission Gods observation (819–820)
+
+Untraced native805 exactly reproduces current i106's Gods1060172 oldT6/A7
+wins/digests/work against the live whole798 pair. A reports1872gate asks,
+all prefilter refusals,0successful gate admissions and0certificate payments.
+That is not evidence for an added playable branch. It is also not a proof
+of identical menus: walk/index context can differ as discussed above.
+
+FD_TRACE819 preserves exact win turns and digests. Old work remains95897;
+A becomes146427 versus untraced146481. The original checker exits1 on that
+54unit difference; engine own0. Analysis820 records the difference without
+replaying or claiming observer-neutral work. AtT2, both traces initially
+estimateT6 through Loot; the returned shallow forecast/committed first plan
+then differs (old holds, A casts Loot). Both are unverified forecasts, not
+new actual8 misses. Native actual8 old/A already bothT5 in804.
+
+The trace does not establish a cache root cause. The native-policy key
+placement experiment scoped above remains a concrete follow-up after the
+current Grove build/validation. It changes no policy separation or strategic
+menu and must preserve original keys. Test it against the native finite and
+actual8 witnesses, then full per-deck means; a selected recovery is insufficient.

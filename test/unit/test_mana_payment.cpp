@@ -17,6 +17,7 @@
 #include "ai/HeuristicArm.h"  // heurarm::t_arm -- per-test lever control (env reads are static)
 #include "ai/ManaPayment.h"   // AvailableManaPool: the unified accounting pool (C1 unit 4)
 #include "ai/TurnSolver.h"
+#include "ai/ValueArm.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/EnvFlags.h"            // EnvPut -- portable setenv (MSVC has only _putenv_s)
@@ -1313,4 +1314,69 @@ TEST_CASE("plan cache: a free warm entry cannot skip canon-wave enumeration bill
     CHECK(r[5] > 0);
     CHECK(r[5] == r[6]);
     CHECK(r[7] == 1);       // same actual plans, not a branch removal or order substitution
+}
+
+TEST_CASE("Grove: the no-spell sweep preserves the coloured tap's per-opponent payoff")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    ScriptedSweep sweep(-1);
+    struct Restore
+    {
+        gamesetup::Setup setup = gamesetup::t_setup;
+        valuearm::Arm value = valuearm::t_arm;
+        heurarm::Arm heuristics = heurarm::t_arm;
+        ~Restore()
+        {
+            gamesetup::t_setup = setup;
+            valuearm::t_arm = value;
+            heurarm::t_arm = heuristics;
+            TurnSolver::ClearPerGameCaches();
+        }
+    } restore;
+    heurarm::t_arm[heurarm::MANA_SOLVER_PLAY] = 0;
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 0;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 0;
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 0;
+    heurarm::t_arm[heurarm::MANA_NATIVE_TAIL] = 0;
+    int heads = 1;
+    SUBCASE("one opponent") { heads = 1; }
+    SUBCASE("two opposing heads") { heads = 2; }
+    gamesetup::t_setup.opponent_heads = heads;
+    gamesetup::t_setup.starting_life = heads == 2 ? 30 : 20;
+    const AntiLifegainProvider provider;
+    const MidGameEvaluator leaf = MidGameEvaluator::Constant();
+    valuearm::t_arm.value_model = 1;
+    valuearm::t_arm.ladder_emulated = 0;
+    GameState state = MakeBoard({ "Grove of the Burnwillows", "Tainted Remedy" });
+    state.phase = Phase::PreCombatMain;
+    state.players[0].life = gamesetup::StartingLife();
+    state.players[1].life = heads;
+    state.m_provider = &provider;
+    state.m_value_model = &leaf;
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    { state.battlefield[i].card.m_number = static_cast<int>(i) + 1; }
+    for (int i = 0; i < 20; ++i)
+    {
+        Card card = CardDatabase::Instance().Lookup("Forest")->card;
+        card.m_number = 100 + i;
+        state.players[0].library.push_back(card);
+    }
+    REQUIRE(provider.OpponentLifegainUseful(state, 0));
+    const CardDefinition* grove = CardDatabase::Instance().Lookup("Grove of the Burnwillows");
+    REQUIRE(grove != nullptr);
+    GameState manual = state;
+    ManaPool pool;
+    TapSourceIntoFloat(manual, 0, manual.battlefield.front(), *grove,
+                       Color::Green, pool, nullptr, false, nullptr);
+    REQUIRE(manual.players[1].life == 0);
+    REQUIRE(OpponentHasLost(manual));
+    GameState swept = state;
+    TapDripLandsIfUseful(swept, 0);
+    CHECK(swept.players[1].life == manual.players[1].life);
+    CHECK(OpponentHasLost(swept));
+    // No spell is needed to win. Unlimited depth eight must retain the tap's
+    // current-turn win rather than requiring a second turn's sweep.
+    TurnSolver::ClearPerGameCaches();
+    CHECK(TurnSolver::FullSearchLine(state, 8, 8, false).win_turn == 3);
 }

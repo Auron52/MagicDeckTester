@@ -7096,3 +7096,172 @@ misses justify that coverage, rather than counting every legal line as a
 benefit. Population CPU and quality still require a new frozen PGO run;
 exact control work counts are not a claim of zero CPU cost. No adoption,
 default, ground-truth or mana-clean ledger change.
+
+
+## 130. Current-source PGO and useful-line controls
+
+Canonical PGO796 completes all360 training jobs /9,526 games with own exit0
+on published1b05d4c21, source tree20e72b128f62a0ed40a05cf092beed9f1229f502.
+Frozen i106 SHA256 is0cedd23746154d83c40034ccb708c0ebb4837ef4f1d6a5d4b53e78df788d5bf3.
+Compiler parity797 passes1,360 games with exact wins/digests/work/final
+fingerprints. Native799 additionally matches14 jobs per compiler, deliberately
+on one reused worker: finite EDF239/992 in standard/2HG, native Maze8 and EDF9928.
+All engine/driver exits are0; no FD, board or enabler mismatch. The allocator
+warning in the PGO log is the same PutBackPickAt warning retained in703, not a
+new failure. Training is profiling, not a legality tier.
+
+Coverage800 rechecks report80's useful witnesses on that corrected source and
+current A flags, all actualdepth8/budget0 from the CLI banners:
+
+| Deck / game | Original | A |
+|---|---:|---:|
+| Elves1060003 | 4 | 3 |
+| Alchemist1060196 | 5 | 4 |
+| EDF1060774 | 4 | 3 |
+| Merfolk1060546 | 6 | 5 |
+
+The Alchemist and EDF same-policy holding controls preserve these differences.
+All12 games finish, no FD/board/enabler mismatch. These are selected coverage
+examples, not population means or a CPU saving claim. Evidence pgo796-800
+verifies778 members, including source, compiler controls and complete traces.
+
+Matched whole798 has started177,000 games /87 groups on this binary, preserving
+the exact whole651 manifest, paired policies and balanced ten-game arm order.
+All cohorts reuse the earlier seeds; fresh_* names are historical labels,
+not new held-out evidence. Fresh nproc32 is recorded; the measured16-worker
+memory exception retains the earlier32-worker RSS failures and successful16-
+worker pool. Per-deck quality, every later/lost/FD result and canonical
+ab_wall CPU analysis remain pending. No adoption/default/GT/ledger/tier run.
+
+A separate source review checks mana-only payoff taps before assuming a new
+search site is needed. Grove's no-spell sweep already exists, but red802
+finds a useful 2HG effect-scaling miss: manual coloured tap winsT3; sweep
+leaves one life; actual8 search reportsT4. Its one-head control passes. The
+correction and input reachability are recorded in
+grove-sweep-opponent-scaling.md and scope803. Engine source and whole798's
+frozen binary remain unchanged; that defect is not resolved yet.
+
+
+## 131. Evaluate utility before exclusion; partial regret review
+
+The user's expected exclusion is not a utility verdict. Replay806 evaluates
+Gods1060172's early Magus rather than classifying its no-win handback as wasteful.
+Declining its optionalT3upkeep activation, then handing back at actual8/0, winsT6.
+The existing MAGUS_UPKEEP=0 diagnostic restores searched main activation and
+winsT5 from the same forced early-Magus prefix with the original payer. Default
+handoffs with both payers had stoppedT2. This is provider-policy sensitivity;
+not proof that the body is useless, that a new payment caused the finite fork,
+or that a blanket policy change is beneficial. Detailed limits and exact CSVs
+are in gods-early-magus-continuation-review.md. No policy adoption.
+
+Native finite805 exactly reproduces the complete live798 Gods pair (oldT6/A7),
+including digests and work; actual8 recovery804 gives bothT5, same play digest
+and83,547units. Partial809 inspects only completed paired chunks while the
+population is running. Two further slower pairs, Cyclone1060419(old4/A5) and
+Jumbo1199785(old3/A4), recover the old turn at actual8 in810. Their old/A play
+digests match within each case; work differs slightly. NoFD/board/enabler
+mismatch. This is a selected backstop review, not completed means or a waiver
+of the per-deck quality criterion. Every later/lost/FD remains owed at completion.
+
+Grove807 separately builds the scaling correction and fixture isolation in the
+small lane while whole798 keeps its immutable i106. Its results remain pending.
+
+
+## 132. The authored Staff frontier is Canyon reactive dig
+
+Before adding internal-payment machinery, GDB815 traces life535's extra1
+payment to the DigContDemandScope around sacrifice_draw_cost in the reactive
+land-dig tail. The board in that preserved input is three Canyons and Mountain,
+not a Mystic. Current i106 counterfactual817 reproduces ScriptShort with either
+Staff or same-cost Grafted Wargear on the Canyon board; Staff with Cities of
+Brass passes. All three actual engine exits0 and cast validations accept,
+with ownlife1/opponent20. The one-mana request is Canyon's draw cost, not an
+omitted Staff self-untap. The remaining Canyon cannot both tap for its sacrifice
+cost and supply that1; this attempted tail payment is unpayable.
+
+No useful offensive win route exists in this exact Staff/Mountain-only state.
+This report does not justify developing compound Staff machinery. It also does
+not close genuine paid dig continuations or compound Staff in other states.
+The strict report remains raw; no oracle waiver or prefix-as-whole certificate
+is introduced. Detailed source, objective bound and limits are in
+mana-reactive-dig-certificate-frontier.md.
+
+Attempt816's third fixture uses absent Mana Confluence and fails, driver1;
+its engine exit was not retained. Those outputs remain explicit and supply no
+control result. Corrected817 uses supported City. GDB815 finishes normally,
+debugger own0. Archive frontier815-817 preserves exact inputs, raw GDB and
+counterfactual outputs, including the failed control. This evaluation corrects
+a prior attribution; it adds no source or strategic branch.
+
+
+## 133. Zero paid admissions is not a branch attribution
+
+Current native805 Gods1060172 A reports1872gate asks, all prefilter refusals,
+zero successful admissions and zero certificate payments. The finite loss is
+not thereby explained as an added playable branch; widening/index/cache
+contexts still need separate attribution. FD_TRACE819 preserves both exact
+win turns/digests against805 and the live pair. Old work remains95897; Awork
+becomes146427 versus146481, a54unit difference. The checker exits1 on that
+mismatch, engine exits0. Analysis820 records observer perturbation without
+replay; it does not call819 work-identical. BothT2 traces initially forecastT6
+through Loot, then differ in the shallow returned forecast and committed plan.
+Neither is an actual8 miss (804bothT5).
+
+The existing native-policy cache-key placement follow-up remains a bounded
+experiment to try after807/813. No source change implements it yet, and these
+traces do not prove a cache cause. Archive trace819-820 preserves the original
+failed check and repaired analysis, plus the last published1b05 Windows green
+(watch own0) and fresh reference808 own0/145trees safe. No adoption or new site.
+
+
+## 134. Shipped-depth unlimited and forecast control retain their limits
+
+Scope822 rechecks current Gods1060172 at actual depth6/budget0: original/A
+bothT5, digest e4bb269dc8446c67,83,547units, matching804's actual8 result.
+Existing full-tail finite policy givesT6 with the original play digest, but
+95,174units versus original95,897. Its323positive consider answers mean this
+is not a pure cache-domain control. Do not infer identical menus or a cache
+cause merely from its recovered turn. All three games/driver finish own0,
+with zeroFD/board/enabler mismatch. Evidence archive scope822 verifies14members.
+The common key placement proposal remains an untested follow-up; the second
+NativeManaTailActive bit is a diagnostic context field, not another production
+key. No provider policy or strategic site is added.
+
+
+Completed named-deck outcome blocks within still-running798 now confirm the
+finite quality targets: Gods1000pairs5.541old versus5.542A, only0172later;
+Cyclone1000pairs4.737old versus4.738A, only0419later. Neither has an earlier
+win in its block. partial826 preserves the scoped read; it is not completed
+whole-population/CPU/FD analysis. The Maze block has not produced outcomes
+yet in this run, so no current Maze mean follows. These two +0.001 deficits
+still fail the per-deck quality criterion despite unlimited recovery.
+
+
+## 135. Grove sweep scaling recovers the original useful2HG miss
+
+Validated i107 multiplies the existing sweep's gift by opposing heads, matching
+the ordinary coloured tap and preserving the existing source argument. Red802's
+legalT3 kill was missed by original actual8 asT4; focused807 now passes all20
+assertions for onehead/2HG. Test isolation explicitly scopes ScriptedSweep,
+original-payer arms and setup/value restoration. Fresh full813 passes
+4857cases/3858315assertions, zero skips. Build/focused/full/controls exit0.
+
+Affected811 runs160games per source binary on AntiLifegain/ModernRWBurn,
+both formats and payers. Serial single-worker reuse is deliberate. All win
+turns stay fixed; onehead play/work/finalFP are exact. Four2HG AntiLife seeds
+(1060009/10/15/18) change digest/finalFP in both payers. Only09changes work,
+21351→21167 per arm. NoFD/board/enabler mismatch. No earlier population win
+is claimed from these20seeds; the authored original8 miss justifies the fix.
+
+Trace828 replays every changed seed before/after with exact source play/work.
+Openings, decisions, combat damage and all board fields except opponent life
+are exact. Plague Drone reverses Grove's gift; the sweep now applies the proper
+extra1loss per opposing head. Attack log oppLife fields report those corrected
+totals; they are not different attack choices. Review828 and analysis827 retain
+every changed record. No new strategic branch or A-model rework.
+
+Engine SHA c711e5279fa32408e65be2b1c20476a7ec4410d96110b6ca8510d2a885c31f0f;
+exact source/base patch and test hash are in i107-source.json. Archive
+grove807-828 verifies87members. whole798 still runs on frozeni106 from1b05,
+with unchanged actual card/profile inputs. Scope803's reachability review is
+not a patched population/CPU claim. No adoption/default/GT/tier/ledger change.
