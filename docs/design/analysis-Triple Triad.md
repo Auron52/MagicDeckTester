@@ -1,3 +1,11 @@
+## V47 genuine combined PASS preserved — 2026-12-12T20:13:42.312001+00:00
+
+Original2071/478b46 exit0 stored before persistence841fce/0; read3fd22a confirms fresh build/35registration/hookaudit PASS. Default21/1672 and Human+Unpruned21/1936 PASS; continuation1/41; focus161/7935(sig302/0); Human158/8313(sig186/0); prune1/17; routine756/2,741,400(sig9342/0). Actual writer+DOM PASS. Body/after/outer0, all3790 source/input+1837 external+3scripts unchanged. Original/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v47. Last combined PASS nowV47; native authoritative turn-depth packet validated, no combat-node/deck admission.
+
+Next: adopt independently reviewed four-file combat-defender primitive21797e/b67cf7 after current-before byte checks (bec63e confirms all3 existing paths exact, new header absent), then fresh37registration/23isolated including native combat defenders:*; primitive-only scope remains explicit. Separate defender-node-v1 WIP owns full legal menu/position/shared suffix/staged receipt and horizon draft; actual/viewer/tests remain incomplete, unreviewed and UNADOPTED.
+
+Owner2074 actualc6949d/0 fired25m20:10:49.244605→20:35:49.244605. Replacement2091/session65352/PID2961126/start55702345 exactS verifiedaf3234/0; two-hour22:05:50.406669. Root4458 next20:26:57; standby152 next20:11:51 last acknowledged. Goal ACTIVE/solewriter; protected jobs unchanged.
+
 ## V47 frozen verification and two-hour status — 2026-12-12T20:06:40.124436+00:00
 
 Depth sourceb4ea32ef9d80c8ee63a734dc64e5d0dfe5ab1837 pushed5dbc1a/0. Setup6fa035/0 freezes3790 source/input+1837 external+3scripts, exactly2changedpaths from V46; freshverify1b767a/0 unchanged. Original6a0385/session94015, exclusive2071 stores terminal before persistence; wrapper2960003/start55668239 exactS40b05e/0. Expected35registration/21isolated; native rollout horizon:* explicitly included in all5 relevant filters before existing guarded stages. No source/script/input/dependency mutation through true terminal+afterproof. V46 remains last combined PASS; combat primitive/node separate/unadopted.
