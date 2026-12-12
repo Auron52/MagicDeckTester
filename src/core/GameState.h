@@ -151,6 +151,7 @@ struct StackEntry
     enum class EntryType { Spell, Triggered, Activated };
     EntryType           type;
     Card                source;
+    bool                casting_announcement = false; // owned spell entry during CR 601.2a-h
     int                 controller_index = 0;
     bool                cast_with_flashback = false; // exile if this cast leaves the stack
     std::vector<Target> targets;
@@ -420,6 +421,7 @@ struct GameState
     // Sticky rules observability, in the following alignment padding. Setup arms
     // it for Triad decks; entering/triggering Triad also arms it for stolen sources.
     bool triad_rules_observable = false;
+    std::uint8_t casting_library_mask = 0;
 
 
     std::array<Player, 2>    players;

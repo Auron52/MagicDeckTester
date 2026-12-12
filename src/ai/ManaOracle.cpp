@@ -3975,7 +3975,7 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
     // (The masked board the refine builds its table on differs from `pre` only in tapped flags: one useful-colour mask.)
     const int useful = UsefulColorMask(pre, cost);
     const bool no_trade = pre.deck_has_mana_untapper;
-    if (!PayRefineMemoOn() || t_plan_srcs != nullptr)
+    if (!PayRefineMemoOn() || t_plan_srcs != nullptr || pre.casting_library_mask != 0)
     { return RefineImplChecked(pre, post, cost, for_creature, creature_ability, useful, no_trade, out); }
     RefineKey k;
     // Blood Sun's mana sources are lands whose payment behavior is determined by the ordered

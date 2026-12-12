@@ -6,6 +6,8 @@
 // so the actual-draw observer and every search visibility reader share it.
 inline bool LibraryTopLookableFor(const GameState& s, int controller)
 {
+    if (controller < 0 || controller > 1) { return false; }
+    if (s.players[controller].library.CastingNewTopHidden()) { return false; }
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != controller || p.def_absent || p.pay_sac_eaten) { continue; }

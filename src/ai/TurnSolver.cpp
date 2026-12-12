@@ -32,6 +32,7 @@
 #include "../core/MemBudget.h"
 #include "AIEngine.h"
 #include "../core/SpellEffects.h"
+#include "../core/CastAnnouncement.h"
 #include "../core/FreeTurns.h"   // MTG_FREE_TURNS: the end-of-opponent-turn lock check (executor twin: RunTurnFrom)
 #include "../core/Companion.h"
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
@@ -14226,9 +14227,24 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         }
         ++walk_pos;
         const Action& a   = cands[j];
+        // Earlier free hand announcements can erase entries from cp.hand.
+        // Later paid actions still refer to the immutable input hand position.
+        const Card* original_hand_source = nullptr;
+        const auto& input_hand = state.players[state.active_player_index].hand;
+        if (!a.cast_from_top && a.exile_cast_source_number <= 0 && a.hand_index >= 0
+            && a.hand_index < static_cast<int>(input_hand.size()))
+        { original_hand_source = &input_hand[static_cast<std::size_t>(a.hand_index)]; }
+        auto current_hand_source = [&]() -> const Card*
+        {
+            if (original_hand_source == nullptr) { return nullptr; }
+            for (const Card& card : cp.players[cp.active_player_index].hand)
+            { if (card.m_number == original_hand_source->m_number) { return &card; } }
+            return nullptr;
+        };
+
         const bool mana_waived = a.free_mana_source_number > 0 || a.exile_cast_source_number > 0;
         std::optional<Card> permission_card;
-        if (mana_waived)
+        if (mana_waived || a.cast_from_top)
         {
             const auto& hand = cp.ActivePlayer().hand;
             const Card* found = nullptr;
@@ -14239,8 +14255,10 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                 for (const Card& card : zone)
                 { if (card.m_number == a.cast_card_number) { found = &card; break; } }
             }
-            if (!found || !ExactFreeCastPermissionLegal(cp, *found, a.cast_from_top,
-                                                       a.free_mana_source_number, a.exile_cast_source_number)) { return false; }
+            if (!found || (a.cast_card_number > 0 && found->m_number != a.cast_card_number)
+                || found->m_name != a.card_name) { return false; }
+            if (mana_waived && !ExactFreeCastPermissionLegal(cp, *found, a.cast_from_top,
+                    a.free_mana_source_number, a.exile_cast_source_number)) { return false; }
             permission_card = *found;
         }
         FreeHandOrTopCastClaim free_source_claim(cp, a.free_mana_source_number);
@@ -14248,6 +14266,23 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         // so the reduction applies to the summed cost (CR 601.2f order). Identity for every other
         // card and for an unkicked cast.
         const CardDefinition& def = *KickedFaceOr(a.def, a.kicked, a.kick_count);
+        std::optional<CastAnnouncement> announcement;
+        if (permission_card)
+        {
+            if (a.cast_from_top && !mana_waived && !TopSpellPermissionAllows(cp, def.card)) { return false; }
+            StackEntry entry;
+            entry.type = StackEntry::EntryType::Spell;
+            entry.source = def.card;
+            entry.source.PreservePhysicalIdentityFrom(*permission_card);
+            entry.chosen_x = a.chosen_x;
+            entry.enchant_target = a.enchant_target;
+            entry.tutor_target = a.tutor_target.str();
+            const auto source_zone = a.cast_from_top ? CastAnnouncement::Zone::LibraryTop
+                : a.exile_cast_source_number > 0 ? CastAnnouncement::Zone::Exile : CastAnnouncement::Zone::Hand;
+            announcement.emplace(cp, *permission_card, source_zone, std::move(entry));
+            if (!announcement->Active()) { return false; }
+        }
+
         if (sac_ritual_line && def.params.sac_additional_creature
             && def.params.ritual_floating_mana > 0)
         {
@@ -14429,25 +14464,18 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             // Paid -> the walk no longer owes it (mirrors apply_one's decrement; clamped).
             SubManaCost(g_line_unpaid_cost, ec);
         }
-        free_source_claim.Commit();
-        if (mana_waived)
-        {
-            if (a.cast_from_top) { cp.ActivePlayer().library.DrawTop(); }
-            else if (a.exile_cast_source_number > 0)
-            { TakePermittedExileCard(cp, cp.active_player_index, a.exile_cast_source_number); }
-            else
-            {
-                auto& hand = cp.ActivePlayer().hand;
-                hand.erase(std::remove_if(hand.begin(), hand.end(), [&](const Card& c)
-                { return c.m_number == a.cast_card_number; }), hand.end());
-            }
-        }
         if (IsWalkBuyback(def, a.tutor_target.str()))
         {
             RevealLogPause quiet;
             if (!PayWalkBuyback(cp, cp.active_player_index, a.tutor_target.str()))
             { if (fail_at != nullptr) { *fail_at = walk_pos; } return false; }
         }
+        if (sac_ritual_line && def.params.sac_additional_creature
+            && def.params.ritual_floating_mana > 0)
+        { PerformSacrificeCreatureCost(cp, def.card.m_name.str(), def.params.sac_additional_creature_color,
+                                       a.soulfire_own_targets, /*readiness_route=*/true); }
+        if (announcement && !announcement->CommitForInlineResolution()) { return false; }
+        free_source_claim.Commit();
         if (a.direct_damage > 0 && def.tmpl == CardTemplate::DirectDamage
             && cp.deck_tracks_noncombat_damage)
         {
@@ -14463,10 +14491,6 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         }
         // Resolve the cast's mana-relevant effects so they fund the NEXT payment. Anything not
         // modelled here simply earns no credit (under-optimistic -> fewer rescues, never unsound).
-        if (sac_ritual_line && def.params.sac_additional_creature
-            && def.params.ritual_floating_mana > 0)
-        { PerformSacrificeCreatureCost(cp, def.card.m_name.str(), def.params.sac_additional_creature_color,
-                                       a.soulfire_own_targets, /*readiness_route=*/true); }
         if (IsManaRitual(def)) { ApplyRitualFloat(cp, def, a.chosen_x, a.splice_count + 1); }
         // Apex adds ten mana only when cast from the hand. A second visible hand cast in the
         // same selected line can spend it even though the first Apex opens a draw breakpoint.
@@ -14533,8 +14557,10 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             {
                 Permanent aura;
                 aura.card             = def.card;
+            if (permission_card) { aura.card.PreservePhysicalIdentityFrom(*permission_card); }
                 aura.controller_index = cp.active_player_index;
-                aura.owner_index      = cp.active_player_index;
+                aura.owner_index      = permission_card ? CardOwnerPlayer(*permission_card, cp.active_player_index)
+                                                       : cp.active_player_index;
                 aura.aura_attached_to = host;
                 StampWalkAuraColor(cp, a, def, aura);
                 cp.battlefield.push_back(aura);
@@ -14561,8 +14587,10 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             }
             Permanent lens;
             lens.card = def.card;
+            if (permission_card) { lens.card.PreservePhysicalIdentityFrom(*permission_card); }
             lens.controller_index = cp.active_player_index;
-            lens.owner_index = cp.active_player_index;
+            lens.owner_index = permission_card ? CardOwnerPlayer(*permission_card, cp.active_player_index)
+                                               : cp.active_player_index;
             if (imprint >= 0)
             {
                 lens.lens_imprinted_land = cp.battlefield[static_cast<std::size_t>(imprint)].card.m_name;
@@ -14632,8 +14660,9 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             Permanent perm;
             // A kicked face's cost holds its kicker; devotion counts the printed card that enters (DevotionCardOf).
             perm.card             = grows_devotion ? DevotionCardOf(def) : def.card;
-            if (a.cast_from_top) { perm.card.m_number = a.cast_card_number; }
-            if (!a.cast_from_top && sac_ritual_line && def.card.IsCreature())
+            if (permission_card) { perm.card.PreservePhysicalIdentityFrom(*permission_card); }
+            if (a.cast_from_top && a.cast_card_number > 0) { perm.card.m_number = a.cast_card_number; }
+            if (!permission_card && !a.cast_from_top && sac_ritual_line && def.card.IsCreature())
             {
                 int wanted_id = 0;
                 for (int k : ord)
@@ -14651,13 +14680,13 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             }
             perm.controller_index = cp.active_player_index;
             perm.owner_index      = cp.active_player_index;
+            if (permission_card) { perm.owner_index = CardOwnerPlayer(*permission_card, cp.active_player_index); }
             if (enter_haste_for_mana)
             {
                 // The real enter trigger gives this new mana creature haste.
                 // Use its hand ID so the scratch payer can tap it once.
-                if (a.hand_index >= 0
-                    && a.hand_index < static_cast<int>(cp.players[cp.active_player_index].hand.size()))
-                { perm.card = cp.players[cp.active_player_index].hand[a.hand_index]; }
+                if (!permission_card)
+                { if (const Card* source = current_hand_source()) { perm.card = *source; } }
                 perm.entered_this_turn = true;
                 perm.temp_haste = true;
             }
@@ -14695,10 +14724,8 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         // MANA-UNLOCK pieces join as they resolve (a fresh creature: summoning-sick until hasted), and the
         // unlocks fire after this cast, as both apply worlds fire them.
         const Player& unlock_player = cp.players[cp.active_player_index];
-        const Card* unlock_source = PinnedTopCastCard(unlock_player, a);
-        if (!a.cast_from_top && a.hand_index >= 0
-            && a.hand_index < static_cast<int>(unlock_player.hand.size()))
-        { unlock_source = &unlock_player.hand[static_cast<std::size_t>(a.hand_index)]; }
+        const Card* unlock_source = permission_card ? &*permission_card : PinnedTopCastCard(unlock_player, a);
+        if (!permission_card && !a.cast_from_top) { unlock_source = current_hand_source(); }
         if (!unlock_acts.empty() && unlock_source != nullptr)
         {
             const Card& hc = *unlock_source;
@@ -83234,7 +83261,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             }
             return;
         }
-        const Card physical_cast_card = *cast_card;
+        Card physical_cast_card = *cast_card;
         if (!ExactFreeCastPermissionLegal(state, physical_cast_card, from_top,
                                          riders.free_mana_source_number, riders.exile_cast_source_number)) { return; }
         FreeHandOrTopCastClaim free_source_claim(state, riders.free_mana_source_number);
@@ -83488,6 +83515,29 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // executor's CastSpellFromHand -> lockstep. copies=1 for every non-spliced cast.
         // A graveyard cast is priced by THE shared GraveyardCastSpellCost (flashback cost swap; the
         // executor's cast_from_graveyard and the enumeration read the same helper -> lockstep).
+        std::optional<CastAnnouncement> announcement;
+        if (from_top || mana_waived)
+        {
+            StackEntry announced;
+            announced.type = StackEntry::EntryType::Spell;
+            announced.source = def.card;
+            announced.source.PreservePhysicalIdentityFrom(physical_cast_card);
+            announced.controller_index = state.active_player_index;
+            announced.tutor_target = tutor_target;
+            announced.chosen_x = chosen_x;
+            announced.enchant_target = enchant_target;
+            announced.soulfire_own_targets = own_targets;
+            announced.crackle_targets = crackle_targets;
+            announced.splice_count = splice_count;
+            announced.bestow = bestow;
+            announced.evoke = evoke;
+            announced.cast_from_hand = !from_top && !from_exile && !physical_cast_card.m_is_staged;
+            const auto source_zone = from_top ? CastAnnouncement::Zone::LibraryTop
+                : from_exile ? CastAnnouncement::Zone::Exile : CastAnnouncement::Zone::Hand;
+            announcement.emplace(state, physical_cast_card, source_zone, std::move(announced));
+            if (!announcement->Active()) { return; }
+            cast_card = &physical_cast_card;
+        }
         ManaCost ec = from_graveyard ? GraveyardCastSpellCost(def, state, splice_count + 1)
                                      : EffectiveCost(def, state, splice_count + 1);
         if (def.params.tooth_and_nail && chosen_x == 2) { ec.generic += 2; }
@@ -83909,14 +83959,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // Apex of Power cast-from-hand gate (captured BEFORE the erase invalidates `it`): a hand copy
         // has m_is_staged == false -> cast_from_hand true (adds Apex's 10-colour float); an Apex cast off
         // another Apex's staged exile has m_is_staged == true -> false (float withheld). Inert otherwise.
-        // Re-find the copy (see cast_zone_number above): the payment may have reallocated `zone`.
-        it = zone.end();
-        for (auto c = zone.begin(); !from_top && c != zone.end(); ++c)
-        { if (c->m_number == cast_zone_number) { it = c; break; } }
-        cast_card = from_top
-            ? (!ap.library.empty() && ap.library.front().m_number == cast_zone_number ? &ap.library.front() : nullptr)
-            : (it == zone.end() ? nullptr : &*it);
-        if (cast_card == nullptr) { return; }
+        if (!announcement)
+        {
+            it = std::find_if(zone.begin(), zone.end(),
+                [&](const Card& card) { return card.m_number == cast_zone_number; });
+            cast_card = it == zone.end() ? nullptr : &*it;
+            if (cast_card == nullptr) { return; }
+        }
         const bool cast_from_hand = !from_top && !from_exile && !cast_card->m_is_staged;
         // Per-copy stable ID of the card being cast. The permanent must carry it (like the
         // executor's EffectHandler::EnterBattlefield does via entry.source.m_number) so that
@@ -83940,10 +83989,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                                    && !def.params.cant_be_countered;
         // Lurrus: the cast is paid, so its permission is spent (the executor spends at the same point).
         if (gy_cast_src >= 0) { ConsumeGyCastPermission(state, state.active_player_index, gy_cast_src); }
-        if (from_top) { ap.library.DrawTop(); }
-        else if (from_exile) { TakePermittedExileCard(state, state.active_player_index, cast_zone_number); }
-        else { zone.erase(it); }
-        free_source_claim.Commit();
+        if (!announcement) { zone.erase(it); }
         // "As an additional cost to cast this spell, sacrifice a creature" -- the GENERIC route
         // (sac_additional_creature: Diabolic Intent, Culling the Weak). Paid here, at CAST, with the
         // mana (CR 601.2h), for EVERY resolution shape -- a to-hand tutor and a ritual alike. This is
@@ -83975,6 +84021,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                                   def.params.evoke_exile_color, cast_number, def.card.m_name.str());
         }
 
+        const bool announced_land_sacrifice_paid = announcement && def.params.sacrifice_land;
+        if (announced_land_sacrifice_paid) { PerformSacrificeLandCost(state, name); }
+        if (announcement && SacCreatureCostLegacyRoute(def.params))
+        {
+            PerformSacrificeCreatureCost(state, name, def.params.sac_additional_creature_color,
+                                         own_targets);
+        }
         // STORM counter (Dragonstorm): the spell is now cast (committed to the "stack"). Count it
         // ONCE per apply_one invocation -- a spliced Desperate Ritual is ONE base cast (the k spliced
         // copies stay in hand, not cast), a cascade free-cast IS its own spell, and each nested
@@ -84015,6 +84068,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // (ApplyAltLifegainPayload, lockstep with the executor's CastSpellFromHand).
         // Paid at cast (before on-cast triggers), then the spell resolves its normal effect.
         if (alt_cost) { ApplyAltLifegainPayload(state, state.active_player_index, &def, alt_lifegain); }
+
+        if (announcement && !announcement->CommitForInlineResolution()) { return; }
+        free_source_claim.Commit();
 
         // ---- Real-stack cast triggers (lockstep with the executor's PushCastTriggers) --------
         // Creative Technique's payload, shared by the demonstrate COPY and the original cast.
@@ -86056,7 +86112,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // costs precede resolution), so the fetched land is never a sacrifice candidate
             // (2026-08-06 sweep flag); then search a land card and put it onto the battlefield.
             // The trailing generic is_sacrifice block skips this spell (already paid here).
-            if (is_sacrifice) { PerformSacrificeLandCost(state, name); }
+            if (is_sacrifice && !announced_land_sacrifice_paid) { PerformSacrificeLandCost(state, name); }
             PerformLandTutorToBattlefield(state, state.active_player_index, def.params, tutor_target);
         }
         else if (def.params.look_top_put_creature_count > 0)
@@ -86094,7 +86150,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // creature onto the battlefield (tutor_target / scripted pin / provider front).
             // LEGACY colour route only -- its historical position, kept byte-identical for Stompy.
             // The generic route (sac_additional_creature) already paid at the cast site above.
-            if (SacCreatureCostLegacyRoute(def.params))
+            if (!announcement && SacCreatureCostLegacyRoute(def.params))
             {
                 PerformSacrificeCreatureCost(state, name,
                                              def.params.sac_additional_creature_color, own_targets);
@@ -86635,7 +86691,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // searched sac pin index the SAME board in both worlds. The trailing generic block skips it.
         const bool sac_before_land_search = is_sacrifice && def.params.land_search_on_resolve
                                          && def.params.land_search_count > 0;
-        if (sac_before_land_search) { PerformSacrificeLandCost(state, name); }
+        if (sac_before_land_search && !announced_land_sacrifice_paid) { PerformSacrificeLandCost(state, name); }
         if (!remand_countered && def.params.land_search_on_resolve && def.params.land_search_count > 0
             && (def.card.IsInstant() || def.card.IsSorcery()))
         {
@@ -86754,7 +86810,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // creature (executor twin: the end of EffectHandler::Resolve, after MoveToGraveyard). One bool test elsewhere.
         DropOfHoneyStateCheck(state);
 
-        if (is_sacrifice && !def.params.tutor_land_to_battlefield && !sac_before_land_search)
+        if (is_sacrifice && !def.params.tutor_land_to_battlefield && !sac_before_land_search
+            && !announced_land_sacrifice_paid)
         {
             // Shard Volley's additional cost: paid post-resolution here (order-irrelevant for a
             // damage spell -- the sacrificed land and the effect never interact). Crop Rotation

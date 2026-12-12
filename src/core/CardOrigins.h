@@ -41,6 +41,21 @@ inline void FoldCardOrigin(const Card& card, Emit emit)
 template<class Emit>
 inline void FoldTriadRulesState(const GameState& state, Emit emit)
 {
+    if (state.casting_library_mask != 0)
+    {
+        emit(0x43415354434F5354ull); emit(state.casting_library_mask);
+        for (int player = 0; player != 2; ++player)
+        {
+            if ((state.casting_library_mask & (1u << player)) == 0) { continue; }
+            emit(state.players[player].library.CastingNewTopHidden());
+        }
+        for (const auto& entry : state.stack)
+        {
+            if (!entry.casting_announcement) { continue; }
+            emit(entry.source.m_number); emit(entry.source.m_name_hash);
+            emit(entry.controller_index);
+        }
+    }
     if (!state.triad_rules_observable) { return; }
     emit(0x545249414452554Cull);
     emit(state.pending_gy_shuffles[2]);

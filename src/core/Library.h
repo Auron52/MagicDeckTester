@@ -66,7 +66,7 @@ public:
     Library(const Library& o)
         : m_cards(o.m_cards.begin() + static_cast<std::ptrdiff_t>(o.m_top), o.m_cards.end()),
           m_bottom_known(o.m_bottom_known), m_bottom_placed(o.m_bottom_placed), m_known_top(o.m_known_top),
-          m_seal(o.m_seal)
+          m_seal(o.m_seal), m_cast_visibility(o.m_cast_visibility)
     {
     }
     Library& operator=(const Library& o)
@@ -78,7 +78,7 @@ public:
             m_bottom_known = o.m_bottom_known;
             m_bottom_placed = o.m_bottom_placed;
             m_known_top = o.m_known_top;
-            m_seal = o.m_seal;
+            m_seal = o.m_seal; m_cast_visibility = o.m_cast_visibility;
         }
         return *this;
     }
@@ -86,7 +86,8 @@ public:
     // holds exactly the source's old contents and keeps it.
     Library(Library&& o) noexcept
         : m_cards(std::move(o.m_cards)), m_top(o.m_top), m_bottom_known(o.m_bottom_known),
-          m_bottom_placed(o.m_bottom_placed), m_known_top(o.m_known_top), m_seal(o.m_seal)
+          m_bottom_placed(o.m_bottom_placed), m_known_top(o.m_known_top), m_seal(o.m_seal),
+          m_cast_visibility(o.m_cast_visibility)
     {
         o.m_seal = 0;
     }
@@ -96,7 +97,7 @@ public:
         {
             m_cards = std::move(o.m_cards);
             m_top = o.m_top; m_bottom_known = o.m_bottom_known; m_bottom_placed = o.m_bottom_placed;
-            m_known_top = o.m_known_top; m_seal = o.m_seal;
+            m_known_top = o.m_known_top; m_seal = o.m_seal; m_cast_visibility = o.m_cast_visibility;
             o.m_seal = 0;
         }
         return *this;
@@ -107,12 +108,21 @@ public:
     // Two libraries holding the same SEAL are equal without the walk (see SEAL below).
     bool operator==(const Library& o) const
     {
+        if (m_cast_visibility != o.m_cast_visibility) { return false; }
         if (m_seal != 0 && m_seal == o.m_seal) { return true; }
         return size() == o.size() && m_bottom_known == o.m_bottom_known && m_bottom_placed == o.m_bottom_placed
             && m_known_top == o.m_known_top
             && std::equal(m_cards.begin() + static_cast<std::ptrdiff_t>(m_top), m_cards.end(),
                           o.m_cards.begin() + static_cast<std::ptrdiff_t>(o.m_top));
     }
+
+    // CR 401.5-6: this copied latch remembers a top-changing operation even
+    // if a shuffle returns the same physical card. Mutable card access is for
+    // reading or setup identity stamps; game top changes use the APIs below.
+    std::uint8_t BeginCastingTopVisibility()
+    { const auto before = m_cast_visibility; m_cast_visibility = 1; return before; }
+    void RestoreCastingTopVisibility(std::uint8_t before) { m_cast_visibility = before; }
+    bool CastingNewTopHidden() const { return (m_cast_visibility & 2) != 0; }
 
     // ---- SEAL: a content identity for the complete equality above (MTG_LIB_SEAL; 2026-11-29) -------------------
     // INVARIANT: two Library objects whose m_seal is equal and nonzero hold logically equal contents (the live window
@@ -183,6 +193,8 @@ public:
     // is still "these positions known"). Never called by play unless the blind mode is on.
     void BlindUnknownOrder(std::uint64_t salt)
     {
+        // Counterfactual sampling is not a game event. Preserve the copied
+        // announcement latch; visible top positions have already been fixed.
         m_seal = 0;
         const std::size_t n = size();
         if (n < 2) { return; }
@@ -259,8 +271,8 @@ public:
 
     // --- mutation (forwarded; the passed iterators already point into the live window) ---
     // A push_back is a BOTTOM placement by a game action (see KNOWN LIBRARY INFORMATION above).
-    void push_back(const Card& c) { m_seal = 0; m_cards.push_back(c); NotePlacedBottom(); }
-    void push_back(Card&& c)      { m_seal = 0; m_cards.push_back(std::move(c)); NotePlacedBottom(); }
+    void push_back(const Card& c) { if (empty()) { NoteCastingTopChange(); } m_seal = 0; m_cards.push_back(c); NotePlacedBottom(); }
+    void push_back(Card&& c)      { if (empty()) { NoteCastingTopChange(); } m_seal = 0; m_cards.push_back(std::move(c)); NotePlacedBottom(); }
 
     // erase / insert keep the known-position mask aligned with the live positions (an insert is a
     // placement the owner knows; an insert at the very bottom is a bottom placement).
@@ -269,6 +281,7 @@ public:
         m_seal = 0;
         const std::size_t n0  = size();
         const std::size_t idx = static_cast<std::size_t>(pos - (m_cards.cbegin() + static_cast<std::ptrdiff_t>(m_top)));
+        if (idx == 0) { NoteCastingTopChange(); }
         KnownErase(idx);
         if (m_bottom_placed > 0 && idx < n0 && idx >= n0 - std::min<std::size_t>(m_bottom_placed, n0)) { --m_bottom_placed; }
         return m_cards.erase(pos);
@@ -278,6 +291,7 @@ public:
         m_seal = 0;
         const std::size_t n0  = size();
         const std::size_t idx = static_cast<std::size_t>(pos - (m_cards.cbegin() + static_cast<std::ptrdiff_t>(m_top)));
+        if (idx == 0) { NoteCastingTopChange(); }
         KnownInsert(idx, n0);
         return m_cards.insert(pos, c);
     }
@@ -286,6 +300,7 @@ public:
         m_seal = 0;
         const std::size_t n0  = size();
         const std::size_t idx = static_cast<std::size_t>(pos - (m_cards.cbegin() + static_cast<std::ptrdiff_t>(m_top)));
+        if (idx == 0) { NoteCastingTopChange(); }
         KnownInsert(idx, n0);
         return m_cards.insert(pos, std::move(c));
     }
@@ -294,6 +309,7 @@ public:
     void assign(InputIt first, InputIt last)
     {
         m_seal = 0;
+        NoteCastingTopChange();
         m_cards.assign(first, last);
         m_top = 0;
         m_bottom_known = 0;
@@ -314,6 +330,7 @@ public:
             // opponent is forced to draw from an empty library.
             throw std::runtime_error("DrawTop called on empty library");
         }
+        NoteCastingTopChange();
         // Move the top card out and advance the cursor (O(1), no shift). The vacated slot
         // joins the dead prefix and is never read again (dropped on the next copy).
         indexcarry::NoteNumber(m_cards[m_top].m_number);
@@ -359,6 +376,7 @@ public:
     // the same algorithm over n cards yields the same permutation.
     void Shuffle(uint64_t seed)
     {
+        NoteCastingTopChange();
         m_seal = 0;
         m_bottom_known = 0;   // a shuffle forgets the known bottom pile
         m_bottom_placed = 0;  // ...and every known position (KNOWN LIBRARY INFORMATION)
@@ -403,12 +421,19 @@ public:
     // Shuffle, including its cross-platform permutation.
     void ShuffleUnseen(uint64_t seed)
     {
+        // Counterfactual sampling is not a game event. Preserve the copied
+        // announcement latch; visible top positions have already been fixed.
         m_seal = 0;
         const std::size_t n = size();
         const std::size_t fixed_bottom = KnownBottom();
         const std::size_t placed_bottom = BottomPlaced();
         if (m_known_top == 0 && fixed_bottom == 0 && placed_bottom == 0)
-        { Shuffle(seed); return; }
+        {
+            const auto visibility = m_cast_visibility;
+            Shuffle(seed);
+            m_cast_visibility = visibility;
+            return;
+        }
         const std::size_t block = std::max(fixed_bottom, placed_bottom);
         std::vector<std::size_t> upper, bottom;
         upper.reserve(n - block);
@@ -463,6 +488,7 @@ public:
     }
     void ShuffleByKey(uint64_t seed)
     {
+        NoteCastingTopChange();
         m_seal = 0;
         m_bottom_known = 0;   // a shuffle forgets the known bottom pile
         m_bottom_placed = 0;  // ...and every known position (KNOWN LIBRARY INFORMATION)
@@ -518,6 +544,7 @@ public:
     }
 
 private:
+    void NoteCastingTopChange() { if (m_cast_visibility & 1) { m_cast_visibility |= 2; } }
     static inline thread_local const Library* s_unknown_draw_target = nullptr;
     static inline thread_local int* s_unknown_draw_count = nullptr;
     void NotePlacedBottom() { m_seal = 0; if (m_bottom_placed < 0xFF) { ++m_bottom_placed; } }
@@ -552,6 +579,7 @@ private:
     std::uint8_t      m_bottom_placed = 0;   // see KNOWN LIBRARY INFORMATION
     std::uint32_t     m_known_top = 0;       // see KNOWN LIBRARY INFORMATION
     std::uint64_t     m_seal = 0;            // see SEAL (0 = unsealed); +8 bytes, MTG_LIB_SEAL 2026-11-29
+    std::uint8_t m_cast_visibility = 0;
     static inline std::atomic<std::uint64_t> s_next_seal{1};
 };
-static_assert(sizeof(Library) == 40, "Library grew -- see the packing note above its fields");
+static_assert(sizeof(Library) == 48, "Library grew -- see the packing note above its fields");

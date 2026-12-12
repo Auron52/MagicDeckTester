@@ -4,6 +4,7 @@
 #include "core/EffectHandler.h"
 #include "mtg_test_seam.h"
 #include "core/SpellEffects.h"
+#include "core/CastAnnouncement.h"
 #include "core/HeuristicDefaults.h"
 
 namespace
@@ -247,4 +248,133 @@ TEST_CASE("free cast source: both hosts consume native exile and file foreign sp
         CHECK(CardOwnerHead(result->opponent2_graveyard[0], 0) == 2);
         CHECK(result->spells_cast_this_turn == state.spells_cast_this_turn + 1);
     }
+}
+
+TEST_CASE("free cast source: announcement owns physical zone and stack entry before costs")
+{
+    GameState state;
+    Card bolt = FreeCastDef("Lightning Bolt").card;
+    bolt.m_number = 7;
+    state.players[0].hand.push_back(bolt);
+    StackEntry earlier;
+    earlier.type = StackEntry::EntryType::Triggered;
+    earlier.source = FreeCastDef("Platinum Emperion").card;
+    earlier.source.m_number = 51;
+    state.stack.push_back(earlier);
+    StackEntry spell;
+    spell.type = StackEntry::EntryType::Spell;
+    spell.source = bolt;
+    spell.chosen_x = 0;
+    {
+        CastAnnouncement cast(state, bolt, CastAnnouncement::Zone::Hand, spell);
+        REQUIRE(cast.Active());
+        CHECK(state.players[0].hand.empty());
+        REQUIRE(state.stack.size() == 2);
+        CHECK(state.stack.back().casting_announcement);
+        state.stack.erase(state.stack.begin()); // owned entry shifts, but remains exact
+        for (int n = 20; n != 60; ++n)
+        { Card drawn = bolt; drawn.m_number = n; state.players[0].hand.push_back(drawn); }
+        spell.chosen_x = 3;
+        REQUIRE(cast.SetEntry(spell));
+        CHECK(state.stack.front().chosen_x == 3);
+        CHECK(cast.Physical().m_number == 7);
+        REQUIRE(cast.Commit());
+    }
+    REQUIRE(state.stack.size() == 1);
+    CHECK_FALSE(state.stack.front().casting_announcement);
+    CHECK(state.players[0].hand.size() == 40);
+    CHECK(state.casting_library_mask == 0);
+}
+
+TEST_CASE("free cast source: top visibility latches across changes and copied payment states")
+{
+    GameState state;
+    CardDefinition multiverse = FreeCastDef("Platinum Emperion");
+    multiverse.params.library_top_look = true;
+    Permanent source;
+    source.card = multiverse.card;
+    source.card.m_def = &multiverse;
+    source.card.m_number = 51;
+    state.battlefield.push_back(source);
+    Card bolt = FreeCastDef("Lightning Bolt").card;
+    bolt.m_number = 7;
+    Card forest = FreeCastDef("Forest").card;
+    forest.m_number = 8;
+    state.players[0].hand.push_back(bolt);
+    state.players[0].library.push_back(forest);
+    StackEntry entry;
+    entry.type = StackEntry::EntryType::Spell;
+    entry.source = bolt;
+    REQUIRE(LibraryTopLookable(state));
+    {
+        CastAnnouncement cast(state, bolt, CastAnnouncement::Zone::Hand, entry);
+        REQUIRE(cast.Active());
+        CHECK(LibraryTopLookable(state)); // unchanged old top is still visible
+        state.players[0].library.Shuffle(1); // same sole card, but reveal continuity broke
+        CHECK_FALSE(LibraryTopLookable(state));
+        GameState copied = state;
+        CHECK_FALSE(LibraryTopLookable(copied));
+        GameState assigned;
+        assigned = copied;
+        CHECK_FALSE(LibraryTopLookable(assigned));
+        GameState moved = std::move(assigned);
+        CHECK_FALSE(LibraryTopLookable(moved));
+        REQUIRE(cast.Commit());
+        CHECK(LibraryTopLookable(state));
+    }
+    state.stack.clear();
+    entry.source = forest;
+    const Library original = state.players[0].library;
+    {
+        CastAnnouncement cast(state, forest, CastAnnouncement::Zone::LibraryTop, entry);
+        REQUIRE(cast.Active());
+        CHECK(state.players[0].library.empty());
+        CHECK_FALSE(LibraryTopLookable(state));
+    }
+    CHECK(state.players[0].library == original);
+    CHECK(state.stack.empty());
+}
+
+TEST_CASE("free cast source: failed native announcement restores exact object and grant only")
+{
+    GameState state;
+    Card bolt = FreeCastDef("Lightning Bolt").card;
+    bolt.m_number = 110007;
+    bolt.m_origin_head = Card::OriginHead::Opponent2;
+    state.exile.push_back(bolt);
+    state.exile_play_permissions.push_back({bolt.m_number, 0, state.TurnSeq(), true});
+    const auto original_grants = state.exile_play_permissions;
+    StackEntry spell;
+    spell.type = StackEntry::EntryType::Spell;
+    spell.source = bolt;
+    {
+        CastAnnouncement failed(state, bolt, CastAnnouncement::Zone::Exile, spell);
+        REQUIRE(failed.Active());
+        CHECK(state.exile.empty());
+        CHECK(state.exile_play_permissions.empty());
+        state.players[0].life = 13; // other real effects are outside a source receipt
+        Card other = FreeCastDef("Forest").card;
+        other.m_number = 91;
+        state.players[0].hand.push_back(other);
+    }
+    REQUIRE(state.exile.size() == 1);
+    CHECK(state.exile.front() == bolt);
+    CHECK(state.exile_play_permissions == original_grants);
+    CHECK(state.players[0].life == 13);
+    CHECK(state.players[0].hand.size() == 1);
+    CHECK(state.stack.empty());
+    {
+        CastAnnouncement cast(state, bolt, CastAnnouncement::Zone::Exile, spell);
+        REQUIRE(cast.Active());
+        StackEntry other;
+        other.type = StackEntry::EntryType::Triggered;
+        other.source = FreeCastDef("Platinum Emperion").card;
+        other.source.m_number = 52;
+        state.stack.push_back(other);
+        REQUIRE(cast.CommitForInlineResolution());
+    }
+    CHECK(state.exile.empty());
+    CHECK(state.exile_play_permissions.empty());
+    REQUIRE(state.stack.size() == 1);
+    CHECK(state.stack.front().source.m_number == 52);
 }

@@ -23,6 +23,7 @@
 #include "../core/GameEngine.h"
 #include "../core/EffectHandler.h"   // PushCastTriggers (real-stack cascade/demonstrate)
 #include "../core/SpellEffects.h"
+#include "../core/CastAnnouncement.h"
 #include "../core/Companion.h"
 #include "../core/RolloutTouch.h"
 #include "../core/GameSetup.h"   // gamesetup::BlindSearchSalt (the known-respecting blind search)
@@ -11174,7 +11175,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // memory: Goblins s3815127 gi5126 d3 b10, std::length_error). Re-found by the copy's stable number right
     // after the payment, the twin of the rollout apply_one fix (sac-mana-outlet-as-deferred-source.md).
     Card* hand_card_p = &hand_card_in;
-    const Card physical_cast_card = hand_card_in;
+    Card physical_cast_card = hand_card_in;
     const bool from_exile = riders.exile_cast_source_number > 0;
     const bool mana_waived = riders.free_mana_source_number > 0 || from_exile;
     if (mana_waived && replicate_count < 0) { replicate_count = 0; }
@@ -11699,6 +11700,15 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // A LURRUS permission cast (gy_cast_src >= 0) is a graveyard cast: THE shared GraveyardCastSpellCost,
     // as the rollout's apply_one prices it (Patrician Geist's "{1} less from your graveyard" lives there).
     // Identical to EffectiveCost for a card with no flashback_cost when no Geist is out.
+    std::optional<CastAnnouncement> announcement;
+    if (riders.cast_from_top || mana_waived)
+    {
+        const auto source_zone = riders.cast_from_top ? CastAnnouncement::Zone::LibraryTop
+            : from_exile ? CastAnnouncement::Zone::Exile : CastAnnouncement::Zone::Hand;
+        announcement.emplace(state, physical_cast_card, source_zone, entry);
+        if (!announcement->Active()) { return; }
+        hand_card_p = &physical_cast_card;
+    }
     ManaCost effective = riders.miracle && def->params.miracle_cost.has_value()
         ? EffectiveSpellCostWithBase(*def, state, *def->params.miracle_cost)
         : gy_cast_src >= 0 ? GraveyardCastSpellCost(*def, state, splice_count + 1)
@@ -12055,15 +12065,13 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             SubManaCost(g_line_unpaid_cost, rep_share);
         }
     }
-    // Re-find the cast card by its stable number: the payment above may have sacrificed creatures
-    // whose death triggers reallocated the hand (see hand_card_p). Same element when nothing moved.
-    if (riders.cast_from_top)
+    if (!announcement)
     {
-        if (ap.library.empty() || ap.library.front().m_number != hand_card_number) { return; }
-        hand_card_p = &ap.library.front();
+        hand_card_p = nullptr;
+        for (Card& card : cast_zone)
+        { if (card.m_number == hand_card_number) { hand_card_p = &card; break; } }
+        if (hand_card_p == nullptr) { return; }
     }
-    else for (Card& hc : cast_zone)
-    { if (hc.m_number == hand_card_number) { hand_card_p = &hc; break; } }
 
     if (m_logger)
     {
@@ -12183,10 +12191,11 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     const int pitch_cast_number = (*hand_card_p).m_number;   // `hand_card` dies with the erase below
     // Lurrus: the cast is paid, so its permission is spent (apply_one spends at the same point).
     if (gy_cast_src >= 0) { ConsumeGyCastPermission(state, state.active_player_index, gy_cast_src); }
-    if (riders.cast_from_top) { ap.library.DrawTop(); }
-    else if (from_exile) { TakePermittedExileCard(state, state.active_player_index, hand_card_number); }
-    else cast_zone.erase(std::find_if(cast_zone.begin(), cast_zone.end(),
-        [hand_card_p](const Card& c) { return &c == hand_card_p; }));
+    if (!announcement)
+    {
+        cast_zone.erase(std::find_if(cast_zone.begin(), cast_zone.end(),
+            [hand_card_number](const Card& card) { return card.m_number == hand_card_number; }));
+    }
     // ...and the PITCH half of the evoke cost (validated before payment above): exile the pinned red
     // card -- any copy of that name other than the cast card (lockstep twin of apply_one).
     if (cast_pitch)
@@ -12292,7 +12301,11 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
 
     entry.haste_from_mana = haste_from_mana;   // Generator Servant: EnterBattlefield grants temp_haste
     const int cast_number = entry.source.m_number;   // the ripple entries' "own spell" number (PushCastTriggers)
-    state.stack.push_back(std::move(entry));
+    if (announcement)
+    {
+        if (!announcement->SetEntry(entry) || !announcement->Commit()) { return; }
+    }
+    else { state.stack.push_back(std::move(entry)); }
     free_source_claim.Commit();
 
     // Paying life to zero is legal, but the SBA ends the game before any CAST

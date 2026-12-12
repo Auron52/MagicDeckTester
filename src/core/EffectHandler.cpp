@@ -1709,6 +1709,7 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
                 {
                     StackEntry copy = original;
                     copy.is_copy = true;
+                    copy.casting_announcement = false;
                     // Krark permits new targets for the copy. Fiery Gambit is the
                     // creature-targeted spell in this deck; offer the live board.
                     if (def.params.fiery_gambit && g_play_target_chooser)
