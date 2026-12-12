@@ -569,6 +569,10 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 || def.card.HasType(CardType::Artifact) || def.card.IsLand()
                 || def.card.HasType(CardType::Planeswalker))
             {
+                // An Aura whose chosen target is now illegal does not enter;
+                // neither its own ETB nor Light-Paws can trigger (CR 608.2b).
+                if (def.params.is_aura && !def.params.aura_is_bestow_face && !AuraSpellCastLegal(state,entry.controller_index,def,entry.enchant_target))
+                { MoveToGraveyard(state,entry); return true; }
                 EnterBattlefield(state, entry, def);
                 // Aura (Bogles): attach to the searched creature (enchant_target), then fire
                 // Light-Paws' tutor-attach. Set aura_attached_to on the JUST-entered permanent
@@ -580,7 +584,7 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                         ResolveEnchantTarget(state, entry.controller_index, entry.enchant_target,
                                              def.params.is_land_aura,
                                              static_cast<int>(state.battlefield.size()) - 1,
-                                             &def.params);
+                                             &def.params, &def);
                     // Colossification's ETB tap, right after the attach (see ResolveAuraEnterTapHost
                     // for why it is not in FireOwnEtbTriggers). Main-phase cast -> respond window.
                     ResolveAuraEnterTapHost(state, static_cast<int>(state.battlefield.size()) - 1,

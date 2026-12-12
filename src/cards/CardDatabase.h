@@ -2553,10 +2553,10 @@ struct CardParams
     // a pure cantrip that needs the spell on the stack. Read by the remand rider only.
     bool cant_be_countered = false;
     // "Protection from spells that are one or more colors" (Emrakul, the Aeons Torn; CR 702.16). Read by
-    // SpellTargetBlockedByProtection: a COLORED SPELL can't target this permanent (CR 702.16b) -- every spell
-    // target enumerator (the {X} count-target burn order shared by the search, the rollout, the executor and
-    // the viewer; the fixed any-target burn pins; Aura spells) skips it. Abilities (a colorless Ulamog trigger,
-    // Drop of Honey's enchantment trigger) are not spells and are unaffected.
+    // SpellTargetBlockedByProtection rejects colored burn/Aura spell targets (CR 702.16b);
+    // SpellDamageBlockedByProtection prevents colored spell damage at the final damage recipient
+    // (CR 702.16e), unless damage cannot be prevented. Abilities remain distinct. General spell
+    // target coverage, Bestow fallback and replacement/prevention ordering remain separate obligations.
     bool protection_from_colored_spells = false;
 
     // Hinata, Dawn-Crowned's static: "Spells you cast cost {1} less to cast for each target."

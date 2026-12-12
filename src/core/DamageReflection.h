@@ -73,6 +73,7 @@ struct SourceRef
     Card card;
     int  controller  = 0;
     bool is_creature = false;
+    bool is_spell = false; // source zone/kind captured with LKI, independent of color/type
 };
 
 // A damage RECIPIENT: a player (id = player index) or a permanent (id = its Card::m_number, a stable id
@@ -161,6 +162,7 @@ struct PendingTrig
 struct BatchResult
 {
     int creatures_hit = 0;   // distinct creatures dealt damage
+    int creature_damage = 0;// actual damage after redirection and prevention
     int deaths        = 0;   // creatures this event's own SBA pass put into a graveyard
 };
 
@@ -457,6 +459,8 @@ inline BatchResult ApplyOne(GameState& s, const Batch& b)
         }
         const Permanent* q = FindPerm(s, a.to.id);
         if (q == nullptr || !q->card.IsCreature()) { continue; }
+        const SourceRef& source = b.src[static_cast<std::size_t>(a.src)];
+        if (source.is_spell && SpellDamageBlockedByProtection(s, *q, source.card)) { continue; }
         bool merged = false;
         for (CreatureTotal& c : ct) { if (c.number == a.to.id) { c.amount += a.amount; merged = true; break; } }
         if (!merged) { ct.push_back({ a.to.id, a.amount }); }
@@ -513,6 +517,7 @@ inline BatchResult ApplyOne(GameState& s, const Batch& b)
         if (q == nullptr) { continue; }
         q->damage += c.amount;
         ++r.creatures_hit;
+        r.creature_damage += c.amount;
     }
     for (const PlayerTotal& p : pt)
     {
@@ -676,11 +681,11 @@ inline BatchResult DealDamageBatchCore(GameState& s, const Batch& b)
 // A symmetric "N damage to each creature" sweep (Pyroclasm's damage_all_creatures; Blasphemous Act,
 // Chain Reaction) as ONE event from the spell (a noncreature source). The armed body of
 // PerformDamageAllCreatures, which keeps its legacy body for every unarmed deck.
-inline void Sweep(GameState& s, int controller, const CardDefinition& def, int dmg)
+inline int Sweep(GameState& s, int controller, const CardDefinition& def, int dmg, bool source_is_spell)
 {
-    if (dmg <= 0) { return; }
+    if (dmg <= 0) { return 0; }
     Batch b;
-    b.src.push_back({ def.card, controller, def.card.IsCreature() });
+    b.src.push_back({ def.card, controller, def.card.IsCreature(), source_is_spell });
     for (const Permanent& q : s.battlefield)
     {
         if (!q.card.IsCreature()) { continue; }
@@ -695,6 +700,7 @@ inline void Sweep(GameState& s, int controller, const CardDefinition& def, int d
                       + " to each creature (" + std::to_string(r.creatures_hit) + " hit, "
                       + std::to_string(r.deaths) + " died)");
     }
+    return r.creature_damage;
 }
 
 // MTG_RFX_VERIFY backstop, beside the dmgev decision-boundary backstops: nothing may be in flight.
@@ -1014,7 +1020,8 @@ inline std::uint64_t CycleTrigKey(std::uint64_t h, const PendingTrig& t)
     h = CycleMix(h, static_cast<std::uint64_t>(t.kind));
     h = CycleMix(h, static_cast<std::uint64_t>(static_cast<std::uint32_t>(t.src.card.m_number)));
     h = CycleMix(h, static_cast<std::uint64_t>(t.src.card.m_name_hash));
-    h = CycleMix(h, static_cast<std::uint64_t>(t.src.controller) * 2 + (t.src.is_creature ? 1u : 0u));
+    h = CycleMix(h, static_cast<std::uint64_t>(t.src.controller) * 4
+                    + (t.src.is_creature ? 1u : 0u) + (t.src.is_spell ? 2u : 0u));
     h = CycleMix(h, static_cast<std::uint64_t>(static_cast<std::uint32_t>(t.self_number)));
     h = CycleMix(h, static_cast<std::uint64_t>(static_cast<std::uint32_t>(t.amount)));
     h = CycleMix(h, static_cast<std::uint64_t>(t.lock_life ? 1u : 0u));
@@ -2089,7 +2096,7 @@ inline OrderClass ClassifyForOrder(const GameState& s, const PendingTrig& t)
 inline bool SameTrigger(const PendingTrig& a, const PendingTrig& b)
 {
     if (a.aura_host != 0 || b.aura_host != 0) { return a.aura_host == b.aura_host && a.amount == b.amount; }
-    return a.kind == b.kind && a.self_number == b.self_number && a.src.card.m_number == b.src.card.m_number
+    return a.kind == b.kind && a.self_number == b.self_number && a.src.card.m_number == b.src.card.m_number && a.src.is_spell == b.src.is_spell
         && a.amount == b.amount && a.lock_life == b.lock_life && a.fixed_player == b.fixed_player;
 }
 

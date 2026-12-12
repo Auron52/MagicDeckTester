@@ -50038,7 +50038,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // narrowing), and MTG_UNPRUNE=landaurahost / human play reopens every land, which is
             // what the 5f pruned-vs-unpruned A/B compares against.
             std::vector<int> aura_hosts =
-                LegalEnchantTargets(state, state.active_player_index, def.params);
+                LegalEnchantTargets(state, state.active_player_index, def.params, &def);
             // GUILTY CONSCIENCE's host (aura_host_damage_back; step 9b): the deck provider may RESTRICT the host set
             // (StuffyDollProvider: ONE host by default, two in the USER's split case -- a USER-approved heuristic
             // prune, lifted by MTG_UNPRUNE=gchost). Anything added is dropped; an emptied list keeps the engine's.
@@ -50150,6 +50150,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 for (const Permanent& p : state.battlefield)
                 {
                     if (p.controller_index != state.active_player_index || !p.card.IsCreature()) { continue; }
+                    if (SpellTargetBlockedByProtection(p,def)) { continue; }
                     int ssrc = 0;
                     if (!CreatureHasShroud(p, state, &ssrc) || ssrc == 0) { continue; }
                     if (other_hosts < 2) { continue; }   // the shrouded creature is the only body
@@ -50209,7 +50210,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 CardDatabase::Instance().Lookup(def.card.m_name.str() + " (Bestowed)");
             if (bdef != nullptr)
             {
-                for (int tgt_num : LegalEnchantTargets(state, state.active_player_index, bdef->params))
+                for (int tgt_num : LegalEnchantTargets(state, state.active_player_index, bdef->params, bdef))
                 {
                     Action a;
                     a.kind           = Action::Kind::CastFromHand;
@@ -55541,7 +55542,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // only while the host is a legal target for the recast (not shrouded).
                     // Autonomous only -- a human performs the same chain step by step.
                     static const bool s_chain = EnvOn("MTG_AURA_SWAP_CHAIN", true);   // DEFAULT ON; =0 disables
-                    if (s_chain && repick && !HumanPlayActive() && CreatureTargetableByAuraSpell(*hp, state, state.active_player_index))
+                    if (s_chain && repick && !HumanPlayActive() && CreatureTargetableByAuraSpell(*hp, state, state.active_player_index, pd))
                     {
                         int n_in = 0;
                         for (const Card& hc2 : ap.hand)
@@ -84824,6 +84825,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         }
         bool direct_damage_resolved = true;
         if (remand_countered) { /* X is back in hand: nothing resolves (see the REMAND block) */ }
+        else if (def.params.is_aura && !def.params.aura_is_bestow_face && !AuraSpellCastLegal(state,state.active_player_index,def,enchant_target))
+        {
+            Card failed = def.card;
+            failed.PreservePhysicalIdentityFrom(physical_cast_card);
+            failed.m_number = cast_number;
+            CardOwnersGraveyard(state,failed,state.active_player_index).push_back(UnkickedSpellCard(def,failed));
+        }
         else if (def.tmpl == CardTemplate::DirectDamage && fiery_target_legal)
         {
             NoncombatTriggerScope noncombat_scope(state);
@@ -86433,7 +86441,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     ResolveEnchantTarget(state, state.active_player_index, enchant_target,
                                          def.params.is_land_aura,
                                          static_cast<int>(state.battlefield.size()) - 1,
-                                         &def.params);
+                                         &def.params, &def);
                 // Colossification's ETB tap -- lockstep with EffectHandler's executor attach.
                 ResolveAuraEnterTapHost(state, static_cast<int>(state.battlefield.size()) - 1,
                                         /*respond_window=*/true);
@@ -89480,7 +89488,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                         // since enumeration shrouds it, and the chain stops there (never retargets).
                         bool host_ok = false;
                         for (const Permanent& hp : state.battlefield)
-                        { if (hp.card.m_number == host) { host_ok = CreatureTargetableByAuraSpell(hp, state, me); break; } }
+                        { if (hp.card.m_number == host) { host_ok = CreatureTargetableByAuraSpell(hp, state, me, wd); break; } }
                         if (!host_ok) { break; }
                         apply_one(wd->card.m_name.str(), false, false, 0, false, 0, std::string{}, 0, 0, -1, -1, 0,
                                   std::string{}, host, false, -1, 0, 0, 0, false, false, false);
@@ -93012,16 +93020,23 @@ static void AppendSequencedAuraCandidates(const GameState& state, std::vector<Ac
             a.enchant_target = num;
             cands.push_back(std::move(a));
         };
-        const std::vector<int> frozen = LegalEnchantTargets(state, active, def->params);
+        const std::vector<int> frozen = LegalEnchantTargets(state, active, def->params, def);
         for (const Permanent& p : state.battlefield)
         {
-            if (p.controller_index != active || !p.card.IsCreature()) { continue; }
+            // Shroud may be removed by a co-selected Greaves move. Protection from this
+            // spell persists through that move; leave the existing dynamic-shroud filter in charge.
+            if (p.controller_index != active || !p.card.IsCreature()
+                || SpellTargetBlockedByProtection(p,*def)) { continue; }
             const int num = p.card.m_number;
             if (num <= 0) { continue; }
             if (std::find(frozen.begin(), frozen.end(), num) != frozen.end()) { continue; }  // already legal
             inject(num);
         }
-        for (int ci : hand_creatures) { inject(ap.hand[static_cast<size_t>(ci)].m_number); }   // (1b)
+        for (int ci : hand_creatures)
+        {
+            Permanent host; host.card = ap.hand[static_cast<size_t>(ci)]; host.controller_index = active;
+            if (CreatureTargetableByAuraSpell(host,state,active,def)) { inject(host.card.m_number); }
+        }   // (1b)
     }
 }
 
@@ -93033,8 +93048,8 @@ static bool SubsetHasUnenabledRestrictedAura(const GameState& state,
                                              const std::vector<Action>& cands, const std::vector<int>& sel)
 {
     const int active = state.active_player_index;
-    auto frozen_legal = [&](const CardParams& pp, int tgt) {
-        const std::vector<int> f = LegalEnchantTargets(state, active, pp);
+    auto frozen_legal = [&](const CardDefinition& def, int tgt) {
+        const std::vector<int> f = LegalEnchantTargets(state, active, def.params, &def);
         return std::find(f.begin(), f.end(), tgt) != f.end();
     };
     for (int idx : sel)
@@ -93045,7 +93060,7 @@ static bool SubsetHasUnenabledRestrictedAura(const GameState& state,
         if (!cd || !cd->params.is_aura) { continue; }
         if (cd->params.aura_enchant_requires != "another_aura"
             && cd->params.aura_enchant_requires != "modified") { continue; }
-        if (frozen_legal(cd->params, c.enchant_target)) { continue; }   // no enabler needed
+        if (frozen_legal(*cd, c.enchant_target)) { continue; }   // no enabler needed
         bool enabled = false;
         for (int jdx : sel)
         {
@@ -93056,7 +93071,7 @@ static bool SubsetHasUnenabledRestrictedAura(const GameState& state,
             if (!dd || !dd->params.is_aura) { continue; }
             // A valid enabler is legal on that creature itself: plain aura, or restricted-but-frozen-legal.
             if (dd->params.aura_enchant_requires.empty()
-                || frozen_legal(dd->params, d.enchant_target)) { enabled = true; break; }
+                || frozen_legal(*dd, d.enchant_target)) { enabled = true; break; }
         }
         if (!enabled) { return true; }
     }
@@ -93072,7 +93087,7 @@ static bool IsConditionalRestrictedAura(const GameState& state, const Action& a)
     if (!d || !d->params.is_aura) { return false; }
     if (d->params.aura_enchant_requires != "another_aura"
         && d->params.aura_enchant_requires != "modified") { return false; }
-    const std::vector<int> f = LegalEnchantTargets(state, state.active_player_index, d->params);
+    const std::vector<int> f = LegalEnchantTargets(state, state.active_player_index, d->params, d);
     return std::find(f.begin(), f.end(), a.enchant_target) == f.end();
 }
 
@@ -93127,6 +93142,8 @@ static void AppendCreatureTargetAuraCandidates(const GameState& state, std::vect
         if (def->params.is_land_aura) { continue; }
         for (int ci : hand_creatures)
         {
+            Permanent host; host.card = ap.hand[ci]; host.controller_index = state.active_player_index;
+            if (!CreatureTargetableByAuraSpell(host,state,state.active_player_index,def)) { continue; }
             Action a;
             a.kind           = Action::Kind::CastFromHand;
             a.card_name      = ap.hand[i].m_name;
@@ -156392,7 +156409,7 @@ void TurnSolver::TraceAuraHostProof(const GameState& state, bool is_pre_combat, 
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         std::vector<int> al{ a.enchant_target };
         auto add = [&](int n) { if (n > 0 && std::find(al.begin(), al.end(), n) == al.end()) { al.push_back(n); } };
-        for (int n : LegalEnchantTargets(state, me, d->params)) { add(n); }
+        for (int n : LegalEnchantTargets(state, me, d->params, d)) { add(n); }
         const bool plain = d->params.aura_enchant_requires.empty();
         if (plain) { for (int n : cast_nums) { add(n); } }
         // Greaves-shrouded hosts whose grantor this plan moves to a different creature.

@@ -3527,7 +3527,7 @@ void StuffyDollProvider::IndestructibleGrantTargetCandidates(const GameState& s,
         }
         if (gc != nullptr)
         {
-            std::vector<int> hosts = LegalEnchantTargets(s, me, gc->params);
+            std::vector<int> hosts = LegalEnchantTargets(s, me, gc->params, gc);
             if (hosts.size() > 1) { DamageBackAuraHostCandidates(s, *gc, hosts); }   // lifted by its own gate inside
             for (int h : hosts)
             {

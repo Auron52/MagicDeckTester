@@ -801,3 +801,123 @@ TEST_CASE("free cast source: actual Multiverse copies expose independent hand to
     CHECK(state.players[0].lands_played_this_turn == 1);
     CHECK(FreeHandOrTopCastSourceLive(state,state.battlefield[0])); // land play spends no free spell use
 }
+
+
+TEST_CASE("free cast source: Emrakul forbids colored Aura spells while colorless casts and nonspell attachments remain legal")
+{
+    GameState state; state.phase = Phase::PreCombatMain;
+    state.battlefield.push_back(FreeCastPermanent("Emrakul, the Aeons Torn",71));
+    const auto& colored = FreeCastDef("Colossification");
+    const auto& colorless = FreeCastDef("Eldrazi Conscription");
+    CHECK(LegalEnchantTargets(state,0,colored.params,&colored).empty());
+    CHECK(LegalEnchantTargets(state,0,colorless.params,&colorless) == std::vector<int>{71});
+    CHECK_FALSE(AuraSpellCastLegal(state,0,colored,71));
+    CHECK_FALSE(AuraSpellCastLegal(state,0,colored,0));
+    CHECK_FALSE(FreeCastHasLegalTargets(state,0,colored));
+    CHECK(AuraSpellCastLegal(state,0,colorless,71));
+    CHECK(AuraCouldEnchant(state,colored.params,state.battlefield.front())); // PUT does not target
+    state.battlefield.push_back(FreeCastPermanent("Voyaging Satyr",72));
+    CHECK(LegalEnchantTargets(state,0,colored.params,&colored) == std::vector<int>{72});
+    CHECK(ResolveEnchantTarget(state,0,71,false,-1,&colored.params,&colored) == 0);
+}
+
+TEST_CASE("free cast source: a pending Aura with illegal sole target never enters or retargets")
+{
+    GameState state; state.phase = Phase::PreCombatMain;
+    state.battlefield.push_back(FreeCastPermanent("Emrakul, the Aeons Torn",71));
+    state.battlefield.push_back(FreeCastPermanent("Voyaging Satyr",72));
+    state.battlefield.push_back(FreeCastPermanent("Light-Paws, Emperor's Voice",73));
+    Card fetched = FreeCastDef("Rancor").card; fetched.m_number = 80;
+    state.players[0].library.push_back(fetched);
+    const auto& aura = FreeCastDef("Colossification");
+    StackEntry pending; pending.source = aura.card; pending.source.m_number = 7;
+    pending.source.m_origin_head = Card::OriginHead::Opponent2;
+    pending.controller_index = 0; pending.enchant_target = 71;
+    REQUIRE(EffectHandler::Resolve(state,pending,aura));
+    CHECK(state.battlefield.size() == 3);
+    CHECK(state.players[0].graveyard.empty());
+    REQUIRE(state.opponent2_graveyard.size() == 1);
+    CHECK(state.opponent2_graveyard.front().m_number == 7);
+    CHECK(state.opponent2_graveyard.front().m_origin_head == Card::OriginHead::Opponent2);
+    CHECK(state.players[0].library.size() == 1); // no Light-Paws ETB search
+    CHECK_FALSE(state.battlefield[1].tapped); // no Colossification ETB on substitute target
+}
+
+TEST_CASE("free cast source: both cast hosts refuse a colored native Aura before spending permission")
+{
+    GameState initial; initial.phase = Phase::PreCombatMain;
+    initial.battlefield.push_back(FreeCastPermanent("Emrakul, the Aeons Torn",71));
+    Card aura = FreeCastDef("Colossification").card; aura.m_number = 7;
+    initial.exile.push_back(aura);
+    initial.exile_play_permissions.push_back({7,0,initial.TurnSeq(),true});
+    Action forged; forged.kind = Action::Kind::CastFromHand; forged.card_name = aura.m_name;
+    forged.def = &FreeCastDef("Colossification"); forged.hand_index = -1;
+    forged.exile_cast_source_number = forged.cast_card_number = 7;
+    forged.enchant_target = 71;
+    TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(forged);
+    GameState rollout = initial; TurnSolver::ApplyPlan(rollout,plan,true);
+    GameState executor = initial; AIEngine ai(MulliganProfile::DefaultProfile(),1);
+    MtgTestSeam::CommitPhasePlan(ai,plan,true);
+    ai.TakeTurn(executor,true,[](GameState&) {});
+    for (const GameState* result : {static_cast<const GameState*>(&rollout),static_cast<const GameState*>(&executor)})
+    {
+        CHECK(result->spells_cast_this_turn == 0);
+        CHECK(result->battlefield.size() == 1);
+        REQUIRE(result->exile.size() == 1);
+        CHECK(ExilePermissionFor(*result,0,7) != nullptr);
+    }
+}
+
+TEST_CASE("free cast source: Aura protection injection preserves a Human Greaves release and restricted enabler")
+{
+    GameState state; state.phase = Phase::PreCombatMain;
+    state.players[0].lands_played_this_turn = 1;
+    state.floating_mana.Add(Color::White,8);
+    state.battlefield.push_back(FreeCastPermanent("Emrakul, the Aeons Torn",71));
+    state.battlefield.push_back(FreeCastPermanent("Mother of Runes",72));
+    state.battlefield.push_back(FreeCastPermanent("Lightning Greaves",73));
+    state.battlefield.back().equipped_to = 71;
+    Card plain = FreeCastDef("Ethereal Armor").card; plain.m_number = 7;
+    Card restricted = FreeCastDef("Daybreak Coronet").card; restricted.m_number = 8;
+    state.players[0].hand = {plain,restricted};
+    const auto offered = TurnSolver::CollectActionsForTest(state,true);
+    for (const Action& a : offered)
+    {
+        if (a.kind == Action::Kind::CastFromHand) { CHECK(a.enchant_target != 71); }
+    }
+    const auto protected_plans = TurnSolver::EnumerateMainPlans(state,true);
+    for (const auto& plan : protected_plans)
+    {
+        for (const Action& a : plan.actions)
+        {
+            if (a.kind == Action::Kind::CastFromHand) { CHECK(a.enchant_target != 71); }
+        }
+    }
+    if (!HumanPlayActive()) { return; }
+    // Shroud is removable by the plan's equip; the plain Aura then enables Coronet.
+    state.battlefield.front().card = FreeCastDef("Voyaging Satyr").card;
+    state.battlefield.front().card.m_number = 71;
+    const auto plans = TurnSolver::EnumerateMainPlans(state,true);
+    const TurnSolver::Plan* selected = nullptr;
+    for (const auto& plan : plans)
+    {
+        bool move = false, armor = false, coronet = false;
+        for (const Action& a : plan.actions)
+        {
+            move |= a.kind == Action::Kind::Equip && a.sac_source_id == 73 && a.sac_victim_id == 72;
+            armor |= a.kind == Action::Kind::CastFromHand && a.card_name == "Ethereal Armor" && a.enchant_target == 71;
+            coronet |= a.kind == Action::Kind::CastFromHand && a.card_name == "Daybreak Coronet" && a.enchant_target == 71;
+        }
+        if (move && armor && coronet) { selected = &plan; break; }
+    }
+    REQUIRE(selected != nullptr);
+    GameState after = state;
+    TurnSolver::ApplyPlan(after,*selected,true);
+    for (const char* name : {"Ethereal Armor","Daybreak Coronet"})
+    {
+        const auto aura = std::find_if(after.battlefield.begin(),after.battlefield.end(),[&](const Permanent& p)
+        { return p.card.m_name == name; });
+        REQUIRE(aura != after.battlefield.end());
+        CHECK(aura->aura_attached_to == 71);
+    }
+}

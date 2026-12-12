@@ -1,0 +1,33 @@
+{
+  "kind": "sequential reviewed patch; context preserves live Human edits",
+  "patch_sha256": "f50b3a89e91d53a87b53231d9385e9563009836601cf4b4d54a466d76f96716e",
+  "members": {
+    "src/ai/AIEngine.cpp": {
+      "before": "ba3bf9d32ede3b1bcd21cc74766ea298cf80042558d271f8ff0dedf8d054eaef",
+      "after": "8d266968ea02d3ef7a0fcfcb457786f0127b6b9754d458de6fbb3f414ea2ec22"
+    },
+    "src/ai/DecisionProviders.cpp": {
+      "before": "40b27ae13773d0e08dc622df9735998a69fb26fb59cd9498f19e196bc39a80be",
+      "after": "e3d31ecb5efc2d6f43b4b46016529ec043bfa777dede8ca2a073cbbf5ea9b41d"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "before": "c1a30de54dc2515d01b0f70d487c10db5e19b8e2e44276618cadddcaa5aace2d",
+      "after": "e3f4f71de4b547ccc0c5ee0d4de4c5771fc8eff6685afeb5b6024dcb88930305"
+    },
+    "src/core/EffectHandler.cpp": {
+      "before": "213939a278c50eccf6c5cc582baab14d11ac0c4bfab4ea28887a88d7903cf6f0",
+      "after": "0188a96e052b91e39ba4f915b51a77fd88937dc7b8350350a9309cd120495b3b"
+    },
+    "src/core/SpellEffects.h": {
+      "before": "38cf12510fe4ef0a92791eba30e82f78d7ca868a570c6203d385f937b89f9737",
+      "after": "44c565e6e3f517212b2ff3e8230a1571386f0883e55ed3911ba43d309a384a47"
+    },
+    "test/unit/test_free_cast_sources.cpp": {
+      "before": "17686ac80dd154d2ad8eeb9446b824721c5ccecc01e189358c1ebc3af1ae04dc",
+      "after": "b16ba916195b5f363bc5bcc96018ceb8a37546f54dd246bc5381edeb34d2bd52"
+    }
+  },
+  "review": "d00f56 plus late protection-only Greaves/sequence correction",
+  "state": "ADOPTED UNBUILT UNRUN; V31 precedes patch",
+  "open": "full prevention/replacement ordering, generic protection, Bestow fallback"
+}

@@ -7681,8 +7681,11 @@ inline bool PermanentHasShroud(const Permanent& p, const GameState& state)
 // onto a Greaves'd Bruna). NOT the predicate for a non-targeting put/attach (Bruna's attack trigger,
 // Arcanum Wings' aura swap, CR 303.4f) -- that is AuraCouldEnchant below.
 // MTG_LEGACY_SHROUD=1 restores the old unenforced behaviour (the same hatch the equip-target rule uses).
-inline bool CreatureTargetableByAuraSpell(const Permanent& creature, const GameState& state, int controller)
+inline bool SpellTargetBlockedByProtection(const Permanent& p, const CardDefinition& spell);
+inline bool CreatureTargetableByAuraSpell(const Permanent& creature, const GameState& state, int controller,
+                                            const CardDefinition* spell = nullptr)
 {
+    if (spell != nullptr && SpellTargetBlockedByProtection(creature, *spell)) { return false; }
     static const bool legacy = EnvOn("MTG_LEGACY_SHROUD");
     if (legacy) { return true; }
     if (CreatureHasShroud(creature, state)) { return false; }
@@ -7888,7 +7891,7 @@ inline bool CreatureHasVigilance(const Permanent& creature, const GameState& sta
 // The m_numbers of creatures `controller` controls that an Aura with these params may legally
 // enchant (CR 601.2c). Empty => the aura is uncastable (no legal target) and stays in hand.
 inline std::vector<int> LegalEnchantTargets(const GameState& state, int controller,
-                                            const CardParams& pp)
+                                            const CardParams& pp, const CardDefinition* spell = nullptr)
 {
     std::vector<int> out;
     // "Enchant land" (Wild Growth / Fertile Ground / Overgrowth / Trace of Abundance): the host is a
@@ -7904,7 +7907,8 @@ inline std::vector<int> LegalEnchantTargets(const GameState& state, int controll
             // "Enchant Forest" (Utopia Sprawl): the enchant restriction narrows the host type.
             if (!LandAuraHostOk(state, p, pp)) { continue; }
             // An Aura spell TARGETS its host (CR 303.4a), so a shrouded land is not a legal one.
-            if (LandHasShroud(p, state)) { continue; }
+            if (LandHasShroud(p, state)
+                || (spell != nullptr && SpellTargetBlockedByProtection(p,*spell))) { continue; }
             out.push_back(p.card.m_number);
         }
         return out;
@@ -7916,7 +7920,7 @@ inline std::vector<int> LegalEnchantTargets(const GameState& state, int controll
         if (pp.aura_enchant_requires == "modified"     && !CreatureIsModified(p, state)) { continue; }
         // An Aura spell TARGETS its host (CR 303.4a): a shrouded creature (Lightning Greaves) is not
         // a legal one -- the land arm above has always enforced this; the creature arm did not.
-        if (!CreatureTargetableByAuraSpell(p, state, controller)) { continue; }
+        if (!CreatureTargetableByAuraSpell(p, state, controller, spell)) { continue; }
         out.push_back(p.card.m_number);
     }
     return out;
@@ -7962,8 +7966,13 @@ inline int AuraCastHostByRank(const GameState& state, int controller, int aura_s
 // predates the restriction, byte-identical.
 inline int ResolveEnchantTarget(const GameState& state, int controller, int enchant_target,
                                 bool land_aura = false, int aura_slot = -1,
-                                const CardParams* land_pp = nullptr)
+                                const CardParams* land_pp = nullptr, const CardDefinition* spell = nullptr)
 {
+    if (spell != nullptr && enchant_target > 0)
+    {
+        const auto legal = LegalEnchantTargets(state,controller,spell->params,spell);
+        if (std::find(legal.begin(),legal.end(),enchant_target) == legal.end()) { return 0; }
+    }
     if (land_aura)
     {
         static const CardParams kAnyLand = [] { CardParams q; q.is_land_aura = true; return q; }();
@@ -7996,7 +8005,7 @@ inline int ResolveEnchantTarget(const GameState& state, int controller, int ench
     // legal TARGET as the Aura spell resolves (CR 608.2b), and the fallback must not pick one either.
     for (const Permanent& p : state.battlefield)
         if (p.controller_index == controller && p.card.IsCreature()
-            && p.card.m_number == enchant_target && CreatureTargetableByAuraSpell(p, state, controller))
+            && p.card.m_number == enchant_target && CreatureTargetableByAuraSpell(p, state, controller, spell))
         { return enchant_target; }
     if (enchant_target > 0)
     {
@@ -8028,7 +8037,7 @@ inline int ResolveEnchantTarget(const GameState& state, int controller, int ench
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != controller || !p.card.IsCreature()) { continue; }
-        if (!CreatureTargetableByAuraSpell(p, state, controller)) { continue; }
+        if (!CreatureTargetableByAuraSpell(p, state, controller, spell)) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         int auras = 0;
         for (const Permanent& a : state.battlefield)
@@ -15928,6 +15937,9 @@ inline void DrainPendingSelfBounces(GameState& state)
 // respected, kills fire FireOppCreatureDies (Massacre Wurm watchers). Shared by BOTH worlds
 // (executor Custom-spell resolution + rollout apply_one) so the realised board matches the
 // searched line. Untargeted sweep: no decision surface, nothing for a chooser to override.
+inline bool SpellTargetBlockedByProtection(const Permanent& p, const Card& spell);
+inline bool SpellDamageBlockedByProtection(const GameState& state, const Permanent& p, const Card& spell);
+inline bool SpellTargetBlockedByProtection(const Permanent& p, const CardDefinition& spell);
 inline void PerformMvCastDamageOppCreatures(GameState& state, int controller,
                                             const CardDefinition& def)
 {
@@ -15939,7 +15951,8 @@ inline void PerformMvCastDamageOppCreatures(GameState& state, int controller,
     for (std::size_t i = state.battlefield.size(); i-- > 0; )
     {
         Permanent& q = state.battlefield[i];
-        if (q.controller_index != opp || !q.card.IsCreature()) { continue; }
+        if (q.controller_index != opp || !q.card.IsCreature()
+            || SpellDamageBlockedByProtection(state, q, def.card)) { continue; }
         ++hit;
         q.damage += dmg;
         if (q.damage >= q.EffectiveToughness()
@@ -21015,14 +21028,10 @@ inline bool AttachSpellCastLegal(const GameState& state, int controller)
 // (TurnSolver's apply_one) and the executor's (AIEngine::CastSpellFromHand), both BEFORE paying.
 inline bool AuraSpellCastLegal(const GameState& state, int controller, const CardDefinition& def, int enchant_target)
 {
-    if (!def.params.is_aura || def.params.is_land_aura || enchant_target <= 0) { return true; }
-    for (const Permanent& p : state.battlefield)
-    {
-        if (p.controller_index == controller && p.card.IsCreature() && p.card.m_number == enchant_target
-            && CreatureTargetableByAuraSpell(p, state, controller))
-        { return true; }
-    }
-    return false;
+    if (!def.params.is_aura) { return true; }
+    const auto legal = LegalEnchantTargets(state,controller,def.params,&def);
+    return enchant_target <= 0 ? !legal.empty()
+                              : std::find(legal.begin(),legal.end(),enchant_target) != legal.end();
 }
 
 // The IDENTITY CLASS of a creature as an attach HOST, shared by the two attach-effect enumerations
@@ -21390,18 +21399,19 @@ inline bool FixedTargetedBurn(const CardDefinition& d)
 struct FixedBurnPin { int first = 0; int second = -2; int paired_controller = -1; };
 inline thread_local int g_paired_burn_stage = 0;
 inline thread_local int g_paired_burn_controller = -1;
-// PROTECTION FROM COLORED SPELLS (CardParams::protection_from_colored_spells; Emrakul, the Aeons Torn). CR 702.16b:
-// a permanent with protection from spells that are one or more colors can't be the target of such a spell. True
-// when `spell` is a colored spell (CR 105.2: any color in its color mask) and `p` has the protection. A colorless
-// spell and every ABILITY (not a spell) target it freely. Damage from a colored spell is also prevented (CR
-// 702.16e), but in a goldfish game that damage only ever arrives through a target, so refusing the target is
-// the whole of it (no deck that holds Emrakul casts a colored non-targeted creature-damage spell).
-inline bool SpellTargetBlockedByProtection(const Permanent& p, const CardDefinition& spell)
+// CR 702.16b/e: Emrakul cannot be targeted or damaged by a colored spell.
+// This predicate describes a SPELL source. A permanent's activated/triggered
+// ability does not acquire that source kind from its definition or color.
+inline bool SpellTargetBlockedByProtection(const Permanent& p, const Card& spell)
 {
-    if (spell.card.ColorCount() == 0) { return false; }
+    if (spell.ColorCount() == 0) { return false; }
     const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
     return pd != nullptr && pd->params.protection_from_colored_spells;
 }
+inline bool SpellTargetBlockedByProtection(const Permanent& p, const CardDefinition& spell)
+{ return SpellTargetBlockedByProtection(p, spell.card); }
+inline bool SpellDamageBlockedByProtection(const GameState& state, const Permanent& p, const Card& spell)
+{ return !DamageCantBePreventedNow(state) && SpellTargetBlockedByProtection(p, spell); }
 inline bool BurnPermanentTargetLegal(const GameState& s, int caster, const Permanent& p)
 {
     if (CreatureHasShroud(p, s)) { return false; }
@@ -23742,7 +23752,7 @@ inline void PerformEndStepSelfSacrifices(GameState& state)
 // Sovereign was treated as 3/4 rather than its real 5/6. Two wrongs kept the worlds in lockstep.
 // The SBA has since been corrected to the lord/CDA/equipment-inclusive value, so mirroring the old
 // behaviour here would now be the thing that desyncs them.
-namespace dmgrx { inline void Sweep(GameState& s, int controller, const CardDefinition& def, int dmg); }
+namespace dmgrx { inline int Sweep(GameState& s, int controller, const CardDefinition& def, int dmg, bool source_is_spell = true); }
 inline int CreatureCount(const GameState& state, int controller_index);   // defined below
 // THE damage of a symmetric "N damage to each creature" sweep, read at RESOLUTION by both dispatch
 // sites (EffectHandler's Custom-spell resolution and the rollout's apply_one): the printed N
@@ -23755,14 +23765,14 @@ inline int SweepDamageAmount(const GameState& state, const CardDefinition& def)
     if (def.params.damage_all_creatures_count_creatures) { return CreatureCount(state, 0) + CreatureCount(state, 1); }
     return 0;
 }
-inline void PerformDamageAllCreatures(GameState& state, int controller,
-                                      const CardDefinition& def, int dmg)
+inline int PerformDamageAllCreatures(GameState& state, int controller,
+                                     const CardDefinition& def, int dmg, bool source_is_spell = true)
 {
-    if (dmg <= 0) { return; }
+    if (dmg <= 0) { return 0; }
     // DAMAGE REFLECTION (core/DamageReflection.h): on an armed deck the sweep is ONE damage event of
     // the shared pipeline (aggregation, inline SBA, the "is dealt damage" triggers it raises). Every
     // other deck keeps the legacy body below, byte-for-byte.
-    if (state.reflect_armed) { dmgrx::Sweep(state, controller, def, dmg); return; }
+    if (state.reflect_armed) { return dmgrx::Sweep(state, controller, def, dmg, source_is_spell); }
     (void)controller;
     struct SweptDeath { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; DelayedDeathHead death_damage; };
     std::vector<SweptDeath> died;
@@ -23772,7 +23782,7 @@ inline void PerformDamageAllCreatures(GameState& state, int controller,
     // that omission is the whole difference from the opponent-only twin).
     for (Permanent& q : state.battlefield)
     {
-        if (!q.card.IsCreature()) { continue; }
+        if (!q.card.IsCreature() || (source_is_spell && SpellDamageBlockedByProtection(state, q, def.card))) { continue; }
         ++hit;
         q.damage += dmg;
     }
@@ -23819,6 +23829,7 @@ inline void PerformDamageAllCreatures(GameState& state, int controller,
                       + " to each creature (" + std::to_string(hit) + " hit, "
                       + std::to_string(died.size()) + " died)");
     }
+    return dmg * hit;
 }
 
 // ---- Prevent Damage phase I3 FIRING COUNTERS (MTG_PD_STATS=1 prints them at exit) -------------
@@ -26056,14 +26067,12 @@ inline void ResolveEtbReturnGyEquipment(GameState& state, int controller, const 
 // UNARMED (a deck with a sweeper but none of the damage-event cards): the legacy raw `life -=` to
 // both players, no own-death model -- nothing else carries these params today.
 inline void PerformDamageEachCreatureAndPlayer(GameState& state, int controller,
-                                               const CardDefinition& def, int amt)
+                                               const CardDefinition& def, int amt, bool source_is_spell = true)
 {
     if (amt <= 0) { return; }
     const lifechange::LockSnapshot life_locks = lifechange::Snapshot(state);
     const int tamanoa_lki = state.dmg_events_armed ? dmgev::CountTamanoa(state, controller) : 0;
-    int creatures = 0;
-    for (const Permanent& q : state.battlefield) { if (q.card.IsCreature()) { ++creatures; } }
-    PerformDamageAllCreatures(state, controller, def, amt);
+    const int creature_damage = PerformDamageAllCreatures(state, controller, def, amt, source_is_spell);
     const int opp_hit = amt * gamesetup::OpponentHeads();
     if (g_play_event_sink != nullptr)
     {
@@ -26075,7 +26084,7 @@ inline void PerformDamageEachCreatureAndPlayer(GameState& state, int controller,
     {
         dmgev::DealDamageEvent(state, controller, def.card.IsCreature(), /*combat=*/false,
                                /*to_self=*/amt, /*to_opp=*/opp_hit,
-                               /*to_creatures_total=*/amt * creatures,
+                               /*to_creatures_total=*/creature_damage,
                                def.card.m_name.str().c_str(), tamanoa_lki, &life_locks);
         return;
     }
@@ -47596,7 +47605,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // the state can move between plan and apply (a pain tap, a gain engine that died).
             if (!PingAllSelfSafe(state, controller, *d)) { break; }
             PerformDamageEachCreatureAndPlayer(state, controller, *d,
-                                               std::max(1, d->params.ping_all_amount));
+                                               std::max(1, d->params.ping_all_amount), /*source_is_spell=*/false);
             break;
         }
         case PermAbilityMode::ActivatedDig:
@@ -67580,7 +67589,7 @@ inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const Ca
     // not cast, exactly as an Aura with no host. [Disclosed gap: "cascade into Remand on the cascading
     // spell" is a legal line this engine cannot express; no Remand deck runs a free-cast walk.]
     if (pp.counters_target_spell_to_hand || pp.counters_target_spell_to_graveyard) { return false; }
-    if (pp.is_aura) { return !LegalEnchantTargets(s, controller, pp).empty(); }
+    if (pp.is_aura) { return !LegalEnchantTargets(s, controller, pp, &d).empty(); }
     if (pp.attach_target_equipment) { return AttachSpellCastLegal(s, controller); }
     if (pp.bounce_opponent_nonland_permanent)
     { return OpponentNonlandTargetIndex(s, controller, 0) >= 0
@@ -68651,7 +68660,7 @@ inline int AuraCastHostByRank(const GameState& state, int controller, int aura_s
         for (const Permanent& p : state.battlefield)
         {
             if (p.controller_index != controller || !p.card.IsCreature()) { continue; }
-            if (!CreatureTargetableByAuraSpell(p, state, controller)) { continue; }
+            if (!CreatureTargetableByAuraSpell(p, state, controller, ad)) { continue; }
             if (pass == 0 && ad != nullptr && !AuraCouldEnchant(state, ad->params, p)) { continue; }
             GameState t = state;
             t.battlefield[static_cast<std::size_t>(aura_slot)].aura_attached_to = p.card.m_number;
