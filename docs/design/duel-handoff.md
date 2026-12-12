@@ -1149,3 +1149,7 @@ response, then the Wave leaves and returns it; creature sweeper -> Wave exiles t
 sweeper kills only the Wave, its leave trigger returns them, Opalescence survives as a non-creature; two Waves guarding
 each other), and that the opponent's search/forecast models EE's defence when it weighs casting removal or a sweeper.
 Completeness defect if missing (searched options in the response window, never a greedy pick); agent launched 12-12.
+USER follow-up 12-12 (verbatim): "So they aren't particularly weak against burn in that way. The only way the deck is weak
+against burn is in taking face damage. Also note that Searing Blaze can be confounded this way." (Burn's creature removal
+is answered by the Wave line; Searing Blaze's creature half is dodged, its player half still resolves, CR 608.2b. The
+audit covers the three burn decks and Searing Blaze.)
