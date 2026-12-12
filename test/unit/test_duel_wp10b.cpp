@@ -684,3 +684,21 @@ TEST_CASE("Duel EE defence (b): Reverent Silence (destroy all enchantments) -- t
     CHECK(save->counter == duelresp::Option::Counter::None);
     for (const duelresp::Option& o : m) { CHECK(o.label.find("Opalescence") == std::string::npos); }
 }
+
+TEST_CASE("Duel EE defence (b): Reverent Silence with NO Opalescence -- a threatened Grove (no creature) is still "
+          "offered its sacrifice for the tutor")
+{
+    // The A/B regression of the creature-only threat list (EV vs BS, antilife e009_g06): with Opalescence out of play
+    // nothing of ours is a creature, the Wave has nothing to save, and the Grove's own answer must survive.
+    Board b = MakeBoard(/*grove=*/true);
+    b.own.battlefield.erase(b.own.battlefield.begin() + Idx(b.own, 1));   // Opalescence gone
+    RefreshTypeStatics(b.own);
+    ProjectOwn(b);
+    const StackEntry silence = Spell("Reverent Silence", 72, {});
+    const std::vector<duelresp::Option> m = Menu(b, AfterCastSite(silence));
+    INFO(Labels(m));
+    const duelresp::Option* sac = Labelled(m, "Sterling Grove sacrificed (tutor", false);
+    REQUIRE(sac != nullptr);
+    CHECK(sac->counter == duelresp::Option::Counter::None);
+    CHECK(Labelled(m, "Parallax Wave exiles", false) == nullptr);
+}
