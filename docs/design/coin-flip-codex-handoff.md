@@ -9,15 +9,22 @@ Physical outcomes exactnative, quality2, full16 NOT launched since remaining
 cost gatefails. Evidence preserved hinata-literal-spasm-v6-screen.tar.gz285689bytes
 SHA466c970b6dcc233dcf28bfff964d577592ca2869048d89c13938c7364adae5c2 +JSON.
 
-Next narrow source amendment (unbuilt): onlyfirst_setup optimistic blue quantity
+Fresh next narrow source amendment FROZEN/BUILDING: PRIMARY
+hinata-spasm-literal-v7 wrapper2743647/body2743673/session6695/final-only
+completion1080;539beforeproofPASS, two4GiBcompiler slots, fresh nproc32/memory
+projection20GiB. Onlyfirst_setup optimistic blue quantity
 upper bound uses shared SourceColorCapLive (GROSS filter2, conditionalovercount,
 unknown=>declineprune) pluscurrentliteralU/wild. NoOPSnegativeprune/nonemptyHEAD
 change. Newfixture oneIslandcannotfundUU, Island+floatUcan, Bluffs gross2kept even
 withoutfeed. Existing first-onlyunused-tapped-face fold retained. Sourcechanges
 are WIP5files on c502; no default/adoption/quality/cap waiver. Prepare v7 two4GiB
 compiler slots: protectedCG9+compiler8+host3=20GiB, actualfreshadmission required.
-V6 historicalproofs/archive immutable; prepared fullruntime-v3 remains unlaunched
-and will require final build retarget before use.
+V6 historicalproofs/archive immutable; its completed actual binary ff74242e233d80c490ed2cdbad7e0160f3a0b8fabad91d462753a26fb4fa8724 retained
+at v6-shipped-probe/frozen-binary/mtg before v7 link. Fresh PREPARED_ONLY
+hinata-spasm-literal-v7-shipped-probe and runtime-v4 retain exact2/exact16 scope,
+all539current sources and v7actual/proof preflight, native/v5/v6 baselines plus
+actualbinary/manifestSHA checks. No engine launched; wait actual1080/all5markers0.
+Earlier runtime-v3 stays historical/unlaunched, do not launch stale v6 retarget.
 
 CG9dc0abc76 source and Coin00ad1fcf7 evidence docs PUSHED, bounded2caseWIN4proved.
 Protected currentCG2688203/start48236093 remains11/180 ACTIVE/frozen, noduplicate.
