@@ -83,6 +83,22 @@ GameState RevealState(bool telepathy)
     return s;
 }
 
+// The other side's Telepathy as a side's duel state really holds it: the owner's permanent through Snapshot (which
+// renames every non-cross-side card "<name> (opp)" and renumbers it kProjBase + n), controller 1 here.
+Permanent ProjectedTelepathy()
+{
+    EnsureCardsTp();
+    GameState owner;
+    owner.active_player_index = 0;
+    owner.battlefield.push_back(PermTp("Telepathy", 900, 0));
+    const duel::PublicView v = duel::Snapshot(owner);
+    REQUIRE(v.perms.size() == 1u);
+    Permanent p = v.perms[0].perm;
+    p.controller_index = 1;
+    p.owner_index = 1;
+    return p;
+}
+
 struct NcScope
 {
     bool canon, known;
@@ -105,9 +121,13 @@ TEST_CASE("Telepathy: the static is read for the card and its projection, and re
     GameState s = RevealState(true);
     CHECK(duel::HandRevealed(s, 1));         // player 0's Telepathy: its opponent's hand is revealed
     CHECK_FALSE(duel::HandRevealed(s, 0));   // ...never its controller's own
-    // The other side's PROJECTION of a Telepathy (controller 1 in this side's state) reveals this side's hand.
+    // The other side's PROJECTION of a Telepathy (controller 1 in this side's state, "Telepathy (opp)") reveals this
+    // side's hand. (The first build read the bare name only, so the projection revealed nothing.)
+    const Permanent proj = ProjectedTelepathy();
+    CHECK(proj.card.m_name.str() == "Telepathy (opp)");
+    CHECK(revealed_hands::RevealsOpponentHands(proj.card));
     GameState t = RevealState(false);
-    t.battlefield.push_back(PermTp("Telepathy", duel::kProjBase + 900, 1));
+    t.battlefield.push_back(proj);
     CHECK(duel::HandRevealed(t, 0));
     CHECK_FALSE(duel::HandRevealed(t, 1));
     CHECK_FALSE(duel::HandRevealed(RevealState(false), 1));
@@ -195,7 +215,7 @@ TEST_CASE("Telepathy: the library view of a revealed hand holds the library alon
     for (int i = 0; i < 20; ++i) { pool.push_back(CardTp(i % 2 ? "Forest" : "Lightning Bolt", 10 + i)); }
     for (int i = 0; i < 5; ++i) { s.players[0].hand.push_back(pool[static_cast<std::size_t>(i)]); }
     s.players[0].library.assign(pool.begin() + 5, pool.end());
-    s.battlefield.push_back(PermTp("Telepathy", duel::kProjBase + 900, 1));
+    s.battlefield.push_back(ProjectedTelepathy());
     std::vector<int> lib;
     for (int i = 5; i < 20; ++i) { lib.push_back(duel::kProjBase + 10 + i); }
     auto view = [&](std::uint64_t seed)

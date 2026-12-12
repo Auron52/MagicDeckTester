@@ -17,7 +17,7 @@ struct Card;
 
 namespace revealed_hands
 {
-// The card (a real permanent or the other side's projection of one: same name) has the static.
+// The card (a real permanent, or the other side's projection of one: "<name> (opp)") has the static.
 bool RevealsOpponentHands(const Card& c);
 // CardDatabase load: `name` carries opponents_play_with_hands_revealed.
 void Note(const std::string& name);
