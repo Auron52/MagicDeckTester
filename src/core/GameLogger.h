@@ -88,7 +88,7 @@ public:
     // from_library_top: the land was played from the library TOP (Courser of Kruphix) rather than
     // the hand. Folds a "T" into the digest ONLY when true and adds `"from": "library_top"` to the
     // JSON action, so every hand land -- every land of every other deck -- logs byte-identically.
-    void LogPlayLand(int card_num, const std::string& card_name, bool from_library_top = false);
+    void LogPlayLand(int card_num, const std::string& card_name, bool from_library_top = false, int exile_source_number = 0);
     // chosen_x: the resolved X for {X} spells (Crackle / Reality Spasm); -1 if the
     // spell has no {X} in its cost (so the viewer only shows "X=N" when meaningful).
     // targets: who/what the spell points at (Crackle -> opponent face, removal -> a creature).
@@ -247,6 +247,7 @@ private:
         std::string ability;
         // PLAY_LAND: played from the library top (Courser of Kruphix), not the hand.
         bool        from_library_top = false;
+        int         exile_source_number = 0;
     };
 
     struct PhaseEntry

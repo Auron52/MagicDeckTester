@@ -43,6 +43,7 @@ inline void FoldTriadRulesState(const GameState& state, Emit emit)
 {
     if (!state.triad_rules_observable) { return; }
     emit(0x545249414452554Cull);
+    emit(state.pending_gy_shuffles[2]);
     bool observes_opponent_top = true;
     auto card = [&](const Card& c, std::uint64_t zone, std::uint64_t position)
     {

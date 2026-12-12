@@ -89,9 +89,9 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     if (def.params.upkeep_triad_exile_free_play) { state.triad_rules_observable = true; }
     Permanent perm;
     perm.card              = def.card;
-    perm.card.m_number     = entry.source.m_number;  // preserve per-copy ID from cast
+    perm.card.PreservePhysicalIdentityFrom(entry.source);
     perm.controller_index  = entry.controller_index;
-    perm.owner_index       = entry.controller_index;
+    perm.owner_index       = CardOwnerPlayer(entry.source, entry.controller_index);
     perm.entered_this_turn = true;
     // Generator Servant: haste-tagged mana was spent on this creature spell -> "it gains haste until
     // end of turn" (the permanent it becomes; CR 611.2c). Lockstep twin: apply_one's creature-enter
@@ -113,7 +113,7 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
         if (src_bi >= 0)
         {
             perm.card          = state.battlefield[src_bi].card;
-            perm.card.m_number = entry.source.m_number;
+            perm.card.PreservePhysicalIdentityFrom(entry.source);
             if (def.params.enter_as_copy_of_creature)
             { perm.card.m_subtypes.push_back("Illusion"); }
             // Display provenance: the board now shows the COPIED card's name, so record the
@@ -292,14 +292,14 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     // creature is staged under that same per-copy ID -- an adventure is one card, not two. LOCKSTEP
     // with the rollout's instant/sorcery line in TurnSolver's apply_one.
     if (d != nullptr
-        && StageAdventureParent(state, entry.controller_index, *d, entry.source.m_number))
+        && StageAdventureParent(state, entry.controller_index, *d, entry.source.m_number, &entry.source))
     { return; }
     // "Exile Living Wish": a self-exiling spell goes to EXILE instead.
     if (d != nullptr && d->params.exiles_self_on_resolve)
     { state.exile.push_back(entry.source); return; }
     if (d != nullptr && IsWalkBuyback(*d, entry.tutor_target))
     {
-        EnterHand(state, entry.controller_index, entry.source, HandEntryReason::Recur);
+        EnterCardOwnersHand(state, entry.controller_index, entry.source, HandEntryReason::Recur);
         return;
     }
     // Green Sun's Zenith: "Shuffle Green Sun's Zenith into its owner's library." LOCKSTEP with the
@@ -318,7 +318,7 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     // KICKER (CR 702.33): entry.source is the "(Kicked)" face the cast swapped in, but the card that
     // goes to the graveyard is the printed spell card (CR 608.2m). LOCKSTEP with the rollout's
     // instant/sorcery line in TurnSolver's apply_one. Identity for every non-kicked resolution.
-    state.players[entry.controller_index].graveyard.push_back(
+    CardOwnersGraveyard(state, entry.source, entry.controller_index).push_back(
         d != nullptr ? UnkickedSpellCard(*d, entry.source) : entry.source);
 }
 
@@ -588,7 +588,7 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 {
                     // The awaken cast has one target. If it is illegal, the whole spell
                     // fails to resolve: no extra turn and no self-exile (CR 608.2b).
-                    state.players[entry.controller_index].graveyard.push_back(entry.source);
+                    CardOwnersGraveyard(state, entry.source, entry.controller_index).push_back(entry.source);
                     return true;
                 }
                 if (entry.awaken)

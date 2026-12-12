@@ -332,6 +332,7 @@ add_executable(mtg-test
     test/unit/test_ordered_tutor.cpp
     test/unit/test_triad_permissions.cpp
     test/unit/test_free_cast_sources.cpp
+    test/unit/test_triad_land.cpp
     test/unit/test_life_changes.cpp
     test/unit/test_searing_legacy_deaths.cpp
     test/unit/test_bloodsun_lotus.cpp
@@ -755,6 +756,7 @@ add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_ordered_tutor.cpp
     test/unit/test_triad_permissions.cpp
     test/unit/test_free_cast_sources.cpp
+    test/unit/test_triad_land.cpp
     test/unit/test_life_changes.cpp
     test/unit/test_searing_legacy_deaths.cpp
     test/unit/test_terastodon_k.cpp

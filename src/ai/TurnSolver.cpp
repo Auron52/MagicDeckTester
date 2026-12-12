@@ -1,3 +1,4 @@
+#include "../core/TriadPermissions.h"
 #include "../core/CardOrigins.h"
 #include "../core/WorkCounters.h"
 #include "../core/Tier1Ledger.h"
@@ -3571,7 +3572,9 @@ inline bool SameSlot(const TurnSolver::Plan& a, const TurnSolver::Plan& b)
     {
         const Action& x = a.actions[i];
         const Action& y = b.actions[i];
-        if (x.cast_card_number != y.cast_card_number
+        if (x.free_mana_source_number != y.free_mana_source_number
+            || x.exile_cast_source_number != y.exile_cast_source_number
+            || x.cast_card_number != y.cast_card_number
             || x.card_name != y.card_name || x.kind != y.kind || x.hand_index != y.hand_index
             || x.enchant_target != y.enchant_target || x.sac_source_id != y.sac_source_id
             || x.chosen_x != y.chosen_x)
@@ -13297,6 +13300,7 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
     std::string land = p.land_decided ? (p.land_to_play.empty() ? "(defer)" : p.land_to_play)
                                       : "(heuristic)";
     if (!p.land_face.empty()) { land += "/" + p.land_face; }
+    if (p.land_exile_number > 0) { land += "@exile#" + std::to_string(p.land_exile_number); }
     if (p.land_from_top)      { land += "@top"; }        // Courser: the library top, not a hand copy
     if (p.rad_mode >= 0)
     {
@@ -14222,6 +14226,24 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         }
         ++walk_pos;
         const Action& a   = cands[j];
+        const bool mana_waived = a.free_mana_source_number > 0 || a.exile_cast_source_number > 0;
+        std::optional<Card> permission_card;
+        if (mana_waived)
+        {
+            const auto& hand = cp.ActivePlayer().hand;
+            const Card* found = nullptr;
+            if (a.cast_from_top && !cp.ActivePlayer().library.empty()) { found = &cp.ActivePlayer().library.front(); }
+            else
+            {
+                const auto& zone = a.exile_cast_source_number > 0 ? cp.exile : hand;
+                for (const Card& card : zone)
+                { if (card.m_number == a.cast_card_number) { found = &card; break; } }
+            }
+            if (!found || !ExactFreeCastPermissionLegal(cp, *found, a.cast_from_top,
+                                                       a.free_mana_source_number, a.exile_cast_source_number)) { return false; }
+            permission_card = *found;
+        }
+        FreeHandOrTopCastClaim free_source_claim(cp, a.free_mana_source_number);
         // KICKER: price the "(Kicked)" face when this action paid the kicker, BEFORE EffectiveCost,
         // so the reduction applies to the summed cost (CR 601.2f order). Identity for every other
         // card and for an unkicked cast.
@@ -14316,13 +14338,24 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                 ApplyConvokeReduction(ec, a.convoke_green, a.convoke_other, ConvokePipColor(def));
                 ApplyConvokeTapsForCard(cp, cp.active_player_index, ActionCastDef(a), a.convoke_green, a.convoke_other);
             }
+            if (mana_waived)
+            {
+                FreeCastAdditionalMana selected;
+                selected.announced_number = a.cast_card_number;
+                selected.splice_count = a.splice_count;
+                selected.replicate_count = std::max(0, a.replicate_count);
+                selected.strive_targets = std::max(0, a.soulfire_own_targets);
+                selected.entwine = a.chosen_x == 2;
+                ec = EffectiveFreeCastSpellCost(def, cp, selected);
+                if (def.params.convoke) { ApplyConvokeReduction(ec, a.convoke_green, a.convoke_other, ConvokePipColor(def)); }
+            }
             // Phyrexian ({G/P}): the life-paid pips come off this priced cost too (lockstep with
             // enumeration/apply/executor); the sim copy's life is not tracked here -- the apply
             // gates the life half itself, and this function only answers mana sequencing.
             if (a.trick_redirect != 0) { AddSpellRedirectPip(ec); }   // Spellskite's {U/P} (lockstep)
             if (a.phyrexian_life > 0) { ec.StripPhyrexianForLife(a.phyrexian_life / 2); }
             if (a.twobrid_colored > 0) { ec.PayTwobridWithColor(a.twobrid_colored); }
-            if (def.params.damage_divided && a.crackle_targets >= 0)
+            if (!mana_waived && def.params.damage_divided && a.crackle_targets >= 0)
             {
                 for (const ScaledCastVariant& v : prov.ScaledCastVariants(cp, def))
                 { if (v.face == a.crackle_targets) { ec = v.cost; break; } }
@@ -14395,6 +14428,19 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             }
             // Paid -> the walk no longer owes it (mirrors apply_one's decrement; clamped).
             SubManaCost(g_line_unpaid_cost, ec);
+        }
+        free_source_claim.Commit();
+        if (mana_waived)
+        {
+            if (a.cast_from_top) { cp.ActivePlayer().library.DrawTop(); }
+            else if (a.exile_cast_source_number > 0)
+            { TakePermittedExileCard(cp, cp.active_player_index, a.exile_cast_source_number); }
+            else
+            {
+                auto& hand = cp.ActivePlayer().hand;
+                hand.erase(std::remove_if(hand.begin(), hand.end(), [&](const Card& c)
+                { return c.m_number == a.cast_card_number; }), hand.end());
+            }
         }
         if (IsWalkBuyback(def, a.tutor_target.str()))
         {
@@ -15086,7 +15132,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(cast_from_top) X(cast_card_number) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_exile_number) X(cast_from_top) X(cast_card_number) X(free_mana_source_number) X(exile_cast_source_number) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -24367,6 +24413,8 @@ static std::uint64_t ActionFoldSig(const Action& a)
     FoldMix(h, static_cast<std::uint64_t>(a.gy_exile_mode));
     FoldMix(h, static_cast<std::uint64_t>(a.loyalty_ability));
     if (a.cast_card_number != 0) { FoldMix(h, 0x4341535443415244ull); FoldMix(h, a.cast_card_number); }
+    if (a.free_mana_source_number != 0) { FoldMix(h, 0x465245454D414E41ull); FoldMix(h, a.free_mana_source_number); }
+    if (a.exile_cast_source_number != 0) { FoldMix(h, 0x4558494C45434153ull); FoldMix(h, a.exile_cast_source_number); }
     FoldMix(h, a.free_cast ? 1u : 0u);
     FoldMix(h, static_cast<std::uint64_t>(a.phyrexian_life));
     if (a.twobrid_colored > 0) { FoldMix(h, 0x7B2Cu + static_cast<std::uint64_t>(a.twobrid_colored)); }
@@ -24515,6 +24563,7 @@ static void FinalizeFoldTags(const GameState& state, std::vector<Action>& action
         for (Action& a : actions)
         {
             if (a.kind != Action::Kind::CastFromHand) { continue; }
+            if (a.free_mana_source_number > 0 || a.exile_cast_source_number > 0) { continue; }
             if (a.hand_index < 0 || a.hand_index >= hand_n) { continue; }
             // A REMAND variant is never a class member: it is a different action from X's plain cast
             // (it also spends a Remand), and CollectActions pins it to the LAST copy of X so the
@@ -25261,6 +25310,17 @@ static bool SubsetHasDuplicateSacSource(const std::vector<Action>& cands, const 
                                         int site, bool from_odometer,
                                         unsigned dup_clause, const DupCompact* dc, const CopyCapTable* copy_cap)
 {
+    for (std::size_t i = 0; i < sel.size(); ++i)
+    {
+        const Action& a = cands[static_cast<std::size_t>(sel[i])];
+        if (a.free_mana_source_number <= 0) { continue; }
+        for (std::size_t j = i + 1; j < sel.size(); ++j)
+        {
+            if (a.free_mana_source_number == cands[static_cast<std::size_t>(sel[j])].free_mana_source_number)
+            { return true; } // one selected permanent grants at most one cast
+        }
+    }
+
     // COPY ACCOUNTING (kDupCopies; LandfallElementals sweep flags B and I, 2026-10-19). Casts and Vial
     // puts are tied to a hand SLOT and are mutually exclusive per slot by the odometer's grouping, but a
     // pitch evoke, a Soulstoke / Stoneforge put and a Remand rider name a card BY NAME -- so nothing
@@ -30760,6 +30820,7 @@ static int AppendFungibleHandCopyClasses(const GameState& state, const std::vect
             FoldMix(h, static_cast<std::uint64_t>(a.attach_equip_hand_ord));
             FoldMix(h, static_cast<std::uint64_t>(a.land_rad_mode + 1));
             FoldMix(h, a.land_from_top ? 1u : 0u);
+            if (a.land_exile_number > 0) { FoldMix(h, 0x4558494Cu); FoldMix(h, a.land_exile_number); }
         }
         if (ok) { sig[g] = (h == 0 ? 1ull : h); }
     }
@@ -33383,7 +33444,7 @@ static int PutBackExactWidth(const GameState& state, const TurnSolver::Plan& p, 
     if (!p.land_to_play.empty())
     {
         if (p.land_slot == TurnSolver::kLandSlotAfterCasts) { /* still in hand at the resolution */ }
-        else if (p.land_slot != 0 || p.land_from_top || !p.fetch_target.empty()) { return -1; }
+        else if (p.land_slot != 0 || p.land_from_top || p.land_exile_number > 0 || !p.fetch_target.empty()) { return -1; }
         else
         {
             const CardDefinition* ld = CardDatabase::Instance().Lookup(p.land_to_play);
@@ -34086,6 +34147,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         }
         const Action& a = (blind != kBlindNone) ? blind_a : a0;
         if (a.cast_card_number != 0) { fold(0x4341535443415244ull); fold(a.cast_card_number); }
+        if (a.free_mana_source_number != 0) { fold(0x465245454D414E41ull); fold(a.free_mana_source_number); }
+        if (a.exile_cast_source_number != 0) { fold(0x4558494C45434153ull); fold(a.exile_cast_source_number); }
         fold(static_cast<uint64_t>(a.kind));
         folds(a.card_name.str());
         folds(a.chosen_float_color.str());
@@ -34175,6 +34238,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     folds(p.land_face);
     // The land's SOURCE ZONE (Courser of Kruphix): a top Forest and a hand Forest are different plans.
     // Folded only when set, so every plan of every other deck keeps its exact fingerprint.
+    if (p.land_exile_number > 0) { fold(0x4558494C4Cull); fold(p.land_exile_number); }
     if (p.land_from_top) { fold(0x544F504C41ull); }   // "TOPLA"
     fold(static_cast<uint64_t>(p.scry_choice + 2) * 37 + static_cast<uint64_t>(p.etbdig_choice + 2));
     fold(static_cast<uint64_t>(p.rad_mode + 2) * 41);
@@ -34235,6 +34299,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     // ...and a KAROO's earlier position (land_slot <= -2, MTG_KAROO_POSITION): its own must-fold.
     else if (p.land_slot <= -2) { fold(0x4B534C4F54ull); fold(static_cast<uint64_t>(-p.land_slot)); }   // "KSLOT"
     // ...and the land's SOURCE ZONE (Courser of Kruphix's top vs a hand copy): the same must-fold.
+    if (p.land_exile_number > 0) { fold(0x4558494C4Cull); fold(p.land_exile_number); }
     if (p.land_from_top)               { fold(0x4C544F50ull); }       // "LTOP"
     if (p.landfall_target_choice >= 0) { fold(static_cast<uint64_t>(p.landfall_target_choice + 2) * 89); }
     // ...and the CAST-TRIGGER target rank (Ulamog): the same must-fold, value-gated (its own tag).
@@ -34382,6 +34447,7 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
            std::to_string(static_cast<long long>(y.land_rad_mode))); }
     if (x.land_from_top != y.land_from_top)
     { add("land_from_top", x.land_from_top ? "1" : "0", y.land_from_top ? "1" : "0"); }
+    if (x.land_exile_number != y.land_exile_number) { add("land_exile_number", std::to_string(x.land_exile_number), std::to_string(y.land_exile_number)); }
     if (static_cast<long long>(x.alt_cost) != static_cast<long long>(y.alt_cost))
     { add("alt_cost", std::to_string(static_cast<long long>(x.alt_cost)),
            std::to_string(static_cast<long long>(y.alt_cost))); }
@@ -34647,7 +34713,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
 {
     return p.actions.empty() && p.breakpoint_actions.empty()
         && p.land_decided && p.land_to_play.empty() && p.fetch_target.empty()
-        && p.land_face.empty() && p.land_slot == 0 && !p.land_from_top
+        && p.land_face.empty() && p.land_slot == 0 && !p.land_from_top && p.land_exile_number == 0
         && p.landfall_target_choice == -1 && p.combat_landfall_target_choice == -1
         && p.cast_trigger_target_choice == -1
         && p.scry_choice == -1 && p.etbdig_choice == -1 && p.tutor_choice == -1 && p.rad_mode == -1
@@ -35733,6 +35799,7 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
             h = Mix(h, StrH(p.fetch_target));
             h = Mix(h, StrH(p.land_face));
             h = Mix(h, p.land_from_top ? 1u : 0u);
+            if (p.land_exile_number > 0) { h = Mix(Mix(h, 0x4558494Cu), p.land_exile_number); }
             h = Mix(h, static_cast<std::uint64_t>(p.rad_mode + 7));
         }
         else if (ax == kLandName) { h = Mix(h, p.land_to_play.empty() ? 0x11u : 0x22u); }   // has-land kept
@@ -41778,7 +41845,7 @@ bool TurnSolver::KarooSlotEveryMode()
 
 bool TurnSolver::PlanCastsEnumeratedPostDrop(const Plan& p)
 {
-    return p.land_decided && !p.land_to_play.empty() && !p.land_from_top
+    return p.land_decided && !p.land_to_play.empty() && !p.land_from_top && p.land_exile_number == 0
         && p.land_slot != kLandSlotAfterCasts;
 }
 
@@ -42377,6 +42444,7 @@ bool TurnSolver::SplitPostCombatTail(const GameState& s, const Plan& plan, Plan&
     tail.land_to_play.clear();
     tail.land_face.clear();
     tail.land_from_top = false;
+    tail.land_exile_number = 0;
     tail.breakpoint_actions.clear();
     return true;
 }
@@ -47432,30 +47500,112 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // Every paid spell source uses the SAME complete per-card variant emitter.
     // The library top is a source view, never a temporary hand entry: hand size,
     // reveal/discard costs, and hand-only cast triggers retain their real zones.
-    const int playable_top = include_top_sources ? PlayableTopSpellNumber(state) : 0;
-    const int cast_sources = n + (playable_top != 0 ? 1 : 0);
-    for (int i = 0; i < cast_sources; ++i)
+    struct CastSourceView
     {
-        const bool from_top = i == n;
-        const int source_hand_index = from_top ? -1 : i;
-        const Card& source_card = from_top ? ap.library.front() : ap.hand[static_cast<std::size_t>(i)];
+        const Card* card;
+        int hand_index;
+        bool top;
+        int free_mana_source = 0;
+        int exile_source = 0;
+    };
+    std::vector<CastSourceView> extra_sources;
+    const int playable_top = include_top_sources ? PlayableTopSpellNumber(state) : 0;
+    const std::size_t ordinary_sources = n + (playable_top != 0 ? 1 : 0);
+    // Authorization is enumerated BEFORE any paid-cost affordability check.
+    // Source identity remains literal, even for otherwise equal enchantments.
+    for (int source : FreeHandOrTopCastSourceNumbers(state))
+    {
+        for (int hi = 0; hi < n; ++hi)
+        {
+            const Card& card = ap.hand[static_cast<std::size_t>(hi)];
+            if (!card.m_is_staged) { extra_sources.push_back({&card, hi, false, source}); }
+        }
+        if (include_top_sources && !ap.library.empty())
+        { extra_sources.push_back({&ap.library.front(), -1, true, source}); }
+    }
+    for (const auto& permission : state.exile_play_permissions)
+    {
+        if (permission.caster_index != state.active_player_index
+            || permission.expiry_turn_seq != state.TurnSeq() || !permission.mana_cost_waived) { continue; }
+        for (const Card& card : state.exile)
+        {
+            if (card.m_number == permission.card_number)
+            { extra_sources.push_back({&card, -1, false, 0, card.m_number}); break; }
+        }
+    }
+    for (std::size_t source_index = 0; source_index != ordinary_sources + extra_sources.size(); ++source_index)
+    {
+        const CastSourceView source = source_index < static_cast<std::size_t>(n)
+            ? CastSourceView{&ap.hand[source_index], static_cast<int>(source_index), false}
+            : source_index < ordinary_sources ? CastSourceView{&ap.library.front(), -1, true}
+            : extra_sources[source_index - ordinary_sources];
+        const bool from_top = source.top;
+        const bool from_exile = source.exile_source != 0;
+        const bool from_hand = !from_top && !from_exile;
+        const bool mana_waived = source.free_mana_source != 0 || from_exile;
+        const int source_hand_index = source.hand_index;
+        const int i = source_hand_index; // hand-only menus below compare physical hand positions
+        const Card& source_card = *source.card;
         struct StampSource
         {
             std::vector<Action>& actions;
             std::size_t first;
-            bool top;
-            int number;
-            ~StampSource()
+            const CastSourceView& source;
+            const GameState& state;
+            bool waived;
+            ~StampSource() noexcept(false)
             {
-                if (!top) { return; }
+                if (waived)
+                {
+                    actions.erase(std::remove_if(actions.begin() + first, actions.end(), [](const Action& a)
+                    {
+                        return a.kind != Action::Kind::CastFromHand || a.alt_cost || a.free_cast
+                            || a.bestow || a.evoke || a.emerge || a.awaken || a.miracle || a.face_down != 0
+                            || a.surge_pending || !a.pitch_name.empty();
+                    }), actions.end());
+                }
                 for (std::size_t k = first; k < actions.size(); ++k)
                 {
-                    actions[k].cast_from_top = true;
-                    actions[k].cast_card_number = number;
-                    actions[k].hand_index = -1;
+                    Action& action = actions[k];
+                    action.cast_from_top = source.top;
+                    action.free_mana_source_number = source.free_mana_source;
+                    action.exile_cast_source_number = source.exile_source;
+                    if (source.top || source.free_mana_source != 0 || source.exile_source != 0)
+                    { action.cast_card_number = source.card->m_number; }
+                    if (source.top || source.exile_source != 0) { action.hand_index = -1; }
+                    if (waived)
+                    {
+                        const CardDefinition* d = KickedFaceOr(action.def, action.kicked, action.kick_count);
+                        if (d == nullptr) { throw std::logic_error("free cast variant has no definition"); }
+                        if (action.adventure && !d->params.adventure_face_name.empty())
+                        { d = CardDatabase::Instance().Lookup(d->params.adventure_face_name); }
+                        if (d == nullptr) { throw std::logic_error("free cast variant has no definition"); }
+                        FreeCastAdditionalMana selected;
+                        selected.announced_number = source.card->m_number;
+                        selected.splice_count = action.splice_count;
+                        selected.replicate_count = std::max(0, action.replicate_count);
+                        selected.strive_targets = std::max(0, action.soulfire_own_targets);
+                        selected.entwine = action.chosen_x == 2;
+                        action.cost = EffectiveFreeCastSpellCost(*d, state, selected);
+                        if (d->params.convoke)
+                        { ApplyConvokeReduction(action.cost, action.convoke_green, action.convoke_other, ConvokePipColor(*d)); }
+                        if (action.trick_redirect != 0) { AddSpellRedirectPip(action.cost); }
+                        if (action.phyrexian_life > 0) { action.cost.StripPhyrexianForLife(action.phyrexian_life / 2); }
+                        if (action.twobrid_colored > 0) { action.cost.PayTwobridWithColor(action.twobrid_colored); }
+                        if (!action.remand_by.empty()) { AddRemandRiderCost(action.cost, state, action.remand_by.str()); }
+                        if (!action.remand_chain_by.empty()) { AddRemandRiderCost(action.cost, state, action.remand_chain_by.str()); }
+                    }
                 }
             }
-        } source_stamp{actions, actions.size(), from_top, source_card.m_number};
+        } source_stamp{actions, actions.size(), source, state, mana_waived};
+        const auto spell_cost = [&](const CardDefinition& chosen, const GameState& board, int copies = 1)
+        {
+            if (!mana_waived) { return EffectiveCost(chosen, board, copies); }
+            FreeCastAdditionalMana selected;
+            selected.splice_count = copies - 1;
+            selected.announced_number = source_card.m_number;
+            return EffectiveFreeCastSpellCost(chosen, board, selected);
+        };
         auto opt = CardDatabase::Instance().LookupCached(source_card);
         if (!opt || opt->card.IsLand()) { continue; }
         const CardDefinition& def = *opt;
@@ -47473,7 +47623,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // SATURATED is castable and legal, but resolves to no change at all -- it spends the card
         // and its mana for nothing. Never offered as an action, so it stays in hand as fodder (and
         // remains castable on a later turn if a pricier cycler ever makes it matter again).
-        if (!from_top && NoRedundantReducerEnabled()
+        if (from_hand && NoRedundantReducerEnabled()
             && IsSaturatedCyclingReducer(state, state.active_player_index, def)) { continue; }
         // Unearth: "Return TARGET creature card with mana value 3 or less from your graveyard..."
         // A spell whose only mode requires a target cannot be cast with no legal target (CR 601.2c),
@@ -47497,13 +47647,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // "NOTHING ON ENTRY" IS THE WHOLE PRECONDITION and it is checked, not assumed: the provider
         // vetoes the prune when the duplicate's ENTRY or its legend-rule DEATH has upside, because
         // then the cast was never the tie this prune is named after.
-        if (!from_top && !ResolveProvider(state).OfferDuplicateLegendCast(state, state.active_player_index, def))
+        if (from_hand && !ResolveProvider(state).OfferDuplicateLegendCast(state, state.active_player_index, def))
         { continue; }
         // ...and its SAME-TURN half (the REDUNDANT-LEGEND FOLD, DuplicateLegendCastDominated, DecisionProviders.cpp):
         // with two copies of such a legend in hand, only the FIRST hand copy is offered a cast, so no plan casts both
         // (the second would resolve while we control the first -- the dominated cast above). The copies are the same
         // card, so the first copy's casts are every cast the second offered. Autonomous play only.
-        if (!from_top && def.dup_legend_inert && !source_card.m_is_staged)   // a staged copy expires: not the same card
+        if (from_hand && def.dup_legend_inert && !source_card.m_is_staged)   // a staged copy expires: not the same card
         {
             bool earlier = false;
             for (int j = 0; j < i && !earlier; ++j)
@@ -47519,7 +47669,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // A suspend card WITH a mana cost (Search for Tomorrow, {2}{G}) is ALSO hard-castable: the
         // cast and the Suspend action share the hand slot (hand_index), so the subset picks at most
         // one. Only a card with NO mana cost (CR 202.1b) is suspend-only.
-        if (def.params.suspend_time_counters > 0 && def.card.m_mana_cost.ManaValue() == 0
+        if (!mana_waived && def.params.suspend_time_counters > 0 && def.card.m_mana_cost.ManaValue() == 0
             && !def.card.m_mana_cost.has_x) { continue; }
         // Sorceries/non-flash spells require an empty stack and a main phase.
         bool timing_ok = def.card.IsInstant()
@@ -47537,7 +47687,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // permutation argument holds only for a cantrip that was ALREADY IN HAND when the chain
         // started -- a cantrip this breakpoint DREW has no twin chain to be a duplicate of, so
         // banning it deletes a real line. A new card is first-class.
-        if (!from_top && g_cantrip_order_site != nullptr && CantripOrderBans(*g_cantrip_order_site, def)
+        if (from_hand && g_cantrip_order_site != nullptr && CantripOrderBans(*g_cantrip_order_site, def)
             && BpCardWasInHandBefore(source_card.m_number))
         { continue; }
 
@@ -47620,7 +47770,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             else if (BpSlotIsAfterSite(state, source_card))                 { ++g_wn_peer; }
             else                                                           { ++g_wn_reached; }
         }
-        if (!from_top && BpClassifyActive(state) && g_bp_hand_before != nullptr
+        if (from_hand && BpClassifyActive(state) && g_bp_hand_before != nullptr
             && (!BpCondemnSearchedOnlyEnabled() || bp_decision_space)
             && BpSnapshotOnItsTurn(state)
             && BpPlanMadeACast()
@@ -47684,7 +47834,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 ManaPool now = turn_pool();
                 now.AddPool(state.floating_mana);
-                const bool payable_cand = now.CanPay(EffectiveCost(def, state));
+                const bool payable_cand = now.CanPay(spell_cost(def, state));
                 if (!payable_cand) { trace_spared("unpay", nullptr); }
                 if (s_bp_whynot && !payable_cand) { ++g_wn_unpayable; }
                 // The site's draw contests the (exclusive) continuation slot with an option the
@@ -47694,7 +47844,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const Card* newopt_card = nullptr;
                 const bool new_option = payable_cand && BpSiteAddedAPayableOption(
                     ap, [&](const CardDefinition& d)
-                    { return now.CanPay(EffectiveCost(d, state)); }, &newopt_card);
+                    { return now.CanPay(spell_cost(d, state)); }, &newopt_card);
                 if (new_option) { trace_spared("newopt", newopt_card); }
                 if (s_bp_whynot && new_option) { ++g_wn_newoption; }
                 if (payable_cand && !new_option)
@@ -47851,8 +48001,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // TWOBRID ({2/R}, Flame Javelin / Beseech): the printed MV 6 is the ALL-GENERIC side; the coloured
             // variants cost as little as 3, so the printed cost is no bound (the post-pass emits them).
             && def.card.m_mana_cost.twobrid_count == 0
-            && EffectiveCost(def, state).ManaValue() > mana_ceiling
-            && !free_charge_live)
+            && spell_cost(def, state).ManaValue() > mana_ceiling
+            && !free_charge_live && !mana_waived)
         { continue; }
 
         // Flood-engine gate: a Treasure Hunt (DrawUntilNonland) or a cascade/retrace card
@@ -48067,7 +48217,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const bool fold = ToxicDelugeXFoldOn() && !MinusXSurvivorShrinkMatters(state, me);
                 xs = AllCreaturesMinusXCandidates(state, me, fold);
             }
-            const ManaCost base = EffectiveCost(def, state);
+            const ManaCost base = spell_cost(def, state);
             for (int x : xs)
             {
                 if (!AllCreaturesMinusXLifePayable(state, me, def, x)) { continue; }
@@ -48101,14 +48251,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // GenericProvider::XCandidates). The X counters are applied as it enters (both worlds).
             if (def.params.enters_with_x_plus_counters)
             {
-                const ManaCost base = EffectiveCost(def, state);
+                const ManaCost base = spell_cost(def, state);
                 int pips = def.card.m_mana_cost.x_pips; if (pips < 1) { pips = 1; }
                 const ManaPool bpool = turn_pool();
                 // CR 601.2f: a reduction the printed generic could not absorb (Gargos's {4} on
                 // {X}{G}{G}) comes off X -- it widens max X and prices every X (XCastGenericDiscount).
-                const int x_excess = XSpellUnabsorbedReduction(def, state);
+                const int x_excess = (mana_waived ? 0 : XSpellUnabsorbedReduction(def, state));
                 int max_x = (static_cast<int>(bpool.Total()) - base.ManaValue() + x_excess) / pips;
-                if (max_x < 0) { continue; }   // cannot pay even the base -> uncastable now
+                if (!mana_waived && max_x < 0) { continue; }   // cannot pay even the base -> uncastable now
                 // SAME-PLAN X POTENTIAL (Hydras defect 6, 2026-11-11; the MTG_MINT_CREDIT_EXACT shape). max X
                 // above is sized off the board BEFORE the turn's casts, so "Vernal Bloom (or a land-put, or
                 // Gauntlet), then the largest X" was unfindable at any budget: that X was never emitted.
@@ -48118,8 +48268,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // every one a plan cannot fund. 0 whenever no other hand card nets mana -> every hand
                 // without a land-tap bonus source emits exactly what it did.
                 const int x_potential = XPotentialFromSamePlanProducers(state, source_hand_index);
-                std::vector<int> xs = ResolveProvider(state).XCandidates(state, def, max_x);
-                if (x_potential >= pips)
+                std::vector<int> xs = mana_waived ? std::vector<int>{0}
+                    : ResolveProvider(state).XCandidates(state, def, max_x);
+                if (mana_waived) { max_x = 0; }
+                if (!mana_waived && x_potential >= pips)
                 {
                     const int wide = max_x + x_potential / pips;
                     for (int xv : ResolveProvider(state).XCandidates(state, def, wide))
@@ -48176,10 +48328,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (def.params.untap_x_mana_sources)
             {
                 if (!ResolveProvider(state).ShouldEmitUntapRitual(state)) { continue; }
-                int x = ManaSourceCount(state);
-                if (x <= 0) { continue; }
+                int x = mana_waived ? 0 : ManaSourceCount(state);
+                if (!mana_waived && x <= 0) { continue; }
                 int pips = def.card.m_mana_cost.x_pips; if (pips < 1) { pips = 1; }
-                ManaCost xcost = EffectiveCost(def, state);
+                ManaCost xcost = spell_cost(def, state);
                 xcost.generic += x * pips;
                 xcost.generic = std::max(0, xcost.generic - XCastGenericDiscount(def, state, x));
                 Action a;
@@ -48201,7 +48353,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
             if (def.params.finale_of_devastation)
             {
-                const ManaCost base = EffectiveCost(def, state);
+                const ManaCost base = spell_cost(def, state);
                 const DecisionProvider& finale_prov = ResolveProvider(state);
                 DecisionProvider::PutPolicy finale_pol =
                     finale_prov.PutTargetPolicy(state, state.active_player_index);
@@ -48234,7 +48386,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 const int max_x = std::max(0, static_cast<int>(turn_pool().Total())
                                                 + aura_x_credit - base.ManaValue());
-                const int last_x = HumanPlayActive() ? 0 : max_x;
+                const int last_x = mana_waived || HumanPlayActive() ? 0 : max_x;
                 for (int x = 0; x <= last_x; ++x)
                 {
                     ManaCost cost = base;
@@ -48297,7 +48449,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // two-pip shape); ApplyConvokeTaps taps the same bodies at apply (both worlds).
             if (def.params.tutor_to_battlefield_single && def.params.tutor_mv_max_is_x)
             {
-                const ManaCost chord_base = EffectiveCost(def, state);   // {G}{G}{G}; X excluded
+                const ManaCost chord_base = spell_cost(def, state);   // {G}{G}{G}; X excluded
                 int cpips = def.card.m_mana_cost.x_pips; if (cpips < 1) { cpips = 1; }
                 const ConvokeClasses cc = def.params.convoke
                     ? ClassifyConvokeBodies(state, state.active_player_index) : ConvokeClasses{};
@@ -48359,6 +48511,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     { continue; }
                     if (!chord_seen.insert(lc.m_name.str()).second) { continue; }
                     const int x = lcard.m_mana_cost.ManaValue();
+                    if (mana_waived && x != 0) { continue; }
                     // Two convoke arms: free bodies only; free + would-attack bodies.
                     for (int arm = 0; arm < 2; ++arm)
                     {
@@ -48406,9 +48559,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // nothing" in both worlds; free-convoke bodies only (arm 0 above).
                 {
                     const bool human = HumanPlayActive();
-                    if (human || chord_prov.OfferFailToFindPut(state, def))
+                    if (mana_waived || human || chord_prov.OfferFailToFindPut(state, def))
                     {
-                        for (int x = 0; x <= 20; ++x)
+                        for (int x = 0; x <= (mana_waived ? 0 : 20); ++x)
                         {
                             const int g1 = std::min(fg, chord_base.green);
                             const int o1 = std::min(fo, x * cpips);
@@ -48451,13 +48604,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::UACast)
                     && !ResolveProvider(state).OffersTuckRemovalCast(state, def, /*self_target=*/false))
                 { continue; }   // the provider's prune (default: never cast autonomously)
-                ManaCost tbase  = EffectiveCost(def, state);
+                ManaCost tbase  = spell_cost(def, state);
                 ManaPool tpool  = turn_pool();
                 int tpips = def.card.m_mana_cost.x_pips; if (tpips < 1) { tpips = 1; }
-                const int tx   = XSpellUnabsorbedReduction(def, state);   // CR 601.2f excess (0: no reducer)
-                const int tmax = (tpool.Total() - tbase.ManaValue() + tx) / tpips;
+                const int tx   = (mana_waived ? 0 : XSpellUnabsorbedReduction(def, state));   // CR 601.2f excess (0: no reducer)
+                const int tmax = mana_waived ? 0 : (tpool.Total() - tbase.ManaValue() + tx) / tpips;
                 if (tmax < 0) { continue; }   // cannot pay even the base -> uncastable now
-                for (int x : ResolveProvider(state).XCandidates(state, def, tmax))
+                for (int x : (mana_waived ? std::vector<int>{0} : ResolveProvider(state).XCandidates(state, def, tmax)))
                 {
                     if (x < 0 || x > tmax) { continue; }
                     Action a;
@@ -48486,15 +48639,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // the terminal `continue` below dropped the card from enumeration entirely.
             if (def.params.x_damage_each_creature_and_player)
             {
-                const ManaCost qbase = EffectiveCost(def, state);
+                const ManaCost qbase = spell_cost(def, state);
                 ManaPool qpool = turn_pool();
                 qpool.AddPool(state.floating_mana);
                 int qpips = def.card.m_mana_cost.x_pips; if (qpips < 1) { qpips = 1; }
-                const int qx   = XSpellUnabsorbedReduction(def, state);   // CR 601.2f excess (0: no reducer)
-                const int qmax = (qpool.Total() - qbase.ManaValue() + qx) / qpips;
+                const int qx   = (mana_waived ? 0 : XSpellUnabsorbedReduction(def, state));   // CR 601.2f excess (0: no reducer)
+                const int qmax = mana_waived ? 0 : (qpool.Total() - qbase.ManaValue() + qx) / qpips;
                 if (qmax < 0) { continue; }   // cannot pay even the base -> uncastable now
                 const int heads = gamesetup::OpponentHeads();
-                for (int x : ResolveProvider(state).XCandidates(state, def, qmax))
+                for (int x : (mana_waived ? std::vector<int>{0} : ResolveProvider(state).XCandidates(state, def, qmax)))
                 {
                     if (x < 0 || x > qmax) { continue; }
                     Action a;
@@ -48531,12 +48684,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // multi-pick).
             if (def.params.tutor_up_to_x)
             {
-                const ManaCost rbase = EffectiveCost(def, state);   // {3}{B}{B}; ManaValue ignores X
+                const ManaCost rbase = spell_cost(def, state);   // {3}{B}{B}; ManaValue ignores X
                 ManaPool rpool = turn_pool();
                 rpool.AddPool(state.floating_mana);
                 int rpips = def.card.m_mana_cost.x_pips; if (rpips < 1) { rpips = 1; }
-                const int rx   = XSpellUnabsorbedReduction(def, state);   // CR 601.2f excess (0: no reducer)
-                const int rmax = (rpool.Total() + DorkGrowthXPotential(state, source_hand_index) - rbase.ManaValue() + rx) / rpips;
+                const int rx   = (mana_waived ? 0 : XSpellUnabsorbedReduction(def, state));   // CR 601.2f excess (0: no reducer)
+                const int rmax = mana_waived ? 0 : (rpool.Total() + DorkGrowthXPotential(state, source_hand_index) - rbase.ManaValue() + rx) / rpips;
                 if (rmax < 0) { continue; }   // cannot pay even the base -> uncastable now
                 auto emit = [&](int xv, std::string enc, int ev)
                 {
@@ -48554,6 +48707,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.def            = &def;
                     actions.push_back(std::move(a));
                 };
+                if (mana_waived) { emit(0, std::string(), 0); continue; }
                 if (HumanPlayActive())
                 {
                     for (int xv = 0; xv <= rmax; ++xv) { emit(xv, std::string(), 0); }
@@ -48794,7 +48948,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // other Waves, and holding mana for a second spell -- are the MTG_UNPRUNED=xspell A/B.
             if (def.params.reveal_x_put_permanents)
             {
-                const ManaCost gbase = EffectiveCost(def, state);   // {G}{G}{G}; ManaValue ignores X
+                const ManaCost gbase = spell_cost(def, state);   // {G}{G}{G}; ManaValue ignores X
                 ManaPool gpool = turn_pool();
                 gpool.AddPool(state.floating_mana);                 // the Rolling Earthquake shape
                 int gpips = def.card.m_mana_cost.x_pips; if (gpips < 1) { gpips = 1; }
@@ -48803,8 +48957,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // the subset credit prices it, so an X only one feeder ordering funds is offered and
                 // a subset that cannot fund it is rejected there). 0 for every board without a live
                 // scaled dork -> byte-identical.
-                const int gx   = XSpellUnabsorbedReduction(def, state);   // CR 601.2f excess (0: no reducer)
-                const int gmax = (gpool.Total() + DorkGrowthXPotential(state, source_hand_index) - gbase.ManaValue() + gx) / gpips;
+                const int gx   = (mana_waived ? 0 : XSpellUnabsorbedReduction(def, state));   // CR 601.2f excess (0: no reducer)
+                const int gmax = mana_waived ? 0 : (gpool.Total() + DorkGrowthXPotential(state, source_hand_index) - gbase.ManaValue() + gx) / gpips;
                 if (gmax < 0) { continue; }   // cannot pay even the base -> uncastable now
                 // HUMAN PLAY MUST BE OFFERED EVERY LEGAL X, and that is NOT free here:
                 // GenericProvider::XCandidates' generic path returns only {max_affordable} and does
@@ -48815,7 +48969,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // unchanged. X = 0 is legal but resolves to a clean no-op, so it is skipped
                 // autonomously and offered to a human.
                 std::vector<int> gxs;
-                if (HumanPlayActive())
+                if (mana_waived) { gxs.push_back(0); }
+                else if (HumanPlayActive())
                 { for (int v = 0; v <= gmax; ++v) { gxs.push_back(v); } }
                 else
                 {
@@ -48882,22 +49037,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // breakpoint site 3 (IsSelfDrawXCast).
             if (def.tmpl == CardTemplate::DrawX)
             {
-                const ManaCost dbase = EffectiveCost(def, state);   // {2}{U}; ManaValue ignores X
+                const ManaCost dbase = spell_cost(def, state);   // {2}{U}; ManaValue ignores X
                 ManaPool dpool = turn_pool();
                 dpool.AddPool(state.floating_mana);                 // the Rolling Earthquake shape
                 int dpips = def.card.m_mana_cost.x_pips; if (dpips < 1) { dpips = 1; }
-                const int dx   = XSpellUnabsorbedReduction(def, state);   // CR 601.2f excess (0: no reducer)
-                const int dmax = (dpool.Total() - dbase.ManaValue() + dx) / dpips;
+                const int dx   = (mana_waived ? 0 : XSpellUnabsorbedReduction(def, state));   // CR 601.2f excess (0: no reducer)
+                const int dmax = mana_waived ? 0 : (dpool.Total() - dbase.ManaValue() + dx) / dpips;
                 if (dmax < 0) { continue; }   // cannot pay even the base -> uncastable now
                 constexpr int DMG = 100;      // EvalCard's unit (one card drawn = one damage-equivalent)
                 const int ntargets = def.params.draw_target_player ? 2 : 1;
                 for (int tgt = 0; tgt < ntargets; ++tgt)
                 {
                     const bool at_opp = (tgt == 1);
-                    if (!from_top && !ResolveProvider(state).DrawXCopyOffered(state, def, source_hand_index, at_opp))
+                    if (from_hand && !ResolveProvider(state).DrawXCopyOffered(state, def, source_hand_index, at_opp))
                     { continue; }
                     const int  lethal = at_opp ? opponentdeck::ForcedDrawLethalX(state) : 0;
-                    for (int xv : ResolveProvider(state).DrawXCandidates(state, def, at_opp, dmax))
+                    for (int xv : (mana_waived ? std::vector<int>{0}
+                        : ResolveProvider(state).DrawXCandidates(state, def, at_opp, dmax)))
                     {
                         if (xv < 0 || xv > dmax) { continue; }
                         Action a;
@@ -48924,7 +49080,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 continue;
             }
             if (def.tmpl != CardTemplate::DirectDamage) { continue; }
-            ManaCost base  = EffectiveCost(def, state);   // fixed part; ManaValue() ignores X
+            ManaCost base  = spell_cost(def, state);   // fixed part; ManaValue() ignores X
             ManaPool xpool = turn_pool();
             // Hinata combo: a ritual in hand (Reality Spasm) funds a bigger X this turn. Credit
             // its NET mana so this payoff's max X reaches the combo's lethal value. Over-generates
@@ -49014,7 +49170,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // Hinata's discount frees up mana for a larger X. Two cases:
                 int max_x;
                 // + a reduction the printed generic could not absorb (CR 601.2f; 0 without a reducer).
-                int P = std::max(0, xpool.Total() - credit_drop - assumed_her_mv) + XSpellUnabsorbedReduction(def, state),
+                int P = std::max(0, xpool.Total() - credit_drop - assumed_her_mv) + (mana_waived ? 0 : XSpellUnabsorbedReduction(def, state)),
                     bmv = xbase.ManaValue();
                 if (def.params.discount_targets_scale_x && (HinataInPlay(state) || hinata_assumed))
                 {
@@ -49032,6 +49188,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     max_x = (P - bmv + disc) / pips;
                 }
                 if (max_x < 0) { max_x = 0; }
+                if (mana_waived) { max_x = 0; }
                 // Crackle with Power (scale_x + Hinata): the DECLARED extra-target COUNT is a searched
                 // parameter, exactly like Soulfire's own-target count. The discount DERIVES from it
                 // (min(X, 1+count)) and the extras take 5X + die (CrackleHitExtraTargets), so the search
@@ -49047,9 +49204,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                                           && (HinataInPlay(state) || gamesetup::OpponentHeads() >= 2);
                 const int  active_ci      = state.active_player_index;
                 const int  opp_life       = state.players[1 - active_ci].life;
-                for (int x : ResolveProvider(state).XCandidates(state, def, max_x))
+                for (int x : (mana_waived ? std::vector<int>{0}
+                    : ResolveProvider(state).XCandidates(state, def, max_x)))
                 {
-                    if (x <= 0) { continue; }
+                    if (x < 0 || (!mana_waived && x == 0)) { continue; }
                     if (credit_drop > 0 && std::find(seen.begin(), seen.end(), x) != seen.end()) { continue; }
                     seen.push_back(x);
                     // Declared extra-target count for this X (a single autonomous HEURISTIC; the user's
@@ -49138,7 +49296,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 emit_x(base, CastXPips(def, state), false, 0, seen);
                 for (int c : lesser_credits) { emit_x(base, CastXPips(def, state), false, ritual_credit - c, seen); }
             }
-            if (def.params.surge_cost.has_value() && state.spells_cast_this_turn == 0)
+            if (!mana_waived && def.params.surge_cost.has_value() && state.spells_cast_this_turn == 0)
             {
                 bool co_cast = false;   // another non-land card in hand (a hand-cast spell can enable it)
                 for (std::size_t k = 0; k < ap.hand.size() && !co_cast; ++k)
@@ -49167,7 +49325,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         //   * RISKY (Reverent Silence: destroy_all_enchantments wipes our OWN Aria/Remedy):
         //     this stays a genuine SEARCH decision, offered as a free action only with a Remedy
         //     already active, so the search weighs the board wipe against keeping the combo.
-        if (def.params.alt_lifegain_cost > 0
+        if (!mana_waived && def.params.alt_lifegain_cost > 0
             && ControlsSubtype(state, state.active_player_index, def.params.alt_cost_requires_subtype))
         {
             // Default (pruned): only the RISKY alt is a search choice; the SAFE ones are auto-fired
@@ -49261,7 +49419,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             { pairs.emplace_back(mountains[x], mountains[y]); }
             // Copy-pin dominance substitutes an earlier HAND copy. Advancing the
             // library top is different, so keep every physical pair for this source.
-            if (!from_top && !pairs.empty() && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FireblastPair))
+            if (from_hand && !pairs.empty() && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FireblastPair))
             {
                 // MTG_FIREBLAST_COPY_PINS: a provider that folds the pairs to ONE gives every copy the SAME pin,
                 // so two Fireblasts on four Mountains could never both be cast (kDupFireblast rejects the
@@ -49314,7 +49472,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.kind = Action::Kind::CastFromHand;
                 a.card_name = source_card.m_name;
                 a.hand_index = source_hand_index;
-                a.cost = EffectiveCost(def, state);
+                a.cost = spell_cost(def, state);
                 a.eval = EvalCard(def, state);
                 a.is_noncreature = true;
                 a.card_mv = def.card.m_mana_cost.ManaValue();
@@ -49339,7 +49497,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.kind = Action::Kind::CastFromHand;
                 a.card_name = source_card.m_name;
                 a.hand_index = source_hand_index;
-                a.cost = EffectiveCost(def, state);
+                a.cost = spell_cost(def, state);
                 a.eval = EvalCard(def, state);
                 a.tutor_target = package;
                 a.is_noncreature = !def.card.IsCreature();
@@ -49470,7 +49628,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.kind           = Action::Kind::CastFromHand;
                     a.card_name      = source_card.m_name;
                     a.hand_index     = source_hand_index;
-                    a.cost           = EffectiveCost(def, state);
+                    a.cost           = spell_cost(def, state);
                     a.eval           = EvalCard(def, state);
                     a.is_noncreature = !def.card.IsCreature();
                     a.card_mv        = def.card.m_mana_cost.ManaValue();
@@ -49623,7 +49781,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.kind           = Action::Kind::CastFromHand;
                     a.card_name      = source_card.m_name;
                     a.hand_index     = source_hand_index;
-                    a.cost           = EffectiveCost(def, state);
+                    a.cost           = spell_cost(def, state);
                     a.eval           = EvalCard(def, state);
                     a.is_noncreature = !def.card.IsCreature();
                     a.card_mv        = def.card.m_mana_cost.ManaValue();
@@ -49651,7 +49809,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // off every non-combo turn). With her, the search still picks the count 0..K.
             const int K        = ResolveProvider(state).BranchSoulfireOwnTargets(state)
                                      ? SoulfireOwnCreatureCount(state, active) : 0;
-            ManaCost base_cost = EffectiveCost(def, state);   // base Hinata discount already applied
+            ManaCost base_cost = spell_cost(def, state);   // base Hinata discount already applied
             const int eval     = EvalCard(def, state);
             const bool to_face = def.params.targeting != Targeting::Creature;
             for (int ot = 0; ot <= K; ++ot)
@@ -49716,7 +49874,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.kind            = Action::Kind::CastFromHand;
                 a.card_name       = source_card.m_name;
                 a.hand_index      = source_hand_index;
-                a.cost            = EffectiveCost(def, state, k + 1);
+                a.cost            = spell_cost(def, state, k + 1);
                 a.eval            = EvalCard(def, state);
                 a.is_noncreature  = !def.card.IsCreature();
                 a.card_mv         = def.card.m_mana_cost.ManaValue();
@@ -49753,7 +49911,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.kind               = Action::Kind::CastFromHand;
                 a.card_name          = source_card.m_name;
                 a.hand_index         = source_hand_index;
-                a.cost               = EffectiveCost(def, state);
+                a.cost               = spell_cost(def, state);
                 a.eval               = EvalCard(def, state);
                 a.is_noncreature     = !def.card.IsCreature();
                 a.card_mv            = def.card.m_mana_cost.ManaValue();
@@ -49908,7 +50066,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.kind           = Action::Kind::CastFromHand;
                 a.card_name      = source_card.m_name;
                 a.hand_index     = source_hand_index;
-                a.cost           = EffectiveCost(def, state);
+                a.cost           = spell_cost(def, state);
                 a.eval           = EvalCard(def, state);
                 a.is_noncreature = true;   // enchantments are noncreature spells
                 a.card_mv        = def.card.m_mana_cost.ManaValue();
@@ -49945,7 +50103,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.kind           = Action::Kind::CastFromHand;
                     a.card_name      = source_card.m_name;
                     a.hand_index     = source_hand_index;
-                    a.cost           = EffectiveCost(def, state);
+                    a.cost           = spell_cost(def, state);
                     a.eval           = EvalCard(def, state);
                     a.is_noncreature = true;
                     a.card_mv        = def.card.m_mana_cost.ManaValue();
@@ -49980,7 +50138,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.kind           = Action::Kind::CastFromHand;
                 a.card_name      = source_card.m_name;
                 a.hand_index     = source_hand_index;
-                a.cost           = EffectiveCost(*adef, state);
+                a.cost           = spell_cost(*adef, state);
                 a.eval           = EvalCard(*adef, state);
                 a.is_noncreature = true;   // the adventure half is an instant/sorcery, not a creature
                 a.card_mv        = adef->card.m_mana_cost.ManaValue();
@@ -49989,7 +50147,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
         }
 
-        if (def.params.bestow_cost.has_value())
+        if (!mana_waived && def.params.bestow_cost.has_value())
         {
             const CardDefinition* bdef =
                 CardDatabase::Instance().Lookup(def.card.m_name.str() + " (Bestowed)");
@@ -50001,7 +50159,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.kind           = Action::Kind::CastFromHand;
                     a.card_name      = source_card.m_name;
                     a.hand_index     = source_hand_index;
-                    a.cost           = EffectiveCost(*bdef, state);
+                    a.cost           = spell_cost(*bdef, state);
                     a.eval           = EvalCard(*bdef, state);
                     a.is_noncreature = true;   // bestowed, it is an Aura -- not a creature spell
                     a.card_mv        = bdef->card.m_mana_cost.ManaValue();
@@ -50018,7 +50176,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // four-tokens-instead-of-two lives; see CardDatabase's synthesis for why that face exists
         // rather than a `kicked` flag threaded into SpellEffects.
         //
-        // THE COST COMES OFF THE KICKED FACE, NOT FROM ADDING HERE. EffectiveCost(*kdef) applies
+        // THE COST COMES OFF THE KICKED FACE, NOT FROM ADDING HERE. spell_cost(*kdef) applies
         // cost reduction to the TOTAL (printed + kicker), which is the CR 601.2f order -- additional
         // costs are added before reductions are applied. Adding the kicker to a reduced base here
         // would apply the reduction to the printed half only, and under-charge by the difference.
@@ -50044,7 +50202,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.kind           = Action::Kind::CastFromHand;
                 a.card_name      = source_card.m_name;
                 a.hand_index     = source_hand_index;
-                a.cost           = EffectiveCost(*kdef, state);
+                a.cost           = spell_cost(*kdef, state);
                 a.eval           = EvalCard(*kdef, state);
                 // Same expression the ordinary cast below uses, read off the KICKED face -- kicking
                 // never changes a card's types, so the two variants must agree here or the subset
@@ -50091,7 +50249,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         {
             const ManaCost& rep = *RepeatKickerCost(def.params);
             const int rep_mv = rep.ManaValue();
-            const ManaCost base = EffectiveCost(def, state);
+            const ManaCost base = spell_cost(def, state);
             int pool = turn_pool().Total() + state.floating_mana.Total() + DorkGrowthXPotential(state, source_hand_index);
             if (ap.lands_played_this_turn < ap.LandDropsAvailable())
             {
@@ -50120,7 +50278,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.kind           = Action::Kind::CastFromHand;
                 a.card_name      = source_card.m_name;
                 a.hand_index     = source_hand_index;
-                a.cost           = EffectiveCost(*kdef, state);
+                a.cost           = spell_cost(*kdef, state);
                 // Ordering hint only (the rollout decides): the face's own score plus K bodies' worth for a
                 // squad, K counters for a Warcaller -- monotone in K so the list reads high-to-low.
                 a.eval           = EvalCard(*kdef, state)
@@ -50175,7 +50333,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // post-pass replaces it by one variant per victim class (battlefield readiness reps + same-plan hand
         // creatures), pricing each with EmergeCastCost off that victim's MV, and emits nothing when there is
         // no victim (CR 601.2h). The victim is SEARCHED; nothing picks it.
-        if (def.params.emerge_cost.has_value() && def.card.IsCreature())
+        if (!mana_waived && def.params.emerge_cost.has_value() && def.card.IsCreature())
         {
             Action a;
             a.kind           = Action::Kind::CastFromHand;
@@ -50197,7 +50355,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // with nothing to return the sac buys nothing and the dearer cast is strictly dominated.
         // (With a free outlet out it is still dominated -- hard-cast + sac is cheaper -- but
         // that is the search's judgement to make, not an emission gate: outlets can be spent.)
-        if (def.params.evoke_cost.has_value() && def.params.ltb_return_creatures > 0)
+        if (!mana_waived && def.params.evoke_cost.has_value() && def.params.ltb_return_creatures > 0)
         {
             bool ltb_live = false;
             for (const Card& gc : ap.graveyard)
@@ -50228,7 +50386,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // is a Spellshock trigger = a Tamanoa / Dina event in this list), so neither side dominates
         // and the variant is always offered -- the search decides. Keyed on the ETB params so
         // Reveillark (the only other evoke card) is untouched.
-        else if (def.params.evoke_cost.has_value()
+        else if (!mana_waived && def.params.evoke_cost.has_value()
                  && (def.params.etb_destroy_nonartifact_nonblack
                      || def.params.etb_destroy_artifact_enchantment_land))
         {
@@ -50253,7 +50411,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // enter first. A plan that evokes it without that watcher entering is dropped as a whole in
         // EnumeratePlans (PlanHasDeadOptionalEvoke) -- strictly dominated by its sibling without the
         // evoke, an emission gate on a provable no-op, not a judgement.
-        else if (def.params.evoke_cost.has_value()
+        else if (!mana_waived && def.params.evoke_cost.has_value()
                  && def.params.etb_destroy_artifact_enchantment_optional)
         {
             bool live = EvokeEntryLiveOnBoard(state, def);
@@ -50289,7 +50447,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // the evoked body still ENTERS (enter watchers such as Risen Reef, Metallic Mimic's counter,
         // its own ETB) and is a cast, and whether that is worth two cards is the search's call. With
         // no legal red card in hand no variant exists, and the evoke is simply not castable.
-        else if (def.params.evoke_cost.has_value() && !def.params.evoke_exile_color.empty())
+        else if (!mana_waived && def.params.evoke_cost.has_value() && !def.params.evoke_exile_color.empty())
         {
             std::unordered_set<std::string> seen_pitch;
             for (int j = n - 1; j >= 0; --j)   // last copy first -> it becomes the name's slot
@@ -50336,7 +50494,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // every line is dropped).
         if ((def.params.morph_cost.has_value() || def.params.megamorph_cost.has_value())
             && !source_card.m_is_staged
-            && !(g_emit_prune && 3 > mana_ceiling && !free_charge_live))
+            && !(g_emit_prune && 3 > mana_ceiling && !free_charge_live && !mana_waived))
         {
             const CardDefinition* fdef =
                 CardDatabase::Instance().Lookup(def.card.m_name.str() + " (Face-down)");
@@ -50366,7 +50524,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     && pc.white <= both.white && pc.blue <= both.blue && pc.black <= both.black
                     && pc.red <= both.red && pc.green <= both.green && pc.colorless <= both.colorless
                     && pc.ManaValue() <= both.ManaValue();
-                if (!hard_dominates && !(g_emit_prune && both.ManaValue() > mana_ceiling && !free_charge_live))
+                if (!hard_dominates && !(g_emit_prune && both.ManaValue() > mana_ceiling && !free_charge_live && !mana_waived))
                 {
                     Action b = a;
                     b.face_down = 2;
@@ -50405,7 +50563,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.kind           = Action::Kind::CastFromHand;
                 a.card_name      = source_card.m_name;
                 a.hand_index     = source_hand_index;
-                a.cost           = EffectiveCost(def, state);
+                a.cost           = spell_cost(def, state);
                 a.eval           = EvalCard(def, state);
                 a.card_mv        = def.card.m_mana_cost.ManaValue();
                 a.enchant_target = target_number;
@@ -50416,7 +50574,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.kind           = Action::Kind::CastFromHand;
                 a.card_name      = source_card.m_name;
                 a.hand_index     = source_hand_index;
-                a.cost           = EffectiveCost(def, state);
+                a.cost           = spell_cost(def, state);
                 a.eval           = EvalCard(def, state);
                 a.card_mv        = def.card.m_mana_cost.ManaValue();
                 a.enchant_target = -1;   // decline: enter as the printed card
@@ -50445,7 +50603,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.kind              = Action::Kind::CastFromHand;
                 a.card_name         = source_card.m_name;
                 a.hand_index        = source_hand_index;
-                a.cost              = EffectiveCost(def, state);
+                a.cost              = spell_cost(def, state);
                 a.eval              = eval;
                 a.card_mv           = def.card.m_mana_cost.ManaValue();
                 a.enchant_target    = tn;
@@ -50485,7 +50643,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.kind              = Action::Kind::CastFromHand;
                 a.card_name         = source_card.m_name;
                 a.hand_index        = source_hand_index;
-                a.cost              = EffectiveCost(def, state);
+                a.cost              = spell_cost(def, state);
                 a.eval              = pr.eval;
                 a.is_noncreature    = true;
                 a.card_mv           = def.card.m_mana_cost.ManaValue();
@@ -50515,7 +50673,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         //     count K (cost += K x strive_cost), the count on soulfire_own_targets (reused).
         if (def.params.solo_target_trick)
         {
-            const ManaCost base_cost = EffectiveCost(def, state);
+            const ManaCost base_cost = spell_cost(def, state);
             // {X} TRICKS (Luxurious Libation): one cast variant per candidate X. The variants share
             // hand_index, so they are mutually exclusive within a plan and the SEARCH picks among
             // them -- the provider narrows the range (XCandidates), never this machinery.
@@ -50530,12 +50688,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // A non-{X} trick gets exactly {0} -> one action per target, i.e. byte-identical.
             const int x_pips = std::max(1, def.card.m_mana_cost.has_x ? def.card.m_mana_cost.x_pips : 1);
             std::vector<int> x_values{ 0 };
-            if (def.card.m_mana_cost.has_x)
+            if (!mana_waived && def.card.m_mana_cost.has_x)
             {
                 const ManaPool xp = turn_pool();
                 int max_x = (xp.Total() - base_cost.ManaValue()
-                             + XSpellUnabsorbedReduction(def, state)) / x_pips;   // CR 601.2f excess
+                             + (mana_waived ? 0 : XSpellUnabsorbedReduction(def, state))) / x_pips;   // CR 601.2f excess
                 if (max_x < 0) { max_x = 0; }
+                if (mana_waived) { max_x = 0; }
                 for (int xv : ResolveProvider(state).XCandidates(state, def, max_x))
                 { if (xv > 0) { x_values.push_back(xv); } }
                 // MTG_MINT_CREDIT_EXACT: the X a SAME-PLAN mint would fund. "Gold Rush at the magnet,
@@ -50593,7 +50752,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // unkicked cast still TARGETS (a Wild Defiance trigger) for one mana less, so the SEARCH picks.
             const CardDefinition* trick_kdef = def.params.kicker_cost.has_value()
                 ? CardDatabase::Instance().Lookup(def.card.m_name.str() + " (Kicked)") : nullptr;
-            const ManaCost trick_kcost = trick_kdef ? EffectiveCost(*trick_kdef, state) : ManaCost{};
+            const ManaCost trick_kcost = trick_kdef ? spell_cost(*trick_kdef, state) : ManaCost{};
             // SPELLSKITE REDIRECT (Action::trick_redirect; CardParams::redirects_spell_target_to_self):
             // for a cast aimed at another own creature A, a twin that pays {U/P} more and redirects the
             // spell to the Spellskite S -- A's target watchers fire on the cast, S's on the redirect, and
@@ -50720,7 +50879,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (xv > 0)
                 {
                     a.cost.generic = std::max(0, a.cost.generic + xv * x_pips
-                                                 - XSpellUnabsorbedReduction(def, state));   // CR 601.2f
+                                                 - (mana_waived ? 0 : XSpellUnabsorbedReduction(def, state)));   // CR 601.2f
                     a.chosen_x = xv;
                 }
                 // MTG_MINT_CREDIT_EXACT: the Treasures THIS variant mints (its target's fan), the
@@ -51234,7 +51393,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 ? std::vector<std::vector<std::string>>(1) : subsets(library);
             for (int mode = 0; mode <= 2; ++mode)
             {
-                ManaCost cost = EffectiveCost(def, state);
+                ManaCost cost = spell_cost(def, state);
                 if (mode == 2) { cost.generic += 2; }
                 for (const auto& lib : (mode == 1
                          ? std::vector<std::vector<std::string>>(1) : lib_sets))
@@ -51277,7 +51436,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 ma.kind           = Action::Kind::CastFromHand;
                 ma.card_name      = source_card.m_name;
                 ma.hand_index     = source_hand_index;
-                ma.cost           = EffectiveCost(def, state);
+                ma.cost           = spell_cost(def, state);
                 ma.chosen_x       = sN;
                 ma.eval           = sN * def.params.modal_damage_per_choice * 100
                                     + (def.params.modal_choose_n - sN)
@@ -51355,7 +51514,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 surgical.kind = Action::Kind::CastFromHand;
                 surgical.card_name = source_card.m_name;
                 surgical.hand_index = source_hand_index;
-                surgical.cost = EffectiveCost(def, state);
+                surgical.cost = spell_cost(def, state);
                 surgical.tutor_target = "@mill_surgical";
                 surgical.eval = EvalCard(def, state);
                 surgical.is_noncreature = true;
@@ -51453,7 +51612,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     surgical.kind = Action::Kind::CastFromHand;
                     surgical.card_name = source_card.m_name;
                     surgical.hand_index = source_hand_index;
-                    surgical.cost = EffectiveCost(def, state);
+                    surgical.cost = spell_cost(def, state);
                     surgical.tutor_target = target_pin + chosen;
                     surgical.eval = EvalCard(def, state);
                     surgical.is_noncreature = true;
@@ -51468,7 +51627,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         a.kind                  = Action::Kind::CastFromHand;
         a.card_name             = source_card.m_name;
         a.hand_index            = source_hand_index;
-        a.cost                  = EffectiveCost(def, state);
+        a.cost                  = spell_cost(def, state);
         a.sacrifice_land        = def.params.sacrifice_land;
         a.eval                  = EvalCard(def, state);
         a.direct_damage         = direct;
@@ -51810,7 +51969,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 // This copy's rank among the controller-search removals in hand.
                 int rank = 0;
-                for (int k = 0; !from_top && k < i; ++k)
+                for (int k = 0; from_hand && k < i; ++k)
                 {
                     const CardDefinition* kd = CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(k)]);
                     if (kd != nullptr && RemovalSearchesForController(*kd)) { ++rank; }
@@ -52125,13 +52284,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         {
             rep_now = CanReplicate(def, state.battlefield, state.active_player_index);
             if (!rep_now && !HumanPlayActive() && ReplicatePendingFanEnabled())
-            { rep_pending = rep_granter_in_hand(def, !from_top); }
+            { rep_pending = rep_granter_in_hand(def, from_hand); }
         }
         if (rep_now || rep_pending)
         {
             // Replicate's additional cost is the spell's PRINTED mana cost (CR 702.56a) -- a cost
             // reduction applies to the total cost of the spell once, not per copy, so this is
-            // effective-cost + k x printed and NOT EffectiveCost(def, state, k+1).
+            // effective-cost + k x printed and NOT spell_cost(def, state, k+1).
             const ManaCost& printed = def.card.m_mana_cost;
             const int rep_mv  = printed.ManaValue();
             const int base_mv = a.cost.ManaValue();
@@ -62498,6 +62657,8 @@ static int PlanGroupKey(const GameState& state, const Action& a,
 {
     static const bool s_off = EnvOn("MTG_NO_ACTIVATION_FAMILY_GROUPS");
     if (a.kind == Action::Kind::CastFromHand && a.cast_from_top) { return -9000000; }
+    if (a.kind == Action::Kind::CastFromHand && a.exile_cast_source_number > 0)
+    { return -10000000 - a.exile_cast_source_number; }
     if (!s_off && a.free_cast)
     { return -1000000 + a.sac_source_id; }   // sac_source_id = -1000 - slot -> unique, <= -1001000
     // REMAND variants group by the REMAND copy they spend (Action::remand_slot), not by X's slot --
@@ -67697,6 +67858,7 @@ namespace solvememo
             || a.saga_ch1_choice != b.saga_ch1_choice
             || a.land_slot != b.land_slot
             || a.land_from_top != b.land_from_top
+            || a.land_exile_number != b.land_exile_number
             || a.landfall_target_choice != b.landfall_target_choice
             || a.combat_landfall_target_choice != b.combat_landfall_target_choice
             || a.cast_trigger_target_choice != b.cast_trigger_target_choice
@@ -67707,7 +67869,9 @@ namespace solvememo
         {
             const Action& x = a.actions[i];
             const Action& y = b.actions[i];
-            if (x.cast_card_number != y.cast_card_number
+            if (x.free_mana_source_number != y.free_mana_source_number
+            || x.exile_cast_source_number != y.exile_cast_source_number
+            || x.cast_card_number != y.cast_card_number
                 || x.kind != y.kind || !(x.card_name == y.card_name) || x.hand_index != y.hand_index
                 || x.chosen_x != y.chosen_x || x.splice_count != y.splice_count
                 || x.replicate_count != y.replicate_count || x.devour_count != y.devour_count
@@ -67877,7 +68041,7 @@ static bool PrecombatSwapTapsAttacker(const GameState& state, const Action& a); 
 // the combat swap is the T4 kill, and the all-attackers approximation calls it unpayable).
 static bool PlayLandByName(GameState& state, const std::string& name, const std::string& fetch_target,
                            bool allow_shock_pay, const std::string& land_face, int rad_mode,
-                           bool from_top);
+                           bool from_top, int exile_number);
 static std::string SimulateLandPlay(GameState& state);
 static std::string SimulateLandPlayHeld(GameState& state, int hold);
 // The playout's held drops for `plan` (DecisionProvider::GreedyLandDropsHeld; autonomous only).
@@ -67934,7 +68098,7 @@ bool TurnSolver::HumanLandManaMayBeUsed(const GameState& state, const Plan& plan
     {
         RevealLogPause quiet;
         if (!PlayLandByName(hyp, plan.land_to_play, plan.fetch_target, /*allow_shock_pay=*/true,
-                            plan.land_face, plan.rad_mode, plan.land_from_top))
+                            plan.land_face, plan.rad_mode, plan.land_from_top, plan.land_exile_number))
         { return true; }   // a drop this cannot model: in doubt, a use
     }
     auto payable = [&hyp](ManaCost c, bool for_creature, const Card* ability_src) -> bool
@@ -68046,7 +68210,7 @@ static GameState WithPlanLandDrop(const GameState& state, const TurnSolver::Plan
         allow_shock_pay = TurnSolver::HumanLandShockPay(base, plan, spends, /*tapped_by_human=*/false);
     }
     PlayLandByName(base, plan.land_to_play, plan.fetch_target, allow_shock_pay, plan.land_face, plan.rad_mode,
-                   plan.land_from_top);
+                   plan.land_from_top, plan.land_exile_number);
     return base;
 }
 
@@ -68099,7 +68263,7 @@ static bool CombatSwapStaysPayable(const GameState& state, const TurnSolver::Pla
     {
         ScriptedBounceChoice _sbc(plan.bounce_choice);   // the plan's searched bounce (Plan::bounce_choice)
         PlayLandByName(cs, karoo_land, plan.fetch_target, true, plan.land_face, plan.rad_mode,
-                       plan.land_from_top);
+                       plan.land_from_top, plan.land_exile_number);
     }
     return payable && TapForCostDirect(cs, sw.cost, /*for_creature=*/false);
 }
@@ -73028,7 +73192,7 @@ const MadnessPayFn& RolloutMadnessPayer()
 static bool PlayLandByName(GameState& state, const std::string& name,
                            const std::string& fetch_target = "", bool allow_shock_pay = true,
                            const std::string& land_face = "", int rad_mode = -1,
-                           bool from_top = false);
+                           bool from_top = false, int exile_number = 0);
 static std::string SimulateLandPlay(GameState& state);
 
 // See the declaration (TurnSolver.h). The cheap pre-filter (LandWouldEnterTapped) keeps the copies
@@ -75192,6 +75356,11 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         for (const Action& a : acts) { _pct.acts += a.card_name.str() + ","; }
     }
     if (tapstats::Enabled()) { tapstats::g_prepay_calls.fetch_add(1, std::memory_order_relaxed); }
+    for (const Action& a : acts)
+    {
+        if (a.free_mana_source_number > 0 || a.exile_cast_source_number > 0)
+        { return Pp(PP_DYNAMIC_COST); }
+    }
     struct PrepayDeclineTag {
         bool ok = false;
         ~PrepayDeclineTag()
@@ -78999,7 +79168,7 @@ static bool HumanVerbMatchesKind(const std::string& verb, Action::Kind k)
 {
     using K = Action::Kind;
     if (verb.empty())         { return true; }
-    if (verb == "cast" || verb == "casttop") { return k == K::CastFromHand; }
+    if (verb == "cast" || verb == "casttop" || verb == "castexile") { return k == K::CastFromHand; }
     if (verb == "vial")       { return k == K::ActivateVial; }
     if (verb == "retrace")    { return k == K::CastFromGraveyard; }
     if (verb == "gycast")     { return k == K::CastFromGraveyard; }   // a Lurrus permission cast
@@ -79068,6 +79237,7 @@ struct HumanStepToken
 {
     std::string verb, name;
     int  src = 0, target = 0, count = 0;   // 0 = not stated
+    int owm_source = -1; // unspecified differs from explicit paid +owm0
     bool kicked = false, adventure = false;
     std::int8_t face_down = 0;   // `+facedown` (1) / `+facedownup` (2): the morph face-down cast
     std::int8_t kick_count = 0;  // `+kickedx<K>`: a multikicker / squad cast kicked K times (Elves)
@@ -79098,6 +79268,16 @@ static HumanStepToken ParseHumanStepToken(const std::string& tok)
                 t.kicked = true;
                 t.kick_count = static_cast<std::int8_t>(std::min(127, std::atoi(v.c_str() + kp + 8)));
                 v.resize(kp);
+                more = true;
+            }
+        }
+        {
+            const std::size_t op = v.rfind("+owm");
+            if (op != std::string::npos && op + 4 < v.size()
+                && v.find_first_not_of("0123456789", op + 4) == std::string::npos)
+            {
+                t.owm_source = std::atoi(v.c_str() + op + 4);
+                v.resize(op);
                 more = true;
             }
         }
@@ -79257,11 +79437,20 @@ static bool HumanStepMatches(const HumanStepToken& st, const Action& a, const Ga
     if (a.kind == Action::Kind::CastFromHand
         && ((st.verb == "casttop") != a.cast_from_top)) { return false; }
     if (a.kind == Action::Kind::CastFromHand
+        && ((st.verb == "castexile") != (a.exile_cast_source_number > 0))) { return false; }
+    if (a.kind == Action::Kind::CastFromHand && st.owm_source >= 0
+        && st.owm_source != a.free_mana_source_number) { return false; }
+    if (a.kind == Action::Kind::CastFromHand
         && (a.kicked != st.kicked || a.adventure != st.adventure || a.face_down != st.face_down
             || a.kick_count != st.kick_count))
     { return false; }
     auto same = [&](int stated, int have) { return have == stated || (twins && HumanTwinPermanents(state, stated, have)); };
-    if (st.src > 0 && !same(st.src, a.sac_source_id)) { return false; }
+    if (st.src > 0)
+    {
+        if (a.kind == Action::Kind::CastFromHand)
+        { if (st.src != a.cast_card_number) { return false; } }
+        else if (!same(st.src, a.sac_source_id)) { return false; }
+    }
     // `@` is the creature / land a CAST enchants or targets (an Aura dragged onto its host:
     // Action::enchant_target), and the host / blinked creature of an ACTIVATION (sac_victim_id).
     if (st.target > 0)
@@ -79442,12 +79631,16 @@ void TurnSolver::ApplyHumanSequencePin(Plan& plan, const std::vector<std::string
             continue;
         }
         const HumanStepToken st = ParseHumanStepToken(tok);
-        if (st.verb == "land" || st.verb == "landtop" || st.verb == "landafter")
+        if (st.verb == "land" || st.verb == "landtop" || st.verb == "landafter" || st.verb == "landexile")
         {
             if (!has_land || land_step >= 0)
             { fail("queued step '" + tok + "' names no land drop of the committed plan"); continue; }
             if (st.name != plan.land_to_play)
             { fail("queued land '" + st.name + "' is not the committed plan's land ('" + plan.land_to_play + "')"); }
+            if ((st.verb == "landtop") != plan.land_from_top
+                || (st.verb == "landexile") != (plan.land_exile_number > 0)
+                || (st.verb == "landexile" && st.src != plan.land_exile_number))
+            { fail("queued land source is not the committed plan's exact source"); }
             land_step = steps++;
             continue;
         }
@@ -81470,6 +81663,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         std::string               name, fetch, face;
         int                       rad = -1, scry = -1, bounce = -1;
         bool                      top = false;
+        int                       exile = 0;
         std::vector<Action>*      sink  = nullptr;
         const TurnSolver::Plan*   owner = nullptr;
     } cont_land;
@@ -81497,6 +81691,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     // point, and if a cast changed the top in between, PlayLandByName refuses it -- in both worlds
     // (AIEngine::TakeTurn's twin) -- so the line scores as the wasted line it is, never as a swap.
     bool        karoo_from_top      = false;
+    int         karoo_exile_number = 0;
 
     // Human-play mode (tools/play GUI): execute EXACTLY the committed plan -- suppress every
     // auto-heuristic that would play cards the human didn't choose (draw-breakpoint re-solve,
@@ -81645,6 +81840,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     karoo_land_name      = plan.land_to_play;
                     karoo_fetch          = plan.fetch_target;
                     karoo_from_top       = plan.land_from_top;
+                    karoo_exile_number = plan.land_exile_number;
                     deferred_karoo_slot  = 0;
                     deferred_karoo_every = false;
                     if (!ld_karoo)
@@ -81664,6 +81860,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     karoo_land_name = plan.land_to_play;
                     karoo_fetch     = plan.fetch_target;
                     karoo_from_top  = plan.land_from_top;
+                    karoo_exile_number = plan.land_exile_number;
                     deferred_karoo_slot  = TurnSolver::KarooSlotOrdinal(plan.land_slot);
                     deferred_karoo_every = TurnSolver::KarooSlotEvery(plan.land_slot);
                 }
@@ -81679,6 +81876,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     deferred_land_face  = plan.land_face;
                     deferred_rad_mode   = plan.rad_mode;
                     karoo_from_top      = plan.land_from_top;
+                    karoo_exile_number = plan.land_exile_number;
                     deferred_land_slot  = plan.land_slot;
                 }
                 else
@@ -81724,7 +81922,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     ScriptedBounceChoice _sbc(plan.bounce_choice);
                     line_order_note("land", plan.land_to_play);
                     const bool land_played = PlayLandByName(state, plan.land_to_play, plan.fetch_target, allow_shock_pay,
-                                                            plan.land_face, plan.rad_mode, plan.land_from_top);
+                                                            plan.land_face, plan.rad_mode, plan.land_from_top, plan.land_exile_number);
                     if (!land_played && human_v2)
                     { report_step_fail("land=" + plan.land_to_play, "the land could not be played"); }
                 }
@@ -82702,7 +82900,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     // Play a continuation land with its whole searched choice and RECORD it for the replay. Shared by
     // the land-first play below and a positioned continuation land's deferred play (play_cont_land).
     auto bp_play_and_record_land = [&](const std::string& name, const std::string& fetch,
-                                       const std::string& face, int rad, bool top, int scry, int bounce,
+                                       const std::string& face, int rad, bool top, int exile, int scry, int bounce,
                                        std::vector<Action>* sink, const ManaCost* float_demand)
     {
         // The continuation's OWN land scry/surveil pin (Plan::scry_choice), exactly as the outer
@@ -82715,7 +82913,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // ...and the continuation's own cast bill for a float the land's ETB makes (g_land_float_demand,
         // MTG_KAROO_FLOAT_LINE_COLOUR); nullptr for a positioned land, which plays under the live hold.
         LandFloatDemandScope lfd(float_demand);
-        if (!PlayLandByName(state, name, fetch, true, face, rad, top)) { return; }
+        if (!PlayLandByName(state, name, fetch, true, face, rad, top, exile)) { return; }
         if (out_breakpoint != nullptr && sink != nullptr)
         {
             Action la;
@@ -82732,7 +82930,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             la.land_face         = face;
             la.land_fetch_target = fetch;
             la.land_rad_mode     = rad;
-            la.land_from_top     = top;   // ...and its source zone (Courser)
+            la.land_from_top     = top;
+            la.land_exile_number = exile;   // ...and its source zone (Courser)
             sink->push_back(la);
         }
     };
@@ -82754,6 +82953,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             cont_land.face    = sp.land_face;
             cont_land.rad     = sp.rad_mode;
             cont_land.top     = sp.land_from_top;
+            cont_land.exile   = sp.land_exile_number;
             cont_land.scry    = sp.scry_choice;
             cont_land.bounce  = sp.bounce_choice;
             cont_land.sink    = sink;
@@ -82762,14 +82962,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         }
         const ManaCost float_demand = LineCastCostTotal(sp.actions);
         bp_play_and_record_land(sp.land_to_play, sp.fetch_target, sp.land_face, sp.rad_mode,
-                                sp.land_from_top, sp.scry_choice, sp.bounce_choice, sink, &float_demand);
+                                sp.land_from_top, sp.land_exile_number, sp.scry_choice, sp.bounce_choice, sink, &float_demand);
     };
     // Play a pending positioned continuation land NOW (its slot came, or its section ended).
     play_cont_land = [&]()
     {
         const ContSectionLand l = cont_land;
         cont_land = ContSectionLand{};   // cleared first: the land's own ETBs may re-enter the apply
-        bp_play_and_record_land(l.name, l.fetch, l.face, l.rad, l.top, l.scry, l.bounce, l.sink, nullptr);
+        bp_play_and_record_land(l.name, l.fetch, l.face, l.rad, l.top, l.exile, l.scry, l.bounce, l.sink, nullptr);
     };
     // Apply (and RECORD) a continuation's SacForMana / Suspend actions BEFORE its casts, exactly as
     // the top-level ApplyPlanDirect / TakeTurn pre-pass does. apply_plan_actions handles only
@@ -82981,7 +83181,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         HandEntryCastScope _hec;
 
         const bool from_top = riders.cast_from_top;
-        std::vector<Card>& zone = from_graveyard ? ap.graveyard : ap.hand;
+        const bool from_exile = riders.exile_cast_source_number > 0;
+        const bool mana_waived = riders.free_mana_source_number > 0 || from_exile;
+        if (mana_waived && replicate_count < 0) { replicate_count = 0; }
+        if (mana_waived && (riders.free_cast || alt_cost || bestow || evoke || riders.emerge
+            || riders.awaken || riders.face_down != 0 || riders.miracle || from_graveyard)) { return; }
+        std::vector<Card>& zone = from_exile ? state.exile : from_graveyard ? ap.graveyard : ap.hand;
         // Choose WHICH copy of `name` to cast: prefer the EARLIEST-EXPIRING copy, so a staged
         // (exiled, expires end-of-turn) copy is spent before a persistent hand copy. Otherwise the
         // staged copy lapses unplayed while a hand copy that would keep for a later turn is wasted --
@@ -82995,6 +83200,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         for (auto c = zone.begin(); c != zone.end(); ++c)
         {
             if (c->m_name != name) { continue; }
+            if (riders.cast_card_number > 0 && c->m_number != riders.cast_card_number) { continue; }
             if (rip_number != 0) { if (c->m_number == rip_number) { it = c; break; } continue; }   // ripple: that copy
             if (it == zone.end()) { it = c; continue; }             // first match (fallback)
             if (c->m_is_staged && (!it->m_is_staged || c->m_staged_expiry < it->m_staged_expiry))
@@ -83006,7 +83212,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         if (from_top)
         {
             cast_card = nullptr;
-            if (PlayableTopSpellNumber(state) != 0 && !ap.library.empty()
+            if ((riders.free_mana_source_number > 0 || PlayableTopSpellNumber(state) != 0) && !ap.library.empty()
                 && ap.library.front().m_name == name
                 && (riders.cast_card_number == 0 || ap.library.front().m_number == riders.cast_card_number))
             { cast_card = &ap.library.front(); }
@@ -83024,6 +83230,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             }
             return;
         }
+        const Card physical_cast_card = *cast_card;
+        if (!ExactFreeCastPermissionLegal(state, physical_cast_card, from_top,
+                                         riders.free_mana_source_number, riders.exile_cast_source_number)) { return; }
+        FreeHandOrTopCastClaim free_source_claim(state, riders.free_mana_source_number);
         // STABLE HANDLE on the chosen copy, because `it` DOES NOT SURVIVE THIS CAST'S PAYMENT.
         // A payment can now mutate this very zone: §2b eats a sac-outlet's fodder, and that death
         // fires its triggers -- Rundvelt Hordemaster's dies-impulse-exile pushes a card into the
@@ -83080,7 +83290,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             if (fopt != nullptr) { opt = fopt; }
         }
         const CardDefinition& def = *opt;
-        if (from_top && !TopSpellPermissionAllows(state, def.card)) { return; }
+        if (from_top && riders.free_mana_source_number <= 0 && !TopSpellPermissionAllows(state, def.card)) { return; }
+        if (mana_waived && def.card.m_mana_cost.has_x && chosen_x != 0) { return; }
         if (cast_card != nullptr && !CanRevealAdditionalCost(state, state.active_player_index,
                 cast_card->m_number, def.params.reveal_subtype_or_pay)) { return; }
         if (def.params.surgical_extraction)
@@ -83367,6 +83578,16 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                            - XCastGenericDiscount(def, state, chosen_x,
                                  IsCrackleCountSpell(def) ? crackle_targets : -1));
         }
+        if (mana_waived)
+        {
+            FreeCastAdditionalMana selected;
+            selected.announced_number = cast_zone_number;
+            selected.splice_count = splice_count;
+            selected.replicate_count = std::max(0, replicate_count);
+            selected.strive_targets = std::max(0, own_targets);
+            selected.entwine = chosen_x == 2;
+            ec = EffectiveFreeCastSpellCost(def, state, selected);
+        }
         // Convoke (Chord of Calling): the plan's taps reduce this cast's cost -- the SAME shared
         // reduction the enumeration emitted, so a committed convoke cast pays here exactly what
         // the search priced (the 5d dropped-cast bug: recomputing the FULL cost dropped a
@@ -83390,7 +83611,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // executor (CastSpellFromHand), and CanPay price the same committed face identically -> lockstep
         // (the same recompute-from-the-searched-count pattern as Soulfire/Crackle above). Only a scaled
         // Magma variant sets crackle_targets >= 0 on a damage_divided spell; every other cast is inert.
-        if (def.params.damage_divided && crackle_targets >= 0)
+        if (!mana_waived && def.params.damage_divided && crackle_targets >= 0)
         {
             for (const ScaledCastVariant& v : ResolveProvider(state).ScaledCastVariants(state, def))
             { if (v.face == crackle_targets) { ec = v.cost; break; } }
@@ -83692,7 +83913,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             ? (!ap.library.empty() && ap.library.front().m_number == cast_zone_number ? &ap.library.front() : nullptr)
             : (it == zone.end() ? nullptr : &*it);
         if (cast_card == nullptr) { return; }
-        const bool cast_from_hand = !from_top && !cast_card->m_is_staged;
+        const bool cast_from_hand = !from_top && !from_exile && !cast_card->m_is_staged;
         // Per-copy stable ID of the card being cast. The permanent must carry it (like the
         // executor's EffectHandler::EnterBattlefield does via entry.source.m_number) so that
         // aura attachment (Permanent::aura_attached_to == creature m_number) resolves to the
@@ -83716,7 +83937,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // Lurrus: the cast is paid, so its permission is spent (the executor spends at the same point).
         if (gy_cast_src >= 0) { ConsumeGyCastPermission(state, state.active_player_index, gy_cast_src); }
         if (from_top) { ap.library.DrawTop(); }
+        else if (from_exile) { TakePermittedExileCard(state, state.active_player_index, cast_zone_number); }
         else { zone.erase(it); }
+        free_source_claim.Commit();
         // "As an additional cost to cast this spell, sacrifice a creature" -- the GENERIC route
         // (sac_additional_creature: Diabolic Intent, Culling the Weak). Paid here, at CAST, with the
         // mana (CR 601.2h), for EVERY resolution shape -- a to-hand tutor and a ritual alike. This is
@@ -84043,6 +84266,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             rec.card_name      = name;
             rec.cast_from_top  = from_top;
             rec.cast_card_number = riders.cast_card_number;
+            rec.free_mana_source_number = riders.free_mana_source_number;
+            rec.exile_cast_source_number = riders.exile_cast_source_number;
             rec.sacrifice_land = is_sacrifice;
             rec.discard_lands  = discard_lands;
             rec.alt_cost       = alt_cost;
@@ -84929,9 +85154,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         {
             Permanent perm;
             perm.card              = def.card;
-            perm.card.m_number     = cast_number;   // preserve per-copy ID (mirror EffectHandler)
+            perm.card.PreservePhysicalIdentityFrom(physical_cast_card);   // preserve per-copy ID (mirror EffectHandler)
             perm.controller_index  = state.active_player_index;
-            perm.owner_index       = state.active_player_index;
+            perm.owner_index       = CardOwnerPlayer(physical_cast_card, state.active_player_index);
             perm.entered_this_turn = true;
             // Generator Servant's "it gains haste until end of turn" (lockstep twin: EnterBattlefield
             // reading StackEntry::haste_from_mana). Expires at cleanup like every temp_haste.
@@ -84948,7 +85173,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 if (src_bi >= 0)
                 {
                     perm.card          = state.battlefield[src_bi].card;
-                    perm.card.m_number = cast_number;
+                    perm.card.PreservePhysicalIdentityFrom(physical_cast_card);
                     if (def.params.enter_as_copy_of_creature)
                     { perm.card.m_subtypes.push_back("Illusion"); }
                     // Display provenance + history narration (sink-guarded -> rollouts
@@ -85205,9 +85430,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 }
                 int made = 0;
                 ManaPool remaining = AvailableManaPool(state);
-                while ((cap < 0 || made < cap) && remaining.CanPay(rep_gate))
+                while ((cap < 0 || made < cap) && (mana_waived || remaining.CanPay(rep_gate)))
                 {
-                    if (!TapForCostDirect(state, rep_cost, true)) { break; }
+                    if (!mana_waived && !TapForCostDirect(state, rep_cost, true)) { break; }
                     Permanent token = perm;
                     token.card.m_number = 0;
                     state.battlefield.push_back(token);
@@ -86086,9 +86311,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // -> reversed to damage by a Tainted Remedy / Plague Drone.
             Permanent perm;
             perm.card              = def.card;
-            perm.card.m_number     = cast_number;   // preserve per-copy ID (mirror EffectHandler)
+            perm.card.PreservePhysicalIdentityFrom(physical_cast_card);   // preserve per-copy ID (mirror EffectHandler)
             perm.controller_index  = state.active_player_index;
-            perm.owner_index       = state.active_player_index;
+            perm.owner_index       = CardOwnerPlayer(physical_cast_card, state.active_player_index);
             perm.entered_this_turn = true;
             // Fire Diamond: "This artifact enters tapped." enters_tapped used to be honored ONLY on
             // the land-drop path, so a cast permanent carrying it entered untapped and could be
@@ -86449,15 +86674,19 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             if (from_graveyard && def.params.flashback_cost)
             {
                 Card self = def.card;
+                if (physical_cast_card.m_origin_head != Card::OriginHead::Legacy)
+                { self.PreservePhysicalIdentityFrom(physical_cast_card); }
                 self.m_number = cast_number;
                 state.exile.push_back(std::move(self));
             }
-            else if (StageAdventureParent(state, state.active_player_index, def, cast_number)) { }
+            else if (StageAdventureParent(state, state.active_player_index, def, cast_number, &physical_cast_card)) { }
             // REBOUND (Consuming Vapors; CR 702.88a): cast from HAND, it is exiled as it resolves and arrives at the
             // next upkeep (ExileForRebound). LOCKSTEP with EffectHandler::MoveToGraveyard.
             else if (def.params.rebound && cast_from_hand && !from_graveyard)
             {
                 Card self = def.card;
+                if (physical_cast_card.m_origin_head != Card::OriginHead::Legacy)
+                { self.PreservePhysicalIdentityFrom(physical_cast_card); }
                 self.m_number = cast_number;
                 ExileForRebound(state, state.active_player_index, self);
             }
@@ -86465,12 +86694,16 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             else if (IsWalkBuyback(def, tutor_target))
             {
                 Card self = def.card;
+                if (physical_cast_card.m_origin_head != Card::OriginHead::Legacy)
+                { self.PreservePhysicalIdentityFrom(physical_cast_card); }
                 self.m_number = cast_number;
-                EnterHand(state, state.active_player_index, std::move(self), HandEntryReason::Recur);
+                EnterCardOwnersHand(state, state.active_player_index, self, HandEntryReason::Recur);
             }
             else if (def.params.exiles_self_on_resolve && !awaken_failed)
             {
                 Card self = def.card;
+                if (physical_cast_card.m_origin_head != Card::OriginHead::Legacy)
+                { self.PreservePhysicalIdentityFrom(physical_cast_card); }
                 if (SpellCopyIdOn()) { self.m_number = cast_number; }
                 state.exile.push_back(std::move(self));
             }
@@ -86485,12 +86718,16 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             else if (def.params.shuffles_self_into_library_on_resolve)
             {
                 Card self = def.card;
+                if (physical_cast_card.m_origin_head != Card::OriginHead::Legacy)
+                { self.PreservePhysicalIdentityFrom(physical_cast_card); }
                 if (GszShuffleCopyIdOn()) { self.m_number = cast_number; }
                 ShuffleSelfIntoLibrary(state, state.active_player_index, self);
             }
             else if (def.params.graveyard_replace_shuffle_library)
             {
                 Card self = def.card;
+                if (physical_cast_card.m_origin_head != Card::OriginHead::Legacy)
+                { self.PreservePhysicalIdentityFrom(physical_cast_card); }
                 self.m_number = cast_number; // Nexus replacement moves the physical cast copy.
                 MaybeReplaceGraveyardWithLibraryShuffle(state, state.active_player_index, self);
             }
@@ -86503,8 +86740,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             else
             {
                 Card self = def.card;
+                if (physical_cast_card.m_origin_head != Card::OriginHead::Legacy)
+                { self.PreservePhysicalIdentityFrom(physical_cast_card); }
                 if (SpellCopyIdOn()) { self.m_number = cast_number; }
-                ap.graveyard.push_back(UnkickedSpellCard(def, self));
+                CardOwnersGraveyard(state, self, state.active_player_index).push_back(UnkickedSpellCard(def, self));
             }
         }
         // Drop of Honey's no-creature trigger after the spell is in the graveyard -- a burn spell may have killed the last
@@ -86959,7 +87198,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             ScriptedTopChoice    _stc(plan.scry_choice);
             ScriptedBounceChoice _sbc(plan.bounce_choice);
             played = PlayLandByName(state, karoo_land_name, karoo_fetch, deferred_land_shock_pay, deferred_land_face,
-                                    deferred_rad_mode, karoo_from_top);
+                                    deferred_rad_mode, karoo_from_top, karoo_exile_number);
         }
         std::vector<std::pair<std::string, int>> held;
         held.swap(karoo_host_auras);
@@ -86989,7 +87228,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // The bounce-fold probe, when the candidate loop armed it for THIS apply (see BounceProbe).
             const bool probe_here = g_bounce_probe.armed_depth == g_apd_depth;
             if (probe_here) { g_bounce_probe.live = true; }
-            played = PlayLandByName(state, karoo_land_name, karoo_fetch, true, "", -1, karoo_from_top);
+            played = PlayLandByName(state, karoo_land_name, karoo_fetch, true, "", -1, karoo_from_top, karoo_exile_number);
             if (probe_here) { g_bounce_probe.live = false; }
         }
         // ...then the land Auras that named it (Bruna sweep D): cast now, on the karoo.
@@ -91827,7 +92066,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         const int  m1   = MinusCountersOn(p);
         const int total_counters = DyingCountersTotal(p);
         const DelayedDeathHead death_damage = DeathTriggerDamageLki(p);
-        state.players[owner].graveyard.push_back(RevealedCard(dead));
+        CardOwnersGraveyard(state, dead, owner).push_back(RevealedCard(dead));
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         OnCreatureDies(state, ctrl, dead, tok, m1, nullptr, total_counters, owner, death_damage);   // may append a token at the end -> safe (no echo_cost)
         // Do not advance i: the erased slot now holds the next permanent.
@@ -91939,9 +92178,10 @@ bool TurnSolver::SimulateEndAndStartNextTurnForTest(GameState& state) { return S
 // byte-identical placement for the same card.
 static bool PlayLandByName(GameState& state, const std::string& name,
                            const std::string& fetch_target, bool allow_shock_pay,
-                           const std::string& land_face, int rad_mode, bool from_top)
+                           const std::string& land_face, int rad_mode, bool from_top, int exile_number)
 {
     Player& ap = state.ActivePlayer();
+    if (exile_number < 0) { return false; }
     if (ap.lands_played_this_turn >= ap.LandDropsAvailable()) { return false; }
 
     // THE LIBRARY TOP (Courser of Kruphix; Plan::land_from_top). The top must be a playable land of
@@ -91950,6 +92190,25 @@ static bool PlayLandByName(GameState& state, const std::string& name,
     // the two worlds holding different lands (the auras-gi20 class), and a line whose top changed
     // under it (a cast shuffled before a deferred top drop) must score as the wasted line it is.
     // Same options as the hand drop below. Lockstep twin: AIEngine::TryPlaySpecificLand.
+    if (exile_number > 0)
+    {
+        if (from_top) { return false; }
+        const auto found = std::find_if(state.exile.begin(), state.exile.end(),
+            [=](const Card& card) { return card.m_number == exile_number && card.m_name == name; });
+        if (found == state.exile.end()) { return false; }
+        const auto* definition = CardDatabase::Instance().LookupCached(*found);
+        if (!PlayableAsLand(definition)) { return false; }
+        LandPlayOptions o;
+        o.fetch_target = fetch_target;
+        o.land_face = land_face;
+        o.rad_mode = rad_mode;
+        o.allow_shock_pay = allow_shock_pay;
+        o.honor_entry_chooser = true;
+        const bool played = PlayLandFromExile(state, exile_number, *definition, o);
+        if (played) { landdrop::RecordAnyLandPlay(); }
+        return played;
+    }
+
     if (from_top)
     {
         if (PlayableTopLandNumber(state) == 0 || ap.library.front().m_name != name) { return false; }
@@ -92170,7 +92429,7 @@ static std::string SimulateLandPlayOne(GameState& state)
     // Extra Turns' rollout pays for its turn spell only if it makes the untapped
     // land drop. DEFAULT ON for this provider; =0 restores the legacy pick.
     static const bool et_ranker = EnvOn("MTG_ET_ROLLOUT_LAND_RANKER", true);
-    const bool ranker_on = RolloutLandRankerEnabled()
+    const bool ranker_on = !state.exile_play_permissions.empty() || RolloutLandRankerEnabled()
         || (et_ranker && ResolveProvider(state).ExtraTurnChainWalkEnabled());
     if (act_color && !ranker_on)
     {
@@ -92190,6 +92449,16 @@ static std::string SimulateLandPlayOne(GameState& state)
     if (ranker_on)
     {
         const GreedyLandPick gp = GreedyLandChoice(state);   // == GreedyLandChoiceIndex with no top
+        if (gp.exile_number > 0)
+        {
+            const auto found = std::find_if(state.exile.begin(), state.exile.end(),
+                [&](const Card& card) { return card.m_number == gp.exile_number; });
+            if (found == state.exile.end()) { return {}; }
+            const std::string name = found->m_name;
+            if (!PlayLandByName(state, name, "", true, "", -1, false, gp.exile_number)) { return {}; }
+            landdrop::Record(name, 0, alternatives);
+            return name;
+        }
         if (gp.from_top)
         {
             const CardDefinition* tdef = LandFaceDefOf(CardDatabase::Instance().LookupCached(ap.library.front()));
@@ -93336,6 +93605,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 w.Put(act.card_name);
                 if (act.cast_from_top) { w.Put("#TOP"); }
                 if (act.cast_card_number != 0) { w.Put("#CSRC"); w.Int(act.cast_card_number); }
+                if (act.free_mana_source_number != 0) { w.Put("#MFREE"); w.Int(act.free_mana_source_number); }
+                if (act.exile_cast_source_number != 0) { w.Put("#EXILE"); w.Int(act.exile_cast_source_number); }
                 // The top base consumes no revealable hand copy. Its splice count
                 // must survive dedup; hand-only canonical representatives do not
                 // describe this new source.
@@ -99399,7 +99670,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     plans.back().land_decided = true;    // decided: and the decision is "not yet"
                     plans.back().land_to_play.clear();
                     plans.back().land_face.clear();
-                    plans.back().land_from_top = false;  // no land -> no source (Courser)
+                    plans.back().land_from_top = false;
+                plans.back().land_exile_number = 0;  // no land -> no source (Courser)
                     plans.back().fetch_target.clear();
                     plans.back().rad_mode    = -1;
                     plans.back().scry_choice = -1;
@@ -99462,6 +99734,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 plans.back().land_to_play.clear();
                 plans.back().land_face.clear();
                 plans.back().land_from_top = false;
+                plans.back().land_exile_number = 0;
                 plans.back().fetch_target.clear();
                 plans.back().rad_mode    = -1;
                 plans.back().scry_choice = -1;
@@ -100400,6 +100673,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         k.assign(act.card_name.str());
                         if (act.cast_from_top) { k += "#TOP"; }
                         if (act.cast_card_number != 0) { k += "#CSRC" + std::to_string(act.cast_card_number); }
+                        if (act.free_mana_source_number != 0) { k += "#MFREE" + std::to_string(act.free_mana_source_number); }
+                        if (act.exile_cast_source_number != 0) { k += "#EXILE" + std::to_string(act.exile_cast_source_number); }
                         if (act.cast_from_top && act.splice_count > 0) { k += "#SP" + std::to_string(act.splice_count); }
                         if (!act.chosen_float_color.empty()) { k += '#'; k += act.chosen_float_color.str(); }
                         if (act.free_cast) { k += "#FREE"; }
@@ -101008,6 +101283,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             // appended only when set, so every other plan's signature is unchanged.
             if (p.land_slot != 0)          { sig += "|at" + std::to_string(static_cast<int>(p.land_slot)); }
             if (p.land_from_top)           { sig += "|top"; }
+            if (p.land_exile_number > 0) { sig += "|exile" + std::to_string(p.land_exile_number); }
         }
         AppendOrderedTutorSequenceSignature(sig, p.actions);
         if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
@@ -102079,7 +102355,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             // the plan does not make (that funded the transform's {B} off a Swamp the plan never played).
             TurnSolver::Plan probe = pl;
             probe.land_decided = true;
-            probe.land_to_play.clear();
+            probe.land_to_play.clear(); probe.land_exile_number = 0;
             const long long before = g_trailing_act_skips;
             ApplyPlanDirect(trial, probe, is_pre_combat);
             return g_trailing_act_skips != before;
@@ -102225,7 +102501,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 // "land=none; cast: Aether Vial" read `drops` -- the greedy Chancery bounced the Vial's only
                 // Territory -- and committed clean).
                 TurnSolver::Plan probe = p;
-                if (s_probe_all && !probe.land_decided) { probe.land_decided = true; probe.land_to_play.clear(); }
+                if (s_probe_all && !probe.land_decided) { probe.land_decided = true; probe.land_to_play.clear(); probe.land_exile_number = 0; }
                 std::vector<std::string> dropped;
                 g_enum_drop_names = &dropped;
                 GameState copy = state;
@@ -102347,7 +102623,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             // Human menu only: autonomous enumeration (the rfx expansion, Dragonstorm) dedups on this apply as before.
             TurnSolver::Plan human_probe;
             const bool pin_land = HumanPlayActive() && HumanDropProbeAllOn() && !cand.land_decided;
-            if (pin_land) { human_probe = cand; human_probe.land_decided = true; human_probe.land_to_play.clear(); }
+            if (pin_land) { human_probe = cand; human_probe.land_decided = true; human_probe.land_to_play.clear(); human_probe.land_exile_number = 0; }
             {
                 // The attach-order probe (see attach_order_illegal): a forced Path into the Theft's only
                 // legal creature makes this ordering's Theft uncastable -- not offered.
@@ -103927,6 +104203,21 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
         }
         if (source && (!p.actions.empty() || p.land_from_top)) { mask |= 1 << 10; }
     }
+    if (!state.exile_play_permissions.empty() && BpPutInHandEnabled()
+        && !(mask & (1 << 10)) && !p.actions.empty())
+    {
+        const auto& ap = state.ActivePlayer();
+        const int used = ap.lands_played_this_turn + ((p.land_decided && !p.land_to_play.empty()) ? 1 : 0);
+        if (used < ap.LandDropsAvailable())
+        {
+            for (const Card& card : state.exile)
+            {
+                if (ExilePermissionFor(state, state.active_player_index, card.m_number) != nullptr
+                    && PlayableAsLand(CardDatabase::Instance().LookupCached(card)))
+                { mask |= 1 << 10; break; }
+            }
+        }
+    }
     // SITE 10's GRAVEYARD-EQUIPMENT ROUTE (Forge Anew, 2026-10-17). A plan that casts a card whose
     // ETB returns a graveyard Equipment to the battlefield arms site 10 in both worlds
     // (TurnSolver::EquipmentReturnedFromGraveyard at the per-cast and section windows): the returned
@@ -103972,7 +104263,7 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d != nullptr && d->card.IsLand()) { ++lands_left; }
         }
-        if (plays && !p.land_from_top) { --lands_left; }
+        if (plays && !p.land_from_top && p.land_exile_number == 0) { --lands_left; }
         if ((plays || avail > ap.LandDropsAvailable()) && used < avail && lands_left > 0) { mask |= 1 << 10; }
     }
     // SITE 10's LOOK-TOP ROUTE (Risen Reef, 2026-10-18). An entering Elemental with a look-top watcher
@@ -106331,7 +106622,7 @@ static bool PlanMayHoldLandAtBounce(const GameState& state, const TurnSolver::Pl
     const CardDefinition* land_def = (p.land_decided && !p.land_to_play.empty())
                                    ? CardDatabase::Instance().Lookup(p.land_to_play) : nullptr;
     if (land_def != nullptr && land_def->params.etb_bounce_land) { return true; }   // its bounce returns one
-    if (land_def != nullptr && !p.land_from_top && p.land_slot == 0 && lands > 0) { --lands; }
+    if (land_def != nullptr && !p.land_from_top && p.land_exile_number == 0 && p.land_slot == 0 && lands > 0) { --lands; }
     if (lands > 0 || !p.breakpoint_actions.empty()) { return true; }
     for (const Permanent& q : state.battlefield)
     {
@@ -108381,6 +108672,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     // A top-played land (Courser) leaves a different library and hand from a hand
                     // copy of the same name, so its post-land state is a different cache entry.
                     if (p.land_from_top) { key += "\x1ftop"; }
+                    if (p.land_exile_number > 0) { key += "|exile" + std::to_string(p.land_exile_number); }
                 }
                 std::vector<std::string>& cands = cand_cache[key];
                 if (cands.empty())
@@ -108389,7 +108681,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     {
                         GameState ls = state;
                         PlayLandByName(ls, p.land_to_play, p.fetch_target, true, p.land_face, -1,
-                                       p.land_from_top);
+                                       p.land_from_top, p.land_exile_number);
                         cands = RankedTutorCandidates(ResolveProvider(ls), ls, ls.active_player_index,
                                                                     d->params);
                     }
@@ -115891,7 +116183,7 @@ static void PreferMillFetchHold(const GameState& state, std::vector<TurnSolver::
             return false;
         }), plain.actions.end());
         return p.land_to_play + '\x1f' + p.land_face + '\x1f'
-            + (p.land_from_top ? "top" : "hand") + '\x1f' + std::to_string(p.land_slot)
+            + (p.land_exile_number > 0 ? "exile#" + std::to_string(p.land_exile_number) : p.land_from_top ? "top" : "hand") + '\x1f' + std::to_string(p.land_slot)
             + '\x1f' + PlanSignatureFast(plain, false, false, false, false);
     };
     std::unordered_set<std::string> held_actions;
@@ -116178,6 +116470,8 @@ static std::string PlanDomKey(const Action& a)
     k += '|'; k += a.card_name.str();
     if (a.cast_from_top) { k += "|TOP"; }
     if (a.cast_card_number != 0) { k += "|CSRC" + std::to_string(a.cast_card_number); }
+    if (a.free_mana_source_number != 0) { k += "|MFREE" + std::to_string(a.free_mana_source_number); }
+    if (a.exile_cast_source_number != 0) { k += "|EXILE" + std::to_string(a.exile_cast_source_number); }
     if (a.face_down != 0) { k += "#FD"; k += std::to_string(a.face_down); }   // morph: face-down vs hard cast of one name (they collided)
     if (a.def != nullptr && a.def->params.solo_target_trick)   // the trick's target / strive count (INT-5)
     { k += "|TT"; k += std::to_string(a.enchant_target); k += '/'; k += a.trick_hand_target;
@@ -116269,7 +116563,8 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
                               // timing + source (landfall / Courser): suffixes only when set, so
                               // every other deck's key strings are unchanged.
                               + (all[i].land_slot != 0 ? "|at" + std::to_string(static_cast<int>(all[i].land_slot)) : "")
-                              + (all[i].land_from_top ? "|top" : ""), 'P'));
+                              + (all[i].land_from_top ? "|top" : "")
+                              + (all[i].land_exile_number > 0 ? "|exile" + std::to_string(all[i].land_exile_number) : ""), 'P'));
         }
         // EXACT-MATCH KEY for EVERY plan-level sub-decision axis, pushed unconditionally (including
         // each field's "unset" -1/0), so two plans disagreeing on any axis each hold a key the other
@@ -116320,7 +116615,8 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.land_slot); add(pl.landfall_target_choice); add(pl.combat_landfall_target_choice);
             add(pl.cast_trigger_target_choice);
             add(pl.fb_hold_choice);  // the searched banked hold: in padding, so the size pin cannot catch it
-            add(pl.land_from_top);   // Courser: in padding, so the size pin below cannot catch it
+            add(pl.land_from_top);
+            add(pl.land_exile_number);   // Courser: in padding, so the size pin below cannot catch it
             add(pl.bp_choice); add(pl.bp_at); add(pl.bp_all); add(pl.bp_wave0);
             add(pl.bp_sched);  add(pl.bp_base); add(pl.bp_self);
             x += "|bpp";   // MTG_BP_DEV_SEQ's sequence (empty on every plan but a walker compound variant)
@@ -116524,6 +116820,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     if (!(a.land_decided == b.land_decided)) { d += " land_decided"; }
     if (!(a.land_slot == b.land_slot)) { d += " land_slot"; }
     if (!(a.land_from_top == b.land_from_top)) { d += " land_from_top"; }
+    if (a.land_exile_number != b.land_exile_number) { d += " land_exile_number"; }
     if (!(a.land_to_play == b.land_to_play)) { d += " land_to_play"; }
     if (!(a.fetch_target == b.fetch_target)) { d += " fetch_target"; }
     if (!(a.land_face == b.land_face)) { d += " land_face"; }
@@ -116942,7 +117239,7 @@ static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Pl
         q.actions.clear();
         q.value = -1; q.land_tie_key = -1; q.wins_this_turn = false; q.would_drop.clear();
         q.searched_order = false; q.move_tier = 0;
-        if (clear_land) { q.land_to_play.clear(); q.land_decided = false; }
+        if (clear_land) { q.land_to_play.clear(); q.land_exile_number = 0; q.land_decided = false; }
         return q;
     };
     auto pins_equal = [&](const TurnSolver::Plan& p, const TurnSolver::Plan& q, bool clear_land)
@@ -117681,9 +117978,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // of the greedy pick, so the tie-break below prefers exactly the play the d0 runner would make.
     // With no playable top it is GreedyLandChoiceIndex exactly and the source is the hand.
     const GreedyLandPick greedy_pick = GreedyLandChoice(state);
-    const std::string greedy_land_name = greedy_pick.from_top
+    std::string greedy_land_name = greedy_pick.from_top
         ? std::string(ap.library.front().m_name)
         : (greedy_pick.hand_index < 0 ? std::string() : std::string(ap.hand[greedy_pick.hand_index].m_name));
+    if (greedy_pick.exile_number > 0)
+    {
+        const auto card = std::find_if(state.exile.begin(), state.exile.end(),
+            [&](const Card& c) { return c.m_number == greedy_pick.exile_number; });
+        if (card != state.exile.end()) { greedy_land_name = card->m_name; }
+    }
     const bool greedy_land_from_top = greedy_pick.from_top;
 
     // Early land-choice PRUNE (provider-owned; see DecisionProvider::ForcedEarlyLandName). When the
@@ -117762,7 +118065,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // land option the land-first enumeration did not have.
     // `top` is the option's SOURCE ZONE (Plan::land_from_top): a library-top land offered here is
     // re-offered after the casts from the top too, never as a hand copy.
-    struct LandOption { std::string land, fetch, face; bool top = false; int pin = -1; };
+    struct LandOption { std::string land, fetch, face; bool top = false; int pin = -1; int exile = 0; };
     std::vector<LandOption> offered_lands;
 
     // `from_top` (Courser of Kruphix): the land is the library TOP, not a hand copy -- its own land
@@ -117775,13 +118078,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // -1 = no pin (every land without such a choice -> byte-identical).
     auto add_for_land = [&](const std::string& land_name, const std::string& fetch_target,
                             const std::string& land_face = "", bool from_top = false,
-                            bool float_old_city = false, int entry_pin = -1)
+                            bool float_old_city = false, int entry_pin = -1, int exile_number = 0)
     {
         PROF_INC(gamestate_copies);
         GameState copy = state;
         if (float_old_city) { SetLegendKeepNow(copy, kLegendKeepNewFloatCity); }
         if (!land_name.empty()
-            && !PlayLandByName(copy, land_name, fetch_target, true, land_face, entry_pin, from_top)) { return; }
+            && !PlayLandByName(copy, land_name, fetch_target, true, land_face, entry_pin, from_top, exile_number)) { return; }
         // Karoo (etb_bounce_land) DEFERRAL, mirroring ApplyPlanDirect / the executor: the apply
         // plays a Karoo AFTER the main casts, so the bounce returns a land that was already
         // TAPPED for this turn's casts. Folding the Karoo into `copy` up front bounced the land
@@ -117804,7 +118107,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             {
                 karoo_drop = true;
                 copy = state;   // the PlayLandByName above was the legality probe only
-                if (from_top)
+                if (exile_number > 0) { karoo_num = exile_number; }
+                else if (from_top)
                 {
                     // A Karoo on the library TOP (Courser): the deferred apply leaves it ON TOP while
                     // the casts resolve, so the casts are enumerated on exactly that state -- remove
@@ -117826,7 +118130,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         if ((LandOrderMatters(state)
              || (state.deck_has_land_etb_target && TurnSolver::LandCarriesEtbPump(land_name)))
             && !land_name.empty() && !karoo_drop && !float_old_city)
-        { offered_lands.push_back(LandOption{ land_name, fetch_target, land_face, from_top, entry_pin }); }
+        { offered_lands.push_back(LandOption{ land_name, fetch_target, land_face, from_top, entry_pin, exile_number }); }
 
         // "Play this land, cast nothing" baseline (neutral value 0). Skipped in a group-wave
         // TRANCHE re-enumeration: the idle plan touches no group, so wave 0 already emitted it.
@@ -117839,6 +118143,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             idle.fetch_target = fetch_target;
             idle.land_face    = land_face;
             idle.land_from_top = from_top;
+            idle.land_exile_number = exile_number;
             if (entry_pin >= 0) { idle.rad_mode = entry_pin; }
             if (float_old_city) { idle.legend_keep_turn = kLegendKeepNewFloatCity; }
             all.push_back(std::move(idle));
@@ -117857,6 +118162,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             p.fetch_target = fetch_target;
             p.land_face    = land_face;
             p.land_from_top = from_top;
+            p.land_exile_number = exile_number;
             if (entry_pin >= 0) { p.rad_mode = entry_pin; }
             if (float_old_city) { p.legend_keep_turn = kLegendKeepNewFloatCity; }
             // The Karoo's earlier positions (see karoo_pos): one clone per counted action, r = 1..n.
@@ -117896,11 +118202,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // other target can pay for; that line stays in the search. When two targets
     // produce the same plan, only their land choice is a heuristic decision.
     auto add_ranked_fetch_lines = [&](const std::string& land_name,
-                                      const std::vector<std::string>& targets, bool from_top = false)
+                                      const std::vector<std::string>& targets, bool from_top = false, int exile_number = 0)
     {
         const std::size_t first = all.size();
         for (const std::string& target : targets)
-        { add_for_land(land_name, target, "", from_top); }
+        { add_for_land(land_name, target, "", from_top, false, -1, exile_number); }
 
         std::vector<TurnSolver::Plan> options;
         options.reserve(all.size() - first);
@@ -118084,20 +118390,41 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // self-bounce prune. Human play gets it too (the viewer never narrows): the `landtop=` verb.
     // PlayableTopLandNumber is 0 for every deck without a play-from-top permanent (one bool test),
     // so nothing below runs there.
-    if (const int top_num = PlayableTopLandNumber(state); top_num != 0)
+    struct ExtraLandSource { const Card* card; bool top; int exile; };
+    std::vector<ExtraLandSource> extra_land_sources;
+    if (PlayableTopLandNumber(state) != 0)
+    { extra_land_sources.push_back({&ap.library.front(), true, 0}); }
+    for (const Card& card : state.exile)
     {
-        const Card& top_card = ap.library.front();
+        if (ExilePermissionFor(state, state.active_player_index, card.m_number) != nullptr
+            && PlayableAsLand(CardDatabase::Instance().LookupCached(card)))
+        { extra_land_sources.push_back({&card, false, card.m_number}); }
+    }
+    for (const ExtraLandSource& source : extra_land_sources)
+    {
+        const Card& top_card = *source.card;
         const CardDefinition* tfront = CardDatabase::Instance().LookupCached(top_card);
         const CardDefinition* tdef   = LandFaceDefOf(tfront);
-        const bool m2_barred = !is_pre_combat && HeldLandBarredFromMain2(state, top_card);
+        const bool m2_barred = source.top && !is_pre_combat && HeldLandBarredFromMain2(state, top_card);
         if (tdef != nullptr && !m2_barred && !karoo_self_bounce(tdef))
         {
             const std::string tn = top_card.m_name;
             const CardDefinition* tl = CardDatabase::Instance().Lookup(tn);
             if (tl && !tl->params.mdfc_back_name.empty())
             {
-                if (tl->card.IsLand()) { add_for_land(tn, "", "front", true); }
-                add_for_land(tn, "", "back", true);
+                if (tl->card.IsLand()) { add_for_land(tn, "", "front", source.top, false, -1, source.exile); }
+                add_for_land(tn, "", "back", source.top, false, -1, source.exile);
+            }
+            else if (tl && source.exile > 0 && !HumanPlayActive() && LandHasEntryPinChoice(*tl))
+            {
+                const auto pins = ResolveProvider(state).LandEntryPinCandidates(state, state.active_player_index, *tl);
+                if (pins.empty()) { add_for_land(tn, "", "", source.top, false, -1, source.exile); }
+                for (int pin : pins) { add_for_land(tn, "", "", source.top, false, pin, source.exile); }
+            }
+            else if (tl && source.exile > 0 && !HumanPlayActive() && LandShockPayPinned(state, *tl))
+            {
+                add_for_land(tn, "", "", source.top, false, 1, source.exile);
+                add_for_land(tn, "", "", source.top, false, 0, source.exile);
             }
             else if (tl && FetchResolvesOnPlay(state, *tl))
             {
@@ -118106,9 +118433,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                 std::vector<std::string> cands = OnPlayFetchCandidates(state, state.active_player_index, *tl);
                 if (HumanFetchHoldVariant(state, *tl))   // the hand fetchland's targets + hold, above
                 {
-                    if (cands.empty()) { add_for_land(tn, "", "", true); }
-                    for (const std::string& c : cands) { add_for_land(tn, c, "", true); }
-                    add_for_land(tn, kFetchHoldTarget, "", true);
+                    if (cands.empty()) { add_for_land(tn, "", "", source.top, false, -1, source.exile); }
+                    for (const std::string& c : cands) { add_for_land(tn, c, "", source.top, false, -1, source.exile); }
+                    add_for_land(tn, kFetchHoldTarget, "", source.top, false, -1, source.exile);
                 }
                 else if (!cands.empty())   // preserve a sole target through a Courser-style land drop too
                 {
@@ -118116,7 +118443,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                         && ResolveProvider(state).FetchLineRankEnabled(state)
                         && !DecisionUnpruned(UnprunedGate::Fetch))
                     {
-                        add_ranked_fetch_lines(tn, cands, true);
+                        add_ranked_fetch_lines(tn, cands, source.top, source.exile);
                     }
                     else
                     {
@@ -118124,10 +118451,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                         static const int s_fetch_fan_cap_top = EnvInt("MTG_FETCH_FAN_CAP", 0);
                         if (s_fetch_fan_cap_top > 0 && static_cast<int>(cands.size()) > s_fetch_fan_cap_top)
                         { cands.resize(static_cast<std::size_t>(s_fetch_fan_cap_top)); }
-                        for (const std::string& c : cands) { add_for_land(tn, c, "", true); }
+                        for (const std::string& c : cands) { add_for_land(tn, c, "", source.top, false, -1, source.exile); }
                     }
                 }
-                else { add_for_land(tn, "", "", true); }
+                else { add_for_land(tn, "", "", source.top, false, -1, source.exile); }
             }
             else
             {
@@ -118141,9 +118468,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                         cands = ResolveProvider(state).FetchSearchCandidates(
                             state, state.active_player_index, tl->params, cands);
                     }
-                    for (const std::string& c : cands) { add_for_land(tn, c, "", true); }
+                    for (const std::string& c : cands) { add_for_land(tn, c, "", source.top, false, -1, source.exile); }
                 }
-                add_for_land(tn, "", "", true);
+                add_for_land(tn, "", "", source.top, false, -1, source.exile);
             }
         }
         TRACE("landtop", "T%d top land option %s (barred=%d)", state.turn_number,
@@ -118265,7 +118592,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                     v.fetch_target  = lo.fetch;
                     v.land_face     = lo.face;
                     v.land_slot     = TurnSolver::kLandSlotAfterCasts;
-                    v.land_from_top = lo.top;   // a top land is played after the casts FROM THE TOP
+                    v.land_from_top = lo.top;
+                    v.land_exile_number = lo.exile;   // a top land is played after the casts FROM THE TOP
                     if (lo.pin >= 0) { v.rad_mode = lo.pin; }   // the option's land-entry pin (I2)
                     after.push_back(std::move(v));
                 }
@@ -118689,8 +119017,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                     if (a_tap != b_tap) { return a_tap > b_tap; }                // (2) tapped-first
                 }
             }
-            bool a_greedy = (a.land_to_play == greedy_land_name && a.land_from_top == greedy_land_from_top);
-            bool b_greedy = (b.land_to_play == greedy_land_name && b.land_from_top == greedy_land_from_top);
+            bool a_greedy = (a.land_to_play == greedy_land_name && a.land_from_top == greedy_land_from_top && a.land_exile_number == greedy_pick.exile_number);
+            bool b_greedy = (b.land_to_play == greedy_land_name && b.land_from_top == greedy_land_from_top && b.land_exile_number == greedy_pick.exile_number);
             if (a_greedy != b_greedy) { return a_greedy > b_greedy; }
             // THE LAND'S SOURCE, LAST (Courser of Kruphix; DecisionProvider::TopLandSourceFirstOnTie):
             // among plans tied on EVERY key above and naming the same land, the top-sourced one first
@@ -118798,7 +119126,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                 for (std::size_t i = 0; i < all.size(); ++i)
                 {
                     const TurnSolver::Plan& p = all[i];
-                    const bool land_first = !p.land_to_play.empty() && p.land_slot == 0 && !p.land_from_top
+                    const bool land_first = !p.land_to_play.empty() && p.land_slot == 0 && !p.land_from_top && p.land_exile_number == 0
                                          && p.fetch_target.empty() && p.land_face.empty();
                     if (land_first && droppable(std::string(p.land_to_play))) { drop[i] = 1; ++n_drop; }
                 }
@@ -148042,7 +148370,7 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
             // and no snapshot of the pre-site top is bound, so it is KEPT unconditionally: the safe
             // direction (at worst a sibling's line scored twice, never a line deleted). Only plans of
             // a deck with a play-from-top permanent carry the bit.
-            if (p.land_decided && p.land_from_top) { uses_new = true; }
+            if (p.land_decided && (p.land_from_top || p.land_exile_number > 0)) { uses_new = true; }
             const int removed = land_pick_index(p);
             for (const Action& a : p.actions)
             {
@@ -150126,6 +150454,7 @@ static std::string LineSummaryOfPlan(const TurnSolver::Plan& p, const GameState*
         // part of what the human picked -- named only when set, so every other label is unchanged.
         s += "land=" + p.land_to_play;
         if (p.land_from_top)    { s += " (from library top)"; }
+        if (p.land_exile_number > 0) { s += " (from exile #" + std::to_string(p.land_exile_number) + ")"; }
         if (p.land_slot == TurnSolver::kLandSlotAfterCasts) { s += " (after the casts)"; }
         else if (p.land_slot > 0)
         { s += " (after landfall cast #" + std::to_string(static_cast<int>(p.land_slot)) + ")"; }
@@ -151456,6 +151785,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
         for (const std::string& n : spec.casts) { ++tok[n]; }
         for (const std::string& n : spec.board_acts) { --tok[n]; }
         for (const std::string& n : spec.cast_tops) { --tok[n]; }
+        for (const std::string& n : spec.cast_exiles) { --tok[n]; }
         const Player& me = state.ActivePlayer();
         for (const auto& kv : tok)
         {
@@ -151643,7 +151973,8 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
         // ...and its SOURCE ZONE (Plan::land_from_top, Courser of Kruphix): `landtop=` is the library
         // top, `land=` / `landafter=` a hand copy. Every saved reference names a hand land, so it
         // matches exactly what it always did.
-        if (!planLand.empty() && p.land_from_top != spec.land_from_top) { continue; }
+        if (!planLand.empty() && (p.land_from_top != spec.land_from_top
+            || p.land_exile_number != spec.land_exile_number)) { continue; }
         // Actions split by how the human commits them, each matched against its own verb:
         //   DiscardToLandsEdge -> a COUNT vs spec.lands_edge (card_name is "Land's Edge")
         //   ActivateVial       -> creature names vs spec.vial_deploys (free Vial deploy)
@@ -151656,7 +151987,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
         //                         multiset. planSacs counts them so a line affordable WITHOUT saccing
         //                         prefers the no-sac plan (saving the one-shot source; see the pool sort).
         int planLE = 0, planSacs = 0;
-        std::vector<std::string> orderNames, vialNames, retraceNames, sacOutNames, topCastNames;
+        std::vector<std::string> orderNames, vialNames, retraceNames, sacOutNames, topCastNames, exileCastNames;
         // Outlet names that appear in this plan as a LOOP action (SacCreatureOutlet, sac_count
         // >= 2) -- the flexible sacout fallback below only bends counts for these.
         std::vector<std::string> sacLoopNames;
@@ -151708,6 +152039,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             { (a.dig_sacrifice ? sacDrawNames : cycleNames).push_back(a.card_name.str()); continue; }
             if (a.kind == Action::Kind::CastFromGraveyard)  { retraceNames.push_back(a.card_name); continue; }
             if (a.cast_from_top) { topCastNames.push_back(a.card_name.str()); }
+            if (a.exile_cast_source_number > 0) { exileCastNames.push_back(a.card_name.str()); }
             // A declared sac-outlet line matches BOTH outlet kinds against spec.sac_outlets, with
             // one entry per ACTIVATION (a burst of k sacs is k entries -- sac_count is how many
             // creatures one activation eats, and the human declared each of them).
@@ -151868,6 +152200,10 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
         std::vector<std::string> wantedTop = spec.cast_tops;
         std::sort(wantedTop.begin(), wantedTop.end());
         if (topCastNames != wantedTop) { continue; }
+        std::sort(exileCastNames.begin(), exileCastNames.end());
+        std::vector<std::string> wantedExile = spec.cast_exiles;
+        std::sort(wantedExile.begin(), wantedExile.end());
+        if (exileCastNames != wantedExile) { continue; }
         // A declared board activation (`act=`) must be an ACTIVATION in this plan, not a hand cast
         // of a same-named copy (see LineSpec::board_acts).
         if (!spec.board_acts.empty())
@@ -152972,14 +153308,22 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                     addSub(a.card_name + " " + desc, a.card_name + " counter", desc,
                            a.card_name, "jitte", a.gy_exile_mode == 1 ? a.sac_victim_id : 0);
                 }
-                if (state.free_casts_available > 0
-                    && a.kind == Action::Kind::CastFromHand && !a.alt_cost)
+                if (a.kind == Action::Kind::CastFromHand && !a.alt_cost
+                    && a.exile_cast_source_number == 0
+                    && (state.free_casts_available > 0 || a.free_mana_source_number > 0
+                        || !FreeHandOrTopCastSourceNumbers(state).empty()))
                 {
                     const std::string cost_str = adef ? adef->card.m_mana_cost.ToString() : "its cost";
-                    addSub(a.card_name + (a.free_cast ? " FREE" : " paid"),
-                           a.card_name + " cost",
-                           a.free_cast ? "free (Archangel)" : ("pay " + cost_str),
-                           a.card_name, "free");
+                    std::string choice = a.free_cast ? "free (Archangel)" : ("pay " + cost_str);
+                    std::string art = a.card_name.str();
+                    if (a.free_mana_source_number > 0)
+                    {
+                        choice = "without mana cost using #" + std::to_string(a.free_mana_source_number);
+                        for (const Permanent& permanent : state.battlefield)
+                        { if (permanent.card.m_number == a.free_mana_source_number) { art = permanent.card.m_name.str(); break; } }
+                    }
+                    addSub(a.card_name + " " + choice, a.card_name + " cost", choice,
+                           art, "free", a.free_mana_source_number);
                 }
             }
         }
@@ -153255,7 +153599,15 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
         const Player& lap = s.ActivePlayer();
         bool playable = lap.lands_played_this_turn < lap.LandDropsAvailable();
         bool in_hand  = false;
-        if (spec.land_from_top)
+        if (spec.land_exile_number != 0)
+        {
+            const auto card = std::find_if(s.exile.begin(), s.exile.end(), [&](const Card& c)
+            { return c.m_number == spec.land_exile_number && c.m_name == spec.land; });
+            in_hand = !spec.land_from_top && card != s.exile.end()
+                && PlayableAsLand(CardDatabase::Instance().LookupCached(*card))
+                && ExilePermissionFor(s, s.active_player_index, spec.land_exile_number) != nullptr;
+        }
+        else if (spec.land_from_top)
         {
             // A library-TOP land after the casts (Courser): the top must be that playable land NOW.
             // (If a cast moves the top, the apply refuses the drop -- the line simply does less.)
@@ -153281,7 +153633,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
     }
     else if (spec.has_land)
     {
-        if (!PlayLandByName(s, spec.land, "", true, "", -1, spec.land_from_top))
+        if (!PlayLandByName(s, spec.land, "", true, "", -1, spec.land_from_top, spec.land_exile_number))
         {
             out.verdict = V::Illegal;
             out.failed_action = std::string(spec.land_from_top ? "landtop=" : "land=") + spec.land;
@@ -154764,7 +155116,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
                               a.phyrexian_life, a.twobrid_colored, a.convoke_green, a.convoke_other,
                               a.soulfire_own_targets, a.crackle_targets, a.ponder_keep, a.evoke ? 1 : 0,
                               a.adventure ? 1 : 0, a.bestow ? 1 : 0, a.gy_exile_mode, a.loyalty_ability,
-                              a.land_from_top ? 1 : 0, a.cast_from_top ? 1 : 0, a.cast_card_number,
+                              a.land_from_top ? 1 : 0, a.land_exile_number, a.cast_from_top ? 1 : 0, a.cast_card_number,
                               a.land_rad_mode, a.dig_sacrifice ? 1 : 0,
                               a.attach_equip_id, a.convoke_plan_pip, a.convoke_plan_other, a.draw_target,
                               a.trick_redirect, static_cast<int>(a.face_down) };
@@ -154791,7 +155143,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
         if (j == i || q.land_slot != kLandSlotAfterCasts) { continue; }
         if (hidden != nullptr && j < hidden->size() && (*hidden)[j]) { continue; }
         if (q.land_to_play != p.land_to_play || q.fetch_target != p.fetch_target
-            || q.land_face != p.land_face || q.land_from_top != p.land_from_top
+            || q.land_face != p.land_face || q.land_from_top != p.land_from_top || q.land_exile_number != p.land_exile_number
             || q.bp_choice != p.bp_choice || q.actions.size() != p.actions.size()) { continue; }
         if (action_keys(q) != pk) { continue; }
         if (!p_state) { p_state = post_key(p); }

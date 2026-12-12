@@ -1,5 +1,8 @@
 #include <doctest/doctest.h>
 #include "ai/ManaPayment.h"
+#include "ai/TurnSolver.h"
+#include "core/EffectHandler.h"
+#include "mtg_test_seam.h"
 #include "core/SpellEffects.h"
 #include "core/HeuristicDefaults.h"
 
@@ -158,4 +161,87 @@ TEST_CASE("free cast source: exact source and current native exile grant are req
     s.exile_play_permissions.front().expiry_turn_seq = s.TurnSeq();
     s.exile.clear();
     CHECK_FALSE(ExactFreeCastPermissionLegal(s, card, false, 0, card.m_number));
+}
+
+
+TEST_CASE("free cast source: complete emitter branches physical sources before affordability")
+{
+    GameState state;
+    state.phase = Phase::PreCombatMain;
+    CardDefinition permission = FreeCastDef("Platinum Emperion");
+    permission.params.free_hand_or_top_cast_once_own_turn = true;
+    for (int number : {51, 52})
+    {
+        Permanent p = FreeCastPermanent("Platinum Emperion", number);
+        p.card.m_def = &permission;
+        state.battlefield.push_back(p);
+    }
+    Card card = FreeCastDef("Lightning Bolt").card;
+    card.m_number = 7;
+    state.players[0].hand.push_back(card);
+    bool first = false, second = false, paid = false;
+    for (const Action& action : TurnSolver::CollectActionsForTest(state, true))
+    {
+        if (action.kind != Action::Kind::CastFromHand || action.card_name != "Lightning Bolt") { continue; }
+        first |= action.free_mana_source_number == 51;
+        second |= action.free_mana_source_number == 52;
+        paid |= action.free_mana_source_number == 0;
+        if (action.free_mana_source_number > 0)
+        {
+            CHECK(action.cast_card_number == 7);
+            CHECK(action.exile_cast_source_number == 0);
+            CHECK(action.cost.ManaValue() == 0);
+        }
+    }
+    CHECK(first);
+    CHECK(second);
+    CHECK_FALSE(paid);
+}
+
+TEST_CASE("free cast source: both hosts consume native exile and file foreign spell with its owner")
+{
+    GameState state;
+    state.phase = Phase::PreCombatMain;
+    state.triad_rules_observable = true;
+    Card card = FreeCastDef("Lightning Bolt").card;
+    card.m_number = 110007;
+    card.m_origin_head = Card::OriginHead::Opponent2;
+    state.exile.push_back(card);
+    state.exile_play_permissions.push_back({card.m_number, 0, state.TurnSeq(), true});
+    std::vector<Action> actions;
+    for (const Action& action : TurnSolver::CollectActionsForTest(state, true))
+    {
+        if (action.kind == Action::Kind::CastFromHand && action.card_name == "Lightning Bolt"
+            && action.exile_cast_source_number == card.m_number) { actions.push_back(action); }
+    }
+    REQUIRE_FALSE(actions.empty());
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.actions.push_back(actions.front());
+    GameState rollout = state;
+    TurnSolver::ApplyPlan(rollout, plan, true);
+    GameState executor = state;
+    AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(engine, plan, true);
+    engine.TakeTurn(executor, true, [](GameState& s)
+    {
+        while (!s.stack.empty())
+        {
+            const StackEntry entry = s.stack.back();
+            s.stack.pop_back();
+            const auto* def = CardDatabase::Instance().LookupCached(entry.source);
+            REQUIRE(def != nullptr);
+            EffectHandler::Resolve(s, entry, *def);
+        }
+    });
+    for (const GameState* result : {static_cast<const GameState*>(&rollout), &executor})
+    {
+        CHECK(result->exile.empty());
+        CHECK(result->exile_play_permissions.empty());
+        CHECK(result->players[0].graveyard.empty());
+        REQUIRE(result->opponent2_graveyard.size() == 1);
+        CHECK(result->opponent2_graveyard[0].m_number == card.m_number);
+        CHECK(CardOwnerHead(result->opponent2_graveyard[0], 0) == 2);
+        CHECK(result->spells_cast_this_turn == state.spells_cast_this_turn + 1);
+    }
 }

@@ -802,12 +802,12 @@ function plannedCount(name){ return LB.plannedCount(S.plan, name); }
 function leCount()         { return LB.leCount(S.plan); }
 function leMax()           { return LB.leMax(S.decision, S.plan); }
 function encodeLine()      { return LB.encodeLine(S.plan); }
-function queueCard(name, kind, target, targetName, fromTop) {
+function queueCard(name, kind, target, targetName, fromTop, exileNumber) {
   if (S.over || !S.decision || S.decision.type!=='main_phase') return;  // UI guard (browser-only state)
   hideVerdict();
   const before = S.plan.length;
   // fromTop: the revealed library TOP (Courser of Kruphix), not a hand copy -- see LB.queueCard.
-  S.plan = LB.queueCard(S.decision, S.plan, name, kind, fromTop);
+  S.plan = LB.queueCard(S.decision, S.plan, name, kind, fromTop, exileNumber);
   if (S.plan.length > before) {
     const e = S.plan[S.plan.length-1];
     // If a drag chose a specific enchant target, stamp it on the entry LB.queueCard just appended (it
@@ -2824,6 +2824,10 @@ function renderBoard() {
          `${isMain&&me.library_top.playable_land?' -- click to play it as your land drop':isMain&&me.library_top.playable_spell?' -- click to cast this spell':''}">top `+
          `<img src="${scryImg(me.library_top.name)}" alt="${esc(me.library_top.name)}" `+
          `style="height:52px;vertical-align:middle;border-radius:3px;${isMain&&(me.library_top.playable_land||me.library_top.playable_spell)?'cursor:pointer;outline:2px solid #6c6;':''}"></span>` : '')+
+       (me.exile_cards || []).map(c => `<span class="life" ${isMain&&c.playable?`data-exilecard="${c.number}"`:''} `+
+         `title="${esc(c.name)} — exiled${c.playable?' — may play this turn':''}">exiled `+
+         `<img src="${scryImg(c.name)}" alt="${esc(c.name)}" style="height:52px;vertical-align:middle;border-radius:3px;`+
+         `${isMain&&c.playable?'cursor:pointer;outline:2px solid #6c6;':''}"></span>`).join('')+
        (isMain?`<span class="dh">▼ drop here to plan a play</span>`:'')+`</div>`;
   h += `<div class="fieldrow"><div class="zone perms"><h3>Permanents (${mePerms.length+plannedPerms.length})</h3>`+
        zoneRow(mePerms.concat(plannedPerms), plannedPerms.length?'padrow':'')+`</div>`;
@@ -2979,6 +2983,13 @@ function renderBoard() {
         flashHint(`${me.library_top.playable_land?'Playing':'Casting'} ${me.library_top.name} from the top of your library. Click again to take it back.`); };
     });
   }
+  if (isMain) board.querySelectorAll('[data-exilecard]').forEach(el => {
+    el.onclick = e => {
+      e.stopPropagation(); e.preventDefault();
+      const card = (me.exile_cards || []).find(c => c.number === Number(el.dataset.exilecard));
+      if (card && card.playable) queueCard(card.name, card.kind, null, null, false, card.number);
+    };
+  });
   renderBanner(); renderEffects(); if(isMain){ renderPlanbar(); renderHand(); } wireBoard();
   if (dec) { wireDecisionBoard(d, dec); renderDecisionPanel(d, dec); }
   else if (S.actPick) renderActivationPicker();   // queue-time "which ability?" (see below)
@@ -4146,6 +4157,24 @@ function segmentNeed(seg){
   return LB.untapNeedToken((S.plan||[]).filter(p => (seg||[]).indexOf(p) < 0), entryPips);
 }
 function applyAccepted(planIndex, label, planView) {
+  const sourceView = validationPlanView(S.lastValidation, planIndex) || planView || planByIndex(S.decision, planIndex);
+  const sourceActions = (sourceView && sourceView.actions) || [];
+  const sourceUsed = new Set();
+  for (const queued of (LB.segmentParts(S.plan || [])[0] || [])) {
+    const verb = LB.lineVerb(queued);
+    if (!['cast', 'casttop', 'castexile'].includes(verb)) continue;
+    const i = sourceActions.findIndex((a, n) => !sourceUsed.has(n) && a.is_cast && a.card === queued.name
+      && !!a.cast_from_top === !!queued.fromTop && (a.exile_cast_source_number > 0) === !!queued.fromExile
+      && (!queued.fromExile || a.exile_cast_source_number === queued.num));
+    if (i < 0) continue;
+    sourceUsed.add(i);
+    const chosen = sourceActions[i];
+    if (chosen.free_mana_choice || chosen.exile_cast_source_number > 0) {
+      queued.freeManaSourceNumber = chosen.free_mana_source_number || 0;
+      queued.castCardNumber = chosen.cast_card_number || 0;
+    }
+  }
+
   // DISPLAY-ONLY RELABEL (USER 2026-09-05, seed 2: fifty-seven blink activations each logged as
   // "cast: Eldrazi Displacer"). The engine's summary uses one verb for the whole list, so a line
   // made ONLY of board activations ("Outlet: blink …", "Land: investigate") still reads "cast:".
@@ -4234,7 +4263,7 @@ function applyAccepted(planIndex, label, planView) {
   // Empty continuation -> empty token -> omitted.
   const need = segmentNeed(seg0);
   const withNeed = a => need ? a.concat([need]) : a;
-  if (dec0 && dec0.main_ordinal != null && (steps >= 2 || taps || need)) {
+  if (dec0 && dec0.main_ordinal != null && (LB.sequencePinned(seg0) || need)) {
     coKey = String(dec0.main_ordinal);
     (S.castOrder=S.castOrder||{})[coKey] = withNeed(['**'].concat(LB.sequenceTokens(seg0)));
   }

@@ -730,6 +730,7 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
         // copy. Annotated only when set (every other deck reads byte-identically), and the top Forest
         // and a hand Forest are never menu twins.
         if (plan.land_from_top) { os << " (from library top)"; }
+        if (plan.land_exile_number > 0) { os << " (from exile #" << plan.land_exile_number << ")"; }
         os << "; ";
     }
     else if (plan.land_decided)                           { os << "land=none; "; }
@@ -1971,6 +1972,24 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
            << ", \"playable_spell\": " << (PlayableTopSpellNumber(s) != 0 ? "true" : "false")
            << ", \"private\": " << (LibraryTopVisible(s) ? "false" : "true") << "}";
     }
+    if (s.triad_rules_observable)
+    {
+        os << ", \"exile_cards\": [";
+        bool first = true;
+        for (const Card& card : s.exile)
+        {
+            if (card.m_origin_head == Card::OriginHead::Legacy) { continue; }
+            if (!first) { os << ", "; } first = false;
+            const CardDefinition* definition = CardDatabase::Instance().LookupCached(card);
+            const auto* permission = ExilePermissionFor(s, s.active_player_index, card.m_number);
+            os << "{\"name\": "; JsonStr(os, card.m_name);
+            os << ", \"number\": " << card.m_number << ", \"kind\": "; JsonStr(os, HandKind(definition));
+            os << ", \"owner_head\": " << CardOwnerHead(card, s.active_player_index)
+               << ", \"playable\": " << (permission ? "true" : "false")
+               << ", \"mana_cost_waived\": " << (permission && permission->mana_cost_waived ? "true" : "false") << "}";
+        }
+        os << "]";
+    }
     // Land drops still available this turn (1 normally; more after a Scale the Heights / Explore
     // grants one). A committed segment carries at most ONE land -- Plan::land_to_play is a single
     // land by construction -- so the viewer needs this to tell "you're changing your mind about
@@ -2501,7 +2520,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             std::string key = plans[i].land_to_play + "|" + plans[i].land_face + "|"
                             + std::to_string(plans[i].rad_mode)
                             + (plans[i].land_slot != 0 ? "@at" + std::to_string(plans[i].land_slot) : "")
-                            + (plans[i].land_from_top ? "@top" : "") + "#";
+                            + (plans[i].land_from_top ? "@top" : "") + (plans[i].land_exile_number > 0 ? "@exile" + std::to_string(plans[i].land_exile_number) : "") + "#";
             for (const Action& a : plans[i].actions)
             {
                 if (a.kind == Action::Kind::ActivatePod)
@@ -2556,6 +2575,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                      + "|" + std::to_string(a.twobrid_colored)
                      + (a.draw_target != 0 ? "|dt" + std::to_string(a.draw_target) : std::string())
                      + (a.cast_from_top ? "|top" : "")
+                     + "|owm" + std::to_string(a.free_mana_source_number)
+                     + "|exile" + std::to_string(a.exile_cast_source_number)
                      + (a.cast_card_number != 0 ? "|src" + std::to_string(a.cast_card_number) : std::string())
                      + (a.evoke ? "|e" : "") + (a.free_cast ? "|f" : "")
                      + (a.browbeat_flip != 0 ? "|bb" + std::to_string(a.browbeat_flip) : std::string())
@@ -2639,7 +2660,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
         {
             auto twin_key = [](const TurnSolver::Plan& p) {
                 return p.land_to_play + "|" + p.fetch_target + "|" + p.land_face + "|"
-                     + std::to_string(static_cast<int>(p.land_slot)) + (p.land_from_top ? "T|" : "|")
+                     + std::to_string(static_cast<int>(p.land_slot)) + (p.land_from_top ? "T|" : "|") + (p.land_exile_number > 0 ? "E" + std::to_string(p.land_exile_number) + "|" : "")
                      + std::to_string(p.actions.size());
             };
             // (1) LAND-SEARCH PIN TWINS (item 3: every sweep agent saw "hold, then crack this main + cast X" once
@@ -2834,7 +2855,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             // different lines too.
             std::string k = p.land_to_play + "|" + p.land_face
                           + (p.land_slot != 0 ? "@at" + std::to_string(p.land_slot) : "")
-                          + (p.land_from_top ? "@top" : "") + "#";
+                          + (p.land_from_top ? "@top" : "") + (p.land_exile_number > 0 ? "@exile" + std::to_string(p.land_exile_number) : "") + "#";
             for (const Action& a : p.actions) { k += payload_key(a); k += ';'; }
             return k;
         };
@@ -2923,7 +2944,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             if (hide_bundle[i] || taken[i]) { continue; }
             std::string key = plans[i].land_to_play + "|" + plans[i].land_face
                             + (plans[i].land_slot != 0 ? "@at" + std::to_string(plans[i].land_slot) : "")
-                            + (plans[i].land_from_top ? "@top" : "") + "#";
+                            + (plans[i].land_from_top ? "@top" : "") + (plans[i].land_exile_number > 0 ? "@exile" + std::to_string(plans[i].land_exile_number) : "") + "#";
             std::vector<std::string> nm;
             nm.reserve(plans[i].actions.size());
             for (const Action& a : plans[i].actions) { nm.push_back(a.card_name); }
@@ -3064,6 +3085,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
         // The land's SOURCE (Plan::land_from_top, Courser of Kruphix): emitted only when set, so every
         // other plan serialises byte-identically. The GUI encodes a top land it queued as `landtop=`.
         if (p.land_from_top) { os << ", \"land_from_top\": true"; }
+        if (p.land_exile_number > 0) { os << ", \"land_exile_number\": " << p.land_exile_number; }
         // Casts this plan DECLARES but cannot make in its own cast order. Emitted only when
         // non-empty, so summaries and every other plan serialise byte-identically -- which is
         // deliberate: the alternative (deleting these plans) was measured to move Dragonstorm's GT
@@ -3207,6 +3229,9 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             const Action& ac = p.actions[a];
             os << "{ \"card\": "; JsonStr(os, ac.card_name);
             if (ac.cast_from_top) { os << ", \"cast_from_top\": true, \"verb\": \"casttop\""; }
+            if (ac.exile_cast_source_number > 0) { os << ", \"verb\": \"castexile\""; }
+            os << ", \"free_mana_source_number\": " << ac.free_mana_source_number
+               << ", \"exile_cast_source_number\": " << ac.exile_cast_source_number;
             if (ac.cast_card_number != 0) { os << ", \"cast_card_number\": " << ac.cast_card_number; }
             // PER-COPY IDENTITY of a board activation's source (Action::sac_source_id is the
             // permanent's stable card.m_number). Without it, two plans that activate DIFFERENT
@@ -6549,6 +6574,24 @@ static TurnSolver::LineSpec ParseLineSpec(const std::string& spec)
         // "landtop=<name>": the land is the library TOP (Plan::land_from_top, Courser of Kruphix).
         // `land=` / `landafter=` keep meaning a HAND copy, so every saved reference replays unchanged.
         else if (key == "landtop")   { ls.has_land = true; ls.land = val; ls.land_from_top = true; }
+        else if (key == "landexile")
+        {
+            const auto pin = val.rfind('#');
+            ls.has_land = true;
+            ls.land = val.substr(0, pin);
+            if (pin != std::string::npos)
+            {
+                try
+                {
+                    const std::string number = val.substr(pin + 1);
+                    std::size_t used = 0;
+                    ls.land_exile_number = std::stoi(number, &used);
+                    if (used != number.size() || ls.land_exile_number <= 0) { ls.land_exile_number = -1; }
+                }
+                catch (...) { ls.land_exile_number = -1; }
+            }
+            else { ls.land_exile_number = -1; }
+        }
         // "landat=all" / "landat=<k>": POSITION modifier for whichever land token the line carries --
         // after all the casts, or right after the line's k-th cast (click order; CheckLine maps k onto
         // Plan::land_slot's watcher count). `landtop=<name>;landat=all` is a top land after the casts
@@ -6586,6 +6629,7 @@ static TurnSolver::LineSpec ParseLineSpec(const std::string& spec)
         }
         else if (key == "cast")      { ls.casts.push_back(val); }
         else if (key == "casttop")   { ls.casts.push_back(val); ls.cast_tops.push_back(val); }
+        else if (key == "castexile") { ls.casts.push_back(val); ls.cast_exiles.push_back(val); }
         else if (key == "act")       { ls.casts.push_back(val); ls.board_acts.push_back(val); }  // board activation
         else if (key == "landsedge") { ls.lands_edge = std::atoi(val.c_str()); }
         else if (key == "vial")      { ls.vial_deploys.push_back(val); }
@@ -7836,7 +7880,16 @@ void ClaudePlayHarness::WriteValidation(std::ostream& os, const std::string& lin
             for (size_t a = 0; a < mp.actions.size(); ++a)
             {
                 if (a) { os << ", "; }
-                os << "{ \"card\": "; JsonStr(os, mp.actions[a].card_name); os << " }";
+                const Action& action = mp.actions[a];
+                os << "{ \"card\": "; JsonStr(os, action.card_name);
+                os << ", \"is_cast\": " << (action.kind == Action::Kind::CastFromHand ? "true" : "false")
+                   << ", \"cast_from_top\": " << (action.cast_from_top ? "true" : "false")
+                   << ", \"cast_card_number\": " << action.cast_card_number
+                   << ", \"free_mana_source_number\": " << action.free_mana_source_number
+                   << ", \"exile_cast_source_number\": " << action.exile_cast_source_number
+                   << ", \"free_mana_choice\": " << (action.free_mana_source_number > 0
+                        || (action.kind == Action::Kind::CastFromHand && !FreeHandOrTopCastSourceNumbers(s).empty()) ? "true" : "false");
+                os << " }";
             }
             os << "]";
             // Same >=2 gate as the `plans` entry above, so the two views of one plan agree field

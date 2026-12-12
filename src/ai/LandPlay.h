@@ -56,6 +56,7 @@ struct LandPlayOptions
     // The land comes from the library TOP (Courser of Kruphix), not the hand. Set by
     // PlayLandFromLibraryTop itself; read only by the log (the PLAY_LAND line names its source).
     bool from_library_top = false;
+    int exile_source_number = 0; // exact native-exile physical land, for logging
 };
 
 // Play ap.hand[hand_index] -- which must be `def`'s card and a land -- as the active player's land
@@ -76,6 +77,10 @@ bool PlayLandFromHand(GameState& state, std::size_t hand_index, const CardDefini
 // checks the drop and the permission (PlayableTopLandNumber, SpellEffects.h), exactly as a hand
 // caller checks the drop and picks the copy.
 bool PlayLandFromLibraryTop(GameState& state, const CardDefinition& def, const LandPlayOptions& opts);
+
+// Exact native-exile grant; consumes the normal land drop and preserves physical owner.
+bool PlayLandFromExile(GameState& state, int number, const CardDefinition& def,
+                       const LandPlayOptions& opts);
 
 // THE greedy land ranker: the hand index of the land the greedy heuristic plays this turn, or -1
 // for none. Reliquary-Tower pre-pass (a no_max_hand_size land first when a Treasure Hunt is in hand
@@ -108,7 +113,7 @@ int GreedyLandChoiceIndex(const GameState& state);
 // Used ONLY at the permitted greedy sites -- the depth-0 runner (AIEngine::TryPlayLand) and the
 // beyond-horizon playout (SimulateLandPlay) -- and the enumeration's last-resort tie-break. With no
 // playable top it returns exactly GreedyLandChoiceIndex's pick, so every other deck is unchanged.
-struct GreedyLandPick { int hand_index = -1; bool from_top = false; };
+struct GreedyLandPick { int hand_index = -1; bool from_top = false; int exile_number = 0; };
 GreedyLandPick GreedyLandChoice(const GameState& state);
 // Blood Sun step 6d: does the active provider's land-menu restriction refuse `def` for the greedy beyond-horizon drop?
 // Only for a provider that opts in (DecisionProvider::GreedyLandHonoursOffer); never in human play or under the

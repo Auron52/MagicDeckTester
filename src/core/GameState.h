@@ -888,7 +888,7 @@ struct GameState
     // triggers are put on the stack after the event). Open-batch depth + per-owner pending count. Both 0
     // at every point a key is built (a batch never spans a decision), so never folded.
     std::uint8_t             gy_shuffle_batch             = 0;
-    std::uint8_t             pending_gy_shuffles[2]       = { 0, 0 };
+    std::uint8_t             pending_gy_shuffles[3]       = { 0, 0, 0 };
     // TURNS TAKEN (regular + extra). The SAME-TURN identity reads ("is this stamp from THIS turn?":
     // m1_hand_turn, m2_stage_turn, combat_hand_turn, staged expiries, suspend arrivals, pay ledger,
     // search pins, shuffle salts, the T1 draw skip) use this, never turn_number, so a stamp written in

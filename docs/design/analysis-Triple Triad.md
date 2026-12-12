@@ -1,3 +1,9 @@
+## Casting/land transport integrated as development WIP — 2026-12-12 10:45 UTC
+
+Integrated the previously archived18-file draft for actual compilation/fixture iteration. Both missing card entries remain ABSENT. This is development WIP, not adoption/completion: top-before-cost/CR401.5 transaction, repeated upkeep response sequence, foreign setup feature stamps, full additional-cost bounds and remaining owner/continuation edges stay open. Actual viewer linebuild gate16001e/0 passes, including new exact OWM/paid/exile spell pins and native-exile land quota/replacement/pin tests. Added two production emitter/applier families (physical OWM branches before affordability; foreign native-exile spell ownership in both worlds) plus four land adapter/ranker families, all UNBUILT. Source origin now survives inline spell filing, buyback and adventure parent restoration.
+
+Next fresh v7 compilation/focused/human/routine run: PRIMARY build/scratch/codex-triple-v4-triad-v7. Source/input freeze from launch through actual closure. Root bounded land adapter/ranker/logger and fixture static review found no remaining blocker; full transport and casting transaction are not signed off. V4 sole writer, Coin parked and protected inputs unchanged.
+
 ## Free-cast primitive verification PASS — 2026-12-12 10:40 UTC
 
 Source65f67a8e4 fresh v6 ACTUAL467/f4f6e4 exit0, original persistede70369: build PASS, focused14/346, human14/372 and routine612/2,734,052 all PASS.9,144 signatures with zero mismatches; all3,785 frozen inputs unchanged. Source is unfrozen. Original v5 failure0b8a53/1 and after-proof retained separately; only fixture bool materialization changed between runs. Small receipts/logs are tracked under logs/codex-triple-v4-foundation/v5 and v6.

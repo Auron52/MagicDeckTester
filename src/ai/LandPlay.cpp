@@ -5,6 +5,8 @@
 #include "../core/GameLogger.h"
 #include "../core/RolloutTouch.h"
 #include "../core/SpellEffects.h"
+#include "../core/CardOrigins.h"
+#include "../core/TriadPermissions.h"
 #include "EngineFlags.h"
 #include "DecisionProviders.h"
 #include "ManaPayment.h"
@@ -44,7 +46,7 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     }
 
     if (opts.record_touch) { rollout_touch::Record(card.m_name.str()); }
-    if (opts.logger)       { opts.logger->LogPlayLand(card.m_number, card.m_name, opts.from_library_top); }
+    if (opts.logger)       { opts.logger->LogPlayLand(card.m_number, card.m_name, opts.from_library_top, opts.exile_source_number); }
 
     // Fetchland: the land drop sacrifices the fetchland to search out a real land. fetch_target
     // names the searched choice; empty -> PerformFetch falls back to its own top heuristic pick.
@@ -63,7 +65,7 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
         Card fetchland = card;
         leave_zone();
         ++ap.lands_played_this_turn;
-        ap.graveyard.push_back(fetchland);
+        CardOwnersGraveyard(state, fetchland, state.active_player_index).push_back(fetchland);
         // LANDFALL for the FETCHLAND ITSELF (route 1 of OnLandEntered's contract). The engine
         // collapses the fetchland's battlefield stay to nothing (it goes straight to the graveyard
         // above), but the real card is PLAYED -- it enters the battlefield and is only then
@@ -123,7 +125,7 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
             const Card gone = card;
             leave_zone();
             ++ap.lands_played_this_turn;
-            ap.graveyard.push_back(RevealedCard(gone));
+            CardOwnersGraveyard(state, gone, state.active_player_index).push_back(RevealedCard(gone));
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "land",
@@ -155,7 +157,7 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
         const Card gone = card;
         leave_zone();
         ++ap.lands_played_this_turn;
-        ap.graveyard.push_back(RevealedCard(gone));
+        CardOwnersGraveyard(state, gone, state.active_player_index).push_back(RevealedCard(gone));
         if (g_play_event_sink)
         {
             EmitPlayEvent(state.turn_number, "land",
@@ -216,9 +218,9 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     // Preserve the per-copy ID from the hand card: BounceKarooLand returns `battlefield[i].card` to
     // hand, so an unnumbered land permanent hands the bounce an unnumbered card and any decision
     // keyed on card identity diverges (Hinata seed 4153 T3, when the rollout twin lacked this).
-    perm.card.m_number     = card.m_number;
+    perm.card.PreservePhysicalIdentityFrom(card);
     perm.controller_index  = state.active_player_index;
-    perm.owner_index       = state.active_player_index;
+    perm.owner_index       = CardOwnerPlayer(card, state.active_player_index);
     perm.entered_this_turn = true;
     perm.tapped            = tapped;
     // Routed through the shared chokepoint so Doubling Season applies (CR 121.6 / 614.1c -- the
@@ -381,6 +383,29 @@ bool PlayLandFromLibraryTop(GameState& state, const CardDefinition& def, const L
     return played;
 }
 
+// Native exile is a physical zone, not a pseudo-hand. Validate the exact grant
+// and the ordinary quota before consuming it; a stale pin never falls back to hand.
+bool PlayLandFromExile(GameState& state, int number, const CardDefinition& def,
+                       const LandPlayOptions& opts)
+{
+    const auto& ap = state.ActivePlayer();
+    if (number <= 0 || ap.lands_played_this_turn >= ap.LandDropsAvailable()
+        || !PlayableAsLand(&def) || ExilePermissionFor(state, state.active_player_index, number) == nullptr)
+    { return false; }
+    const auto found = std::find_if(state.exile.begin(), state.exile.end(),
+        [=](const Card& card) { return card.m_number == number; });
+    if (found == state.exile.end() || found->m_name != def.card.m_name) { return false; }
+    auto card = TakePermittedExileCard(state, state.active_player_index, number);
+    if (!card) { return false; }
+    LandPlayOptions o = opts;
+    o.from_library_top = false;
+    o.exile_source_number = number;
+    const bool played = PlayLandCore(state, *card, def, o, []() {});
+    if (played) { ResolveLandPlayDamage(state, state.active_player_index); }
+    if (played) { LegendRuleSbaCheckpoint(state); }
+    return played;
+}
+
 // Would the extra mana from an UNTAPPED first land sit idle this turn? See the call site in
 // GreedyLandChoiceIndex for the rationale; this is the safety envelope, and every clause below is
 // there to make a false TRUE impossible rather than to widen the rule's reach.
@@ -477,10 +502,16 @@ bool GreedyLandRefused(const GameState& state, const CardDefinition& def)
     return !prov.LandPlayOffered(state, state.active_player_index, def);
 }
 
-static GreedyLandPick GreedyLandRank(const GameState& state, const Card* top, bool top_first)
+static GreedyLandPick GreedyLandRank(const GameState& state, const Card* top, bool top_first,
+                                      const std::vector<const Card*>* extra = nullptr)
 {
     const Player& ap = state.ActivePlayer();
-    const int n = static_cast<int>(ap.hand.size());
+    const int hand_size = static_cast<int>(ap.hand.size());
+    const int n = hand_size + (extra ? static_cast<int>(extra->size()) : 0);
+    const auto candidate = [&](int i) -> const Card&
+    { return i < hand_size ? ap.hand[static_cast<std::size_t>(i)] : *(*extra)[static_cast<std::size_t>(i - hand_size)]; };
+    const auto pick = [&](int i)
+    { return i < hand_size ? GreedyLandPick{i, false, 0} : GreedyLandPick{-1, false, candidate(i).m_number}; };
 
     // Pre-pass: prioritize a no_max_hand_size land (Reliquary Tower) when either a DrawUntilNonland
     // spell (Treasure Hunt) is in hand (play it BEFORE the draw) OR the hand is already flooding past
@@ -494,15 +525,15 @@ static GreedyLandPick GreedyLandRank(const GameState& state, const Card* top, bo
         const CardDefinition* cdef = CardDatabase::Instance().LookupCached(c);
         if (cdef && cdef->tmpl == CardTemplate::DrawUntilNonland) { has_draw_until_nonland = true; break; }
     }
-    const bool hand_flooding = n > 7;
+    const bool hand_flooding = hand_size > 7;
     if (has_draw_until_nonland || hand_flooding)
     {
         for (int i = 0; i < n; ++i)
         {
-            if (ap.hand[i].m_impulse_no_land) { continue; }   // Apex-exiled land: never played
-            const CardDefinition* def = CardDatabase::Instance().LookupCached(ap.hand[i]);
+            if (candidate(i).m_impulse_no_land) { continue; }   // Apex-exiled land: never played
+            const CardDefinition* def = CardDatabase::Instance().LookupCached(candidate(i));
             if (!def || !def->card.IsLand() || !def->params.no_max_hand_size) { continue; }
-            return GreedyLandPick{ i, false };
+            return pick(i);
         }
     }
 
@@ -510,7 +541,7 @@ static GreedyLandPick GreedyLandRank(const GameState& state, const Card* top, bo
     // battlefield). -1 for every other deck.
     {
         const int first = ResolveProvider(state).GreedyLandFirst(state, state.active_player_index);
-        if (first >= 0 && first < n) { return GreedyLandPick{ first, false }; }
+        if (first >= 0 && first < hand_size) { return GreedyLandPick{ first, false }; }
     }
 
     // A Karoo bounce land with no other land in play must return ITSELF (the bounce is mandatory) --
@@ -639,7 +670,7 @@ static GreedyLandPick GreedyLandRank(const GameState& state, const Card* top, bo
         {
             const bool is_top = (k < 0 || k >= n);
             const int  i      = is_top ? -1 : k;
-            const Card& cand  = is_top ? *top : ap.hand[i];
+            const Card& cand  = is_top ? *top : candidate(i);
             if (cand.m_impulse_no_land) { continue; }
             const CardDefinition* front = CardDatabase::Instance().LookupCached(cand);
             const CardDefinition* def   = LandFaceDefOf(front);   // spell//land plays its back face
@@ -674,7 +705,7 @@ static GreedyLandPick GreedyLandRank(const GameState& state, const Card* top, bo
             if (want_untapped && is_tapped)   { continue; }
             if (!want_untapped && !is_tapped) { continue; }
             if (want_multi && !is_multi)      { continue; }
-            return GreedyLandPick{ i, is_top };
+            return is_top ? GreedyLandPick{-1, true, 0} : pick(i);
         }
         }
     }
@@ -694,11 +725,19 @@ int GreedyLandChoiceIndex(const GameState& state)
 
 GreedyLandPick GreedyLandChoice(const GameState& state)
 {
-    // No playable top (every deck without a play-from-top permanent: one bool test) -> the hand ranker.
-    if (PlayableTopLandNumber(state) == 0) { return GreedyLandRank(state, nullptr, false); }
-    const Card& top = state.ActivePlayer().library.front();
-    return GreedyLandRank(state, &top,
-                          ResolveProvider(state).TopLandSourceFirstOnTie(state, state.active_player_index));
+    // Candidates remain in their real zones. All reveal/hand-size/provider reads
+    // see the actual state, never an exile object disguised as a hand card.
+    std::vector<const Card*> extra;
+    if (!state.exile_play_permissions.empty()) for (const Card& card : state.exile)
+    {
+        if (ExilePermissionFor(state, state.active_player_index, card.m_number) != nullptr
+            && PlayableAsLand(CardDatabase::Instance().LookupCached(card)))
+        { extra.push_back(&card); }
+    }
+    const auto* extras = extra.empty() ? nullptr : &extra;
+    if (PlayableTopLandNumber(state) == 0) { return GreedyLandRank(state, nullptr, false, extras); }
+    return GreedyLandRank(state, &state.ActivePlayer().library.front(),
+        ResolveProvider(state).TopLandSourceFirstOnTie(state, state.active_player_index), extras);
 }
 
 // ---- THE ACTIVATION-COLOUR NEED (MTG_ROLLOUT_LAND_ACT_COLOR) -------------------------------------

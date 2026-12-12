@@ -413,6 +413,7 @@ struct Action
     // than a hand copy. Same reason as the three above -- the record must carry the WHOLE land choice,
     // or the replay plays a hand copy the search never played.
     bool        land_from_top  = false;
+    int         land_exile_number = 0; // exact native-exile land; mutually exclusive with top
     bool        cast_from_top  = false; // This cast uses the exact current library top, not a hand copy.
     int         cast_card_number = 0;  // physical source when top/permission variants require exact identity
     int         free_mana_source_number = 0; // One with the Multiverse's physical permanent; no global credit.
@@ -1774,6 +1775,7 @@ public:
         // different lines, BRANCHED and never folded. Composes with land_slot (a top land played
         // after a cast) and the other land sub-decisions. Human play: the `landtop=` line verb.
         bool        land_from_top = false;
+    int         land_exile_number = 0; // exact native-exile land; mutually exclusive with top
         std::string land_to_play;
 
         // Fetchland search target (Pass 2 of the real-fetch model): when land_to_play is a
@@ -4322,6 +4324,7 @@ public:
         // false == a hand copy, as `land=` / `landafter=` always meant, so saved references replay
         // unchanged.
         bool        land_from_top = false;
+    int         land_exile_number = 0; // exact native-exile land; mutually exclusive with top
         std::vector<std::string> casts;      // hand spells to cast, in clicked order
         std::vector<std::string> cast_tops;  // casttop= spells; included in casts order, but exact source matched
         std::vector<std::string> cast_exiles; // native exile casts, exact physical pins in sequence
