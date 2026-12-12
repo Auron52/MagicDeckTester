@@ -1,35 +1,20 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
-Continuation pointer (2026-12-12): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§90–103 and `mana-resource-coverage.md`.
-The completed i79 quality/CPU refresh still has five worse means and +12.8%
-CPU; all13 later games retain their results on i83. The funded cycling
-experiment gains13 earlier standard wins and10 earlier2HG wins per1,000
-fresh games, with none worse in either payer. Two useful original misses at
-actuald8/b0 recoverT3. PGO parity652 and the cache-checked census1,126 pass.
-Four additional Mirrorwing alternatives have evaluated objective bounds.
-Source fb04d473b additionally repairs the demonstrated temporary-power cache
-dependency: all4,847 unit cases pass and all652 control results/work remain
-exact. The next cost experiment only observes proposed earlier refusals; no
-new prune is enabled. That diagnostic now covers all three walk paths:
-1,879,430 proposed refusals emit no native plans in680 games, while all678
-known controls remain exact. Source1ff78af87 is validated, defaultOFF.
-A separate104-game attribution restores the known Gods/Cyclone losses by
-changing the forecast-tail flag. Its complete18,000-game population check
-finds other losses, including CycloneT8→unwon in both fresh formats; no
-generic forecast-policy repair is established. The guarded nonbinding-bound
-shortcut preserves972 control games and all4,847 unit cases. It removes4.0%
-of model builds in those controls, but a small CPU screen is aggregate-flat.
-Print-only P16/P17 traces demonstrate charged enumeration contributing to
-specific pass failures. The defaultOFF no-plan price prototype51b388fd5
-preserves680 baseline games and24 explicit unlimited jobs exactly, restores
-eight of13 selected normal losses, and passes all4,847 unit cases. A selected
-112-game CPU screen is1.008; full PGO quality/cost remain open. No callbacks
-or legal choices are pruned. Source98179ab7a separately defers unused
-candidate-payload resets, preserving1,556 controls and4,848 unit cases.
-Its selected CPU result is small (0.994overall); canonical PGO648 and
-compiler/combined-flags parity649 remain pending before broader measurements.
-The private prototype remains unadopted.
+Latest continuation (2026-12-12): read `mana-redesign-checkpoint.md` and report
+§§104–123 before the historical handoff below. Complete whole651 has177,000
+games; fixed-Hollow main69 is8better/58tie/3worse, balancedCPU+10.5%.
+No adoption, default, GT or ledger change. ActualGrove C is corrected;
+audit playable-exile input and cap reporting are repaired without native
+play changes. Pushedf8f9Windows48959842882 remains watched.
+
+The real EDF1199239 red729 is now green with payment-context fix731: both
+standard/2HG restoreT4/exactoriginaldigest. Full735 passes4,851cases /
+3,858,156assertions,0skipped;680controls retain allplay/finalFP (four A
+work-only changes). SeparateEDF1199992 remainsT7 versusoldT6/FD. Maze1060884
+actuald8 remainsT7 in bothold/A versusoldnormalT6. CanonicalPGO703 and
+1,360compilerparitygames are complete/exact. Short checkpoint owns running
+jobs and next steps. Evaluate candidate lines before any strategic exclusion.
+
 The original handoff below is historical. Validated i73 global-source and
 capacity work is measured in the completed 142,000-game run: eight better
 main-deck means, 56 ties, five worse means, and +12.2% thread CPU. Thirteen of

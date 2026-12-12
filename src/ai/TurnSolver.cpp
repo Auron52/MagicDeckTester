@@ -78140,6 +78140,22 @@ struct BpPrefixSnap
     // pass that captured is counted. The resumed apply re-enters the loop for that same pass and must stop at the
     // same runaway guard the full apply stops at; restarting at 0 gave it up to five passes more.
     int                   passes = 0;
+    // A repaired main prefix and its resumed continuation share one SAFE payment
+    // context. An exhausted hook still suppresses recursive certificate selection,
+    // so retain its presence even when it has no remaining entries.
+    std::optional<std::vector<manaoracle::PayOption>> safe_payment;
+    bool                  safe_payment_abandoned = false;
+
+    void CapturePayment(const GameState& source, bool added)
+    {
+        safe_payment.reset();
+        safe_payment_abandoned = false;
+        const manaoracle::Hook* hook = manaoracle::t_hook;
+        if (!added || hook == nullptr || hook->target != &source || !hook->safe) { return; }
+        const std::size_t next = std::min(hook->next, hook->script.size());
+        safe_payment.emplace(hook->script.begin() + static_cast<std::ptrdiff_t>(next), hook->script.end());
+        safe_payment_abandoned = hook->abandoned;
+    }
 };
 // The hold a resumed apply runs its continuation under, as last set by the resume branch (this thread).
 // Written there unconditionally (one copy, resume-only), read by nothing but BpResumeLineHoldForTest.
@@ -80479,10 +80495,15 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     // is eligible only when the complete apply consumes exactly this script; unseen continuation bills
     // fail the strict replay. The executor calls the same helper.
     std::optional<manaoracle::RealPayScope> plan_cert_pay;
-    if (plan_in.mana_solver_added && manasolve::play::PlanCertificateOn()
-        // A node-capable caller also records plans that cannot pend. They still
-        // make a complete apply and must score the same payment as execution.
-        && (bp_capture == nullptr || (PlanOpensBreakpoint(state, executable) & BpNodeHostSites()) == 0)
+    if (bp_resume != nullptr && bp_resume->safe_payment.has_value()
+        && (manaoracle::t_hook == nullptr || manaoracle::t_hook->target != &state))
+    {
+        plan_cert_pay.emplace(state, *bp_resume->safe_payment);
+        plan_cert_pay->h.abandoned = bp_resume->safe_payment_abandoned;
+    }
+    else if (plan_in.mana_solver_added && manasolve::play::PlanCertificateOn()
+        // Capture the same paid prefix that a complete apply executes. The deferred
+        // snapshot carries its remaining SAFE context into every continuation child.
         && bp_resume == nullptr
         && (!is_pre_combat || !ResolveProvider(state).MayDeferToPostCombat()))
     {
@@ -89478,6 +89499,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             bp_capture->pre_plan_keys = pre_plan_keys;
             bp_capture->pre_plan_acts = pre_plan_acts;
             bp_capture->passes        = top_reset_passes;
+            bp_capture->CapturePayment(state, plan.mana_solver_added);
         }
         // MTG_BP_NODE pend (see BpNodeEnabled): a BASE plan applied by a node-hosting caller stops
         // HERE -- the partition point, post-draw and post-Karoo, its blind tail already truncated
@@ -89524,6 +89546,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             bp_capture->pre_plan_keys = pre_plan_keys;
             bp_capture->pre_plan_acts = pre_plan_acts;
             bp_capture->passes        = top_reset_passes;
+            bp_capture->CapturePayment(state, plan.mana_solver_added);
             return;
         }
         deferred_cantrip_resolve = false;

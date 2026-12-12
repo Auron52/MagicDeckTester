@@ -6816,3 +6816,53 @@ This is a hypothesis until a reduced captured/complete-state test demonstrates
 it. A fix must keep the same payment/continuation in both paths and measure
 cost; it must not simply remove the extra Call line. Canonical PGO703 is still
 building the preceding clean source, so no C++ edit is made during that build.
+
+
+## 121. Exact main-sample Alchemist holdOFF recoveries verified
+
+Recovery710 finishes6jobs/6games, engine ownexit0, frozeni91PGO with original
+cards pinned. Four normal controls are exact651 in wins/digests/work. With
+holdingOFF exactly preserved, prototype actuald8/b0 restores1060761T3 and
+1060958T5, including original normal play digest and finalFP. These are the
+main-sample configurations; earlier661’s holdingON checks did not prove them.
+Actual CLI depth/budget banners are verified, FD/cache mismatches zero.
+No finite loss is removed from the means. Evidence `logs/mana-proto-a/recovery710/`.
+
+## 122. PGO compiler parity preserves the corrected Grove source
+
+Canonical PGO703 completes with its own exit0 after whole-suite training
+(360jobs/9,526games). Source tree a06a7cfdf15aed33b86ff0ca639757ed352ef6e9,
+frozen i96PGO SHA25695e157349a2c4db0addbfcc676cd5a09ae7a14f28e81bce1748891cb341aa44b.
+Parity712 compares 680 controls on Release and PGO: all1,360 games retain exact
+wins, digests, work and final fingerprints. Both stages retain the same two
+known Fluctuator FD observations. No quality or CPU gain is inferred from
+compiler parity. Archive pgo703-712 verifies670members.
+
+## 123. Captured prefixes now retain the payment context used by complete execution
+
+The native EDF1199239 regression uses the actual deck, profile and exhaustive,
+eval and value sidecars, original/A in the same thread at d5/b20. Red729
+(originalT4/A T7, ownexit1) reproduces the real loss; earlier reduced fixtures
+that did not reproduce it remain explicitly unsuccessful. Diagnostic718-723
+retains actual returned plan pins and source traces. The scoring path excluded
+capturable plans from certificate repair, although complete execution repaired
+them. This could score a prefix that dropped Call while returning a line
+whose complete execution actually cast Call and shuffled the library.
+
+Build731 removes that exclusion. Both deferred snapshot sites retain the
+remaining SAFE script and its abandoned state; resume reinstalls it while
+respecting an existing declarative hook on the same board. An exhausted SAFE
+hook remains present because it suppresses recursive certificate selection.
+No new flags, limits, menus or strategic branches are introduced. This is a
+payment-execution correctness fix, not an exclusion of the extra tutor line.
+
+Fresh focused732 is green, ownexit0, no FD. Full735 passes4,851cases and
+3,858,156assertions,0skipped. Native733 completes eight actual-format games:
+1199239 returnsT4 in standard and2HG with the original play digest, removing
+its severe FD; both original controls retain exact695wins/work. The separate
+1199992 case remainsT7 versusoriginalT6 with its one-turn FD in both formats.
+Normal734 preserves every win/digest/finalFP across680 controls. Four A jobs
+change only work; all original work remains exact. The two known Fluctuator
+FD observations remain, board/enabler mismatch counts are zero. No wall/CPU
+ratio between different compiler sources is claimed. Archive payment731-735
+verifies370members. Adoption still fails; remaining losses are not waived.
