@@ -1,0 +1,23 @@
+{
+  "utc": "2026-12-12T17:40:50.955668+00:00",
+  "status": "REVIEWED_UNADOPTED_UNBUILT",
+  "review": "root c271dd/bb6ce5/5beaee/1ed63a and01e50b/292c87 static/API/lifetime PASS",
+  "files": {
+    "src/core/GameLogger.cpp": {
+      "before": "416964fc79d98173a341e04fc6a7dc7bdcf3e5387bfe98f14688475daa03c2c8",
+      "after": "e974723f33d33fbc40d13fed81d23c865c68749ef76d39dfbba749f6e69ff67e"
+    },
+    "src/core/GameLogger.h": {
+      "before": "e4f8ec42aabfa9748dfe3e69635edbe6ddfec05dc9590029946a1e026c633fab",
+      "after": "497a38b03e700d012e80f1b2fdf827b65027f1f612e83bceb8902b503b1c9eb3"
+    },
+    "src/core/UpkeepPriority.h": {
+      "before": "0ce198bcb474f8082834ac451d731b04a78b4a918d4cf149e897725448bad8f4",
+      "after": "bbb8884b361694b66626b93d9bc54ee1aacfb5f6a82e201c3de4d5f04f874f63"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before": "ec2b719ca11eeb0bf52953ea59a745909080eeb6553b8d4049deb8b6196c7aab",
+      "after": "694369d7ef4e22e957322786a14c9dba0ec28e9f9c632684345832262a530373"
+    }
+  }
+}
