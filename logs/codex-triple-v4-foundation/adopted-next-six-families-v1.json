@@ -1,0 +1,17 @@
+{
+  "base": "520f8cbe2526514b32c679ae30fe614b62339cd7",
+  "status": "ADOPTED_UNBUILT_UNRUN",
+  "patch_sha256": "9f83e18ae182e73238213465b76d754c84c8d00303e1c6529bd97b37b37b3fdf",
+  "files": {
+    "CMakeLists.txt": "c3637f6dc134d821517e443ad79ba27b6810d221b10006ee4fdd42e2e87ddfcd",
+    "src/ai/DecisionProviders.cpp": "40b27ae13773d0e08dc622df9735998a69fb26fb59cd9498f19e196bc39a80be",
+    "src/ai/DecisionProviders.h": "128574d4b858d13bb2fb923489115887f21b26b8a84f87378a86ac55aceb9760",
+    "src/ai/TurnSolver.cpp": "c1a30de54dc2515d01b0f70d487c10db5e19b8e2e44276618cadddcaa5aace2d",
+    "src/cards/data/scryfall_reference.json": "c200a73985fe8f1b7f95361f48b746de4a679b3778998c94e47454836a05d8e0",
+    "src/core/SpellEffects.h": "d72869de1031eaa65eeb20debf8cee61dbf7b55f9cdea34efb9123286eb1ea4f",
+    "test/unit/test_cyclone_phase2.cpp": "ccfd5ddb4aa221564033d270aa2c38485b5593b52fdb83935876049fc5f895e9",
+    "test/unit/test_manual_tap_sources.cpp": "2893ca5f5244472410fabc8b8f7f89eaa5d9d9cf1e99c40f018aa95a4aa52e00",
+    "test/unit/test_ordered_tutor.cpp": "bcd11e2fc423a82f17f1db110ef47f1f41bcc8b27d407cd0c0bc51f14d4cf858",
+    "test/unit/test_terastodon_k.cpp": "c0c9d234e43fd7dc62a04fe9e70b86358fc276f8af6393d8b2cd4535fa310aa5"
+  }
+}

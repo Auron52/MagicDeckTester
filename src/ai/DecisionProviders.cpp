@@ -40,6 +40,68 @@
 #include "TurnCensus.h"             // whole-game trial tag for Gods' bottoming-only Loam A/B
 #include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
 
+std::vector<std::string> TripleTriadProvider::TutorCandidates(
+    const GameState& state, int controller, const CardParams& params) const
+{
+    std::vector<std::string> all = DeckProvider::TutorCandidates(state, controller, params);
+    if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor) || all.size() < 2
+        || controller != state.active_player_index || !params.tutor_to_top || params.tutor_top_count > 1)
+    { return all; }
+    auto legal = [&](const char* name)
+    { return std::find(all.begin(), all.end(), name) != all.end(); };
+    bool triad_live = false, multiverse_live = false, triad_held = false, threat = false, arbor = false;
+    auto see_owned = [&](const Card& card, bool live)
+    {
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
+        if (!def) { return; }
+        const auto& pp = def->params;
+        triad_held = triad_held || pp.upkeep_triad_exile_free_play;
+        triad_live = triad_live || (live && pp.upkeep_triad_exile_free_play);
+        multiverse_live = multiverse_live || (live && pp.free_hand_or_top_cast_once_own_turn);
+        // The shipped threat set is explicit policy, not a generic mana-value proof.
+        const auto& name = card.m_name;
+        threat = threat || name == "Emrakul, the Aeons Torn" || name == "Kozilek, Butcher of Truth"
+            || name == "Ulamog, the Ceaseless Hunger" || name == "Terastodon";
+        arbor = arbor || name == "Arbor Elf";
+    };
+    for (const Card& card : state.players[controller].hand) { see_owned(card, false); }
+    for (const Permanent& permanent : state.battlefield)
+    {
+        if (permanent.controller_index == controller && !permanent.def_absent && !permanent.pay_sac_eaten)
+        { see_owned(permanent.card, true); }
+    }
+    // A presently playable native-exile card is already available; expired exile
+    // is not a held piece. Exact permission legality is shared with the emitter.
+    for (const auto& permission : state.exile_play_permissions)
+    {
+        if (permission.caster_index != controller || permission.expiry_turn_seq != state.TurnSeq()
+            || !permission.mana_cost_waived) { continue; }
+        for (const Card& card : state.exile)
+        { if (card.m_number == permission.card_number) { see_owned(card, false); break; } }
+    }
+    const bool enabler = triad_live || multiverse_live;
+    const bool enchantment_tutor = params.tutor_types == std::vector<std::string>{"Artifact","Enchantment"};
+    const bool creature_tutor = params.tutor_types == std::vector<std::string>{"Creature"};
+    if (enchantment_tutor)
+    {
+        if (!triad_held && legal("Triple Triad")) { return {"Triple Triad"}; }
+        if (triad_live && legal("One with the Multiverse"))
+        {
+            if (!threat && legal("Platinum Emperion"))
+            { return {"One with the Multiverse", "Platinum Emperion"}; }
+            return {"One with the Multiverse"};
+        }
+        if (triad_live && !threat && legal("Platinum Emperion")) { return {"Platinum Emperion"}; }
+    }
+    if (creature_tutor)
+    {
+        if (enabler && legal("Emrakul, the Aeons Torn")) { return {"Emrakul, the Aeons Torn"}; }
+        if (enabler && !threat && legal("Platinum Emperion")) { return {"Platinum Emperion"}; }
+        if (!enabler && state.turn_number <= 2 && !arbor && legal("Arbor Elf")) { return {"Arbor Elf"}; }
+    }
+    return all;
+}
+
 std::optional<std::vector<std::string>> TripleTriadProvider::OrderedTutorTopSinglePackage(
     const GameState& state, int controller, const CardParams& params,
     const std::vector<std::pair<std::string,int>>& copies) const

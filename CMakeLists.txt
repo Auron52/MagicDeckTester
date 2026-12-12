@@ -760,6 +760,8 @@ add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_life_changes.cpp
     test/unit/test_searing_legacy_deaths.cpp
     test/unit/test_terastodon_k.cpp
+    test/unit/test_cyclone_phase2.cpp
+    test/unit/test_boars_raggadragga.cpp
     test/unit/test_mill_rules.cpp
     test/unit/test_rollout_burn_kill.cpp
     test/unit/test_burn_cast_order.cpp

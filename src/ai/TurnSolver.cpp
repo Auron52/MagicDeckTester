@@ -88807,29 +88807,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     // as it lands, as each cast does. SacNamedTutorPut is in the casts' hold already (never both).
                     if (sac_named || g_line_hold_has_acts) { SubManaCost(g_line_unpaid_cost, act_cost); }
                     if (ActDropAuditOn()) { g_act_fired.fetch_add(1, std::memory_order_relaxed); }
-                    // Human play exposes Satyr's target literally. If that
-                    // land is still untapped, tap it for mana immediately
-                    // before the untap; this is a legal mana-ability sequence
-                    // and lets the later spell in this same plan spend the
-                    // extra tap. The autonomous payer already models this
-                    // as its Arbor-style mana source.
-                    if (untap_land && HumanPlayActive())
-                    {
-                        for (Permanent& q : state.battlefield)
-                        {
-                            if (q.card.m_number != a.sac_victim_id
-                                || q.controller_index != state.active_player_index) { continue; }
-                            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
-                            if (qd != nullptr && KarooBounceFloatable(state, q, *qd))
-                            {
-                                q.tapped = true;
-                                FloatSourceTapCommitted(state, state.active_player_index, *qd, &q);
-                                if (LandAuraBonus(state, q) > 0)
-                                { LandAuraAddToPool(state.floating_mana, state, q); }
-                            }
-                            break;
-                        }
-                    }
+                    // A literal untap neither activates the target's mana ability nor
+                    // chooses its mana face. An explicit preceding pre-tap owns that
+                    // choice; both appliers otherwise leave the floating pool alone.
                     // Site-8 detection input: did the gated look-at-top (Scrying Sheets / Frost
                     // Augur) actually move a card into hand? Hand size is the observable -- the
                     // gated TapDraw is the only thing this apply can grow the hand with.

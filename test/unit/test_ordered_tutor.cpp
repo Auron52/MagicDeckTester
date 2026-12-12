@@ -521,3 +521,75 @@ TEST_CASE("Triple provider: own deck signature outranks shared ramp and tutor po
     { deck.mainboard.push_back(OrderedDef(name).card); }
     CHECK(std::string(DetectDecisionProvider(deck).Name()) == "TripleTriad");
 }
+
+
+TEST_CASE("Triple provider: single tutors prioritize absent Triad and established threat access")
+{
+    TripleTriadProvider provider;
+    GameState state; state.m_provider = &provider; state.turn_number = 3;
+    const char* names[] = {"Triple Triad","One with the Multiverse","Platinum Emperion",
+        "Wild Growth","Arbor Elf","Emrakul, the Aeons Torn","Terastodon"};
+    int number = 10;
+    for (const char* name : names) { state.players[0].library.push_back(OrderedCard(name, number++)); }
+    const auto& enlightened = OrderedDef("Enlightened Tutor").params;
+    const auto& worldly = OrderedDef("Worldly Tutor").params;
+    auto check = [&](const CardParams& params, std::vector<std::string> expected)
+    {
+        const auto actual = provider.TutorCandidates(state,0,params);
+        if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor))
+        { CHECK(actual == GenericProvider().TutorCandidates(state,0,params)); }
+        else { CHECK(actual == expected); }
+    };
+    check(enlightened, {"Triple Triad"});
+    state.players[0].hand.push_back(OrderedCard("Triple Triad",30));
+    CHECK(provider.TutorCandidates(state,0,enlightened) == GenericProvider().TutorCandidates(state,0,enlightened));
+    state.players[0].hand.clear();
+    Permanent triad; triad.card = OrderedCard("Triple Triad",51); state.battlefield.push_back(triad);
+    check(enlightened, {"One with the Multiverse","Platinum Emperion"});
+    state.players[0].hand.push_back(OrderedCard("Emrakul, the Aeons Torn",31));
+    check(enlightened, {"One with the Multiverse"});
+    check(worldly, {"Emrakul, the Aeons Torn"});
+    state.battlefield.front().card = OrderedCard("One with the Multiverse",51);
+    check(worldly, {"Emrakul, the Aeons Torn"});
+    state.players[0].hand.clear();
+    auto& library = state.players[0].library;
+    const auto emrakul = std::find_if(library.begin(), library.end(), [](const Card& card)
+    { return card.m_name == "Emrakul, the Aeons Torn"; });
+    REQUIRE(emrakul != library.end());
+    library.erase(emrakul);
+    check(worldly, {"Platinum Emperion"});
+    state.battlefield.front().controller_index = 1;
+    CHECK(provider.TutorCandidates(state,0,worldly) == GenericProvider().TutorCandidates(state,0,worldly));
+    state.battlefield.clear(); state.players[0].hand.clear(); state.turn_number = 1;
+    check(worldly, {"Arbor Elf"});
+    state.players[0].hand.push_back(OrderedCard("Arbor Elf",32));
+    CHECK(provider.TutorCandidates(state,0,worldly) == GenericProvider().TutorCandidates(state,0,worldly));
+}
+
+TEST_CASE("Triple provider: live exile pieces count as held while expired permissions do not")
+{
+    TripleTriadProvider provider;
+    GameState state; state.m_provider = &provider; state.turn_number = 3;
+    state.players[0].library.push_back(OrderedCard("Triple Triad",10));
+    state.players[0].library.push_back(OrderedCard("One with the Multiverse",11));
+    state.players[0].library.push_back(OrderedCard("Wild Growth",12));
+    const auto& params = OrderedDef("Enlightened Tutor").params;
+    state.exile.push_back(OrderedCard("Triple Triad",100007));
+    state.exile_play_permissions.push_back({100007,0,state.TurnSeq(),true});
+    CHECK(provider.TutorCandidates(state,0,params) == GenericProvider().TutorCandidates(state,0,params));
+    state.exile_play_permissions.front().expiry_turn_seq = state.TurnSeq()-1;
+    if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor))
+    { CHECK(provider.TutorCandidates(state,0,params) == GenericProvider().TutorCandidates(state,0,params)); }
+    else { CHECK(provider.TutorCandidates(state,0,params) == std::vector<std::string>{"Triple Triad"}); }
+    state.exile_play_permissions.front().expiry_turn_seq = state.TurnSeq();
+    state.exile_play_permissions.front().caster_index = 1;
+    if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor))
+    { CHECK(provider.TutorCandidates(state,0,params) == std::vector<std::string>{"Triple Triad"}); }
+    state.exile_play_permissions.front().caster_index = 0;
+    state.exile_play_permissions.front().mana_cost_waived = false;
+    if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor))
+    { CHECK(provider.TutorCandidates(state,0,params) == std::vector<std::string>{"Triple Triad"}); }
+    state.exile_play_permissions.front().mana_cost_waived = true; state.exile.clear();
+    if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor))
+    { CHECK(provider.TutorCandidates(state,0,params) == std::vector<std::string>{"Triple Triad"}); }
+}

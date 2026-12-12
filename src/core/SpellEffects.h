@@ -17000,7 +17000,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                     if (!UnearthExileDeferred(state, i, "destroyed", unearth_left))
                     {
                         CollectPendingDeathDamage(death_damage, state.battlefield[i]);
-                        state.players[state.battlefield[i].owner_index].graveyard.push_back(state.battlefield[i].card);
+                        const Permanent& victim = state.battlefield[i];
+                        CardOwnersGraveyard(state, victim.card, victim.owner_index).push_back(RevealedCard(victim.card));
                         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
                         ++made;
                     }
@@ -24138,6 +24139,17 @@ inline bool CastTriggerTargetFoldKey(const GameState& state, const Permanent& p,
     key *= 0x9E3779B97F4A7C15ull;
     return true;
 }
+// Shared permanent targeting for the Ulamogs' colourless cast abilities and
+// the existing untap/pump cast trigger. Indestructible does not prevent targeting.
+inline bool CastTriggerPermanentTargetLegal(const GameState& state, int controller, const Permanent& target)
+{
+    if (target.pay_sac_eaten || target.card.HasKeyword(Keyword::Shroud)
+        || PermanentHasShroud(target,state)
+        || (target.controller_index != controller && target.card.HasKeyword(Keyword::Hexproof)))
+    { return false; }
+    const CardDefinition* def = target.def_absent ? nullptr : CardDatabase::Instance().LookupCached(target.card);
+    return !def || !def->params.protection_from_everything;
+}
 // THE FIXED PICK (DecisionProvider::CastTriggerTargetFixedPick; Keep Mana, USER 2026-12-05). Live for the Ulamogs'
 // exile / destroy triggers in AUTONOMOUS play only: human play (HumanPlayActive, the board-click chooser) keeps the
 // full legal set and the engine's preselect. While live, the classes are ordered by CastTriggerTargetFixedOrder and
@@ -24168,8 +24180,7 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
         int legal_opp = 0;
         for (const Permanent& q : state.battlefield)
         {
-            if (q.controller_index != controller
-                && (!(q.card.IsCreature() || q.is_animated) || !CreatureHasShroud(q, state)))
+            if (q.controller_index != controller && CastTriggerPermanentTargetLegal(state,controller,q))
             { ++legal_opp; }
         }
         opponent_only = legal_opp >= 2;
@@ -24183,14 +24194,14 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
         for (const Permanent& q : state.battlefield)
         {
             if (q.controller_index == controller && (q.card.IsCreature() || q.is_animated)
-                && !CreatureHasShroud(q, state)) { drop_opp = true; break; }
+                && CastTriggerPermanentTargetLegal(state,controller,q)) { drop_opp = true; break; }
         }
     }
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         if (opponent_only && q.controller_index == controller) { continue; }
-        if ((q.card.IsCreature() || q.is_animated) && CreatureHasShroud(q, state)) { continue; }
+        if (!CastTriggerPermanentTargetLegal(state,controller,q)) { continue; }
         if (untap_pump && !(q.card.IsCreature() || q.is_animated)) { continue; }
         if (drop_opp && q.controller_index != controller) { continue; }
         std::uint64_t k = 0;
@@ -24335,7 +24346,8 @@ inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::
     for (Permanent& q : state.battlefield)
     {
         if (q.card.m_number != number) { continue; }
-        if (!(q.card.IsCreature() || q.is_animated)) { return; }
+        if (!CastTriggerPermanentTargetLegal(state,controller,q)
+            || !(q.card.IsCreature() || q.is_animated)) { return; }
         const bool was_tapped = q.tapped;
         if (was_tapped)
         {
@@ -24368,6 +24380,7 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { bi = i; break; } }
         if (bi < 0) { continue; }   // CR 608.2b: the target left -- skipped, the rest still happen
         Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+        if (!CastTriggerPermanentTargetLegal(state,controller,q)) { continue; } // CR608.2b
         const Card dead = q.card;
         const int  dead_ctrl = q.controller_index;
         const int  dead_owner = q.owner_index;

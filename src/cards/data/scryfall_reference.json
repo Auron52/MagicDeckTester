@@ -6297,6 +6297,15 @@
     "toughness": "5",
     "type_line": "Legendary Creature — Elemental"
   },
+  "One with the Multiverse": {
+    "cmc": 8.0,
+    "keywords": [],
+    "mana_cost": "{6}{U}{U}",
+    "oracle_text": "You may look at the top card of your library any time.\nYou may play lands and cast spells from the top of your library.\nOnce during each of your turns, you may cast a spell from your hand or the top of your library without paying its mana cost.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Opalescence": {
     "cmc": 4.0,
     "keywords": [],
@@ -9363,6 +9372,15 @@
     "power": "6",
     "toughness": "6",
     "type_line": "Creature — Leviathan"
+  },
+  "Triple Triad": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{3}{R}{R}{R}",
+    "oracle_text": "At the beginning of your upkeep, each player exiles the top card of their library. Until end of turn, you may play the card you own exiled this way and each other card exiled this way with lesser mana value than it without paying their mana costs.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
   },
   "Troyan, Gutsy Explorer": {
     "cmc": 3.0,

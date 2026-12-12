@@ -486,3 +486,40 @@ TEST_CASE("Terastodon legal targets: temporary indestructibility permits a faile
     CHECK(Elephants(s, 0) == 0);
     CHECK(Elephants(s, 1) == 0);
 }
+
+
+TEST_CASE("Terastodon owner: automatic drain preserves foreign head two graveyard and current-controller token")
+{
+    EnsureCardsLoadedTK();
+    struct Restore
+    {
+        std::int8_t arm = heurarm::t_arm[heurarm::TERA_DRAIN_DOOMED];
+        LoyaltyTargetChooser* chooser = g_play_loyalty_chooser;
+        ~Restore() { heurarm::t_arm[heurarm::TERA_DRAIN_DOOMED] = arm; g_play_loyalty_chooser = chooser; }
+    } restore;
+    g_play_loyalty_chooser = nullptr; // exercise the automatic route in both test modes
+    REQUIRE(g_tera_drain_hook != nullptr);
+    for (int arm : {0,1})
+    {
+        CAPTURE(arm);
+        FixedKProvider one(1);
+        GameState state = TerastodonBoard(&one);
+        state.battlefield[0].card.AddKeyword(Keyword::Shroud);
+        state.battlefield[1].card.AddKeyword(Keyword::Shroud);
+        Permanent& foreign = state.battlefield[2];
+        foreign.card.m_number = 110007;
+        foreign.card.m_origin_head = Card::OriginHead::Opponent2;
+        foreign.owner_index = 1; foreign.controller_index = 0;
+        heurarm::t_arm[heurarm::TERA_DRAIN_DOOMED] = static_cast<std::int8_t>(arm);
+        FireOwnEtbTriggers(state,0,3,std::string(),kEtbKxHeuristic);
+        CHECK(state.players[0].graveyard.empty());
+        CHECK(state.players[1].graveyard.empty());
+        REQUIRE(state.opponent2_graveyard.size() == 1);
+        CHECK(state.opponent2_graveyard.front().m_number == 110007);
+        CHECK(state.opponent2_graveyard.front().m_origin_head == Card::OriginHead::Opponent2);
+        CHECK_FALSE(state.opponent2_graveyard.front().IsTokenCard());
+        CHECK(Elephants(state,0) == 1);
+        CHECK(Elephants(state,1) == 0);
+        CHECK(state.floating_mana.green == arm);
+    }
+}

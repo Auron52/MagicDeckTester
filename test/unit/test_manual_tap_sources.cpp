@@ -1647,3 +1647,44 @@ TEST_CASE("literal land untappers: manual mana offers cannot forge a green abili
         CHECK_FALSE(PermAbilitySourceLive(s, 0, 3731, PermAbilityMode::UntapLand));
     }
 }
+
+
+TEST_CASE("literal land untappers: an untapped target does not silently tap for mana")
+{
+    if (!HumanPlayActive()) { return; } // the historical extra tap was human-rollout-only
+    for (const std::string name : {std::string("Arbor Elf"), std::string("Voyaging Satyr")})
+    {
+        GameState state = FreshMt();
+        PutMt(state, name, 3741);
+        PutMt(state, "Forest", 3742);
+        Action action;
+        action.kind = Action::Kind::ActivatePermAbility;
+        action.card_name = name; action.def = &DefMt(name);
+        action.sac_source_id = 3741; action.sac_victim_id = 3742;
+        action.ability_mode = Action::AbilityMode::UntapLand;
+        action.chosen_x = 1; action.is_noncreature = true;
+        TurnSolver::Plan plan; plan.actions.push_back(action);
+        GameState rollout = state;
+        TurnSolver::ApplyPlan(rollout, plan, true);
+        GameState executor = RunExecutorMt(state, plan);
+        for (const GameState* actual : {static_cast<const GameState*>(&rollout),static_cast<const GameState*>(&executor)})
+        {
+            REQUIRE(FindMt(*actual,3741)); REQUIRE(FindMt(*actual,3742));
+            CHECK(FindMt(*actual,3741)->tapped);
+            CHECK_FALSE(FindMt(*actual,3742)->tapped);
+            CHECK(actual->floating_mana.Total() == 0);
+        }
+        // An explicitly selected real tap is retained, then untapping the land
+        // makes that same physical source available again without a second tap.
+        REQUIRE(Tap(state,"tap=Forest#3742:G").empty());
+        REQUIRE(state.floating_mana.green == 1);
+        rollout = state; TurnSolver::ApplyPlan(rollout,plan,true);
+        executor = RunExecutorMt(state,plan);
+        for (const GameState* actual : {static_cast<const GameState*>(&rollout),static_cast<const GameState*>(&executor)})
+        {
+            CHECK_FALSE(FindMt(*actual,3742)->tapped);
+            CHECK(actual->floating_mana.green == 1);
+            CHECK(actual->floating_mana.Total() == 1);
+        }
+    }
+}
