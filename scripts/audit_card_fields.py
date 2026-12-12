@@ -97,7 +97,9 @@ MODELED_ELSEWHERE_KEYWORDS = {
     # alternative cost/counters are cast and resolution mechanics, not innate
     # battlefield keyword tags. Their CardParams paths are reviewed in the
     # Extra Turns analysis ledger.
-    "buyback", "miracle", "awaken",
+    # Convoke is paid through the cast-cost and creature-tap paths, including
+    # Sprout Swarm's optional buyback; it is not a permanent ability mask.
+    "buyback", "convoke", "miracle", "awaken",
     "dredge", "mill",  # draw replacement and keyword action, modeled by the draw hook
     "flashback",  # flashback_cost is a graveyard cast cost; flashed spells exile on leaving the stack.
     "entwine",  # Tooth and Nail's {2} mode cost is modeled by tooth_and_nail.

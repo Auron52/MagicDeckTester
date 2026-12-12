@@ -1323,6 +1323,17 @@
     "toughness": null,
     "type_line": "Land — Town"
   },
+  "Capsize": {
+    "cmc": 3.0,
+    "keywords": [
+      "Buyback"
+    ],
+    "mana_cost": "{1}{U}{U}",
+    "oracle_text": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nReturn target permanent to its owner's hand.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Captivating Vampire": {
     "cmc": 3.0,
     "keywords": [],
@@ -5818,6 +5829,15 @@
     "toughness": "2",
     "type_line": "Legendary Creature — Human Scout"
   },
+  "Memory Crystal": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{3}",
+    "oracle_text": "Buyback costs cost {2} less.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Memory Lapse": {
     "cmc": 2.0,
     "keywords": [],
@@ -7789,6 +7809,17 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Semblance Anvil": {
+    "cmc": 3.0,
+    "keywords": [
+      "Imprint"
+    ],
+    "mana_cost": "{3}",
+    "oracle_text": "Imprint — When this artifact enters, you may exile a nonland card from your hand.\nSpells you cast that share a card type with the exiled card cost {2} less to cast.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Seraph Sanctuary": {
     "cmc": 0.0,
     "keywords": [],
@@ -8384,6 +8415,17 @@
     "toughness": "1",
     "type_line": "Creature — Human Cleric"
   },
+  "Spell Burst": {
+    "cmc": 1.0,
+    "keywords": [
+      "Buyback"
+    ],
+    "mana_cost": "{X}{U}",
+    "oracle_text": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nCounter target spell with mana value X.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Spellshock": {
     "cmc": 3.0,
     "keywords": [],
@@ -8511,6 +8553,18 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment — Aura"
+  },
+  "Sprout Swarm": {
+    "cmc": 2.0,
+    "keywords": [
+      "Buyback",
+      "Convoke"
+    ],
+    "mana_cost": "{1}{G}",
+    "oracle_text": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nBuyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nCreate a 1/1 green Saproling creature token.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Squadron Hawk": {
     "cmc": 2.0,
@@ -10153,6 +10207,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Whispers of the Muse": {
+    "cmc": 1.0,
+    "keywords": [
+      "Buyback"
+    ],
+    "mana_cost": "{U}",
+    "oracle_text": "Buyback {5} (You may pay an additional {5} as you cast this spell. If you do, put this card into your hand as it resolves.)\nDraw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "White Orchid Phantom": {
     "cmc": 2.0,
