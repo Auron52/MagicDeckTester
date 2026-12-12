@@ -1,5 +1,13 @@
 # Triple Triad analysis — Codex
 
+## ACTIVE: user prioritizes Triple immediately — 2026-12-12 08:59 UTC
+
+Coin is parked by explicit user request; its landing and PRIMARY viewer are no longer prerequisites for this analysis. V4 `/root/continuity_backup_v3/continuity_backup_v4` is sole writer/integrator, root independently reviews, and verified same-type v5 is read-only continuity standby. Existing full objective remains ACTIVE for Triple. Continue current clean f19b923741 source: Congregation at Dawn and Platinum Emperion already implemented; only Triple Triad and One with the Multiverse are absent. Preserve tested Athreos `PayNoEvents` correction and all existing user files. Scratch transaction-v6/untap/ordered packages remain proposals, not validated source; integrate coherent necessary parts only after review.
+
+Current work: refreshed per-card research for the two missing cards, then serial source integration and focused verification under analyze-deck. No Triple games/profile/admission yet. Original PRIMARY deck remains byte-for-byte. Coin follow-on launchers2760531/2761584/2775190/2805337 are reversibly SIGSTOP-held after exact identity/waiting/no-child checks; existing engines2688203/2794074 and CI continue preserved. Full hold receipt and parked Coin handoff are on wip/coin-admit at f9a30f85e. Never resume those follow-ons without renewed Coin direction.
+
+Owner25m2802979/start51350085 next09:20:51UTC, separate2h2802982/start51350202 next10:05:53; final-only watcher171/PID2811807/start51663398 verified08:58:15. V5 standby2803192/start51356334 next09:21:54, final-only18/session55605/PID2811654/start51657944. These cover the active host; no closed-host/crash wake guarantee. Source/build details and evidence below are historical until explicitly reverified for a new change.
+
 ## Active recovery checkpoint — 2026-12-11 07:17 UTC
 
 Root Codex remains the sole writer of the active objective: finish Coin Flip landing without mulligan/value-leaf artifacts, then complete Triple Triad analysis. Triple source HEAD815fc219e is clean and pushed. Actual Platinum Emperion entry passed its production-menu/live fixture (1case/48assertions), routine597cases/2,733,645assertions and fresh full4,885cases/3,856,056assertions. Coverage now lacks exactly Triple Triad and One with the Multiverse. No Triple simulation, profile, value artifact or deck admission is claimed. Detailed evidence: [Emperion handoff](triple-triad-emperion-handoff.md). Windows run48729551308 remains watched by session45156/completion300.
