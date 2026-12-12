@@ -78,6 +78,20 @@ ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, i
 bool SpliceHandHasReveals(const GameState& state, const Card& base, int splice_count);
 ManaCost EffectiveSpellCostWithBase(const CardDefinition& def, const GameState& state,
                                     const ManaCost& alternate_base);
+
+// Selected additional mana is assembled before increases/reductions (CR 601.2f).
+// Printed-mana X is zero under the waiver; additional-life X is a separate rider.
+struct FreeCastAdditionalMana
+{
+    int announced_number = 0; // exact physical self; zero means it is already outside the hand
+    int splice_count = 0;
+    int replicate_count = 0;
+    int strive_targets = 0;
+    bool entwine = false;
+};
+ManaCost EffectiveFreeCastSpellCost(const CardDefinition& chosen_face, const GameState& state,
+                                   const FreeCastAdditionalMana& selected = {});
+
 // SURGE (CR 702.117; CardParams::surge_cost -- Fall of the Titans). Live once ANOTHER spell was cast this turn
 // (spells_cast_this_turn > 0 when the cost is determined: every cast site counts its own cast AFTER paying).
 // EffectiveSpellCost takes the surge cost as its alternate base whenever it is live (no card carries a surge

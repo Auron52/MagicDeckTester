@@ -415,6 +415,9 @@ struct Action
     bool        land_from_top  = false;
     bool        cast_from_top  = false; // This cast uses the exact current library top, not a hand copy.
     int         cast_card_number = 0;  // physical source when top/permission variants require exact identity
+    int         free_mana_source_number = 0; // One with the Multiverse's physical permanent; no global credit.
+    int         exile_cast_source_number = 0; // Exact native-exile object with a live per-card grant.
+
     bool        alt_cost       = false;// CastFromHand via an alternative cost (Invigorate /
     bool        awaken         = false; // Part the Waterveil: alternative mana cost and target land.
                                        // Skyshroud Cutter / Reverent Silence): pay no mana and
@@ -1244,6 +1247,9 @@ struct CastRiders
 {
     bool     cast_from_top   = false;
     int      cast_card_number = 0;
+    int      free_mana_source_number = 0;
+    int      exile_cast_source_number = 0;
+
     bool     miracle         = false;   // exact first-drawn card, offered only in its trigger window
     bool     awaken          = false;
     int      loyalty_ability = -1;   // Action::loyalty_ability on a walker CAST (the rollout's activation;
@@ -1307,6 +1313,9 @@ struct CastRiders
         CastRiders r;
         r.cast_from_top = a.cast_from_top;
         r.cast_card_number = a.cast_card_number;
+        r.free_mana_source_number = a.free_mana_source_number;
+        r.exile_cast_source_number = a.exile_cast_source_number;
+
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;
         r.legend_keep       = a.legend_keep;
@@ -4315,6 +4324,7 @@ public:
         bool        land_from_top = false;
         std::vector<std::string> casts;      // hand spells to cast, in clicked order
         std::vector<std::string> cast_tops;  // casttop= spells; included in casts order, but exact source matched
+        std::vector<std::string> cast_exiles; // native exile casts, exact physical pins in sequence
         // "seq=<step>|...": the "**" whole-sequence pin the commit will use (the viewer's
         // validationLine). Never a matching key; the validation previews the commit in this order.
         std::vector<std::string> sequence;

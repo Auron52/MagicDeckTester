@@ -1,3 +1,5 @@
+#include <iterator>
+#include <stdexcept>
 // Unified single-attempt mana payment -- see ManaPayment.h for why this exists and what the
 // two parameters (available / honor_legacy_cco) encode. The body is the merged text of the
 // former AIEngine::TapForCostOnce and TurnSolver TapForCostDirectOnce twins (303 of ~380 lines
@@ -5047,7 +5049,8 @@ static int NoncreatureSpellTax(const CardDefinition& def, const GameState& state
 // part once X is chosen -- see XSpellUnabsorbedReduction. Summing each floored step's own excess is
 // exact: for a, b >= 0, max(0, a - g) + max(0, b - max(0, g - a)) == max(0, a + b - g).
 static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameState& state, int copies,
-                                       const ManaCost* alternate_base, int* x_excess = nullptr)
+                                       const ManaCost* alternate_base, int* x_excess = nullptr, bool mana_x_zero = false,
+                                       int announced_number = -1)
 {
     // One floored generic reduction, recording what the floor discarded (the X-site excess).
     auto reduce_generic = [&](ManaCost& c, int r) {
@@ -5096,7 +5099,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     // Sequential); the enumerator adds the same-turn ORDER effect separately (a Pirate cast or
     // Vial-put earlier leaves the hand -- see SameSubsetRevealSurcharge). Param-gated: inert elsewhere.
     if (def.params.reveal_or_pay_cost.has_value() && !def.params.reveal_or_pay_subtype.empty()
-        && !CanRevealForAdditionalCost(state, def))
+        && !CanRevealForAdditionalCost(state, def, announced_number))
     {
         const ManaCost& rc = *def.params.reveal_or_pay_cost;
         cost.generic   += rc.generic;
@@ -5290,7 +5293,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     }
     // Hinata's per-target cost reduction (fixed-cost spells; {X} spells apply it at the X-cost
     // sites where the whole generic, incl. X, is known -- CastSpellFromHand / apply_one).
-    if (!def.card.m_mana_cost.has_x)
+    if (!def.card.m_mana_cost.has_x || mana_x_zero)
     {
         cost.generic = std::max(0, cost.generic - HinataGenericDiscount(def, state, 0));
     }
@@ -5315,6 +5318,61 @@ ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, i
 ManaCost EffectiveSpellCostWithBase(const CardDefinition& def, const GameState& state,
                                     const ManaCost& alternate_base)
 { return EffectiveSpellCostImpl(def, state, 1, &alternate_base); }
+
+ManaCost EffectiveFreeCastSpellCost(const CardDefinition& chosen_face, const GameState& state,
+                                   const FreeCastAdditionalMana& selected)
+{
+    // Kicker faces retain a separate resolution payload, but the spell's printed
+    // characteristics govern reductions and replicate's printed additional cost.
+    const CardDefinition* printed = &chosen_face;
+    ManaCost raw;
+    auto add = [&](const ManaCost& extra)
+    {
+        // Flat integer fields already include the pips represented in side tables.
+        // Preserve both representations; dropping the tables would erase legal
+        // hybrid/Phyrexian/twobrid choices or snow restrictions.
+        if (raw.hybrid_count + extra.hybrid_count > std::size(raw.hybrid_pair)
+            || raw.phyrexian_count + extra.phyrexian_count > std::size(raw.phyrexian_color)
+            || raw.twobrid_count + extra.twobrid_count > std::size(raw.twobrid_color)
+            || raw.snow_pips + extra.snow_pips > 255)
+        { throw std::length_error("additional mana exceeds the existing ManaCost side tables"); }
+        AddManaCost(raw, extra);
+        for (int i = 0; i < extra.hybrid_count; ++i)
+        { raw.hybrid_pair[raw.hybrid_count++] = extra.hybrid_pair[i]; }
+        for (int i = 0; i < extra.phyrexian_count; ++i)
+        { raw.phyrexian_color[raw.phyrexian_count++] = extra.phyrexian_color[i]; }
+        for (int i = 0; i < extra.twobrid_count; ++i)
+        { raw.twobrid_color[raw.twobrid_count++] = extra.twobrid_color[i]; }
+        raw.snow_pips += extra.snow_pips;
+        // Any X in replicate's printed mana cost is the announced printed X=0.
+    };
+    if (!chosen_face.params.kicked_base_name.empty())
+    {
+        printed = CardDatabase::Instance().Lookup(chosen_face.params.kicked_base_name);
+        if (printed == nullptr) { throw std::logic_error("free cast has no printed kicker definition"); }
+        if (HasRepeatKicker(printed->params))
+        {
+            for (int k = 0; k < chosen_face.params.kick_times; ++k)
+            { add(*RepeatKickerCost(printed->params)); }
+        }
+        else if (printed->params.kicker_cost)
+        { add(*printed->params.kicker_cost); }
+    }
+    const ManaCost& splice = printed->params.splice_cost
+        ? *printed->params.splice_cost : printed->card.m_mana_cost;
+    for (int k = 0; k < selected.splice_count; ++k) { add(splice); }
+    for (int k = 0; k < selected.replicate_count; ++k)
+    { add(printed->card.m_mana_cost); }
+    if (printed->params.strive_cost)
+    {
+        for (int k = 0; k < selected.strive_targets; ++k)
+        { add(*printed->params.strive_cost); }
+    }
+    if (selected.entwine && printed->params.tooth_and_nail) { raw.generic += 2; }
+    // No alternative base cost can replace the waiver. The existing modifier
+    // pipeline still adds mandatory reveal-or-pay, taxes and every reduction.
+    return EffectiveSpellCostImpl(*printed, state, 1, &raw, nullptr, /*mana_x_zero=*/true, selected.announced_number);
+}
 
 bool SurgeCostLive(const CardDefinition& def, const GameState& state)
 { return def.params.surge_cost.has_value() && state.spells_cast_this_turn > 0; }

@@ -15,6 +15,7 @@
 #include "LifeChanges.h"
 #include "CreatureTypeCatalog.h"
 #include "TopLibraryPermissions.h"
+#include "TriadPermissions.h"
 #include "HandEntry.h"                 // EnterHand: THE choke point every hand entry routes through
 #include "ManaPool.h"
 #include "GameLogger.h"                // g_reveal_logger: capture scry/dig reveals (real play only)
@@ -2947,6 +2948,63 @@ inline void ResetFreeHandOrTopCastPermissions(GameState& s)
     for (Permanent& p : s.battlefield) { p.multiverse_free_cast_used = false; }
     for (Permanent& p : s.phased_out_permanents) { p.multiverse_free_cast_used = false; }
 }
+
+inline bool ExactFreeCastPermissionLegal(const GameState& s, const Card& card,
+                                         bool from_top, int source, int exile_source)
+{
+    if (source <= 0 && exile_source <= 0) { return true; }
+    const CardDefinition* definition = CardDatabase::Instance().LookupCached(card);
+    if ((definition ? definition->card.IsLand() : card.IsLand()) || card.m_is_staged
+        || (source > 0 && exile_source > 0)) { return false; }
+    if (exile_source > 0)
+    {
+        if (from_top || exile_source != card.m_number) { return false; }
+        const auto* grant = ExilePermissionFor(s, s.active_player_index, exile_source);
+        return grant && grant->mana_cost_waived;
+    }
+    if (FreeHandOrTopCastSourceIndex(s, source) < 0) { return false; }
+    const auto& player = s.ActivePlayer();
+    if (from_top)
+    { return !player.library.empty() && player.library.front().m_number == card.m_number; }
+    return std::any_of(player.hand.begin(), player.hand.end(), [&](const Card& c)
+    { return c.m_number == card.m_number && !c.m_is_staged; });
+}
+
+// Reserve the original object's once-per-turn permission before costs can move
+// it. A re-entered object starts unused; never mark it by card number afterward.
+class FreeHandOrTopCastClaim
+{
+    GameState& state;
+    int source;
+    bool committed = false;
+    bool armed = false;
+public:
+    FreeHandOrTopCastClaim(GameState& s, int number) : state(s), source(number)
+    {
+        if (source > 0)
+        {
+            const int i = FreeHandOrTopCastSourceIndex(state, source);
+            if (i >= 0) { state.battlefield[static_cast<std::size_t>(i)].multiverse_free_cast_used = true; armed = true; }
+        }
+    }
+    void Commit() { committed = true; }
+    ~FreeHandOrTopCastClaim()
+    {
+        if (committed || !armed) { return; }
+        auto release = [&](auto& permanents)
+        {
+            for (Permanent& p : permanents)
+            {
+                if (p.card.m_number == source && p.multiverse_free_cast_used)
+                { p.multiverse_free_cast_used = false; }
+            }
+        };
+        release(state.battlefield);
+        release(state.phased_out_permanents);
+    }
+    FreeHandOrTopCastClaim(const FreeHandOrTopCastClaim&) = delete;
+    FreeHandOrTopCastClaim& operator=(const FreeHandOrTopCastClaim&) = delete;
+};
 
 inline int PlayableTopMerfolkNumber(const GameState& s)
 {
@@ -57793,7 +57851,8 @@ inline void SpendFloatingTowardCost(ManaPool& reserve, ManaCost& cost, bool keep
 // PRINTED CardDefinition (hand placeholders carry no types), so a Metallic Mimic in hand is a
 // Shapeshifter, not a Pirate -- its chosen type exists only on the battlefield (Scryfall ruling).
 // Inert (false) for a card without the param; callers gate on it first.
-inline bool CanRevealForAdditionalCost(const GameState& state, const CardDefinition& def)
+inline bool CanRevealForAdditionalCost(const GameState& state, const CardDefinition& def,
+                                       int announced_number = -1)
 {
     const std::string& want = def.params.reveal_or_pay_subtype;
     if (want.empty()) { return false; }
@@ -57801,7 +57860,12 @@ inline bool CanRevealForAdditionalCost(const GameState& state, const CardDefinit
     for (const Card& c : state.ActivePlayer().hand)
     {
         if (c.m_is_staged) { continue; }
-        if (!self_skipped && c.m_name == def.card.m_name) { self_skipped = true; continue; }
+        if (announced_number >= 0)
+        {
+            if (c.m_number == announced_number) { continue; }
+        }
+        else if (!self_skipped && c.m_name == def.card.m_name)
+        { self_skipped = true; continue; }
         const CardDefinition* cdef = CardDatabase::Instance().LookupCached(c);
         if (cdef && CardHasSubtype(cdef->card, want)) { return true; }
     }
