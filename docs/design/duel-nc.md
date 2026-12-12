@@ -372,6 +372,137 @@ does not bound it. `Library::ShuffleKnownIntoUnseen` is 0.01-0.19% of samples: t
 No fix in this change: it is the existing plan-enumeration pricing/enumeration-cost class, deeper under NC because NC
 lines reach these boards more often (open item).
 
+### 6.9 K joint samples and public card knowledge: gates and the paired A/B (nck, 2026-12-12)
+
+**Arms** (one pooled batch, `build/scratch/duel/nck/ab/manifest.json`, binary `nck/bin1` = 2ee0e2a3e on the binland
+src; both arms play ab4's 1199 duels; report `nck/rep.py`): **NK** = K = 4 joint samples, `nc_known` off (isolates K;
+both sides K = 4); **NA** = K = 1, `nc_known` on (isolates public card knowledge). Baseline ab4 = binland, K = 1,
+`nc_known` off (identical determinisation: the K=1 known-off smoke of bin1 is byte-identical to binland, 21/21).
+
+**Paired results** (EE = side A win %; `se` paired; `cpu` = duel CPU ratio new/old; final for NK: 1195 common duels, ab4
+lacks 4; NA: 1184 of 1199, the 13 missing are all EE seed e058 (critter g14n, dragons g01n, galadriel g10n, giants g19,
+hydras g15n, landfall g13, merfolk g11, merfolkturns g03n / g14n / g15n, snow g07, spirits g18n, stompy g07n), still in
+the A/B's serial tail when this was written):
+
+```
+group                n     old     new  (se)   d pp    se ->EE ->op   cpu
+ALL               1195   41.2%   39.7% (1.4)   -1.5   1.2  100  118  4.38
+non-burn          1015   46.9%   45.1% (1.6)   -1.8   1.4   93  111  4.42
+burn (3)           180    8.9%    8.9% (2.1)   +0.0   2.1    7    7  3.57
+------------------------------------------------------------------------------------
+antilife            60   18.3%   16.7% (4.8)   -1.7   4.4    3    4  3.51
+boars               60   51.7%   56.7% (6.4)   +5.0   6.9   10    7  4.17
+burn                60   16.7%   18.3% (5.0)   +1.7   6.1    7    6  3.71
+creature_giving     60   75.0%   76.7% (5.5)   +1.7   5.6    6    5  6.22
+critter             59   28.8%   15.3% (4.7)  -13.6   4.5    0    8  3.67
+cyclone             60   80.0%   68.3% (6.0)  -11.7   6.3    4   11  7.29
+dragons             60   45.0%   50.0% (6.5)   +5.0   6.0    8    5  5.88
+elementals          60   45.0%   38.3% (6.3)   -6.7   8.2   10   14  3.42
+galadriel           60   13.3%   11.7% (4.1)   -1.7   4.4    3    4  3.70
+giants              60   61.7%   71.7% (5.8)  +10.0   5.2    8    2  2.57
+hydras              60   60.0%   60.0% (6.3)   +0.0   4.8    4    4  4.30
+landfall            59   64.4%   55.9% (6.5)   -8.5   7.4    7   12  5.70
+merfolk             60   25.0%   15.0% (4.6)  -10.0   5.2    2    8  3.00
+merfolkturns        59   52.5%   52.5% (6.5)   +0.0   5.9    6    6  4.44
+modernrwburn        60    5.0%    3.3% (2.3)   -1.7   1.7    0    1  3.75
+onedropburn         60    5.0%    5.0% (2.8)   +0.0   0.0    0    0  3.09
+pd                  60   58.3%   60.0% (6.3)   +1.7   6.5    8    7  3.19
+snow                58   63.8%   70.7% (6.0)   +6.9   5.4    7    3  5.61
+spirits             60   33.3%   28.3% (5.8)   -5.0   6.0    5    8  4.93
+stompy              60   21.7%   20.0% (5.2)   -1.7   3.8    2    3  4.49
+```
+```
+group                n     old     new  (se)   d pp    se ->EE ->op   cpu
+ALL               1184   41.4%   41.9% (1.4)   +0.5   0.5   18   12  1.05
+non-burn          1004   47.2%   47.8% (1.6)   +0.6   0.5   18   12  1.05
+burn (3)           180    8.9%    8.9% (2.1)   +0.0   0.0    0    0  1.04
+------------------------------------------------------------------------------------
+antilife            60   18.3%   20.0% (5.2)   +1.7   2.9    2    1  0.82
+boars               60   51.7%   53.3% (6.4)   +1.7   1.7    1    0  0.98
+burn                60   16.7%   16.7% (4.8)   +0.0   0.0    0    0  1.04
+creature_giving     60   75.0%   75.0% (5.6)   +0.0   2.4    1    1  1.12
+critter             58   29.3%   29.3% (6.0)   +0.0   0.0    0    0  1.07
+cyclone             60   80.0%   81.7% (5.0)   +1.7   2.9    2    1  1.11
+dragons             59   45.8%   47.5% (6.5)   +1.7   3.0    2    1  0.98
+elementals          60   45.0%   41.7% (6.4)   -3.3   4.1    2    4  1.16
+galadriel           59   13.6%   13.6% (4.5)   +0.0   0.0    0    0  1.02
+giants              59   61.0%   59.3% (6.4)   -1.7   1.7    0    1  1.15
+hydras              59   61.0%   61.0% (6.3)   +0.0   0.0    0    0  1.03
+landfall            58   65.5%   67.2% (6.2)   +1.7   3.0    2    1  1.02
+merfolk             59   25.4%   25.4% (5.7)   +0.0   0.0    0    0  1.01
+merfolkturns        57   52.6%   52.6% (6.6)   +0.0   0.0    0    0  0.98
+modernrwburn        60    5.0%    5.0% (2.8)   +0.0   0.0    0    0  1.03
+onedropburn         60    5.0%    5.0% (2.8)   +0.0   0.0    0    0  1.04
+pd                  60   58.3%   60.0% (6.3)   +1.7   3.8    3    2  1.05
+snow                58   63.8%   67.2% (6.2)   +3.4   2.4    2    0  1.08
+spirits             59   33.9%   33.9% (6.2)   +0.0   0.0    0    0  1.08
+stompy              59   22.0%   23.7% (5.5)   +1.7   1.7    1    0  1.06
+```
+CPU per EE own turn: NK 56.4 s vs 7.7 s (x7.3), NA 8.0 s vs 7.4 s (x1.08). EE's forecasts of the opponent: NK x4.3,
+NA x1.08. Total duel CPU: NK 228.0 vs 52.1 core-h (x4.38), NA 53.2 vs 50.7 (x1.05).
+
+**K = 4 (NK): no gain, 4.4x the CPU, and a defect in the measured K.**
+* Where the flips come from. EE's own play diverges first in 161 of the 217 flipped duels (102 of them in round 1);
+  the opponent's in 47. K = 4 changes EE's turn-1 plan in 31% of duels (377 / 1197; 18% at T2, 14% at T3), the
+  opponent's in 11%. Duels whose EE T1 is unchanged flip 13% of the time, net +0.6 pp (56 ->EE / 51 ->opp, 412 / 851
+  byte-identical); duels whose EE T1 changed flip 32%, net -6.4 pp (44 / 66). The T1 change is mostly a land-sequence
+  change (K = 1: fetch, crack into a shock land, one-mana Aura, life 17; K = 4: hand land, life 18-20). A fetch shuffles
+  the library, so every later draw differs: from there the two games are different deals, which is why the flips run
+  both ways in every deck (critter e068_g19: K = 4 drew Sterling Grove where K = 1 drew Exploration, Wave a turn later,
+  dead R4 to Heliod + Serra Ascendant).
+* **The defect (fixed in 79b517020).** `RootKey` named an Aura's target by card number. For "fetch, crack, Utopia
+  Sprawl on the fetched land" that is the fetched copy's number, which depends on each sample's library order: the
+  trace of critter e068_g19 T1 shows the same plan as three keys (`@44` / `@43` / `@42`), each playable on one sample
+  only, so all six fetch-then-Aura candidates were dropped and only "Temple Garden + Sprawl" and the pass survived.
+  Across the NK arm 59% of EE's candidate keys were dropped (11,621 / 19,730; smoke4 55%); 801 of EE's 1,088 changed
+  decisions had a drop. The fix keys a target that is a card of the side's own library at the root by name (copies are
+  one decision) and adds the fetch target and land face to the key. **The NK numbers therefore measure a K = 4 that
+  could not choose EE's most common T1/T2 development line**; they are not a valid estimate of K.
+  A K = 4 smoke on the fixed binary (`build/scratch/duel/nckland/smoke4`, the 21 cand11 smoke duels, vs `nck/smoke4`
+  = the defective K = 4: 55% of EE's candidates dropped) and traced K = 4 replays of the six keys below on the fixed
+  binary (`nckland/fx`, `MTG_NCK_TRACE=1`) measure what the fix changes; see 7.7 for their status. **A valid K = 4
+  verdict needs the NK arm re-run on the fixed binary** (a big run under BOX.lock: ~228 core-h at the old cost).
+* CPU: EE's own-turn CPU per turn 56.3 s vs 7.6 s (x7.4: stage 2 runs every candidate on every sample at a full
+  decision budget, so it scales with K x candidates, and the duplicate @-keys inflated the candidate count); the
+  opponent's x10.9; total duel CPU 227.4 vs 51.7 core-h (x4.4).
+
+**nc_known (NA): +0.5 pp (se 0.5), 1.06x CPU.** 30 flips (18 ->EE / 12 ->opp); burn 0 flips. Duels without public
+knowledge are byte-identical by construction (unit test; the K=1 known-on smoke differs only in elementals e004_g15).
+Traced replays of four NA flips (`build/scratch/duel/nckland/fr2`, bin1, nc_known on vs off, each reproducing its
+A/B game): the knowledge comes from tutor reveals (Flamekin Harbinger's revealed top in Elementals, EE's own Sterling
+Grove / Idyllic Tutor reveals, Prevent Damage's wishes) and moves a close decision, after which the games are different
+deals. Elementals e004_g15 (->opp): EE's play is identical through T4's Parallax Wave; off, EE uses the Wave in main 1;
+on, it holds it and dies R5 to a 10-point burst. e068_g04n (->opp): EE's T2 casts Exploration instead of activating
+Sterling Grove for the Wave. e057_g05n (->opp): Elementals diverges first (its T3 land: Myriad Landscape vs
+Terramorphic Expanse), i.e. the opponent's model of EE's public cards moved the opponent. Prevent Damage e013_g08n
+(->EE): with nc_known EE's forecast of PD keeps the Vito that Living Wish revealed (forecast burn 0 vs 1-3 at R3);
+EE's visible T3 is the same (Forest, Idyllic Tutor -> Opalescence) but its T4 draw differs, consistent with the tutor
+taking the other Opalescence copy before the post-search shuffle (not traced further). Elementals is the one deck below zero
+(-3.3 pp, 2 ->EE / 4 ->opp); no shared defect was found in these: they are a better-informed model making a different
+close call. nc_known is a sound modelling fix (the information is public), so it stays ON; the A/B is its play-change
+validation.
+
+**The six clearest NK flips, traced** (`build/scratch/duel/nckland/fr1`, bin1, K = 1 vs K = 4, nc_known off; each
+replay reproduces its A/B game byte for byte): critter e013_g16 and e068_g19, merfolk e063_g06, cyclone e023_g10 (->opp)
+and giants e065_g08, snow e018_g17 (->EE). In all six EE diverges first, at its T1 land: K = 1 plays a fetch (5 of 6:
+Windswept Heath / Wooded Foothills, cracked into a shock land for Utopia Sprawl in critter e068 and merfolk e063), K = 4
+a hand land (Temple Garden, Sunpetal Grove, Forest) or, in cyclone e023_g10, NO land at all (the T1 land skip of 6.7
+again: with the fetch + Sprawl keys dropped, the idle pass won the aggregate). The opponent's play only differs after
+EE's. So the K = 4 flips are the root-key defect plus the re-deal a changed fetch causes, not a K effect.
+
+**Known flips from earlier changes, at K = 4** (`build/scratch/duel/nckland/asflip`, fixed binary on the
+always-sweep + HEX base: arm L1 = K = 1, LA = K = 4 for EE only (`a_nc_k` 4, `b_nc_k` 1), both nc_known on): the 27
+always-sweep "->opp" keys (c11fix5 report) and the two HEX Merfolk keys (merfolk e049_g06n, e064_g11; c11fix7 HX vs
+LDm). See 7.7 for its status. In the NK A/B (binland base, both sides K = 4) merfolk e049_g06n is also ->opp.
+
+**Gates of the landing** (wip/duel-nck-land 79b517020, src tree e4f151aed = origin/feature/control-mode cbdbc50d1 + nck +
+the wire hunk + split K + the key fix; binary `build/scratch/duel/nckland/bin`, built with `./build.sh` at 2 jobs):
+units 4677/4677; goldfish/control identity 23/23 vs `nc/landid`; K = 1 nc_known off smoke 21/21 byte-identical to the
+landing tip's own K = 1 output (`nckland/refHX`: c11fix7/binHX, src-identical to 29f08f679 = cbdbc50d1 src, built in a
+cloned build dir); K = 1 nc_known on (the new default) 21/21 identical to it too (no smoke duel carries public knowledge
+on this base); split viewer process == in-process 7/7 (`nckland/parity`: K = 4 merfolk e005_g16, pd e005_g03n, burn
+e005_g08, galadriel e005_g08, cyclone e007_g12; K = 1 elementals e004_g15, cyclone e007_g12), 0 gaps, 0 failures.
+
 ## 7. K joint samples per decision (wip/duel-nc-k, 2026-12-11)
 
 ### 7.0 The USER rulings (verbatim)
@@ -412,10 +543,13 @@ At the main-phase root (TakeTurn's `FullSearchLineHybrid`; NcK.h, AIEngine.cpp "
    sample searches again with every scored candidate EXCLUDED; what it finds is scored on all samples (step 2). The
    rounds stop when no sample finds an unscored root plan. At an unlimited budget they run to exhaustion, so every root
    plan is scored on every sample and any plan is findable; a finite budget only orders the work (proposals first).
-4. **Pick the best aggregate** (`nck::Pick`). The root key (`nck::RootKey`) is the land decision and the actions with
-   their X and targets; the breakpoint continuation is not part of it, because under NC a continuation after a draw is
-   re-solved when the draw is seen. A candidate one sample cannot play (its key names a card only another sample drew)
-   is not a root decision and is dropped.
+4. **Pick the best aggregate** (`nck::Pick`). The root key (`nck::RootKey`) is the land decision (with its fetch target
+   and face) and the actions with their X and targets; the breakpoint continuation is not part of it, because under NC a
+   continuation after a draw is re-solved when the draw is seen. A target that is a card of the side's own library at
+   the root (a land the plan fetches and then enchants) is keyed by its name: which copy a fetch takes depends on the
+   sample's library order, so by card number one decision had a different key on every sample and was dropped (the
+   defect the A/B found, 6.9; fixed 2026-12-12). A candidate one sample cannot play (its key names a card only another
+   sample drew) is not a root decision and is dropped.
 
 **The aggregate, and why.** Per sample the search returns a win turn (no win = max_turns + 1: the plan dies in the race
 lookahead or never wins). Order: (1) the number of samples won, (2) then the mean win turn, (3) then the candidate
@@ -516,5 +650,20 @@ factors must stay well above 0).
 * **Implementation order:** the land factor first (it needs no importance measure); the counter and sweeper factors
   after an importance / exposure measure exists. Each is a separate A/B arm.
 
-### 7.7 Status
-See section 6.9 (measurements) when filled.
+### 7.7 Status (2026-12-12)
+* **Landed on wip/duel-nck-land** (79b517020 + docs; rebased on feature/control-mode cbdbc50d1): K joint samples
+  (default K = 1, byte-identical), stratified hands, `nc_known` (default ON: a sound modelling fix, validated as a play
+  change by the NA arm, 6.9), `m_public_known` on the duel wire, the public hand cards and revealed top in the split's
+  export (`ExportSeat::known_hand` / `known_top`, put back by `ImportScratch` under `t_nc_known`), K > 1 in the split
+  viewer process (`Half()`, one export for all K forecasts; human side K = 1), `nc_k` / `nc_known` in the split's side
+  JSON, manifest `a_nc_k` / `b_nc_k` (one side's K, for attribution), and the root-key fix (6.9). Gates in 6.9.
+* **K > 1 is a USER decision**, not taken here. The A/B (NK) measured a defective K = 4 (6.9): no valid verdict yet.
+* **Pending measurements** (agent-owned, launched 2026-12-12 ~19:50 UTC, scratch `build/scratch/duel/nckland/`):
+  `smoke4/` (fixed K = 4 on the 21 smoke duels; compare the `[nc-k]` drop rate with `nck/smoke4`, 55%),
+  `fx/` (the six traced keys at K = 4 on the fixed binary: does EE keep its fetch-then-Aura T1?), `asflip/` (L1 vs LA
+  on the 27 always-sweep ->opp keys + 2 HEX Merfolk keys). Markers: `smoke4/DONE`, `fx/DONE`, `asflip.DONE`.
+* **Not taken from wip/duel-telepathy:** its `HiddenLibrary` change (a library reader's view of the other side's
+  library excludes the hand cards that side's model knows). With nc_known on, a public hand card can still be dealt
+  into a reader's view of the library in-process and in the split alike; it lands with Telepathy.
+* Next for K, if the USER wants it measured: re-run NK on the fixed binary (one pooled batch, both sides K = 4 and an
+  EE-only arm), then main 2 as the next K site (7.3).
