@@ -1,3 +1,9 @@
+## V41 genuine isolated RED preserved — 2026-12-12 18:42 UTC
+
+Original1817/9b64ab exit1, saver2c0670/0. Fresh45/45 build PASS;26 registrations; hook audit1/10 PASS. Isolated new default12cases10pass/2fail,237assertions234pass/3fail,17signaturecomparisons0mismatch. No Human/combined/routine/protocol/DOM stages ran. After0 confirms all3790 source/input and1837 external paths unchanged. Exact original/scripts/logs/proofs archived in logs/codex-triple-v4-foundation/v41. First family forecast win and owned marker pass before terminal BBBB/empty-stack assertions fail; a searched pass-to-parent then Bolt is a legal same-turn win, so terminal assertions do not yet establish missing priority. Nested family fails forecast win and needs exact selected-breakpoint attribution. Preserve both reds; no production defect inference before diagnosis. V40 remains last genuine combined PASS.
+
+Owner1820 next18:55:49,2h20:05:50; root4288 next18:46:58; standby143 next18:56:52. Reviewed native paid-physical/Human-victim and native failed-draw decking packets remain separate scratch-only; defending-head declaration, trailing/APNAP/entry/cost and full analysis obligations stay OPEN. No Coin/protected-job changes.
+
 ## V41 frozen run and owner continuity — 2026-12-12 18:32 UTC
 
 Source5f6a7d225 pushed52456d/0. Setupddcaca/0 records3790 source/input+1837 external and exactly10 changed files from V40. An initial verification was launched before setup completed and failed missing frozen.json; it was not an engine/test result. Genuine prelaunch verify403551/0 then confirmed all unchanged. Original run536bde/session54492, wrapper2939921/start55097113 verified32ea7d; exclusive1817 owns the original terminal return and stores it before saving. Expected26 registrations, isolated default/Human new families, default continuation and guarded combined stages. No source/scripts/dependency mutation through terminal+afterproof. Runtime PENDING, V40 remains last genuine combined PASS.

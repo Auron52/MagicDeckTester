@@ -1,0 +1,10 @@
+{
+  "pid": 2939921,
+  "start": "55097113",
+  "state": "S",
+  "session": 54492,
+  "exclusive_cell": 1817,
+  "utc": "2026-12-12T18:30:36.705116+00:00",
+  "source": "5f6a7d2259daeedb55709018bd60a0022fc3f6be",
+  "verify_receipt": "403551/0:3790+1837 unchanged"
+}
