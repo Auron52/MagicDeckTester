@@ -1,3 +1,14 @@
+## Exact additional-cost survival map (unimplemented) — 2026-12-12 14:12 UTC
+
+Presence-only draft remains separately archived and reviewed; no hard reservation is adopted. A Walk-only exact three-Island set can preserve established legacy Crop/Natural Order remap/fallback/Human semantics rather than pretending promotion hints identify their eventual sacrifices. Root read-only map found:
+
+- ManaPayment PayContextDigest (~20618) feeds RefinePayment keys, but tier1 SpellEffects.cpp ManaCacheKey (~6548)/mc_shape (~7479) needs protected physical descriptors or a narrow nonempty-set bypass; digest alone is insufficient.
+- TurnSolver paymemo::Ctx Capture/Same (~12200), AuraHoldProbe (~12421), UoTreeCtxSig (~15094) need reservation content or bypass. Deferred Oracle frontiers outlive cast TLS: Hook (~ManaOracle.h134), capture (~MP17720), FrontierRec/FrontKey (~MO4268/4294), table restore (~5456), PayTableCtx equality/hash/capture (~4630/4701/5481) must own and restore the exact context, even if refinement memo hits are bypassed.
+- Guard destructive selection and replay: IsSacPayFodder, PaySacSpendableNow, OnDemandSacCrackableNow/SupplyNow, subtype-land sacrifice, actual ApplySacForMana, MP TapSourceIntoFloat pay-sac marking/CommitPaySacSacrifices, actual backtracking worker/selection (SpellEffects.cpp4340/5338), Oracle BuildSources and manual/replay MP19672/19705/19889/19897. Ordinary nondestructive taps must remain legal. Last depletion-counter tap only schedules later SBA and must not be blanket forbidden.
+- Existing PaySacVictim/Spare scopes protect only outlet fodder; PlanSourceReserveScope is a soft hold, skips tapped/>64 and blocks tapping, so none proves hard cost survival. Lake destructive path is visible but no actual selected Walk bill forcing that crack has been demonstrated. Lotus Bloom + Thalia + stale Island pin is the concrete preflight counterexample; no Generator Servant automatic-payer claim.
+
+Scratch AdditionalCostReserve.h exists only under PRIMARY scratch, with no adopted/wired guards, cache changes or runtime evidence. General remaining-cost/event-time-LKI/APNAP/deferred event closure remains open.
+
 # Triple Triad and One with the Multiverse: current implementation contract
 
 V4 sole integrator, 2026-12-12. Coin is parked at the user's explicit request; Triple is active now. These are current read-only research findings against f19b923741, not implementation or test claims. Root researched Triple Triad; v5 researched One with the Multiverse using fresh Scryfall Oracle/rulings. Prior scratch packages are not an overwrite recipe.

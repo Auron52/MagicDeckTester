@@ -560,7 +560,7 @@ TEST_CASE("free cast source: native waiver excludes encoded alternative costs an
             if (forged) { action.tutor_target = std::string(name) == "Fireblast" ? "fireblast:21,22" : "archive_trap_zero"; }
             TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(action);
             GameState rollout = state; TurnSolver::ApplyPlan(rollout, plan, true);
-            GameState executor = state; AIEngine engine(MulliganProfile::DefaultProfile(), 0, 20);
+            GameState executor = state; AIEngine engine(MulliganProfile::DefaultProfile(), 1, 20);
             MtgTestSeam::CommitPhasePlan(engine, plan, true);
             engine.TakeTurn(executor, true, [](GameState& board)
             {
@@ -573,6 +573,7 @@ TEST_CASE("free cast source: native waiver excludes encoded alternative costs an
             });
             for (const GameState* result : {static_cast<const GameState*>(&rollout), static_cast<const GameState*>(&executor)})
             {
+                INFO("card=" << name << " forged=" << forged << " host=" << (result == &rollout ? "rollout" : "executor"));
                 CHECK(result->battlefield.size() == state.battlefield.size());
                 CHECK(result->spells_cast_this_turn == (forged ? 0 : 1));
                 CHECK(result->exile.size() == (forged ? 1 : 0));
@@ -582,5 +583,121 @@ TEST_CASE("free cast source: native waiver excludes encoded alternative costs an
                 CHECK(tapped == (forged ? 0 : 1));
             }
         }
+    }
+}
+
+TEST_CASE("free cast source: Walk buyback validates three distinct current physical Islands")
+{
+    GameState state;
+    for (int id : {11, 12, 13}) { state.battlefield.push_back(FreeCastPermanent("Island", id)); }
+    CHECK(WalkBuybackVictimNumbers(state, 0, "buyback:11,12,13") == (std::vector<int>{11,12,13}));
+    CHECK(WalkBuybackVictimNumbers(state, 0, "buyback:11,11,12").empty());
+    CHECK(WalkBuybackVictimNumbers(state, 0, "buyback:11,12,13suffix").empty());
+    CHECK(WalkBuybackVictimNumbers(state, 0, "buyback:11,12,99").empty());
+    CHECK(WalkBuybackVictimNumbers(state, 1, "buyback:11,12,13").empty());
+    const auto before = state.battlefield;
+    CHECK_FALSE(PayWalkBuyback(state, 0, "buyback:11,11,12"));
+    CHECK(state.battlefield == before);
+    state.battlefield.back().controller_index = 1;
+    CHECK(WalkBuybackVictimNumbers(state, 0, "buyback:11,12,13").empty());
+    state.battlefield.back() = FreeCastPermanent("Forest", 13);
+    CHECK(WalkBuybackVictimNumbers(state, 0, "buyback:11,12,13").empty());
+}
+
+TEST_CASE("free cast source: stale mandatory victims reject before tax consumes Lotus Bloom")
+{
+    for (const char* name : {"Walk the Aeons", "Crop Rotation", "Natural Order"})
+    {
+        GameState state; state.phase = Phase::PreCombatMain; state.triad_rules_observable = true;
+        Card card = FreeCastDef(name).card; card.m_number = 100071; card.m_origin_head = Card::OriginHead::Player1;
+        state.exile.push_back(card);
+        state.exile_play_permissions.push_back({card.m_number, 0, state.TurnSeq(), true});
+        const bool walk = std::string(name) == "Walk the Aeons";
+        const bool crop = std::string(name) == "Crop Rotation";
+        if (walk)
+        { for (int id : {11,12,13}) { state.battlefield.push_back(FreeCastPermanent("Island", id)); } }
+        else { state.battlefield.push_back(FreeCastPermanent(crop ? "Forest" : "Llanowar Elves",11)); }
+        for (auto& victim : state.battlefield) { victim.tapped = true; } // Bloom is the only available tax source
+        state.battlefield.push_back(FreeCastPermanent("Lotus Bloom",31));
+        auto tax = FreeCastPermanent("Thalia, Guardian of Thraben",41);
+        tax.controller_index = tax.owner_index = 1; state.battlefield.push_back(tax);
+        Card target = FreeCastDef(crop ? "Forest" : "Craterhoof Behemoth").card;
+        target.m_number = 61; state.players[0].library.push_back(target);
+        std::vector<Action> offered;
+        for (const auto& action : TurnSolver::CollectActionsForTest(state,true))
+        {
+            if (action.kind != Action::Kind::CastFromHand || action.exile_cast_source_number != card.m_number) { continue; }
+            if (walk && !IsWalkBuyback(FreeCastDef(name), action.tutor_target.str())) { continue; }
+            offered.push_back(action);
+        }
+        REQUIRE_FALSE(offered.empty());
+        const Action action = offered.front();
+        REQUIRE(CastMandatoryVictimsPresent(state,0,FreeCastDef(name),action.tutor_target.str()));
+        std::erase_if(state.battlefield,[&](const auto& permanent)
+        { return permanent.card.m_number == (walk ? 13 : 11); }); // an earlier action spent the named victim
+        REQUIRE_FALSE(CastMandatoryVictimsPresent(state,0,FreeCastDef(name),action.tutor_target.str()));
+        TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(action);
+        GameState rollout = state; TurnSolver::ApplyPlan(rollout,plan,true);
+        GameState executor = state; AIEngine engine(MulliganProfile::DefaultProfile(),1);
+        MtgTestSeam::CommitPhasePlan(engine,plan,true);
+        engine.TakeTurn(executor,true,[](GameState& board)
+        {
+            while (!board.stack.empty())
+            {
+                const auto entry = board.stack.back(); board.stack.pop_back();
+                const auto* def = CardDatabase::Instance().LookupCached(entry.source);
+                REQUIRE(def != nullptr); EffectHandler::Resolve(board,entry,*def);
+            }
+        });
+        for (const GameState* result : {static_cast<const GameState*>(&rollout),static_cast<const GameState*>(&executor)})
+        {
+            CHECK(result->spells_cast_this_turn == 0);
+            CHECK(result->exile == state.exile);
+            CHECK(result->exile_play_permissions == state.exile_play_permissions);
+            CHECK(result->battlefield == state.battlefield);
+            CHECK(result->floating_mana.Total() == 0);
+            CHECK(result->players[0].graveyard.empty());
+        }
+    }
+}
+
+TEST_CASE("free cast source: legacy Natural Order copy pins retain name remapping")
+{
+    GameState state; state.phase = Phase::PreCombatMain; state.triad_rules_observable = true;
+    Card card = FreeCastDef("Natural Order").card; card.m_number = 100071; card.m_origin_head = Card::OriginHead::Player1;
+    state.exile.push_back(card); state.exile_play_permissions.push_back({card.m_number,0,state.TurnSeq(),true});
+    state.battlefield.push_back(FreeCastPermanent("Llanowar Elves",11));
+    state.battlefield.push_back(FreeCastPermanent("Llanowar Elves",12));
+    Card target = FreeCastDef("Craterhoof Behemoth").card; target.m_number = 61;
+    state.players[0].library.push_back(target);
+    auto actions = TurnSolver::CollectActionsForTest(state,true);
+    const auto selected = std::find_if(actions.begin(),actions.end(),[&](const auto& a)
+    { return a.kind == Action::Kind::CastFromHand && a.exile_cast_source_number == card.m_number; });
+    REQUIRE(selected != actions.end());
+    Action action = *selected; action.soulfire_own_targets = 11;
+    state.players[0].graveyard.push_back(state.battlefield.front().card);
+    state.battlefield.erase(state.battlefield.begin());
+    REQUIRE(CastMandatoryVictimsPresent(state,0,FreeCastDef("Natural Order"),action.tutor_target.str()));
+    TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(action);
+    GameState rollout = state; TurnSolver::ApplyPlan(rollout,plan,true);
+    GameState executor = state; AIEngine engine(MulliganProfile::DefaultProfile(),1);
+    MtgTestSeam::CommitPhasePlan(engine,plan,true);
+    engine.TakeTurn(executor,true,[](GameState& board)
+    {
+        while (!board.stack.empty())
+        {
+            const auto entry = board.stack.back(); board.stack.pop_back();
+            const auto* def = CardDatabase::Instance().LookupCached(entry.source);
+            REQUIRE(def != nullptr); EffectHandler::Resolve(board,entry,*def);
+        }
+    });
+    for (const GameState* result : {static_cast<const GameState*>(&rollout),static_cast<const GameState*>(&executor)})
+    {
+        CHECK(result->spells_cast_this_turn == 1);
+        CHECK(result->exile.empty());
+        CHECK(std::none_of(result->battlefield.begin(),result->battlefield.end(),[](const auto& p)
+        { return p.card.m_number == 12; }));
+        CHECK(std::any_of(result->players[0].graveyard.begin(),result->players[0].graveyard.end(),[](const auto& c)
+        { return c.m_number == 12; }));
     }
 }

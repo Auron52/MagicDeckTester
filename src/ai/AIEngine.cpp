@@ -11281,6 +11281,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     auto def = CardDatabase::Instance().LookupCached((*hand_card_p));
     if (!def) { return; }
     if (mana_waived && !WaivedCastAlternativePinLegal(*def, tutor_target)) { return; }
+    if (!CastMandatoryVictimsPresent(state, state.active_player_index, *def, tutor_target)) { return; }
     // A spliced copy is revealed from the hand when the base spell is cast.
     // Earlier casts have already left it, so recheck this live hand before payment.
     if (splice_count > 0 && def->params.splice_onto_arcane

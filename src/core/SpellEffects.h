@@ -32569,19 +32569,45 @@ inline std::vector<int> WalkBuybackIslands(const GameState& state, int controlle
     return out;
 }
 
+inline std::vector<int> WalkBuybackVictimNumbers(const GameState& state, int controller,
+                                                   const std::string& pin)
+{
+    if (pin.compare(0, 8, "buyback:") != 0) { return {}; }
+    int ids[3]{}; char trailing = 0;
+    if (std::sscanf(pin.c_str() + 8, "%d,%d,%d%c", &ids[0], &ids[1], &ids[2], &trailing) != 3
+        || ids[0] <= 0 || ids[1] <= 0 || ids[2] <= 0
+        || ids[0] == ids[1] || ids[0] == ids[2] || ids[1] == ids[2]) { return {}; }
+    const auto lands = WalkBuybackIslands(state, controller);
+    for (const int id : ids)
+    {
+        if (std::none_of(lands.begin(), lands.end(), [&](int index)
+            { return state.battlefield[static_cast<std::size_t>(index)].card.m_number == id; })) { return {}; }
+    }
+    return {ids[0], ids[1], ids[2]};
+}
+
+// Validate the live victims before any mana activation can spend resources. This
+// is a presence preflight; it does not certify their survival through payment.
+inline bool CastMandatoryVictimsPresent(const GameState& state, int controller,
+                                       const CardDefinition& def, const std::string& pin)
+{
+    if (IsWalkBuyback(def, pin) && WalkBuybackVictimNumbers(state, controller, pin).size() != 3) { return false; }
+    if (def.params.sacrifice_land
+        && std::none_of(state.battlefield.begin(), state.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == controller && p.card.IsLand(); })) { return false; }
+    if (SacCreatureCostLegacyRoute(def.params))
+    {
+        const auto candidates = SacCreatureCandidateIndices(state, controller, def.params.sac_additional_creature_color);
+        if (candidates.empty()) { return false; }
+    }
+    return true;
+}
+
 inline bool PayWalkBuyback(GameState& state, int controller, const std::string& pin)
 {
+    const auto ids = WalkBuybackVictimNumbers(state, controller, pin);
+    if (ids.size() != 3) { return false; }
     auto lands = WalkBuybackIslands(state, controller);
-    if (lands.size() < 3 || pin.compare(0, 8, "buyback:") != 0) { return false; }
-    int ids[3] = {};
-    if (std::sscanf(pin.c_str() + 8, "%d,%d,%d", &ids[0], &ids[1], &ids[2]) != 3) { return false; }
-    // Every pinned Island must be on the board before anything is asked.
-    for (int k = 0; k < 3; ++k)
-    {
-        bool found = false;
-        for (int i : lands) { if (state.battlefield[i].card.m_number == ids[k]) { found = true; break; } }
-        if (!found) { return false; }
-    }
     std::vector<int> chosen;
     for (int k = 0; k < 3; ++k)
     {

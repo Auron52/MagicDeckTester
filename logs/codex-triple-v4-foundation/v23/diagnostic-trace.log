@@ -1,0 +1,49 @@
+[exec-tap] T0 entry pre=1 float{w0 u0 b0 r0 g0 c0 *0} own: Mountain Mountain
+[exec-tap] T0 before Fireblast: float{w0 u0 b0 r0 g0 c0 *0} untapped: Mountain Mountain Thalia, Guardian of Thraben
+[exec-tap] T0 Fireblast tapped: Mountain  float{w0 u0 b0 r0 g0 c0 *0}
+[exec-tap] T0 entry pre=1 float{w0 u0 b0 r0 g0 c0 *0} own: Mountain Mountain
+[exec-tap] T0 before Fireblast: float{w0 u0 b0 r0 g0 c0 *0} untapped: Mountain Mountain Thalia, Guardian of Thraben
+[exec-tap] T0 Fireblast tapped: Mountain  float{w0 u0 b0 r0 g0 c0 *0}
+[exec-tap] T0 entry pre=1 float{w0 u0 b0 r0 g0 c0 *0} own: Mountain Mountain
+[exec-tap] T0 before Archive Trap: float{w0 u0 b0 r0 g0 c0 *0} untapped: Mountain Mountain Thalia, Guardian of Thraben
+[exec-tap] T0 Archive Trap tapped: Mountain  float{w0 u0 b0 r0 g0 c0 *0}
+[exec-tap] T0 entry pre=1 float{w0 u0 b0 r0 g0 c0 *0} own: Mountain Mountain
+[exec-tap] T0 before Archive Trap: float{w0 u0 b0 r0 g0 c0 *0} untapped: Mountain Mountain Thalia, Guardian of Thraben
+[exec-tap] T0 Archive Trap tapped: Mountain  float{w0 u0 b0 r0 g0 c0 *0}
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:534:
+TEST CASE:  free cast source: native waiver excludes encoded alternative costs and keeps taxes
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:577: ERROR: CHECK( result->spells_cast_this_turn == (forged ? 0 : 1) ) is NOT correct!
+  values: CHECK( 1 == 0 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:578: ERROR: CHECK( result->exile.size() == (forged ? 1 : 0) ) is NOT correct!
+  values: CHECK( 0 == 1 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:579: ERROR: CHECK( result->exile_play_permissions.size() == (forged ? 1 : 0) ) is NOT correct!
+  values: CHECK( 0 == 1 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:582: ERROR: CHECK( tapped == (forged ? 0 : 1) ) is NOT correct!
+  values: CHECK( 1 == 0 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:577: ERROR: CHECK( result->spells_cast_this_turn == (forged ? 0 : 1) ) is NOT correct!
+  values: CHECK( 1 == 0 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:578: ERROR: CHECK( result->exile.size() == (forged ? 1 : 0) ) is NOT correct!
+  values: CHECK( 0 == 1 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:579: ERROR: CHECK( result->exile_play_permissions.size() == (forged ? 1 : 0) ) is NOT correct!
+  values: CHECK( 0 == 1 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:582: ERROR: CHECK( tapped == (forged ? 0 : 1) ) is NOT correct!
+  values: CHECK( 1 == 0 )
+
+===============================================================================
+[doctest] test cases:  1 |  0 passed | 1 failed | 648 skipped
+[doctest] assertions: 70 | 62 passed | 8 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[solve-memo] hits=0 misses=0 clears=0

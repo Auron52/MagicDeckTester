@@ -14269,6 +14269,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         // card and for an unkicked cast.
         const CardDefinition& def = *KickedFaceOr(a.def, a.kicked, a.kick_count);
         if (mana_waived && !WaivedCastAlternativePinLegal(def, a.tutor_target.str())) { return false; }
+        if (!CastMandatoryVictimsPresent(cp, cp.active_player_index, def, a.tutor_target.str())) { return false; }
         std::optional<CastAnnouncement> announcement;
         if (permission_card)
         {
@@ -83334,6 +83335,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         }
         const CardDefinition& def = *opt;
         if (mana_waived && !WaivedCastAlternativePinLegal(def, tutor_target)) { return; }
+        if (!CastMandatoryVictimsPresent(state, state.active_player_index, def, tutor_target)) { return; }
         if (from_top && riders.free_mana_source_number <= 0 && !TopSpellPermissionAllows(state, def.card)) { return; }
         if (mana_waived && def.card.m_mana_cost.has_x && chosen_x != 0) { return; }
         if (cast_card != nullptr && !CanRevealAdditionalCost(state, state.active_player_index,
