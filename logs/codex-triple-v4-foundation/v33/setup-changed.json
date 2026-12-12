@@ -1,0 +1,13 @@
+{
+  "prior": "v32",
+  "changed": [
+    "src/ai/ManaPayment.cpp",
+    "src/ai/ManaPayment.h",
+    "src/core/GameEngine.cpp",
+    "src/core/GameEngine.h",
+    "src/core/UpkeepPriority.h",
+    "test/unit/test_manual_tap_sources.cpp",
+    "test/unit/test_triad_permissions.cpp"
+  ],
+  "source": "fbf55db4d07766b53e2f62598a94af88f9d23a83"
+}
