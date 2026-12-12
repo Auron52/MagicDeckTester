@@ -1,3 +1,11 @@
+## Fixture API repairs and fail-closed setup receipts — 2026-12-12 14:50 UTC
+
+V27 original1189 ACTUALe467cb/exit1 (saver805055/0), all3,790 source/input plus1,834 dependency paths unchanged/after.exit0. Build exposed remaining new free_cast_sources fixture errors: Library.clear at794 and missing direct ai/LandPlay.h for LandPlayOptions/PlayLandFromLibraryTop. No tests ran. Corrected fixture to Library{} assignment and added direct include; no production change. Full true receipt/log/proofs archived under v27; fresh eight-case combined validation required.
+
+V26 earlier failed closed before build/engine because its wrapper was launched while manifest hashing/setup still ran. Direct actuald842fa/exit1 reported missing frozen.json; after check likewise failed. The original direct response was not programmatically retained, so archive explicitly names its exact-field/output transcription transcribed-tool-result.json, with provenance note; never an original raw completion. Setup subsequently actually completedfc7430/0. V27 began only after fresh full setup/verification actual002244/0, so this setup race does not contaminate V27's unchanged proof or genuine compilation failure. Do not rerun/relabel either failed directory.
+
+Owner1101 ACTUAL60141c/0 fired14:45:50→15:10:50.408027. Replacement1182/session55714/PID2894638/start53752175 verifiedhealth9177e2:allpinsmatch, fourCoinT,17,894,888KiB available/OOMall0.2h16:05:51. V5actual108/b33092/0 next15:11:52, replacement111/session89265/PID2894820/start53760153. Root3931 next15:01:58. Same goal ACTIVE; Triple active/Coin parked. No closed-host/crash wake guarantee.
+
 ## V25 genuine fixture compilation failure preserved — 2026-12-12 14:45 UTC
 
 Original1128 ACTUAL802146/exit1 (exact saver a5585e/0); build failed32/43 compiling new test_ordered_tutor.cpp422: custom Library has no clear() method. No registration or tests ran. All3,790 source/input and1,834 external dependency paths unchanged/after.exit0. Full raw receipt/build/commands/proofs preserved under v25. Corrected only that fixture call to the existing Library{} assignment idiom; production behavior unchanged. Require fresh V26 eight-case registration and all combined checks, not a stale-binary result.

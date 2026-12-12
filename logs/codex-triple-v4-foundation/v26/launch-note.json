@@ -1,0 +1,5 @@
+{
+  "classification": "preflight-only setup race; no build or engine ran",
+  "receipt_source": "direct original exec_command returned d842fa/1; transcribed exact fields/output from that tool result",
+  "utc": "2026-12-12T14:47:41.523110+00:00"
+}

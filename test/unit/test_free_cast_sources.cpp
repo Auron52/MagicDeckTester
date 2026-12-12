@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 #include "ai/ManaPayment.h"
+#include "ai/LandPlay.h"
 #include "ai/TurnSolver.h"
 #include "core/EffectHandler.h"
 #include "mtg_test_seam.h"
@@ -791,7 +792,7 @@ TEST_CASE("free cast source: actual Multiverse copies expose independent hand to
     CHECK(FreeHandOrTopCastSourceLive(state,state.battlefield[0]));
     CHECK(FreeHandOrTopCastSourceLive(state,state.battlefield[1]));
     state.phase = Phase::PreCombatMain; // proceed to the legal land-play window of the new turn
-    state.players[0].library.clear();
+    state.players[0].library = Library{};
     Card forest = FreeCastDef("Forest").card; forest.m_number = 41;
     state.players[0].library.push_back(forest);
     CHECK(PlayableTopLandNumber(state) == 41);
