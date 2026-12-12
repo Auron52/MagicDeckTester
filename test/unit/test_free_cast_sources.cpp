@@ -701,3 +701,102 @@ TEST_CASE("free cast source: legacy Natural Order copy pins retain name remappin
         { return c.m_number == 12; }));
     }
 }
+
+TEST_CASE("free cast source: actual Triple Triad upkeep grants legal main phase Emrakul in both worlds")
+{
+    const auto& triad = FreeCastDef("Triple Triad");
+    REQUIRE(triad.card.IsEnchantment()); CHECK(triad.card.m_mana_cost.ManaValue() == 6);
+    REQUIRE(triad.params.upkeep_triad_exile_free_play);
+    Decklist own;
+    own.mainboard = {triad.card, FreeCastDef("Emrakul, the Aeons Torn").card};
+    GameState state; GoldFishRunner::StampDeckTraits(state,own);
+    state.phase = Phase::Beginning; state.step = Step::Upkeep; state.turn_number = 3;
+    state.opponent2_slot = 0;
+    state.battlefield.push_back(FreeCastPermanent("Triple Triad",41));
+    Card emrakul = FreeCastDef("Emrakul, the Aeons Torn").card; emrakul.m_number = 7;
+    state.players[0].library.push_back(emrakul);
+    state.players[0].library.push_back(FreeCastDef("Forest").card);
+    Card foreign = FreeCastDef("Forest").card; foreign.m_number = 100007;
+    state.players[1].library.push_back(foreign);
+    Card other = FreeCastDef("Terastodon").card; other.m_number = 110007;
+    state.opponent2_library.push_back(other);
+    AIEngine upkeep_ai(MulliganProfile::DefaultProfile(),0); GameEngine game(upkeep_ai);
+    MtgTestSeam::GeUpkeepStep(game,state);
+    REQUIRE(state.exile.size() == 3);
+    CHECK(ExilePermissionFor(state,0,7) != nullptr);
+    CHECK(ExilePermissionFor(state,0,100007) != nullptr);
+    CHECK(ExilePermissionFor(state,0,110007) != nullptr);
+    for (const auto& action : GameEngine::UpkeepSpellOptions(state))
+    { CHECK(action.exile_cast_source_number != 7); } // normal sorcery timing still applies
+    state.phase = Phase::PreCombatMain;
+    const auto actions = TurnSolver::CollectActionsForTest(state,true);
+    const auto cast = std::find_if(actions.begin(),actions.end(),[](const auto& a)
+    { return a.kind == Action::Kind::CastFromHand && a.exile_cast_source_number == 7; });
+    REQUIRE(cast != actions.end());
+    TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(*cast);
+    GameState rollout = state; TurnSolver::ApplyPlan(rollout,plan,true);
+    GameState executor = state; AIEngine ai(MulliganProfile::DefaultProfile(),1);
+    MtgTestSeam::CommitPhasePlan(ai,plan,true);
+    ai.TakeTurn(executor,true,[](GameState& board)
+    {
+        while (!board.stack.empty())
+        {
+            auto entry = board.stack.back(); board.stack.pop_back();
+            const auto* def = CardDatabase::Instance().LookupCached(entry.source);
+            REQUIRE(def != nullptr); EffectHandler::Resolve(board,entry,*def);
+        }
+    });
+    for (const GameState* result : {static_cast<const GameState*>(&rollout),static_cast<const GameState*>(&executor)})
+    {
+        CHECK(result->pending_extra_turns == 1);
+        CHECK(result->spells_cast_this_turn == 1);
+        CHECK(ExilePermissionFor(*result,0,7) == nullptr);
+        CHECK(std::any_of(result->battlefield.begin(),result->battlefield.end(),[](const auto& permanent)
+        { return permanent.card.m_number == 7 && permanent.card.m_name == "Emrakul, the Aeons Torn"; }));
+    }
+}
+
+TEST_CASE("free cast source: actual Multiverse copies expose independent hand top and land permissions")
+{
+    const auto& def = FreeCastDef("One with the Multiverse");
+    CHECK(def.card.m_mana_cost.ManaValue() == 8);
+    REQUIRE(def.params.library_top_look); REQUIRE_FALSE(def.params.library_top_revealed);
+    REQUIRE(def.params.play_lands_from_library_top); REQUIRE(def.params.cast_spells_from_library_top);
+    REQUIRE(def.params.free_hand_or_top_cast_once_own_turn);
+    GameState state; state.phase = Phase::PreCombatMain; state.deck_has_extra_turn = true;
+    state.battlefield.push_back(FreeCastPermanent("One with the Multiverse",51));
+    state.battlefield.push_back(FreeCastPermanent("One with the Multiverse",52));
+    Card emrakul = FreeCastDef("Emrakul, the Aeons Torn").card; emrakul.m_number = 7;
+    state.players[0].hand.push_back(emrakul);
+    Card top = FreeCastDef("Emrakul, the Aeons Torn").card; top.m_number = 40;
+    state.players[0].library.push_back(top);
+    const auto actions = TurnSolver::CollectActionsForTest(state,true);
+    for (const int source : {51,52})
+    {
+        CHECK(std::any_of(actions.begin(),actions.end(),[&](const auto& a)
+        { return a.free_mana_source_number == source && !a.cast_from_top && a.cast_card_number == 7; }));
+        CHECK(std::any_of(actions.begin(),actions.end(),[&](const auto& a)
+        { return a.free_mana_source_number == source && a.cast_from_top && a.cast_card_number == 40; }));
+    }
+    const auto selected = std::find_if(actions.begin(),actions.end(),[](const auto& a)
+    { return a.free_mana_source_number == 51 && !a.cast_from_top && a.cast_card_number == 7; });
+    REQUIRE(selected != actions.end());
+    TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(*selected);
+    TurnSolver::ApplyPlan(state,plan,true);
+    REQUIRE(state.pending_extra_turns == 1);
+    CHECK_FALSE(FreeHandOrTopCastSourceLive(state,state.battlefield[0]));
+    CHECK(FreeHandOrTopCastSourceLive(state,state.battlefield[1]));
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    MtgTestSeam::GeUntapStep(game,state);
+    CHECK(FreeHandOrTopCastSourceLive(state,state.battlefield[0]));
+    CHECK(FreeHandOrTopCastSourceLive(state,state.battlefield[1]));
+    state.phase = Phase::PreCombatMain; // proceed to the legal land-play window of the new turn
+    state.players[0].library.clear();
+    Card forest = FreeCastDef("Forest").card; forest.m_number = 41;
+    state.players[0].library.push_back(forest);
+    CHECK(PlayableTopLandNumber(state) == 41);
+    LandPlayOptions options;
+    REQUIRE(PlayLandFromLibraryTop(state,FreeCastDef("Forest"),options));
+    CHECK(state.players[0].lands_played_this_turn == 1);
+    CHECK(FreeHandOrTopCastSourceLive(state,state.battlefield[0])); // land play spends no free spell use
+}

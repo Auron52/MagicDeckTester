@@ -817,6 +817,8 @@ bool GameEngine::PassUpkeepPriority(GameState& state)
     if (state.stack.back().type == StackEntry::EntryType::Activated
         && state.stack.back().activation_kind == StackEntry::ActivationKind::LandSearch
         && state.stack.back().activation_search_pin == -1) { return false; }
+    if (!state.stack.back().tutor_resolution_selected && !UpkeepTutorResolutionOptions(state).empty())
+    { return false; } // the current library/order decision must precede resolution
     ResolveStack(state, 0, true, true);
     return true;
 }
@@ -933,6 +935,41 @@ bool GameEngine::ActivateUpkeepResponse(GameState& state, const Action& action)
     { m_logger->LogAbility(action.sac_source_id, action.card_name.str(),
                            PermAbilityLabelFor(action.ability_mode, definition), false); }
     return true; // no automatic resolution: the next response is a distinct decision
+}
+
+std::vector<std::string> GameEngine::UpkeepTutorResolutionOptions(const GameState& state)
+{
+    if (state.phase != Phase::Beginning || state.step != Step::Upkeep || state.stack.empty()) { return {}; }
+    const StackEntry& entry = state.stack.back();
+    if (entry.type != StackEntry::EntryType::Spell || entry.casting_announcement
+        || entry.controller_index != state.active_player_index) { return {}; }
+    const auto* def = CardDatabase::Instance().LookupCached(entry.source);
+    if (!def || !TopTutorSpellChoosesAtResolution(*def)) { return {}; }
+    if (def->params.tutor_top_count > 1)
+    { return OrderedTutorTopPackages(state, entry.controller_index, def->params); }
+    auto names = RankedTutorCandidates(ResolveProvider(state), state, entry.controller_index, def->params);
+    std::vector<std::string> out;
+    for (const auto& name : names)
+    {
+        if (std::find(out.begin(), out.end(), name) == out.end()) { out.push_back(name); }
+    }
+    // These top tutors search for cards with a stated quality (Worldly,
+    // Enlightened). A hidden-zone search can find none; the shuffle still occurs.
+    // A mandatory unrestricted search can fail only with an empty library.
+    if (!def->params.tutor_types.empty() || state.players[entry.controller_index].library.empty())
+    { out.push_back(kTutorDeclineTarget); }
+    return out;
+}
+
+bool GameEngine::ResolveUpkeepTutor(GameState& state, int source_number, const std::string& pin)
+{
+    if (UpkeepMiracleChoicePending(state)) { return false; }
+    const auto menu = UpkeepTutorResolutionOptions(state);
+    if (menu.empty() || state.stack.back().source.m_number != source_number
+        || std::find(menu.begin(), menu.end(), pin) == menu.end()) { return false; }
+    state.stack.back().tutor_target = pin;
+    state.stack.back().tutor_resolution_selected = true;
+    return PassUpkeepPriority(state);
 }
 
 std::vector<std::pair<int, std::vector<std::string>>> GameEngine::UpkeepLandSearchOptions(const GameState& state)

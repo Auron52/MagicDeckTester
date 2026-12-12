@@ -112,7 +112,7 @@ inline void FoldTriadRulesState(const GameState& state, Emit emit)
         }
         optional(entry.chosen_x); optional(entry.devour_count); optional(entry.soulfire_own_targets);
         optional(entry.crackle_targets); optional(entry.ponder_keep); optional(entry.splice_count);
-        text(entry.tutor_target); text(entry.chosen_float_color);
+        text(entry.tutor_target); emit(entry.tutor_resolution_selected); text(entry.chosen_float_color);
         emit(entry.cast_from_hand); emit(entry.enchant_target); emit(entry.awaken);
         emit(entry.attach_equip_id); emit(entry.bestow);
         const ManaPool& pool = entry.land_put_credit;

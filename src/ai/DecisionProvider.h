@@ -3844,6 +3844,13 @@ public:
     // legal menu and appends all remaining packages. A provider cannot remove a legal choice here.
     virtual std::vector<std::vector<std::string>> OrderedTutorTopPriorityPackages(
         const GameState&, int, const CardParams&) const { return {}; }
+    // Candidate-set restriction before ordered-package permutations are built.
+    // Nullopt retains the complete menu; an owned vector supplies one package.
+    // Human/unpruned callers bypass this hook. Names/counts are validated against
+    // the already-censused legal copies, without generating the full menu.
+    virtual std::optional<std::vector<std::string>> OrderedTutorTopSinglePackage(
+        const GameState&, int, const CardParams&,
+        const std::vector<std::pair<std::string,int>>&) const { return std::nullopt; }
     // Provider-owned X restriction. Priority packages are emitted before this
     // ordinary X loop and remain available at their own X. Default: all X.
     virtual bool RevelationXPruneActive() const { return false; }

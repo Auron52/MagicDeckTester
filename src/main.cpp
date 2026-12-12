@@ -5959,6 +5959,26 @@ static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& s
                 { if (c.m_number == choice.card_number) { card = c.m_name.str(); break; } }
                 label = (choice.kind == Kind::MiracleAccept ? "Cast for its miracle cost: " : "Decline miracle: ") + card;
                 break;
+            case Kind::TutorResolve:
+                kind = "tutor_resolution"; card = choice.action.card_name.str();
+                label = "Resolve " + card + " #" + std::to_string(choice.card_number) + " — ";
+                if (choice.action.tutor_target == kTutorDeclineTarget)
+                { label += "find nothing, then shuffle"; }
+                else
+                {
+                    const auto* def = CardDatabase::Instance().Lookup(card);
+                    const auto names = def && def->params.tutor_top_count > 1
+                        ? orderedtutor::Decode(choice.action.tutor_target.str())
+                        : std::vector<std::string>{choice.action.tutor_target.str()};
+                    if (names.empty()) { label += "find nothing, then shuffle"; }
+                    else
+                    {
+                        label += "put on top (first to last): ";
+                        for (std::size_t n = 0; n < names.size(); ++n)
+                        { if (n) { label += ", "; } label += names[n]; }
+                    }
+                }
+                break;
             case Kind::LandSearch:
             {
                 kind = "land_search";

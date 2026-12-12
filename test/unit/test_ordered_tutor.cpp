@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 #include "ai/TurnSolver.h"
+#include "deck/DeckLoader.h"
 #include "ai/DecisionProviders.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
@@ -395,4 +396,75 @@ TEST_CASE("ordered tutor frontier: stopped or stale replay cannot yield a comple
     orderedtutor::Frontier invalid(stale);
     CHECK(invalid.Next(pins, OrderedLivePairProbe, admit) == orderedtutor::FrontierStatus::Invalid);
     CHECK(pins.empty());
+}
+
+TEST_CASE("Triple provider: finishing package is one direct legal copy-count choice with a third Emrakul allowed")
+{
+    TripleTriadProvider provider;
+    const auto& params = OrderedDef("Congregation at Dawn").params;
+    for (const char* enabler : {"Triple Triad","One with the Multiverse"})
+    {
+        GameState state; state.m_provider = &provider; state.opponent2_slot = 0;
+        Permanent source; source.card = OrderedCard(enabler,51); state.battlefield.push_back(source);
+        state.players[0].library.push_back(OrderedCard("Emrakul, the Aeons Torn",11));
+        state.players[0].library.push_back(OrderedCard("Emrakul, the Aeons Torn",12));
+        state.players[0].library.push_back(OrderedCard("Arbor Elf",13));
+        state.players[0].library.push_back(OrderedCard("Voyaging Satyr",14));
+        const auto packages = OrderedTutorTopPackages(state,0,params);
+        if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor))
+        { CHECK(packages == orderedtutor::Enumerate({{"Arbor Elf",1},{"Emrakul, the Aeons Torn",2},{"Voyaging Satyr",1}},3)); }
+        else
+        {
+            REQUIRE(packages.size() == 1);
+            CHECK(orderedtutor::Decode(packages.front()) == (std::vector<std::string>{
+                "Emrakul, the Aeons Torn","Arbor Elf","Emrakul, the Aeons Torn"}));
+        }
+        state.players[0].library.clear();
+        for (int id : {11,12,13})
+        { state.players[0].library.push_back(OrderedCard("Emrakul, the Aeons Torn",id)); }
+        const auto triple = OrderedTutorTopPackages(state,0,params);
+        if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor))
+        { CHECK(triple == orderedtutor::Enumerate({{"Emrakul, the Aeons Torn",3}},3)); }
+        else
+        {
+            REQUIRE(triple.size() == 1);
+            CHECK(orderedtutor::Decode(triple.front()) == (std::vector<std::string>(3,"Emrakul, the Aeons Torn")));
+        }
+    }
+}
+
+TEST_CASE("Triple provider: finishing restriction retains full early menus and validates proposed copy multiplicity")
+{
+    TripleTriadProvider provider;
+    GameState state; state.m_provider = &provider;
+    state.players[0].library.push_back(OrderedCard("Emrakul, the Aeons Torn",11));
+    state.players[0].library.push_back(OrderedCard("Emrakul, the Aeons Torn",12));
+    state.players[0].library.push_back(OrderedCard("Arbor Elf",13));
+    const auto& params = OrderedDef("Congregation at Dawn").params;
+    CHECK(OrderedTutorTopPackages(state,0,params).size() > 1); // no established enabler: useful early curves remain
+    Permanent source; source.card = OrderedCard("Triple Triad",51); source.controller_index = 1;
+    state.battlefield.push_back(source);
+    CHECK(OrderedTutorTopPackages(state,0,params).size() > 1); // opponent's enabler grants no permission
+    state.battlefield.back().controller_index = 0;
+    state.players[0].library.erase(state.players[0].library.begin());
+    CHECK(OrderedTutorTopPackages(state,0,params).size() > 1); // only one Emrakul cannot supply both endpoints
+    struct Invalid : GenericProvider
+    {
+        std::optional<std::vector<std::string>> OrderedTutorTopSinglePackage(
+            const GameState&,int,const CardParams&,const std::vector<std::pair<std::string,int>>&) const override
+        { return std::vector<std::string>(3,"Emrakul, the Aeons Torn"); }
+    } invalid;
+    state.m_provider = &invalid;
+    const auto packages = OrderedTutorTopPackages(state,0,params);
+    CHECK(packages.size() > 1); // invalid provider proposal does not replace the legal menu
+    CHECK(std::none_of(packages.begin(),packages.end(),[](const auto& pin)
+    { return orderedtutor::Decode(pin) == std::vector<std::string>(3,"Emrakul, the Aeons Torn"); }));
+}
+
+TEST_CASE("Triple provider: own deck signature outranks shared ramp and tutor policies")
+{
+    Decklist deck;
+    for (const char* name : {"Triple Triad","One with the Multiverse","Arbor Elf","Overgrowth","Worldly Tutor"})
+    { deck.mainboard.push_back(OrderedDef(name).card); }
+    CHECK(std::string(DetectDecisionProvider(deck).Name()) == "TripleTriad");
 }

@@ -17,7 +17,7 @@
 // decision, and an empty prefix never silently supplies a default pass.
 struct UpkeepResponseChoice
 {
-    enum class Kind { Pass, Spell, Activation, Mana, MiracleAccept, MiracleDecline, LandSearch };
+    enum class Kind { Pass, Spell, Activation, Mana, MiracleAccept, MiracleDecline, LandSearch, TutorResolve };
     Kind kind = Kind::Pass;
     int menu_rank = -1; // exact ordinal in the deterministic current menu
     Action action;
@@ -58,7 +58,19 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         return RankedUpkeepResponses(std::move(out));
     }
     const auto searches = GameEngine::UpkeepLandSearchChoices(state);
-    if (searches.empty()) { out.push_back(Choice{}); }
+    const auto tutors = GameEngine::UpkeepTutorResolutionOptions(state);
+    if (!tutors.empty())
+    {
+        for (const auto& pin : tutors)
+        {
+            Choice choice; choice.kind = Choice::Kind::TutorResolve;
+            choice.card_number = state.stack.back().source.m_number;
+            choice.action.card_name = state.stack.back().source.m_name;
+            choice.action.tutor_target = pin;
+            out.push_back(std::move(choice));
+        }
+    }
+    else if (searches.empty()) { out.push_back(Choice{}); }
     else
     {
         for (const auto& search : searches)
@@ -142,6 +154,7 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
             case Kind::Mana: ok = ApplyEnginePreTap(state, choice.mana).empty(); break;
             case Kind::MiracleAccept: ok = game.AnnounceUpkeepMiracle(state, choice.card_number); break;
             case Kind::MiracleDecline: ok = game.ChooseUpkeepMiracle(state, choice.card_number, false); break;
+            case Kind::TutorResolve: ok = game.ResolveUpkeepTutor(state, choice.card_number, choice.action.tutor_target.str()); break;
             case Kind::LandSearch: ok = game.ResolveUpkeepLandSearch(state, choice.search_pin, choice.entry_pin, choice.shock_choice); break;
         }
         if (!ok) { return UpkeepResponseResult::Invalid; }

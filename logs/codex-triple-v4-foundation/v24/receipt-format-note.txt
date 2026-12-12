@@ -1,0 +1,1 @@
+Original actual-tool-result.json is preserved byte-for-byte. The final-only saver appended literal backslash+n after the JSON document. actual-tool-result.normalized.json removes only that trailing formatting suffix; all original tool result fields are identical. Original returned chunk95b157/exit0; saver910ce0/exit0.

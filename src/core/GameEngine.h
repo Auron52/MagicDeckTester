@@ -91,6 +91,9 @@ public:
     // Selection is made on the actual resolution state, after intervening responses.
     static std::vector<std::pair<int, std::vector<std::string>>> UpkeepLandSearchOptions(const GameState& state);
     static std::vector<UpkeepLandSearchChoice> UpkeepLandSearchChoices(const GameState& state);
+    // Non-targeted top tutors choose cards/order only as this object resolves.
+    static std::vector<std::string> UpkeepTutorResolutionOptions(const GameState& state);
+    bool ResolveUpkeepTutor(GameState& state, int source_number, const std::string& pin);
     bool ResolveUpkeepLandSearch(GameState& state, int search_pin, int entry_pin = -1,
                                 int shock_choice = -1);
     // Consume this exact outstanding miracle offer; acceptance resolves only

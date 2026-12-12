@@ -40,6 +40,37 @@
 #include "TurnCensus.h"             // whole-game trial tag for Gods' bottoming-only Loam A/B
 #include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
 
+std::optional<std::vector<std::string>> TripleTriadProvider::OrderedTutorTopSinglePackage(
+    const GameState& state, int controller, const CardParams& params,
+    const std::vector<std::pair<std::string,int>>& copies) const
+{
+    if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor)
+        || controller != state.active_player_index || !params.tutor_to_top || params.tutor_top_count != 3)
+    { return std::nullopt; }
+    bool enabler = false;
+    for (const auto& permanent : state.battlefield)
+    {
+        if (permanent.controller_index != controller || permanent.def_absent || permanent.pay_sac_eaten) { continue; }
+        const auto* def = CardDatabase::Instance().LookupCached(permanent.card);
+        if (def && (def->params.upkeep_triad_exile_free_play || def->params.free_hand_or_top_cast_once_own_turn))
+        { enabler = true; break; }
+    }
+    if (!enabler) { return std::nullopt; }
+    constexpr const char* emrakul = "Emrakul, the Aeons Torn";
+    const auto found = std::find_if(copies.begin(), copies.end(), [](const auto& entry)
+    { return entry.first == "Emrakul, the Aeons Torn" && entry.second >= 2; });
+    if (found == copies.end()) { return std::nullopt; }
+    // USER: the established finishing line does not search over the middle.
+    // Select one legal remaining copy deterministically, including a third
+    // Emrakul when available. The engine has not built any permutations yet.
+    for (const auto& entry : copies)
+    {
+        const int remaining = entry.second - (entry.first == emrakul ? 2 : 0);
+        if (remaining > 0) { return std::vector<std::string>{emrakul, entry.first, emrakul}; }
+    }
+    return std::nullopt;
+}
+
 int DecisionProvider::ProphetsMerfolkVictimWidth(
     const GameState&, const std::vector<Action>& actions,
     int board_merfolk, int added_merfolk) const
@@ -29897,6 +29928,7 @@ namespace
     const EquipmentProvider      g_equipment;
     const MartyrLifegainProvider g_martyr_lifegain;
     const StompyProvider         g_stompy;
+    const TripleTriadProvider    g_triple_triad;
     const JumboCactuarProvider   g_jumbo_cactuar;
     const MinotaurProvider       g_minotaur;
     const DragonsProvider        g_dragons;
@@ -34512,6 +34544,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Order matters only if a deck mixed signatures; today each is exclusive (verified).
     bool anti = false, th = false, vial = false, hinata = false, burn = false, dragonstorm = false;
     bool treefolk = false;
+    bool triple_triad = false;
     bool mill = false; // gated library effects; fetch lands alone cannot set this signature
     bool extra_turn_resolve = false, extra_turn_signature = false;
     bool slivers = false;   // Hatchery Sliver / Thrumming Hivepool: SliversProvider, inside `vial`
@@ -34889,6 +34922,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
         if (!def) { continue; }
         const CardParams& p = def->params;
+        if (p.upkeep_triad_exile_free_play) { triple_triad = true; }
         if (p.frenetic_coin_ability || p.coin_win_treasure || p.coin_flip_double
             || p.attack_coin_flips_max > 0)
         { coin_flip = true; }
@@ -35582,6 +35616,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // and `stompy` (a scaled mana dork).
     // Keep Mana: FIRST -- its signature is carried by no other deck (see the flag), and it must beat `anti`
     // (Misty Rainforest / Nature's Lore) and `goblin` (Eye of Ugin).
+    if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
     if (keep_mana)     { return g_keep_mana; }
     if (coin_flip)     { return g_coin_flip; }
     if (walls)         { return g_walls; }

@@ -463,6 +463,19 @@ public:
     virtual CertStance Certificate() const = 0;
 };
 
+// Triple's policies start from the neutral deck surface, without Stompy's
+// creature tutor, cast-tier or cleanup assumptions.
+class TripleTriadProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "TripleTriad"; }
+    CertStance Certificate() const override
+    { return {CertState::NotAssessed, "Extra turns, upkeep exile and free top/hand casts require reachable-state verification."}; }
+    std::optional<std::vector<std::string>> OrderedTutorTopSinglePackage(
+        const GameState&, int, const CardParams&,
+        const std::vector<std::pair<std::string,int>>&) const override;
+};
+
 // Zombies starts with the generic search policy. Its own provider gives future
 // deck-specific pruning and certificates a distinct, auditable home.
 class ZombiesProvider : public DeckProvider

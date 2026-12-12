@@ -49532,6 +49532,19 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             { emit(target); }
             continue;
         }
+        if (priority_only && TopTutorSpellChoosesAtResolution(def))
+        {
+            // No library card/order is chosen on announcement. The owned
+            // current-resolution menu supplies it after intervening responses,
+            // so do not eagerly build a cast-target × resolution-target product.
+            Action a;
+            a.kind = Action::Kind::CastFromHand; a.card_name = source_card.m_name;
+            a.hand_index = source_hand_index; a.cost = spell_cost(def, state);
+            a.eval = EvalCard(def, state); a.is_noncreature = true;
+            a.card_mv = def.card.m_mana_cost.ManaValue(); a.def = &def;
+            actions.push_back(std::move(a));
+            continue;
+        }
         if (def.params.tutor_top_count > 1)
         {
             auto emit = [&](const std::string& package)

@@ -190,6 +190,7 @@ struct StackEntry
                                                // matching the cost CastSpellFromHand already scaled by
                                                // (k+1) and the rollout's apply_one (lockstep). Unset
                                                // (== 0 splices) for every non-splice spell.
+    bool                tutor_resolution_selected = false; // owned current resolution choice; suppress a second viewer pick
     std::string         tutor_target;   // for a tutor spell: the specific library card to fetch
                                         // (searched choice). Empty -> PerformTutor uses the
                                         // heuristic's top pick.

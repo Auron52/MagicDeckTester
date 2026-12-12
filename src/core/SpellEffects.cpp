@@ -8101,6 +8101,23 @@ std::vector<std::string> OrderedTutorTopPackages(const GameState& state, int con
     std::map<std::string, int> copies;
     for (const Card& c : state.players[static_cast<std::size_t>(controller)].library)
     { if (OrderedTutorMatches(c, pp)) { ++copies[c.m_name.str()]; } }
+    if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor))
+    {
+        const auto package = ResolveProvider(state).OrderedTutorTopSinglePackage(
+            state, controller, pp, {copies.begin(),copies.end()});
+        if (package && package->size() <= static_cast<std::size_t>(std::max(0,pp.tutor_top_count)))
+        {
+            auto remaining = copies;
+            bool valid = true;
+            for (const auto& name : *package)
+            {
+                const auto found = remaining.find(name);
+                if (found == remaining.end() || found->second <= 0) { valid = false; break; }
+                --found->second;
+            }
+            if (valid) { return {orderedtutor::Encode(*package)}; }
+        }
+    }
     std::vector<std::string> legal = orderedtutor::Enumerate({copies.begin(), copies.end()}, pp.tutor_top_count);
     const auto preferred = ResolveProvider(state).OrderedTutorTopPriorityPackages(state, controller, pp);
     if (preferred.empty()) { return legal; }
@@ -8124,13 +8141,13 @@ std::vector<std::string> OrderedTutorTopPackages(const GameState& state, int con
 }
 
 void PerformOrderedTutorToTop(GameState& state, int controller, const CardDefinition& def,
-                               const std::string& encoded)
+                               const std::string& encoded, bool human_repick)
 {
     Player& ap = state.players[static_cast<std::size_t>(controller)];
     const int maximum = def.params.tutor_top_count;
     std::vector<std::string> names = orderedtutor::Decode(encoded);
     if (static_cast<int>(names.size()) > maximum) { names.resize(static_cast<std::size_t>(maximum)); }
-    if (g_play_sac_tutor_chooser)
+    if (human_repick && g_play_sac_tutor_chooser)
     {
         std::vector<Card> candidates;
         for (const Card& c : ap.library)
@@ -8184,7 +8201,7 @@ void PerformOrderedTutorToTop(GameState& state, int controller, const CardDefini
     }
     // The shuffle is unconditional, including a fail-to-find, and precedes placement.
     ShuffleAfterSearch(state, controller);
-    if (g_play_top_chooser && selected.size() > 1)
+    if (human_repick && g_play_top_chooser && selected.size() > 1)
     {
         const TopDisposition disp = (*g_play_top_chooser)(
             state, def.card.m_name.str(), selected, LookKind::ReorderNoShuffle);

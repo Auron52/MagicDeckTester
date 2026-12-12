@@ -4886,10 +4886,16 @@ void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
                          const std::string& source_name = "Tutor",
                          bool human_repick = false);
 
+inline bool TopTutorSpellChoosesAtResolution(const CardDefinition& def)
+{
+    return (def.card.IsInstant() || def.card.IsSorcery()) && def.params.tutor_to_top
+        && !def.params.tutor_up_to_x;
+}
+
 std::vector<std::string> OrderedTutorTopPackages(const GameState& state, int controller,
                                                 const CardParams& pp);
 void PerformOrderedTutorToTop(GameState& state, int controller, const CardDefinition& def,
-                               const std::string& encoded);
+                               const std::string& encoded, bool human_repick = true);
 
 inline bool ResolveTypecycling(GameState& state, int controller, const CardDefinition& def,
                               const std::string& target_name = "", bool human_repick = false)

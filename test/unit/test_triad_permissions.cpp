@@ -289,7 +289,7 @@ TEST_CASE("Triad permission: inline cast draw pauses before the response tutor r
     CHECK(state.players[0].library.front().m_number == 8);
     CHECK(state.exile.empty());
     state.players[0].pending_miracle_card_number = 0; // explicit decline
-    REQUIRE(game.PassUpkeepPriority(state));
+    REQUIRE(game.ResolveUpkeepTutor(state,1,"Emrakul, the Aeons Torn"));
     REQUIRE(state.stack.size() == 1);
     CHECK(state.players[0].library.front().m_number == 9);
 }
@@ -595,18 +595,18 @@ TEST_CASE("Triad permission: owned repeated script banks untaps and interleaves 
     AppendUpkeepChoice(planned, game, owned, bank);
     CHECK(planned.floating_mana.green == 2);
     AppendUpkeepChoice(planned, game, owned, [](const auto& c)
-    { return c.kind == Kind::Spell && c.action.cast_card_number == 1
-        && c.action.tutor_target == "Emrakul, the Aeons Torn"; });
+    { return c.kind == Kind::Spell && c.action.cast_card_number == 1 && c.action.tutor_target.empty(); });
     CHECK(planned.exile.empty());
     REQUIRE(planned.stack.size() == 3);
-    AppendUpkeepChoice(planned, game, owned, pass); // Worldly
+    AppendUpkeepChoice(planned, game, owned, [](const auto& c)
+    { return c.kind == Kind::TutorResolve && c.action.tutor_target == "Emrakul, the Aeons Torn"; }); // first Worldly
     REQUIRE(planned.stack.size() == 2);
     AppendUpkeepChoice(planned, game, owned, pass); // first Triad
     CHECK(ExilePermissionFor(planned, 0, 4) != nullptr);
     AppendUpkeepChoice(planned, game, owned, [](const auto& c)
-    { return c.kind == Kind::Spell && c.action.cast_card_number == 2
-        && c.action.tutor_target == "Platinum Emperion"; });
-    AppendUpkeepChoice(planned, game, owned, pass); // Worldly
+    { return c.kind == Kind::Spell && c.action.cast_card_number == 2 && c.action.tutor_target.empty(); });
+    AppendUpkeepChoice(planned, game, owned, [](const auto& c)
+    { return c.kind == Kind::TutorResolve && c.action.tutor_target == "Platinum Emperion"; }); // second Worldly
     AppendUpkeepChoice(planned, game, owned, pass); // remaining Triad
     AppendUpkeepChoice(planned, game, owned, pass, true); // explicit finish
     GameState replay = initial;
@@ -650,7 +650,8 @@ TEST_CASE("Triad permission: response announcement allows another spell before e
     { return c.kind == Kind::Spell && c.action.cast_card_number == 2; });
     CHECK(state.stack.size() == 3);
     const auto pass = [](const auto& c) { return c.kind == Kind::Pass; };
-    AppendUpkeepChoice(state, game, script, pass);
+    AppendUpkeepChoice(state, game, script, [](const auto& c)
+    { return c.kind == Kind::TutorResolve && c.action.tutor_target == "Emrakul, the Aeons Torn"; });
     CHECK(state.players[0].library.front().m_number == 4);
     CHECK(state.players[1].life == 20);
     AppendUpkeepChoice(state, game, script, pass);
@@ -840,7 +841,8 @@ TEST_CASE("Triad permission: pending spell choices distinguish real simulation a
     GameState other = state; other.stack.back().tutor_target = "Platinum Emperion";
     for (const bool breakpoint : {false,true})
     { CHECK(TurnSolver::PriorityStateKeyForTest(state,breakpoint) != TurnSolver::PriorityStateKeyForTest(other,breakpoint)); }
-    REQUIRE(game.PassUpkeepPriority(state)); REQUIRE(game.PassUpkeepPriority(other));
+    REQUIRE(game.ResolveUpkeepTutor(state,1,"Emrakul, the Aeons Torn"));
+    REQUIRE(game.ResolveUpkeepTutor(other,1,"Platinum Emperion"));
     CHECK(state.players[0].library.front().m_number == 4);
     CHECK(other.players[0].library.front().m_number == 5);
 
@@ -1041,4 +1043,94 @@ TEST_CASE("Triad permission: miracle menu offers only an executable cast")
     state.casts_remaining_this_turn = -1;
     state.players[0].pending_miracle_card_number = 0;
     CHECK_FALSE(GameEngine::CanAnnounceUpkeepMiracle(state, 71));
+}
+
+TEST_CASE("Triad permission: tutor resolution reselects after an intervening instant removes its old card")
+{
+    using Kind = UpkeepResponseChoice::Kind;
+    GameState state; state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn", 11));
+    state.players[0].library.push_back(TriadCard("Platinum Emperion", 12));
+    state.players[0].library.push_back(TriadCard("Forest", 13));
+    state.players[0].hand.push_back(TriadCard("Eladamri's Call", 2));
+    state.floating_mana.green = state.floating_mana.white = 1;
+    state.stack.push_back(TriadTrigger());
+    StackEntry worldly; worldly.source = TriadCard("Worldly Tutor", 1);
+    worldly.tutor_target = "Emrakul, the Aeons Torn"; state.stack.push_back(worldly);
+    const auto before = CollectUpkeepResponses(state);
+    const auto old = std::find_if(before.begin(), before.end(), [](const auto& c)
+    { return c.kind == Kind::TutorResolve && c.action.tutor_target == "Emrakul, the Aeons Torn"; });
+    REQUIRE(old != before.end()); const UpkeepResponseChoice stale = *old;
+    const auto response = std::find_if(before.begin(), before.end(), [](const auto& c)
+    { return c.kind == Kind::Spell && c.action.cast_card_number == 2
+        && c.action.tutor_target == "Emrakul, the Aeons Torn"; });
+    REQUIRE(response != before.end());
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    REQUIRE(game.AnnounceUpkeepSpell(state,response->action));
+    REQUIRE(game.PassUpkeepPriority(state)); // Call resolves above Worldly and takes the old candidate
+    REQUIRE(state.players[0].hand.size() == 1);
+    CHECK(state.players[0].hand.front().m_number == 11);
+    const auto menu = CollectUpkeepResponses(state);
+    CHECK(std::none_of(menu.begin(),menu.end(),[](const auto& c)
+    { return c.kind == Kind::Pass || (c.kind == Kind::TutorResolve
+        && c.action.tutor_target == "Emrakul, the Aeons Torn"); }));
+    const auto stack_before = state.stack;
+    CHECK_FALSE(game.PassUpkeepPriority(state));
+    CHECK(ApplyUpkeepResponsePrefix(state,game,UpkeepResponseScript{{stale}}) == UpkeepResponseResult::Invalid);
+    CHECK(state.stack.size() == stack_before.size());
+    CHECK_FALSE(game.ResolveUpkeepTutor(state,99,"Platinum Emperion"));
+    REQUIRE(game.ResolveUpkeepTutor(state,1,"Platinum Emperion"));
+    REQUIRE(state.stack.size() == 1);
+    CHECK(state.players[0].library.front().m_number == 12);
+    REQUIRE(game.PassUpkeepPriority(state));
+    CHECK(ExilePermissionFor(state,0,12) != nullptr);
+}
+
+TEST_CASE("Triad permission: ordered resolution owns the complete package and does not ask twice")
+{
+    GameState state; state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn",11));
+    state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn",12));
+    state.players[0].library.push_back(TriadCard("Platinum Emperion",13));
+    StackEntry tutor; tutor.source = TriadCard("Congregation at Dawn",1); state.stack.push_back(tutor);
+    const auto pin = orderedtutor::Encode({"Emrakul, the Aeons Torn","Platinum Emperion","Emrakul, the Aeons Torn"});
+    const auto choices = GameEngine::UpkeepTutorResolutionOptions(state);
+    REQUIRE(std::find(choices.begin(),choices.end(),pin) != choices.end());
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    CHECK_FALSE(game.ResolveUpkeepTutor(state,1,orderedtutor::Encode({"Platinum Emperion","Platinum Emperion"})));
+    int second_prompts = 0;
+    SacTutorChooser chooser = [&](const auto&,int,const auto&,const auto&,int,const auto&)
+    { ++second_prompts; return std::vector<int>{}; };
+    TopChooser order = [&](const auto&,const auto&,const auto&,LookKind)
+    { ++second_prompts; return TopDisposition{}; };
+    struct Restore
+    {
+        SacTutorChooser* sac = g_play_sac_tutor_chooser; TopChooser* top = g_play_top_chooser;
+        ~Restore() { g_play_sac_tutor_chooser = sac; g_play_top_chooser = top; }
+    } restore;
+    g_play_sac_tutor_chooser = &chooser; g_play_top_chooser = &order;
+    REQUIRE(game.ResolveUpkeepTutor(state,1,pin));
+    CHECK(second_prompts == 0);
+    REQUIRE(state.players[0].library.size() == 3);
+    CHECK(state.players[0].library[0].m_number == 11);
+    CHECK(state.players[0].library[1].m_number == 13);
+    CHECK(state.players[0].library[2].m_number == 12);
+    CHECK(state.stack.empty());
+}
+
+TEST_CASE("Triad permission: explicit fail to find resolves and shuffles without a default tutor pick")
+{
+    GameState state; state.phase = Phase::Beginning; state.step = Step::Upkeep;
+    state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn",11));
+    state.players[0].library.push_back(TriadCard("Forest",12));
+    StackEntry tutor; tutor.source = TriadCard("Worldly Tutor",1); state.stack.push_back(tutor);
+    const auto menu = GameEngine::UpkeepTutorResolutionOptions(state);
+    REQUIRE(std::find(menu.begin(),menu.end(),kTutorDeclineTarget) != menu.end());
+    const auto before = state.search_count;
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    REQUIRE(game.ResolveUpkeepTutor(state,1,kTutorDeclineTarget));
+    CHECK(state.stack.empty());
+    CHECK(state.players[0].library.size() == 2);
+    CHECK(state.search_count == before + 1);
+    CHECK(state.players[0].hand.empty());
 }
