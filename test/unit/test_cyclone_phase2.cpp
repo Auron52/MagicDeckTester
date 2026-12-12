@@ -646,8 +646,17 @@ TEST_CASE("Cyclone phase 2: the cast-trigger-target axis -- one variant per opti
         else { ++variants; max_rank = std::max(max_rank, static_cast<int>(p.cast_trigger_target_choice)); }
     }
     CHECK(base >= 1);
-    CHECK(variants >= 3);
-    CHECK(max_rank >= 3);
+    if (HumanPlayActive())
+    {
+        // The real target chooser receives the full legal menu at resolution, not searched rank variants.
+        CHECK(variants == 0);
+        CHECK(max_rank == -1);
+    }
+    else
+    {
+        CHECK(variants >= 3);
+        CHECK(max_rank >= 3);
+    }
 }
 
 

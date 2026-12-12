@@ -1,0 +1,12 @@
+[
+  "CMakeLists.txt",
+  "src/ai/DecisionProviders.cpp",
+  "src/ai/DecisionProviders.h",
+  "src/ai/TurnSolver.cpp",
+  "src/cards/data/scryfall_reference.json",
+  "src/core/SpellEffects.h",
+  "test/unit/test_cyclone_phase2.cpp",
+  "test/unit/test_manual_tap_sources.cpp",
+  "test/unit/test_ordered_tutor.cpp",
+  "test/unit/test_terastodon_k.cpp"
+]
