@@ -1,0 +1,7 @@
+{
+  "sha256": "93123f422bf1a7d7c4e1f0a6298a3153106c3e408febebe4e3c6777762d20949",
+  "bytes": 7988,
+  "status": "Predeclared private harness/source certificate and waiting-only CI driver; no dispatch or adoption yet",
+  "candidate_commit": "9c055c505ec463e73821ccff6521db2959eccfd9",
+  "source_tree": "7a6ea0105752073f142e65ebc4cf0326136925e6"
+}

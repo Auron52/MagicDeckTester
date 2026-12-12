@@ -1,3 +1,26 @@
+## Private harness applied; owner/two-hour check — 2026-12-12 05:47 UTC
+
+Private defaults branch PUSHED9c055c505ec463e73821ccff6521db2959eccfd9;
+SRC7a6ea0105752073f142e65ebc4cf0326136925e6 unchanged, checkout clean.
+Only reviewed baseline replay metadata harness/test/doc changes versus immutable3df;
+actual70a4c7 four existing plus six new Python tests and shell syntax PASS.
+Reconstructive exact7file/source equality certificate actual7875a7 PASS binds
+prior3df two-default-expression certificate; no simulator/input/GT/reference delta.
+Archive contains scripts, patch, receipt and waiting-only exactHEAD CI driver.
+Push path filters exclude these harness files, so NO9c automaticCI exists. Driver
+is unlaunched pending review/predeclaration: require actual3df CI success, no active
+samebranch run, exact local/remote9c and no existingexactHEAD run before one manual
+dispatch; no cancellation/restart. No newsource build/PGO/adoption claim.
+
+Owner05:41:14.764112 ACTUAL1346/0/32358b checked; twohour05:46:15.906623
+ACTUAL1403/0/7da8f2 checked. All timers/protectedCG/PGO/waitqueues live,18,108,876KiB
+available/OOM0 atbb3394. New final-only watcher session66729/completion1408 verified
+live, nextowner06:06 and2h07:46. v4actual05:41:25 ACK/rearmed2776834/cell77;
+root05:52/3160 unchanged. PGO training optimized2CPU active; previously long
+CoinGI1 completed WIN5/4,291,678units/1,544,686ms, confirming forwardprogress.
+No entire training job complete yet; no final43/standard engine admitted.
+All source490 freezes/protectedjobs and full Coin→PRIMARY viewer→Triple goal ACTIVE.
+
 ## Final standard every-slower diagnostic queue — 2026-12-12 05:32 UTC
 
 Predeclaration744ef9534 PUSHEDactualabf441 BEFOREwaitinglaunch. Nowwaiting-only
