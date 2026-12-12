@@ -40,6 +40,10 @@ extern thread_local int g_tapdbg_oracle_apply;   // TEMP DIAG (claude1115)
 #include <unordered_set>
 #include <vector>
 
+// The executor's canonical expiry-aware merge (defined in AIEngine.cpp).
+// AuditDecision uses it only on an isolated copy of the real decision state.
+void MergeStagedIntoHand(GameState& state);
+
 namespace manaoracle
 {
 thread_local Hook* t_hook         = nullptr;
@@ -8537,6 +8541,26 @@ void AuditDecision(const GameState& state, bool is_pre_combat)
     // one turn of a game whose earlier turns cost hours to audit (play is the same with the oracle on or off).
     static const int s_only_turn = std::max(0, EnvInt("MTG_MANA_ORACLE_ONLY_TURN", 0));
     if (s_only_turn > 0 && state.turn_number != s_only_turn) { return; }
+    if (!state.ActivePlayer().staged_cards.empty())
+    {
+        // TakeTurn calls the oracle before merging its parked playable-exile
+        // cards. Search sees the canonical merged hand, so audit that same view.
+        // The native state, logs, caches and charged work stay untouched.
+        RevealLogPause pause;
+        TurnSolver::ObserverIsolationScope isolate;
+        GameState merged = state;
+        MergeStagedIntoHand(merged);
+        if (Level() >= 2)
+        {
+            std::lock_guard<std::mutex> lk(g_print_mu);
+            std::fprintf(stderr, "[mana-oracle-stage] %s held=%zu hand=%zu->%zu | %s\n",
+                         Ctx(state, is_pre_combat).c_str(), state.ActivePlayer().staged_cards.size(),
+                         state.ActivePlayer().hand.size(), merged.ActivePlayer().hand.size(),
+                         BoardText(merged).c_str());
+        }
+        AuditDecision(merged, is_pre_combat);   // the merge emptied staged_cards
+        return;
+    }
     const auto t0 = std::chrono::steady_clock::now();
     g_decisions.fetch_add(1, std::memory_order_relaxed);
     RevealLogPause pause;   // quiet: no logger, no viewer sink, not the real game (g_real_resolution)
