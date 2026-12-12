@@ -1,0 +1,39 @@
+{
+  "utc": "2026-12-12T13:44:49.710211+00:00",
+  "scope": "UNADOPTED scratch; bounded static corrections reviewed by root b618f4; DOM only runtime0eeb4c, actual writer/protocol remains unrun; generic Karoo/Lotus label semantics open",
+  "patch_sha256": "a683afa38eb85b9ad35086aef82228310511b35e2a4e45274463f85ace535dcc",
+  "files": {
+    "src/core/GameEngine.cpp": {
+      "before": "d9986d1a602d0fcccefe839952776c599232fb868f8e8240d922b9596d5a9410",
+      "after": "da9462a3acad7b4662e04c89a5bd0e59b762f73cbcc9ded7e6d60075b5ecb42c"
+    },
+    "src/core/GameEngine.h": {
+      "before": "c0a07e0b90e0526e7a8ba0b37d41499b7e232ab39c8eeb28541a2d2b69601e81",
+      "after": "9def4473e019a6f4c6c544215441d385df2a98200bdfd2cadb10418f040fad3a"
+    },
+    "src/core/UpkeepPriority.h": {
+      "before": "4619d84836926d4b5a426caf0e7e49e01d05ffd9f8818f4d6cbbeac0bca528ec",
+      "after": "663653a963d86de4af6ff159c80445db6e1944661cd5e10a51258c01e704fdaa"
+    },
+    "src/main.cpp": {
+      "before": "b06f0e8cdb9fc0366adbddb30196289adf5ee8e30954c4a8f7f86d4c88966b76",
+      "after": "bc24902df4aca9fb2400b6cc213a92b0e38db1ed9c36f45d5ba7212013590168"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before": "685ec7b3bc865ec0c9c43e903407147353d2aedb252aa9188a2ed79d0702d793",
+      "after": "f3bb5de249148e3c9fef8db566c9efb2ce91dddb4ddca6a0445fe443fd16c24b"
+    },
+    "test/viewer_upkeep_priority_check.js": {
+      "before": null,
+      "after": "c24f6e1fc8c8565066409362072ef79d351f899068b4ede8ca7c2e4519809806"
+    },
+    "tools/play/DECISIONS.md": {
+      "before": "c5663905f80cf1ce6923076cdc8a1956d6059e40300d24c71e964df215dbcf9c",
+      "after": "5f1f91247b4572238fde8f8dffca560b093a31ecfce7d557899ff986427aa256"
+    },
+    "tools/play/index.html": {
+      "before": "83531c4b6712ef9ea2fb6028481db2862f9d226b18c5e0f2d6d13b0642764678",
+      "after": "ade2f47ac9a8e4d590059b3dd509869b45bea5694e4c28a5af33142aebc7130f"
+    }
+  }
+}

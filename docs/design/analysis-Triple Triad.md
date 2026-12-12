@@ -1,3 +1,11 @@
+## Sanctioned fixture repair under fresh verification — 2026-12-12 13:45 UTC
+
+V22 sourceb230ab645 FROZEN3,788 inputs; wrapper2880928/start53374080/session90097, exclusive final-only984 verified67a445. Registration requires five new fan families, then focused/human/prune/routine with signature checks. Test-only friend-seam repair is rebuilding; no actual result yet. V21 failure and V20 failure remain independently archived. No further source/input edits until original closure and after-proof.
+
+Prepared viewer/preflight bundle durably archived as unadopted-upkeep-viewer-v1.patch.gz (SHAa683afa38eb85b9ad35086aef82228310511b35e2a4e45274463f85ace535dcc) plus before/after member certificate and dependency/DOM evidence. Root b618f4 bounded review confirmed exact activation source/target and mana IDs; shared miracle availability matches live offer, execution cost/subtype/creature payment and exhausted cast cap. Unaffordable Accept is omitted and forged unavailable prefixes still reject without consuming the offer. Additional payable/capped/stale production fixture drafted. All UNADOPTED/UNBUILT; DOM0eeb4c/0 covers synthetic JSON through real client handlers only. General Karoo/Lotus label semantics and actual writer/protocol remain open. Root is mapping concrete post-cost early returns for the next required casting closure; no new broad design stage.
+
+Owner951 next13:55:50,2h14:05:52; standby100 next13:56:53; root3789 next13:46:59. Triple active/Coin parked; four launchers held, same goal ACTIVE. No closed-host/crash wake guarantee.
+
 ## Actual V21 compile failure preserved; sanctioned fixture seam repaired — 2026-12-12 13:46 UTC
 
 V21 original944/8c4fa6 ACTUAL exit1 (persistce7dc7), after.exit0/all3,788 frozen paths unchanged. Core library and mtg linked; new test_triad_permissions.cpp981 called private GameEngine::UpkeepStep directly, so unit compilation failed before tests. Exact original result/build/commands/proofs archived under v21. Corrected only fixture access through existing friend MtgTestSeam, retaining the real upkeep path and all assertions; no public API added. Fresh V22 must rebuild/register/run all five families and combined suites. Viewer/preflight remains separate scratch, unadopted.
