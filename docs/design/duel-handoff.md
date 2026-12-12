@@ -1111,3 +1111,27 @@ build/scratch/duel/replays_old/set2_nofd). CI 48774370067 watched in background.
   from private library knowledge (Ponder/Brainstorm tops). Telepathy is NOT in cards.json yet; a revealed hand must count as
   known in the NC model (nck `nc_known` is the mechanism).
 - K / per-sample budget: "The last item should not be a question yet." => not a question until the nck A/B is analysed.
+
+## Checkpoint 12-12 ~06:45 UTC
+
+- **Always-sweep LANDED** on feature/control-mode: 3ac4da4a9 + handoff 4c7a64c5a (rebased 9d6a640e9; src tree 4e256807c
+  identical to the gated one). Gates: build/units rc=0, identity 23/23 vs binland. Windows CI green.
+- **Cause of the always-sweep losses, named (agent #8, handoff `logs/duel/duel-cand11-fix-handoff-9.md` on
+  wip/duel-cand11-fix7 7ff6af963):** the lookahead's sweep before the projected attack. Deleting it recovers 10 of the 17
+  ->opp flips (D1). The type-static refresh / SBA side effect alone recovers none (D2). But that sweep is the FAITHFUL
+  model: in the real duel always-sweep fires before that attack. binland's projection allowed one extra opponent attack
+  and lost to it in 5200 of 6421 loop-live turns, which pessimism happened to push EE into early-loop lines. With the
+  faithful projection, fragile lines (Grove / EE / Wild Growth first) tie the safe ones on projected win turn, and the
+  ONE-sample forecast misses bursts (Decimator, Herald) and the Wave fading before Opalescence. The other 7 flips diverge
+  at T1/T2; M2 is the only other change there, not isolated.
+- **The fix is the nck multi-sample work already in flight** (K forecasts per opponent turn, switching
+  t_lookahead.forecast per sample; USER: "rollouts under uncertainty"). Not a new USER question; K stays "not a question
+  yet". The nck landing agent must rebase onto the always-sweep landing and include the c11fix5/c11fix7 ->opp flip keys
+  in its read.
+- **The NL arm was dropped** (pre-attack sweep deleted): it measures a deletion we would not adopt. Its patch is kept at
+  logs/duel/duel-cand11-fix7-nl.patch. Agent #8's ab.sh ran LD and NL as two 24-thread processes at once. The parent
+  replaced it with build/scratch/duel/c11fix7/ab/hx_lane.sh: HX (HEX_SEARCH deleted, model always on) vs LDm (landing)
+  on the 60 Merfolk duels, in the small-job lane; marker ab/HX.ALL.DONE; report `python3 ab/pair8.py HX LDm`.
+  Gates chain c11fix7/gates (PID 3762993). On pass + HX not worse: land the HEX commit from wip/duel-cand11-fix7.
+- **nck A/B:** NK arm 1038/1199 at 06:21; NA arm next. Then the landing agent from
+  .claude/worktrees/duel-nc-k/logs/duel/duel-nc-k-handoff.md. Then set3.
