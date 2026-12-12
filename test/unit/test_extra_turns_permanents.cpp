@@ -903,15 +903,20 @@ TEST_CASE("native combat declaration: actual Titan resolution owns its complete 
     auto state = NativeDefenderNodeBoard(); state.deck_has_land_search = true;
     Put(state,"Primeval Titan",8);
     state.players[0].library.push_back(Copy("Mountain",14));
+    state.players[0].library.push_back(Copy("Forest",15));
+    // Two distinct full pairs (FF/FM) enter the searched branch, rather than
+    // the trivial one-pair return. The unchosen land also funds the next draw.
+    REQUIRE(LandSearchPicks(state,0,LandSearchSpecOf(Def("Primeval Titan").params)).size() >= 2);
     const auto declarations = AttackDefenderDeclarations{{7,2},{8,1}};
     const auto captured = CaptureDeclaredAttackTriggers(state,0,{0,1},declarations);
     REQUIRE(captured.has_value());
     CHECK_FALSE(TurnSolver::DecisionRootOpen());
+    // Open the real current M2 search so the finite root is charged by its nested solve.
     SearchBudget budget(1000000);
-    const int pin = TurnSolver::ChooseRealAttackLand(state,{0,1},false,1,2,&budget,false,
+    const int pin = TurnSolver::ChooseRealAttackLand(state,{0,1},false,1,2,&budget,true,
         CombatContinuationPosition::Regular,&*captured);
     CHECK(pin >= 0); CHECK_FALSE(TurnSolver::DecisionRootOpen()); CHECK(budget.Used() > 0);
-    AIEngine ai(MulliganProfile::DefaultProfile(),1,0); ai.SetMaxTurns(2);
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0); ai.SetMaxTurns(2); ai.SetSearchPostCombat(true);
     auto actual = state; GameEngine game(ai); MtgTestSeam::GeCombatPhase(game,actual);
     CHECK(actual.opponent2_library.empty()); CHECK(actual.players[1].library.size() == 21);
     CHECK(actual.exile.size() == 20); CHECK_FALSE(OpponentHasLost(actual));
@@ -985,4 +990,25 @@ TEST_CASE("native combat declaration: live per-attacker choices stay isolated fr
     g_play_attack_defender_chooser = &invalid;
     CHECK_THROWS_AS(ai.DecideAttackDefenders(state,{0,1},CombatContinuationPosition::Regular),std::runtime_error);
     CHECK(state.exile.empty()); CHECK_FALSE(state.battlefield.front().tapped);
+}
+
+TEST_CASE("native combat declaration: a searched keep trial chooses the same failed-draw head as actual play")
+{
+    Load(); HumanPlaySuppress autonomous;
+    auto initial = NativeDefenderNodeBoard(); initial.turn_number = 1;
+    initial.phase = Phase::Ending; initial.step = Step::Cleanup;
+    // Only T2 lies inside the horizon. Head1 has one successful draw after exile;
+    // head2 loses on that draw. No life-total/combat kill can mask the declaration.
+    TurnSolver::ClearPerGameCaches();
+    AIEngine actual_ai(MulliganProfile::DefaultProfile(),1,0); actual_ai.SetMaxTurns(2);
+    GameEngine actual_game(actual_ai); auto actual = initial;
+    const int actual_win = actual_game.PlayOutFrom(actual,2,GameEngine::ResumeAt::NewTurn);
+    REQUIRE(actual_win == 2); CHECK(actual.opponent2_library.empty());
+    CHECK(actual.players[1].library.size() == 20); CHECK(actual.exile.size() == 20);
+    TurnSolver::ClearPerGameCaches();
+    AIEngine trial_ai(MulliganProfile::DefaultProfile(),1,0); trial_ai.SetMaxTurns(2);
+    const int trial_win = trial_ai.RolloutKeepWinTurn(initial,0,2);
+    CHECK(trial_win == actual_win);
+    CHECK(initial.opponent2_library.size() == 20); CHECK(initial.players[1].library.size() == 21);
+    CHECK(initial.exile.empty()); CHECK(initial.players[0].library.size() == 1);
 }

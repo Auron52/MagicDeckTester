@@ -72,6 +72,22 @@ void QueueKeranosActualDraw(GameState& state, int player_index, bool card_is_lan
     }
 }
 
+// Native opponent mill is a library-to-graveyard event, not a death. Keep
+// each physical card's owner and queue its entry trigger without resolving it
+// in the middle of the mill. The legacy inline path remains unchanged.
+int opponentdeck::detail::MillNativeToGraveyard(GameState& state, int n)
+{
+    auto& library = state.players[1].library;
+    int milled = 0;
+    while (milled < n && !library.empty())
+    {
+        Card card = library.DrawTop();
+        EnterCardOwnersGraveyard(state,1,std::move(card));
+        ++milled;
+    }
+    return milled;
+}
+
 // ---- Human-play tutor pick, asked at RESOLUTION off the LIVE zone -----------------------------
 // Shared by both of PerformTutor's human routes: the no-baked-target route (an ETB off a PUT) and
 // the CAST route (`human_repick`, below). Returns Chosen + `out` = the fetched name, Declined

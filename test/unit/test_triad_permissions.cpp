@@ -2687,3 +2687,112 @@ TEST_CASE("native rollout horizon: returned plans keep this turn's depth through
         CHECK(initial.battlefield.front().tapped); CHECK(initial.exile.size() == 1);
     }
 }
+
+TEST_CASE("native graveyard trigger: one opponent mill retains every physical entry before either shuffle")
+{
+    HumanPlaySuppress autonomous;
+    GameState initial; initial.phase = Phase::PreCombatMain;
+    initial.triad_rules_observable = true; initial.opponent_library_dealt = true;
+    initial.opponent2_slot = 0;
+    for (const auto& entry : std::vector<std::pair<const char*,int>>{
+        {"Emrakul, the Aeons Torn",100010},{"Ulamog, the Infinite Gyre",100011},{"Forest",100012}})
+    {
+        Card card = TriadCard(entry.first,entry.second);
+        card.m_origin_head = Card::OriginHead::Player1;
+        initial.players[1].library.push_back(card);
+    }
+    Card other = TriadCard("Forest",110013); other.m_origin_head = Card::OriginHead::Opponent2;
+    initial.opponent2_library.push_back(other);
+    CHECK(opponentdeck::MillToGraveyard(initial,0) == 0);
+    CHECK(opponentdeck::MillToGraveyard(initial,-1) == 0);
+    CHECK(initial.players[1].library.size() == 3);
+    REQUIRE(opponentdeck::MillToGraveyard(initial,13) == 3);
+    REQUIRE(initial.stack.size() == 2);
+    REQUIRE(initial.players[1].graveyard.size() == 3);
+    CHECK(initial.players[1].library.empty());
+    CHECK_FALSE(initial.opponent_decked); CHECK_FALSE(initial.creature_died_this_turn);
+    CHECK(initial.stack[0].source.m_number == 100010);
+    CHECK(initial.stack[1].source.m_number == 100011);
+    for (const auto& trigger : initial.stack)
+    {
+        CHECK(trigger.trigger_kind == StackEntry::TriggerKind::GraveyardShuffle);
+        CHECK(trigger.controller_index == 1); CHECK(trigger.player_target == 1);
+        CHECK(trigger.source.m_origin_head == Card::OriginHead::Player1);
+    }
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    REQUIRE(game.PassUpkeepPriority(initial));
+    CHECK(initial.stack.size() == 1); CHECK(initial.players[1].graveyard.empty());
+    CHECK(initial.players[1].library.size() == 3);
+    REQUIRE(game.PassUpkeepPriority(initial));
+    CHECK(initial.stack.empty()); CHECK(initial.players[1].library.size() == 3);
+    CHECK(initial.opponent2_library.size() == 1); CHECK(initial.opponent2_graveyard.empty());
+    CHECK(initial.opponent2_library.front().m_number == 110013);
+    CHECK_FALSE(OpponentHasLost(initial));
+
+    GameState undealt; undealt.triad_rules_observable = true;
+    undealt.players[1].library.push_back(TriadCard("Forest",100020));
+    CHECK(opponentdeck::MillToGraveyard(undealt,1) == 0);
+    CHECK(undealt.players[1].library.size() == 1);
+    GameState legacy; legacy.opponent_library_dealt = true;
+    legacy.players[1].library.push_back(TriadCard("Forest",100021));
+    CHECK(opponentdeck::MillToGraveyard(legacy,1) == 1);
+    CHECK(legacy.players[1].graveyard.size() == 1); CHECK(legacy.opponent_decked);
+    CHECK(legacy.stack.empty());
+}
+
+TEST_CASE("native graveyard main: a foreign mill spell leaves both opponent shuffle triggers answerable")
+{
+    HumanPlaySuppress autonomous;
+    for (const bool pre : {true,false})
+    {
+        GameState state; state.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        state.triad_rules_observable = true; state.opponent_library_dealt = true;
+        state.opponent2_slot = 0; // the granted source physically belongs to the second opponent
+        state.turn_number = 2; state.players[1].life = 3; state.floating_mana.red = 1;
+        Card trap = TriadCard("Archive Trap",110040); trap.m_origin_head = Card::OriginHead::Opponent2;
+        state.exile.push_back(trap);
+        state.exile_play_permissions.push_back({110040,0,state.TurnSeq(),true});
+        state.players[0].hand.push_back(TriadCard("Lightning Bolt",7));
+        for (const auto& entry : std::vector<std::pair<const char*,int>>{
+            {"Emrakul, the Aeons Torn",100010},{"Ulamog, the Infinite Gyre",100011},{"Forest",100012}})
+        {
+            Card card = TriadCard(entry.first,entry.second); card.m_origin_head = Card::OriginHead::Player1;
+            state.players[1].library.push_back(card);
+        }
+        const auto casts = TurnSolver::CollectActionsForTest(state,pre);
+        const auto cast = std::find_if(casts.begin(),casts.end(),[](const Action& action)
+        { return action.kind == Action::Kind::CastFromHand && action.exile_cast_source_number == 110040
+            && action.tutor_target.empty(); });
+        REQUIRE(cast != casts.end());
+        AIEngine ai(MulliganProfile::DefaultProfile(),1,20); GameEngine game(ai);
+        REQUIRE(ai.CastMainSpell(state,*cast,pre));
+        REQUIRE(state.stack.size() == 1);
+        REQUIRE(game.PassUpkeepPriority(state));
+        REQUIRE(state.stack.size() == 2);
+        CHECK(state.players[1].graveyard.size() == 3); CHECK(state.players[1].library.empty());
+        REQUIRE(state.opponent2_graveyard.size() == 1);
+        CHECK(state.opponent2_graveyard.front().m_number == 110040);
+        CHECK_FALSE(OpponentHasLost(state));
+        auto script = std::make_shared<UpkeepResponseScript>();
+        GameState chosen = state;
+        AppendUpkeepChoice(chosen,game,*script,[](const auto& choice)
+        { return choice.kind == UpkeepResponseChoice::Kind::Spell && choice.action.cast_card_number == 7; });
+        AppendUpkeepChoice(chosen,game,*script,[](const auto& choice)
+        { return choice.kind == UpkeepResponseChoice::Kind::Pass; },true);
+        TurnSolver::Plan response; response.land_decided = true;
+        response.main_preparation = std::shared_ptr<const UpkeepResponseScript>(script);
+        GameState forecast = state;
+        REQUIRE(TurnSolver::ApplyMainPreparation(forecast,response,pre));
+        GameState actual = state;
+        if (!pre) { ai.SetSearchPostCombat(true); actual.uses_second_main = true; }
+        MtgTestSeam::CommitPhasePlan(ai,response,pre);
+        ai.TakeTurn(actual,pre,[&](GameState& s) { MtgTestSeam::GeResolveStack(game,s); });
+        for (const GameState* result : {static_cast<const GameState*>(&forecast),static_cast<const GameState*>(&actual)})
+        {
+            CHECK(OpponentHasLost(*result)); CHECK_FALSE(SelfHasLost(*result));
+            CHECK(result->stack.size() == 2); CHECK(result->players[1].graveyard.size() == 3);
+            CHECK(result->players[1].library.empty()); CHECK(result->spells_cast_this_turn == 2);
+            CHECK(result->opponent2_graveyard.size() == 1);
+        }
+    }
+}

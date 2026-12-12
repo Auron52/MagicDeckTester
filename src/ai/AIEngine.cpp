@@ -3552,7 +3552,9 @@ AttackDefenderDeclarations AIEngine::DecideAttackDefenders(GameState& state,
     }
     if (HumanPlayActive() || m_external_chooser)
     { throw std::logic_error("uncovered human defending-head declaration"); }
-    if (m_in_rollout || m_lookahead_depth <= 0) { return *fallback; }
+    // A keep/bottom trial marks the whole GameEngine playout as a rollout;
+    // its ordinary searched turns still have the same positive decision depth.
+    if (m_lookahead_depth <= 0) { return *fallback; }
     UnbudgetedPlayScope unbudgeted(m_budget_ms <= 0);
     TurnSolver::SearchLeafDepthScope leaf(m_profile.search_leaf_depth,m_profile.search_leaf_first_turn_depth);
     DeckShapeScope shape(m_profile);

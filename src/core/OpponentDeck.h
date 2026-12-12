@@ -510,9 +510,15 @@ inline int TakeFromTop(GameState& state, int n)
 // Literal mill: cards move from the opponent's library into their graveyard.
 // Keep the same immediate deck-out projection as TakeFromTop: the passive
 // opponent's next draw is unavoidable before our next turn.
+namespace detail {
+// Defined beside the owned graveyard-entry dispatcher, without importing
+// SpellEffects.h into this passive-opponent header.
+int MillNativeToGraveyard(GameState& state, int n);
+}
 inline int MillToGraveyard(GameState& state, int n)
 {
     if (!state.opponent_library_dealt || n <= 0) { return 0; }
+    if (state.triad_rules_observable) { return detail::MillNativeToGraveyard(state,n); }
     Player& opp = state.players[1];
     int milled = 0;
     for (; milled < n && !opp.library.empty(); ++milled)

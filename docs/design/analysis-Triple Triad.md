@@ -1,3 +1,9 @@
+## Reviewed trial, Titan setup and mill packet adopted for V50 — 2026-12-12T20:59:19.546453+00:00
+
+After true V49 RED/archive e738c48f5, all5 exact-before checks passed. Sequentially adopted the bounded reviewed trial guard (only the new defender whole-trial bypass removed), Titan fixture correction (two legal pairs and explicit nested M2 search; root2b2b4a) and native opponent-mill owner-entry helper (root2375da). Three new families require48registration/34isolated with all current full gates retained. C++ runtime PENDING; last combined PASS remainsV48. No additional-cost reservation/cleanup/APNAP/simultaneous-event admission follows.
+
+Owner2170 next21:00:49.146162/two-hour22:05:50.406669; root4521 next21:16:57.422559; standby158 next21:01:51.638935. Same ACTIVE objective/solewriter, protected jobs unchanged. Next freeze exact5 changed paths from V49, launch V50 in small lane and own original completion+afterproof.
+
 ## V49 genuine default-stage RED preserved — 2026-12-12T20:55:03.181825+00:00
 
 Original2185/7ee3f2 exit1 stored before persistence2dc65c/0; independentafd89f/0 confirms durable/store agreement. Fresh build46/46 PASS,45 registrations, hook2/70 PASS. Default31 cases30pass/1fail,2525assertions2523pass/2fail,118signature comparisons0mismatch. Only failures are Titan fixture913 pin=-1 and budget.Used()==0: its one Forest plus one Mountain supply exactly one legal full pair, so the tested helper takes the trivial no-search return. Human/later combined/prune/routine/writer/DOM stages UNRUN. Body1/after0/outer1; all3791 source/input+1837external+3scripts unchanged. Exact original/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v49. Last combined PASS remainsV48; no production defect or declaration-node admission inferred.
