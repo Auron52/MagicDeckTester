@@ -1,3 +1,36 @@
+## Active owner checkpoint — 2026-12-12 01:50 UTC
+
+Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE. Typed-v1 completion831
+ACTUAL0/chunkd958de: buildPASS,focus10/624/allreg333/3,360,079PASS,18,390sig0,
+539afterproofPASS. Actual receipt persisted; known unsupported activation gaps
+prevent adoption. Native opponentland source5ab9411e2 pushed; Windows48913057548
+pending, finalwatch858/session13201 LIVE (ancestor5b running,2c6 cancelled).
+
+Typed-v2 deliberately stopped at correction boundary: exact-argv Ninja2720237
+SIGINT, completion864 ACTUAL2/chunk1c9818, controlled-stop.json +539after-stop
+proofPASS. NO runtime/OOM result. Root found actualZiggurat restrictedmana and
+Gemstone/Tendo/Vivid counter costs beyond initialHubguard. Current v3 shared
+free-unit predicate covers factory/validator/NULL execution; fetch/sacrifice/feed/
+scaled/storage/domain/fuel/energy/counter/depletion/restricted/pain/drip/aura/
+damage-event modes remain with ordinarypayer. New actualDB fixtures check Hub
+energy, six unsupported source shapes, Ziggurat cannotpaySpasm and Minecounter/
+sacrifice payment. Physical Approx bytes include owned vector object bothsites.
+
+FRESH v3 SOURCE/INPUTS FROZEN: PRIMARY hinata-spasm-literal-v3/run.sh wrapper2721195/
+body2721208/session6117/completion884LIVE.539beforePASS,2compiler4GiBslots,
+freshnproc32/admission20GiB<23.5GiB. No currentbuild/runtime verdict. Prepared-only
+literal-runtime-v1 has16exactjobs/parsedabandon_units0, strict IDs/FNV/trace/sig/
+truechild checks and18baselineinputs closed. Root reviewed conditionalPASS; retarget
+allv2 buildreceipt/closure paths to FINALcurrentbuild before launch. Controls are
+measured for deltas; sixON comparison uses native5ab, no false inertness/costwaiver.
+
+Owner2h actual01:46:16 fire833 harvested0/chunk5f85ab, timers+CG healthy/OOM0;
+next2h03:46:16, owner01:56:15. Newnextfire876/session93585/PID2720795 verified.
+Root01:42 actualfire checked, next02:07/cell2724; v4 standby next01:56:26.
+ProtectedCG2688203/cell534 remainsACTIVE/FROZEN,11physical/180 only. Legaleligible
+DotHresponse/causalproof and same-head/literal/quality/cost/integration gates remain
+OPEN. No cap/default/GT/shared/PRIMARY/viewer change; active-hosttimersonly.
+
 ## Active owner checkpoint — 2026-12-12 01:40 UTC
 
 Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE. Root is bounded
