@@ -27,28 +27,50 @@ inline thread_local SampleFn t_sample = nullptr;
 inline thread_local void*    t_sample_ctx = nullptr;
 inline void InstallSample(int k) { if (t_sample != nullptr) { t_sample(t_sample_ctx, k); } }
 
-// THE ROOT KEY: what the side commits to at the root before the hidden cards are known -- the land decision and the
-// actions in order (card, X, targets). Not the recorded breakpoint continuation (bp_choice, breakpoint_actions): under
-// non-clairvoyant play a continuation after a draw is re-solved when the draw is seen, so it is not part of the root
-// decision. Every plan that does nothing (no action; no land, or the land left to the heuristic) is one key, "<pass>",
-// so the idle pass is one candidate whatever its sub-decision axes.
-inline std::string RootKey(const TurnSolver::Plan& p)
+// THE ROOT KEY: what the side commits to at the root before the hidden cards are known -- the land decision (with its
+// sub-decisions: the fetch target and the face) and the actions in order (card, X, targets). Not the recorded
+// breakpoint continuation (bp_choice, breakpoint_actions): under non-clairvoyant play a continuation after a draw is
+// re-solved when the draw is seen, so it is not part of the root decision. Every plan that does nothing (no action; no
+// land, or the land left to the heuristic) is one key, "<pass>", so the idle pass is one candidate whatever its
+// sub-decision axes.
+// `root` (the state the plan was found on; null = numbers as they are): an Aura's target that is a card of the side's
+// OWN LIBRARY at the root (a land the plan fetches this turn and then enchants: fetch + Utopia Sprawl / Wild Growth) is
+// keyed by its NAME, not its card number. Which copy a fetch takes is a fact of the sample (the library order), so by
+// number the same decision got a different key on every sample (@44 / @43 / @42) and was dropped as "not playable on
+// every sample" -- every fetch-then-Aura plan was excluded at K > 1 (duel-nc.md 6.9). Copies of one card are the same
+// decision: an identity fold.
+inline std::string TargetKey(int n, const GameState* root)
+{
+    if (root != nullptr && n > 0)
+    {
+        const Player& me = root->players[static_cast<std::size_t>(root->active_player_index)];
+        for (std::size_t i = 0; i < me.library.size(); ++i)
+        {
+            const Card& c = me.library.RawAt(i);
+            if (c.m_number == n) { return "L:" + c.m_name.str(); }
+        }
+    }
+    return std::to_string(n);
+}
+inline std::string RootKey(const TurnSolver::Plan& p, const GameState* root = nullptr)
 {
     if (p.actions.empty() && (!p.land_decided || p.land_to_play.empty())) { return "<pass>"; }
     std::string s = p.land_decided ? "land=" + p.land_to_play : "land=(heuristic)";
+    if (!p.fetch_target.empty()) { s += ">" + p.fetch_target; }
+    if (!p.land_face.empty()) { s += "/" + p.land_face; }
     for (const Action& a : p.actions)
     {
         s += " + " + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str();
         if (a.chosen_x > 0) { s += "(x" + std::to_string(a.chosen_x) + ")"; }
-        if (a.enchant_target != 0) { s += "@" + std::to_string(a.enchant_target); }
+        if (a.enchant_target != 0) { s += "@" + TargetKey(a.enchant_target, root); }
         if (!a.tutor_target.empty()) { s += ">" + a.tutor_target; }
     }
     if (p.legend_keep_turn != 0) { s += " lkeep" + std::to_string(static_cast<int>(p.legend_keep_turn)); }
     if (p.upkeep_legend_keep_choice >= 0) { s += " ulkeep" + std::to_string(static_cast<int>(p.upkeep_legend_keep_choice)); }
     return s;
 }
-inline std::string RootKey(const TurnSolver::SearchLine& l)
-{ return l.phases.empty() ? std::string("<none>") : RootKey(l.phases.front().plan); }
+inline std::string RootKey(const TurnSolver::SearchLine& l, const GameState* root = nullptr)
+{ return l.phases.empty() ? std::string("<none>") : RootKey(l.phases.front().plan, root); }
 
 // THE ROOT FILTER: read at the root of the side's main-phase search only (FSLineWin's outermost node: its plan loop and
 // its breakpoint / tranche / Revelation wave loops). `include` = only plans whose key is in `keys`; otherwise every plan
@@ -58,10 +80,11 @@ struct RootFilter
     bool active = false;
     bool include = true;
     std::vector<std::string> keys;
+    const GameState* root = nullptr;   // the root state the keys were made for (RootKey's `root`)
     bool Admit(const TurnSolver::Plan& p) const
     {
         if (!active) { return true; }
-        const std::string k = RootKey(p);
+        const std::string k = RootKey(p, root);
         bool in = false;
         for (const std::string& x : keys) { if (x == k) { in = true; break; } }
         return include ? in : !in;
@@ -71,8 +94,8 @@ inline thread_local RootFilter t_filter;
 struct FilterScope
 {
     RootFilter saved;
-    FilterScope(bool include, std::vector<std::string> keys) : saved(t_filter)
-    { t_filter.active = true; t_filter.include = include; t_filter.keys = std::move(keys); }
+    FilterScope(bool include, std::vector<std::string> keys, const GameState* root = nullptr) : saved(t_filter)
+    { t_filter.active = true; t_filter.include = include; t_filter.keys = std::move(keys); t_filter.root = root; }
     ~FilterScope() { t_filter = saved; }
     FilterScope(const FilterScope&) = delete;
     FilterScope& operator=(const FilterScope&) = delete;

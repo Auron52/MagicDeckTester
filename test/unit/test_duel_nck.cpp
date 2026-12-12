@@ -188,6 +188,53 @@ TEST_CASE("duel NC K: the root key names the root decision, not its re-solved co
     CHECK_FALSE(nck::t_filter.active);
 }
 
+TEST_CASE("duel NC K: an Aura on a land fetched this turn is one root decision on every sample (target keyed by name)")
+{
+    // The defect the nck A/B exposed (duel-nc.md 6.9): fetch -> Utopia Sprawl on the fetched land named the fetched
+    // copy's card number, which is a fact of the sample's library order (@44 on one sample, @43 / @42 on the others),
+    // so the plan was "not playable on every sample" and dropped. Keyed against its root state, a target that is a card
+    // of the side's own library is keyed by name; a target on the battlefield or in hand keeps its number.
+    EnsureCardsNck();
+    GameState s0;
+    s0.active_player_index = 0;
+    std::vector<Card> lib;
+    for (int i = 0; i < 6; ++i) { lib.push_back(CardNck(i % 2 == 0 ? "Forest" : "Lightning Bolt", 40 + i)); }
+    s0.players[0].library.assign(lib.begin(), lib.end());   // Forests 40, 42, 44
+    Permanent onb;
+    onb.card = CardNck("Forest", 7);
+    s0.battlefield.push_back(onb);
+    auto plan = [](int target)
+    {
+        TurnSolver::Plan p;
+        p.land_decided = true;
+        p.land_to_play = "Windswept Heath";
+        Action aura;
+        aura.kind = Action::Kind::CastFromHand;
+        aura.card_name = CardNck("Llanowar Elves", 3).m_name;   // any card: only the key's target field matters here
+        aura.enchant_target = target;
+        p.actions.push_back(aura);
+        return p;
+    };
+    // By number (no root): three keys for one decision.
+    CHECK(nck::RootKey(plan(44)) != nck::RootKey(plan(42)));
+    // Against the root state: one key; and a battlefield target keeps its number.
+    CHECK(nck::RootKey(plan(44), &s0) == nck::RootKey(plan(42), &s0));
+    CHECK(nck::RootKey(plan(44), &s0) == nck::RootKey(plan(40), &s0));
+    CHECK(nck::RootKey(plan(44), &s0) != nck::RootKey(plan(7), &s0));
+    CHECK(nck::RootKey(plan(7), &s0) == nck::RootKey(plan(7)));
+    // The filter keyed against a root admits any copy.
+    {
+        nck::FilterScope f(true, { nck::RootKey(plan(44), &s0) }, &s0);
+        CHECK(nck::t_filter.Admit(plan(42)));
+        CHECK_FALSE(nck::t_filter.Admit(plan(7)));
+    }
+    // The fetch target and the land face are root sub-decisions: different targets are different keys.
+    TurnSolver::Plan f1 = plan(7), f2 = plan(7);
+    f1.fetch_target = "Forest";
+    f2.fetch_target = "Temple Garden";
+    CHECK(nck::RootKey(f1) != nck::RootKey(f2));
+}
+
 TEST_CASE("duel NC K: the opponent's joint samples are stratified, unbiased and keep the multiset")
 {
     CanonOn canon;

@@ -5144,7 +5144,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             depths.push_back(kd);
                         }
                         std::vector<std::string> own(static_cast<std::size_t>(K));
-                        for (int k = 0; k < K; ++k) { own[static_cast<std::size_t>(k)] = nck::RootKey(lines[static_cast<std::size_t>(k)]); }
+                        for (int k = 0; k < K; ++k)
+                        { own[static_cast<std::size_t>(k)] = nck::RootKey(lines[static_cast<std::size_t>(k)], &views[static_cast<std::size_t>(k)]); }
                         std::vector<std::string> cand;   // candidate keys: sample order (sample 0 = the K = 1 answer first)
                         auto add_cand = [&](const std::string& key)
                         {
@@ -5190,7 +5191,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                             continue;
                                         }
                                         if (values[c][kk] < 0) { continue; }
-                                        nck::FilterScope _f(true, { cand[c] });
+                                        nck::FilterScope _f(true, { cand[c] }, &views[kk]);
                                         int pd = depths[kk];
                                         SearchBudget pb = DecisionBudget();
                                         TurnSolver::SearchLine pl = TurnSolver::FullSearchLineHybrid(
@@ -5203,7 +5204,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                             vp_here ? m_profile.value_play.escalation_r : -1.0,
                                             /*allow_chain_tape=*/!m_in_rollout);
                                         extra += pb.Used();
-                                        if (nck::RootKey(pl) != cand[c]) { values[c][kk] = -1; continue; }
+                                        if (nck::RootKey(pl, &views[kk]) != cand[c]) { values[c][kk] = -1; continue; }
                                         values[c][kk] = pl.win_turn;
                                         if (!have[c]) { cline[c] = std::move(pl); cdepth[c] = pd; have[c] = true; }
                                     }
@@ -5218,7 +5219,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 for (int k = 0; k < K; ++k)
                                 {
                                     nck::InstallSample(k);
-                                    nck::FilterScope _f(false, cand);
+                                    nck::FilterScope _f(false, cand, &views[static_cast<std::size_t>(k)]);
                                     int xd = depths[static_cast<std::size_t>(k)];
                                     SearchBudget xb = DecisionBudget();
                                     TurnSolver::SearchLine xl = TurnSolver::FullSearchLineHybrid(
@@ -5231,7 +5232,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         vp_here ? m_profile.value_play.escalation_r : -1.0,
                                         /*allow_chain_tape=*/!m_in_rollout);
                                     extra += xb.Used();
-                                    add_cand(nck::RootKey(xl));
+                                    add_cand(nck::RootKey(xl, &views[static_cast<std::size_t>(k)]));
                                 }
                                 if (cand.size() == before) { break; }   // no root plan left unscored on any sample
                                 ++rounds;
@@ -5271,7 +5272,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                      "pick=%d changed=%d extra_units=%lld\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
-                                     nck::RootKey(chosen) != own[0] ? 1 : 0, extra);
+                                     (n_prop > 1 && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra);
                         line = std::move(chosen);
                         searched_depth = chosen_depth;
                     }
