@@ -190,8 +190,12 @@ TEST_CASE("Restricted Aura on a new creature: Bogle -> Ethereal Armor -> Daybrea
     CHECK(ap->aura_attached_to == bogle);
     CHECK(cp->aura_attached_to == bogle);
     // The Auras' bonus on the Bogle: Ethereal Armor +1 per enchantment we control (2) + Coronet +3 = +5
-    // (a 6-power Bogle).
+    // (a 6/6 Bogle). The same toughness must reach both the state-based lethal check and combat,
+    // without adding the Aura bonus twice in CombatToughnessOf.
     CHECK(AuraBonusFor(*bp, after).first == 5);
+    CHECK(AuraBonusFor(*bp, after).second == 5);
+    CHECK(LethalToughness(*bp, after) == 6);
+    CHECK(CombatToughnessOf(*bp, after) == 6);
 
     int lines = 0;
     CheckEveryRestrictedLineSound(b, plans, "Daybreak Coronet", &lines);

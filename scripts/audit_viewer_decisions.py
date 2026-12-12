@@ -117,6 +117,7 @@ MANIFEST = {
     "keranos_first_draw":   ("target",             truthy),
     "klothys_first_main":   ("tutor_etb",          truthy),
     "targeting":             ("target",               real_target),
+    "aura_can_target_opponent_creature": ("target", truthy),  # Keen Sense: choose either player's creature as Aura host.
     "spectacle_cost":        ("target",               truthy),   # cast post-combat, still targets
     # Needle Drop (2026-11-17): "any target that was dealt damage this turn" -- the `target` decision over
     # the FILTERED cast-time list (FixedBurnCandidates); cast post-combat like spectacle.
@@ -1976,6 +1977,7 @@ INERT_PARAMS = {
     # --- Auras (Bogles): effect/stat/trigger detail params -- no interactive player choice ---
     "aura_power_bonus": "aura stat grant (rides is_aura)", "aura_tough_bonus": "aura stat grant (rides is_aura)",
     "aura_grants_lifelink": "automatic lifelink grant, no choice",
+    "aura_damage_life_gain": "mandatory Spirit Link or Armadillo Cloak damage trigger; life gain has no target or mode",
     "aura_scale_kind": "aura scaling selector (rides is_aura)", "aura_scale_power": "aura scaling stat (rides is_aura)",
     "aura_scale_tough": "aura scaling stat (rides is_aura)",
     "aura_enchant_requires": "aura enchant-target restriction (narrows the is_aura main_phase variants)",

@@ -52,6 +52,7 @@ declare -A DECK_FILE=(
   [shadowborn]="decks/Shadowborn Apostle/Shadowborn Apostle.cod"
   [dragonstorm]=decks/Dragonstorm/Dragonstorm.cod
   [auras]=decks/Auras/Auras.cod
+  [modernauras]="decks/Modern Auras/Modern Auras.cod"
   [goblins]=decks/Goblins/Goblins.cod
   [creature_giving]="decks/Creature Giving/Creature Giving.cod"
   [mirrorwing]="decks/Mirrorwing Dragon/Mirrorwing Dragon.cod"
@@ -140,6 +141,7 @@ declare -A DECK_PROF=(
   [shadowborn]="decks/Shadowborn Apostle/Shadowborn Apostle.profile.json"
   [dragonstorm]=decks/Dragonstorm/Dragonstorm.profile.json
   [auras]=decks/Auras/Auras.profile.json
+  [modernauras]="decks/Modern Auras/Modern Auras.profile.json"
   [goblins]=decks/Goblins/Goblins.profile.json
   [creature_giving]="decks/Creature Giving/Creature Giving.profile.json"
   [mirrorwing]="decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json"
@@ -225,6 +227,12 @@ declare -A DECK_PROF=(
 # into turn 11 -- legal but volatile), and slivers actively spins on its heavy tail. The
 # deeper/generous budgets live in OVERNIGHT instead. See search-perf-investigation memory.
 SMOKE_CASES=(
+  # Modern Auras: pre-artifact entry shape at shipped d5/b20. The 2HG canary checks the
+  # 30-life combat clock. Admission still requires the same-run Hinata cost gate.
+  "modernauras    0 1001 1000  0"
+  "modernauras    3 1001   10 10"
+  "modernauras    5 1001   40 20"
+  "modernauras2hg 5 1001   20 20"
   # Zombies: pre-keep-table entry set. Gray Merchant drains each opponent, so 2HG has its own canary.
   "zombies    0 1001 1000  0"
   "zombies    3 1001   50 10"
@@ -973,6 +981,12 @@ SMOKE_CASES=(
 REGRESSION_CASES=(
   "creaturelessburn 3 30002 3 0"
   "creaturelessburn 5 30002 3 0"
+  # Modern Auras: pre-artifact entry shape; see the SMOKE block.
+  "modernauras    0 2002 1000  0"
+  "modernauras    3 2002   15 10"
+  "modernauras    5 2002   60 20"
+  "modernauras    5 3003   60 20"
+  "modernauras2hg 5 2002   30 20"
   # Costly seed-1001 smoke tails. The sixth field is the original global game index;
   # seed = 1001 + that index, so --both still runs exactly the old game set.
   "mazesend      5 1041   92  20 40"
@@ -1697,6 +1711,16 @@ REGRESSION_CASES=(
 OVERNIGHT_CASES=(
   "creaturelessburn 3 30061 3 0"
   "creaturelessburn 5 30061 3 0"
+  # Modern Auras: pre-artifact entry shape; see the SMOKE block.
+  "modernauras 0  4004 2000  0"
+  "modernauras 0  6006 2000  0"
+  "modernauras 0  8008 2000  0"
+  "modernauras 0 10010 2000  0"
+  "modernauras 3  4004   25 10"
+  "modernauras 5  4004  300 20"
+  "modernauras 5  5005  300 20"
+  "modernauras 5  6006  300 20"
+  "modernauras 5  7007  300 20"
   "zombies       3 30381    5  0"
   "zombies       5 30381    5  0"
   "zombies       0  4004 2000  0"

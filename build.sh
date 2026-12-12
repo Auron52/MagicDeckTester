@@ -32,6 +32,7 @@
 #   ./build.sh pgo decks/<Deck>          # PGO+LTO, trained on that deck only
 #   ./build.sh <mode> -- --target mtg-test # build the full unit executable on demand
 #   ./build.sh <mode> -- --target mtg-regression-test # build the small regression unit executable
+#   MTG_BUILD_STAGED=1 MTG_BUILD_JOBS=4 ./build.sh # Release: compile two memory-heavy objects first
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -158,6 +159,14 @@ fi
 # MTG_BUILD_JOBS caps the compile parallelism so several worktree builds can share the box without
 # oversubscribing it (total threads <= cores; load ~75 has coincided with 9p mount drops). Default: nproc.
 jobs="${MTG_BUILD_JOBS:-$(nproc 2>/dev/null || echo 4)}"
+if [ "${MTG_BUILD_STAGED:-0}" = 1 ] && [ "$jobs" -gt 1 ] && [ "$cfg" = Release ]; then
+  # These two -O3 translation units peak at roughly 4 GiB and 3 GiB RSS. Build them
+  # alone before allowing the smaller objects to use the requested parallelism.
+  echo ">>> build: staging heavy Release objects on 1 job"
+  ninja -C build -f build-Release.ninja -j1 \
+    CMakeFiles/mtg-core.dir/Release/src/ai/TurnSolver.cpp.o \
+    CMakeFiles/mtg-core.dir/Release/src/ai/DecisionProviders.cpp.o
+fi
 echo ">>> build: $cfg on $jobs jobs -> build/$cfg/"
 cmake --build build --config "$cfg" -j"$jobs" "${build_args[@]}"
 echo ">>> done: build/$cfg/  (config=$cfg, optimized)"

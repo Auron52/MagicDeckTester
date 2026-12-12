@@ -454,6 +454,15 @@
    "total_core_ms": 158504,
    "worst_case": "mirrorwing_regression_d3_b10"
   },
+  "modernauras": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 45822.3333,
+   "jobs": 5,
+   "key": "modernauras",
+   "tier": "regression",
+   "total_core_ms": 3698142,
+   "worst_case": "modernauras2hg_regression_d5_b20"
+  },
   "modernrwburn": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 1129.88,

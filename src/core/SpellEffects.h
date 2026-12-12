@@ -5835,7 +5835,7 @@ inline bool AssignsCombatDamageByToughness(const Permanent& p, const GameState& 
     }
     return false;
 }
-// The live toughness (LethalToughness + Aura toughness -- Phenax's sum) and the damage a creature assigns in
+// The live toughness (LethalToughness, including Aura toughness) and the damage a creature assigns in
 // combat (its toughness under a source above, else CombatPowerOf). NOT clamped, like CombatPowerOf: callers
 // clamp with max(0, ...). Defined beside LethalToughness. CombatPowerOf itself stays POWER: fight, "X = power"
 // and greatest-power readers must not see toughness.
@@ -7661,7 +7661,12 @@ inline std::vector<int> LegalEnchantTargets(const GameState& state, int controll
     }
     for (const Permanent& p : state.battlefield)
     {
-        if (p.controller_index != controller || !p.card.IsCreature()) { continue; }
+        // Keen Sense says "enchant creature" and can legally target an opposing creature. In this
+        // passive-opponent model it never attacks or blocks, so the opponent branch cannot improve
+        // an autonomous goldfish line; expose it to the human viewer without widening search.
+        if (!p.card.IsCreature()
+            || (p.controller_index != controller
+                && !(pp.aura_can_target_opponent_creature && HumanPlayActive()))) { continue; }
         if (pp.aura_enchant_requires == "another_aura" && !CreatureHasAura(p, state)) { continue; }
         if (pp.aura_enchant_requires == "modified"     && !CreatureIsModified(p, state)) { continue; }
         // An Aura spell TARGETS its host (CR 303.4a): a shrouded creature (Lightning Greaves) is not
@@ -7673,8 +7678,9 @@ inline std::vector<int> LegalEnchantTargets(const GameState& state, int controll
 }
 
 // Resolve the creature this aura should attach to. Prefer the searched `enchant_target` when it names
-// a creature `controller` controls; otherwise a deterministic heuristic fallback (a self-buff creature
-// like Kor first, then the one already carrying the most auras, then lowest m_number) so the executor
+// a legal creature (opponent-controlled for an unrestricted Aura such as Keen Sense); otherwise use
+// a deterministic heuristic fallback (a self-buff creature like Kor first, then the one already
+// carrying the most auras, then lowest m_number) so the executor
 // and rollout agree even if a target was ever left unset. Returns 0 if no creature exists.
 //
 // `land_aura` switches the host type to LAND ("Enchant land"). Its fallback ranks by the host's
@@ -7707,17 +7713,17 @@ inline EnchantRetargetDumper g_enchant_retarget_dumper;
 // Aura permanent at `aura_slot`, or 0 when no host is legal. ResolveEnchantTarget's fallback.
 inline int AuraCastHostByRank(const GameState& state, int controller, int aura_slot);
 
-// `land_pp` (optional, land Auras only): the Aura's params, so its ENCHANT RESTRICTION ("Enchant
-// Forest", land_aura_host_subtype) holds on both arms. Null = "Enchant land" -- every caller that
-// predates the restriction, byte-identical.
+// `aura_pp` (optional): the Aura's params. Land Auras use their enchant restriction ("Enchant Forest")
+// on both arms; creature Auras use the opponent-host permission for a searched target. Null keeps
+// the historical own-creature / any-land behavior for callers that do not supply card params.
 inline int ResolveEnchantTarget(const GameState& state, int controller, int enchant_target,
                                 bool land_aura = false, int aura_slot = -1,
-                                const CardParams* land_pp = nullptr)
+                                const CardParams* aura_pp = nullptr)
 {
     if (land_aura)
     {
         static const CardParams kAnyLand = [] { CardParams q; q.is_land_aura = true; return q; }();
-        const CardParams& lpp = land_pp != nullptr ? *land_pp : kAnyLand;
+        const CardParams& lpp = aura_pp != nullptr ? *aura_pp : kAnyLand;
         // Shroud is checked on BOTH arms: the searched target must still be legal (a board can change
         // between enumeration and resolution -- another aura may have landed on that host in the
         // meantime), and the heuristic fallback must not pick an illegal host either. Likewise the
@@ -7745,7 +7751,9 @@ inline int ResolveEnchantTarget(const GameState& state, int controller, int ench
     // Shroud re-checked on BOTH arms, exactly like the land arm: the searched target must still be a
     // legal TARGET as the Aura spell resolves (CR 608.2b), and the fallback must not pick one either.
     for (const Permanent& p : state.battlefield)
-        if (p.controller_index == controller && p.card.IsCreature()
+        if ((p.controller_index == controller
+             || (aura_pp != nullptr && aura_pp->aura_can_target_opponent_creature))
+            && p.card.IsCreature()
             && p.card.m_number == enchant_target && CreatureTargetableByAuraSpell(p, state, controller))
         { return enchant_target; }
     if (enchant_target > 0)
@@ -20802,7 +20810,9 @@ inline bool AuraSpellCastLegal(const GameState& state, int controller, const Car
     if (!def.params.is_aura || def.params.is_land_aura || enchant_target <= 0) { return true; }
     for (const Permanent& p : state.battlefield)
     {
-        if (p.controller_index == controller && p.card.IsCreature() && p.card.m_number == enchant_target
+        if ((p.controller_index == controller
+             || (def.params.aura_can_target_opponent_creature && HumanPlayActive()))
+            && p.card.IsCreature() && p.card.m_number == enchant_target
             && CreatureTargetableByAuraSpell(p, state, controller))
         { return true; }
     }
@@ -35050,10 +35060,11 @@ inline int AttackersCombatDamage(const GameState& g, const std::vector<int>& atk
 
 // The toughness a LETHAL-DAMAGE state-based action must compare against (CR 704.5g).
 //
-// `Permanent::EffectiveToughness()` is printed + temp bonus + counters ONLY. THREE static sources
+// `Permanent::EffectiveToughness()` is printed + temp bonus + counters ONLY. Static sources
 // of toughness live outside it, and every one of them is real at the moment the SBA runs:
 //   * lord anthems      -- ComputeLordBonus (also covers self-scaling, e.g. Borderland Behemoth)
 //   * characteristic P/T -- DynamicBaseToughness (Faeburrow's domain, Voice of Resurgence's token)
+//   * Auras              -- AuraBonusFor (Daybreak Coronet, Ethereal Armor)
 //   * Equipment          -- EquipBonusFor (Grafted Wargear +3/+2)
 //
 // Why this is a SHARED helper rather than three copies: the executor's SBA
@@ -35077,6 +35088,7 @@ inline int LethalToughness(const Permanent& p, const GameState& state)
         if (p.is_animated) { t += cd->params.animate_toughness; }
         t += DynamicBaseToughness(*cd, state, p.controller_index);
     }
+    t += AuraBonusFor(p, state).second;
     t += EquipBonusFor(p, state).second;
     return t;
 }
@@ -35100,7 +35112,7 @@ inline bool PhenaxTapMillLive(const GameState& state, int controller, int source
 }
 inline int CombatToughnessOf(const Permanent& p, const GameState& state)
 {
-    return LethalToughness(p, state) + AuraBonusFor(p, state).second;
+    return LethalToughness(p, state);
 }
 inline int CombatDamageOf(const Permanent& p, const GameState& state)
 {

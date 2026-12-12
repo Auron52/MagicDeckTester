@@ -2399,6 +2399,15 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Dryad Arbor": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "(This land isn't a spell, it's affected by summoning sickness, and it has \"{T}: Add {G}.\")",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Land Creature — Forest Dryad"
+  },
   "Dungrove Elder": {
     "cmc": 3.0,
     "keywords": [
@@ -4796,6 +4805,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Keen Sense": {
+    "cmc": 1.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{G}",
+    "oracle_text": "Enchant creature\nWhenever enchanted creature deals damage to an opponent, you may draw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura"
   },
   "Keldon Champion": {
     "cmc": 4.0,
@@ -7985,6 +8005,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Silhana Ledgewalker": {
+    "cmc": 2.0,
+    "keywords": [
+      "Hexproof"
+    ],
+    "mana_cost": "{1}{G}",
+    "oracle_text": "Hexproof (This creature can't be the target of spells or abilities your opponents control.)\nThis creature can't be blocked except by creatures with flying.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Elf Rogue"
   },
   "Silverblade Paladin": {
     "cmc": 3.0,

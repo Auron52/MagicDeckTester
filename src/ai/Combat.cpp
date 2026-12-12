@@ -231,6 +231,23 @@ static void RefindCombatSources(const GameState& state, int controller, std::vec
     for (std::size_t k = 0; k < n; ++k) { idx[k] = RefindPermanentByNumber(state, controller, ids[k], idx[k]); }
 }
 
+// Spirit Link / Armadillo Cloak have a damage trigger, not a lifelink grant. Each attached copy
+// produces its own gain for its own controller, even when the host already has lifelink. Snapshot
+// the triggers as damage is dealt; the life gains resolve after that damage step's lifelink.
+static void CollectAuraDamageLifeGains(const GameState& state, const Permanent& creature, int dealt,
+                                       std::vector<std::pair<int, int>>& gains)
+{
+    if (dealt <= 0) { return; }
+    // Include opponent-controlled Auras on this creature: the Aura's controller gains the life.
+    for (const Permanent& aura : state.battlefield)
+    {
+        if (aura.aura_attached_to != creature.card.m_number || aura.def_absent) { continue; }
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(aura.card);
+        if (def && def->params.is_aura && def->params.aura_damage_life_gain)
+        { gains.emplace_back(aura.controller_index, dealt); }
+    }
+}
+
 // ---- CR 510.4: the TWO combat damage steps -----------------------------------------------------------
 //
 // "If at least one attacking or blocking creature has first strike or double strike as the combat
@@ -354,6 +371,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         std::vector<int> step_idx;    // this step's connectors, in attack order
         std::vector<int> step_pw;     // ... and what each dealt (Shroofus: "that many")
         std::vector<int> step_lifelink;
+        std::vector<std::pair<int, int>> step_aura_life_gains;
         std::vector<int> step_events; // Curiosity / Tandem Lookout: ONE event per connector per step,
         std::vector<int> step_num;    // ... keyed by m_number (filled only under deck_has_draw_ping)
         std::vector<int> step_id;     // MTG_COMBAT_STABLE_SOURCES: each connector's card number (re-found after Lackey)
@@ -433,6 +451,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                 if (adef && adef->params.combat_damage_sac_merfolk_extra_turn)
                 { prophets.push_back(p.card.m_number); }
                 if (CreatureHasLifelink(p, state, &bs.lifelink)) { step_lifelink.push_back(power); }
+                CollectAuraDamageLifeGains(state, p, power, step_aura_life_gains);
             }
         }
         // Lifelink: one life-gain EVENT per lifelinking member of THIS step (CR 510.2, 702.15b,
@@ -441,6 +460,13 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         {
             LifegainCombatScope _wc;   // Well of Lost Dreams: a combat gain reads the combat pin
             for (int amt : step_lifelink) { GainLife(state, active, amt); }
+            // These are triggered abilities. A lethal hit ends the game before they resolve;
+            // lifelink above is simultaneous with damage and still applies on that hit.
+            for (const auto& [controller, amt] : step_aura_life_gains)
+            {
+                if (OpponentHasLost(state)) { break; }
+                GainLife(state, controller, amt);
+            }
         }
         // Exquisite Blood: one opponent life-loss event per connector of THIS step, after its lifelink (the
         // triggers resolve between the steps, so a first step's Blood gain is read by the regular step).
@@ -560,6 +586,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // dependent, and the search's projection never modelled it). Each attacker's gain stays its
     // own life-gain EVENT (CR 119.10: two lifelink attackers = two Pridemate triggers).
     std::vector<int> pending_lifelink;
+    std::vector<std::pair<int, int>> pending_aura_life_gains;
 
     // Pre-filter the active player's board-level sources ONCE (usually none of each), so the
     // per-attacker ComputeLordBonus / HasDoubleStrikeFromLords / AuraBonusFor / EquipBonusFor /
@@ -689,6 +716,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
             // Lifelink (modeled): combat damage also gains the controller that much life. Inert vs
             // the passive opponent's clock, tracked for life-total decks.
             if (CreatureHasLifelink(p, state, &bs.lifelink)) { pending_lifelink.push_back(power); }
+            CollectAuraDamageLifeGains(state, p, power, pending_aura_life_gains);
         }
         if (collect_descs && power > 0)
         { out.attacker_descs.push_back(p.card.m_name.str() + " (" + std::to_string(power) + ")"); }
@@ -705,6 +733,11 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     {
         LifegainCombatScope _wc;   // Well of Lost Dreams: a combat gain reads the combat pin
         for (int amt : pending_lifelink) { GainLife(state, active, amt); }
+        for (const auto& [controller, amt] : pending_aura_life_gains)
+        {
+            if (OpponentHasLost(state)) { break; }
+            GainLife(state, controller, amt);
+        }
     }
     // Exquisite Blood: one opponent life-loss event per connecting attacker, after the lifelink gains (it adds
     // and removes no permanent either, so the `attackers` pointers stay valid). Deck-gated: one bool test.

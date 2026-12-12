@@ -3273,11 +3273,14 @@ struct CardParams
                                  // -- nothing damages our creatures; kept for future life-total fidelity)
     // Lifelink grant (MODELED, per user 2026-07-22: life-total decks are coming). When true the enchanted
     // creature has lifelink -- combat damage it deals also gains its controller that much life (applied at
-    // the combat sites). Daybreak Coronet, Armadillo Cloak ("deals damage -> gain that much life"), Spirit
-    // Link. Every OTHER aura keyword (trample/flying/vigilance/reach/hexproof/protection/umbra armor) is
+    // the combat sites). Daybreak Coronet and Unflinching Courage. Every OTHER aura keyword (trample/flying/vigilance/reach/hexproof/protection/umbra armor) is
     // provably INERT vs the passive opponent and is NOT modeled (disclosed Stage 6a). First strike IS
     // modelled since 2026-10-18 (aura_grants_first_strike below; the CR 510.4 damage-step split).
     bool aura_grants_lifelink = false;
+    // Spirit Link / Armadillo Cloak: each Aura independently triggers when its host deals damage,
+    // gaining that much life for the AURA's controller. Unlike lifelink, copies stack with one
+    // another and with the host's lifelink. Combat resolves these triggers after damage.
+    bool aura_damage_life_gain = false;
     // First-strike grant (Vampires 2026-10-18, with the CR 510.4 two-step combat damage model): the
     // enchanted creature has first strike (Hyena Umbra, Indrik Umbra, Ethereal Armor, Daybreak
     // Coronet). Read only by CreatureHasFirstStrike, i.e. by the damage-step split -- see
@@ -3299,8 +3302,12 @@ struct CardParams
     //   "another_aura"  Daybreak Coronet: the creature must ALREADY have another Aura attached
     //   "modified"      Lion Umbra: the creature must be MODIFIED (has an Aura you control, Equipment,
     //                   or a +1/+1 counter). No equipment in this deck; = has an aura or a +1/+1 counter.
-    // Empty => any creature you control is a legal target.
+    // Empty => any creature you control is a legal target (or either side when
+    // aura_can_target_opponent_creature is set in human play).
     std::string aura_enchant_requires;
+    // "Enchant creature" without a controller restriction (Keen Sense): an opponent's creature is
+    // a legal cast target. The search can prune that goldfish-inert branch; human play offers it.
+    bool aura_can_target_opponent_creature = false;
     // Almost Perfect: "Enchanted creature has base power and toughness 9/10". A LAYER-7b base SET
     // (CR 613.4b), not a +N/+N: AuraBonusFor returns the delta (set - (printed + CDA base)) once,
     // so every 7c modifier (other auras, counters, pumps, lords) still stacks on top -- Somberwald

@@ -1869,11 +1869,12 @@ void GameEngine::CheckStateBasedActions(GameState& state)
             if (is_creature)
             {
                 int tough = p.EffectiveToughness();
-                // `EffectiveToughness()` is printed + temp bonus + counters ONLY. Three sources of
+                // `EffectiveToughness()` is printed + temp bonus + counters ONLY. Four sources of
                 // static toughness are NOT in it: lord anthems (ComputeLordBonus, which also
                 // covers self-scaling creatures like Borderland Behemoth), characteristic-defining
                 // toughness (DynamicBaseToughness -- Faeburrow Elder's domain, Voice of
-                // Resurgence's Elemental) and Equipment (EquipBonusFor -- Grafted Wargear +3/+2).
+                // Resurgence's Elemental), Auras (AuraBonusFor -- Daybreak Coronet), and Equipment
+                // (EquipBonusFor -- Grafted Wargear +3/+2).
                 //
                 // These used to be added ONLY when the raw value was already <= 0, which left the
                 // DAMAGE test below comparing against the RAW toughness. So a 3/4 Giant Harbinger

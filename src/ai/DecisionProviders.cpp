@@ -13908,6 +13908,266 @@ std::string AurasProvider::SelectDigSource(const GameState& s, const ManaPool& p
     return ::SelectDigSource(s, pool, out_is_sac);
 }
 
+// Modern Auras has the same Horizon Canopy mana curve and needs the same searched
+// sacrifice-draw decision, without inheriting the separate Auras deck's other hooks.
+bool ModernAurasProvider::ConsiderFetchHold(const GameState& s, const CardDefinition&) const
+{
+    // The full-search oracle found an opening fetch -> Temple Garden -> one-drop
+    // line that immediate-resolution search missed. Preserve that branch when it
+    // can cast a hexproof one-drop; later holds add a large search fan without a
+    // same-turn mana need that immediate resolution cannot meet.
+    if (s.turn_number != 1) { return false; }
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (c.m_name == "Slippery Bogle" || c.m_name == "Gladecover Scout") { return true; }
+    }
+    return false;
+}
+
+void ModernAurasProvider::LandSearchFetchPickOrder(const GameState& s, int controller, int count,
+    int to_hand, bool basic_only, bool share_land_type, std::uint16_t subtype,
+    std::uint16_t subtype_alt, std::vector<std::vector<std::string>>& picks) const
+{
+    DecisionProvider::LandSearchFetchPickOrder(s, controller, count, to_hand, basic_only,
+        share_land_type, subtype, subtype_alt, picks);
+    // A fetch is usually this deck's white and green source. Once another land already
+    // covers both colours, the generic needed-colour order ties all targets and can
+    // choose Dryad Arbor by library order. Arbor cannot make mana on the fetch turn.
+    std::stable_sort(picks.begin(), picks.end(), [](const auto& a, const auto& b)
+    {
+        auto priority = [](const auto& pick)
+        {
+            if (pick.empty()) { return 1; }
+            if (pick.front() == "Temple Garden") { return 0; }
+            if (pick.front() == "Dryad Arbor") { return 2; }
+            return 1;
+        };
+        return priority(a) < priority(b);
+    });
+}
+
+KeepGuard ModernAurasProvider::KeepFloor(const std::vector<Card>& hand, int mulligan_count,
+                                         bool /*on_the_play*/) const
+{
+    // A seven- or six-card hand with no hexproof attacker relies on fetching a
+    // summoning-sick Dryad Arbor and loses a turn. At five cards, another
+    // mulligan can cost more than drawing into an attacker, so use the profile's
+    // normal keep test there. Codex-play seeds 870010 and 870012 expose both
+    // sides of this boundary.
+    if (mulligan_count >= 2) { return KeepGuard::Undecided; }
+    for (const Card& c : hand)
+    {
+        if (c.m_name == "Slippery Bogle" || c.m_name == "Gladecover Scout"
+            || c.m_name == "Silhana Ledgewalker")
+        { return KeepGuard::Undecided; }
+    }
+    return KeepGuard::ForceMulligan;
+}
+
+bool ModernAurasProvider::HasAnyDigSource(const GameState& s) const
+{
+    return AurasProvider().HasAnyDigSource(s);
+}
+bool ModernAurasProvider::ShouldConsiderDig(const GameState& s) const
+{
+    return AurasProvider().ShouldConsiderDig(s);
+}
+std::string ModernAurasProvider::SelectDigSource(const GameState& s, const ManaPool& pool,
+                                                  bool& out_is_sac) const
+{
+    return AurasProvider().SelectDigSource(s, pool, out_is_sac);
+}
+
+// USER-approved Modern Auras cleanup buckets (2026-12-12): one hexproof attacker,
+// three lands maximum, and at least three Auras, all net of the battlefield. The
+// passive opponent gives Path to Exile no removal job, so it is the first overflow
+// shed. Dryad Arbor is a land here: it can carry Auras in a pinch but is not the
+// preferred attacker and cannot make mana on its entry turn. Useful extra Auras
+// outlast surplus attackers and lands; three is a floor, not an Aura cap.
+namespace
+{
+bool ModernAurasBucketDiscardOn()
+{
+    static const bool on = EnvOn("MTG_MODERN_AURAS_BUCKET_DISCARD", true); // DEFAULT ON; =0 disables
+    return on;
+}
+
+int ModernAurasAttackerRank(const Card& c)
+{
+    if (c.m_name == "Slippery Bogle")     { return 3; }
+    if (c.m_name == "Gladecover Scout")    { return 2; }
+    if (c.m_name == "Silhana Ledgewalker") { return 1; }
+    return 0;
+}
+
+int ModernAurasAuraRank(const Card& c)
+{
+    if (c.m_name == "Ethereal Armor")     { return 100; }
+    if (c.m_name == "Rancor")             { return 95; }
+    if (c.m_name == "Daybreak Coronet")   { return 90; }
+    if (c.m_name == "Unflinching Courage"){ return 75; }
+    if (c.m_name == "Spirit Mantle")      { return 70; }
+    if (c.m_name == "Hyena Umbra")        { return 60; }
+    if (c.m_name == "Spider Umbra")       { return 55; }
+    if (c.m_name == "Keen Sense")         { return 45; }
+    if (c.m_name == "Spirit Link")        { return 40; }
+    return 1;
+}
+
+int ModernAurasLandRank(const Card& c)
+{
+    if (c.m_name == "Temple Garden")      { return 8; }
+    if (c.m_name == "Razorverge Thicket") { return 7; }
+    if (c.m_name == "Horizon Canopy")     { return 6; }
+    if (c.m_name == "Windswept Heath")    { return 5; }
+    if (c.m_name == "Wooded Foothills")   { return 4; }
+    if (c.m_name == "Plains" || c.m_name == "Forest") { return 3; }
+    if (c.m_name == "Dryad Arbor")        { return 1; }
+    return 2;
+}
+} // namespace
+
+bool ModernAurasProvider::CleanupDiscardShedStable() const
+{ return !ModernAurasBucketDiscardOn(); }
+
+std::vector<int> ModernAurasProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!ModernAurasBucketDiscardOn()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const int me = s.active_player_index;
+    const Player& ap = s.players[me];
+    const int n = static_cast<int>(ap.hand.size());
+    if (n <= 0) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    auto def_of = [](const Card& c) { return CardDatabase::Instance().LookupCached(c); };
+
+    int board_lands = 0, board_auras = 0, board_attackers = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        if (p.card.IsLand()) { ++board_lands; }
+        if (ModernAurasAttackerRank(p.card) > 0) { ++board_attackers; }
+        const CardDefinition* d = def_of(p.card);
+        if (d != nullptr && d->params.is_aura) { ++board_auras; }
+    }
+
+    std::vector<int> attackers, lands, auras;
+    for (int i = 0; i < n; ++i)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(i)];
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = def_of(c);
+        if (CleanupDiscardIsLand(c)) { lands.push_back(i); }
+        else if (ModernAurasAttackerRank(c) > 0) { attackers.push_back(i); }
+        else if (d != nullptr && d->params.is_aura) { auras.push_back(i); }
+    }
+
+    std::vector<int> keep;
+    std::vector<char> kept(static_cast<std::size_t>(n), 0);
+    auto take = [&](int i) { keep.push_back(i); kept[static_cast<std::size_t>(i)] = 1; };
+    const discard_dist::Census census = discard_dist::BuildCensus(s, me);
+    constexpr unsigned gw = (1u << static_cast<int>(Color::Green))
+                          | (1u << static_cast<int>(Color::White));
+    unsigned covered = 0;
+    if (census.board_src[static_cast<int>(Color::Green)] > 0)
+    { covered |= 1u << static_cast<int>(Color::Green); }
+    if (census.board_src[static_cast<int>(Color::White)] > 0)
+    { covered |= 1u << static_cast<int>(Color::White); }
+    auto land_drop = [&](int i)
+    {
+        discard_dist::LandDrop ld = discard_dist::LandDropOf(def_of(ap.hand[static_cast<std::size_t>(i)]));
+        if (ap.hand[static_cast<std::size_t>(i)].m_name == "Dryad Arbor") { ld.tapped = true; }
+        return ld;
+    };
+    auto land_bits = [&](int i) { return land_drop(i).colours & gw; };
+
+    // Quota 1: one real hexproof attacker total, including any already in play.
+    if (board_attackers == 0 && !attackers.empty())
+    {
+        std::stable_sort(attackers.begin(), attackers.end(), [&](int a, int b)
+        { return ModernAurasAttackerRank(ap.hand[a]) > ModernAurasAttackerRank(ap.hand[b]); });
+        take(attackers.front());
+    }
+
+    // Quota 2: at most three lands total. Cover missing G/W first, then prefer the
+    // untapped duals and Canopy's late-game draw over a summoning-sick Dryad Arbor.
+    const int land_quota = std::max(0, 3 - board_lands);
+    for (int k = 0; k < land_quota && k < static_cast<int>(lands.size()); ++k)
+    {
+        int best = -1;
+        for (int i : lands)
+        {
+            if (kept[static_cast<std::size_t>(i)]) { continue; }
+            if (best < 0) { best = i; continue; }
+            const int gain_i = std::popcount(land_bits(i) & ~covered);
+            const int gain_b = std::popcount(land_bits(best) & ~covered);
+            if (gain_i > gain_b || (gain_i == gain_b
+                && ModernAurasLandRank(ap.hand[i]) > ModernAurasLandRank(ap.hand[best])))
+            { best = i; }
+        }
+        if (best < 0) { break; }
+        take(best);
+        covered |= land_bits(best);
+    }
+    std::vector<discard_dist::LandDrop> kept_drops;
+    for (int i : lands) { if (kept[static_cast<std::size_t>(i)]) { kept_drops.push_back(land_drop(i)); } }
+    std::vector<double> cast_factors(static_cast<std::size_t>(n), 0.0);
+    for (int i = 0; i < n; ++i)
+    {
+        const CardDefinition* d = def_of(ap.hand[static_cast<std::size_t>(i)]);
+        if (d != nullptr && !CleanupDiscardIsLand(ap.hand[static_cast<std::size_t>(i)]))
+        { cast_factors[static_cast<std::size_t>(i)] = discard_dist::CastFactorFor(census, *d, kept_drops); }
+    }
+    auto cast_factor = [&](int i) { return cast_factors[static_cast<std::size_t>(i)]; };
+
+    // Quota 3: retain three Auras total if available. Board Auras count, but a
+    // third Aura in hand remains protected when fewer than three are on board.
+    std::stable_sort(auras.begin(), auras.end(), [&](int a, int b)
+    {
+        const int ra = ModernAurasAuraRank(ap.hand[a]), rb = ModernAurasAuraRank(ap.hand[b]);
+        if (ra != rb) { return ra > rb; }
+        const double fa = cast_factor(a), fb = cast_factor(b);
+        return fa > fb;
+    });
+    for (int k = 0; k < std::max(0, 3 - board_auras) && k < static_cast<int>(auras.size()); ++k)
+    { take(auras[static_cast<std::size_t>(k)]); }
+
+    // Every overflow card sheds before a quota card. Within a surplus role the
+    // card farther from castable sheds first; Path wins the goldfish shed tie.
+    std::vector<int> rest;
+    for (int i = 0; i < n; ++i)
+    { if (!kept[static_cast<std::size_t>(i)] && !ap.hand[static_cast<std::size_t>(i)].m_is_staged) { rest.push_back(i); } }
+    auto shed_class = [&](int i)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(i)];
+        if (c.m_name == "Path to Exile") { return 0; }
+        if (ModernAurasAttackerRank(c) > 0) { return 2; }
+        if (CleanupDiscardIsLand(c)) { return 3; }
+        const CardDefinition* d = def_of(c);
+        if (d != nullptr && d->params.is_aura) { return 4; }
+        return 1;
+    };
+    std::stable_sort(rest.begin(), rest.end(), [&](int a, int b)
+    {
+        const int ca = shed_class(a), cb = shed_class(b);
+        if (ca != cb) { return ca < cb; }
+        if (ca == 3) { return ModernAurasLandRank(ap.hand[a]) < ModernAurasLandRank(ap.hand[b]); }
+        const double fa = cast_factor(a), fb = cast_factor(b);
+        if (fa != fb) { return fa < fb; }
+        const int ra = ca == 2 ? ModernAurasAttackerRank(ap.hand[a]) : ModernAurasAuraRank(ap.hand[a]);
+        const int rb = ca == 2 ? ModernAurasAttackerRank(ap.hand[b]) : ModernAurasAuraRank(ap.hand[b]);
+        return ra < rb;
+    });
+
+    // RankingWithOrder enforces the staged/required-piece protections. The
+    // testing-only fan exposes the complete order for searched discard labels.
+    std::vector<int> shed(rest.begin(), rest.end());
+    for (auto it = keep.rbegin(); it != keep.rend(); ++it) { shed.push_back(*it); }
+    std::vector<int> ranked = CleanupDiscardRankingWithOrder(s, required_pieces, shed);
+    static const bool s_fan = EnvOn("MTG_MODERN_AURAS_DISCARD_FAN"); // DEFAULT OFF; evidence pass only
+    if (!s_fan && ranked.size() > 1) { ranked.resize(1); }
+    return ranked;
+}
+
 // ---- AurasProvider::CleanupDiscardCandidates ---------------------------------
 //
 // THE USER'S DESIGN (2026-10-09): docs/design/auras-discard-policy-proposal.md, "#### Auras: SETTLED".
@@ -30598,6 +30858,7 @@ namespace
     const HydrasProvider         g_hydras;
     const FluctuatorProvider     g_fluctuator;
     const AurasProvider          g_auras;
+    const ModernAurasProvider    g_modern_auras;
     const EldraziFlickerProvider g_eldrazi_flicker;
     const MeliraPodProvider      g_melira_pod;
     const PiratesProvider        g_pirates;
@@ -35214,6 +35475,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     bool fungus = false;   // Thallid/Saproling tokens -- routes to Generic BEFORE the goblin check
     bool zombies = false;  // Undead Warchief otherwise trips Goblins; Lord of the Undead trips Dragons
     bool aura = false;     // Bogle Auras -- Light-Paws' aura_cast_tutor_attach is unique to it
+    bool modern_auras_body = false, modern_auras_support = false;
     bool fluctuator = false;  // Fluctuator cycling combo -- routes ABOVE anti (Enlightened Tutor)
     bool gods = false; // Gods-specific mechanics; route above Mystic Retrieval's `anti` signature.
     // Eldrazi Displacer / Emiel flicker combo. MUST be detected and MUST return ABOVE the `anti`
@@ -36113,6 +36375,11 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         // holds the Horizon Canopy dig hooks and the cleanup-discard buckets (see AurasProvider);
         // everything else is Generic.
         if (p.aura_cast_tutor_attach) { aura = true; }
+        // Use a two-card signature: Dryad Arbor alone occurs in many unrelated lists.
+        // Either support card can change without losing the deck's provider.
+        if (def->card.m_name == "Silhana Ledgewalker") { modern_auras_body = true; }
+        if (def->card.m_name == "Keen Sense"
+            || def->card.m_name == "Dryad Arbor") { modern_auras_support = true; }
 
         // Dragonstorm (Storm ritual-storm): the tutor-to-battlefield put IS the archetype signature
         // (a {8}{R} that puts a wave of Dragons in). Owns the put-order / selection heuristic.
@@ -36318,6 +36585,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     if (cyclone)     { return g_cyclone; }
     if (lfe)         { return g_landfall_elementals; }
     if (one_drop_burn) { return g_one_drop_burn; }
+    // Keen Sense shares Curiosity's draw parameter, which also sets `niv`.
+    // Keep this deck above that foreign provider's combo-specific pruning.
+    if (modern_auras_body && modern_auras_support) { return g_modern_auras; }
     if (niv)         { return g_niv_mizzet_combo; }
     // Vampires: its signature is carried by no other card, so the position is free (see the flag).
     if (vampires)    { return g_vampires; }

@@ -11,6 +11,10 @@
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
 # --- smoke ---
+modernauras_smoke_d0_s1001=5.6550/9c528c7fe569fc70
+modernauras_smoke_d3_s1001=4.9000/ed57021f95dd1cb9
+modernauras_smoke_d5_s1001=4.7250/76f299b9b4faac96
+modernauras2hg_smoke_d5_s1001=5.7500/85e9a4fd33ef86dd
 zombies_smoke_d0_s1001=4.6040/ae0515b5c79a66c9
 zombies_smoke_d3_s1001=4.3400/7ced5b959982aec1
 zombies_smoke_d5_s1001=4.2900/3b469b1654f2fd3c
@@ -318,6 +322,11 @@ mazesend_regression_d5_s1041=5.3478/bc98611418ba91fd
 gods_regression_d3_s1021=5.5000/819f00ee64d01c0a
 gods_regression_d5_s1011=5.2750/09a522941d566bbe
 gods2hg_regression_d5_s1011=5.3333/075bbe4f626de234
+modernauras_regression_d0_s2002=5.6640/db11278856c1ef41
+modernauras_regression_d3_s2002=5.0667/76f71704112192b0
+modernauras_regression_d5_s2002=4.7333/54b649e7090b2d42
+modernauras_regression_d5_s3003=4.7833/e03c7a8191308b08
+modernauras2hg_regression_d5_s2002=5.4667/0da22b4e0d57865a
 cyclone2hg_regression_d3_s1026=4.7200/9fc16859c5a36b6f
 fivecolour2hg_regression_d5_s1026=5.4400/5a9094a0ad98f31f
 alchemist2hg_regression_d5_s1026=4.7600/c8ec73092cdb364d
@@ -805,6 +814,15 @@ blackdrain_regression_d5_s30091=5.2000/7594105c9957ebe3
 # --- overnight ---
 creaturelessburn_overnight_d3_s30061=4.6667/cedacb5109585a0a
 creaturelessburn_overnight_d5_s30061=4.6667/cedacb5109585a0a
+modernauras_overnight_d0_s4004=5.6475/399edb1cab3c98b9
+modernauras_overnight_d0_s6006=5.6040/248eac32b1291db3
+modernauras_overnight_d0_s8008=5.6795/95f0ee71f3d22b84
+modernauras_overnight_d0_s10010=5.6720/60979b9410b3a7df
+modernauras_overnight_d3_s4004=4.6000/ef295b25d01b23f4
+modernauras_overnight_d5_s4004=4.7567/7ec5c1df55624b67
+modernauras_overnight_d5_s5005=4.8433/a77425ef5f70e7db
+modernauras_overnight_d5_s6006=4.7867/cc1c1b3b48c8bc01
+modernauras_overnight_d5_s7007=4.6733/96c64f10ffa6a55e
 zombies_overnight_d3_s30381=4.0000/22263bc570ec2c81
 zombies_overnight_d5_s30381=4.0000/22263bc570ec2c81
 zombies_overnight_d0_s4004=4.5975/0833a8a95b67b025

@@ -1,0 +1,28 @@
+{
+  "_comment": "The human-selected Keen Sense cast must pass declaration legality and attach to the opposing creature.",
+  "deck": "decks/Modern Auras/Modern Auras.cod",
+  "profile": "decks/Modern Auras/Modern Auras.profile.json",
+  "env": { "MTG_HUMAN_PLAY": "1", "MTG_UNPRUNED": "1" },
+  "turn": 2,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    { "name": "Forest" },
+    { "name": "Slippery Bogle", "sick": true },
+    { "name": "Goblin Guide", "controller": 1 }
+  ],
+  "hand": [ "Keen Sense" ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 2,
+  "human_lines": [ "cast=Keen Sense" ],
+  "human_variants": [ "Keen Sense → Goblin Guide" ],
+  "expect_dropped": [],
+  "expect_attached": [ { "aura": "Keen Sense", "host": "Goblin Guide" } ],
+  "expect_no_win": true
+}

@@ -94142,16 +94142,23 @@ static void AppendCreatureTargetAuraCandidates(const GameState& state, std::vect
 // Reject a subset whose Aura targets a creature NEITHER on the battlefield (frozen) NOR cast in this
 // subset -- i.e. an AppendCreatureTargetAuraCandidates candidate whose creature isn't being cast. No-op
 // unless such a candidate was injected -> byte-identical otherwise.
+static bool ExistingAuraCreatureHost(const GameState& state, int controller,
+                                     const CardParams& pp, int number)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.card.m_number == number && p.card.IsCreature()
+            && (p.controller_index == controller
+                || (pp.aura_can_target_opponent_creature && HumanPlayActive()))) { return true; }
+    }
+    return false;
+}
+
 static bool SubsetHasAuraOnUncastCreature(const GameState& state,
                                           const std::vector<Action>& cands, const std::vector<int>& sel)
 {
     const Player& ap     = state.ActivePlayer();
     const int     active = state.active_player_index;
-    auto on_bf = [&](int num) {
-        for (const Permanent& p : state.battlefield)
-            if (p.controller_index == active && p.card.IsCreature() && p.card.m_number == num) { return true; }
-        return false;
-    };
     for (int idx : sel)
     {
         const Action& c = cands[idx];
@@ -94165,7 +94172,8 @@ static bool SubsetHasAuraOnUncastCreature(const GameState& state,
         // already-on-battlefield lands, so this "aura on a creature cast this turn" guard has
         // nothing to check for them.
         if (cd->params.is_land_aura) { continue; }
-        if (on_bf(c.enchant_target)) { continue; }   // existing creature -> the normal path handles it
+        if (ExistingAuraCreatureHost(state, active, cd->params, c.enchant_target))
+        { continue; }   // existing creature -> the normal path handles it
         bool cast_here = false;
         for (int jdx : sel)
         {
@@ -94208,9 +94216,8 @@ static bool IsAuraOnNewCreature(const GameState& state, const Action& a)
     // line verdicts as "choose" and the menu offers Trace -> Aether Hub + Living Wish -> Cloud of
     // Faeries. See test/scenarios/edf_land_aura_multicast_offered.json.
     if (d->params.is_land_aura) { return false; }
-    for (const Permanent& p : state.battlefield)
-        if (p.controller_index == state.active_player_index && p.card.IsCreature()
-            && p.card.m_number == a.enchant_target) { return false; }   // existing creature -> normal order
+    if (ExistingAuraCreatureHost(state, state.active_player_index, d->params, a.enchant_target))
+    { return false; }   // existing creature -> normal order
     return true;
 }
 
@@ -95171,12 +95178,8 @@ static void BuildAuraLateBind(const GameState& state, const std::vector<Action>&
             || c.enchant_target == kTrickBestOwnTarget) { return; }
     }
     const int me = state.active_player_index;
-    auto on_bf = [&](int num)
-    {
-        for (const Permanent& p : state.battlefield)
-        { if (p.controller_index == me && p.card.IsCreature() && p.card.m_number == num) { return true; } }
-        return false;
-    };
+    auto on_bf = [&](int num, const CardParams& pp)
+    { return ExistingAuraCreatureHost(state, me, pp, num); };
     std::vector<std::size_t> eligible;
     long long product = 1;
     for (std::size_t gi = 0; gi < groups.size(); ++gi)
@@ -95204,7 +95207,12 @@ static void BuildAuraLateBind(const GameState& state, const std::vector<Action>&
     {
         std::vector<int>& gp = groups[gi];
         int rep = gp[0];
-        for (int j : gp) { if (on_bf(cands[static_cast<std::size_t>(j)].enchant_target)) { rep = j; break; } }
+        const Action& first = cands[static_cast<std::size_t>(gp[0])];
+        const CardDefinition* ad = first.def ? first.def : CardDatabase::Instance().Lookup(first.card_name);
+        if (ad == nullptr) { continue; }
+        for (int j : gp)
+            if (on_bf(cands[static_cast<std::size_t>(j)].enchant_target, ad->params))
+            { rep = j; break; }
         lb.off[static_cast<std::size_t>(rep)] = static_cast<int>(lb.hosts.size());
         lb.n[static_cast<std::size_t>(rep)]   = static_cast<int>(gp.size());
         for (int j : gp) { lb.hosts.push_back(cands[static_cast<std::size_t>(j)].enchant_target); }
@@ -95215,8 +95223,8 @@ static void BuildAuraLateBind(const GameState& state, const std::vector<Action>&
     }
     if (lb.any) { auralatebind::g_frames.fetch_add(1, std::memory_order_relaxed); }
 }
-// The hosts of late-bound representative `j` that are legal for the subset `sel`: a creature of ours on the
-// battlefield, or a hand creature the subset casts (SubsetHasAuraOnUncastCreature's rule, per host).
+// The hosts of late-bound representative `j` that are legal for the subset `sel`: an existing
+// creature the Aura can target, or a hand creature the subset casts (SubsetHasAuraOnUncastCreature).
 static void AuraLateBindLegalHosts(const GameState& state, const std::vector<Action>& cands,
                                    const std::vector<int>& sel, const AuraLateBind& lb, int j,
                                    std::vector<int>& out)
@@ -95224,13 +95232,14 @@ static void AuraLateBindLegalHosts(const GameState& state, const std::vector<Act
     out.clear();
     const Player& ap = state.ActivePlayer();
     const int me = state.active_player_index;
+    const Action& aura = cands[static_cast<std::size_t>(j)];
+    const CardDefinition* aura_def = aura.def ? aura.def : CardDatabase::Instance().Lookup(aura.card_name);
+    if (aura_def == nullptr) { return; }
     const int o = lb.off[static_cast<std::size_t>(j)], n = lb.n[static_cast<std::size_t>(j)];
     for (int k = 0; k < n; ++k)
     {
         const int h = lb.hosts[static_cast<std::size_t>(o + k)];
-        bool legal = false;
-        for (const Permanent& p : state.battlefield)
-        { if (p.controller_index == me && p.card.IsCreature() && p.card.m_number == h) { legal = true; break; } }
+        bool legal = ExistingAuraCreatureHost(state, me, aura_def->params, h);
         if (!legal)
         {
             for (int jdx : sel)
@@ -95267,9 +95276,7 @@ static bool SubsetHasAuraOnUncastCreatureLB(const GameState& state, const std::v
         if (c.kind != Action::Kind::CastFromHand || c.enchant_target <= 0) { continue; }
         const CardDefinition* cd = CardDatabase::Instance().Lookup(c.card_name);
         if (!cd || !cd->params.is_aura || cd->params.is_land_aura) { continue; }
-        bool ok = false;
-        for (const Permanent& p : state.battlefield)
-        { if (p.controller_index == active && p.card.IsCreature() && p.card.m_number == c.enchant_target) { ok = true; break; } }
+        bool ok = ExistingAuraCreatureHost(state, active, cd->params, c.enchant_target);
         for (int jdx : sel)
         {
             if (ok) { break; }

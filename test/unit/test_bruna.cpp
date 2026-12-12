@@ -5,6 +5,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/Combat.h"
 #include "ai/ManaPayment.h"
 #include "ai/PlanContext.h"
 #include "cards/CardDatabase.h"
@@ -95,6 +96,77 @@ TEST_CASE("Bruna: an Aura SPELL cannot target a Lightning Greaves'd creature, a 
     // ...but an enchant-LAND Aura can never be put onto a creature.
     const CardParams& wild = CardDatabase::Instance().Lookup("Wild Growth")->params;
     CHECK_FALSE(AuraCouldEnchant(b.s, wild, *b.ByNum(bruna)));
+}
+
+TEST_CASE("Keen Sense: opposing creature is a human cast target and resolves on the chosen host")
+{
+    BoardBr b;
+    const int own = b.Put("Slippery Bogle");
+    const int opposing = b.Put("Goblin Guide");
+    b.s.battlefield.back().controller_index = 1;
+    b.s.battlefield.back().owner_index = 1;
+    const CardParams& keen = CardDatabase::Instance().Lookup("Keen Sense")->params;
+    const CardParams& link = CardDatabase::Instance().Lookup("Spirit Link")->params;
+    const CardParams& cloak = CardDatabase::Instance().Lookup("Armadillo Cloak")->params;
+    const CardParams& hyena = CardDatabase::Instance().Lookup("Hyena Umbra")->params;
+    const std::vector<int> keen_hosts = LegalEnchantTargets(b.s, 0, keen);
+    CHECK(Has(keen_hosts, own));
+    CHECK(Has(keen_hosts, opposing) == HumanPlayActive());
+    CHECK(Has(LegalEnchantTargets(b.s, 0, link), opposing) == HumanPlayActive());
+    CHECK(Has(LegalEnchantTargets(b.s, 0, cloak), opposing) == HumanPlayActive());
+    CHECK_FALSE(Has(LegalEnchantTargets(b.s, 0, hyena), opposing));
+    CHECK(AuraSpellCastLegal(b.s, 0, *CardDatabase::Instance().Lookup("Keen Sense"), opposing)
+          == HumanPlayActive());
+    CHECK_FALSE(AuraSpellCastLegal(b.s, 0, *CardDatabase::Instance().Lookup("Hyena Umbra"), opposing));
+    CHECK(ResolveEnchantTarget(b.s, 0, opposing, false, -1, &keen) == opposing);
+    CHECK(ResolveEnchantTarget(b.s, 0, opposing, false, -1, &hyena) == own);
+}
+
+TEST_CASE("Spirit Link and Armadillo Cloak gain separately from lifelink and from each other")
+{
+    BoardBr b;
+    b.s.players[0].life = 20;
+    b.s.players[1].life = 20;
+    const int host = b.Put("Slippery Bogle");
+    b.Put("Spirit Link", false, false, host);
+    b.Put("Spirit Link", false, false, host);
+    b.Put("Armadillo Cloak", false, false, host);
+    b.Put("Daybreak Coronet", false, false, host);
+    const CombatDamageResult damage = ResolveCombatDamage(b.s, {0}, 0, false);
+    CHECK(damage.total_damage == 6);        // 1 + Cloak's 2 + Coronet's 3
+    CHECK(b.s.players[1].life == 14);
+    CHECK(b.s.players[0].life == 44);      // lifelink + 3 independent Aura triggers
+    CHECK(b.s.players[0].life_gained_this_turn == 24);
+}
+
+TEST_CASE("Spirit Link trigger does not resolve after lethal damage, but lifelink still applies")
+{
+    BoardBr b;
+    b.s.players[0].life = 20;
+    b.s.players[1].life = 5;
+    const int host = b.Put("Slippery Bogle");
+    b.Put("Spirit Link", false, false, host);
+    b.Put("Daybreak Coronet", false, false, host);
+    b.Put("Armadillo Cloak", false, false, host);
+    ResolveCombatDamage(b.s, {0}, 0, false);
+    CHECK(b.s.players[1].life == -1);
+    CHECK(b.s.players[0].life == 26);   // lifelink is part of damage; the triggers cannot resolve
+    CHECK(b.s.players[0].life_gained_this_turn == 6);
+}
+
+TEST_CASE("Spirit Link's controller gains life even when the enchanted creature has another controller")
+{
+    BoardBr b;
+    b.s.players[0].life = 20;
+    b.s.players[1].life = 20;
+    const int host = b.Put("Slippery Bogle");
+    b.Put("Spirit Link", false, false, host);
+    b.s.battlefield.back().controller_index = 1;
+    b.s.battlefield.back().owner_index = 1;
+    ResolveCombatDamage(b.s, {0}, 0, false);
+    CHECK(b.s.players[1].life == 20);   // one damage, then the opponent-controlled Aura gains one
+    CHECK(b.s.players[0].life == 20);
+    CHECK(b.s.players[1].life_gained_this_turn == 1);
 }
 
 TEST_CASE("Bruna: CR 704.5m -- an Aura on a legend lost to the legend rule goes to the graveyard")

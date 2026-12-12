@@ -3242,6 +3242,32 @@ public:
     int  ExtraLethalDamage(const GameState&, const std::vector<const CardDefinition*>&) const override;
 };
 
+// Modern Auras owns an independent provider so its decisions and search policy can be audited
+// without inheriting the Light-Paws-specific hooks of the separate Auras deck.
+class ModernAurasProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "Not assessed: prove that combat is the only route to opponent life and that no same-turn haste route exists." }; }
+    const char* Name() const override { return "ModernAuras"; }
+    bool ConsiderFetchHold(const GameState& s, const CardDefinition& fetch) const override;
+    KeepGuard KeepFloor(const std::vector<Card>& hand, int mulligan_count,
+                        bool on_the_play) const override;
+    bool HasAnyDigSource(const GameState& s) const override;
+    bool ShouldConsiderDig(const GameState& s) const override;
+    std::string SelectDigSource(const GameState& s, const ManaPool& pool, bool& out_is_sac) const override;
+    bool DigDecisionSearched() const override { return true; }
+    void LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand,
+                                  bool basic_only, bool share_land_type, std::uint16_t subtype,
+                                  std::uint16_t subtype_alt,
+                                  std::vector<std::vector<std::string>>& picks) const override;
+    // MTG_MODERN_AURAS_BUCKET_DISCARD is on by default (=0 restores generic).
+    // MTG_MODERN_AURAS_DISCARD_FAN=1 exposes the full ranked order for searched labels.
+    std::vector<int> CleanupDiscardCandidates(const GameState& s,
+        const std::vector<std::string>* required_pieces = nullptr) const override;
+    bool CleanupDiscardShedStable() const override;
+};
+
 // Bogle Auras (hexproof voltron): signature is Light-Paws' aura_cast_tutor_attach (unique to
 // this deck). Created to give the deck the DIG hooks: it runs 4x Horizon Canopy
 // ("{1}, {T}, Sacrifice: draw a card") and GenericProvider's dig gate is a hard false, so the

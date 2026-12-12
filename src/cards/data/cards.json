@@ -2467,6 +2467,41 @@
    }
   },
   {
+   "name": "Silhana Ledgewalker",
+   "mana_cost": "{1}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Elf", "Rogue"],
+   "keywords": ["Hexproof"],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "Hexproof (This creature can't be the target of spells or abilities your opponents control.)\nThis creature can't be blocked except by creatures with flying. [The blocking restriction is inert against the passive goldfish opponent, which never blocks. Hexproof is inert against its spells and abilities because it casts none.]",
+   "template": "vanilla_creature",
+   "parameters": {}
+  },
+  {
+   "name": "Keen Sense",
+   "mana_cost": "{G}",
+   "types": ["Enchantment"],
+   "subtypes": ["Aura"],
+   "keywords": ["Enchant"],
+   "oracle_text": "Enchant creature\nWhenever enchanted creature deals damage to an opponent, you may draw a card. [Enchant creature is a searched Aura target on our creatures and a human-selectable target on either side; opponent hosts are omitted from the autonomous goldfish search because they never attack or block. aura_damage_trigger_draw fires once per damage event by its host, including combat damage. The user approved the Curiosity choice fold for goldfish play (2026-12-12): draw if the library is nonempty; decline otherwise. This automatic choice is not surfaced in the viewer.]",
+   "template": "custom",
+   "parameters": {"is_aura": true, "aura_damage_trigger_draw": true, "aura_can_target_opponent_creature": true}
+  },
+  {
+   "name": "Dryad Arbor",
+   "mana_cost": "",
+   "colors": ["G"],
+   "types": ["Land", "Creature"],
+   "subtypes": ["Forest", "Dryad"],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "(This land isn't a spell, it's affected by summoning sickness, and it has \"{T}: Add {G}.\") [The land drop and Forest fetch are selected through the shared land paths. mana_dork gates its tap ability on CanTapNow, so a newly controlled Dryad Arbor cannot tap without haste.]",
+   "template": "mana_dork",
+   "parameters": {"produces": ["G"]}
+  },
+  {
    "name": "Forest",
    "mana_cost": "",
    "types": [
@@ -3768,12 +3803,13 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature gets +2/+2 and has trample.\nWhenever enchanted creature deals damage, you gain that much life. [Lifelink modelled (\"deals damage -> gain that much life\"); trample inert.]",
+   "oracle_text": "Enchant creature\nEnchanted creature gets +2/+2 and has trample.\nWhenever enchanted creature deals damage, you gain that much life. [The life gain is a separate trigger per Aura and stacks with lifelink; combat damage is modelled. Noncombat damage by an enchanted creature has no reachable source in the current deck. Trample inert.]",
    "template": "custom",
    "parameters": {
     "aura_power_bonus": 2,
     "aura_tough_bonus": 2,
-    "aura_grants_lifelink": true,
+    "aura_damage_life_gain": true,
+    "aura_can_target_opponent_creature": true,
     "is_aura": true
    }
   },
@@ -3954,12 +3990,13 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nWhenever enchanted creature deals damage, you gain that much life. [Grants NO P/T; lifelink modelled. The aura still counts as an enchantment/Aura for scaling / Kor / restrictions.]",
+   "oracle_text": "Enchant creature\nWhenever enchanted creature deals damage, you gain that much life. [Grants no P/T or lifelink. Each Aura has a separate life-gain trigger, so copies stack with each other and with lifelink. Combat damage is modelled; noncombat damage by an enchanted creature is unreachable in Modern Auras. The Aura still counts for scaling / Kor / restrictions.]",
    "template": "custom",
    "parameters": {
     "aura_power_bonus": 0,
     "aura_tough_bonus": 0,
-    "aura_grants_lifelink": true,
+    "aura_damage_life_gain": true,
+    "aura_can_target_opponent_creature": true,
     "is_aura": true
    }
   },
@@ -14641,7 +14678,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle. [Removal template (damage:1 = the exile branch) + land_search_for_removal_controller. RESOLUTION, both worlds through the shared ResolveCreatureRemovalAt: exile the target; whatever was attached to it falls off (CR 301.5c / 303.4c -- the exile branch's detach fix); if WE controlled it, we search through the shared PerformLandSearch (one basic onto the battlefield tapped, then shuffle; the land drop is untouched). A target that left before the cast -> the spell is not cast (CR 601.2c), in both worlds. THE TARGET IS SEARCHED: one cast variant per own-creature identity class (enchant_target; RemovalSelfTargetFoldKey -- every per-permanent field, the attached Equipment / Auras by content, attack eligibility), the k-th Path in hand naming the k-th class member so two Paths can exile two copies; the basic rides land_search_pins (Plains vs Mountain). Shroud blocks our own targets, hexproof does not. The opponent-target cast is one variant (which spawn is inert), refused by the ColossusHammer provider (OffersRemovalCast: no effect in this goldfish -- spawns never attack or block, nothing here pays off on a cast or reads the opponent's board; MTG_UNPRUNE=uacast re-opens it). Horizon playouts and the d0 runner never self-Path (eval 0); the search weighs it inside its window. HUMAN PLAY: one cast; the target board click offers both sides (default = the plan's target, else your lowest-power creature); exiling your own creature then asks tutor_etb (-1 declines: no land, no shuffle -- ruling). PROVISIONAL deferrals: (1) the opponent's 'may search' is a no-op -- the passive opponent has no library unless the deck reaches it (opponentdeck::Deal), never taps a land, and no card here reads its lands; (2) instant timing -- cast only in main 1 with an empty stack: against a passive opponent every later window (combat, end step) is equivalent to a main 2, which this deck does not play (main-2 placement is a USER question); (3) the autonomous search always searches -- 'may' collapsed by dominance (a tapped basic is never worse; the land_search_optional precedent); the human may decline.]",
+   "oracle_text": "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle. [Removal template (damage:1 = the exile branch) + land_search_for_removal_controller. RESOLUTION, both worlds through the shared ResolveCreatureRemovalAt: exile the target; whatever was attached to it falls off (CR 301.5c / 303.4c -- the exile branch's detach fix); if WE controlled it, we search through the shared PerformLandSearch (one basic onto the battlefield tapped, then shuffle; the land drop is untouched). A target that left before the cast -> the spell is not cast (CR 601.2c), in both worlds. THE TARGET IS SEARCHED: one cast variant per own-creature identity class (enchant_target; RemovalSelfTargetFoldKey -- every per-permanent field, the attached Equipment / Auras by content, attack eligibility), the k-th Path in hand naming the k-th class member so two Paths can exile two copies; the basic rides land_search_pins (Plains vs Mountain). Shroud blocks our own targets, hexproof does not. The opponent-target cast is one variant (which spawn is inert), refused by the ColossusHammer provider (OffersRemovalCast: no effect in this goldfish -- spawns never attack or block, nothing here pays off on a cast or reads the opponent's board; MTG_UNPRUNE=uacast re-opens it). Horizon playouts and the d0 runner never self-Path (eval 0); the search weighs it inside its window. HUMAN PLAY: one cast; the target board click offers both sides (default = the plan's target, else your lowest-power creature); exiling your own creature then asks tutor_etb (-1 declines: no land, no shuffle -- ruling). PROVISIONAL deferrals: (1) the opponent's 'may search' is a no-op -- the passive opponent has no library unless the deck reaches it (opponentdeck::Deal), never taps a land, and no card here reads its lands; (2) instant timing -- casts are limited to our main phases with an empty stack. Modern Auras opens main 2 because Keen Sense can draw during combat, and Path can be cast there; combat and opponent-turn priority windows remain omitted as a provisional passive-opponent goldfish simplification; (3) the autonomous search always searches -- 'may' collapsed by dominance (a tapped basic is never worse; the land_search_optional precedent); the human may decline.]",
    "template": "removal",
    "parameters": {
     "damage": 1,

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <deckname>Modern Auras</deckname>
+    <comments></comments>
+    <zone name="main">
+        <card number="4" price="0" name="Daybreak Coronet"/>
+        <card number="4" price="0" name="Hyena Umbra"/>
+        <card number="4" price="0" name="Ethereal Armor"/>
+        <card number="1" price="0" name="Forest"/>
+        <card number="1" price="0" name="Plains"/>
+        <card number="4" price="0" name="Rancor"/>
+        <card number="4" price="0" name="Slippery Bogle"/>
+        <card number="4" price="0" name="Gladecover Scout"/>
+        <card number="3" price="0" name="Temple Garden"/>
+        <card number="3" price="0" name="Path to Exile"/>
+        <card number="4" price="0" name="Horizon Canopy"/>
+        <card number="4" price="0" name="Silhana Ledgewalker"/>
+        <card number="1" price="0" name="Keen Sense"/>
+        <card number="3" price="0" name="Spirit Mantle"/>
+        <card number="2" price="0" name="Spider Umbra"/>
+        <card number="2" price="0" name="Unflinching Courage"/>
+        <card number="1" price="0" name="Dryad Arbor"/>
+        <card number="2" price="0" name="Wooded Foothills"/>
+        <card number="4" price="0" name="Windswept Heath"/>
+        <card number="4" price="0" name="Razorverge Thicket"/>
+        <card number="1" price="0" name="Spirit Link"/>
+    </zone>
+    <zone name="side">
+        <card number="4" price="0" name="Leyline of Sanctity"/>
+        <card number="3" price="0" name="Stony Silence"/>
+        <card number="2" price="0" name="Spellskite"/>
+        <card number="1" price="0" name="Path to Exile"/>
+        <card number="2" price="0" name="Nature's Claim"/>
+        <card number="2" price="0" name="Suppression Field"/>
+        <card number="1" price="0" name="Gaddock Teeg"/>
+    </zone>
+</cockatrice_deck>
