@@ -417,6 +417,10 @@ struct GameState
     std::array<int, 2> noncombat_damage_received_this_turn{};
     std::vector<IncineratorDamageTrigger> pending_incinerator_damage;
     int noncombat_trigger_depth = 0;
+    // Sticky rules observability, in the following alignment padding. Setup arms
+    // it for Triad decks; entering/triggering Triad also arms it for stolen sources.
+    bool triad_rules_observable = false;
+
 
     std::array<Player, 2>    players;
     // 2HG's SECOND opponent head (USER 2026-11-17: "there should technically be two and they should
@@ -2493,6 +2497,9 @@ template<class Emit> inline void FoldContent(const GameState& s, DelayedDeathHea
         emit(m.snow_pips); emit(c.m_is_staged); emit(c.m_impulse_no_land); emit(c.m_staged_expiry);
         emit(c.m_ts_mask); emit(static_cast<std::uint64_t>(c.m_ts_saved_power));
         emit(static_cast<std::uint64_t>(c.m_ts_saved_tough));
+        if (c.m_origin_head != Card::OriginHead::Legacy)
+        { emit(0x4F524947494Eull); emit(static_cast<std::uint64_t>(c.m_origin_head)); }
+
     }
     emit(0x5EA21E0Full);
 }

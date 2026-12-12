@@ -1,3 +1,4 @@
+#include "../core/CardOrigins.h"
 #include <array>
 #include <bit>      // std::popcount / std::countr_zero (the Vial-family curve fill's subset DP)
 #include <limits>
@@ -52645,6 +52646,7 @@ static void SigCard(std::vector<long long>& v, const Card& c)
     v.push_back(c.m_supertype_mask); v.push_back(c.m_color_mask); v.push_back(static_cast<long long>(c.m_keyword_mask));
     v.push_back(c.m_power.has_value() ? *c.m_power : -100000); v.push_back(c.m_toughness.has_value() ? *c.m_toughness : -100000);
     v.push_back(c.m_is_staged); v.push_back(c.m_impulse_no_land); v.push_back(c.m_staged_expiry);
+    FoldCardOrigin(c, [&](std::uint64_t value) { v.push_back(static_cast<long long>(value)); });
     SigCost(v, c.m_mana_cost);
 }
 static void SigCards(std::vector<long long>& v, const std::vector<Card>& cs)
@@ -52714,6 +52716,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     v.push_back(static_cast<long long>(s.game_seed)); v.push_back(static_cast<long long>(s.search_count));
     v.push_back(s.opponent_search_count);
     v.push_back(s.opponent2_slot); v.push_back(s.opponent2_search_count);
+    FoldTriadRulesState(s, [&](std::uint64_t value) { v.push_back(static_cast<long long>(value)); });
     v.push_back(static_cast<long long>(s.opponent2_library.size())); SigCards(v, s.opponent2_hand);
     v.push_back(static_cast<long long>(s.shuffle_salt)); v.push_back(static_cast<long long>(s.shuffle_salt_opening));
     v.push_back(static_cast<long long>(s.shuffle_salt_search));

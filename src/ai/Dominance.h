@@ -1,4 +1,5 @@
 #pragma once
+#include "../core/CardOrigins.h"
 
 // End-of-turn STATE DOMINANCE -- the sound core of docs/design/eot-dominance-pruning.md.
 //
@@ -739,7 +740,9 @@ static_assert(sizeof(Player) == 224,
 // flip tape) on a blinded search copy, FOLDED in Build() value-gated (0 in real play and every unblinded search).
 // +24 bytes: delayed_death_nodes owns the immutable source/event arena. Its contents
 // are a BOUNDARY ASSERTION below; unreachable same-turn history also fails closed.
-static_assert(sizeof(GameState) == 1904,
+// +48 bytes: head2 graveyard and native exile permissions, exact-folded through
+// FoldTriadRulesState below; explicit physical origins also join local hand identity.
+static_assert(sizeof(GameState) == 1952,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -996,6 +999,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // ---- exact-match scalars and zones -------------------------------------------------------
     std::uint64_t e = 0x0D0117ull;
     auto fold = [&e](std::uint64_t v) { e = Mix(e, v); };
+    FoldTriadRulesState(s, fold);
 
     fold(static_cast<std::uint64_t>(s.turn_number));
     // EXTRA TURNS: pending / taken / in_extra_turn are exact-match (more pending is never worse, but the
@@ -1656,6 +1660,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // A staged copy is a DIFFERENT resource from a plain one (it expires), so its expiry rides
         // the element hash and a staged card can only ever match another with the same expiry.
         std::uint64_t h = c.m_name_hash;
+        FoldCardOrigin(c, [&](std::uint64_t value) { h = Mix(h, value); });
         if (c.m_is_staged) { h = Mix(h ^ 0x57A6E0ull, static_cast<std::uint64_t>(c.m_staged_expiry)); }
         n.hand.push_back(h);
     }

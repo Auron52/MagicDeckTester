@@ -10,9 +10,10 @@ inline void QueueTriadUpkeepTriggers(GameState& state)
 {
     for (const Permanent& p : state.battlefield)
     {
-        if (p.controller_index != state.active_player_index) { continue; }
+        if (p.controller_index != state.active_player_index || p.def_absent || p.pay_sac_eaten) { continue; }
         const CardDefinition* def = CardDatabase::Instance().LookupCached(p.card);
         if (!def || !def->params.upkeep_triad_exile_free_play) { continue; }
+        state.triad_rules_observable = true;
         StackEntry trigger;
         trigger.type = StackEntry::EntryType::Triggered;
         trigger.trigger_kind = StackEntry::TriggerKind::UpkeepTriad;
@@ -61,6 +62,7 @@ inline void ExpireExilePlayPermissions(GameState& state)
 
 inline void ResolveTriadUpkeepTrigger(GameState& state, const StackEntry& trigger)
 {
+    state.triad_rules_observable = true;
     const int controller = trigger.controller_index;
     if (controller < 0 || controller > 1) { return; }
     std::optional<Card> tops[3];

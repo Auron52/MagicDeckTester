@@ -86,6 +86,7 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
                                       const CardDefinition& def)
 {
     rollout_touch::Record(entry.source.m_name.str());   // execution-trace: permanent's code runs on the battlefield
+    if (def.params.upkeep_triad_exile_free_play) { state.triad_rules_observable = true; }
     Permanent perm;
     perm.card              = def.card;
     perm.card.m_number     = entry.source.m_number;  // preserve per-copy ID from cast

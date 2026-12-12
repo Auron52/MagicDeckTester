@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 #include "core/TriadPermissions.h"
+#include "core/CardOrigins.h"
 #include "core/EffectHandler.h"
 #include "core/HeuristicDefaults.h"
 
@@ -147,4 +148,45 @@ TEST_CASE("Triad permission: expiry keeps exile cards and absent objects have no
     CHECK(later.exile_play_permissions.empty());
     REQUIRE(later.exile.size() == 1);
     CHECK(later.exile.front().m_number == 17);
+}
+
+TEST_CASE("Triad identity: ownership and permission lifetime cannot share a future state")
+{
+    auto key = [](const GameState& state)
+    {
+        std::vector<std::uint64_t> fields;
+        FoldTriadRulesState(state, [&](std::uint64_t v) { fields.push_back(v); });
+        return fields;
+    };
+    GameState s;
+    CHECK(key(s).empty()); // untouched decks return before any zone walk
+    s.players[0].library.push_back(TriadCard("Arbor Elf", 27));
+    ResolveTriad(s, TriadTrigger());
+    GameState other = s;
+    other.exile.front().m_origin_head = Card::OriginHead::Opponent2;
+    CHECK(key(s) != key(other));
+    other = s;
+    ++other.exile_play_permissions.front().expiry_turn_seq;
+    CHECK(key(s) != key(other));
+    other = s;
+    other.exile_play_permissions.front().caster_index = 1;
+    CHECK(key(s) != key(other));
+    other = s;
+    other.exile_play_permissions.front().mana_cost_waived = false;
+    CHECK(key(s) != key(other));
+    s.opponent2_slot = 0;
+    s.opponent2_library.push_back(TriadCard("Forest", 110027));
+    s.opponent2_library.push_back(TriadCard("Terastodon", 110028));
+    other = s;
+    std::swap(other.opponent2_library[0], other.opponent2_library[1]);
+    CHECK(key(s) != key(other));
+    // The sticky gate makes the same order observable before the first trigger,
+    // while a future Triad is still in its deck (setup is responsible for arming it).
+    s.exile.clear(); s.exile_play_permissions.clear();
+    other = s;
+    std::swap(other.opponent2_library[0], other.opponent2_library[1]);
+    CHECK(key(s) != key(other));
+    other = s;
+    other.opponent2_graveyard.push_back(TriadCard("Arbor Elf", 110029));
+    CHECK(key(s) != key(other));
 }

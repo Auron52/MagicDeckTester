@@ -690,6 +690,7 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library
             const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
             if (!def) { continue; }
             if (def->params.exile_opponent_top_cost.has_value()) { return true; }
+            if (def->params.upkeep_triad_exile_free_play) { return true; }
             // "Target player draws X" aimed at the opponent (Stroke of Genius): a forced-draw
             // deck-out needs a library to empty (opponentdeck::ForcedDraw).
             if (def->params.draw_target_player) { return true; }
@@ -1659,7 +1660,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
     // The graveyard-shuffle trigger and annihilator: BOTH ZONES -- each stamp only skips a scan that
     // would find nothing (the deck_has_attack_threshold reasoning), so over-arming is merely slower.
     {
-        bool gy = false, ann = false;
+        bool gy = false, ann = false, triad = false;
         for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
         {
             for (const Card& c : *zone)
@@ -1668,8 +1669,10 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (!d) { continue; }
                 gy  = gy  || d->params.put_into_graveyard_shuffles_graveyard;
                 ann = ann || d->params.annihilator > 0;
+                triad = triad || d->params.upkeep_triad_exile_free_play;
             }
         }
+        state.triad_rules_observable = triad;
         state.deck_has_gy_shuffle  = gy;
         state.deck_has_annihilator = ann;
     }

@@ -1,3 +1,4 @@
+#include "../core/CardOrigins.h"
 #include "../core/WorkCounters.h"
 #include "../core/Tier1Ledger.h"
 #include "HeuristicArm.h"
@@ -679,6 +680,7 @@ inline uint64_t FungibilityKey(const GameState& state, const Permanent& p)
 {
     uint64_t h = 1469598103934665603ull;
     Mix(h, p.card.m_name_hash);
+    FoldCardOrigin(p.card, [&](std::uint64_t value) { Mix(h, value); });
     Mix(h, static_cast<uint64_t>(p.card.m_type_mask)      << 32 | p.card.m_supertype_mask);
     // Keyword mask is 64-bit (enum Keyword has > 32 values). The LOW 32 bits keep their old slot beside
     // the colour mask so a deck with no high keyword bits hashes exactly as before; the high word is
@@ -24211,6 +24213,7 @@ static std::uint64_t HandCardContentHash(const Card& c)
     // 0 = no identity available (flag off, unknown card, or a Register-built definition): fall back
     // to the name, the pre-existing key.
     mix(ident != 0 ? ident : c.m_name_hash);
+    FoldCardOrigin(c, mix);
     mix(c.m_is_staged ? 1u : 0u);
     mix(static_cast<std::uint64_t>(c.m_staged_expiry));
     mix(c.m_impulse_no_land ? 1u : 0u);
@@ -79149,6 +79152,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
     const Permanent& b = *py;
     const Card& ca = a.card;
     const Card& cb = b.card;
+    if (ca.m_origin_head != cb.m_origin_head) { return false; }
     if (!(ca.m_name == cb.m_name && ca.m_type_mask == cb.m_type_mask && ca.m_supertype_mask == cb.m_supertype_mask
           && ca.m_color_mask == cb.m_color_mask && ca.m_keyword_mask == cb.m_keyword_mask
           && ca.m_power == cb.m_power && ca.m_toughness == cb.m_toughness && ca.m_mana_cost == cb.m_mana_cost
@@ -119460,6 +119464,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
     if (!PlanCacheExactKeyOn()) { return; }
     std::uint64_t h = 1469598103934665603ull;
     auto mix = [&h](std::uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+    FoldTriadRulesState(state, mix);
     // P5b fold 2: a search enumeration and a playout enumeration of one state differ for this deck (see
     // FoldLandOrderFlag), so the context is part of the key. Folded only when the fold applies: byte-identical keys
     // for every other deck.
@@ -121015,6 +121020,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     workctr::Inc(workctr::kSimKey);
     ++combatpin::t_reads;   // folds the combat pins (GameState.h, COMBAT-PIN READ WITNESS)
     TranspositionTable::Key k;
+    FoldTriadRulesState(state, [&](std::uint64_t value) { Fold(k, value); });
     const bool canon = CanonSimKeyOn();
     // Order-insensitive fold of a section: sub-hash each item into its own Key, sort the
     // (h1,h2) pairs, fold them in sorted order. Sorting (not a commutative sum) keeps the
@@ -121512,6 +121518,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             {
                 TranspositionTable::Key ck;
                 Fold(ck, c.m_name_hash);
+                FoldCardOrigin(c, [&](std::uint64_t value) { Fold(ck, value); });
                 if (c.m_is_staged) { Fold(ck, static_cast<uint64_t>(c.m_staged_expiry)); }
                 canon_items.emplace_back(ck.h1, ck.h2);
                 continue;
