@@ -1,0 +1,19 @@
+{
+  "scope": "Owned main setup transport, NOT automatic generation/adoption",
+  "source_commit": "5b149bdf5",
+  "actual_tool_chunk": "1bbc2c",
+  "actual_exit": 0,
+  "focused_cases": 5,
+  "focused_assertions": 389,
+  "regression_cases": 328,
+  "regression_assertions": 3359844,
+  "signature_comparisons": 18308,
+  "mismatches": 0,
+  "source_input_files": 538,
+  "sha256": "665277440abb7af5416dec52d6bf50b3d77956738b13b0f95e3d5db42698f8e6",
+  "bytes": 32693,
+  "limitations": [
+    "automatic generator and literal Spasm per-cast fix unverified",
+    "shipped retained45/26 quality and all final gates remain open"
+  ]
+}

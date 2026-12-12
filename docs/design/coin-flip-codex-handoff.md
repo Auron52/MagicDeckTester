@@ -1,3 +1,52 @@
+## Active owner checkpoint — 2026-12-12 00:45 UTC
+
+Sole writer/integrator v3, SAME full Coin landing→PRIMARY viewer→Triple goal ACTIVE.
+Root is read-only reviewer; v4 standby acknowledged actual00:41:26 and replacement
+watcher2708182/cell41. Owner25m2664198 actual00:41:15.805428 checked timers and
+protected CG2688203,18.4GB available/OOM0; next01:06:15, separate2h2664213 next01:46:17.
+New one-fire watcher session21165/cell702 verified live; no closed-host guarantee.
+
+Transport v6 ACTUAL0/completion667/chunk1bbc2c: focused5/389 and allreg328/3,359,844
+PASS,18,308sig0,538-file afterproofPASS. Commit5b149bdf5 pushed actual0. Complete
+archive hinata-main-setup-transport-v6-complete.tar.gz + manifest under landing-evidence.
+New tight fixture genuinely proves initially tapped3Orchards→SpasmX5 paid by2Islands→
+real3R prep→Soulfire bill8→5/newly affordable; TS/live fullstate parity uses actual
+ApplyPlanWithRecordsForTest continuation + phase-end ReturnStagedFromHand. Earlier
+v3/v4/v5 mismatch was incorrect raw-Apply vs livecommitted caller contract; receipts
+retained, no verified=true shortcut. No adoption/quality/cost claim.
+
+Generator now APPLIED DIRTY in hinata-early-float, defaultOFF, provider-owned plain
+Hinata/Spasm options and native-board closure; generic cumulative HEAD replays from
+ORIGINAL entry, trial returns before trailing/deferred/EOM, exact hidden-zone/
+physical-resolution certification, full prepared TAIL recollection before ranking.
+New main-setup charge/meter excludes meter-only work from budget units_total.
+Initial public-menu-only coverage was insufficient: v1 controlled NinjaSIGINT,
+ACTUAL2/chunk05cf1c, no runtime. Corrected BOTH production internal hosts
+EnumerateM2PlansBody and EnumeratePlansWithLandUncached AFTER ordinary axes/order;
+removed public doubleappend; direct EnumerateM2HostPlansForTest assertion added.
+Enum/result memos refuse recursive derivation/eligible state reuse; deriving and
+feature-gated foreign-context tags at BuildSimKeyBase isolate TT/BP/future keys,
+ordinary/OFF keys unchanged. Root bounded reread no further prebuild blocker.
+
+Current generator-v2 queue2708410/body2708438/session32102/completion705 LIVE,
+2compiler4GiB slots beside CG9GiB +host3 (20GiB <23.5GiB), fresh nproc32/memory
+admission and538-file freeze. Build has found IsPermanent vs IsPermanentCard API
+compile error; NO runtime verdict. Wait ACTUAL completion before correcting and
+fresh freeze/rebuild. All source/scripts FROZEN until actual end. Typed per-cast
+Spasm literal-color fix remains REQUIRED; inherited rainbow surplus cannot ship.
+Land-funded setup and full actual setup cost/quality gates remain open.
+
+Old protected v8 engine2553863 ACTUALLY completed: root1443 actual0/chunkda1fbb,
+source/input afterPASS,872jobs26,552physical404retained=217recover187persistent,
+12guarddiagnostics,NC0/FD0. Same CG gi5 D5 diagnosticWIN5/178,026,933units/digest
+55ae9f45403519cb; production2M unchanged; diagnostics never fill guard omissions.
+OwnPID watcher342 harvested engine-end only; root actual wrapper receipt persisted.
+CG current genuine d8 pool2688203/session6708/cell534 remains protected/frozen,
+193original→180normalized unlimited jobs, six outputs only, no whole verdict.
+New legal already-eligible DotH upkeep response lead MUST be checked before causal
+cost acceptance (see prior00:10 design). Root reference scan ACTUAL0 all194trees safe.
+No cap/default/GT/shared/PRIMARY/viewer changes. Exclude dirty test/suite_cost.json.
+
 ## Active owner checkpoint — 2026-12-12 00:25 UTC
 
 Same sole owner v3/full Coin→PRIMARY viewer→Triple goal ACTIVE. Root read-only
