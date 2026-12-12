@@ -18,6 +18,9 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "mtg_test_seam.h"
+#include "runner/GoldFishRunner.h"
+#include "ai/MulliganProfileIO.h"
+#include "ai/GameWorkMeter.h"
 
 #include <algorithm>
 #include <limits>
@@ -3820,4 +3823,45 @@ TEST_CASE("resource solver: R15 a haste grant cast EARLIER in the line hastes th
     const std::vector<Action> late{ Cast(s, "Llanowar Elves"), Cast(s, "Elvish Mystic"), Cast(s, "Concordant Crossroads"),
                                     Cast(s, "Elvish Clancaller") };
     CHECK(Run(s, late).kind == manasolve::Verdict::Unpayable);
+}
+
+TEST_CASE("resource solver: captured payments preserve the native EDF1199239 win")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(
+        "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod"));
+    const auto profile_path = ResolveHeuristicDefaultsPath(
+        "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json");
+    MulliganProfile profile = LoadDeckProfile(profile_path);
+    AttachExhaustiveSidecar(profile, profile_path);
+    AttachEvalSidecar(profile, profile_path);
+    AttachValueSidecar(profile, profile_path);
+    int wins[2] = {};
+    for (int augment : { 0, 1 })
+    {
+        heurarm::t_arm[heurarm::MANA_SOLVER_PLAY] = 0;
+        heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = augment;
+        heurarm::t_arm[heurarm::MANA_PLAN_CERT] = augment;
+        heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = augment;
+        heurarm::t_arm[heurarm::MANA_NATIVE_TAIL] = 1;
+        heurarm::t_arm[heurarm::EDF_HOLD_EARLY_UNTAPPERS] = 1;
+        heurarm::t_arm[heurarm::AUGMENT_NONBINDING_BOUND] = augment;
+        heurarm::t_arm[heurarm::AUGMENT_NO_PLAN_PRICE] = augment;
+        heurarm::t_arm[heurarm::AUGMENT_LAZY_CAND_RESET] = augment;
+        GameState state = GoldFishRunner::SetupGame(deck, 1199239, 1199239);
+        GoldFishRunner::PopulateOpponentSpawns(state, 1199239);
+        GoldFishRunner::AssignCardNumbers(state, GoldFishRunner::BuildCardNumbering(deck));
+        AIEngine ai(profile, 5, 20);
+        ai.SetSearchPostCombat(GoldFishRunner::DeckUsesSecondMain(deck));
+        GameEngine engine(ai);
+        gamework::Begin(0);
+        wins[augment] = engine.RunGame(state, 8);
+        gamework::End();
+    }
+    REQUIRE(wins[0] > 0);
+    REQUIRE(wins[0] <= 4);
+    REQUIRE(wins[1] > 0);
+    CHECK(wins[1] <= wins[0]);
 }
