@@ -123,6 +123,7 @@ void SplitBegin(Side& x, int force_play, const DuelConfig& cfg, const TrickList&
         x.engine->SetDuelRealSide(true);
         if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
         PrepareDuelState(x.st);
+        if (!c.start_perms.empty()) { AddStartPermanents(x.st, c.start_perms); }   // the Telepathy test fixture (as RunDuel)
         ArmCrossSide(x.st, other_mainboard);
         x.start_life = x.st.players[0].life;
         if (c.race)
@@ -2238,6 +2239,17 @@ void EndStepSyncP(Side& S, Peer& O, int rnd, const DuelConfig& cfg, int& msgs, c
 }
 
 // RunDuel's loop body for one side's turn, X local, Y behind a Peer.
+// TELEPATHY (duel-nc.md 7.8; as RunDuel, where GenericWindow's first lines do it): while X's hand is revealed, every
+// window of X's turn marks what X holds on X's REAL state, whatever window hook the peer installed (direct, emulated,
+// remote, or none), so the marks are taken in X's own process at the same points as in-process.
+thread_local GameState* t_tp_real = nullptr;
+thread_local duelhook::WindowFn t_tp_inner = nullptr;
+bool TelepathyWindow(GameState& s, duelhook::WindowSite& site)
+{
+    if (&s == t_tp_real) { MarkRevealedHand(s, s.active_player_index); }
+    return t_tp_inner != nullptr ? t_tp_inner(s, site) : false;
+}
+
 HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelConfig& cfg)
 {
     HalfOut out;
@@ -2305,6 +2317,8 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     X.thread.Run([&]
     {
         X.given = Project(X.st, pv);
+        // TELEPATHY (duel-nc.md 7.8; as RunDuel): while Y reveals X's hand, every card in it is seen (and stays known).
+        if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }
         DuelLifeScope life_rec(X.st);
         X.st.ctrl_block = y_blocks == Blocks::None
                         ? std::uint8_t{ 0 }
@@ -2317,6 +2331,13 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         X.ai->DropCommittedLineForCtrlInject();
         const long long u0 = gamework::Used(), c0 = ThisThreadCpuUs(), b0 = Y.BlockCpu();
         Y.Install(X);
+        const bool tp_marks = X.cfg->nc && HandRevealed(X.st, 0);   // TELEPATHY: the windows mark X's hand (TelepathyWindow)
+        if (tp_marks)
+        {
+            t_tp_real = &X.st;
+            t_tp_inner = duelhook::t_window;
+            duelhook::t_window = &TelepathyWindow;
+        }
         if (fc)
         {
             TurnSolver::ClearPerGameCaches();
@@ -2344,6 +2365,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         nck::t_k = 1;
         nck::t_sample = nullptr;
         nck::t_sample_ctx = nullptr;
+        if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }   // TELEPATHY: what X drew this turn was seen (as RunDuel)
         duelhook::t_devil = duelhook::DevilDefender{};
         t_human_devil = nullptr;
         if (const GameState* dead = Y.DeadState()) { X.st = *dead; }
@@ -2363,6 +2385,11 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         }
         t_lookahead.forecast = nullptr;
         Y.Uninstall(X);
+        if (tp_marks)
+        {
+            t_tp_real = nullptr;
+            t_tp_inner = nullptr;
+        }
         Side::Bucket& bk = line_live ? X.live : X.fresh;
         const long long du = gamework::Used() - u0, dc = ThisThreadCpuUs() - c0 - (Y.BlockCpu() - b0);
         ++bk.n; bk.units += du; bk.cpu_us += dc;
@@ -2466,7 +2493,7 @@ SplitSide SplitSideFromJson(const json& j)
 }
 json SideToJson(const SideConfig& c, const SplitSide& p)
 {
-    return json{ { "name", c.name }, { "deck", p.deck }, { "profile", p.profile }, { "exh", p.exh },
+    json j{ { "name", c.name }, { "deck", p.deck }, { "profile", p.profile }, { "exh", p.exh },
                  { "exh_bottom", p.exh_bottom }, { "value_profile", p.value_profile },
                  { "provider", c.provider != nullptr ? "duel" : "goldfish" }, { "seed", wire::Hex64(c.seed) },
                  { "game_index", c.game_index }, { "depth", c.depth }, { "budget_ms", c.budget_ms },
@@ -2480,6 +2507,8 @@ json SideToJson(const SideConfig& c, const SplitSide& p)
                  { "pitch_res", c.pitch_res }, { "fov_turns", c.fov_turns }, { "fov_race_ties", c.fov_race_ties },
                  { "fov_close_opp", c.fov_close_opp }, { "fov_k", c.fov_k }, { "nc", c.nc },
                  { "nc_k", c.nc_k }, { "nc_known", c.nc_known } };
+    if (!c.start_perms.empty()) { j["start_perms"] = c.start_perms; }   // the Telepathy test fixture (duel-nc.md 7.8)
+    return j;
 }
 void SideScalarsFromJson(const json& j, SideConfig& c)
 {
@@ -2515,6 +2544,7 @@ void SideScalarsFromJson(const json& j, SideConfig& c)
     c.nc = j.at("nc").get<bool>();   // NON-CLAIRVOYANT DUELS (docs/design/duel-nc.md)
     c.nc_k = j.value("nc_k", kDefaultNcK);              // K joint samples per NC decision (NcK.h; duel-nc.md 7)
     c.nc_known = j.value("nc_known", true);   // public card knowledge (duel-nc.md 7.5)
+    if (j.contains("start_perms")) { c.start_perms = j.at("start_perms").get<std::vector<std::string>>(); }
 }
 json DuelSpecToJson(const DuelConfig& c)
 {
