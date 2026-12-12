@@ -1,0 +1,25 @@
+{
+  "status": "COMPLETE",
+  "engine_own_exit": 0,
+  "driver_own_exit": 0,
+  "verified_members": 15,
+  "members_sha256": {
+    "chunks681/batch.err": "adfc86fc30ab10f36ed34e23c1891592718826081c968227beda74f70132cbde",
+    "chunks681/batch.out": "325124737601455d399e8c46a2951dccd895d7ae9270b17c79f4a58bd7215c11",
+    "chunks681/manifest.json": "9dbef3e5a9f36df7802c6017787373aebd4c3003ca7b39602d8e3a5a37b1a22d",
+    "chunks681/meta.json": "44d7ef2884cf9ef6fc6da14bc30c34b19f657069d4decfd634ba321c595ead64",
+    "chunks681/wins/old__Beasts_reused_standard_c20.units": "e1ef8bacfdaf6ec4ce5eb9c54f9fcff675e710f736fdba70919532bab4f60f24",
+    "chunks681/wins/old__Beasts_reused_standard_c20.wins": "5bc5856f73d9337d54b353b636272cf98e88963ee16087a09db2d821aba26210",
+    "chunks681/wins/old__Beasts_reused_standard_c64.units": "1106cd30f25c5c7d201f95237b97290d7f73ff75c0213605b3db53a2fd2dddfa",
+    "chunks681/wins/old__Beasts_reused_standard_c64.wins": "50f5bb93a04b6cede0dc01c6ea7375b5c33468dd46fa2313d078cf2e3c22af73",
+    "chunks681/wins/old__Beasts_reused_standard_c8.units": "59a11a50c437c91cc8a0562a76e028186da55041cb48c3ed8197de235220295a",
+    "chunks681/wins/old__Beasts_reused_standard_c8.wins": "87e8f9b6e3c2729a19a8c7c367a4011d2375357f7f6410607f62ad202ed0cc8f",
+    "chunks681/wins/trial__Beasts_reused_standard_c0.units": "415f32fca4baf819ff71f3cb8bdf2c094022ab93cfba79fcf66475927c0be034",
+    "chunks681/wins/trial__Beasts_reused_standard_c0.wins": "bd0cea6ec7181ef0480df6cacbeadfa07865e5fcb922a03bec5396a0f770b94f",
+    "chunks681/wins/trial__Beasts_reused_standard_c35.units": "2727df526db066cab72b02d38a3d7930f2b460da8650c018206fc6b70e280d2d",
+    "chunks681/wins/trial__Beasts_reused_standard_c35.wins": "e1c3c1ddbcb012ee4d2a8c0b4fe829964a6aa0a9de82a147fe499f42796bcf1a",
+    "chunks681.py": "94b2638a7812faeb3bb26f5c6825a75d06c050eacef438b32d44fba530927336"
+  },
+  "archive_sha256": "47e5d7eb2279d841a7acfa30446fc01ab12d351f5175afe0ae8ec8dc8a79f929",
+  "scope": "Same-source exact ten-game-chunk replay. Selected work-only differences persist; chunk size alone is not the explanation. No CPU attribution/quality change."
+}

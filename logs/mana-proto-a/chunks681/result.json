@@ -1,0 +1,84 @@
+{
+  "status": "COMPLETE",
+  "driver_pid": 3202671,
+  "started_utc": "2026-12-12T08:34:14.087002+00:00",
+  "source_commit": "98179ab7a",
+  "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+  "workers": 2,
+  "rss_cap_gb": 8,
+  "scope": "Exact five whole65110-game Beasts chunks, unchanged frozeni91PGO. Investigate three original work-only control changes and selected trial differences, after singleton679. No CPU claim.",
+  "engine_pid": 3202672,
+  "engine_own_exit": 0,
+  "outcome_digest_changes": [],
+  "work_changes": [
+    {
+      "job": "old__Beasts_reused_standard_c8",
+      "gi": 1060087,
+      "old": [
+        "21823"
+      ],
+      "new": [
+        "21689"
+      ]
+    },
+    {
+      "job": "old__Beasts_reused_standard_c20",
+      "gi": 1060209,
+      "old": [
+        "15527"
+      ],
+      "new": [
+        "15577"
+      ]
+    },
+    {
+      "job": "trial__Beasts_reused_standard_c35",
+      "gi": 1060350,
+      "old": [
+        "17788"
+      ],
+      "new": [
+        "16689"
+      ]
+    },
+    {
+      "job": "old__Beasts_reused_standard_c64",
+      "gi": 1060647,
+      "old": [
+        "14347"
+      ],
+      "new": [
+        "14629"
+      ]
+    }
+  ],
+  "selected": {
+    "trial__Beasts_reused_standard_c0": {
+      "gi": 1060008,
+      "original_whole651_units": 20947,
+      "same_chunk_current_units": 20947
+    },
+    "old__Beasts_reused_standard_c8": {
+      "gi": 1060087,
+      "original_whole651_units": 21823,
+      "same_chunk_current_units": 21689
+    },
+    "old__Beasts_reused_standard_c20": {
+      "gi": 1060209,
+      "original_whole651_units": 15527,
+      "same_chunk_current_units": 15577
+    },
+    "trial__Beasts_reused_standard_c35": {
+      "gi": 1060350,
+      "original_whole651_units": 17788,
+      "same_chunk_current_units": 16689
+    },
+    "old__Beasts_reused_standard_c64": {
+      "gi": 1060647,
+      "original_whole651_units": 14347,
+      "same_chunk_current_units": 14629
+    }
+  },
+  "fd_observations": [],
+  "completed_utc": "2026-12-12T08:34:57.150614+00:00"
+}

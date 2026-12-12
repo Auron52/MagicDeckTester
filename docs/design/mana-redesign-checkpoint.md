@@ -58,7 +58,10 @@ Work679 six selected source/compiler/check pools COMPLETE own0: oldRelease
 andPGO agree, checkOFF/ON agrees; original3differences and A0350decrease
 also occur on unchanged binary. A0008+104 follows the fee fix. CheckScript
 consumes dropped-action reports, so do not call the fix universally
-work-neutral. Historical/main-pool work accounting remains open. In main651,
+work-neutral. Historical/main-pool work accounting remains open. Same-source681 repeats
+the exact five ten-game chunks with2workers:50outcomes/digests exact, four
+work differences persist. Chunk size alone is not the explanation.681own0
+collected5826/functions5526; archivechunks681/ retains all raw records. In main651,
 three original Beasts work counts already differ from whole553; do not
 claim all71000 original work controls exact before final analysis.
 
@@ -131,5 +134,5 @@ Scratch root `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
 5. Archive final results, update report/checkpoint, push validated prototype
    batch to its private branch. Do not adopt or change defaults/GT/ledger.
 
-Detailed evidence: `docs/design/mana-proto-a-report.md` §§104–112;
+Detailed evidence: `docs/design/mana-proto-a-report.md` §§104–113;
 `logs/mana-proto-a/{pgo649,diagnostic650,merfolk658,whole651-prep}/`.

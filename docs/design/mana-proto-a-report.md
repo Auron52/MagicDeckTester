@@ -6502,6 +6502,14 @@ open until actual continuation identity is established.
 Evidence: `logs/mana-proto-a/followup673-679/`, including every archive member's
 verified hash and all control axes. No strategy, defaults, GT or ledger change.
 
+Follow-up681 replays the exact five ten-game chunks on unchanged frozeni91PGO,
+with2workers. All50 outcomes/digests match651, while four work differences
+persist: original0087 21,823→21,689;0209 15,527→15,577;0647 14,347→14,629;
+trial0350 17,788→16,689. Trial0008 remains20,947 on the unchanged source.
+Thus chunk size alone does not explain these observations. Worker/cross-job
+cache accounting remains open; do not infer source neutrality or a CPU delta
+from matching outcomes. Evidence: `logs/mana-proto-a/chunks681/`, ownexit0.
+
 ## 112. Four additional fresh-sample slower witnesses recover at actuald8/b0
 
 Completed paired groups in the still-running651 pool exposed four further

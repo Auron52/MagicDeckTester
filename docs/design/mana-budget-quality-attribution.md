@@ -89,3 +89,22 @@ would also rename its keys. Any trial needs its own finite quality checks,
 unlimited recovery and whole-deck means, with a same-pool CPU measurement.
 No source change or flag implements this hypothesis yet. Between-decision
 isolation650 alone has already failed to restore the Gods/Cyclone targets.
+
+
+## Same-source work-control differences in the current full comparison
+
+Whole651 changes three original Beasts work counts against whole553 while
+retaining their win turns and digests. Source/control673 repeats those changes
+on its new binary, so they initially looked like part of the fee-reporting fix.
+Selected679 separates source, compiler and board verification: the unchanged
+old Release/PGO binaries also produce21,689/15,577/14,629 units for original
+1060087/0209/0647, versus651's21,823/15,527/14,347. Board-checkOFF/ON agrees.
+Trial1060350's17,788→16,689 also occurs on unchanged source; trial1060008's
+20,947→21,051 follows the fee-reporting correction instead.
+
+Exact five ten-game-chunk replay681 with unchangedi91PGO and2workers retains
+all50 outcomes/digests but repeats the first four work differences. This rules
+out chunk size alone, not worker/cross-job cache accounting. No source cause
+or CPU delta is inferred. Preserve these differences in the final651 historical
+control split; an outcome-identical original arm is not a work-identical arm.
+Evidence: `logs/mana-proto-a/{followup673-679,chunks681}/`, report111.
