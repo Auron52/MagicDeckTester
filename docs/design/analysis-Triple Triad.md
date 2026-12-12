@@ -1,3 +1,9 @@
+## V43 genuine isolated RED preserved — 2026-12-12T19:31:26.964492+00:00
+
+Original1933/cb0cdc exit1 saved929482/0. Fresh build PASS;33 registrations;hook audit PASS. Isolated19cases17pass/2fail,872assertions869pass,84signaturecomparisons0mismatch. All prior17 cases pass after fixture corrections; both new Intent families fail finding their NativeIntentAction at helper2439, before resolver expectations. Human/combined/continuation/prune/routine/protocol/DOM stages did not run. After0 verifies3790 source/input+1837 external and3scripts unchanged. Original/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v43. Diagnosis pending, no production defect or Intent runtime pass inferred; V40 remains last combined PASS.
+
+Combat primitive final bounded static PASS21797e/b67cf7, still scratch-only/unbuilt; source-left snapshot, captured-head guard and exact-head effects are not real/forecast node/viewer/simultaneous/APNAP admission. Owner1942 next19:45:49,root4386 next19:36:57,standby149 next19:46:51; protected jobs unchanged and goal ACTIVE.
+
 ## Owner status and bounded combat WIP — 2026-12-12 19:28 UTC
 
 Owner1891 actual12b31d/0 fired19:20:49.449016→19:45:49.449016; replacement1942/session6329/PID2950493/start55402145 verifiedc4ca80. Separate2h20:05:50.867518. Healthf39508 allroot/owner/v5/CG/V43 exactS, fourCoinT, MemAvailable12,428,804KiB/OOMall0. Root4386 next19:36:57.825788; standby149/session66022/PID2950776/start55412082 next19:46:51.936537 acknowledged. Same active goal/turn/solewriter; no protected-job changes.
