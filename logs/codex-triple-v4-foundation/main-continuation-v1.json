@@ -1,0 +1,22 @@
+{
+  "base_source": "c292abc9e",
+  "root_review": "settled fixes d257c7; final fixtures a3e6b6/0abafe/3fde7a; static only",
+  "files": {
+    "src/ai/AIEngine.cpp": {
+      "before": "d4734bee541db27bc89b848390db113b8231865f8d0ef2c29ed50e5cea32602a",
+      "after": "a3f68c916e9c81cc84cb03435152d590d993cbdc0ffe05c421c1436903156381"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "before": "c85aa6afea8d05e300871ca78ca088ff940c44d95f9184b4ad735c81ed1f8dac",
+      "after": "d95518264f004b15e64c09199ee40f00ced05745a061198b84ae207a3d7b9a90"
+    },
+    "src/ai/TurnSolver.h": {
+      "before": "8f3ac5faacb0d0d2b94a026a26ec51e331bcaa7bfa83c22e9d30c60708804ac0",
+      "after": "c20b8424be99952a811141273457e10f6026d68ad4e1d0e36b3ef7bf24bdd892"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before": "30e49e8c3aeee4d66a6d710bb5e9d0ed37642b46be13b784ffe9b0bd2b966e43",
+      "after": "53296f2d4172293bd5004f3a44f8a4c42e64f3f3192f288f4c66c0811d986f82"
+    }
+  }
+}

@@ -1319,7 +1319,9 @@ TEST_CASE("native main preparation: real depth zero and searched hosts re-solve 
         {
             INFO("depth=" << depth << " pre=" << pre);
             GameState state = NativePreparationBoard(pre ? Phase::PreCombatMain : Phase::PostCombatMain);
+            state.uses_second_main = true;
             AIEngine engine(MulliganProfile::DefaultProfile(),depth,20);
+            engine.SetSearchPostCombat(true);
             if (depth > 0)
             {
                 const auto plans = TurnSolver::EnumerateMainPreparationForTest(state,pre,nullptr);
@@ -1521,7 +1523,35 @@ TEST_CASE("native held fetch: fetch-only main roots search both tutor and fetch 
         state.players[0].library.push_back(TriadCard("Platinum Emperion",24));
         state.floating_mana.green = 1;
         const auto plans = TurnSolver::EnumerateMainPreparationForTest(state,pre,nullptr);
-        bool tutor_first = false, fetch_first = false;
+        std::vector<std::pair<std::uint64_t,std::uint64_t>> outcomes;
+        // Histories that reach the same exact decision state may fold. Check
+        // coverage of both serial orders by their actual resulting states.
+        for (const bool tutor_first : {true,false})
+        {
+            GameState expected = state;
+            AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+            UpkeepResponseScript script;
+            const auto tutor = [&]
+            {
+                AppendUpkeepChoice(expected,game,script,[](const auto& c)
+                { return c.kind == Kind::Spell && c.action.cast_card_number == 1; });
+                AppendUpkeepChoice(expected,game,script,[](const auto& c)
+                { return c.kind == Kind::TutorResolve && c.action.tutor_target == "Emrakul, the Aeons Torn"; });
+            };
+            const auto fetch = [&]
+            {
+                AppendUpkeepChoice(expected,game,script,[](const auto& c)
+                { return c.kind == Kind::Activation && c.action.sac_source_id == 21; });
+                AppendUpkeepChoice(expected,game,script,[](const auto& c)
+                { return c.kind == Kind::LandSearch && c.search_pin >= 0; });
+            };
+            if (tutor_first) { tutor(); fetch(); } else { fetch(); tutor(); }
+            AppendUpkeepChoice(expected,game,script,[](const auto& c) { return c.kind == Kind::Pass; },true);
+            CHECK(expected.stack.empty()); CHECK(expected.search_count == 2);
+            CHECK(expected.players[0].life == 19); CHECK(expected.players[0].hand.empty());
+            outcomes.push_back(TurnSolver::MainPreparationStateKey(expected,pre));
+        }
+        std::vector<std::pair<std::uint64_t,std::uint64_t>> reached;
         for (const auto& plan : plans)
         {
             if (!plan.main_preparation) { continue; }
@@ -1539,10 +1569,10 @@ TEST_CASE("native held fetch: fetch-only main roots search both tutor and fetch 
             CHECK(replay.search_count == 2);
             CHECK(std::count_if(replay.players[0].graveyard.begin(),replay.players[0].graveyard.end(),
                 [](const Card& c) { return c.m_number == 21; }) == 1);
-            tutor_first |= spell < fetch;
-            fetch_first |= fetch < spell;
+            reached.push_back(TurnSolver::MainPreparationStateKey(replay,pre));
         }
-        CHECK(tutor_first); CHECK(fetch_first);
+        for (const auto& outcome : outcomes)
+        { CHECK(std::find(reached.begin(),reached.end(),outcome) != reached.end()); }
     }
 }
 
@@ -1578,4 +1608,59 @@ TEST_CASE("native priority admission: actual current payload rebinds after old p
     CHECK_FALSE(state.battlefield[1].tapped);
     CHECK(state.stack.empty());
     CHECK(state.phase == Phase::PreCombatMain);
+}
+
+TEST_CASE("native main continuation: recorded preparation precedes continuation land and replays one actual choice")
+{
+    HumanPlaySuppress autonomous;
+    PrioritySearchScope searched;
+    GameState initial = NativePreparationBoard(Phase::PreCombatMain);
+    initial.battlefield.erase(initial.battlefield.begin()+2); // no tax in this ordering fixture
+    initial.battlefield[1].tapped = true;
+    initial.players[0].hand.clear();
+    initial.players[0].hand.push_back(TriadCard("Gitaxian Probe",6));
+    initial.players[0].hand.push_back(TriadCard("Forest",10));
+    initial.players[0].library = Library{};
+    initial.players[0].library.push_back(TriadCard("Lightning Bolt",7));
+    initial.players[0].library.push_back(TriadCard("Forest",8));
+    initial.players[0].library.push_back(TriadCard("Forest",9));
+    initial.floating_mana.blue = 1;
+    const auto actions = TurnSolver::CollectActionsForTest(initial,true);
+    const auto probe = std::find_if(actions.begin(),actions.end(),[](const Action& action) {
+        return action.kind == Action::Kind::CastFromHand && action.card_name == "Gitaxian Probe";
+    });
+    REQUIRE(probe != actions.end());
+    TurnSolver::Plan base; base.land_decided = true; base.actions.push_back(*probe);
+    REQUIRE(TurnSolver::PlanOpensBreakpointForTest(initial,base) != 0);
+    GameState reached = initial; TurnSolver::ApplyPlan(reached,base,true);
+    REQUIRE_FALSE(OpponentHasLost(reached));
+    const auto continuations = TurnSolver::EnumerateBreakpointPlans(reached,true);
+    const auto winner = std::find_if(continuations.begin(),continuations.end(),[&](const auto& tail) {
+        if (!tail.main_preparation || tail.land_to_play != "Forest") { return false; }
+        GameState copy = reached; TurnSolver::ApplyPlan(copy,tail,true);
+        return OpponentHasLost(copy) && !SelfHasLost(copy);
+    });
+    REQUIRE(winner != continuations.end());
+    base.bp_at = 0; base.bp_choice = static_cast<int>(winner-continuations.begin());
+    GameState forecast = initial;
+    TurnSolver::ApplyPlanWithRecordsForTest(forecast,base,true);
+    REQUIRE(OpponentHasLost(forecast));
+    std::function<bool(const std::vector<Action>&)> contains = [&](const auto& records) {
+        for (const Action& record : records)
+        {
+            if (record.kind == Action::Kind::MainPreparation)
+            { REQUIRE(record.rec_main_preparation); return true; }
+            if (contains(record.breakpoint_casts)) { return true; }
+        }
+        return false;
+    };
+    REQUIRE(contains(base.breakpoint_actions));
+    GameState actual = initial;
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,20);
+    MtgTestSeam::CommitPhasePlan(ai,base,true);
+    ai.TakeTurn(actual,true,ResolvePreparationStack);
+    CHECK(OpponentHasLost(actual));
+    CHECK_FALSE(SelfHasLost(actual));
+    CHECK(actual.phase == Phase::PreCombatMain);
+    CHECK(actual.battlefield[0].tapped);
 }

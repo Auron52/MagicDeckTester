@@ -339,6 +339,7 @@ struct Action
         CompanionToHand,     // Kaheera: pay {3} at sorcery speed, consume the chosen sideboard
                              // copy and put it in hand. chosen_x=1 also casts it in this main phase;
                              // that compound line is searched alongside the hand-only option.
+        MainPreparation,     // Internal recorded continuation: owned priority prefix, never a menu action.
     };
 
     // ActivatePermAbility sub-mode. Defined in the CORE layer (core/Permanent.h) because the shared
@@ -1047,6 +1048,7 @@ struct Action
     // records alone cannot rebuild it; replay_recorded installs this value for the cast and keeps it through the
     // rest of that cast section, as the rollout's scope did. Null = legacy record: the replay keeps its own.
     std::shared_ptr<const LineHoldStamp> rec_line_hold;
+    UpkeepResponseScriptRef rec_main_preparation; // complete forecast prefix; real replay re-solves each current choice
     // Which MAIN-LEVEL breakpoint of the apply produced this TOP-LEVEL breakpoint record (0 = the
     // first). The executor replays each recorded segment at the matching main-level breakpoint.
     // Before 2026-09-30 the whole top-level list replayed at the FIRST one, which is right only

@@ -6606,6 +6606,14 @@ try
         };
         for (const Action& a : recs)
         {
+            if (a.kind == Action::Kind::MainPreparation)
+            {
+                if (!a.rec_main_preparation)
+                { throw std::logic_error("missing recorded main preparation"); }
+                TurnSolver::Plan current; current.main_preparation = a.rec_main_preparation;
+                restart_main_preparation(current); // unwind every old scope before committing a real choice
+                throw std::logic_error("recorded main preparation did not restart");
+            }
             // SEGMENT BOUNDARY (MTG_SITE9_AFTER_DEFERRED): the rollout finished the previous continuation -- its
             // cast section (opened up front even when it cast nothing), its line, then its board activations --
             // before it applied the site-9 continuation these records begin. Close it the same way here.
@@ -7002,6 +7010,7 @@ try
                      || (bp_idx_resolved >= 0 && bp_idx_resolved < n_cands))
             {
                 extra            = TurnSolver::IsBpDemotedChoice(bp_ch) ? demoted[dj] : bp_pick;
+                restart_main_preparation(extra);
                 bp_searched_here = true;
                 // The continuation's land drop is part of the searched decision; play it first so
                 // its mana funds the casts (mirrors bp_play_searched_land in ApplyPlanDirect).
@@ -7500,6 +7509,7 @@ try
             if (!(s9_dem ? (s9_dj < s9_demoted.size()) : (s9_ci >= 0 && s9_ci < s9_n)))
             { break; }
             extra = s9_dem ? s9_demoted[s9_dj] : s9_pick;
+            restart_main_preparation(extra);
             // Its land (bp_play_searched_land's twin, as the main site-9 twin plays it).
             if (extra.land_decided && !extra.land_to_play.empty() && exec_cont_lands_held == 0
                 && !exec_cont_land_defer(rdb_land, extra))
@@ -7837,6 +7847,7 @@ try
                         else if (pod_dem || (pod_ci >= 0 && pod_ci < pod_n))
                         {
                             extra           = pod_dem ? pod_demoted[pod_dj] : pod_pick;
+                            restart_main_preparation(extra);
                             pod_bp_searched = true;
                             // The continuation's land is part of the searched decision
                             // (mirrors bp_play_searched_land; no Karoo reservation can be live
@@ -10082,6 +10093,7 @@ try
                            : (pe_ci >= 0 && pe_ci < pe_n))
                 {
                     extra       = pe_dem ? pe_demoted[pe_dj] : pe_pick;
+                    restart_main_preparation(extra);
                     pe_searched = true;
                     if (extra.land_decided && !extra.land_to_play.empty() && exec_cont_lands_held == 0
                         && !exec_cont_land_defer(pe_land, extra))   // a positioned land waits for its slot

@@ -3721,6 +3721,7 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         // Card names contain spaces, so the trace joins keys with '|' -- never whitespace.
         std::string k = a.card_name;
         k += "#" + std::to_string(static_cast<int>(a.kind));
+        if (a.rec_main_preparation) { k += "/MPREP" + std::to_string(UpkeepResponseScriptKeyOf(*a.rec_main_preparation)); }
         if (a.chosen_x)               { k += "/x" + std::to_string(a.chosen_x); }
         if (a.splice_count)           { k += "/s" + std::to_string(a.splice_count); }
         if (a.replicate_count >= 0)   { k += "/r" + std::to_string(a.replicate_count); }
@@ -15164,7 +15165,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_exile_number) X(cast_from_top) X(cast_card_number) X(free_mana_source_number) X(exile_cast_source_number) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_exile_number) X(cast_from_top) X(cast_card_number) X(free_mana_source_number) X(exile_cast_source_number) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_main_preparation) X(rec_bp_ord)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -24408,6 +24409,8 @@ static std::uint64_t ActionFoldSig(const Action& a)
     const bool src_is_sac = (a.kind != Action::Kind::CastFromHand);
     std::uint64_t h = 1469598103934665603ull;
     FoldMix(h, static_cast<std::uint64_t>(a.kind));
+    if (a.rec_main_preparation)
+    { FoldMix(h, 0x4D50524550414354ull); FoldMix(h, UpkeepResponseScriptKeyOf(*a.rec_main_preparation)); }
     // MTG_FOLD_XNAME: when the card's BEHAVIOUR is the identity, the name and the `def` pointer are
     // both replaced by one digest, and this site is why that is not optional. HandCastEquivTag now
     // hands two behaviourally-identical cards the SAME TAG, so they meet in one class -- and
@@ -34185,6 +34188,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         if (a.free_mana_source_number != 0) { fold(0x465245454D414E41ull); fold(a.free_mana_source_number); }
         if (a.exile_cast_source_number != 0) { fold(0x4558494C45434153ull); fold(a.exile_cast_source_number); }
         fold(static_cast<uint64_t>(a.kind));
+        if (a.rec_main_preparation)
+        { fold(0x4D50524550414354ull); fold(UpkeepResponseScriptKeyOf(*a.rec_main_preparation)); }
         folds(a.card_name.str());
         folds(a.chosen_float_color.str());
         folds(a.tutor_target.str());
@@ -34457,6 +34462,8 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     std::string out;
     auto add = [&out](const char* f, const std::string& a, const std::string& b)
     { if (!out.empty()) { out += " "; } out += std::string(f) + "(" + a + "!=" + b + ")"; };
+    if (x.rec_main_preparation != y.rec_main_preparation)
+    { add("rec_main_preparation", x.rec_main_preparation ? "owned" : "null", y.rec_main_preparation ? "owned" : "null"); }
     if (static_cast<long long>(x.kind) != static_cast<long long>(y.kind))
     { add("kind", std::to_string(static_cast<long long>(x.kind)),
            std::to_string(static_cast<long long>(y.kind))); }
@@ -35778,6 +35785,8 @@ inline std::uint64_t ActH(const Action& a, int ax)
     if (ax == kVial && a.kind == Action::Kind::ActivateVial)
     { kind = static_cast<std::uint64_t>(Action::Kind::CastFromHand); }
     std::uint64_t h = Mix(0x51ed27, kind);
+    if (a.rec_main_preparation)
+    { h = Mix(Mix(h, 0x4D50524550414354ull), UpkeepResponseScriptKeyOf(*a.rec_main_preparation)); }
     h = Mix(h, NameH(a.card_name));
     h = Mix(h, static_cast<std::uint64_t>(a.ability_mode));
     h = Mix(h, static_cast<std::uint64_t>(a.gy_exile_mode));
@@ -69024,6 +69033,8 @@ static std::uint64_t UntapKDomKey(const Action& a)
 {
     std::uint64_t h = 0x7A11F00Dull;
     FoldMix(h, static_cast<std::uint64_t>(a.kind));
+    if (a.rec_main_preparation)
+    { FoldMix(h, 0x4D50524550414354ull); FoldMix(h, UpkeepResponseScriptKeyOf(*a.rec_main_preparation)); }
     FoldMix(h, reinterpret_cast<std::uintptr_t>(&a.card_name.str()));
     FoldMix(h, static_cast<std::uint64_t>(static_cast<std::int64_t>(a.hand_index)));
     FoldMix(h, static_cast<std::uint64_t>(static_cast<std::int64_t>(a.sac_source_id)));
@@ -82280,6 +82291,18 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     // cyclone_replaced_draw, below). Declared here so apply_continuation_plan can run a continuation's own
     // cycle seed.
     std::function<void(const Action&)> cycle_chain_step;
+    auto apply_continuation_preparation = [&](const TurnSolver::Plan& cp, std::vector<Action>* sink)
+    {
+        if (!cp.main_preparation) { return; }
+        if (!TurnSolver::ApplyMainPreparation(state, cp, is_pre_combat))
+        { throw std::logic_error("invalid continuation main preparation"); }
+        if (out_breakpoint && sink)
+        {
+            Action record; record.kind = Action::Kind::MainPreparation;
+            record.rec_main_preparation = cp.main_preparation;
+            sink->push_back(std::move(record));
+        }
+    };
     auto apply_continuation_plan = [&](const TurnSolver::Plan& cp)
     {
         const ContApplyDepth _cad(cont_apply_depth);   // Blood Sun step 6d: deferred_cont_top
@@ -84793,6 +84816,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 if (out_breakpoint && my_bp_sink) { bp_sink_push(my_bp_sink); }
                 TurnSolver::Plan extra;
                 bp_searched_plan(0, extra);   // resolves to the plan's continuation or EMPTY
+                apply_continuation_preparation(extra, my_bp_sink);
                 ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
                 bp_play_searched_land(extra, my_bp_sink);
                 apply_continuation_precasts(extra);
@@ -85789,6 +85813,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 // applying only extra.actions would silently discard the search's land choice.
                 TurnSolver::Plan extra;
                 bp_searched_plan(1, extra);   // resolves to the plan's continuation or EMPTY
+                apply_continuation_preparation(extra, my_bp_sink);
                 ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
                 bp_play_searched_land(extra, my_bp_sink);
                 apply_continuation_precasts(extra);
@@ -86322,6 +86347,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 if (out_breakpoint && my_bp_sink) { bp_sink_push(my_bp_sink); }
                 TurnSolver::Plan extra;
                 bp_searched_plan(2, extra);   // resolves to the plan's continuation or EMPTY
+                apply_continuation_preparation(extra, my_bp_sink);
                 ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
                 bp_play_searched_land(extra, my_bp_sink);
                 // Lotus Bloom: the staged Dragonstorm/rituals grew this pre-pass first (the
@@ -86407,6 +86433,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     if (out_breakpoint && my_bp_sink) { bp_sink_push(my_bp_sink); }
                     TurnSolver::Plan extra;
                     bp_searched_plan(0, extra);   // resolves to the plan's continuation or EMPTY
+                    apply_continuation_preparation(extra, my_bp_sink);
                     ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
                     bp_play_searched_land(extra, my_bp_sink);
                     apply_continuation_precasts(extra);
@@ -86646,6 +86673,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                                                           BpNewOnlyActive(state), &pre_plan_acts);
                         TurnSolver::Plan extra;
                         bp_searched_plan(6, extra);   // resolves to the plan's continuation or EMPTY
+                        apply_continuation_preparation(extra, my_bp_sink);
                         ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
                         bp_play_searched_land(extra, my_bp_sink);
                         apply_continuation_precasts(extra);
@@ -87286,6 +87314,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         TurnSolver::Plan extra;
         bp_searched_plan(4, extra);
         {
+            apply_continuation_preparation(extra, sink);
             ContPinFrame _cpf(extra, sink, state);
             bp_play_searched_land(extra, sink);
             // Site 4 owns a new plan just as the deferred continuation does. Install its
@@ -88656,6 +88685,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 {
                     TurnSolver::Plan extra;
                     bp_searched_plan(7, extra);   // resolves to the plan's continuation or EMPTY
+                    apply_continuation_preparation(extra, nullptr);
                     ContPinFrame _cpf(extra, nullptr, state);   // the continuation's own during-cast pins (ContPins)
                     bp_play_searched_land(extra, nullptr);
                     apply_continuation_precasts(extra);
@@ -89030,6 +89060,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                                     { _ct_before.push_back(q.card.m_number); }
                                 }
                             }
+                            apply_continuation_preparation(extra, nullptr);
                             ContPinFrame _cpf(extra, nullptr, state);   // the continuation's own during-cast pins (ContPins)
                             bp_play_searched_land(extra, nullptr);
                             apply_continuation_precasts(extra);
@@ -90133,6 +90164,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         {
             if (!s9_applied) { break; }
             {
+                apply_continuation_preparation(extra, nullptr);
                 ContPinFrame _cpf(extra, nullptr, state);   // the continuation's own during-cast pins (ContPins)
                 bp_play_searched_land(extra, nullptr);
                 apply_continuation_precasts(extra);
@@ -90435,6 +90467,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 std::cerr << line << "\n";
             }
         }
+        apply_continuation_preparation(extra, out_breakpoint);
         ContPinFrame _cpf(extra, out_breakpoint, state);   // the continuation's own during-cast pins (ContPins)
         bp_play_searched_land(extra, out_breakpoint);
         // CONTINUATION TRAITS (lockstep with the executor's breakpoint replay): the deferred
@@ -90538,6 +90571,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     {
                         PlanTraitsScope  _t9_scope(PlanTraitsWanted() ? &t9 : nullptr);
                         TapKeepLastScope _t9_keep(PumpTargetHoldEnabled() ? t9.pump_target_card : 0);
+                        apply_continuation_preparation(s9x, out_breakpoint);
                         ContPinFrame _cpf9(s9x, out_breakpoint, state);
                         bp_play_searched_land(s9x, out_breakpoint);
                         apply_continuation_precasts(s9x);
@@ -90903,6 +90937,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     bp_searched_plan(4, extra);   // resolves to the plan's continuation or EMPTY
                     g_bp_hook_site_empty_default = saved_empty;
                 }
+                apply_continuation_preparation(extra, my_bp_sink);
                 ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
                 bp_play_searched_land(extra, my_bp_sink);
                 apply_continuation_precasts(extra);
@@ -90957,6 +90992,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     bp_searched_plan(4, extra);   // the continuation the plan carries, or EMPTY
                     g_bp_hook_site_empty_default = saved_empty;
                 }
+                apply_continuation_preparation(extra, end_sink);
                 ContPinFrame _cpf(extra, end_sink, state);
                 bp_play_searched_land(extra, end_sink);
                 apply_continuation_precasts(extra);
@@ -93897,6 +93933,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 w.End(); break;
             case Action::Kind::DiscardToLandsEdge:
                 w.Begin(kSigL); w.Put(act.card_name); w.Put('#'); w.Int(act.discard_lands); w.End(); break;
+            case Action::Kind::MainPreparation:
+                w.Begin(kSigU); w.Put("MAINPREP#");
+                w.Put(act.rec_main_preparation ? std::to_string(UpkeepResponseScriptKeyOf(*act.rec_main_preparation)) : "null");
+                w.End(); break;
             case Action::Kind::Suspend: w.Begin(kSigU); w.Put(act.card_name); w.End(); break;
             case Action::Kind::CompanionToHand:
                 w.Begin(kSigU); w.Put("COMPANION#"); w.Int(act.sac_source_id);
@@ -101143,6 +101183,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     break;
                 case Action::Kind::DiscardToLandsEdge:
                     l.push_back(act.card_name + "#" + std::to_string(act.discard_lands)); break;
+                case Action::Kind::MainPreparation:
+                    u.push_back("MAINPREP#" + (act.rec_main_preparation ? std::to_string(UpkeepResponseScriptKeyOf(*act.rec_main_preparation)) : "null")); break;
                 case Action::Kind::Suspend:  u.push_back(act.card_name); break;
                 case Action::Kind::CompanionToHand:
                     u.push_back("COMPANION#" + std::to_string(act.sac_source_id)
@@ -116634,7 +116676,8 @@ static constexpr std::size_t kPlanDomAssertedSize = 848;   // +8: Plan::wf_skerr
 static std::string PlanDomKey(const Action& a)
 {
     char cls = 'A';   // activation, or any play whose payload is not a permanent on our board
-    if (a.kind == Action::Kind::PlayLand) { cls = 'P'; }
+    if (a.kind == Action::Kind::MainPreparation) { cls = 'N'; } // transport is not an extra legal activation
+    else if (a.kind == Action::Kind::PlayLand) { cls = 'P'; }
     else if (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard)
     {
         const CardDefinition* d = a.def;
@@ -116648,6 +116691,7 @@ static std::string PlanDomKey(const Action& a)
     }
     std::string k(1, cls);
     k += std::to_string(static_cast<int>(a.kind));
+    if (a.rec_main_preparation) { k += "|MPREP" + std::to_string(UpkeepResponseScriptKeyOf(*a.rec_main_preparation)); }
     k += '|'; k += a.card_name.str();
     if (a.cast_from_top) { k += "|TOP"; }
     if (a.cast_card_number != 0) { k += "|CSRC" + std::to_string(a.cast_card_number); }
@@ -117178,6 +117222,7 @@ static const char* PlanDumpModeName(PermAbilityMode m);
 static std::string VampDumpAction(const Action& a)
 {
     std::string s = PlanDumpKindName(a.kind);
+    if (a.rec_main_preparation) { s += "#" + std::to_string(UpkeepResponseScriptKeyOf(*a.rec_main_preparation)); }
     if (a.kind == Action::Kind::ActivatePermAbility) { s += std::string("/") + PlanDumpModeName(a.ability_mode); }
     if (a.kind == Action::Kind::ActivatePump) { s += "/m" + std::to_string(a.gy_exile_mode); }
     s += ":" + a.card_name.str();
@@ -119415,6 +119460,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
 // rather than chasing exactness.
 // Recorded casts and cycles own immutable payment-context snapshots. Charge their payloads as well
 // as the Action vectors below; a shared snapshot is conservatively charged per reference.
+inline std::size_t ApproxPreparationBytes(const UpkeepResponseScriptRef& ref);
 inline std::size_t ApproxReplayTraitsBytes(const std::vector<Action>& records)
 {
     std::size_t bytes = 0;
@@ -119423,9 +119469,27 @@ inline std::size_t ApproxReplayTraitsBytes(const std::vector<Action>& records)
         if (a.rec_payment_traits && *a.rec_payment_traits)
         { bytes += sizeof(PlanTraits) + 32; }   // control block / allocation overhead
         if (a.rec_line_hold) { bytes += sizeof(LineHoldStamp) + 32; }
+        bytes += ApproxPreparationBytes(a.rec_main_preparation);
         bytes += ApproxReplayTraitsBytes(a.breakpoint_casts);
     }
     return bytes;
+}
+inline std::size_t ApproxPreparationBytes(const UpkeepResponseScriptRef& ref)
+{
+    if (!ref) { return 0; }
+    std::size_t b = sizeof(UpkeepResponseScript) + 32 + ref->choices.capacity() * sizeof(UpkeepResponseChoice);
+    for (const auto& choice : ref->choices)
+    {
+        b += choice.mana.name.capacity();
+        b += (choice.mana.aura_colors.capacity() + choice.mana.combo.capacity()) * sizeof(int);
+        b += choice.action.trick_hand_target.capacity();
+        b += choice.action.breakpoint_casts.capacity() * sizeof(Action);
+        b += ApproxReplayTraitsBytes(choice.action.breakpoint_casts);
+        b += ApproxPreparationBytes(choice.action.rec_main_preparation);
+        if (choice.action.rec_payment_traits && *choice.action.rec_payment_traits) { b += sizeof(PlanTraits) + 32; }
+        if (choice.action.rec_line_hold) { b += sizeof(LineHoldStamp) + 32; }
+    }
+    return b;
 }
 inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
 {
@@ -119437,6 +119501,7 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
         b += a.trick_hand_target.capacity();
         if (a.rec_payment_traits && *a.rec_payment_traits) { b += sizeof(PlanTraits) + 32; }
         if (a.rec_line_hold) { b += sizeof(LineHoldStamp) + 32; }
+        b += ApproxPreparationBytes(a.rec_main_preparation);
         b += ApproxReplayTraitsBytes(a.breakpoint_casts);
     }
     b += p.breakpoint_actions.capacity() * sizeof(Action);
@@ -119452,22 +119517,8 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
     b += p.dredge_pins.capacity() * sizeof(int);
     b += p.keranos_targets.capacity() * sizeof(int);
     b += p.next_draw_dredge_pins.capacity() * sizeof(int);
-    for (const auto* ref : { &p.upkeep_responses, &p.main_preparation })
-    {
-        if (!*ref) { continue; }
-        const auto& script = **ref;
-        b += sizeof(UpkeepResponseScript) + 32 + script.choices.capacity() * sizeof(UpkeepResponseChoice);
-        for (const auto& choice : script.choices)
-        {
-            b += choice.mana.name.capacity();
-            b += (choice.mana.aura_colors.capacity() + choice.mana.combo.capacity()) * sizeof(int);
-            b += choice.action.trick_hand_target.capacity();
-            b += choice.action.breakpoint_casts.capacity() * sizeof(Action);
-            b += ApproxReplayTraitsBytes(choice.action.breakpoint_casts);
-            if (choice.action.rec_payment_traits && *choice.action.rec_payment_traits) { b += sizeof(PlanTraits) + 32; }
-            if (choice.action.rec_line_hold) { b += sizeof(LineHoldStamp) + 32; }
-        }
-    }
+    b += ApproxPreparationBytes(p.upkeep_responses);
+    b += ApproxPreparationBytes(p.main_preparation);
     b += p.incinerator_targets.capacity() * sizeof(int);
     b += p.reflect_targets.capacity() * sizeof(int);
     b += p.bp_pre.capacity() * sizeof(int);   // MTG_BP_DEV_SEQ (empty but on a walker compound variant)
@@ -121201,6 +121252,40 @@ static std::vector<TurnSolver::Plan> EnumeratePlansM2MemoizedBase(const GameStat
 // completed prefix owns its enumeration root and re-collects its ordinary
 // land/cast tail on the board it actually produced. No pending object is scored
 // as a cast-ready main-phase board.
+// A preparation is a new actual priority decision. Its forecast must not borrow
+// a parent plan's unpaid bill, reserved sources or resolution-choice cursors.
+// These ordinary scoped setters restore the parent when the prefix completes.
+struct MainPreparationContextScope
+{
+    const std::vector<int> empty;
+    const TurnSolver::Plan neutral;
+    PlanContextScope context{nullptr};
+    PlanTraitsScope traits{nullptr};
+    PlanSourceReserveScope sources{std::vector<int>{}};
+    LineUnpaidCostScope unpaid{ManaCost{}};
+    LineOpensUnseenScope unseen{false};
+    LineHasteTakersScope haste{0};
+    TapKeepLastScope keep{0};
+    PlanPaymentPinScope payment{neutral};
+    PlanPutBackKeepScope putback_keep{empty};
+    ScriptedEtbDig etbdig{-1};
+    ScriptedSagaCh1 saga{-1};
+    ScriptedReorder reorder{-1};
+    ScriptedPutBack putback{-1};
+    ScriptedEtbCounter etbcounter{-1};
+    ScriptedTutor tutor{-1};
+    ScriptedSacLand sacrifice{empty};
+    ScriptedLandSearch search{empty};
+    ScriptedProphetsChampion champion{empty};
+    ScriptedLookTop look{empty};
+    ScriptedDredge dredge{empty};
+    ScriptedPutBounce put_bounce{-1};
+    ScriptedTopChoice top{-1};
+    ScriptedBounceChoice bounce{-1};
+    IncineratorPinScope incinerator{empty};
+    dmgrx::PinScope reflection{empty};
+    ScriptedKeranosTargets keranos{empty};
+};
 static bool MainPreparationLive(const GameState& state)
 {
     if (!state.triad_rules_observable || HumanPlayActive()
@@ -121232,8 +121317,15 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
 {
     std::vector<TurnSolver::Plan> plans;
     if (state.stack.empty() && GameEngine::UpkeepMiracleCard(state) == 0)
-    { plans = base(state); } // the unchanged no-preparation alternative
-    const auto root_key = BuildBreakpointKey(state, pre);
+    {
+        plans = base(state);
+        // Finishing this priority window without preparation remains legal even
+        // when the ordinary M2 enumerator has no casts to append.
+        if (plans.empty()) { TurnSolver::Plan idle; idle.land_decided = true; plans.push_back(std::move(idle)); }
+    }
+    const auto priority_key = [&](const GameState& board)
+    { MainPreparationContextScope context; return BuildBreakpointKey(board, pre); };
+    const auto root_key = priority_key(state);
     struct Node { GameState state; UpkeepResponseScript script; };
     UpkeepResponseScript initial;
     initial.root_h1 = root_key.h1; initial.root_h2 = root_key.h2;
@@ -121248,7 +121340,8 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         if (has_complete && budget && (budget->Exhausted() || budget->Overrun()))
         { ++g_fs_trunc_events; break; }
         Node node = std::move(pending.back()); pending.pop_back();
-        const auto menu = CollectUpkeepResponses(node.state);
+        const auto menu = [&]
+        { MainPreparationContextScope context; return CollectUpkeepResponses(node.state); }();
         // Put the deterministic pass/decline/fail-find path first. A finite
         // budget can cut the frontier, never fabricate a completed candidate.
         for (auto it = menu.rbegin(); it != menu.rend(); ++it)
@@ -121258,10 +121351,11 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             AIEngine response_ai(MulliganProfile::DefaultProfile(), 1);
             GameEngine game(response_ai);
             const UpkeepResponseScript one{{*it}};
-            const auto result = ApplyUpkeepResponsePrefix(child, game, one);
+            const auto result = [&]
+            { MainPreparationContextScope context; return ApplyUpkeepResponsePrefix(child, game, one); }();
             auto script = node.script; script.choices.push_back(*it);
             if (result == UpkeepResponseResult::Invalid) { continue; }
-            const auto key = BuildBreakpointKey(child, pre);
+            const auto key = priority_key(child);
             if (result == UpkeepResponseResult::Complete)
             {
                 // The root's lone finish is exactly the no-preparation branch.
@@ -121281,6 +121375,8 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 {
                     if (!child.stack.empty()) { throw std::logic_error("incomplete main preparation"); }
                     tails = base(child);
+                    // Completed priority-only work is still a complete plan.
+                    if (tails.empty()) { TurnSolver::Plan idle; idle.land_decided = true; tails.push_back(std::move(idle)); }
                 }
                 auto owned = std::make_shared<const UpkeepResponseScript>(std::move(script));
                 for (auto& tail : tails)
@@ -121321,6 +121417,7 @@ std::pair<std::uint64_t, std::uint64_t> TurnSolver::MainPreparationStateKey(cons
 bool TurnSolver::ApplyMainPreparation(GameState& state, const Plan& plan, bool pre, bool current_choice_only)
 {
     if (!plan.main_preparation) { return true; }
+    MainPreparationContextScope preparation_context;
     const auto& script = *plan.main_preparation;
     if (state.phase != (pre ? Phase::PreCombatMain : Phase::PostCombatMain)
         || script.choices.empty()) { return false; }
@@ -156151,6 +156248,7 @@ static int PlanDumpMax()
 
 static const char* PlanDumpKindName(Action::Kind k)
 {
+    if (k == Action::Kind::MainPreparation) { return "MainPreparation"; }
     // Generated from Action::Kind's declaration order (TurnSolver.h). A kind added to the enum
     // without a name here reads as "kind?<n>" rather than as a plausible wrong label.
     static const char* kNames[] = {

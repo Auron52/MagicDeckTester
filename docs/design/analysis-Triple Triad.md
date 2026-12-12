@@ -1,3 +1,9 @@
+## Native continuation prefix correction adopted — 2026-12-12 17:12 UTC
+
+Four-file correction applies owned preparation before every internal forecast continuation land/pins/actions and transports an owned record marker to the actual executor. Actual main breakpoint, chained site9, Pod and standalone site9 selections restart before ordinary land, unwind parent scopes, then fresh-match and commit one current choice. Priority-only context reset is narrow; ordinary baseline/tail derivations keep their parent context. Completed priority-only tails and legal no-preparation finish remain representable with no ordinary M2 cast. Exact script content joins record identity/accounting; marker is not a legal activation or dominance credit.
+
+V35 M2 actual fixture explicitly enables searched M2 instead of relying on default-disabled AI configuration. Fetch fixture independently replays both serial orders and requires each resulting exact state among frontier outcomes; duplicate equivalent histories need not survive. New family covers internal continuation prefix before a land plus owned record replay through real TakeTurn. Root bounded static reviews PASS, UNBUILT/UNRUN. Fresh V36 requires11 families and all focused/Human/prune/routine/writer/DOM gates. E/K queued-graveyard primitive remains scratch, pending mandatory mid-main priority interruption; no admission or analysis claim.
+
 ## V35 focused runtime failures preserved — 2026-12-12 17:08 UTC
 
 Original session51253 terminal ACTUAL1557/9423b6/exit1; immediate store and saverb18520/0 preserve the genuine result. Build44/44 and registration10 PASS. Focused136 cases:132 pass,4 fail,5930 assertions/17 fail;175 plan signatures/0 mismatch. Human/prune/routine/protocol/DOM did not run. After-proof PASS:3790 source/input+1837 external unchanged. Exact archive logs/codex-triple-v4-foundation/v35; sourcec292abc9e is now UNFROZEN after actual closure.
