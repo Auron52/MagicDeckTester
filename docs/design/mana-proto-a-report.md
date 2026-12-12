@@ -6138,3 +6138,54 @@ and preserve every useful line. Do not use a model refusal as proof of no
 engine payment or remove the tail-context cache key without equivalence.
 Further reasoning: `mana-budget-quality-attribution.md`; evidence:
 `logs/mana-proto-a/quality632/`. No repricing is implemented by this section.
+
+## 102. Price actual nonemitting additions without pruning their callbacks
+
+Source51b388fd5 prototypes `MTG_AUGMENT_NO_PLAN_PRICE`, defaultOFF. All
+three walk paths execute their existing callbacks. A position above the
+pre-AugmentWalkExtra base receives a price credit only if the callback
+actually emits no main or variant plan, observed before compaction. Raw
+visits, diagnostic/backstop polls, ordering and payment answers remain
+unchanged. The existing finite-budget enumeration price uses the credited
+count; no model refusal is treated as an engine-impossibility proof.
+
+Build637 explicitly rebuilds all three targets. Full639 passes all4,847
+cases /3,858,030 assertions with zero skips, both bound/price flags enabled
+and board verification. Control638 completes243jobs/972games: every680
+baseline result/work file remains exact609. All24 explicit unlimited jobs
+retain exact win turns, digests, final fingerprints and work; their new price
+counters are zero. Board/enabler mismatches are zero. The three existing
+flagOFF1060075 fidelity observations remain.
+
+Among292 paired A games,12 finish earlier and none later or newly unwon.
+No same-turn final fingerprint changes. Twenty-nine finite games change
+charged work. There are274,271 above-base price observations and271,582
+credited visits; the rest are not automatically credited. Eight of the13
+known later games now regain the original turn:
+
+| target | original | A before credit | A with credit |
+|---|---:|---:|---:|
+| Alchemist1060115 |4|5|4|
+| Alchemist1060505 |5|6|5|
+| Bruna1060587 |5|6|5|
+| Jumbo1060295 |3|4|3|
+| Jumbo1060337 |5|6|5|
+| Landfall1060114 |4|5|4|
+| Landfall1060397 |5|6|5|
+| Maze1060555 |7|8|7|
+
+Alchemist1060761/1060958/1060994, Gods1060172 and Cyclone1060419 remain
+later than original. This targeted set does not establish new per-deck means,
+and its earlier turns are not newly proven originald8/b0 omissions. The
+experiment changes finite spending and remains inactive at unlimited budget.
+It adds no strategic order or plan branch.
+
+CPU640 repeats the13 targets and Gods1060480 four times per arm in one
+32-worker matched-Release pool, with balanced order and same-seed concurrency.
+All112 replays retain638 outcomes/work. Balanced CPU is1.008 overall, charged
+units0.913. Individual costs remain visible: Jumbo1060337 CPU0.654,
+Landfall1060114 CPU1.534, Maze1060555 CPU1.129. Freed budget can buy extra
+search and an earlier win at higher CPU. This is a selected development
+screen, not a PGO/all-deck estimate. Broader quality and cost remain owed.
+No default, ground truth, mana-clean ledger or adoption changes. Proof and
+evidence: `mana-budget-quality-attribution.md`, `logs/mana-proto-a/price638/`.

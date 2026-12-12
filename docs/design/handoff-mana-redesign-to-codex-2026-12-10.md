@@ -1,7 +1,7 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-12): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§90–101 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report §§90–102 and `mana-resource-coverage.md`.
 The completed i79 quality/CPU refresh still has five worse means and +12.8%
 CPU; all13 later games retain their results on i83. The funded cycling
 experiment gains13 earlier standard wins and10 earlier2HG wins per1,000
@@ -20,8 +20,13 @@ finds other losses, including CycloneT8→unwon in both fresh formats; no
 generic forecast-policy repair is established. The guarded nonbinding-bound
 shortcut preserves972 control games and all4,847 unit cases. It removes4.0%
 of model builds in those controls, but a small CPU screen is aggregate-flat.
-Print-only P16/P17 traces now demonstrate charged enumeration contributing
-to specific pass failures; a finite-budget price experiment is the next lead.
+Print-only P16/P17 traces demonstrate charged enumeration contributing to
+specific pass failures. The defaultOFF no-plan price prototype51b388fd5
+preserves680 baseline games and24 explicit unlimited jobs exactly, restores
+eight of13 selected normal losses, and passes all4,847 unit cases. A selected
+112-game CPU screen is1.008; full PGO quality/cost remain open. No callbacks
+or legal choices are pruned. The next exact CPU lead is avoiding repeated
+clearing of candidate summaries that are never initialized or read.
 The private prototype remains unadopted.
 The original handoff below is historical. Validated i73 global-source and
 capacity work is measured in the completed 142,000-game run: eight better

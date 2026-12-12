@@ -6,6 +6,24 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+Report99 completes the18,000-game forecast comparison: the full-tail policy
+recovers the selected Gods/Cyclone examples but introduces other losses,
+including CycloneT8→unwon in both fresh formats. It is not a general repair.
+The guarded nonbinding-capacity shortcut (report100) preserves972 controls
+and all4,847 unit cases; model builds fall4.0%, but its small CPU screen is
+aggregate-flat. Both redesign and shortcut remain unadopted.
+
+Print-only632 establishes charged enumeration in specific failed passes.
+The separate defaultOFF no-plan price prototype638 preserves all680 baseline
+outcomes/work and all24 explicit unlimited jobs exactly, with zero price
+counters at budget0. It gives12 earlier wins and none later among292 paired
+A games, restoring eight of13 selected normal losses. This is selected-case
+evidence, not new passing deck averages or a clean-deck claim. All4,847 unit
+cases pass after explicitly rebuilding in637. CPU640's112 selected replays
+are exact, balanced threadCPU1.008; broader PGO quality/cost remain owed.
+See report102 and `mana-budget-quality-attribution.md`. No strategic prune or
+mana-clean ledger waiver follows.
+
 The evaluated Hollow-first experiment now preserves its backup combat line.
 The broad rule lost seed 11504307 at actual d8/b0 (T7→T8), so it was rejected.
 A funded condition using the existing exact payment check keeps that T7 line
@@ -47,8 +65,8 @@ prune. Across680 games,1,879,430 proposed early model refusals emit no
 native plans; all678 known controls retain exact play/work. All4,847 unit
 cases pass. This is scoped evidence, not a universal engine-impossibility
 proof. The104-game flag comparison isolates the native forecast-tail policy
-in the known Gods/Cyclone losses; a two-deck18,000-game reused/fresh,
-standard/real2HG comparison is running before a provider recommendation.
+in the known Gods/Cyclone losses; the completed two-deck18,000-game reused/
+fresh standard/real2HG comparison above records its other adverse outcomes.
 
 Fluctuator1060075 supplies a new useful line under the user's criterion: original
 and A both miss T3 at actual d8/b0, while a complete old-payer Codex-play trace

@@ -1,3 +1,78 @@
+# Current result: price638/full639/CPU640 passed; source51b388fd5
+
+- Source51b388fd5 commits the separate defaultOFF no-plan price prototype.
+  Build637 owner61743 OWNexit0; controller5213 collected638 and639 own0 and
+  is CLOSED. Full6394847cases/3858030assertions,0failed/0skipped, both
+  bound/price flags1 withBOARD_CHECK1. No C++ build/test live now.
+- 638 all243jobs/972games complete. Every680baseline outcome/work exact609.
+  All24explicit unlimited jobs exact outcome/digest/finalFP/work with
+  walk_price0/0/0. ZeroBOARD/ENABLER mismatch. Known3flagOFF1060075FD only.
+  Across292pairedA games12earlier/0later/0newlost, zero samewt changedFP.
+  Eight13known losses restored: AA1060115/1060505, Bruna1060587, bothJumbo,
+  bothLandfall, Maze1060555. RemainingAA1060761/0958/0994, Gods1060172,
+  Cyclone1060419 staylater. Full means remain open; no newd8miss is claimed.
+- Price observations274271, credits271582visits. Raw visits/cap polls remain
+  unchanged; all main/variant pushes are observed before compaction. Never
+  infer engine impossibility from A's negative model answer.
+- CPU640 owner72284 OWNexit0, watcher5234 CLOSED.112games/14cases x4copies
+  x2flags, one32worker matchedRelease quick screen, balanced order/inflight0.
+  All outcomes/work exact638; balancedCPU1.008, chargedunits0.913. Individual
+  CPUJumbo0337.654 /Landfall0114 1.534 /Maze0555 1.129; noPGO/all-deck claim.
+  Sourcehash receipts, full gate and timing in price638/validated.json.
+- Publication642 is next (source and report102). Prototype still unadopted,
+  no defaults/GT/mana-clean ledger changes. All user strategic rulings stand.
+- NEXT exact CPU experiment, separate behavior/gate: AugBuild eagerly clears
+  every large AugCand before usually returning board-hard. A lazy reset can
+  resize the vector and set state0 only, then reset AugCand{} at AugBuildCand
+  entry before its first read. All candidate consumers were located; audit
+  stale fields, changing sizes, cached/missed candidates and board transitions.
+  Needs its own same-binary flag/control and CPU measure; NOT implemented yet.
+- Ref635 own0 collected, all145safe; watcher5205 CLOSED. EDF565 remainsLIVE
+  only4806,4.83h/RSS9.2G, two smallslots actuald8/b0, no completed row. No
+  restart/cancellation. LatestWindows95bed48935815240 only5215 pending,
+  prior6ea48927768636 only5103 stillrunning; c7d48919862395 SUCCESS verified.
+- Goal ACTIVE, concrete progress this turn. Earlier checkpoint owners/status
+  below are historical; don't race finished unified-exec owners.
+
+# Historical continuation: price637 building;638/639 owned by one controller
+
+- Published95bed2715ef233cff6d870e4d607dfeafa94e9a3, source444695c07.
+  Push636 owner5449 OWNexit0 collected. LatestWindows48935815240 pending,
+  watch4631 ONLYfunctions5215. Prior6ea Windows48927768636 ONLY5103 stilllive.
+  Earlierc7d Windows48919862395 verified SUCCESS, not inferred from watch0.
+- NEW UNCOMMITTED SOURCE4files: TurnSolver.cpp, HeuristicArm.h, Play.h/.cpp.
+  MTG_AUGMENT_NO_PLAN_PRICE DEFAULT OFF, appended slot/name. Separate
+  EnumChargeScope credit keeps raw visits/cap polls unchanged; only finite
+  charges use discounted visits. Wrapper executes all callbacks, counts all
+  twelve pre-compaction main/variant push sites, credits above-base positions
+  only when they actually emit none. No model-negative prune. Three walk
+  paths share it; diagnostic WalkCheck stays independently gated. Per-game
+  walk_price=probes/credits/credited-visits resets with existing play stats.
+- Build637 owner61743 RUNNING, default32 ./build.sh release -- --target
+  mtg mtg-analyze mtg-test, heavylock; ONLYfunctions5213 owns dependent chain.
+  NO C++ EDITS while build is live. All435 targets nearly compiled; giant
+  TurnSolver TU remains. Current mtg-test is NOT current-source evidence yet.
+- On build637 own0, SAME5213 launches verify638.py (one main32pool/RSS28)
+  and full639 (one smallslot/RSS3) independently and owns every receipt.
+  638 freezesi89, runs680 baseline +292 priceON games, requires defaults
+  exact609, unlimited outcomes/finalFP/work exact with zero price counters,
+  noBOARD/ENABLER mismatches. Finite changes are measurements, not failures
+  to hide. 639 uses BOARD_CHECK1 +both bound/price flags1, after explicit
+  test rebuild637. Check actual terminal counts; no stale tests or CPU claim.
+- price637-checkpoint.json freezes source hashes; verify638.py syntaxchecked.
+  No price source push until gates and meaningful normal results inspected.
+- NEXT CPU lead from source audit: AugBuild always P.c.assign(acts.size(),
+  AugCand{}) before board-hard/scaled early returns. Gods2.9M builds versus
+  ~1.1k candidate builds suggests this clearing may be wasted. A possible
+  exact lazy-reset scheme resets only state=0 per existing candidate, then
+  restores AugCand{} at AugBuildCand entry before first read. Every consumer
+  must be audited and transitions tested; NOT implemented or measured. Keep
+  separate from the price experiment and don't edit while637/638 are live.
+- Reference635 ONLY5205 still scanning145trees (git status children observed
+  progressing), no final result yet; prior629 all145safe. EDF565 ONLY4806,
+  4.67h/RSS9.3G latest, still bothactuald8/b0 jobs busy, no completed row.
+  Goal ACTIVE, concrete progress this turn. No adoption/GT/ledger/default edits.
+
 # Current checkpoint: population complete; bound shortcut validated; pricing lead measured
 
 - Goal ACTIVE. This goal turn made concrete progress. Source444695c07
