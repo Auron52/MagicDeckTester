@@ -4,6 +4,10 @@ Sourcefb0478dd05e0cf416085d10cd5b61a17ad4ae591 pushed588a5e/0. Setupc14b9c plus 
 
 Owner2372/session8351/PID2981480/start56300603 next22:15:48.873779; separate2h22:05:50.406669. Standby165 genuine67de52/0 fired21:51:51.369361→22:16:51.369361; replacement168/session81484/PID2981770/start56308353 verified with recurring2803192 intact and fresh access/health ack. Root4619/session96076/PID2979716/start56248322 next22:06:57.241472. Same ACTIVE objective/solewriter/protected jobs unchanged. Next: harvest genuine V52 then afterproof, preserve result, continue directly shipped attack-trigger priority packet without reopening V50 defender selection or expanding general LKI/APNAP.
 
+## Actual two-hour ownership check while V53 runs — 2026-12-12T22:07:43.012816+00:00
+
+Owner2372 genuine157480/exit0 fired22:05:49.959439→00:05:49.959439; replacement2423/session62141/PID2984842/start56392350 verifieddcf631/0, next25m22:15:48.873779. Exact recurring/root/owner/2h/standby/CG and V53wrapper2983932/start56367969 sleepS; four protected Coinlaunchers exactT, MemAvailable14,052,080KiB/cgroupmax/OOM/OOMkill0. Read-only toolcell2421 completed042be3; no persistent tool blocker. V53 original2408/session54813 remains exclusive/frozen and running; V50 still last combinedPASS. Attack primitive/host scratch-only, no engine job or protected state changed.
+
 ## V53 corrected cleanup verification frozen/launched — 2026-12-12T22:02:30.332694+00:00
 
 Source82edc963b1d636689e86989645371f7a05412452 pushed785dd9/0. Fresh freeze88ab41/6f21bd then verifyb1cdbf/0 establishes3791source/input+1837external+3scripts unchanged, exactlyTS+triadtest differ fromV52. Original580149/session54813 exclusively awaited by2408; stores v53-original-terminal immediately before terminal persistence. Small2slot/4GiB lane, expected53registration/39isolated, same all guarded stages and writer/DOM. No source/input/script/dependency changes through genuine original+afterproof. V50 remains last combinedPASS; no deck admission.
