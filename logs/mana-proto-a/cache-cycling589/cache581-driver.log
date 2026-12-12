@@ -1,0 +1,18 @@
+box_lane: 02:09 running on 2 slot(s), MTG_RSS_CAP_GB=10: python3 /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/cache581.py
+full581 OWNexit0
+Traceback (most recent call last):
+  File "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/cache581.py", line 23, in <module>
+    for f in fs:f.result()
+                ^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/usr/lib/python3.12/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/cache581.py", line 19, in run
+    assert meta[label]['board_mismatches']==0 and meta[label]['enabler_mismatches']==0,label
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: board581

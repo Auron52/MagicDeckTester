@@ -1,0 +1,15 @@
+box_lane: 02:24 running on 2 slot(s), MTG_RSS_CAP_GB=10: env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg-test
+CMake Deprecation Warning at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+>>> build: Release on 2 jobs -> build/Release/
+[1/6] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/6] Generating MTG_* flag registry
+[3/4] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_manasolve_resource.cpp.o
+[4/4] Linking CXX executable Release/mtg-test
+>>> done: build/Release/  (config=Release, optimized)

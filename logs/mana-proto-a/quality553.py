@@ -85,6 +85,11 @@ for j in main:
             source_control_changes.append({'job':name,'gi':gi,'old_wt':old_game['wt'],'new_wt':new_game['wt'],'old_fp':old_game['fp'],'new_fp':new_game['fp']})
     if (old_lines[name]['digest'],old_lines[name]['units'])!=(lines[name]['digest'],lines[name]['units']):
         source_control_changes.append({'job':name,'old_digest':old_lines[name]['digest'],'new_digest':lines[name]['digest'],'old_units':old_lines[name]['units'],'new_units':lines[name]['units']})
+for j in main:
+    if not j['name'].endswith('-off'): continue
+    for suffix in ('wins','units'):
+        assert (old_scratch/'wins'/(j['name']+'.'+suffix)).read_bytes()==(scratch/'wins'/(j['name']+'.'+suffix)).read_bytes(),(j['name'],suffix)
+summary['original_arm_all_69_per_game_wins_and_unit_files_exact']=True
 summary['original_arm_source_refresh_changes']=source_control_changes
 summary['original_arm_source_refresh_all_69000_exact']=not source_control_changes
 # Preserve forecast/execution disagreements independently of the quality means.

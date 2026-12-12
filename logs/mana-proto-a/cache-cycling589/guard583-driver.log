@@ -1,0 +1,4 @@
+box_lane: 02:14 running on 1 slot(s), MTG_RSS_CAP_GB=3: python3 /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/guard583.py
+focus583 0
+guard583 0
+All16 target wins satisfy both recoveries.

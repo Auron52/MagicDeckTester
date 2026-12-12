@@ -1,0 +1,38 @@
+[gods-dredge-depth1] plans=24 budget_used=38
+[keeptable] building deck.keepmodel.exhaustive.profile.json-89445bf788be2df1.keeptable from /tmp/mtg_keep_table_test/loader/deck.keepmodel.exhaustive.profile.json ...
+[keeptable] built 3000 compositions (0.73843 MB) in 0.0137818 s
+[keeptable] WARNING: keep_table_alias "Jorn, God of Winter" -> "Not A Card" is INERT: the table has no bucket for "Not A Card" either.
+[profile] WARNING: mulligan.keep_table_alias entry "Jorn, God of Winter" -> "Kaldring, the Rimestaff" has no "why" -- IGNORED.
+[provider-required] RED-FLAG decks/Test/Test.cod provider=Generic: Trench Gorger [etb_exile_library_lands_set_base_pt] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck decks/Test/Test.cod holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'Generic' has none, so the ENGINE DEFAULT runs:
+  * Trench Gorger [etb_exile_library_lands_set_base_pt]: "search your library for any number of land cards, exile them" -- WHICH lands to exile. Running: the engine's searched menu: every count, but for 3+ kept lands WHICH lands is one round-robin prefix per count, capped at 62 entries (the full keep-subset product is combinatorially huge). Implement: DecisionProvider::RestrictExileLibraryLandsMenu, then ImplementsRequiredHeuristic(ExileLibraryLands).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[provider-required] RED-FLAG contender provider=Generic: Acclaimed Contender [etb_dig_count] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck contender holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'Generic' has none, so the ENGINE DEFAULT runs:
+  * Acclaimed Contender [etb_dig_count]: "look at the top N, you may put a <subtype> card into your hand" -- WHICH match to take. Running: the searched ETB-dig axis over EVERY legal match (it was the 3 front matches in LIBRARY order); beyond the horizon the playout still takes the first match in library order. Implement: DecisionProvider::EtbDigCandidates (rank / restrict the matches; EtbDigSearchWidth to cap the axis), then ImplementsRequiredHeuristic(EtbDigPick).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[provider-required] RED-FLAG (unnamed) provider=Generic: Trench Gorger [etb_exile_library_lands_set_base_pt] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck (unnamed) holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'Generic' has none, so the ENGINE DEFAULT runs:
+  * Trench Gorger [etb_exile_library_lands_set_base_pt]: "search your library for any number of land cards, exile them" -- WHICH lands to exile. Running: the engine's searched menu: every count, but for 3+ kept lands WHICH lands is one round-robin prefix per count, capped at 62 entries (the full keep-subset product is combinatorially huge). Implement: DecisionProvider::RestrictExileLibraryLandsMenu, then ImplementsRequiredHeuristic(ExileLibraryLands).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[subtype-registry] 'ZzNotARealSubtypeZz' was first seen AFTER freeze and resolves to kNone. Add it to SubtypeRegistry::RuntimeLiterals().
+[lastply] folded=20
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=1 nowin_stores=70 widened=2 full_refusals=0
+[game-line-cache] win_hits=2 nowin_hits=388 stores=122 full_refusals=0 leafless_reads=2
+[id-hint-game] lookups=25 cur_hits=2 prev_hits=0
+[rollout-game-cache] lookups=10960 hits=1876 win_hits=842 stores=17971 full_refusals=0
+[leaf-kill-only] armed_turns=4 candidate_rollouts_skipped=24 memo_ko_entries=0 m1_cands=0 m2_cands=0 m2_apply_empty=0 m2_no_reach=0 fsl_edge_no_reach=0
+[enum-memo] hits=1 misses=1689 clears=0
+[seed-walk-fold] folded=2 (whiff 1) | verify checked=0 MISMATCH=0
+[solve-memo] hits=77364 misses=227723 clears=2 bind_refusals=3
+[m2-search-memo] hits=188 misses=358 clears=0
+[pb-xbase] F5 groups=10 folded=166 | verify ok=0 MISMATCH=0
+[pb-fold-x] tables=95 | F3 mirror: groups=3 folded=22 verify ok=0 MISMATCH=0 | F4 strand: groups=4 folded=10 verify same=0 payment-only=0 MISMATCH=0 unmatched=0
+[pb-exact-width] exact_fans=137 (of them tight-bound 2) bound_fans=102 exact_ranks=2090 (upper bound would emit 0) | verify resolutions=0 MISMATCH=0 (of them emitted > real: 0)
+[leaf-eval] published=95285 ties=79458 flips=4911 life-equal-ties=37081
+[pb-lazy-cands] lazy_lists=4274 clones_not_materialised=30017 materialised_on_demand=3355 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=487 entries_not_materialised=4029 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] cast-trigger fans held lazily=4
+
+=== PAY-ROLLBACK: tried=6 fired=0   REAL play: tried=0 fired=0 ===
+[enchant-retarget] 1 searched Aura target(s) illegal at resolution (fallback host used)

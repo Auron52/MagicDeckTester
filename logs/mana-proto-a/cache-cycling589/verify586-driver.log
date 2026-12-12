@@ -1,0 +1,13 @@
+box_lane: 02:18 running on 2 slot(s), MTG_RSS_CAP_GB=10: python3 /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/verify586.py
+focus586 OWNexit0
+board586 OWNexit0
+full586 OWNexit0
+screen586 OWNexit0
+Traceback (most recent call last):
+  File "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/verify586.py", line 50, in <module>
+    run('control586',[s/'mtg-i82-cache-and-funded','--batch',s/'rad546-new.json','--threads','2','--game-log-dir',s/'control586-wins']);save()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/verify586.py", line 19, in run
+    assert not re.search(r'(BOARD|ENABLER)-CHECK MISMATCH',err),label
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: control586

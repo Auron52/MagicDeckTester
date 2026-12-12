@@ -1,0 +1,284 @@
+{
+  "status": "FAILED_REMAINING_CHARGE_CACHE_CHECK",
+  "workers": 2,
+  "base_commit": "b129c8e1f54997a2d59ee822ee1142104e811ba7",
+  "default": "OFF",
+  "adoption": false,
+  "source_hashes": {
+    "src/ai/DecisionProviders.cpp": "7c649bdc60902f36dba506b60defbabce8ab451c491fdde6528de0852360639a",
+    "src/ai/HeuristicArm.h": "8dc1ec9a44d94982722daab32ff7e0380d988ad9b30559cfc4fa284f109183bf",
+    "src/ai/manasolve/ResourceSolver.cpp": "9b185bea056b98f1742019c326011a37c8cdcccd7d737940e172921651a48b83",
+    "test/unit/test_fluctuator_order.cpp": "f94f407ccb985279b3d070e6fb1d0db8d40fa534534a7d73f062a370cfa4a510",
+    "test/unit/test_manasolve_resource.cpp": "890e23ca0ca8c3d74a6e1ee4401cc82a3c5efdbf33a891c460f3fedfe0b34656"
+  },
+  "mtg-i82-cache-and-funded_sha256": "a79d2cca023cd7bd05c4c6fbf0e30c25868fcbdca654d579947a3a1c5a0b13fc",
+  "mtg-test-i82-cache-and-funded_sha256": "72511e7b6c6701da68d29e38c48fb934cf3fd650b92bd1eb0d49ab8ccc10638d",
+  "focus586": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd_divergences": 0
+  },
+  "board586": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd_divergences": 0
+  },
+  "full586": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd_divergences": 0
+  },
+  "screen586": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd_divergences": 2
+  },
+  "historical_pairs": [
+    {
+      "gi": 3845,
+      "context": "normal",
+      "arm": "off",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 3845,
+      "context": "normal",
+      "arm": "A",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 3845,
+      "context": "deep",
+      "arm": "off",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 3845,
+      "context": "deep",
+      "arm": "A",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 4461,
+      "context": "normal",
+      "arm": "off",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 4461,
+      "context": "normal",
+      "arm": "A",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 4461,
+      "context": "deep",
+      "arm": "off",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 4461,
+      "context": "deep",
+      "arm": "A",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 7063,
+      "context": "normal",
+      "arm": "off",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 7063,
+      "context": "normal",
+      "arm": "A",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 7063,
+      "context": "deep",
+      "arm": "off",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 7063,
+      "context": "deep",
+      "arm": "A",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 7623,
+      "context": "normal",
+      "arm": "off",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 7623,
+      "context": "normal",
+      "arm": "A",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 7623,
+      "context": "deep",
+      "arm": "off",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 7623,
+      "context": "deep",
+      "arm": "A",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 4306,
+      "context": "normal",
+      "arm": "off",
+      "off": 7.0,
+      "on": 7.0
+    },
+    {
+      "gi": 4306,
+      "context": "normal",
+      "arm": "A",
+      "off": 7.0,
+      "on": 7.0
+    },
+    {
+      "gi": 4306,
+      "context": "deep",
+      "arm": "off",
+      "off": 7.0,
+      "on": 7.0
+    },
+    {
+      "gi": 4306,
+      "context": "deep",
+      "arm": "A",
+      "off": 7.0,
+      "on": 7.0
+    },
+    {
+      "gi": 5294,
+      "context": "normal",
+      "arm": "off",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 5294,
+      "context": "normal",
+      "arm": "A",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 5294,
+      "context": "deep",
+      "arm": "off",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 5294,
+      "context": "deep",
+      "arm": "A",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 7885,
+      "context": "normal",
+      "arm": "off",
+      "off": 5.0,
+      "on": 5.0
+    },
+    {
+      "gi": 7885,
+      "context": "normal",
+      "arm": "A",
+      "off": 5.0,
+      "on": 5.0
+    },
+    {
+      "gi": 7885,
+      "context": "deep",
+      "arm": "off",
+      "off": 5.0,
+      "on": 5.0
+    },
+    {
+      "gi": 7885,
+      "context": "deep",
+      "arm": "A",
+      "off": 5.0,
+      "on": 5.0
+    }
+  ],
+  "fresh_summaries": [
+    {
+      "job": "fluct569-off-0-fresh",
+      "summary": [
+        "100",
+        "3.5600",
+        "7e54344573cdb509",
+        "380046"
+      ]
+    },
+    {
+      "job": "fluct569-off-1-fresh",
+      "summary": [
+        "100",
+        "3.5400",
+        "1ec0655922c07691",
+        "373955"
+      ]
+    },
+    {
+      "job": "fluct569-A-0-fresh",
+      "summary": [
+        "100",
+        "3.5600",
+        "7e54344573cdb509",
+        "380046"
+      ]
+    },
+    {
+      "job": "fluct569-A-1-fresh",
+      "summary": [
+        "100",
+        "3.5400",
+        "1ec0655922c07691",
+        "373955"
+      ]
+    }
+  ],
+  "driver_own_exit": 1,
+  "control586": {
+    "engine_exit": 0,
+    "board_mismatches": 4,
+    "enabler_mismatches": 0,
+    "fd_divergences": 0
+  },
+  "scope": "All full units and 464 cycling checks passed; final188 control still has four Tendo charge-field mismatches. All188 outcomes exact; only FiveColour A work58141->58039. Equipment mismatches resolved, charge dependency remains."
+}

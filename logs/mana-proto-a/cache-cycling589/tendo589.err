@@ -1,0 +1,14 @@
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] Gods-augnative-995463 depth=6 budget=20ms source=value_play provider=Gods
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=10.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=Gods-augnative-995463 gi=0 seed=995463 lever=2 binds=32 reads=42391 game_ns=17237511457 ggi=995463 wt=5 fp=1794604759342683457 gate=576/0/576/0/0/281055 rgate=0/0/0/0/0/0/0/576/0 tgate=0/0/0/0/0/0/0/281055/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 pf=576/576/10407/3097 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/9M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=10 win_stores=0 nowin_stores=242 widened=25 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=208 stores=319 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=62 cur_hits=59 prev_hits=3
+[rollout-game-cache] lookups=13 hits=0 win_hits=0 stores=80 full_refusals=0
+[enum-memo] hits=0 misses=352 clears=0
+[solve-memo] hits=205 misses=1545 clears=0
+[bp-derive-priced-stop] subset visits refused=24
+[leaf-eval] published=346 ties=78 flips=0 life-equal-ties=78

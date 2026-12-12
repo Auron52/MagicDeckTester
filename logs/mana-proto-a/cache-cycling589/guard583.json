@@ -1,0 +1,332 @@
+{
+  "jobs": [
+    {
+      "name": "fluct569-witness-normal-0-0",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 1060075,
+      "game_index": 1060075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false,
+        "MTG_FLUCT_HOLLOW_FIRST": false
+      }
+    },
+    {
+      "name": "fluct569-witness-normal-0-1",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 1060075,
+      "game_index": 1060075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false,
+        "MTG_FLUCT_HOLLOW_FIRST": true
+      }
+    },
+    {
+      "name": "fluct569-witness-normal-1-0",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 1060075,
+      "game_index": 1060075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_FLUCT_HOLLOW_FIRST": false
+      }
+    },
+    {
+      "name": "fluct569-witness-normal-1-1",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 1060075,
+      "game_index": 1060075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_FLUCT_HOLLOW_FIRST": true
+      }
+    },
+    {
+      "name": "fluct569-witness-deep-0-0",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 1060075,
+      "game_index": 1060075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false,
+        "MTG_FLUCT_HOLLOW_FIRST": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "fluct569-witness-deep-0-1",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 1060075,
+      "game_index": 1060075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false,
+        "MTG_FLUCT_HOLLOW_FIRST": true
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "fluct569-witness-deep-1-0",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 1060075,
+      "game_index": 1060075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_FLUCT_HOLLOW_FIRST": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "fluct569-witness-deep-1-1",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 1060075,
+      "game_index": 1060075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_FLUCT_HOLLOW_FIRST": true
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "fluct572-4306-normal-off-0",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 11504307,
+      "game_index": 4306,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false,
+        "MTG_FLUCT_HOLLOW_FIRST": false
+      }
+    },
+    {
+      "name": "fluct572-4306-normal-off-1",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 11504307,
+      "game_index": 4306,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false,
+        "MTG_FLUCT_HOLLOW_FIRST": true
+      }
+    },
+    {
+      "name": "fluct572-4306-normal-A-0",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 11504307,
+      "game_index": 4306,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_FLUCT_HOLLOW_FIRST": false
+      }
+    },
+    {
+      "name": "fluct572-4306-normal-A-1",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 11504307,
+      "game_index": 4306,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_FLUCT_HOLLOW_FIRST": true
+      }
+    },
+    {
+      "name": "fluct572-4306-deep-off-0",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 11504307,
+      "game_index": 4306,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false,
+        "MTG_FLUCT_HOLLOW_FIRST": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "fluct572-4306-deep-off-1",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 11504307,
+      "game_index": 4306,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false,
+        "MTG_FLUCT_HOLLOW_FIRST": true
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "fluct572-4306-deep-A-0",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 11504307,
+      "game_index": 4306,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_FLUCT_HOLLOW_FIRST": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "fluct572-4306-deep-A-1",
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "profile": "decks/Fluctuator/Fluctuator.profile.json",
+      "games": 1,
+      "seed": 11504307,
+      "game_index": 4306,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_FLUCT_HOLLOW_FIRST": true
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    }
+  ]
+}

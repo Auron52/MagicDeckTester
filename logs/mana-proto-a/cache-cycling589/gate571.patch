@@ -1,0 +1,107 @@
+diff --git a/src/ai/DecisionProviders.cpp b/src/ai/DecisionProviders.cpp
+index 8178c1498..43eb453f9 100644
+--- a/src/ai/DecisionProviders.cpp
++++ b/src/ai/DecisionProviders.cpp
+@@ -39060,6 +39060,8 @@ static bool FluctKeepPayable(const GameState& s, const CardDefinition& cost_def,
+ std::string FluctuatorProvider::SelectDigSource(const GameState& s, const ManaPool& pool,
+                                                 bool& out_is_sac) const
+ {
++    static const bool s_hollow_first = EnvOn("MTG_FLUCT_HOLLOW_FIRST");   // prototype, DEFAULT OFF
++    const bool hollow_first = heurarm::Flag(heurarm::FLUCT_HOLLOW_FIRST, s_hollow_first);
+     out_is_sac = false;
+     const Player& ap  = s.ActivePlayer();
+     const int     me  = s.active_player_index;
+@@ -39218,10 +39220,12 @@ std::string FluctuatorProvider::SelectDigSource(const GameState& s, const ManaPo
+             // pinging, and post-deploy the very same stream position pings. Deploy, then spend.
+             rank = (protect && FluctuatorImmediateRebuyExecutable(s)) ? -1 : 2;
+         }
+-        // Lands before pure fodder. MEASURED INERT: spending Hollow One first instead (so a land
+-        // survives for the next drop) changed 0 of 100 games -- with the fodder HOLD in place the
+-        // chain cycles essentially the whole hand either way, so only the order differs, not the
+-        // set. Not kept as a lever.
++        // The earlier 100-game trial was inert, but 1060075 misses a legal T3 kill even at d8/b0:
++        // spending free Hollow Ones on bodies exhausts the cycling chain. Cycling them before
++        // spare lands preserves fuel without adding source choices or breakpoint combinations.
++        // Keep the funded Stinger rebuy above and the protected land/Unearth rules unchanged.
++        else if (hollow_first && protect && bf_fluctuator > 0
++                 && p.cost_less_per_cycle_or_discard > 0)      { rank = 2; }
+         else if (d->card.IsLand())                            { rank = 3; }
+         else                                                  { rank = 4; }   // Hollow One / rest
+ 
+diff --git a/src/ai/HeuristicArm.h b/src/ai/HeuristicArm.h
+index d605660da..2d2c3ba9a 100644
+--- a/src/ai/HeuristicArm.h
++++ b/src/ai/HeuristicArm.h
+@@ -1222,6 +1222,7 @@ enum Slot : int
+     MANA_NATIVE_TAIL,         // MTG_MANA_NATIVE_TAIL  experimental provider policy: native mana generation only beyond horizon; actual search and payment retain A (DEFAULT OFF)
+     AA_HOLD_EARLY_LIFE,       // MTG_AA_HOLD_EARLY_LIFE  prototype: hold this deck's pure life spells without a tap-eligible Alchemist (DEFAULT OFF)
+     EDF_HOLD_EARLY_UNTAPPERS, // MTG_EDF_HOLD_EARLY_UNTAPPERS prototype provider policy (DEFAULT OFF)
++    FLUCT_HOLLOW_FIRST,       // MTG_FLUCT_HOLLOW_FIRST prototype: cycle Hollow One before spare lands while seeking Stinger (DEFAULT OFF)
+     COUNT
+ };
+ 
+@@ -2388,6 +2389,7 @@ inline const char* Name(int slot)
+         "MTG_MANA_NATIVE_TAIL",
+         "MTG_AA_HOLD_EARLY_LIFE",
+         "MTG_EDF_HOLD_EARLY_UNTAPPERS",
++        "MTG_FLUCT_HOLLOW_FIRST",
+     };
+     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
+     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
+diff --git a/test/unit/test_fluctuator_order.cpp b/test/unit/test_fluctuator_order.cpp
+index 132ecc032..e5fac1f7c 100644
+--- a/test/unit/test_fluctuator_order.cpp
++++ b/test/unit/test_fluctuator_order.cpp
+@@ -463,3 +463,52 @@ TEST_CASE("Fluct drawn land: a drawn TAPPED land is offered as the drop at the c
+         CHECK(SomeVariantRealises(pre, *dig, dropped) == (on == 1));
+     }
+ }
++
++TEST_CASE("Fluct Hollow fuel: optional cycling priority preserves the funded rebuy and land protection")
++{
++    FoArms arms;
++    const DecisionProvider& p = FProv();
++    bool sac = false;
++    GameState fuel = FoState({ "Polluted Mire", kH }, { kF, "Canyon Slough", "Capital City", "Blasted Landscape" });
++    heurarm::t_arm[heurarm::FLUCT_HOLLOW_FIRST] = 0;
++    CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == "Polluted Mire");
++    heurarm::t_arm[heurarm::FLUCT_HOLLOW_FIRST] = 1;
++    CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == kH);
++    CHECK_FALSE(sac);
++    CHECK(heurarm::SlotOf("MTG_FLUCT_HOLLOW_FIRST") == heurarm::FLUCT_HOLLOW_FIRST);
++
++    SUBCASE("without Fluctuator, developing the body remains available")
++    {
++        const GameState plain = FoState({ "Polluted Mire", kH }, { "Canyon Slough", "Irrigated Farmland" });
++        CHECK(p.SelectDigSource(plain, AvailableManaPool(plain), sac) == "Polluted Mire");
++    }
++    SUBCASE("after Stinger is active the original source order returns")
++    {
++        FoPut(fuel, kS, 900);
++        CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == "Polluted Mire");
++    }
++    SUBCASE("a funded Stinger rebuy comes before Hollow fuel")
++    {
++        const GameState rebuy = FoState({ kH, kS, kU, "Polluted Mire" }, { kF, "Canyon Slough" });
++        CHECK(p.SelectDigSource(rebuy, AvailableManaPool(rebuy), sac) == kS);
++    }
++    SUBCASE("the last Unearth stays protected while waiting for Stinger")
++    {
++        GameState package = FoState({ kH, kU }, { kF, "Canyon Slough" });
++        CHECK(p.SelectDigSource(package, AvailableManaPool(package), sac) == kH);
++        package.players[0].hand.erase(package.players[0].hand.begin());
++        CHECK(p.SelectDigSource(package, AvailableManaPool(package), sac).empty());
++    }
++    SUBCASE("the needed untapped land is still last, never removed")
++    {
++        heurarm::t_arm[heurarm::FLUCT_KEEP_UNTAPPED] = 1;
++        heurarm::t_arm[heurarm::FLUCT_KEEP_NEEDED] = 1;
++        GameState land = FoState({ "Capital City", kH, "Polluted Mire" },
++                                { kF, "Polluted Mire", "Irrigated Farmland" }, 0, { kS });
++        CHECK(p.SelectDigSource(land, AvailableManaPool(land), sac) == kH);
++        land.players[0].hand.erase(land.players[0].hand.begin() + 1);
++        CHECK(p.SelectDigSource(land, AvailableManaPool(land), sac) == "Polluted Mire");
++        land.players[0].hand.pop_back();
++        CHECK(p.SelectDigSource(land, AvailableManaPool(land), sac) == "Capital City");
++    }
++}

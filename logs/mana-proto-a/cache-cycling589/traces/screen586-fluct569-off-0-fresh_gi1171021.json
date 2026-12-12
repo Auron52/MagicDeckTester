@@ -1,0 +1,1462 @@
+{
+  "cardNumbering": {},
+  "deckId": "fluct569-off-0-fresh",
+  "gameNumber": 1171021,
+  "mulliganSequence": [
+    {
+      "attempt": 0,
+      "hand": [
+        {
+          "card": 35,
+          "cardName": "Hollow One"
+        },
+        {
+          "card": 22,
+          "cardName": "Fetid Pools"
+        },
+        {
+          "card": 5,
+          "cardName": "Canyon Slough"
+        },
+        {
+          "card": 13,
+          "cardName": "Drannith Stinger"
+        },
+        {
+          "card": 20,
+          "cardName": "Festering Thicket"
+        },
+        {
+          "card": 57,
+          "cardName": "Unearth"
+        },
+        {
+          "card": 39,
+          "cardName": "Irrigated Farmland"
+        }
+      ],
+      "kept": false
+    },
+    {
+      "attempt": 1,
+      "hand": [
+        {
+          "card": 41,
+          "cardName": "Irrigated Farmland"
+        },
+        {
+          "card": 10,
+          "cardName": "Capital City"
+        },
+        {
+          "card": 45,
+          "cardName": "Polluted Mire"
+        },
+        {
+          "card": 47,
+          "cardName": "Scattered Groves"
+        },
+        {
+          "card": 57,
+          "cardName": "Unearth"
+        },
+        {
+          "card": 50,
+          "cardName": "Scattered Groves"
+        },
+        {
+          "card": 8,
+          "cardName": "Canyon Slough"
+        }
+      ],
+      "kept": false
+    },
+    {
+      "attempt": 2,
+      "bottomed": [
+        {
+          "card": 38,
+          "cardName": "Hollow One"
+        },
+        {
+          "card": 20,
+          "cardName": "Festering Thicket"
+        }
+      ],
+      "hand": [
+        {
+          "card": 57,
+          "cardName": "Unearth"
+        },
+        {
+          "card": 38,
+          "cardName": "Hollow One"
+        },
+        {
+          "card": 55,
+          "cardName": "Smoldering Crater"
+        },
+        {
+          "card": 26,
+          "cardName": "Fluctuator"
+        },
+        {
+          "card": 29,
+          "cardName": "Fluctuator"
+        },
+        {
+          "card": 7,
+          "cardName": "Canyon Slough"
+        },
+        {
+          "card": 20,
+          "cardName": "Festering Thicket"
+        }
+      ],
+      "kept": true
+    }
+  ],
+  "openingHand": [
+    {
+      "card": 57,
+      "cardName": "Unearth"
+    },
+    {
+      "card": 55,
+      "cardName": "Smoldering Crater"
+    },
+    {
+      "card": 26,
+      "cardName": "Fluctuator"
+    },
+    {
+      "card": 29,
+      "cardName": "Fluctuator"
+    },
+    {
+      "card": 7,
+      "cardName": "Canyon Slough"
+    }
+  ],
+  "result": {
+    "turn": 4,
+    "winner": "player"
+  },
+  "runId": "",
+  "seed": 1171021,
+  "turns": [
+    {
+      "actions": [
+        {
+          "card": 32,
+          "cardName": "Glittering Massif",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [],
+        "graveyard": [],
+        "hand": [
+          57,
+          55,
+          26,
+          29,
+          7,
+          32
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 7,
+          "cardName": "Canyon Slough",
+          "type": "PLAY_LAND"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          57,
+          55,
+          26,
+          29,
+          32
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          57,
+          55,
+          26,
+          29,
+          32
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          57,
+          55,
+          26,
+          29,
+          32
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 56,
+          "cardName": "Smoldering Crater",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          57,
+          55,
+          26,
+          29,
+          32,
+          56
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100025,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 32,
+          "cardName": "Glittering Massif",
+          "type": "PLAY_LAND"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 32,
+            "cardName": "Glittering Massif",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          57,
+          55,
+          26,
+          29,
+          56
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100025,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 32,
+            "cardName": "Glittering Massif",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          57,
+          55,
+          26,
+          29,
+          56
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100025,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 32,
+            "cardName": "Glittering Massif",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          57,
+          55,
+          26,
+          29,
+          56
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100025,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 9,
+          "cardName": "Capital City",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 32,
+            "cardName": "Glittering Massif",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          57,
+          55,
+          26,
+          29,
+          56,
+          9
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100025,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100019,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 9,
+          "cardName": "Capital City",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 26,
+          "cardName": "Fluctuator",
+          "manaPaid": "{2}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 55,
+          "cardName": "Smoldering Crater",
+          "type": "DISCARD"
+        },
+        {
+          "card": 30,
+          "cardName": "Forsake the Worldly",
+          "type": "DRAW"
+        },
+        {
+          "card": 30,
+          "cardName": "Forsake the Worldly",
+          "type": "DISCARD"
+        },
+        {
+          "card": 54,
+          "cardName": "Sheltered Thicket",
+          "type": "DRAW"
+        },
+        {
+          "card": 54,
+          "cardName": "Sheltered Thicket",
+          "type": "DISCARD"
+        },
+        {
+          "card": 50,
+          "cardName": "Scattered Groves",
+          "type": "DRAW"
+        },
+        {
+          "card": 50,
+          "cardName": "Scattered Groves",
+          "type": "DISCARD"
+        },
+        {
+          "card": 36,
+          "cardName": "Hollow One",
+          "type": "DRAW"
+        },
+        {
+          "card": 36,
+          "cardName": "Hollow One",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 56,
+          "cardName": "Smoldering Crater",
+          "type": "DISCARD"
+        },
+        {
+          "card": 24,
+          "cardName": "Fetid Pools",
+          "type": "DRAW"
+        },
+        {
+          "card": 24,
+          "cardName": "Fetid Pools",
+          "type": "DISCARD"
+        },
+        {
+          "card": 39,
+          "cardName": "Irrigated Farmland",
+          "type": "DRAW"
+        },
+        {
+          "card": 39,
+          "cardName": "Irrigated Farmland",
+          "type": "DISCARD"
+        },
+        {
+          "card": 49,
+          "cardName": "Scattered Groves",
+          "type": "DRAW"
+        },
+        {
+          "card": 49,
+          "cardName": "Scattered Groves",
+          "type": "DISCARD"
+        },
+        {
+          "card": 21,
+          "cardName": "Festering Thicket",
+          "type": "DRAW"
+        },
+        {
+          "card": 21,
+          "cardName": "Festering Thicket",
+          "type": "DISCARD"
+        },
+        {
+          "card": 25,
+          "cardName": "Fetid Pools",
+          "type": "DRAW"
+        },
+        {
+          "card": 25,
+          "cardName": "Fetid Pools",
+          "type": "DISCARD"
+        },
+        {
+          "card": 34,
+          "cardName": "Glittering Massif",
+          "type": "DRAW"
+        },
+        {
+          "card": 34,
+          "cardName": "Glittering Massif",
+          "type": "DISCARD"
+        },
+        {
+          "card": 40,
+          "cardName": "Irrigated Farmland",
+          "type": "DRAW"
+        },
+        {
+          "card": 40,
+          "cardName": "Irrigated Farmland",
+          "type": "DISCARD"
+        },
+        {
+          "card": 15,
+          "cardName": "Drannith Stinger",
+          "type": "DRAW"
+        },
+        {
+          "card": 15,
+          "cardName": "Drannith Stinger",
+          "type": "DISCARD"
+        },
+        {
+          "card": 5,
+          "cardName": "Canyon Slough",
+          "type": "DRAW"
+        },
+        {
+          "card": 57,
+          "cardName": "Unearth",
+          "manaPaid": "{B}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 5,
+          "cardName": "Canyon Slough",
+          "type": "DISCARD"
+        },
+        {
+          "card": 27,
+          "cardName": "Fluctuator",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 32,
+            "cardName": "Glittering Massif",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 9,
+            "cardName": "Capital City",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Fluctuator",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 36,
+            "cardName": "Hollow One",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 15,
+            "cardName": "Drannith Stinger",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          55,
+          30,
+          54,
+          50,
+          56,
+          24,
+          39,
+          49,
+          21,
+          25,
+          34,
+          40,
+          57,
+          5
+        ],
+        "hand": [
+          29,
+          27
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100025,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100019,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 19,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 32,
+            "cardName": "Glittering Massif",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 9,
+            "cardName": "Capital City",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Fluctuator",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 36,
+            "cardName": "Hollow One",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 15,
+            "cardName": "Drannith Stinger",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          55,
+          30,
+          54,
+          50,
+          56,
+          24,
+          39,
+          49,
+          21,
+          25,
+          34,
+          40,
+          57,
+          5
+        ],
+        "hand": [
+          29,
+          27
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100025,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100019,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 19,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 32,
+            "cardName": "Glittering Massif",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 9,
+            "cardName": "Capital City",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Fluctuator",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 36,
+            "cardName": "Hollow One",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 15,
+            "cardName": "Drannith Stinger",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          55,
+          30,
+          54,
+          50,
+          56,
+          24,
+          39,
+          49,
+          21,
+          25,
+          34,
+          40,
+          57,
+          5
+        ],
+        "hand": [
+          29,
+          27
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100025,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100019,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 19,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 51,
+          "cardName": "Sheltered Thicket",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 32,
+            "cardName": "Glittering Massif",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 9,
+            "cardName": "Capital City",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 26,
+            "cardName": "Fluctuator",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 36,
+            "cardName": "Hollow One",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 15,
+            "cardName": "Drannith Stinger",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          55,
+          30,
+          54,
+          50,
+          56,
+          24,
+          39,
+          49,
+          21,
+          25,
+          34,
+          40,
+          57,
+          5
+        ],
+        "hand": [
+          29,
+          27,
+          51
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100025,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100019,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100033,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 19,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "card": 29,
+          "cardName": "Fluctuator",
+          "manaPaid": "{2}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 51,
+          "cardName": "Sheltered Thicket",
+          "type": "DISCARD"
+        },
+        {
+          "card": 52,
+          "cardName": "Sheltered Thicket",
+          "type": "DRAW"
+        },
+        {
+          "card": 52,
+          "cardName": "Sheltered Thicket",
+          "type": "DISCARD"
+        },
+        {
+          "card": 41,
+          "cardName": "Irrigated Farmland",
+          "type": "DRAW"
+        },
+        {
+          "card": 41,
+          "cardName": "Irrigated Farmland",
+          "type": "DISCARD"
+        },
+        {
+          "card": 12,
+          "cardName": "Capital City",
+          "type": "DRAW"
+        },
+        {
+          "card": 12,
+          "cardName": "Capital City",
+          "type": "DISCARD"
+        },
+        {
+          "card": 1,
+          "cardName": "Blasted Landscape",
+          "type": "DRAW"
+        },
+        {
+          "card": 1,
+          "cardName": "Blasted Landscape",
+          "type": "DISCARD"
+        },
+        {
+          "card": 10,
+          "cardName": "Capital City",
+          "type": "DRAW"
+        },
+        {
+          "card": 10,
+          "cardName": "Capital City",
+          "type": "DISCARD"
+        },
+        {
+          "card": 53,
+          "cardName": "Sheltered Thicket",
+          "type": "DRAW"
+        },
+        {
+          "card": 53,
+          "cardName": "Sheltered Thicket",
+          "type": "DISCARD"
+        },
+        {
+          "card": 11,
+          "cardName": "Capital City",
+          "type": "DRAW"
+        },
+        {
+          "card": 11,
+          "cardName": "Capital City",
+          "type": "DISCARD"
+        },
+        {
+          "card": 22,
+          "cardName": "Fetid Pools",
+          "type": "DRAW"
+        },
+        {
+          "card": 22,
+          "cardName": "Fetid Pools",
+          "type": "DISCARD"
+        },
+        {
+          "card": 4,
+          "cardName": "Blasted Landscape",
+          "type": "DRAW"
+        },
+        {
+          "card": 4,
+          "cardName": "Blasted Landscape",
+          "type": "DISCARD"
+        },
+        {
+          "card": 60,
+          "cardName": "Unearth",
+          "type": "DRAW"
+        },
+        {
+          "card": 60,
+          "cardName": "Unearth",
+          "type": "DISCARD"
+        },
+        {
+          "card": 23,
+          "cardName": "Fetid Pools",
+          "type": "DRAW"
+        },
+        {
+          "card": 23,
+          "cardName": "Fetid Pools",
+          "type": "DISCARD"
+        },
+        {
+          "card": 33,
+          "cardName": "Glittering Massif",
+          "type": "DRAW"
+        },
+        {
+          "card": 33,
+          "cardName": "Glittering Massif",
+          "type": "DISCARD"
+        },
+        {
+          "card": 14,
+          "cardName": "Drannith Stinger",
+          "type": "DRAW"
+        },
+        {
+          "card": 14,
+          "cardName": "Drannith Stinger",
+          "type": "DISCARD"
+        },
+        {
+          "card": 18,
+          "cardName": "Drifting Meadow",
+          "type": "DRAW"
+        },
+        {
+          "card": 18,
+          "cardName": "Drifting Meadow",
+          "type": "DISCARD"
+        },
+        {
+          "card": 3,
+          "cardName": "Blasted Landscape",
+          "type": "DRAW"
+        },
+        {
+          "card": 3,
+          "cardName": "Blasted Landscape",
+          "type": "DISCARD"
+        },
+        {
+          "card": 13,
+          "cardName": "Drannith Stinger",
+          "type": "DRAW"
+        },
+        {
+          "card": 13,
+          "cardName": "Drannith Stinger",
+          "type": "DISCARD"
+        },
+        {
+          "card": 37,
+          "cardName": "Hollow One",
+          "type": "DRAW"
+        },
+        {
+          "card": 37,
+          "cardName": "Hollow One",
+          "type": "DISCARD"
+        },
+        {
+          "card": 43,
+          "cardName": "Polluted Mire",
+          "type": "DRAW"
+        },
+        {
+          "card": 43,
+          "cardName": "Polluted Mire",
+          "type": "DISCARD"
+        },
+        {
+          "card": 35,
+          "cardName": "Hollow One",
+          "type": "DRAW"
+        },
+        {
+          "card": 35,
+          "cardName": "Hollow One",
+          "type": "DISCARD"
+        },
+        {
+          "card": 8,
+          "cardName": "Canyon Slough",
+          "type": "DRAW"
+        },
+        {
+          "card": 8,
+          "cardName": "Canyon Slough",
+          "type": "DISCARD"
+        },
+        {
+          "card": 31,
+          "cardName": "Glittering Massif",
+          "type": "DRAW"
+        },
+        {
+          "card": 31,
+          "cardName": "Glittering Massif",
+          "type": "DISCARD"
+        },
+        {
+          "card": 46,
+          "cardName": "Polluted Mire",
+          "type": "DRAW"
+        },
+        {
+          "card": 46,
+          "cardName": "Polluted Mire",
+          "type": "DISCARD"
+        },
+        {
+          "card": 48,
+          "cardName": "Scattered Groves",
+          "type": "DRAW"
+        },
+        {
+          "card": 48,
+          "cardName": "Scattered Groves",
+          "type": "DISCARD"
+        },
+        {
+          "card": 45,
+          "cardName": "Polluted Mire",
+          "type": "DRAW"
+        },
+        {
+          "card": 45,
+          "cardName": "Polluted Mire",
+          "type": "DISCARD"
+        },
+        {
+          "card": 58,
+          "cardName": "Unearth",
+          "type": "DRAW"
+        },
+        {
+          "card": 58,
+          "cardName": "Unearth",
+          "type": "DISCARD"
+        },
+        {
+          "card": 19,
+          "cardName": "Enlightened Tutor",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 7,
+            "cardName": "Canyon Slough",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 32,
+            "cardName": "Glittering Massif",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 9,
+            "cardName": "Capital City",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 26,
+            "cardName": "Fluctuator",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 36,
+            "cardName": "Hollow One",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 15,
+            "cardName": "Drannith Stinger",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 29,
+            "cardName": "Fluctuator",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          55,
+          30,
+          54,
+          50,
+          56,
+          24,
+          39,
+          49,
+          21,
+          25,
+          34,
+          40,
+          57,
+          5,
+          51,
+          52,
+          41,
+          12,
+          1,
+          10,
+          53,
+          11,
+          22,
+          4,
+          60,
+          23,
+          33,
+          14,
+          18,
+          3,
+          13,
+          37,
+          43,
+          35,
+          8,
+          31,
+          46,
+          48,
+          45,
+          58
+        ],
+        "hand": [
+          27,
+          19
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100025,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100019,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100033,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": -7,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 4
+    }
+  ]
+}

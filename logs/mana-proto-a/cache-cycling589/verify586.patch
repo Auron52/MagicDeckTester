@@ -1,0 +1,269 @@
+diff --git a/src/ai/DecisionProviders.cpp b/src/ai/DecisionProviders.cpp
+index 8178c1498..1f5e17f4c 100644
+--- a/src/ai/DecisionProviders.cpp
++++ b/src/ai/DecisionProviders.cpp
+@@ -39057,9 +39057,22 @@ static bool FluctKeepPayable(const GameState& s, const CardDefinition& cost_def,
+     return v;
+ }
+ 
++static bool FluctFinisherManaAvailable(const GameState& s)
++{
++    static const InternedName costs[] = { InternedName("Unearth"), InternedName("Drannith Stinger") };
++    for (const InternedName& name : costs)
++    {
++        const auto* def = CardDatabase::Instance().LookupInterned(name);
++        if (def != nullptr && FluctKeepPayable(s, *def, nullptr)) { return true; }
++    }
++    return false;
++}
++
+ std::string FluctuatorProvider::SelectDigSource(const GameState& s, const ManaPool& pool,
+                                                 bool& out_is_sac) const
+ {
++    static const bool s_hollow_first = EnvOn("MTG_FLUCT_HOLLOW_FIRST");   // prototype, DEFAULT OFF
++    const bool hollow_first = heurarm::Flag(heurarm::FLUCT_HOLLOW_FIRST, s_hollow_first);
+     out_is_sac = false;
+     const Player& ap  = s.ActivePlayer();
+     const int     me  = s.active_player_index;
+@@ -39180,6 +39193,7 @@ std::string FluctuatorProvider::SelectDigSource(const GameState& s, const ManaPo
+ 
+     int best_rank = std::numeric_limits<int>::max();
+     int best_num  = 0;
++    int funded_hollow_fuel = -1;
+     std::string best_name;
+     for (const Card& c : ap.hand)
+     {
+@@ -39218,10 +39232,17 @@ std::string FluctuatorProvider::SelectDigSource(const GameState& s, const ManaPo
+             // pinging, and post-deploy the very same stream position pings. Deploy, then spend.
+             rank = (protect && FluctuatorImmediateRebuyExecutable(s)) ? -1 : 2;
+         }
+-        // Lands before pure fodder. MEASURED INERT: spending Hollow One first instead (so a land
+-        // survives for the next drop) changed 0 of 100 games -- with the fodder HOLD in place the
+-        // chain cycles essentially the whole hand either way, so only the order differs, not the
+-        // set. Not kept as a lever.
++        // The earlier 100-game trial was inert, but 1060075 misses a legal T3 kill even at d8/b0:
++        // spending free Hollow Ones on bodies exhausts the cycling chain. Cycling them before
++        // spare lands preserves fuel without adding source choices or breakpoint combinations.
++        // But without finisher mana, 11504307 needs the bodies for its T7 combat win. Keep the
++        // original priority there; use the existing exact payment check, including floating mana.
++        else if (hollow_first && protect && bf_fluctuator > 0
++                 && p.cost_less_per_cycle_or_discard > 0)
++        {
++            if (funded_hollow_fuel < 0) { funded_hollow_fuel = FluctFinisherManaAvailable(s) ? 1 : 0; }
++            rank = funded_hollow_fuel != 0 ? 2 : 4;
++        }
+         else if (d->card.IsLand())                            { rank = 3; }
+         else                                                  { rank = 4; }   // Hollow One / rest
+ 
+diff --git a/src/ai/HeuristicArm.h b/src/ai/HeuristicArm.h
+index d605660da..2d2c3ba9a 100644
+--- a/src/ai/HeuristicArm.h
++++ b/src/ai/HeuristicArm.h
+@@ -1222,6 +1222,7 @@ enum Slot : int
+     MANA_NATIVE_TAIL,         // MTG_MANA_NATIVE_TAIL  experimental provider policy: native mana generation only beyond horizon; actual search and payment retain A (DEFAULT OFF)
+     AA_HOLD_EARLY_LIFE,       // MTG_AA_HOLD_EARLY_LIFE  prototype: hold this deck's pure life spells without a tap-eligible Alchemist (DEFAULT OFF)
+     EDF_HOLD_EARLY_UNTAPPERS, // MTG_EDF_HOLD_EARLY_UNTAPPERS prototype provider policy (DEFAULT OFF)
++    FLUCT_HOLLOW_FIRST,       // MTG_FLUCT_HOLLOW_FIRST prototype: cycle Hollow One before spare lands while seeking Stinger (DEFAULT OFF)
+     COUNT
+ };
+ 
+@@ -2388,6 +2389,7 @@ inline const char* Name(int slot)
+         "MTG_MANA_NATIVE_TAIL",
+         "MTG_AA_HOLD_EARLY_LIFE",
+         "MTG_EDF_HOLD_EARLY_UNTAPPERS",
++        "MTG_FLUCT_HOLLOW_FIRST",
+     };
+     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
+     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
+diff --git a/src/ai/manasolve/ResourceSolver.cpp b/src/ai/manasolve/ResourceSolver.cpp
+index 74cc5e424..431f3be22 100644
+--- a/src/ai/manasolve/ResourceSolver.cpp
++++ b/src/ai/manasolve/ResourceSolver.cpp
+@@ -1731,20 +1731,32 @@ std::string BoardFingerprint(const LineQuery& q)
+     KeyInt(k, static_cast<long long>(q.keep_untapped.size()));
+     for (int n : q.keep_untapped) { KeyInt(k, n); }
+     KeyInt(k, static_cast<long long>(s.battlefield.size()));
++    bool fuel_keyed = false;
+     for (const Permanent& p : s.battlefield)
+     {
++        const auto* def = CardDatabase::Instance().LookupCached(p.card);
+         KeyInt(k, p.card.m_number);
+         KeyInt(k, reinterpret_cast<long long>(&p.card.m_name.str()));   // the interned name (a test board reuses numbers)
+-        KeyInt(k, p.temp_haste | (p.is_animated << 1) | (p.pay_sac_eaten << 2) | (p.is_token << 3) | (p.def_absent << 4)
++        // Moving haste Equipment changes tap permission without changing either permanent's other fields.
++        const auto equipped = static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.equipped_to));
++        KeyInt(k, static_cast<long long>(p.temp_haste | (p.is_animated << 1) | (p.pay_sac_eaten << 2) | (p.is_token << 3) | (p.def_absent << 4)
+                   | (p.gained_control_this_turn << 5) | (p.card.IsLand() << 6)
+-                  | (p.card.HasSupertype(Supertype::Snow) << 7) | (p.mana_tap_mark << 8) | (p.mana_flex << 16));
++                  | (p.card.HasSupertype(Supertype::Snow) << 7) | (p.mana_tap_mark << 8) | (p.mana_flex << 16)
++                  | (p.cond_haste << 24) | (equipped << 32)));
+         KeyInt(k, p.controller_index | (p.tapped << 4) | (p.entered_this_turn << 5) | ((p.chosen_color + 1) << 8) | (static_cast<long long>(p.aura_attached_to) << 16));
+         KeyInt(k, static_cast<long long>(p.counters.size()) | (static_cast<long long>(p.chosen_subtype_id) << 32));
+         for (const auto& c : p.counters) { KeyInt(k, static_cast<int>(c.type) | (c.count << 8)); }
+         if (s.deck_has_islandize) { KeyInt(k, p.islandize_target); }
++        // A graveyard-only change can add or remove Deathrite's hand-tap offer.
++        // Key the canonical fuel count once, including name-only zone cards.
++        if (!fuel_keyed && p.controller_index == s.active_player_index
++            && def != nullptr && def->params.gy_land_exile_mana)
++        {
++            KeyInt(k, -4); KeyInt(k, GraveyardLandFuel(s, s.active_player_index));
++            fuel_keyed = true;
++        }
+         if (p.card.IsLand())
+         {
+-            const auto* def = CardDatabase::Instance().LookupCached(p.card);
+             const bool scaled = def != nullptr && IsScaledManaLand(*def);
+             KeyInt(k, scaled);
+             if (scaled)
+diff --git a/test/unit/test_fluctuator_order.cpp b/test/unit/test_fluctuator_order.cpp
+index 132ecc032..5241bcf63 100644
+--- a/test/unit/test_fluctuator_order.cpp
++++ b/test/unit/test_fluctuator_order.cpp
+@@ -463,3 +463,73 @@ TEST_CASE("Fluct drawn land: a drawn TAPPED land is offered as the drop at the c
+         CHECK(SomeVariantRealises(pre, *dig, dropped) == (on == 1));
+     }
+ }
++
++TEST_CASE("Fluct Hollow fuel: optional cycling priority preserves the funded rebuy and land protection")
++{
++    FoArms arms;
++    const DecisionProvider& p = FProv();
++    bool sac = false;
++    GameState fuel = FoState({ "Polluted Mire", kH }, { kF, "Canyon Slough", "Capital City", "Blasted Landscape" });
++    heurarm::t_arm[heurarm::FLUCT_HOLLOW_FIRST] = 0;
++    CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == "Polluted Mire");
++    heurarm::t_arm[heurarm::FLUCT_HOLLOW_FIRST] = 1;
++    CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == kH);
++    CHECK_FALSE(sac);
++    CHECK(heurarm::SlotOf("MTG_FLUCT_HOLLOW_FIRST") == heurarm::FLUCT_HOLLOW_FIRST);
++
++    SUBCASE("without Fluctuator, developing the body remains available")
++    {
++        const GameState plain = FoState({ "Polluted Mire", kH }, { "Canyon Slough", "Irrigated Farmland" });
++        CHECK(p.SelectDigSource(plain, AvailableManaPool(plain), sac) == "Polluted Mire");
++    }
++    SUBCASE("after Stinger is active the original source order returns")
++    {
++        FoPut(fuel, kS, 900);
++        CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == "Polluted Mire");
++    }
++    SUBCASE("without finisher mana the bodies remain backup attackers")
++    {
++        for (Permanent& permanent : fuel.battlefield) { if (permanent.card.IsLand()) { permanent.tapped = true; } }
++        CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == "Polluted Mire");
++    }
++    SUBCASE("colourless lands alone cannot fund either finisher route")
++    {
++        const GameState plain = FoState({ "Polluted Mire", kH }, { kF, "Blasted Landscape", "Blasted Landscape" });
++        CHECK(p.SelectDigSource(plain, AvailableManaPool(plain), sac) == "Polluted Mire");
++    }
++    SUBCASE("a funded hardcast works without black mana")
++    {
++        const GameState red = FoState({ "Polluted Mire", kH }, { kF, "Mountain", "Mountain" });
++        CHECK(p.SelectDigSource(red, AvailableManaPool(red), sac) == kH);
++    }
++    SUBCASE("floating black mana funds the rebuy even with all lands tapped")
++    {
++        for (Permanent& permanent : fuel.battlefield) { if (permanent.card.IsLand()) { permanent.tapped = true; } }
++        fuel.floating_mana.black = 1;
++        CHECK(p.SelectDigSource(fuel, AvailableManaPool(fuel), sac) == kH);
++    }
++    SUBCASE("a funded Stinger rebuy comes before Hollow fuel")
++    {
++        const GameState rebuy = FoState({ kH, kS, kU, "Polluted Mire" }, { kF, "Canyon Slough" });
++        CHECK(p.SelectDigSource(rebuy, AvailableManaPool(rebuy), sac) == kS);
++    }
++    SUBCASE("the last Unearth stays protected while waiting for Stinger")
++    {
++        GameState package = FoState({ kH, kU }, { kF, "Canyon Slough" });
++        CHECK(p.SelectDigSource(package, AvailableManaPool(package), sac) == kH);
++        package.players[0].hand.erase(package.players[0].hand.begin());
++        CHECK(p.SelectDigSource(package, AvailableManaPool(package), sac).empty());
++    }
++    SUBCASE("the needed untapped land is still last, never removed")
++    {
++        heurarm::t_arm[heurarm::FLUCT_KEEP_UNTAPPED] = 1;
++        heurarm::t_arm[heurarm::FLUCT_KEEP_NEEDED] = 1;
++        GameState land = FoState({ "Capital City", kH, "Polluted Mire" },
++                                { kF, "Polluted Mire", "Irrigated Farmland" }, 0, { kS });
++        CHECK(p.SelectDigSource(land, AvailableManaPool(land), sac) == kH);
++        land.players[0].hand.erase(land.players[0].hand.begin() + 1);
++        CHECK(p.SelectDigSource(land, AvailableManaPool(land), sac) == "Polluted Mire");
++        land.players[0].hand.pop_back();
++        CHECK(p.SelectDigSource(land, AvailableManaPool(land), sac) == "Capital City");
++    }
++}
+diff --git a/test/unit/test_manasolve_resource.cpp b/test/unit/test_manasolve_resource.cpp
+index cd6b4630d..5ffad5d89 100644
+--- a/test/unit/test_manasolve_resource.cpp
++++ b/test/unit/test_manasolve_resource.cpp
+@@ -1120,6 +1120,69 @@ TEST_CASE("resource solver: scaled board cache follows temporary credit and link
+     CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+ }
+ 
++TEST_CASE("resource solver: board cache follows graveyard land fuel in both directions")
++{
++    EnsureCards();
++    GameState s = Board({ "Deathrite Shaman" }, { "Lightning Bolt" });
++    Card fuel;
++    fuel.m_name = "Forest";
++    fuel.RehashName();
++    fuel.m_number = 600;
++    Card spent = fuel;
++    spent.m_name = "Lightning Bolt";
++    spent.RehashName();
++
++    SUBCASE("a newly available land makes the previously inactive source usable")
++    {
++        s.players[0].graveyard.push_back(spent);
++        REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
++        s.players[0].graveyard[0] = fuel;
++        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
++    }
++    SUBCASE("consuming the last land removes the previously usable source")
++    {
++        s.players[0].graveyard.push_back(fuel);
++        REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
++        s.players[0].graveyard[0] = spent;
++        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
++        // The current engine uses the controller's own graveyard only.
++        s.players[1].graveyard.push_back(fuel);
++        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
++        s.players[0].graveyard[0] = fuel;
++        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
++    }
++}
++
++TEST_CASE("resource solver: board cache follows equipment granting a new mana creature haste")
++{
++    EnsureCards();
++    GameState s = Board({ "Birds of Paradise", "Lightning Greaves" }, { "Lightning Bolt" });
++    s.battlefield[0].entered_this_turn = true;
++    SUBCASE("equipping makes the previously sick source usable")
++    {
++        REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
++        s.battlefield[1].equipped_to = 1;
++        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
++    }
++    SUBCASE("moving the equipment removes the haste permission")
++    {
++        s.battlefield[1].equipped_to = 1;
++        REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
++        s.battlefield[1].equipped_to = 0;
++        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
++        s.battlefield[0].entered_this_turn = false;
++        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
++    }
++    SUBCASE("derived haste also changes the tap permission")
++    {
++        REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
++        s.battlefield[0].cond_haste = true;
++        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
++        s.battlefield[0].cond_haste = false;
++        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
++    }
++}
++
+ TEST_CASE("resource solver: scaled yields arrive after the growing permanent")
+ {
+     EnsureCards();

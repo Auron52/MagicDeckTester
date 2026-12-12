@@ -1,0 +1,8 @@
+box_lane: 02:03 running on 2 slot(s), MTG_RSS_CAP_GB=6: python3 /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/tail577.py
+fluct569 OWNexit0
+fluct572 OWNexit0
+Traceback (most recent call last):
+  File "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/tail577.py", line 60, in <module>
+    assert score(new)<=score(old),(name,old,new)
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('fluct572-4306-normal-off', 7.0, 8.0)

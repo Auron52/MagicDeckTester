@@ -1,0 +1,309 @@
+{
+  "status": "COMPLETE",
+  "workers": 2,
+  "base_commit": "b129c8e1f54997a2d59ee822ee1142104e811ba7",
+  "default": "OFF",
+  "adoption": false,
+  "source_hashes": {
+    "src/ai/DecisionProviders.cpp": "7c649bdc60902f36dba506b60defbabce8ab451c491fdde6528de0852360639a",
+    "src/ai/HeuristicArm.h": "8dc1ec9a44d94982722daab32ff7e0380d988ad9b30559cfc4fa284f109183bf",
+    "src/ai/manasolve/ResourceSolver.cpp": "47a9c69b2929ed7368c740ceac9b2d5915aefdf8ce4be73a82b5890032a819fc",
+    "test/unit/test_fluctuator_order.cpp": "f94f407ccb985279b3d070e6fb1d0db8d40fa534534a7d73f062a370cfa4a510",
+    "test/unit/test_manasolve_resource.cpp": "ef1326ae5c4bf410ef7254a6cd96f8e75a4cbcea97dd2745349f2a005bccf725"
+  },
+  "mtg-i83-charge-and-funded_sha256": "11365bf6f57d91f3d705ad93797b5bbd605f8cf9e492bc3ca879c5e7c3e62726",
+  "mtg-test-i83-charge-and-funded_sha256": "e23060556cb93dfad51f5f9c316a81cef9e61baf42ca90dd24fef9d80d801b4e",
+  "focus589": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd_divergences": 0
+  },
+  "tendo589": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd_divergences": 0
+  },
+  "board589": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd_divergences": 0
+  },
+  "full589": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd_divergences": 0
+  },
+  "screen589": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd_divergences": 2
+  },
+  "historical_pairs": [
+    {
+      "gi": 3845,
+      "context": "normal",
+      "arm": "off",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 3845,
+      "context": "normal",
+      "arm": "A",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 3845,
+      "context": "deep",
+      "arm": "off",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 3845,
+      "context": "deep",
+      "arm": "A",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 4461,
+      "context": "normal",
+      "arm": "off",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 4461,
+      "context": "normal",
+      "arm": "A",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 4461,
+      "context": "deep",
+      "arm": "off",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 4461,
+      "context": "deep",
+      "arm": "A",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 7063,
+      "context": "normal",
+      "arm": "off",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 7063,
+      "context": "normal",
+      "arm": "A",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 7063,
+      "context": "deep",
+      "arm": "off",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 7063,
+      "context": "deep",
+      "arm": "A",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 7623,
+      "context": "normal",
+      "arm": "off",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 7623,
+      "context": "normal",
+      "arm": "A",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 7623,
+      "context": "deep",
+      "arm": "off",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 7623,
+      "context": "deep",
+      "arm": "A",
+      "off": 3.0,
+      "on": 3.0
+    },
+    {
+      "gi": 4306,
+      "context": "normal",
+      "arm": "off",
+      "off": 7.0,
+      "on": 7.0
+    },
+    {
+      "gi": 4306,
+      "context": "normal",
+      "arm": "A",
+      "off": 7.0,
+      "on": 7.0
+    },
+    {
+      "gi": 4306,
+      "context": "deep",
+      "arm": "off",
+      "off": 7.0,
+      "on": 7.0
+    },
+    {
+      "gi": 4306,
+      "context": "deep",
+      "arm": "A",
+      "off": 7.0,
+      "on": 7.0
+    },
+    {
+      "gi": 5294,
+      "context": "normal",
+      "arm": "off",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 5294,
+      "context": "normal",
+      "arm": "A",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 5294,
+      "context": "deep",
+      "arm": "off",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 5294,
+      "context": "deep",
+      "arm": "A",
+      "off": 4.0,
+      "on": 4.0
+    },
+    {
+      "gi": 7885,
+      "context": "normal",
+      "arm": "off",
+      "off": 5.0,
+      "on": 5.0
+    },
+    {
+      "gi": 7885,
+      "context": "normal",
+      "arm": "A",
+      "off": 5.0,
+      "on": 5.0
+    },
+    {
+      "gi": 7885,
+      "context": "deep",
+      "arm": "off",
+      "off": 5.0,
+      "on": 5.0
+    },
+    {
+      "gi": 7885,
+      "context": "deep",
+      "arm": "A",
+      "off": 5.0,
+      "on": 5.0
+    }
+  ],
+  "fresh_summaries": [
+    {
+      "job": "fluct569-off-0-fresh",
+      "summary": [
+        "100",
+        "3.5600",
+        "7e54344573cdb509",
+        "380046"
+      ]
+    },
+    {
+      "job": "fluct569-off-1-fresh",
+      "summary": [
+        "100",
+        "3.5400",
+        "1ec0655922c07691",
+        "373955"
+      ]
+    },
+    {
+      "job": "fluct569-A-0-fresh",
+      "summary": [
+        "100",
+        "3.5600",
+        "7e54344573cdb509",
+        "380046"
+      ]
+    },
+    {
+      "job": "fluct569-A-1-fresh",
+      "summary": [
+        "100",
+        "3.5400",
+        "1ec0655922c07691",
+        "373955"
+      ]
+    }
+  ],
+  "control589": {
+    "exit": 0,
+    "board_mismatches": 0,
+    "enabler_mismatches": 0,
+    "fd_divergences": 0
+  },
+  "changed_control_summaries": [
+    {
+      "job": "FiveColour-augnative-995356",
+      "old": [
+        "1",
+        "6.0000",
+        "7bde8c5393ae21ba",
+        "58141"
+      ],
+      "new": [
+        "1",
+        "6.0000",
+        "7bde8c5393ae21ba",
+        "58039"
+      ]
+    }
+  ],
+  "changed_control_outcomes": [],
+  "control_games": 188,
+  "screen_games": 464,
+  "all_original_controls_exact": true
+}

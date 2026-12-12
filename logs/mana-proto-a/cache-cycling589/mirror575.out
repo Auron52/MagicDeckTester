@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+mirror575-off-24004: played=1 avg=4.0000 digest=0aee0572f1c3b32c ms=49 units=1672 cpu=47
+mirror575-off-24008: played=1 avg=3.0000 digest=5217ac2bac44421f ms=3 units=86 cpu=3
+=== BATCH done (2 jobs, 2 games) ===

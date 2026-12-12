@@ -1,0 +1,18 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+fluct569-witness-deep-0-0: played=1 avg=4.0000 digest=3ac17bbd2adc8ba5 ms=283 units=14330 cpu=271
+fluct569-witness-deep-0-1: played=1 avg=3.0000 digest=23bf68c548ecf23c ms=29 units=2219 cpu=27
+fluct569-witness-deep-1-0: played=1 avg=4.0000 digest=3ac17bbd2adc8ba5 ms=298 units=14330 cpu=286
+fluct569-witness-deep-1-1: played=1 avg=3.0000 digest=23bf68c548ecf23c ms=32 units=2219 cpu=31
+fluct572-4306-deep-off-0: played=1 avg=7.0000 digest=32924420b007e7f8 ms=2673 units=95875 cpu=2562
+fluct572-4306-deep-off-1: played=1 avg=7.0000 digest=32924420b007e7f8 ms=2817 units=93834 cpu=2703
+fluct572-4306-deep-A-0: played=1 avg=7.0000 digest=32924420b007e7f8 ms=2849 units=95875 cpu=2734
+fluct572-4306-deep-A-1: played=1 avg=7.0000 digest=32924420b007e7f8 ms=3008 units=93834 cpu=2887
+fluct569-witness-normal-0-0: played=1 avg=4.0000 digest=1dd7bc5191b617bd ms=333 units=16969 cpu=320
+fluct569-witness-normal-0-1: played=1 avg=3.0000 digest=23bf68c548ecf23c ms=29 units=2219 cpu=28
+fluct569-witness-normal-1-0: played=1 avg=4.0000 digest=1dd7bc5191b617bd ms=352 units=16969 cpu=337
+fluct569-witness-normal-1-1: played=1 avg=3.0000 digest=23bf68c548ecf23c ms=33 units=2219 cpu=32
+fluct572-4306-normal-off-0: played=1 avg=7.0000 digest=3cf33104625b7450 ms=2966 units=96150 cpu=2846
+fluct572-4306-normal-off-1: played=1 avg=7.0000 digest=3cf33104625b7450 ms=3231 units=95253 cpu=3101
+fluct572-4306-normal-A-0: played=1 avg=7.0000 digest=3cf33104625b7450 ms=3085 units=96150 cpu=2960
+fluct572-4306-normal-A-1: played=1 avg=7.0000 digest=3cf33104625b7450 ms=3310 units=95253 cpu=3176
+=== BATCH done (16 jobs, 16 games) ===

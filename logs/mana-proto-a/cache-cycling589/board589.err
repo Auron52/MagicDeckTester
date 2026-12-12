@@ -1,0 +1,13 @@
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] FiveColour-augnative-995356 depth=7 budget=40ms source=value_play provider=FiveColour
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=10.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=FiveColour-augnative-995356 gi=0 seed=995356 lever=2 binds=0 reads=228025 game_ns=2400953475 ggi=995356 wt=6 fp=3138889511417192389 gate=9778/1562/8216/0/3058/11868011 rgate=0/542/213/0/0/0/0/5965/0 tgate=0/4571180/3642780/0/0/0/0/1086407/2567644 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 pf=9778/5965/10928/3598 pc=3156/2800/0/0/2800/73126286/0/0 repair=3156/0/171606720 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/1M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=5 nowin_stores=438 widened=26 full_refusals=0
+[game-line-cache] win_hits=1256 nowin_hits=199 stores=582 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=93 cur_hits=79 prev_hits=10
+[rollout-game-cache] lookups=132 hits=24 win_hits=3 stores=86 full_refusals=0
+[enum-memo] hits=90 misses=10400 clears=0
+[solve-memo] hits=2520 misses=4286 clears=0
+[m2-search-memo] hits=1001 misses=1339 clears=0

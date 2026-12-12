@@ -5674,3 +5674,163 @@ failure. Admission requires18GB available and uses two slots. This is a current
 binary diagnostic; the older incomplete experiment is not relabelled complete,
 and the original completed controls are not rerun. `edf567.json` retains exact
 terminal and running scope. No cancellation or budget increase hides the loss.
+
+## 90. Completed i79 quality/CPU refresh: five worse means remain
+
+Whole553 and its complete-job analyzer finish with exit0. All 142 jobs and
+142,000 game records are present: 69 decks × 1,000 games per main payment arm,
+plus four separate 1,000-game AA/EDF holding jobs. This reuses whole476's
+1060000–1060999 cohort; it is a controlled source refresh, not another
+independent holdout. Frozen i79 PGO passed all 188 compiler-parity games first.
+All 69,000 original-arm outcomes, fingerprints, job digests and work counts
+remain exact against whole476.
+
+The main comparison has eight better deck means, 56 ties and five worse means.
+There are 40 earlier wins and 13 later wins, with no recovered or lost main-arm
+wins. EDF1060398's earlier T6-versus-T5 failure is gone after the rad-entry fix;
+the other slower games remain visible.
+
+| Worse main deck | original mean | A mean |
+|---|---:|---:|
+| Gods |5.541|5.542|
+| Jumbo Cactuar |4.089|4.091|
+| Landfall Elementals |4.352|4.354|
+| Maze's End |5.336|5.337|
+| Unpredictable Cyclone |4.737|4.738|
+
+Main-game thread CPU totals 45,112.284s original and 50,893.823s A: **+12.8%**.
+This remains a material cost, not an improvement claim based on a selected
+Release timing. Different builds and run conditions prevent attributing a
+small percentage difference from the older whole476 run to one optimization.
+
+The new analysis separates CPU by outcome/final-state grouping. 63,708 games
+have the same win turn and final fingerprint with no paid A gate/consider ask;
+their CPU rises 39,984.431→44,378.606s. Another 4,744 same-result games have paid
+asks and cost 4,743.399→5,998.427s. The 548 games with a changed win turn or final
+fingerprint cost 384.454→516.790s. These groups do not prove equality of complete
+action traces or strategic usefulness. Zero paid asks also does not exclude
+additional ordinary-paid selections exposed by A's wider walk. They identify
+where substantial cost persists despite unchanged final results.
+
+Independent holding comparisons remain separate:
+
+| Deck | original without/with hold | A without/with hold |
+|---|---|---|
+| Alchemist |4.841 /4.833|4.840 /4.830|
+| EDF |4.019 /4.017|4.017 /4.015|
+
+Under A, Alchemist holding gives eight earlier wins, two recovered and one
+later; EDF holding gives two earlier and none later. Against original defaults,
+combined A+hold has 14 earlier, two recovered and six later Alchemist games;
+EDF has four earlier and none later. Better means do not hide these individual
+losses or establish a universal dominance rule.
+
+The fidelity observer records 26 forecast/execution disagreements, paired by
+seed in both payment arms, including the supplemental EDF holding condition.
+There is no A-only disagreement in this sample. These are retained observations,
+not 26 established mana defects or a zero-fidelity-error claim. Fluctuator1060075
+and1060217 are among them; the subsequent cycling experiment is evaluated
+separately from this frozen i79 measurement.
+
+The per-deck adoption criterion still fails. Useful d8/b0 recoveries justify
+supporting the missing lines, while the unchanged-result CPU partition and the
+five worse means require further work. No adoption, ground-truth or ledger
+change follows. Complete data, every moved win and CPU partitions:
+`logs/mana-proto-a/whole553-final.json` and
+`logs/mana-proto-a/inplay/whole553-refresh69-i79/`.
+
+## 91. Reject the unconditional cycling priority; retain a funded experiment
+
+The proper mixed-job integration of §89's Hollow-first experiment passes its
+43 focused cases and all 4,843 unit cases. Its 188 default-off control outcomes
+and work remain exact. However, an added check of the seven historical
+Fluctuator protection cases rejects the broad rule: seed11504307/GI4306
+wins T7 with the original priority and T8 with the experiment, in both payment
+arms at normal settings **and actuald8/b0**. The 56-game historical batch
+finishes; the other 24 paired contexts keep their win turns. This is a useful
+old line that the new priority must preserve, regardless of its two fresh
+sample gains.
+
+Complete traces579 explain the loss. The original retains two Hollow Ones
+and wins through combat on T7. The experiment cycles one away before that
+turn can fund a finisher; it only wins T8. This is an evaluated body-use case,
+not an assumption that every early creature is wasted.
+
+The revised default-off `MTG_FLUCT_HOLLOW_FIRST` keeps the original priority
+unless the existing exact `FluctKeepPayable` check can fund Unearth or a
+Stinger hardcast now. It includes floating mana and keeps the existing
+funded-Stinger rebuy, last-Unearth and needed-land protections. The check
+asks about a funding opportunity; it does not predict the next draw. It
+chooses one cycling source, adds no strategic branches and retains every
+existing cast candidate. The per-job slot is appended, preserving old indices.
+
+Final589 validation on the final combined source gives:
+
+- 1060075 remains T4 with the flag off and recovers T3 with it on, under both
+  payment engines at normal settings andd8/b0.
+- 11504307 retains T7 in all four corresponding contexts. All 28 pairs across
+  the seven historical seeds keep their win turns.
+- The reused 100-game fresh development sample still has exactly two T4→T3
+  improvements,1171002 and1171021, with none later or lost in either payment
+  arm. Each mean is 3.56→3.54; work is 380,046→373,955 units. This is verification
+  of the previously screened block, not another independent holdout or a
+  balanced CPU measurement.
+- The 464-game mixed-job screen includes those 400 fresh games, eight trained
+  witness games and 56 historical games. The two fidelity observations occur
+  only in the flag-off1060075 normal contexts; the repaired contexts have none.
+
+All 4,846 unit cases pass on the final source, and all 188 control outcomes
+and fingerprints retain their previous results. The cache repair in §92
+changes one A control's work; it is separate from the optional cycling rule.
+The experiment remains **defaultOFF**, committed separately as `c7d647c2e`.
+An 8,000-game PGO comparison covering standard and real2HG is prepared on a
+new 1172000–1172999 block. It has not run at this checkpoint. Any later or
+lost game must remain visible and be checked at actuald8/b0. No adoption.
+
+The initial tail577 launch reserved one small-lane slot while requesting two
+engine workers. It was terminated(exit130), preserved, and rerun correctly
+with two slots. The corrected run finished its engines and failed the known
+quality assertion above. None is used for a CPU claim. Final receipts,
+source hashes, all failing phases and selected complete traces are in
+`logs/mana-proto-a/cache-cycling589/validated590.json` and its directory.
+
+## 92. Live cache verification finds omitted physical-source dependencies
+
+Enabling `MTG_RESOURCE_BOARD_CHECK=1` on the188-game control exposed 505
+mismatches despite exact outcomes/digests/work and a passing full unit suite.
+The previous i79 PGO reproduces 501 in the isolated Five Colour995356 job,
+so this predates the cycling experiment. The separate corrections are:
+
+| missing input | red fixture / correction |
+|---|---|
+| Controller's graveyard land fuel | A same-size swap between name-only land and nonland changes Deathrite's source availability; key canonical `GraveyardLandFuel` once when needed |
+| Equipment host and derived haste | Moving Greaves changes a new mana creature's tap permission; key `equipped_to` and the derived haste bit |
+| Dedicated charge/storage counters | Tendo's coloured offer changes through `charge_counters`, outside `CounterList`; key the dedicated source fields while preserving its plain colourless face |
+
+The fuel-only fix passes 27 focused assertions but leaves the live equipment
+mismatches. The equipment fix clears that isolated job; the full control then
+exposes the four remaining Tendo mismatches. Equipment and charge fixtures
+each fail before their respective correction. This progression is preserved,
+rather than treating either partial fix as complete.
+
+Final build588 and driver589 both exit0. All 46 focused cases / 4,154 assertions
+and all 4,846 unit cases / 3,858,009 assertions pass, with zero skips. The full
+unit run, both isolated live targets,464-game cycling screen and188-game
+control have **zero board or enabler cache mismatches**. The 188 control also
+has zero fidelity disagreements. Every control outcome/fingerprint is exact;
+only FiveColour A work changes 58,141→58,039. Every original-arm outcome and
+work file remains exact. No new full-game win or all-deck CPU saving is
+claimed from these cache corrections.
+
+The cache correction is committed independently as `bb2f19781`. The final
+combined source is `c7d647c2e`, src `73a7c1822fe67320d053ff2d886ca48af1bd9c1a`;
+all five compiled-source file hashes match their committed versions. PGO592
+is now building with 32 workers and the 28GB process guard; compiler parity
+and larger quality/CPU measurement remain next.
+
+This does not prove the entire cache or source family complete. The separate
+shared finite-fuel constraint and the unverified temporary-power dependency
+lead remain explicit in `mana-resource-cache-dependencies.md`. Final receipts,
+red tests, intermediate failures and representative full traces are archived
+under `logs/mana-proto-a/cache-cycling589/`. Defaults, ground truth, the
+mana-clean ledger and the adoption decision are unchanged.

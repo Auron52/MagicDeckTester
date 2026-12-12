@@ -6,6 +6,30 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+The evaluated Hollow-first experiment now preserves its backup combat line.
+The broad rule lost seed 11504307 at actual d8/b0 (T7→T8), so it was rejected.
+A funded condition using the existing exact payment check keeps that T7 line
+and the two earlier fresh-sample wins, while still recovering 1060075 T4→T3.
+All 56 historical checks and 464 mixed screen games pass. It remains defaultOFF;
+a larger two-format PGO comparison is next. This is measured selection, with
+no new strategic branches; report §91 records the failed rule too.
+
+Independent live cache verification found missing graveyard-fuel, Equipment
+host/haste and dedicated charge-counter inputs. Red fixtures precede their
+corrections. All 4,846 final unit cases pass; all 188 control outcomes/fingerprints
+remain exact with zero cache mismatches. One A work count decreases. Further
+power/resource-budget boundaries remain explicit in
+`mana-resource-cache-dependencies.md`; report §92 gives exact scope.
+
+The completed i79 whole553 refresh has eight better means, 56 ties and five
+worse means, with 40 earlier/13 later main wins and +12.8% thread CPU. Every
+original-arm result and work count is exact against whole476. This is the
+same 142,000-game cohort, not a new independent holdout. All 26 observed fidelity
+disagreements are paired across payment arms. Adoption still fails; report §90
+retains every slower game and the unchanged-result CPU partition.
+
+### Earlier measured checkpoints
+
 Fluctuator1060075 supplies a new useful line under the user's criterion: original
 and A both miss T3 at actual d8/b0, while a complete old-payer Codex-play trace
 cycles the Hollow Ones as fuel and wins T3. A small provider cycling-priority

@@ -1,0 +1,14 @@
+box_lane: 02:01 running on 1 slot(s), MTG_RSS_CAP_GB=3: env MTG_FD_ORACLE=1 MTG_MANA_SOLVER_PLAY_STATS=1 MTG_DUMP_UNITS=1 /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i79-pgo --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mirror575.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mirror575-wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mirror575-traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] mirror575-off-24004 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirror575-off-24008 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=3.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=mirror575-off-24004 gi=0 seed=30024004 lever=0 binds=0 reads=16688 game_ns=47268204 ggi=24004 wt=4 fp=2054867976469980387 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=mirror575-off-24008 gi=0 seed=30024008 lever=0 binds=0 reads=807 game_ns=3075198 ggi=24008 wt=3 fp=15443097959821032459 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=3 nowin_stores=34 widened=2 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=24 stores=39 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=10 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=41 clears=0
+[solve-memo] hits=0 misses=0 clears=0

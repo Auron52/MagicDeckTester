@@ -1,0 +1,22 @@
+{
+  "status": "COMPLETE",
+  "games": 16,
+  "rows": {
+    "fluct569-witness-deep-0-0": 4.0,
+    "fluct569-witness-deep-0-1": 3.0,
+    "fluct569-witness-deep-1-0": 4.0,
+    "fluct569-witness-deep-1-1": 3.0,
+    "fluct572-4306-deep-off-0": 7.0,
+    "fluct572-4306-deep-off-1": 7.0,
+    "fluct572-4306-deep-A-0": 7.0,
+    "fluct572-4306-deep-A-1": 7.0,
+    "fluct569-witness-normal-0-0": 4.0,
+    "fluct569-witness-normal-0-1": 3.0,
+    "fluct569-witness-normal-1-0": 4.0,
+    "fluct569-witness-normal-1-1": 3.0,
+    "fluct572-4306-normal-off-0": 7.0,
+    "fluct572-4306-normal-off-1": 7.0,
+    "fluct572-4306-normal-A-0": 7.0,
+    "fluct572-4306-normal-A-1": 7.0
+  }
+}

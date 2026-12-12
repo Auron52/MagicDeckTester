@@ -1,0 +1,23 @@
+{
+  "resource_board_check": true,
+  "source_files": {
+    "src/ai/DecisionProviders.cpp": "178bbe4e37b95ab9ff652231c231909440b319c42fa8c4201b246f47538ff272",
+    "src/ai/HeuristicArm.h": "8dc1ec9a44d94982722daab32ff7e0380d988ad9b30559cfc4fa284f109183bf",
+    "test/unit/test_fluctuator_order.cpp": "9bda8b2e88f45c89dc2d0565d21df73d035b33787290d8d09de81895ef934259"
+  },
+  "status": "FAILED_CONTROL_CACHE_CHECK",
+  "base_commit": "b129c8e1f54997a2d59ee822ee1142104e811ba7",
+  "workers": 2,
+  "default": "OFF",
+  "adoption": false,
+  "patch_sha256": "c0504710c445eb8ecbd7f8b9cf5c4cab6f29f2160419f9530d527f3b49533b4e",
+  "mtg-i80-fluct_sha256": "6ec9c9c645359f9a720002dd1aff58a279be00e790692df1784787971f7792ea",
+  "mtg-test-i80-fluct_sha256": "103c4fe8b634fb2ec300326678295e9340cfaa48c86f170ed0625fe6ed0a5112",
+  "focus571_exit": 0,
+  "full571_exit": 0,
+  "control571_exit": 0,
+  "driver_own_exit": 1,
+  "control_board_mismatches": 505,
+  "control_all_188_outcomes_and_work_exact": true,
+  "control_fd_divergences": 0
+}

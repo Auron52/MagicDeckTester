@@ -1,0 +1,8 @@
+box_lane: 02:25 running on 1 slot(s), MTG_RSS_CAP_GB=3: env MTG_RESOURCE_BOARD_CHECK=1 build/Release/mtg-test --test-case=resource solver: board cache follows a charge land's coloured mana availability
+[resource] BOARD-CHECK MISMATCH T3 site= [Tendo Ice Bridge#1 vs Tendo Ice Bridge#1]
+[resource] BOARD-CHECK MISMATCH T3 site= [Tendo Ice Bridge#1 vs Tendo Ice Bridge#1]
+[resource] BOARD-CHECK MISMATCH T3 site= [Tendo Ice Bridge#1 vs Tendo Ice Bridge#1]
+[resource] BOARD-CHECK MISMATCH T3 site= [Tendo Ice Bridge#1 vs Tendo Ice Bridge#1]
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[solve-memo] hits=0 misses=0 clears=0

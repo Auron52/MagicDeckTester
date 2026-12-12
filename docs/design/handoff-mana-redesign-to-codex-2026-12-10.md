@@ -1,7 +1,11 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
-Continuation pointer (2026-12-11): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§63–89 and `mana-resource-coverage.md`.
+Continuation pointer (2026-12-12): read the latest checkpoint at the top of
+`logs/mana-proto-a/handoff.md`, report §§63–92 and `mana-resource-coverage.md`.
+Reports90–92 now include the completed i79 quality/CPU refresh (five worse
+means, +12.8% CPU), evaluated rejection/refinement of the cycling priority,
+and validated physical-source cache dependencies. Source c7d647c2e is pushed
+on the private prototype branch; PGO/parity/larger screen are next. No adoption.
 The original handoff below is historical. Validated i73 global-source and
 capacity work is measured in the completed 142,000-game run: eight better
 main-deck means, 56 ties, five worse means, and +12.2% thread CPU. Thirteen of

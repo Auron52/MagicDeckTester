@@ -1,0 +1,23 @@
+{
+  "status": "FAILED_BOARD_CACHE_CHECK",
+  "workers": 2,
+  "base_commit": "b129c8e1f54997a2d59ee822ee1142104e811ba7",
+  "cache_fix_files": {
+    "src/ai/manasolve/ResourceSolver.cpp": "606a29a8e90cc5f0fe7326c531b35a0871b846a36671ca61b24f0ac0d681a729",
+    "test/unit/test_manasolve_resource.cpp": "0aa179441048e76e3db8a0ad7619017c68518268e91a98af15cff95cf7ec4917"
+  },
+  "mtg-i81-fuelcache_sha256": "f0309acc583708f69b96bc2e116b308df03cc2c8c857bcd2b1ba57f103774541",
+  "mtg-test-i81-fuelcache_sha256": "11bbf347bcc8340af527173702596e7ed3997bb1d2f6ad021f026ac023729df4",
+  "driver_own_exit": 1,
+  "full581": {
+    "engine_exit": 0,
+    "cases": 4844,
+    "assertions": 3857785,
+    "skipped": 0
+  },
+  "board581": {
+    "engine_exit": 0,
+    "board_mismatches": 501
+  },
+  "control581": "NOT RUN"
+}

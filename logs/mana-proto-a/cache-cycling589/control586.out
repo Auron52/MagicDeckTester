@@ -1,0 +1,70 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+witness515-AccomplishedAlchemist-off: played=1 avg=5.0000 digest=112bbeefbd448b71 ms=353 units=4581 cpu=338
+witness515-AccomplishedAlchemist-augnative: played=1 avg=4.0000 digest=2548e33b83c4f073 ms=1141 units=3958 cpu=1095
+witness515-EldraziDisplacerFlicker-augnative: played=1 avg=3.0000 digest=ff0333acbb48a5b5 ms=139 units=1170 cpu=134
+witness515-EldraziDisplacerFlicker-off: played=1 avg=4.0000 digest=cd4397769b31bcb6 ms=1044 units=17537 cpu=1002
+rad546-deep8-0-off: played=1 avg=5.0000 digest=4930ad7d1aebc46c ms=1884 units=14416 cpu=1808
+rad546-deep8-0-augnative: played=1 avg=5.0000 digest=4930ad7d1aebc46c ms=3050 units=15139 cpu=2928
+rad546-deep8-1-off: played=1 avg=5.0000 digest=4930ad7d1aebc46c ms=1927 units=14416 cpu=1850
+witness515-Elves-off: played=1 avg=4.0000 digest=4064e210b76fdb91 ms=71 units=2160 cpu=68
+witness515-Elves-augnative: played=1 avg=3.0000 digest=571df34a90d7fadf ms=11 units=163 cpu=10
+rad546-deep8-1-augnative: played=1 avg=5.0000 digest=4930ad7d1aebc46c ms=2638 units=15139 cpu=2532
+witness515-MerfolkTurns-augnative: played=1 avg=5.0000 digest=6cdee22dd540464a ms=782 units=34600 cpu=750 free_avg=0.0000 extra_avg=1.0000
+Goblins-off-995403: played=1 avg=3.0000 digest=91c67f733999593d ms=1191 units=52215 cpu=1142
+Goblins-augnative-995403: played=1 avg=4.0000 digest=329ae3bbe0f45c93 ms=1393 units=58525 cpu=1336
+FiveColour-off-995356: played=1 avg=5.0000 digest=3c8d99e94d3ec94e ms=3025 units=85950 cpu=2902
+FiveColour-augnative-995356: played=1 avg=6.0000 digest=7bde8c5393ae21ba ms=2499 units=58039 cpu=2397
+Bruna-off-995659: played=1 avg=5.0000 digest=fe8ec03772023c02 ms=1833 units=53044 cpu=1758
+Bruna-augnative-995659: played=1 avg=5.0000 digest=fe8ec03772023c02 ms=2255 units=53238 cpu=2162
+Elves: played=16 avg=4.0625 digest=b2c65dbaf3ac5141 ms=1209 units=45303 cpu=1166
+Gods-off-995463: played=1 avg=5.0000 digest=5b6360747ab33fb4 ms=18169 units=20709 cpu=17428
+witness515-MerfolkTurns-off: played=1 avg=6.0000 digest=24d133e798a63de6 ms=43181 units=1638138 cpu=41416 free_avg=0.0000 extra_avg=1.0000
+JumboCactuar: played=16 avg=4.3750 digest=f0715a35887ed71c ms=3519 units=197624 cpu=3382
+Minotaur-off-995601: played=1 avg=5.0000 digest=6bc242858d13d2e4 ms=190 units=10629 cpu=182
+Minotaur-augnative-995601: played=1 avg=6.0000 digest=330469076a4b8e66 ms=279 units=16198 cpu=268
+Worldfire-off-995541: played=1 avg=5.0000 digest=59c1c94368238fd0 ms=694 units=32054 cpu=665 free_avg=1.0000 extra_avg=0.0000
+Worldfire-augnative-995541: played=1 avg=5.0000 digest=59c1c94368238fd0 ms=805 units=32054 cpu=772 free_avg=1.0000 extra_avg=0.0000
+Gods-augnative-995463: played=1 avg=5.0000 digest=5b6360747ab33fb4 ms=17378 units=20709 cpu=16667
+AccomplishedAlchemist-off-995463: played=1 avg=4.0000 digest=666b74348e658633 ms=967 units=37239 cpu=928
+AccomplishedAlchemist-augnative-995463: played=1 avg=5.0000 digest=94a12ab8915c141f ms=1343 units=38817 cpu=1289
+AccomplishedAlchemist-off-995591: played=1 avg=4.0000 digest=ca3bfbccbde79bda ms=92 units=6940 cpu=88
+AccomplishedAlchemist-augnative-995591: played=1 avg=5.0000 digest=2ff63057914e72c7 ms=199 units=18126 cpu=191
+AccomplishedAlchemist: played=16 avg=4.5625 digest=71040a720bf1ea65 ms=9024 units=270996 cpu=8665
+AccomplishedAlchemist-off-995587: played=1 avg=7.0000 digest=3d2fbd3aab061046 ms=1954 units=86933 cpu=1875
+AccomplishedAlchemist-off-995951: played=1 avg=3.0000 digest=84a60ae5665da22e ms=524 units=35240 cpu=503
+AccomplishedAlchemist-augnative-995587: played=1 avg=7.0000 digest=3d2fbd3aab061046 ms=4438 units=86996 cpu=4259
+AccomplishedAlchemist-augnative-995951: played=1 avg=4.0000 digest=d580775984aeba29 ms=2520 units=37136 cpu=2418
+AA-known-off-plain-single: played=1 avg=7.0000 digest=3d2fbd3aab061046 ms=1891 units=86933 cpu=1813
+AA-known-off-hold-single: played=1 avg=7.0000 digest=2d69abef4c7a64ff ms=1892 units=81526 cpu=1814
+AA-known-augnative-plain-single: played=1 avg=7.0000 digest=3d2fbd3aab061046 ms=4198 units=86996 cpu=4024
+AA-known-augnative-hold-single: played=1 avg=7.0000 digest=2d69abef4c7a64ff ms=4551 units=74493 cpu=4362
+edf407-1020480-off-normal-plain: played=1 avg=7.0000 digest=3320200084756a2f ms=2520 units=63807 cpu=2414
+edf407-1020480-off-normal-hold: played=1 avg=7.0000 digest=3320200084756a2f ms=2494 units=63229 cpu=2389
+edf407-1020480-augnative-normal-plain: played=1 avg=9.0000 digest=dfee1b5195835df9 ms=2250 units=58854 cpu=2154
+edf407-1020669-off-normal-plain: played=1 avg=4.0000 digest=039195028a05bc0d ms=640 units=15652 cpu=613
+edf407-1020669-off-normal-hold: played=1 avg=4.0000 digest=039195028a05bc0d ms=481 units=11371 cpu=460
+edf407-1020480-augnative-normal-hold: played=1 avg=9.0000 digest=185068a783686214 ms=3116 units=85187 cpu=2984
+edf407-1020669-augnative-normal-hold: played=1 avg=4.0000 digest=039195028a05bc0d ms=1746 units=16896 cpu=1672
+edf407-1020669-augnative-normal-plain: played=1 avg=5.0000 digest=08f9904f91855201 ms=2389 units=39827 cpu=2287
+EldraziDisplacerFlicker: played=16 avg=3.8125 digest=533b35a05ab12f61 ms=7916 units=166237 cpu=7592
+EldraziDisplacerFlicker-off-995334: played=1 avg=5.0000 digest=6976775c080a29dc ms=877 units=24153 cpu=841
+EldraziDisplacerFlicker-augnative-995334: played=1 avg=5.0000 digest=e2a4748cb6f12496 ms=1276 units=27857 cpu=1223
+rad546-normal-0-off: played=1 avg=5.0000 digest=4930ad7d1aebc46c ms=1913 units=18145 cpu=1835
+rad546-normal-0-augnative: played=1 avg=5.0000 digest=4930ad7d1aebc46c ms=2598 units=18172 cpu=2492
+rad546-normal-1-off: played=1 avg=5.0000 digest=4930ad7d1aebc46c ms=1910 units=18145 cpu=1832
+rad546-normal-1-augnative: played=1 avg=5.0000 digest=4930ad7d1aebc46c ms=2614 units=18172 cpu=2507
+hydras390-off: played=16 avg=5.3125 digest=0a331a08bce24e6b ms=5840 units=256543 cpu=5609
+hydras390-augnative: played=16 avg=5.3125 digest=0a331a08bce24e6b ms=6561 units=256978 cpu=6301
+hydras392-1020621-off: played=1 avg=7.0000 digest=ff13901522a7ae9c ms=3502 units=109196 cpu=3359
+hydras392-1020858-off: played=1 avg=5.0000 digest=5c8bdfb7b07114ca ms=816 units=17814 cpu=783
+hydras392-1020621-augnative: played=1 avg=7.0000 digest=ff13901522a7ae9c ms=4173 units=109196 cpu=4002
+hydras392-1020858-augnative: played=1 avg=5.0000 digest=5c8bdfb7b07114ca ms=6400 units=17814 cpu=6136
+NivMizzetCombo: played=16 avg=4.5625 digest=eda33de82c2a39d4 ms=14720 units=433746 cpu=14121
+Spirits-off-995757: played=1 avg=4.0000 digest=6791d32d2ea86d61 ms=280 units=17832 cpu=269
+SeaCreatures: played=16 avg=5.6250 digest=b5e6d017f7d74413 ms=5922 units=172269 cpu=5684
+Spirits-augnative-995757: played=1 avg=5.0000 digest=a5a81e2ec6c4484a ms=460 units=38745 cpu=441
+rad546-budget0-0-off: played=1 avg=5.0000 digest=4930ad7d1aebc46c ms=1951 units=14416 cpu=1871
+rad546-budget0-0-augnative: played=1 avg=5.0000 digest=4930ad7d1aebc46c ms=2718 units=15139 cpu=2607
+rad546-budget0-1-off: played=1 avg=5.0000 digest=4930ad7d1aebc46c ms=1953 units=14416 cpu=1875
+rad546-budget0-1-augnative: played=1 avg=5.0000 digest=4930ad7d1aebc46c ms=2687 units=15139 cpu=2579
+=== BATCH done (68 jobs, 188 games) ===

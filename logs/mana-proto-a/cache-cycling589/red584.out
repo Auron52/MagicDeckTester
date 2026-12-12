@@ -1,0 +1,22 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/test/unit/test_manasolve_resource.cpp:1156:
+TEST CASE:  resource solver: board cache follows equipment granting a new mana creature haste
+  equipping makes the previously sick source usable
+
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/test/unit/test_manasolve_resource.cpp:1165: ERROR: CHECK( Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable ) is NOT correct!
+  values: CHECK(  ==  )
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/test/unit/test_manasolve_resource.cpp:1156:
+TEST CASE:  resource solver: board cache follows equipment granting a new mana creature haste
+  moving the equipment removes the haste permission
+
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/test/unit/test_manasolve_resource.cpp:1170: FATAL ERROR: REQUIRE( Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable ) is NOT correct!
+  values: REQUIRE(  ==  )
+
+===============================================================================
+[doctest] test cases:  1 |  0 passed | 1 failed | 4844 skipped
+[doctest] assertions: 17 | 15 passed | 2 failed |
+[doctest] Status: FAILURE!

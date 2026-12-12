@@ -1,0 +1,24 @@
+box_lane: 02:11 running on 2 slot(s), MTG_RSS_CAP_GB=10: env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg mtg-analyze mtg-test
+CMake Deprecation Warning at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+>>> build: Release on 2 jobs -> build/Release/
+[1/10] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/10] Generating MTG_* flag registry
+[3/9] Building CXX object CMakeFiles/mtg-analyze.dir/Release/src/analyzer/ExhaustiveKeep.cpp.o
+[4/9] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_fluctuator_order.cpp.o
+[5/9] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/DecisionProviders.cpp.o
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/src/ai/DecisionProviders.cpp: In function ‘constexpr bool {anonymous}::AaV2EveryStepOnce()’:
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/src/ai/DecisionProviders.cpp:61470:35: warning: arithmetic between different enumeration types ‘{anonymous}::AaOrderSlot’ and ‘{anonymous}::AaV2Act’ is deprecated [-Wdeprecated-enum-enum-conversion]
+61470 |     return kAaV2Steps == kAaSlots + kAaActs;
+      |                          ~~~~~~~~~^~~~~~~~~
+[6/9] Linking CXX static library Release/libmtg-core.a
+[7/9] Linking CXX executable Release/mtg
+[8/9] Linking CXX executable Release/mtg-analyze
+[9/9] Linking CXX executable Release/mtg-test
+>>> done: build/Release/  (config=Release, optimized)

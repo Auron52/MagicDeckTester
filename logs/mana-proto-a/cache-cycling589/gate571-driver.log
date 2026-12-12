@@ -1,0 +1,10 @@
+box_lane: 01:54 running on 2 slot(s), MTG_RSS_CAP_GB=10: python3 /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/gate571.py
+focus571 OWNexit0
+full571 OWNexit0
+Traceback (most recent call last):
+  File "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/gate571.py", line 34, in <module>
+    run('control571',[s8/'mtg-i80-fluct','--batch',s8/'rad546-new.json','--threads','2','--game-log-dir',s8/'control571-wins'])
+  File "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/gate571.py", line 30, in run
+    assert not re.search(r'(BOARD|ENABLER)-CHECK MISMATCH',diagnostics),label
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: control571

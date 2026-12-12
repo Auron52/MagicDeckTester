@@ -1,0 +1,23 @@
+{
+  "status": "PREPARED_NOT_RUN",
+  "purpose": "Larger fresh Fluctuator-only PGO screen after final source build/parity; no adoption",
+  "games": 8000,
+  "jobs": 8,
+  "fresh_seed_and_game_index_range": [
+    1172000,
+    1172999
+  ],
+  "formats": {
+    "standard": {
+      "starting_life": 20,
+      "opponent_heads": 1
+    },
+    "2hg": {
+      "starting_life": 30,
+      "opponent_heads": 2
+    }
+  },
+  "binary": "NOT YET BUILT; require frozen final PGO and source provenance",
+  "prior_training_screen": "1171000..1171099, excluded from this new block",
+  "caveat": "Each payment arm gets its own flag0/1 comparison; every later/lost game must remain reported and be checked at actuald8/b0."
+}

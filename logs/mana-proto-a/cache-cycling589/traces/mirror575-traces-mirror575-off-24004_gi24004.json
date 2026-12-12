@@ -1,0 +1,1019 @@
+{
+  "cardNumbering": {},
+  "deckId": "mirror575-off-24004",
+  "gameNumber": 24004,
+  "mulliganSequence": [
+    {
+      "attempt": 0,
+      "hand": [
+        {
+          "card": 39,
+          "cardName": "Ignoble Hierarch"
+        },
+        {
+          "card": 5,
+          "cardName": "Elvish Mystic"
+        },
+        {
+          "card": 21,
+          "cardName": "Fortifying Draught"
+        },
+        {
+          "card": 29,
+          "cardName": "Game Trail"
+        },
+        {
+          "card": 33,
+          "cardName": "Gold Rush"
+        },
+        {
+          "card": 34,
+          "cardName": "Gold Rush"
+        },
+        {
+          "card": 25,
+          "cardName": "Frontline Heroism"
+        }
+      ],
+      "kept": true
+    }
+  ],
+  "openingHand": [
+    {
+      "card": 39,
+      "cardName": "Ignoble Hierarch"
+    },
+    {
+      "card": 5,
+      "cardName": "Elvish Mystic"
+    },
+    {
+      "card": 21,
+      "cardName": "Fortifying Draught"
+    },
+    {
+      "card": 29,
+      "cardName": "Game Trail"
+    },
+    {
+      "card": 33,
+      "cardName": "Gold Rush"
+    },
+    {
+      "card": 34,
+      "cardName": "Gold Rush"
+    },
+    {
+      "card": 25,
+      "cardName": "Frontline Heroism"
+    }
+  ],
+  "result": {
+    "turn": 4,
+    "winner": "player"
+  },
+  "runId": "",
+  "seed": 30024004,
+  "turns": [
+    {
+      "actions": [
+        {
+          "card": 29,
+          "cardName": "Game Trail",
+          "type": "PLAY_LAND"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          39,
+          5,
+          21,
+          33,
+          34,
+          25
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          39,
+          5,
+          21,
+          33,
+          34,
+          25
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          39,
+          5,
+          21,
+          33,
+          34,
+          25
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 9,
+          "cardName": "Fists of Flame",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          39,
+          5,
+          21,
+          33,
+          34,
+          25,
+          9
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100034,
+            "cardName": "Mossfire Valley",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 39,
+          "cardName": "Ignoble Hierarch",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          5,
+          21,
+          33,
+          34,
+          25,
+          9
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100034,
+            "cardName": "Mossfire Valley",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          5,
+          21,
+          33,
+          34,
+          25,
+          9
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100034,
+            "cardName": "Mossfire Valley",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          5,
+          21,
+          33,
+          34,
+          25,
+          9
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100034,
+            "cardName": "Mossfire Valley",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 47,
+          "cardName": "Mountain",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          5,
+          21,
+          33,
+          34,
+          25,
+          9,
+          47
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100034,
+            "cardName": "Mossfire Valley",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100026,
+            "cardName": "Dwarven Ruins",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 47,
+          "cardName": "Mountain",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 25,
+          "cardName": "Frontline Heroism",
+          "manaPaid": "{2}{R}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 47,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 25,
+            "cardName": "Frontline Heroism",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1000,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          5,
+          21,
+          33,
+          34,
+          9
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100034,
+            "cardName": "Mossfire Valley",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100026,
+            "cardName": "Dwarven Ruins",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "damage": 2,
+          "oppLife": 18,
+          "type": "ATTACK"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 47,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 25,
+            "cardName": "Frontline Heroism",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1000,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          5,
+          21,
+          33,
+          34,
+          9
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100034,
+            "cardName": "Mossfire Valley",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100026,
+            "cardName": "Dwarven Ruins",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 18,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 47,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 25,
+            "cardName": "Frontline Heroism",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1000,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": true
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          5,
+          21,
+          33,
+          34,
+          9
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100034,
+            "cardName": "Mossfire Valley",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100026,
+            "cardName": "Dwarven Ruins",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 18,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 43,
+          "cardName": "Mirrorwing Dragon",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 47,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 25,
+            "cardName": "Frontline Heroism",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1000,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          5,
+          21,
+          33,
+          34,
+          9,
+          43
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100034,
+            "cardName": "Mossfire Valley",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100026,
+            "cardName": "Dwarven Ruins",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100058,
+            "cardName": "Svyelunite Temple",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 18,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "card": 5,
+          "cardName": "Elvish Mystic",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 33,
+          "cardName": "Gold Rush",
+          "manaPaid": "{1}{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 34,
+          "cardName": "Gold Rush",
+          "manaPaid": "{1}{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 9,
+          "cardName": "Fists of Flame",
+          "manaPaid": "{1}{R}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 1,
+          "cardName": "Ancestral Anger",
+          "type": "DRAW"
+        },
+        {
+          "card": 30,
+          "cardName": "Game Trail",
+          "type": "DRAW"
+        },
+        {
+          "card": 30,
+          "cardName": "Game Trail",
+          "type": "PLAY_LAND"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 47,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 25,
+            "cardName": "Frontline Heroism",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1000,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1001,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1004,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1007,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 30,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          33,
+          34,
+          9
+        ],
+        "hand": [
+          21,
+          43,
+          1
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100034,
+            "cardName": "Mossfire Valley",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100026,
+            "cardName": "Dwarven Ruins",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100058,
+            "cardName": "Svyelunite Temple",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": 18,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "damage": 21,
+          "oppLife": -3,
+          "type": "ATTACK"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 29,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 39,
+            "cardName": "Ignoble Hierarch",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 47,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 25,
+            "cardName": "Frontline Heroism",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1000,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 1001,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 1004,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 1007,
+            "cardName": "1/1 Soldier Token",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 30,
+            "cardName": "Game Trail",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          33,
+          34,
+          9
+        ],
+        "hand": [
+          21,
+          43,
+          1
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100034,
+            "cardName": "Mossfire Valley",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100026,
+            "cardName": "Dwarven Ruins",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100058,
+            "cardName": "Svyelunite Temple",
+            "isLand": true,
+            "tapped": true
+          }
+        ],
+        "opponentLife": -3,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 4
+    }
+  ]
+}

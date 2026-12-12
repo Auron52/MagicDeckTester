@@ -1,5 +1,5 @@
 {
-  "status": "RUNNING",
+  "status": "COMPLETE",
   "source": "47c0a95db7f3a3b41271d0a85d911b108c97d0b7",
   "source_tree": "5936c66c0ddf730b11edd2a910ecb000d9b617eb",
   "fresh_seed_and_game_index": 1060000,
@@ -713,5 +713,10 @@
   "rss_cap_gb": 28,
   "binary_sha256": "b59ae3fa4f1e277f97563c18fe042b59d45e7ec5a6a8fdda147b5f8d0db784a4",
   "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i79-pgo",
-  "started_utc": "2026-12-12T00:19:01.321570+00:00"
+  "started_utc": "2026-12-12T00:19:01.321570+00:00",
+  "engine_exit": 0,
+  "finished_utc": "2026-12-12T02:03:42.055964+00:00",
+  "all_jobs_complete": true,
+  "jobs": 142,
+  "games": 142000
 }

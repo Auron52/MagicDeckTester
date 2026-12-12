@@ -1,6 +1,150 @@
+# Live checkpoint: validated source pushed; PGO592 running
+
+- Goal ACTIVE. Cache fix `bb2f19781` and guarded cycling experiment
+  `c7d647c2e` are pushed (push38258 OWNexit0). Final src tree:
+  `73a7c1822fe67320d053ff2d886ca48af1bd9c1a`. Source/tests are clean.
+- Build58831472 and verify5891477 OWNexit0; functions4975 collected/closed.
+  All 46 focused cases /4,154 assertions and all 4,846 cases /3,858,009
+  assertions pass, zero skips, BOARD_CHECK1. All isolated live targets,
+  464 screen games and 188 controls have zero board/enabler mismatches.
+  All188 control outcomes/fingerprints exact; only FiveColour A units
+  58141->58039. All original outcomes/work exact; noFD in controls.
+- Guarded rule retains all56 historical results and both fresh100 gains,
+  while keeping trained1060075 T3 and11504307 T7 at normal+d8 in both payers.
+  Only2 screenFD observations are the known flag-off1060075 normal cases.
+  Larger PGO comparison is not run yet. The lever remains defaultOFF.
+- Final frozen Release s8/mtg-i83-charge-and-funded; hashes/provenance in
+  logs/mana-proto-a/cache-cycling589/validated590.json. All five compiled
+  file hashes match the committed versions. Reports90-92 now written.
+- PGO592 owner64589 RUNNING, ONLYfunctions4986 owns completion; log
+  s8/pgo592.log. Heavylock, freshnproc32/default32 compile+suite-training
+  workers, RSS28, available33GB at launch, EDF uses ~8GB. Source frozen:
+  NO C++ EDITS until this finishes. Docs-only commits do not change src stamp.
+- NEXT freeze/hash successfulPGO, check SRC_TREE ==73a7c182..., then exact
+  compiler parity against final control589 and screen589 (all652 games),
+  using32workers in one pool. Do not compare to outdated rad546 work for
+  FiveColour A. Then run preparedFluct573 8000freshgames, both formats,
+  original/A ×flag0/1; preserve every slower game and check actuald8/b0.
+- Whole553 COMPLETE; analyzer85097 OWNexit0. All142/142000 verified; main
+  means8better/56tie/5worse,40earlier/13later,+12.8% CPU. All69k original
+  outcomes/work exact. All26FD observations paired across payers/conditions.
+  This reuses whole476 cohort. No adoption or broad-CPU-fix claim.
+- Remaining cache audit and shared fuel constraint are explicitly open in
+  docs/design/mana-resource-cache-dependencies.md. The Marwyn temporary-power
+  lead is unverified; do not call it solved or an excluded useful line.
+- EDF565 owner37184/ONLYfunctions4806 still RUNNING, frozeni79PGO A-only
+  actuald8/b0 hold0/1, RSS16/two small slots. Old424 is terminal137. No cancel.
+- CI new source run48919862395 in_progress; previous47c0 andf255 bothgreen.
+- References591 owner92862 RUNNING, s8/references591.log; collect its own
+  result before close. Earlier570 all145safe. No reference files touched.
+- Mirror575 baselines oldT4/T3 exact historical fingerprints/work. Four
+  remaining mirror363 words still need matched evaluation; no new verdict.
+
+# Update 2026-12-12: whole553 complete; final charge-cache gate589 running
+
+Whole553 completion watch4727 closed. Engine/driver DONErc0; analyzer85097
+OWNexit0 validates ALL142/142000, all69k original outcomes/digests/work exact.
+Report90 and whole553-final.json:8better means/56tie/5worse,40earlier/13later,
+0lost/recovered main wins; +12.8%threadCPU(45112.284->50893.823s). All26FD
+observations paired by condition+seed across original/A. No adoption.
+
+Build58228830 OWNexit0/watch4944 closed. Guard58388229 OWNexit0: focus Fluct
+and all16 selected normal+d8 targets pass;1060075 4->3,11504307 retained7.
+Red584 build39259 exit0/test exit1(17asserts,2failed) proves Equipment host
+cache omission. Build58561928 OWNexit0 adds equipped_to+derivedhaste key.
+Verify58684771 OWNexit1 after full4845/3857983, boardtarget and464screen pass:
+allhistorical56 equal, fresh100 stilltwo4->3/noneworse eachpayer. Final188
+control clearsDeathrite mismatches but finds4Tendo charge mismatches. All188
+outcomes/fingerprints exact; FiveColour A units58141->58039, onlywork change.
+No final green claim from586. Terminal metadata corrected and archived.
+
+Red587 build42609 OWNexit0/test OWNexit1(17asserts,2failed): dedicated
+charge_counters differ from CounterList; test also retains emptyTendo's C face.
+Build58831472 OWNexit0. Final source keys dedicated charge/storage fields,
+no extra fields for other source definitions. Frozen next engine labeli83.
+Verify589 owner1477 RUNNING,ONLYfunctions4975 completion (alsocollected588).
+Focus589, bothisolatedlivetargets andfull589 OWNexit0: ALL4846/3858009,
+0skips,0BOARD/ENABLER mismatch. Screen589464games complete with no mismatch;
+finalcontrol68/188 nowrunning. No C++edits until this source-hash gate ends.
+
+New deferred audit doc: docs/design/mana-resource-cache-dependencies.md.
+It records observed repairs plus the unverified Marwyn temporary-power cache
+lead and finite fuel constraints; do not claim whole-cache/family completeness.
+Archive logs/mana-proto-a/cache-cycling589 holds partial/failing phases and
+selected full traces; append final589 receipts before publishing. Latest code
+stilluncommitted5files; keep cache fix and optionalprovider change separate.
+
+NEXT finish589, archive/report91-92, commit/push validated privateprototype;
+then PGO freshnproc32 underheavylock with memory check, compilerparity vs589,
+then preparedFluct573 larger8000fresh two-format screen. FlagdefaultOFF. Do
+not rerun142k solely for unchanged unrelated five deck losses; target measured
+waste/known missing useful lines before another broad quality measurement.
+EDF565 owner37184/functions4806 stillrunning A-onlyd8b0 hold0/1; not cancelled.
+Source47c0 WindowsCIgreen. Reference570 ALL145SAFE; scan again before close.
+
+# Current checkpoint, 2026-12-12 02:15 UTC: two gates caught real issues
+
+Goal remains ACTIVE. Published docs: `b129c8e1f` (push87414 OWNexit0).
+Last committed source remains i79 `47c0a95db` / src5936c66c. No adoption,
+default changes, ground-truth or mana-clean ledger changes.
+
+- Build564 OWNexit0; focused Fluct43/3903 and full571 ALL4843/3857758 pass,
+  BOARD_CHECK1, no unit mismatch. Final unguarded experimental Release is
+  s8/mtg-i80-fluct SHA6ec9c9c645359f9a720002dd1aff58a279be00e790692df1784787971f7792ea.
+- Gate571 owner84260/functions4898 OWNexit1, collected: control engine exit0,
+  all68/188 summaries, outcomes, units EXACT rad546; zeroFD. However, 505
+  BOARD-CHECK mismatches involving Deathrite. Do not call this a green gate.
+- Frozen previous i79 PGO board576 owner74398 OWNexit0 reproduces501 such
+  mismatches in FiveColour-augnative-995356, sameT6/digest/work. Pre-existing.
+- Tail577 initial mislaunch used2engineworkers under1lane slot. Terminated
+  owner48132 OWNexit130; partial outputs preserved s8/mislaunch577. Corrected
+  two-slot retry owner9328 OWNexit1, collected, after both engine stages exit0.
+  Mixed-job408 games exactly reproduce prior fresh400+witness8. But historical
+  56-game gate rejects unguarded priority: GI4306/seed11504307 T7->T8 at BOTH
+  normal and actuald8/b0, in both payment arms. Other24 historical pairs tie.
+  Larger PGO573 (8000 games) PREPARED ONLY, do not launch while this is unresolved.
+- Trace579 owner41858 OWNexit0: confirms that loss. Old keeps two Hollow bodies
+  for a T7 combat win; priority spends one as fuel and winsT8. It is a useful
+  backup line, not a report to exclude. Full traces s8/fluct579-traces.
+- Added fuel-cache regression in test_manasolve_resource.cpp. Red578 build
+  owner50122 exit0; red test OWNexit1 (15asserts,2failed), shows stale no-fuel
+  source after same-size graveyard swap. Build580 owner47441 OWNexit0, key
+  canonical GraveyardLandFuel once when owned fuel source exists. Focus580
+  OWNexit0 ALL27asserts, no mismatches. Does NOT model shared fuel across taps.
+- Frozen s8/mtg-i81-fuelcache SHA f0309acc583708f69b96bc2e116b308df03cc2c8c857bcd2b1ba57f103774541.
+  Cache581 owner19456 OWNexit1 (ONLYfunctions4944 collected it): full581 engine
+  exit0 ALL4844/3857785, no unit mismatch, but board581 still501mismatches.
+  Control581 was NOT run. Data cache581.json remains RUNNING because assertion
+  interrupted final save; raw logs prove the failure. Fix metadata before archive.
+- Likely SECOND missing fingerprint input: `equipped_to`. HumanPreTapOfferFor
+  uses CanTapNow -> HasHasteFromEquip; fingerprint keys Aura host but not Equip
+  host. FiveColour has Lightning Greaves. Need a red focused Birds+Greaves
+  host-move regression, then key attachment; do not claim live mismatch resolved.
+- CURRENT source additionally narrows Hollow-first to when existing exact
+  FluctKeepPayable can fund Unearth OR Stinger, including float. Adds4 protection
+  subcases (unfunded, colourless-only, red hardcast, floatedB). Not validated yet.
+  build582 owner28830 RUNNING, ONLYfunctions4944 owns completion (same watcher as
+  cache581); s8/build582.log. NO C++ EDITS until terminal. It was queued after
+  cache581 and now compiling DecisionProviders. Freeze/hash after ownexit0.
+- NEXT after build582: focus Fluct and paired1060075/11504307 (normal+d8) to test
+  funded guard; simultaneously add equipment regression only after build ends,
+  build/test it red before fix. Keep cache correctness and optional priority in
+  separate source commits. No broad PGO until known unrecoverable loss addressed.
+- Whole553 still running owner8643/ONLYfunctions4727, frozeni79PGO,16workers.
+  Await all142/142000 before quality553.py. Analyzer now includes FD records
+  and same-result CPU partitions, with explicit limits. No global verdict yet.
+- EDF565 still running owner37184/ONLYfunctions4806, frozeni79PGO A-onlyd8/b0,
+  hold0/1, RSS16/two small slots. Older424 terminal137; never treat as recovery.
+- Mirror575 owner34877/functions4913 OWNexit0, collected. Two current old-payer
+  replays exactly retain historical digest/work: seed30024004 T4, seed30024008 T3.
+  Full traces s8/mirror575-traces. Four remaining mirror363 unsupported words
+  still need scoped evaluation; no verdict or policy change from these replays.
+- CI source47c0 run48901750808 COMPLETEDSUCCESS, watcher4752 closed. New sources
+  unpushed. Reference570 owner46749 OWNexit0 ALL145SAFE; no references touched.
+
 # Live update: useful Fluctuator T3 recovery; build564 running, oldEDF424 terminal
 
-- Goal ACTIVE. Latest published docs b785ca4ce push21888 OWNexit0 (sourcei79
+- Goal ACTIVE. Latest published docs b129c8e1f push87414 OWNexit0 (sourcei79
   still47c0a95db/src5936c66c0ddf730b11edd2a910ecb000d9b617eb). No adoption.
 - Whole553 still RUNNING owner8643/functions4727 (onlywaiter), frozeni79PGO,
   normal142000games/142jobs. Latestpartial81jobs81000 (01:32UTC); NO globalverdict.
@@ -35,13 +179,21 @@
 - CURRENT SOURCE UNCOMMITTED: properoptionalFlag cachedonceperSelectDigSource
   call; appendedFLUCT_HOLLOW_FIRST slot+name at END, no oldindexshift; 5subcase
   rebuy/land/activeStinger controls appendedtest_fluctuator_order.cpp. Three
-  source/testfilesmodified. build564 owner86102 RUNNING,ONLYfunctions4802 owns
-  completion,small2/RSS10/MTG_BUILD_JOBS2, targetsmtg+analyze+test,435steps due
-  sharedheader. NO C++EDITduringbuild. s8/build564.log. No successclaimed!
-- Prepared s8/gate571.py (NOT LAUNCHED) to freeze final Release/test, focus
+  source/testfilesmodified. build564 owner86102 OWNexit0/functions4802collected;small2/RSS10,
+  targetsmtg+analyze+test. 435stepscomplete01:54UTC. Frozen s8/mtg-i80-fluct
+  SHA6ec9c9c645359f9a720002dd1aff58a279be00e790692df1784787971f7792ea.
+- s8/gate571.py RUNNING owner84260/ONLYfunctions4898 completion, small2/RSS10.
+  Focus571 OWNexit0: ALL43Fluctcases3903assertions. Full571 OWNexit0:
+  ALL4843cases/3857758assertions,0skips, BOARD_CHECK1,zeroBOARD/ENABLERmismatch.
+  Control571 all68/188 nowrunning; mixed/historic checks follow.
+  Driver freezes final Release/test, focus
   Fluct*, fullunitBOARD_CHECK1, all68/188default-off vsrad546 and pooled
-  mixedflagfluct569 (12jobs408games). Run inside small2/RSS10 after build564.
+  mixedflagfluct569 (12jobs408games). gate571.json records per-stageengineexits.
   Exact oldinitialscreen freshpergameoutputs/work checked, witnessT4->T3.
+  Also preparedfluct572:56current-binarychecks on7historicseed/indexpairs,
+  normal+d8b0, bothpaymentarms/flagsettings. Not claiminghistoricalbinaryrepro.
+  Fluct573 largerPGOmanifest preparedNOTRUN:8jobs8000freshgames1172block,
+  bothformats(20/1head,30/2heads), bothpaymentarms xflag0/1.
 - References570 owner46749 OWNexit0 collected; ALL145SAFE, logreferences570.log.
   Quality553 analyzer now preserves all FD observations independently ofmeans;
   run only after whole553 OWNexit0/DONErc0. Doctrine updated with explicit
@@ -52,10 +204,15 @@
   Release. Publish89/data and pushvalidatedprototypeonlyifgatespass; leverOFF.
   LargerFluct1000PGOcomparisonafterwhole553/biglane free. Requiredusefulline
   getscheaporderingfix, NOT compoundbreakpoint crossproduct orcastorderDFS.
+- Mirror575 baseline replays QUEUED/RUNNING owner34877/ONLYfunctions4913:
+  frozeni79PGO,2oldpaymentgames seeds30024004/8 GI24004/8,1smallslot/RSS3.
+  FulltraceswillconfirmretainedT4/T3 and actualboards before evaluating the
+  four remaining unsupported mirror363 anchor words. No verdict yet. Cards
+  reread fromcards.json before reasoning. This is not a new candidate-order feature.
 - Main69 quality/CPU: awaitwhole553, runquality553 onlyafterownexit0; countall
   movedgames andFDflags, preserveold69karmidentity. Fiveoldworsemeansstayopen.
-- CI550 owner92187 ONLYfunctions4752 completion, source47c0Windowschecks now
-  inprogress(lastlog listsviewerchecks), no greenreceipt yet. Reference542
+- CI550 source47c0Windows run48901750808 COMPLETEDSUCCESS verifiedghview;
+  functions4752 collected/closed. Newcyclingcode hasNOTbeenpushed/CIchecked. Reference542
   was145safe; scanagainbeforeending. No defaults/GT/ledger/adoption changes.
 
 # Current: i79 PGO/census complete; whole553 running; Mirror exclusions evaluated
