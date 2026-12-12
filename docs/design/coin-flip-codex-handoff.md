@@ -1,4 +1,72 @@
-## Active owner checkpoint — 2026-12-12 00:45 UTC
+## Active owner checkpoint — 2026-12-12 01:14 UTC
+
+Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE. Owner01:06 actual
+fire healthchecked all4timers/CG/oom0/17.7GiB available; next01:31:15, two-hour
+01:46:17; nextfire session84162/cell762 verified. Standbyv4 actual01:06:26,
+replacement watcher2712800/cell44; root read-only next01:17/waiter2669.
+No closed-host continuation guarantee.
+
+Generator-runtime-v1 ACTUAL738 exit0/chunk747508; truechild0/capturedtrue/no forced
+stop, runtime4282 + buildsource538 afterproof PASS. All16jobs complete, all10OFF
+outcome/digest/units exact; all6ON outcomes/digests/units EXACT preceding entryv5.
+Canonical1,065,663/heldout933,275 WIN5 meet unchanged2M; retained d8gi45WIN5/220,599,
+gi26WIN6/578,637 recover, shippedgi45WIN6/18,854 andgi26WIN7/56,437 still slower.
+6,861,128 signature comparisons0mismatch/NCFD0; quality.exit2, NO adoption.
+Complete runtime and buildv3 archives now in landing-evidence. Source freeze ENDED.
+
+Root found concrete native-board eligibility hole: actual opponent deck lands are
+rejected by current canonical whitelist, so actual later shipped45/26 boards cannot
+offer generator. Root locating exact opponent-land constructor/safe shape. Next
+bounded eligibility repair/test must precede causal cost conclusion. Typed Spasm
+literal-color correction remains required/unimplemented; no wildcard waiver.
+CG2688203/cell534 continues frozen,11/180 outputs only; alreadyeligibleDotH legal
+upkeep response design/proof remains OPEN. PRIMARY/server/shared/GT/cap/default
+unchanged. Preserve dirty PRIMARY refs/testbench and coin-admit suite_cost.
+
+## Active owner checkpoint — 2026-12-12 00:58 UTC
+
+Same sole v3 owner/full Coin→PRIMARY viewer→Triple goal ACTIVE; root bounded
+read-only reviewer/v4 standby verified. Owner next01:06:15,2h01:46:17, one-fire
+watcher21165/cell702 live. Root actual00:52 timer/health checked, next01:17,
+waiter2669. No closed-host continuation guarantee.
+
+Generator-v3 ACTUAL0/completion719/chunk254440. Release buildPASS, focused5/403
+PASS incl actual-generated Hinata/Spasm in BOTH public+productionM2host menus;
+allreg328/3,359,858PASS,18,336signature comparisons0mismatch,538-file afterproofPASS.
+Only v2 correction IsPermanentCard; v2 ACTUAL1 compile-only and afterfailurePASS
+preserved. Source DIRTY/defaultOFF; no adoption. Prior transport5b149bdf5 pushed.
+
+Bounded generator-runtime-v1 ACTIVE: queue2710919/body2710932/engine2711049
+start48765376/session23739/completion738, one4GiB development slot, fresh nproc32/
+memory admission beside protectedCG9GiB.16exactjobs=10OFF controls+6ON phase/cost/
+retained45/26, ReleaseSHA f7fcd0c23f132f7aa77db9c7f8aef68f3d0b9d7b40879f6e72f4baeea99900ec.
+4274-file runtimeclosure binds ALL current buildfreeze files inclMainSetupPayment,
+actual buildresult+markers+afterproof, expected OFFscore+10wins. Oldstalequeue was
+removed BEFORE launch; directbody requires actualv3/allmarkers0 and sourceverify
+BEFORE+AFTER. Trueengine PID/exe/argv/env/start captured; truechildexit pending.
+All source/input/scripts FROZEN through738. No quality/cost verdict yet.
+
+Typed literal Spasm correction remains REQUIRED. Root inventory preserved at
+PRIMARY hinata-main-setup-next/typed-spasm-next.md; ordered owned per-cast physical
+source/color pins, all identities/bytes/recorded replay and bothworlds+payability.
+No wild-surplus waiver. Follow-up cumulative Hinata→Spasm→payoff test prepared
+SCRATCH ONLY; land-funded setup coverage remains open. No cap/default/GT changes.
+
+CG current2688203/cell534 protected/frozen,8of180 normalized d8 jobs completed
+(no whole verdict). Root joined8physical/13originalaliases:4physical/6aliases
+recover;4physical/7aliases still+1. Jobs0/2 oldgi0/5 have legal candidate pre-upkeep
+prefixes with3realSpirits and alreadyeligibleDotH; realupkeepresponse Orchardtaps
+before selecteddoubleWurm can give5victims/20drain. Actual correctedengine proof
+fromoriginalseed REQUIRED; currentd8bestlines divergeearlier. Jobs4/5 oldgi17/1
+have only2/1creatures+Varchild,noOrchard: oldmissingtrigger evidence remains.
+Do notaccept blanket rulescost. Shared hook-free resolution/selectedlist once+
+provider-certified immediate-win response design remains UNIMPLEMENTED.
+
+Most recent pushed ledger/archive a894f12c0 actual0 includes transportv6 archive.
+Oldv8 genuinely complete872/872+afterproofPASS; no oldengine reservation remains.
+Root reference-safety actualall194treesPASS. PRIMARY/server/shared/GT untouched.
+
+## Active owner checkpoint — 2026-12-12 00:49 UTC
 
 Sole writer/integrator v3, SAME full Coin landing→PRIMARY viewer→Triple goal ACTIVE.
 Root is read-only reviewer; v4 standby acknowledged actual00:41:26 and replacement
@@ -28,11 +96,15 @@ Enum/result memos refuse recursive derivation/eligible state reuse; deriving and
 feature-gated foreign-context tags at BuildSimKeyBase isolate TT/BP/future keys,
 ordinary/OFF keys unchanged. Root bounded reread no further prebuild blocker.
 
-Current generator-v2 queue2708410/body2708438/session32102/completion705 LIVE,
-2compiler4GiB slots beside CG9GiB +host3 (20GiB <23.5GiB), fresh nproc32/memory
-admission and538-file freeze. Build has found IsPermanent vs IsPermanentCard API
-compile error; NO runtime verdict. Wait ACTUAL completion before correcting and
-fresh freeze/rebuild. All source/scripts FROZEN until actual end. Typed per-cast
+Generator-v2 ACTUAL1/chunk93cbf0 (compile only),538-file afterfailurePASS.
+Corrected ONLY IsPermanentCard API. Fresh generator-v3 queue2709291/body2709324/
+session94131/completion719 LIVE,2compiler4GiB slots beside CG9GiB +host3 (20GiB
+<23.5GiB), fresh nproc32/memory admission and538-file freeze. mtg+regression→
+focused actual generated Hinata/Spasm+productionM2menu→allreg. No runtime verdict.
+All source/scripts FROZEN until actual end. Prepared direct-only 16job runtime at
+hinata-main-setup-generator-runtime-v1 (UNLAUNCHED); requires actual v3+allmarkers0,
+4274-file closure binds new header/buildfreeze+actualresult and OFF expectedinputs,
+sourcefreeze verified BEFORE+AFTER. Old copied queue removed before launch. Typed per-cast
 Spasm literal-color fix remains REQUIRED; inherited rainbow surplus cannot ship.
 Land-funded setup and full actual setup cost/quality gates remain open.
 

@@ -1,0 +1,14 @@
+{
+  "archive": "hinata-main-setup-generator-runtime-v1-complete.tar.gz",
+  "sha256": "c2ce86f5cdfa9794bfc00af79f3bbc25fdbac5caa699bca164cc4b1571cf3bde",
+  "bytes": 275228,
+  "files": 60,
+  "actual_exit": 0,
+  "engine_exit": 0,
+  "score_exit": 0,
+  "quality_exit": 2,
+  "after_runtime": "PASS4282",
+  "after_build_source": "PASS538",
+  "status": "complete development evidence only; all6ON identical prior v5, shipped45/26 remain slower; no adoption",
+  "signature_comparisons": 6861128
+}
