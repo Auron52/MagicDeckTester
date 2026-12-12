@@ -113,6 +113,11 @@ Scratch root `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
   Engine2680249 /unified37184 ONLYfunctions4806. Two small slots;
   last heartbeat7h,2/2busy,~12GB, neither game complete. Do not infer a
   negative result from runtime or call it a currenti91 result.
+- **Reference safety scan**: `python3 scripts/check_references_safe.py`,
+  captured PID3195675, unified74267 ONLYfunctions5519. Still running across
+  remote reference blobs/worktree statuses; verified it reaches this worktree.
+  No references modified by this work. Collect this existing owner; do not
+  start a duplicate scan.
 - Independent session-only two-hour status655: owner8112 ONLYfunctions5286,
   captured main/EDF PIDs. Handles overnight window too. Both waits verified
   live after compaction. Never replace this with a self-matching pgrep loop.
