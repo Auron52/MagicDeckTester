@@ -1,3 +1,9 @@
+## V35 combined native preparation verification live — 2026-12-12 16:50 UTC
+
+Sourcec292abc9e PUSHED8223c7/0. Setup ACTUAL2ca39c/0 finished BEFORE launch:3790 source/input+1837 external unchanged, exact7 changed source/fixture paths. Original session51253, exclusive final-only1516 (immediate store before saver). Verified wrapper pin is retained in PRIMARY build/scratch/codex-triple-v4-triad-v35/verified-launch.json. Two compiler slots/4GiB per slot in small lane beside protected CG. Source/scripts/inputs FROZEN through genuine terminal+after-proof.
+
+Requires10 native-main/fetch/admission families then full focused PREPLAN_SHARE_VERIFY+signatures, Human+Unpruned, prune, routine, actual writer/DOM. No V35 result yet. Coin remains parked, four held launchers preserved. Same objective ACTIVE; owner1460 next16:50:50,2h18:05:51; standby126 next16:51:52; root4117 next17:06:58. No closed-host/crash guarantee.
+
 ## Native held fetch and current-choice admission adopted — 2026-12-12 16:48 UTC
 
 Adopted seven-file follow-up after V34 actual closure. Triple provider keeps held fetch alternatives, native Misty follows the same named search list, and fetch-only main states enter the owned priority fan. Actual TakeTurn catch now matches the owned current full payload against a fresh menu after old scopes unwind, rebinding only its ordinal; strict forecast/APD prefix admission remains unchanged. Three new families cover all three deck fetches and both response orders, plus synthetic forecast ordinal mismatch through strict and real hosts. Doctest boolean condition parenthesized without changing semantics. Five card descriptions updated only for adopted behavior; every other field identical.
