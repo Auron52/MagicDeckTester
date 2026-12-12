@@ -1,0 +1,11 @@
+{
+  "source": "5f80a23172ef8b24aeecf0e9331be319f1c7000b",
+  "cell": 730,
+  "actual_chunk": "03428e",
+  "actual_exit": 0,
+  "after_paths": 3787,
+  "after_changed": [],
+  "new_miracle_fixture_executed": false,
+  "reason": "copy2 preserved fixture timestamp before prior object; build did not rebuild fixture; 43 focused/628 routine unchanged",
+  "receipt_normalization": "original persist dc29b0 appended literal backslash-n; verification30e906 normalized only terminator to valid JSON; original result fields unchanged"
+}

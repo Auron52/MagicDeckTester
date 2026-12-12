@@ -1,3 +1,9 @@
+## Miracle fixture rebuild required — 2026-12-12 12:18 UTC
+
+V15 original730/03428e ACTUAL exit0/persistdc29b0 and3,787 after-proof unchanged. Existing43 focused/628 routine tests passed, but the new miracle fixture was NOT rebuilt/registered: scratch adoption used copy2, preserving its12:01 timestamp before the prior object12:04. This is not runtime verification of the new family. Preserved original result and scope disclosure separately under v15. Its original persistence command appended a literal escape;30e906 normalized only the JSON terminator, not result fields.
+
+Touched only the actual fixture's timestamp (bytes unchanged) and prepared v16 fresh build with an explicit registered-case count assertion before focus/human/routine. Future source adoption must write fresh timestamps using copyfile/write_bytes. Source5f80a2317 refrozen3,787 for actual v16 closure. Root review of separate activation draft found required untap pay-ledger invalidation, being corrected in both old and new routes; full fetch as-enters/deferred events/sequence/search/viewer remain open. No missing card entry enabled. Coin parked; same goal ACTIVE.
+
 ## Foreign setup and upkeep response verification PASS — 2026-12-12 12:10 UTC
 
 V14 original693/9f9fe6 ACTUAL exit0 (persist47d01a, session23778): build PASS; focused43/1,129, human40/1,145, prune-on1/17 and complete routine628/2,734,375 all PASS;9,144 signature comparisons0mismatch. All3,787 frozen inputs unchanged/after.exit0. Exact actual logs, commands and proofs archived separately under logs/codex-triple-v4-foundation/v14. Source unfrozen only after original closure. Foreign setup, saved-depth tutor/instant responses and free foreign Emrakul cast-versus-put now have this production fixture evidence; full priority/search/viewer closure remains unfinished.
