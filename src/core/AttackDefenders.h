@@ -56,7 +56,7 @@ inline bool AttackDefenderDeclarationsLegal(const GameState& state, int controll
         const auto& permanent = state.battlefield[static_cast<std::size_t>(index)];
         const int number = permanent.card.m_number;
         if (permanent.controller_index != controller || (!permanent.card.IsCreature() && !permanent.is_animated)
-            || permanent.def_absent || permanent.pay_sac_eaten || number == 0
+            || permanent.pay_sac_eaten || number == 0
             || std::find(seen.begin(),seen.end(),number) != seen.end()) { return false; }
         seen.push_back(number);
         const int head = DeclaredDefenderHead(declarations,number);

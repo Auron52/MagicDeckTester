@@ -32508,7 +32508,7 @@ inline void RefreshDeclaredAttackMembership(GameState& state, int controller)
     for (auto& permanent : state.battlefield)
     {
         if (permanent.declared_attack_member && (permanent.controller_index != controller
-            || permanent.def_absent || permanent.pay_sac_eaten
+            || permanent.pay_sac_eaten
             || (!permanent.card.IsCreature() && !permanent.is_animated)))
         { permanent.declared_attack_member = false; }
     }

@@ -665,6 +665,36 @@ TEST_CASE("native combat defenders: an owned physical declaration exiles only th
     CHECK(none.exile.empty());
 }
 
+TEST_CASE("native combat defenders: a definition-absent token creature is a legal physical attacker")
+{
+    // Terastodon's Elephants (and every token whose name has no card definition) carry the
+    // def_absent lookup shortcut. That is a performance hint, never a rules property: the
+    // token is a creature and remains a legal attacker and combat member (CR 506.4).
+    Load(); HumanPlaySuppress autonomous;
+    GameState state; state.triad_rules_observable = true;
+    state.phase = Phase::Combat; state.step = Step::DeclareAttackers;
+    Put(state,"Terastodon",34);
+    Permanent elephant = state.battlefield.back();
+    elephant.card.m_name = "3/3 Elephant Token"; elephant.card.RehashName();
+    elephant.card.m_number = 1000; elephant.card.m_power = 3; elephant.card.m_toughness = 3;
+    elephant.is_token = true; elephant.def_absent = true;
+    state.battlefield.push_back(elephant);
+    REQUIRE(state.battlefield.back().card.IsCreature());
+    const std::vector<int> attackers{0,1};
+    const auto declaration = DefaultAttackDefenderDeclaration(state,0,attackers);
+    REQUIRE(declaration.has_value());
+    CHECK(declaration->size() == 2);
+    REQUIRE(MarkDeclaredAttackersForPriority(state,0,attackers));
+    CHECK(static_cast<bool>(state.battlefield[1].declared_attack_member));
+    RefreshDeclaredAttackMembership(state,0);
+    CHECK(static_cast<bool>(state.battlefield[1].declared_attack_member));
+    CHECK(RebuildDeclaredAttackersAfterPriority(state,0,{34,1000}) == attackers);
+    // A permanent already consumed as a payment sacrifice is still excluded.
+    GameState eaten = state; ClearDeclaredAttackMembership(eaten);
+    eaten.battlefield[1].pay_sac_eaten = true;
+    CHECK_FALSE(DefaultAttackDefenderDeclaration(eaten,0,attackers).has_value());
+}
+
 TEST_CASE("native combat defenders: annihilator follows each physical attacker and preserves other heads")
 {
     Load(); HumanPlaySuppress autonomous;
