@@ -1,3 +1,71 @@
+## Active owner checkpoint — 2026-12-12 02:33 UTC
+
+Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE; root bounded read-only
+reviewer and v4 standby unchanged. Typed v5 ACTUAL953 exit0/chunke98533: build0,
+focused14/806 PASS, allreg337/3,360,261 PASS,18,372signaturechecks0mismatch,
+539afterproofPASS. Ordinary Spasm menu oneNULL in both arms; concrete typed color
+frontiers belong only to actual automatic setup derivation. No runtime/adoption
+conclusion from unit evidence.
+
+Fresh Hinata runtime-v2 ACTIVE wrapper2728602/body2728633/session27361/cell969;
+oneworker4GiB,16exactjobs,4298runtime+539build input closure frozen before/after.
+All18native/control baseline inputs bound. First3 OFF rows exactturn/digest/units;
+remaining scope RUNNING, no quality/cost verdict. Hinata source/HEAD/scripts stay
+FROZEN through actual completion and afterproof. Stopped runtime-v1 remains intact.
+
+CG response build ACTUALLY LAUNCHED02:32: wrapper2730444/body2730460/session37403/
+final-only completion976 persists actual-tool-result.json. PRIMARY
+build/scratch/codex-coin/cg-doth-upkeep-response-v1/run.sh, onecompiler4GiB,
+537source/input beforeproofPASS(actualaf01bd). Builds Release mtg+regressiontarget,
+then five response fixtures and allregression units; actual child status and
+afterproof retained on failure. CGsource/HEAD/scripts FROZEN. Seven-file draft
+bounded structural reviewPASS; no compile/runtime/adoption verdict yet. Protected
+oldCG2688203/cell534 stays untouched,11physical/180 only. Current active envelope
+CG9+Hinata4+compiler4+host3=20GiB within23.5GiB; no additional heavy jobs.
+
+Owner next02:46:15/2h03:46:16 watcher958/session60828/PID2727857 live; v4 next
+02:46:26. Root reviewer next02:32/cell2786. Alltimer/jobPIDs verified02:33.
+No cap/default/GT/shared/PRIMARY/viewer change. Active-host coverage only.
+
+## Active owner checkpoint — 2026-12-12 02:26 UTC
+
+Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE; root read-only review,
+v4 standby. Typed runtime-v1 own experiment controlled-stop exact engine2725072/
+start49203764 at02:18:06 (6174c6): zero completed wins afterabout10min. Completion916
+ACTUAL241/chunk1aa9f0, realchild-15/capturedtrue; scriptforcedfalse distinguished
+from our explicit controlled-stop.json. Runtime4298+build539 AFTER-STOP proofsPASS
+actual7a9e81. NoOOM/no strictcost/quality verdict. All artifacts retained unchanged.
+
+Root reviewed concrete cost separationPASS: ordinary Spasm collector nowONE NULL
+literal payment action; only AutomaticOrchardSetupActions expands actualtypedU/R/W
+HEAD recipes. Payment/record/rollback unchanged, initiallytapped sources included.
+New enumerationfixture asserts ordinaryone inBOTHarms, OFFsetupempty, ONmultiple
+concretecolors/physicalIDs. Fresh v5 SOURCE/INPUTS FROZEN wrapper2727436/body2727464/
+session97933/completion953 LIVE,539beforePASS,2compiler4GiBslots (20GiBprojection).
+No v5 runtime/quality verdict. Prepared-only runtime-v2 scripts/16jobs cloned with
+v5retarget; mustrequire actualbuild/focus/regression/outer0 and all539closure paths
+beforelaunch; do not overwrite stopped v1 results. Native5ab baselines unchanged.
+
+New isolated worktree coin-doth-upkeep-response branchwip/coin-doth-upkeep-response
+@aac86a4164 created actual127590/chunk80dd4d. DIRTY UNBUILT/UNRUN CGresponse draft:
+DecisionProvider.h/DecisionProviders.h/.cpp/ManaPayment.cpp/TurnSolver.cpp/
+SpellEffects.h + test_rfx_pipeline.cpp. Root read-onlyreview mechanical selected
+resolver factorPASS; remaining draft reviewed/beingcorrected. Closed native CG
+per-trigger path before legacyalltriggerdeferral; frozenputlist, originalsource
+witness, actualUactivations, scratchSAMEresolution immediate-win certificate,
+ordinaryfallback unchanged. Fivefixtures eligible/ineligible/nonlethal/foreign/
+Priestearlyterminal, no executionclaim. Latest corrections: activeoraclehook not
+installedcallback, canonical queuedDotHpointer, initial unsupporteddirectlegacy,
+nonwarmingnativepreflight, readyOrcharddecline, actualpreviewworkctr::kApply.
+Only explicitdoubleWurm immediatewin policy; nonlethalresponses remainopen.
+No CGnewbuild/engine launched; protected oldCGsourcec934 unchanged/frozen.
+
+Owner02:21:15.413536 actualfire900 harvested0/chunk8f51f3, healthalltimers/CGalive,
+OOMall0. Nextowner02:46:15,2h03:46:16; nextfire2727857/session60828/cell958LIVE.
+Standbyactual02:21:26 checked/rearmed2727788/cell53,next02:46:26. Root02:07actual
+harvest2724/chunk5348fa,next02:32/cell2786. ProtectedCG2688203/cell534 still11/180.
+No cap/default/GT/shared/PRIMARY/viewer change; active-hosttimercoverageonly.
+
 ## Active owner checkpoint — 2026-12-12 02:08 UTC
 
 Sole v3 writer/full Coin→PRIMARY viewer→Triple goal ACTIVE. Root bounded read-only
