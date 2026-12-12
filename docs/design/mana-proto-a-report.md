@@ -6592,3 +6592,108 @@ state of these cards. Heavy/capped populations and useful counterexamples
 on other boards remain open. It gives no reason to add expensive machinery
 solely to clear these sampled counters. Evidence:
 `logs/mana-proto-a/useful683/`, plus reports106/108/110–113.
+
+
+## 115. Audit the canonical playable-exile hand and report skipped checks explicitly
+
+Goblins30145005 exposed an observer input mismatch. AuditDecision runs before
+TakeTurn merges playable exile cards into the searched hand. Its old report
+printed4 cards; the native viewer snapshot already exposed11. Normalization
+uses the executor’s canonical MergeStagedIntoHand on an isolated copy, with
+logging and observers suppressed. It does not change the native state, payment,
+menu or search. The stage diagnostic verifies7 held cards and hand4→11.
+
+Explicit build688/i94 passes4,849 unit cases/3,858,133assertions with the
+then-intentional Grove skip. Normal690 preserves all680 native control
+outcomes/digests/work; its two known Fluctuator FD observations are unchanged.
+Initial687 failed before editing and built unchanged source; that no-op is
+retained and is not fix evidence. Initial689 reached the3GB RSS guard and
+exited137 before a completed game. Retry691 uses a64MB physical plan cache,
+finishes both nativeT3 wins and keeps exact outcomes/digests/work versus686.
+
+The normalized audit sees835plans per payer instead of207. It reports348
+PHANTOM and142 DROP-COVERED observations per payer, with no selected gap.
+However, only400 mana-gate candidates were checked per arm and1,246 were
+skipped by GATE_MAX. That is incomplete evidence, even though the old class
+summary said CAPPED0. The subsequent print-only correction emits CAPPED for
+both configured menu truncation and gate-check exhaustion, without changing
+limits or search. Fresh697 reports1,246 skipped checks and CAPPED1 per payer,
+retaining exact native wins/digests/work. Fresh explicit build694 and full696
+pass4,850cases/3,858,151assertions,0skips; the Grove data correction is included
+and separately evidenced in grove696.
+
+This repairs the audit’s input and truthfulness. It does not establish a clean
+Goblins deck, waive the five historical ENUM reports, or justify adding their
+chains. The native already winsT3 from the exact canonical merged root, so
+those exact additions cannot improve its goldfish win turn. Other boards and
+the skipped corrected-audit candidates remain open. Archive
+`logs/mana-proto-a/staged688-697/` verifies380 members, including failed attempts,
+all raw classes, original cards pinned, source hashes and patches.
+
+## 116. Full177,000-game PGO comparison: quality bar still fails
+
+Whole651 and its analyzer are COMPLETE, engine/analysis ownexit0:17,700
+matched ten-game jobs/177,000games in87groups, frozeni91PGO source98179ab7a,
+source treefb18ab50ddd361b49c4938f94a7524a75787c9e6. All71,000 reused original
+outcomes/digests match their historical controls.26 work-only differences
+remain explicit; matching play does not establish work identity. The16worker/
+28GB exception follows measured32worker RSS failures, not an arbitrary CPU cap.
+
+With the funded Hollow policy held equal, the69 reused standard deck means
+are8better/58tied/3worse. There are43 earlier and6 later individual wins,0new
+or lost wins. All69 means are retained in `logs/mana-proto-a/whole651/main69-table.md`.
+The changed fixed-policy means are:
+
+| deck | original | A | earlier | later |
+|---|---:|---:|---:|---:|
+| Alchemist |4.841|4.835|9|3|
+| Beasts |4.996|4.995|1|0|
+| Bruna |4.777|4.775|2|0|
+| Dragonstorm |4.299|4.298|1|0|
+| Displacer Flicker |4.019|4.017|2|0|
+| Elves |4.219|4.194|25|0|
+| Gods |5.541|5.542|0|1|
+| Maze’s End |5.336|5.337|0|1|
+| Merfolk Turns |5.480|5.478|1|0|
+| Treasure Hunt |4.004|4.002|2|0|
+| Cyclone |4.737|4.738|0|1|
+
+The combined payer+Hollow-policy result is9better/57tied/3worse. Fluctuator’s
+12 earlier reused wins,9 earlier fresh standard wins and10 earlier fresh2HG
+wins are fully reproduced by the original payer with that policy. Payer-only
+Fluctuator outcomes/digests/finalFP are exact in all three cohorts. Do not
+attribute those gains to the new payment solver.
+
+Balanced same-pool CPU for fixed-policy main69 is1.105 (+10.5%), units1.001.
+The wall script’s6,900 “pairs” are equal ten-game chunks (69,000 paired actual
+games), with3,451 base-first and3,449 trial-first. Its printed6,370/7,038CPUms
+are per chunk: approximately637/704ms per actual game. Relative ratios are
+valid. Earlier +12.8% is a separate source/run, not a controlled compiler or
+optimization effect estimate. Every group’s same-pool timing view is archived.
+
+Fresh1,000/arm cohorts retain their own settings, including actual30life/
+2heads: AA standard4.865→4.863 and2HG4.907→4.905, each5earlier/3later;
+EDF standard4.032→4.034 (2earlier/2later),2HG4.038→4.041 (1earlier/2later);
+Jumbo standard4.058→4.059 (1later),2HG4.072tie. Gods, Landfall, Maze and
+Cyclone tie in both fresh formats. No fresh loss is cancelled against another
+deck. All later witnesses are explicit in the archive’s all-later.json.
+
+There are52 forecast/execution divergence observations, all retained. The
+fresh EDF normal losses include two severe predictedT4/realizedT7 cases and
+two predictedT6/realizedT7 cases, split across standard/2HG. These require
+execution/continuation investigation; d8 recovery alone does not clear them.
+No no-FD/clean-population claim is made.
+
+Verdict: continue the private prototype; adoption FAILS because three main
+deck means worsen and individual quality/FD findings remain unresolved.
+Support useful original-d8 omissions already demonstrated elsewhere, but do
+not buy extra machinery merely to erase a sampled counter. Whole651 archive
+byte-verifies35,595 members and preserves all raw results, analysis, input
+receipts, source/binary hashes and derived views. No defaults, GT or ledger change.
+
+
+The separate MAX_PLANS=10 probe700 finishes both games with exact native
+wins/digests/work versus691. It emits two menu-truncation and two gate-limit
+CAPPED observations. Archive `logs/mana-proto-a/capped700/` byte-verifies11
+members. A small printed menu limit does not imply the independent gate audit
+completed; both active limits are reported.

@@ -1,0 +1,18 @@
+{
+  "status": "COMPLETE",
+  "engine_own_exit": 0,
+  "analysis_own_exit": 0,
+  "verified_members": 35595,
+  "archive_sha256": "3f200b00479f9326ce0b97ac23b43c20c3de3c72003b418ae7e2b8f36a924ba5",
+  "member_hashes_file": "members.sha256.json.gz",
+  "member_hashes_sha256": "af8d9070a7c392240fff3e007bc8cb6e6e53cf6ca412d6b49a451672ece9709d",
+  "source_commit": "98179ab7a9731821e372badfefa65b01f9477fd4",
+  "source_tree": "fb18ab50ddd361b49c4938f94a7524a75787c9e6",
+  "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+  "jobs": 17700,
+  "games": 177000,
+  "groups": 87,
+  "workers": 16,
+  "scope": "Complete matched PGO651 pool. Outcomes/digests for71000 old controls exact;26 work-only changes. Every69-deck mean and all later/lost outcomes retained. CPU rows are equal ten-game chunks, not single-game times. No adoption, defaults, GT or ledger change.",
+  "created_utc": "2026-12-12T09:34:42.436966+00:00"
+}

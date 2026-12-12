@@ -8608,8 +8608,11 @@ void AuditDecision(const GameState& state, bool is_pre_combat)
     const std::size_t cap = MaxPlans() > 0 ? static_cast<std::size_t>(MaxPlans()) : plans.size();
     if (plans.size() > cap)
     {
-        g_plans_skipped.fetch_add(static_cast<long long>(plans.size() - cap), std::memory_order_relaxed);
+        const std::size_t skipped = plans.size() - cap;
+        g_plans_skipped.fetch_add(static_cast<long long>(skipped), std::memory_order_relaxed);
         plans.resize(cap);
+        Emit(C_CAPPED, state, is_pre_combat, plans.front(),
+             std::to_string(skipped) + " menu plans were not audited after MTG_MANA_ORACLE_MAX_PLANS");
     }
     if (Level() >= 2)
     {
@@ -8703,6 +8706,7 @@ void AuditDecision(const GameState& state, bool is_pre_combat)
     const MenuView mv = MakeMenuView(keys, real, observed);
     std::set<std::string> done;
     int checked = 0;
+    int gate_skipped = 0;
     // Position by position, as the materialised list was read -- but one entry per fan: the rest of a fan share its
     // SiblingKey (MakeMenuView), so the first is the only one that can pass the `done` test below; the others were
     // skipped there before any counter or verdict.
@@ -8715,7 +8719,7 @@ void AuditDecision(const GameState& state, bool is_pre_combat)
         g_gate_rejects.fetch_add(1, std::memory_order_relaxed);
         if (DecisionOut()) { skip_out(p, "gate-rejected plan"); continue; }
         if (MaxGateChecks() > 0 && checked >= MaxGateChecks())
-        { g_gate_rejects_skipped.fetch_add(1, std::memory_order_relaxed); continue; }
+        { ++gate_skipped; g_gate_rejects_skipped.fetch_add(1, std::memory_order_relaxed); continue; }
         ++checked;
         g_gate_rejects_checked.fetch_add(1, std::memory_order_relaxed);
         const long long gate_a0 = t_dec_applies;
@@ -8736,6 +8740,12 @@ void AuditDecision(const GameState& state, bool is_pre_combat)
             std::fprintf(stderr, "[mana-oracle] GATE-COST %s applies=%lld verdict=%s key=%s plan={%s}\n", Ctx(state, is_pre_combat).c_str(),
                          t_dec_applies - gate_a0, v.cls == C_N ? "-" : kClsName[v.cls], k.c_str(), PlanText(p).c_str());
         }
+    }
+    if (gate_skipped > 0)
+    {
+        const TurnSolver::Plan empty;
+        Emit(C_CAPPED, state, is_pre_combat, empty,
+             std::to_string(gate_skipped) + " mana-gate plans were not audited after MTG_MANA_ORACLE_GATE_MAX");
     }
     const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
     g_ms.fetch_add(ms, std::memory_order_relaxed);

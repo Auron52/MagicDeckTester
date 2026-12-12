@@ -1,0 +1,116 @@
+[
+  {
+    "group": "AccomplishedAlchemist_reused_standard",
+    "gi": 1060761,
+    "old": 3,
+    "trial": 4
+  },
+  {
+    "group": "AccomplishedAlchemist_reused_standard",
+    "gi": 1060958,
+    "old": 5,
+    "trial": 6
+  },
+  {
+    "group": "AccomplishedAlchemist_reused_standard",
+    "gi": 1060994,
+    "old": 5,
+    "trial": 6
+  },
+  {
+    "group": "Gods_reused_standard",
+    "gi": 1060172,
+    "old": 6,
+    "trial": 7
+  },
+  {
+    "group": "MazesEnd_reused_standard",
+    "gi": 1060884,
+    "old": 6,
+    "trial": 7
+  },
+  {
+    "group": "UnpredictableCyclone_reused_standard",
+    "gi": 1060419,
+    "old": 4,
+    "trial": 5
+  },
+  {
+    "group": "AccomplishedAlchemist_reused_hold_standard",
+    "gi": 1060761,
+    "old": 3,
+    "trial": 4
+  },
+  {
+    "group": "AccomplishedAlchemist_reused_hold_standard",
+    "gi": 1060958,
+    "old": 5,
+    "trial": 6
+  },
+  {
+    "group": "AccomplishedAlchemist_fresh_standard",
+    "gi": 1199101,
+    "old": 5,
+    "trial": 6
+  },
+  {
+    "group": "AccomplishedAlchemist_fresh_standard",
+    "gi": 1199728,
+    "old": 4,
+    "trial": 5
+  },
+  {
+    "group": "AccomplishedAlchemist_fresh_standard",
+    "gi": 1199914,
+    "old": 4,
+    "trial": 5
+  },
+  {
+    "group": "AccomplishedAlchemist_fresh_2hg",
+    "gi": 1199101,
+    "old": 5,
+    "trial": 6
+  },
+  {
+    "group": "AccomplishedAlchemist_fresh_2hg",
+    "gi": 1199728,
+    "old": 4,
+    "trial": 5
+  },
+  {
+    "group": "AccomplishedAlchemist_fresh_2hg",
+    "gi": 1199914,
+    "old": 4,
+    "trial": 5
+  },
+  {
+    "group": "EldraziDisplacerFlicker_fresh_standard",
+    "gi": 1199239,
+    "old": 4,
+    "trial": 7
+  },
+  {
+    "group": "EldraziDisplacerFlicker_fresh_standard",
+    "gi": 1199992,
+    "old": 6,
+    "trial": 7
+  },
+  {
+    "group": "EldraziDisplacerFlicker_fresh_2hg",
+    "gi": 1199239,
+    "old": 4,
+    "trial": 7
+  },
+  {
+    "group": "EldraziDisplacerFlicker_fresh_2hg",
+    "gi": 1199992,
+    "old": 6,
+    "trial": 7
+  },
+  {
+    "group": "JumboCactuar_fresh_standard",
+    "gi": 1199785,
+    "old": 3,
+    "trial": 4
+  }
+]

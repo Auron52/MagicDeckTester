@@ -1,0 +1,26 @@
+{
+  "status": "COMPLETE",
+  "engine_own_exit": 0,
+  "verified_members": 11,
+  "members_sha256": {
+    "capped700/batch.err": "0d91a7e1fe998f669b5458fbace3a32bfa4b546179b97fc1a3457321fb7ca04d",
+    "capped700/batch.out": "3193164d63f9a476979dd231cf0c5db7f93adb0558b1c76a517053fd31fd18a4",
+    "capped700/manifest.json": "3e4e98279096f4328debff2c45b4bd8d4869b70ea8eacf15b7a28683c3cdc60c",
+    "capped700/meta.json": "efa4d32c9dc406e62ca614472021b8239991b72b8160edc5cf201aa487c17c79",
+    "capped700/traces/staged686-goblins-5-augideal_gi145005.json": "17b239ce00cfa671848b1a9ef2c79899a595ad43e6809e8de3fae3982b565042",
+    "capped700/traces/staged686-goblins-5-off_gi145005.json": "2cd6ba8a86469fad2fc044dee1adef30df7b9bd661e424ef7d36ece5b197b240",
+    "capped700/wins/staged686-goblins-5-augideal.units": "7f8f11d3254cce812e6fcc9ccc3489b649e95541fc7a4ce4a5009143cbba6290",
+    "capped700/wins/staged686-goblins-5-augideal.wins": "558404cfc6ba8f9c68149b07c77b0c90b8edf28d2633963876a117bd8c4db7de",
+    "capped700/wins/staged686-goblins-5-off.units": "7f8f11d3254cce812e6fcc9ccc3489b649e95541fc7a4ce4a5009143cbba6290",
+    "capped700/wins/staged686-goblins-5-off.wins": "558404cfc6ba8f9c68149b07c77b0c90b8edf28d2633963876a117bd8c4db7de",
+    "capped700.py": "7684973cd45b9b107f0e810c9aac7b345fe026ca556b33fd2940433952bb1e88"
+  },
+  "capped_lines": [
+    "[mana-oracle] CAPPED seed=30145005 job=staged686-goblins-5-off gi=0 T3 m1 plan={land=Mountain + cast:Goblin King + cast:Skirk Prospector} | 825 menu plans were not audited after MTG_MANA_ORACLE_MAX_PLANS | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain, Goblin King, Skirk Prospector, Siege-Gang Commander, Goblin King, Pashalik Mons, Goblin Chainwhirler, Muxus, Goblin Grandee] float=- life=20",
+    "[mana-oracle] CAPPED seed=30145005 job=staged686-goblins-5-off gi=0 T3 m1 plan={land=(heuristic)} | 1318 mana-gate plans were not audited after MTG_MANA_ORACLE_GATE_MAX | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain, Goblin King, Skirk Prospector, Siege-Gang Commander, Goblin King, Pashalik Mons, Goblin Chainwhirler, Muxus, Goblin Grandee] float=- life=20",
+    "[mana-oracle] CAPPED seed=30145005 job=staged686-goblins-5-augideal gi=0 T3 m1 plan={land=Mountain + cast:Goblin King + cast:Skirk Prospector} | 825 menu plans were not audited after MTG_MANA_ORACLE_MAX_PLANS | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain, Goblin King, Skirk Prospector, Siege-Gang Commander, Goblin King, Pashalik Mons, Goblin Chainwhirler, Muxus, Goblin Grandee] float=- life=20",
+    "[mana-oracle] CAPPED seed=30145005 job=staged686-goblins-5-augideal gi=0 T3 m1 plan={land=(heuristic)} | 1318 mana-gate plans were not audited after MTG_MANA_ORACLE_GATE_MAX | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain, Goblin King, Skirk Prospector, Siege-Gang Commander, Goblin King, Pashalik Mons, Goblin Chainwhirler, Muxus, Goblin Grandee] float=- life=20"
+  ],
+  "native_control_files_exact": true,
+  "scope": "MAX_PLANS=10 menu-truncation probe on the identical Goblins pair. Both native .wins and .units exact against691; gate cap also remains active. No audit-completeness claim."
+}
