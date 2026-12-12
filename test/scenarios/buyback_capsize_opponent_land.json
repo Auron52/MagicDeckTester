@@ -1,0 +1,35 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "turn": 3,
+  "resume_at": "main1",
+  "on_the_play": true,
+  "opponent_life": 20,
+  "legacy_passive_opponent_lands": true,
+  "battlefield": [
+    {
+      "name": "Forest",
+      "controller": 1
+    }
+  ],
+  "hand": [
+    "Capsize"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 3,
+  "human_lines": [
+    "cast=Capsize"
+  ],
+  "expect_history_contains": [
+    "opponent's Forest"
+  ],
+  "floating_mana": {
+    "U": 2,
+    "C": 1
+  }
+}

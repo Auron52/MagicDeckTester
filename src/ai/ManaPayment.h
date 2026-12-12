@@ -73,6 +73,7 @@ struct SelfTapSrcScope
 // {X} spells apply the discount where the chosen X is known). Was a byte-identical twin pair
 // (AIEngine::EffectiveCost / TurnSolver's file-static EffectiveCost); both now delegate here.
 ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, int copies = 1);
+ManaCost BuybackSpellCost(const CardDefinition& def, const GameState& state, int x = 0);
 // DELVE (CR 702.66; Treasure Cruise / Dig Through Time). EffectiveSpellCost prices a delve card at its MAX delve
 // (cheapest). DelveMaxExile = how many cards that max exiles on this state (min(eligible graveyard cards, the generic
 // left after every other reduction)); DelveExileCount = the count a cast pinned to `pin` really exiles (-1 = the
@@ -149,7 +150,8 @@ int XCastGenericDiscount(const CardDefinition& def, const GameState& state, int 
 // site that RE-derives a cast's bill from the definition (the rollout's apply_one, the executor's
 // CastSpellFromHand, SubsetPayableSequential, BatchPrepayMainCasts, the condemn stamper) adds it here
 // too, so all of them pay what the enumeration priced. No-op for an empty name (every other cast).
-void AddRemandRiderCost(ManaCost& bill, const GameState& state, const std::string& remand_name);
+void AddRemandRiderCost(ManaCost& bill, const GameState& state, const std::string& remand_name,
+                       int target_mv = 0, bool buyback = false);
 
 // THE REMAND RIDER's cast + resolution, ONE body for both worlds (the rollout's apply_one and the
 // executor's CastSpellFromHand call it right after X's own cast-time block -- X paid with the Remand
@@ -168,7 +170,7 @@ void AddRemandRiderCost(ManaCost& bill, const GameState& state, const std::strin
 // sink (the rollout's viewer draw sink, the executor's game log). `remand_out` gets the Remand card.
 std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDefinition& remand_def,
                                  bool post_combat, bool countered, const Card& x_card,
-                                 Card* remand_out);
+                                 Card* remand_out, int target_mv = 0, bool buyback = false);
 
 // REMAND-ON-REMAND (Action::remand_chain_by; the Cyclone remand ceiling >= 2, USER 2026-10-28), ONE body
 // for both worlds, called at the same point as CastAndResolveRemand (X's cast-time block done, X paid

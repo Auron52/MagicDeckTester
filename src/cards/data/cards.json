@@ -21759,6 +21759,66 @@
    "parameters": {
     "each_upkeep_untap_all": true
    }
+  },
+  {
+   "name": "Capsize",
+   "mana_cost": "{1}{U}{U}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nReturn target permanent to its owner's hand. [buyback_cost adds the optional cast cost and returns this physical spell to hand only on resolution. bounce_target_permanent permits either controller and lands.]",
+   "template": "custom",
+   "parameters": {"buyback_cost": "{3}", "bounce_target_permanent": true, "targeting": "permanent"}
+  },
+  {
+   "name": "Sprout Swarm",
+   "mana_cost": "{1}{G}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nBuyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nCreate a 1/1 green Saproling creature token. [Convoke applies to the entire cost including optional buyback. The token uses the shared cast_creates_tokens path.]",
+   "template": "custom",
+   "parameters": {"convoke": true, "buyback_cost": "{3}", "cast_creates_tokens": 1, "cast_created_token_power": 1, "cast_created_token_toughness": 1, "cast_created_token_subtypes": ["Saproling"], "cast_created_token_color": "G"}
+  },
+  {
+   "name": "Spell Burst",
+   "mana_cost": "{X}{U}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nCounter target spell with mana value X. [The chosen X must equal the target spell's mana value; its target and optional buyback are cast choices.]",
+   "template": "counter_spell",
+   "parameters": {"buyback_cost": "{3}", "counter_target_spell_mv_x": true, "counters_target_spell_to_graveyard": true}
+  },
+  {
+   "name": "Memory Crystal",
+   "mana_cost": "{3}",
+   "types": ["Artifact"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Buyback costs cost {2} less. [Each battlefield copy reduces the generic part of a buyback additional cost by two for either player, floored at zero.]",
+   "template": "custom",
+   "parameters": {"reduces_buyback_generic": 2}
+  },
+  {
+   "name": "Semblance Anvil",
+   "mana_cost": "{3}",
+   "types": ["Artifact"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Imprint — When this artifact enters, you may exile a nonland card from your hand.\nSpells you cast that share a card type with the exiled card cost {2} less to cast. [The optional imprint is linked to each Anvil copy; the spell discount applies to its total generic cost.]",
+   "template": "custom",
+   "parameters": {"anvil_imprint_nonland": true, "anvil_spell_discount": 2}
+  },
+  {
+   "name": "Whispers of the Muse",
+   "mana_cost": "{U}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Buyback {5} (You may pay an additional {5} as you cast this spell. If you do, put this card into your hand as it resolves.)\nDraw a card. [The draw uses the shared draw template; buyback is optional at cast and returns the physical card only as it resolves.]",
+   "template": "draw_spell",
+   "parameters": {"buyback_cost": "{5}", "draw": 1}
   }
 ]
 }

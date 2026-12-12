@@ -6201,6 +6201,16 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         const std::string cast_name = cast_card->m_name.str();
         const int         cast_num  = cast_card->m_number;
         const bool        cast_staged = cast_card->m_is_staged;   // MTG_USER_ORDER_TRACE only
+        int buyback_rider_num = 0;
+        if (tutor_target == "buyback:counter")
+        {
+            for (const Card& rider : ap.hand)
+            {
+                if (rider.m_name == riders.remand_by)
+                { buyback_rider_num = rider.m_number; break; }
+            }
+        }
+        const int spells_before_buyback = state.spells_cast_this_turn;
         CastSpellFromHand(state, *cast_card, available, 0, tutor_target, chosen_x, own_targets, ponder_keep,
                           crackle_targets, splice_count, chosen_float_color, enchant_target, free_cast,
                           bestow, replicate_count, convoke_green, convoke_other, phyrexian_life, evoke,
@@ -6208,11 +6218,25 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // Paid <=> the card left the hand (an unpayable cast leaves it there). An unnumbered card
         // cannot be told apart from a copy, so it keeps the old always-armed reading. A REMANDED cast
         // is paid although the card is back in hand (m_last_cast_remanded, set by CastSpellFromHand).
-        last_cast_paid = cast_num <= 0 || m_last_cast_remanded
+        const CardDefinition* buyback_def = CardDatabase::Instance().Lookup(cast_name);
+        const bool paid_mana_buyback = buyback_def != nullptr
+            && IsManaBuyback(*buyback_def, tutor_target)
+            && state.spells_cast_this_turn > spells_before_buyback;
+        last_cast_paid = cast_num <= 0 || m_last_cast_remanded || paid_mana_buyback
             || (riders.cast_from_top
                 ? (ap.library.empty() || ap.library.front().m_number != cast_num)
                 : std::none_of(zone.begin(), zone.end(),
                                [&](const Card& c) { return c.m_number == cast_num; }));
+        if (paid_mana_buyback && BpPutInHandEnabled())
+        {
+            rdb_hand.erase(std::remove(rdb_hand.begin(), rdb_hand.end(), cast_num), rdb_hand.end());
+        }
+        if (buyback_rider_num > 0 && state.spells_cast_this_turn > spells_before_buyback
+            && BpPutInHandEnabled())
+        {
+            rdb_hand.erase(std::remove(rdb_hand.begin(), rdb_hand.end(), buyback_rider_num),
+                           rdb_hand.end());
+        }
         // MTG_LINE_PAY_AUDIT: a cast of the audited plan that did not happen BECAUSE ITS OWN COST no longer pays
         // on this board (a probe on a copy) -- a payment shortfall, not a legality refusal.
         if (!last_cast_paid && g_line_pay_frame != nullptr && t_lpa_acts)
@@ -12044,6 +12068,35 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             entry.targets.push_back(perm_t);
             break;
         }
+        case Targeting::Permanent:
+        {
+            int index = -1;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            {
+                const Permanent& p = state.battlefield[bi];
+                if ((enchant_target == 0 || p.card.m_number == enchant_target)
+                    && SpellCanTargetPermanent(state, state.active_player_index, p))
+                { index = bi; break; }
+            }
+            if (index < 0) { return; }
+            if (g_play_target_chooser)
+            {
+                const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+                    state, *def, state.active_player_index, 1, 0, {{1, index, 0}});
+                if (!picked.empty() && picked[0].kind == 1 && picked[0].index >= 0
+                    && picked[0].index < static_cast<int>(state.battlefield.size())
+                    && SpellCanTargetPermanent(state, state.active_player_index,
+                                               state.battlefield[picked[0].index]))
+                { index = picked[0].index; }
+            }
+            Target t;
+            t.type = Target::Type::Permanent;
+            t.permanent_index = index;
+            entry.targets.push_back(t);
+            if (def->params.bounce_target_permanent)
+            { entry.enchant_target = state.battlefield[index].card.m_number; }
+            break;
+        }
         case Targeting::None:
         default:
             break;
@@ -12067,7 +12120,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     ManaCost effective = riders.miracle && def->params.miracle_cost.has_value()
         ? EffectiveSpellCostWithBase(*def, state, *def->params.miracle_cost)
         : gy_cast_src >= 0 ? GraveyardCastSpellCost(*def, state, splice_count + 1)
-                           : EffectiveCost(*def, state, splice_count + 1);
+                           : IsManaBuyback(*def, tutor_target) ? BuybackSpellCost(*def, state)
+                                                               : EffectiveCost(*def, state, splice_count + 1);
     // EVOKE (Reveillark): the alternate cost replaces the printed one wholesale (CR 702.75;
     // lockstep with the enumeration's a.cost and the rollout's apply_one).
     if (evoke && def->params.evoke_cost.has_value()) { effective = *def->params.evoke_cost; }
@@ -12149,7 +12203,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // Convoke (Chord of Calling): the committed taps reduce this cast's cost -- the SAME shared
     // reduction the enumeration emitted (5d dropped-cast bug: pricing the FULL cost here dropped
     // a mana-legal convoke cast after its bodies were already tapped).
-    // A CREATURE spell's convoke (Markov Baron) is NOT reduced here: its bodies tap at the payment below
+    // Cast-time convoke (Markov Baron or Sprout Swarm) is NOT reduced here: its bodies tap at the payment below
     // and the cost comes down by the bodies actually tapped (ConvokeCastTaps; Vampires sweep item A).
     if (def->params.convoke && (convoke_green > 0 || convoke_other > 0) && !ConvokeTapsAtCast(def))
     { ApplyConvokeReduction(effective, convoke_green, convoke_other, ConvokePipColor(*def)); }
@@ -12187,8 +12241,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     ManaCost remand_cost;
     if (remand_def != nullptr)
     {
-        remand_cost = EffectiveCost(*remand_def, state);
-        AddRemandRiderCost(effective, state, remand_name.str());
+        AddRemandRiderCost(remand_cost, state, remand_name.str(),
+                           CounterTargetManaValue(*def, chosen_x), tutor_target == "buyback:counter");
+        AddManaCost(effective, remand_cost);
         if (remand_chain_def != nullptr) { AddRemandRiderCost(effective, state, remand_chain_name.str()); }
     }
     // Maelstrom Archangel: spend a banked free cast (mirror of the rollout's prep_free +
@@ -12308,7 +12363,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             }
             if (reserved_host > 0) { available = AvailableManaPool(state); }
         }
-        // CREATURE-SPELL CONVOKE AT THE CAST (lockstep twin of apply_one): tap the arm's bodies on the
+        // CAST-TIME CONVOKE (lockstep twin of apply_one): tap the arm's bodies on the
         // board as it stands now and reduce by what was tapped; untapped again if the payment fails.
         ConvokeCastTaps _cv;
         const int cv_before = effective.ManaValue();
@@ -12749,7 +12804,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         Card remand_card;
         const std::size_t before_draw =
             CastAndResolveRemand(state, state.active_player_index, *remand_def, m_exec_post_combat,
-                                 remand_countered, remand_x_card, &remand_card);
+                                 remand_countered, remand_x_card, &remand_card,
+                                 CounterTargetManaValue(*def, chosen_x), tutor_target == "buyback:counter");
         m_last_cast_remanded = true;
         if (m_logger)
         {

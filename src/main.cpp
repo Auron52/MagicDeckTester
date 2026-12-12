@@ -130,6 +130,7 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
     struct Row { std::string name; bool is_land; bool is_le; std::vector<Cnt> counters; int idx; bool tapped;
                  int num; bool is_aura; bool is_equip; int attached_to;
                  std::string imprinted_land; // Lens's exiled land name, displayed under that Lens
+                 std::string imprinted_card; // Anvil's linked nonland card, displayed under that Anvil
                  std::string printed;      // copy-entrant's PRINTED card name ("" = not a copy)
                  std::string taps;         // MANUAL TAP/PAY faces ("GU"); "" = none needing no feed
                  // ...and the rest of HumanPreTapOfferFor's answer, for the sources the first version
@@ -285,8 +286,14 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
             q.temp_attack_despite_defender = true;   // ...nor defender (a wall is "sick" only if it entered this turn)
             sick = !CanAttackFull(q, s.battlefield, p.controller_index);
         }
+        std::string anvil_card;
+        if (p.anvil_imprinted_card_number > 0)
+        {
+            for (const Card& exiled : s.exile)
+            { if (exiled.m_number == p.anvil_imprinted_card_number) { anvil_card = exiled.m_name.str(); break; } }
+        }
         rows.push_back({ p.card.m_name, p.card.IsLand(), is_le, std::move(cs), pi, p.tapped,
-                         p.card.m_number, is_aura, is_equip, att, p.lens_imprinted_land.str(),
+                         p.card.m_number, is_aura, is_equip, att, p.lens_imprinted_land.str(), anvil_card,
                          p.copy_printed_name.str(),
                          std::move(taps), std::move(tap_fed), std::move(tap_feed), tap_sac,
                          std::move(tap_note), std::move(tap_auras), tap_energy, yield, has_pt, pw, tf, sick });
@@ -333,6 +340,8 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
         }
         if (!rows[i].imprinted_land.empty())
         { os << ", \"imprinted_land\": "; JsonStr(os, rows[i].imprinted_land); }
+        if (!rows[i].imprinted_card.empty())
+        { os << ", \"imprinted_card\": "; JsonStr(os, rows[i].imprinted_card); }
         // Copy-entrant provenance (Sakashima's Protege): the row's `name` is the COPIED card
         // (that IS what the permanent is); `printed` names the card that was actually cast so
         // the viewer can badge it -- otherwise the copy is indistinguishable from a real one.
@@ -549,9 +558,19 @@ static std::vector<std::size_t> DisplayActionOrder(const GameState& s, const Tur
 static std::vector<std::string> ConvokeLabelsFor(const GameState& s, const TurnSolver::Plan& plan)
 {
     std::vector<std::string> labels(plan.actions.size());
+    // Sprout's body is selected by the viewer when the spell is actually cast. A probe's
+    // deterministic tap is only its default; naming it here would imply the choice is fixed.
+    for (std::size_t i = 0; i < plan.actions.size(); ++i)
+    {
+        const Action& a = plan.actions[i];
+        if (a.kind == Action::Kind::CastFromHand && a.card_name == InternedName("Sprout Swarm")
+            && (a.convoke_green > 0 || a.convoke_other > 0))
+        { labels[i] = "choose exact creature at cast"; }
+    }
     auto is_arm = [](const Action& a) -> bool
     {
         if (a.kind != Action::Kind::CastFromHand || (a.convoke_green <= 0 && a.convoke_other <= 0)) { return false; }
+        if (a.card_name == InternedName("Sprout Swarm")) { return false; }
         return ConvokeTapsAtCast(a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name));
     };
     bool any = false;
@@ -5068,6 +5087,7 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
     for (int li : legal) { if (li >= 0 && li < static_cast<int>(examined.size())) { is_legal[li] = true; } }
     DecisionJson d(os, decision_index);
     d.Type("dig").Source(source).Turn(s).Board(s).HeuristicDefault(heuristic_default);
+    const bool convoke_body = source.find("Sprout Swarm (convoke ") == 0;
     // The ROLE of a bare-name site (DigRoleScope, core/GameLogger.h): what the frame asks when the source alone
     // cannot say. Absent for every tagged source, so those frames are byte-identical to before.
     const std::string role = g_play_dig_role != nullptr ? std::string(g_play_dig_role) : std::string();
@@ -5076,6 +5096,7 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
     {
         os << "{ \"index\": " << i << ", \"legal\": " << (is_legal[i] ? "true" : "false")
            << ", \"name\": "; JsonStr(os, examined[i].m_name.str());
+        if (convoke_body) { os << ", \"number\": " << examined[i].m_number; }
         // The trigger-order prompt's per-entry label (host + amount; dmgrx::t_viewer_dig_labels), absent elsewhere.
         if (dmgrx::t_viewer_dig_labels != nullptr && i < dmgrx::t_viewer_dig_labels->size())
         { os << ", \"label\": "; JsonStr(os, (*dmgrx::t_viewer_dig_labels)[i]); }
@@ -5086,7 +5107,12 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
     // ONTO THE BATTLEFIELD (Skyhunter's attach follows as its own attach_host decision). Say
     // the right one -- the 5d sweep flagged the fixed into-hand wording as contradicting
     // Skyhunter's oracle text.
-    if (source.find("Surgical Extraction (target card in a graveyard)") == 0)
+    if (convoke_body)
+    {
+        d.Note("reply an examined index to tap that exact creature for Sprout Swarm's convoke payment. "
+               "The selected cast variant fixes the number of taps; -1 takes the AI's first legal body.");
+    }
+    else if (source.find("Surgical Extraction (target card in a graveyard)") == 0)
     {
         d.Note("reply an examined index to target that card in a graveyard. The target is mandatory; "
                "-1 takes the AI's pick. Afterward, choose which same-name cards to exile from each zone.");
@@ -5583,6 +5609,7 @@ static void WriteFreeCastDecisionJson(std::ostream& os, const GameState& s,
     d.Type("free_cast").Source(source).Turn(s).Board(s)
      .HeuristicDefault(source == "Maelstrom Archangel" ? -1 : heuristic_default);
     if (source == "Isochron Scepter (imprint)") { d.Word("operation", "scepter_imprint"); }
+    else if (source == "Semblance Anvil (imprint)") { d.Word("operation", "anvil_imprint"); }
     else if (source == "Isochron Scepter (cast copy)") { d.Word("operation", "scepter_cast_copy"); }
     else if (source == "Pyromancer Ascension (add quest counter)") { d.Word("operation", "ascension_counter"); }
     else if (source == "Pyromancer Ascension (copy spell)") { d.Word("operation", "ascension_copy"); }
@@ -8422,6 +8449,8 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             const std::string remove_desc = bounce_trigger
                 ? std::string("returned to its owner's hand (a token ceases to exist; counters and Auras are lost) "
                               "-- pick the (no target) option to decline")
+                : def.params.bounce_target_permanent
+                ? std::string("returned to its owner's hand (tokens cease to exist)")
                 : def.params.bounce_opponent_nonland_permanent
                 ? std::string("returned to its owner's hand (tokens cease to exist)")
                 : mill_removal && def.params.destroy_target && def.params.destroy_target_creature_max_mv <= 0
@@ -8678,6 +8707,17 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                         legal.push_back({ 2, si, 0 });
                         legal_labels.push_back(spell.source.m_name.str() + " (opponent's spell on stack)");
                     }
+                }
+            }
+            else if (def.params.bounce_target_permanent)
+            {
+                for (int bi = 0; bi < static_cast<int>(s.battlefield.size()); ++bi)
+                {
+                    const Permanent& p = s.battlefield[bi];
+                    if (!SpellCanTargetPermanent(s, controller, p)) { continue; }
+                    legal.push_back({1, bi, 0});
+                    legal_labels.push_back(ProtocolPTLabel(p, s)
+                        + (p.controller_index == controller ? " (yours)" : " (opponent)"));
                 }
             }
             else if (def.params.bounce_opponent_nonland_permanent)
@@ -11743,6 +11783,8 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     //                                              // swap after attackers are declared, a dig, ...): the
     //                                              // first legal card of that name, "decline" = -1; once
     //                                              // used up, the engine's own pick. Absent = no chooser.
+    //   "human_free_cast_picks": ["Memory Crystal", ...] // shared free-cast/imprint prompt;
+    //                                              // "decline" selects no card
     //   "legacy_combat_swap_defer": true           // the REPLAY-ONLY 2026-10-06..22 swap deferral
     //                                              // (--legacy-combat-swap-defer; stamped references)
     const std::vector<std::string> human_lines = j.value("human_lines", std::vector<std::string>{});
@@ -11784,6 +11826,29 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             return pick;
         };
     if (j.contains("human_dig_picks")) { g_play_dig_chooser = &human_dig_chooser; }
+    const std::vector<std::string> human_free_cast_picks =
+        j.value("human_free_cast_picks", std::vector<std::string>{});
+    std::size_t human_free_cast_next = 0;
+    FreeCastChooser human_free_cast_chooser =
+        [&](const GameState& fs, int, const std::string& source, const std::vector<Card>& cards,
+            int heuristic_pick, const std::vector<std::string>&) -> int
+        {
+            if (human_free_cast_next >= human_free_cast_picks.size()) { return heuristic_pick; }
+            const std::string said = human_free_cast_picks[human_free_cast_next++];
+            int pick = -1;
+            if (said != "decline")
+            {
+                for (int i = 0; i < static_cast<int>(cards.size()); ++i)
+                {
+                    if (cards[static_cast<std::size_t>(i)].m_name.str() == said)
+                    { pick = i; break; }
+                }
+            }
+            std::cout << "scenario: human T" << fs.turn_number << " prompt \"" << source
+                      << "\" -> " << said << (pick >= 0 ? "" : " (none)") << "\n";
+            return pick;
+        };
+    if (j.contains("human_free_cast_picks")) { g_play_free_cast_chooser = &human_free_cast_chooser; }
     const std::vector<std::string> human_variants = j.value("human_variants", std::vector<std::string>{});
     const std::vector<std::vector<std::string>> human_orders =
         j.value("human_cast_orders", std::vector<std::vector<std::string>>{});
@@ -11917,6 +11982,7 @@ static int RunScenario(const std::filesystem::path& scenario_path)
         g_play_cast_order_chooser = nullptr;
         g_line_order_record = nullptr;
         if (j.contains("human_dig_picks")) { g_play_dig_chooser = nullptr; }
+        if (j.contains("human_free_cast_picks")) { g_play_free_cast_chooser = nullptr; }
         for (const std::string& d : human_dropped) { std::cout << "scenario: dropped cast " << d << "\n"; }
         if (j.contains("expect_dropped"))
         {

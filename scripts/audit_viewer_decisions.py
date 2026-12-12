@@ -262,6 +262,7 @@ MANIFEST = {
     "enter_as_copy_of_entrant": ("main_phase",        truthy),
     "enter_as_copy_of_creature": ("main_phase",       truthy),
     "bounce_opponent_nonland_permanent": ("target",     truthy),
+    "bounce_target_permanent":          ("target",     truthy),
     "bounce_target_spell":     ("target",               truthy),  # Sink: spell and permanent options share one target chooser
     "kicked_etb_target_land_island": ("main_phase",     truthy),
     "land_aura_can_target_opponent": ("main_phase",     truthy),
@@ -311,6 +312,7 @@ MANIFEST = {
     "sacrifice_land":        ("sacrifice",            truthy),
     "sacrifice_mountains_alternative": ("sacrifice", truthy),
     "buyback_sacrifice_islands": ("sacrifice", truthy),
+    "buyback_cost": ("main_phase", truthy),
     "chain_lightning_copy": ("free_cast", truthy),
     "incinerator_damage_trigger": ("target", truthy),
     # Damage reflection (Boros Reckoner "any target", Screaming Nemesis "any other target", Spiteful Sliver
@@ -414,6 +416,7 @@ MANIFEST = {
     # Chord of Calling: X, the fetch target and the convoke tap counts all ride the CastFromHand
     # plan-variant axis (one variant per (target, X=MV) x convoke arm; #X#T#C signature keys).
     "convoke":               ("main_phase",           truthy),
+    "counter_target_spell_mv_x": ("main_phase", truthy),
     # Scavenging Ooze: WHICH graveyard card to exile (and how many activations) are independent
     # main_phase plan actions, one per distinct graveyard name (Action::GraveyardExileGrow).
     "gy_exile_grow_cost":    ("main_phase",           truthy),
@@ -433,6 +436,7 @@ MANIFEST = {
     "lens_imprint_land":     ("flicker",              truthy),
     "pyromancer_ascension": ("free_cast", truthy),  # quest counter and optional spell copy use the free-cast chooser
     "scepter_imprint_instant": ("free_cast", truthy),  # ETB imprint uses the free-cast chooser
+    "anvil_imprint_nonland": ("free_cast", truthy),
     "scepter_cast_cost": ("main_phase", present),  # {2}, {T} activation appears in the plan menu
     # Kitesail Larcenist: the OWN-side Treasure target on a cast rides the CastFromHand chosen_x
     # plan-variant axis (+ "none", + the human-only choose-on-resolution variant); the OPPONENT
@@ -1287,6 +1291,8 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    "reduces_buyback_generic": "Memory Crystal's mandatory static reduction of an optional buyback cost; whether to pay buyback rides the buyback_cost main_phase variant",
+    "anvil_spell_discount": "Semblance Anvil's mandatory static reduction after imprint; which card to imprint rides anvil_imprint_nonland free_cast",
     "cost_less_controlled_dragon_mv": "Earthquake Dragon's automatic cast cost reduction from controlled Dragons; casting remains the main-phase choice",
     "cost_less_per_basic_land_type": "Draco's automatic domain cast cost reduction; casting remains the main-phase choice",
     "cost_less_per_life_below_start": "Shadow of Mortality's automatic life-based cast cost reduction; casting remains the main-phase choice",

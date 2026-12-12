@@ -30876,6 +30876,32 @@ namespace
     const WallsProvider          g_walls;
     const KeepManaProvider       g_keep_mana;
     const DonateProvider         g_donate;
+    const BuybackProvider        g_buyback;
+}
+
+bool BuybackProvider::OffersPaidBuyback(const GameState& s, const CardDefinition& def) const
+{
+    if (def.card.m_name != InternedName("Sprout Swarm") || s.Opponent().life <= 0)
+    { return true; }
+    // The passive opponent cannot remove or block our creatures. Ignore current taps and
+    // summoning sickness when projecting their next attack; both clear at our next untap.
+    // All cards in this deck have persistent power, so this is a lower bound on that attack.
+    const int me = s.active_player_index;
+    int damage = 0;
+    for (const Permanent& on_board : s.battlefield)
+    {
+        if (on_board.controller_index != me) { continue; }
+        Permanent next = on_board;
+        next.tapped = false;
+        next.entered_this_turn = false;
+        next.gained_control_this_turn = false;
+        next.etb_tap_pending = false;
+        if (!CanAttackFull(next, s.battlefield, me)) { continue; }
+        damage += std::max(0, CombatDamageOf(next, s))
+            * (CreatureHasDoubleStrike(next, s) ? 2 : 1);
+        if (damage >= s.Opponent().life) { return false; }
+    }
+    return true;
 }
 
 // Our own damage is useful whenever a gain engine is on the board (see the class comment). Rules
@@ -35773,6 +35799,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // DONATE (Stage 2, 2026-12-09): Abyssal Persecutor's lock param ALONE, or Donate's control gift TOGETHER with
     // Illusions of Grandeur's leave-life-loss. None of the three params is carried by any other card.
     bool donate_lock = false, donate_spell = false, donate_ltb_loss = false;
+    bool buyback = false;
     // ENCHANTED EVENING (onboarding 2026-11-25): OR of params no other card carries -- Sterling Grove's
     // enchantment shroud grant, Enchantress's Presence's cast-TYPE draw (draw_on_cast_types; Sram's
     // subtype form is a different param), and the lock cluster's params as they land (Enchanted Evening's
@@ -35856,6 +35883,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         if (p.cant_win_opponents_cant_lose) { donate_lock = true; }
         if (p.donate_own_permanent)         { donate_spell = true; }
         if (p.ltb_controller_loses_life > 0) { donate_ltb_loss = true; }
+        if (p.anvil_imprint_nonland || p.reduces_buyback_generic > 0) { buyback = true; }
         // STORAGE LANDS: see StorageLandsProvider (DecisionProviders.h) for the four-card signature.
         if (p.upkeep_destroy_least_power_creature || p.sacrifice_when_no_creatures
             || p.surge_cost.has_value() || p.x_damage_max_targets > 0
@@ -36542,6 +36570,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Keep Mana: FIRST -- its signature is carried by no other deck (see the flag), and it must beat `anti`
     // (Misty Rainforest / Nature's Lore) and `goblin` (Eye of Ugin).
     if (creatureless_burn) { return g_creatureless_burn; }
+    if (buyback) { return g_buyback; }
     // Donate: FIRST -- its signature is carried by no other deck (see the flag); it must beat `anti` (the
     // fetchlands) and Black Drain's (Thoughtseize / Toxic Deluge).
     if (donate_lock || (donate_spell && donate_ltb_loss)) { return g_donate; }

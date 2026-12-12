@@ -2565,6 +2565,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         {
             return !p.reduces_spell_color.empty()
                 || !p.reduces_spell_subtype.empty()
+                || p.anvil_spell_discount > 0
                 || p.chooses_creature_type
                 || (!p.reduces_subtype_colored_subtype.empty()
                     && p.reduces_subtype_colored_cost.has_value());

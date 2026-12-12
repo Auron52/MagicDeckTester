@@ -773,6 +773,8 @@ inline uint64_t FungibilityKey(const Permanent& p)
     { Mix(h, std::hash<std::string>{}(p.lens_imprinted_land.str()) ^ 0x1E451E45ull); }
     if (p.scepter_imprinted_card_number != 0)
     { Mix(h, 0x5CE971Eull ^ static_cast<uint64_t>(p.scepter_imprinted_card_number)); }
+    if (p.anvil_imprinted_card_number != 0)
+    { Mix(h, 0xA11B4C1ull ^ static_cast<uint64_t>(p.anvil_imprinted_card_number)); }
     // An ATTACHED aura/equipment is keyed by what it is attached to, so two auras on different
     // hosts never fuse. (Their hosts are force-uniqued separately, below.)
     Mix(h, static_cast<uint64_t>(p.aura_attached_to) << 32 | static_cast<uint64_t>(p.equipped_to));
@@ -9777,6 +9779,8 @@ static int SameTurnAffinityGenericCredit(const GameState& state, const std::vect
 struct SameTurnReducerCounts
 {
     int red = 0, white = 0, blue = 0, black = 0, green = 0;
+    int buyback_generic = 0;
+    std::vector<std::pair<int, const CardDefinition*>> anvil_imprints;
     // Subtype reducers, keyed by INTERNED subtype id and already scaled by
     // reduces_spell_subtype_amount (Warchief 1 per copy, Dragonspeaker Shaman / Urza's Incubator 2).
     // Split by scope: `sub` discounts ANY spell carrying the subtype, `sub_creature` only CREATURE
@@ -9798,7 +9802,7 @@ struct SameTurnReducerCounts
     std::vector<std::pair<int, int>> gy_cast_keys;
     bool Any() const
     { return (red + white + blue + black + green) > 0 || !sub.empty() || !sub_creature.empty() || !sub_colorless.empty()
-          || !sub_either.empty() || gy_cast > 0; }
+          || !sub_either.empty() || gy_cast > 0 || buyback_generic > 0 || !anvil_imprints.empty(); }
 };
 
 // The per-copy "{N} less from your graveyard" a plan action puts onto the battlefield: a Patrician Geist
@@ -9868,6 +9872,21 @@ static SameTurnReducerCounts CountSameTurnReducers(const GameState& state,
         { rc.gy_cast += gya; rc.gy_cast_keys.emplace_back(CastOrderKeyOf(state, cands[j]), gya); }
         const CardDefinition* d = cands[j].def;
         if (!d) { continue; }
+        if (cands[j].kind == Action::Kind::CastFromHand)
+        {
+            rc.buyback_generic += d->params.reduces_buyback_generic;
+            if (d->params.anvil_imprint_nonland && cands[j].chosen_x > 0)
+            {
+                for (const Card& hc : state.ActivePlayer().hand)
+                {
+                    if (hc.m_number != cands[j].chosen_x) { continue; }
+                    const CardDefinition* imprint = CardDatabase::Instance().LookupCached(hc);
+                    if (imprint != nullptr && !imprint->card.IsLand())
+                    { rc.anvil_imprints.emplace_back(cands[j].hand_index, imprint); }
+                    break;
+                }
+            }
+        }
         credit(d);
         // A Woodland Bellower in the subset PUTS one library card as it resolves: credit every legal target's
         // reduction (the union -- see EtbPutTargetDefs; optimistic like the rest of this credit, so it only ADDS).
@@ -9899,6 +9918,23 @@ static int SameTurnReducerDiscountFor(const GameState& state, const SameTurnRedu
     if (!dj || cands[j].cost.generic <= 0) { return 0; }   // nothing to discount
     const ManaCost& mc = dj->card.m_mana_cost;             // printed pips (colour set by the card)
     int reducers = 0;
+    if (IsManaBuyback(*dj, cands[j].tutor_target.str()))
+    { reducers += rc.buyback_generic; }
+    if (cands[j].tutor_target == "buyback:counter")
+    { reducers += rc.buyback_generic; }
+    for (const auto& [anvil_hand_index, imprint] : rc.anvil_imprints)
+    {
+        if (cands[j].kind != Action::Kind::CastFromHand || cands[j].hand_index == anvil_hand_index)
+        { continue; }
+        constexpr CardType types[] = {CardType::Creature, CardType::Instant, CardType::Sorcery,
+            CardType::Enchantment, CardType::Artifact, CardType::Planeswalker, CardType::Battle,
+            CardType::Kindred};
+        for (CardType type : types)
+        {
+            if (imprint->card.HasType(type) && dj->card.HasType(type))
+            { reducers += 2; break; }
+        }
+    }
     // A graveyard cast gets every same-plan Geist's "{1} less" (a Geist already on the battlefield is in
     // its a.cost; the min() below caps the total at what generic is left).
     if (cands[j].kind == Action::Kind::CastFromGraveyard && rc.gy_cast > 0)
@@ -14447,6 +14483,16 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         }
         ++walk_pos;
         const Action& a   = cands[j];
+        // Anvil's imprint exiles a physical hand card as its ETB resolves. A later
+        // cast of that same card in this proposed line is impossible, even though
+        // the scratch walk keeps hand indices stable for all other candidates.
+        if (a.kind == Action::Kind::CastFromHand && a.hand_index >= 0
+            && a.hand_index < static_cast<int>(cp.players[cp.active_player_index].hand.size()))
+        {
+            const int card_number = cp.players[cp.active_player_index].hand[a.hand_index].m_number;
+            for (const Card& exiled : cp.exile)
+            { if (exiled.m_number == card_number) { return false; } }
+        }
         // KICKER: price the "(Kicked)" face when this action paid the kicker, BEFORE EffectiveCost,
         // so the reduction applies to the summed cost (CR 601.2f order). Identity for every other
         // card and for an unkicked cast.
@@ -14476,7 +14522,8 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             && !IsArchiveTrapAlternative(def, cp, a.tutor_target.str()))
         {
             // Live cost -- the same recompute the rollout's apply_one performs at cast time.
-            ManaCost ec = EffectiveCost(def, cp, a.splice_count + 1);
+            ManaCost ec = IsManaBuyback(def, a.tutor_target.str())
+                ? BuybackSpellCost(def, cp) : EffectiveCost(def, cp, a.splice_count + 1);
             // SURGE: this scratch walk does not count its casts, so "another spell was cast this turn" is an
             // earlier CastFromHand in `ord` (or a surge-priced variant, whose subset gate guarantees one). The
             // apply's live count then prices the same surge cost (lockstep). Inert without surge_cost.
@@ -14526,7 +14573,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             // Convoke (Chord of Calling): the committed action's taps reduce this cast's cost
             // (shared ApplyConvokeReduction, identical to the enumeration's emission) and the
             // bodies tap in this sim copy so later state (combat, further convoke) is faithful.
-            // A CREATURE spell (Markov Baron) taps its bodies here on the walk's board and is reduced by
+            // A cast-time convoke spell (Markov Baron or Sprout Swarm) taps its bodies here on the walk's board and is reduced by
             // the bodies actually tapped -- the apply sites' ConvokeCastTaps (a same-plan arrival is not
             // on this scratch board, so a plan-body arm reads under-reduced: a missed rescue, never an
             // unsound one).
@@ -14555,7 +14602,8 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             }
             // REMAND rider: the Remand is paid in X's one bill (AddRemandRiderCost; lockstep with the
             // enumeration's combined a.cost, apply_one and CastSpellFromHand). Empty name = no-op.
-            AddRemandRiderCost(ec, cp, a.remand_by.str());
+            AddRemandRiderCost(ec, cp, a.remand_by.str(), CounterTargetManaValue(def, a.chosen_x),
+                               a.tutor_target == "buyback:counter");
             AddRemandRiderCost(ec, cp, a.remand_chain_by.str());   // Remand-on-Remand's A (empty = no-op)
             // MTG_SPASM_UNTAP_LITERAL phase 3: same tap-ahead as the apply/executor twins, so
             // this sequential-payability answer prices the chain the way it will really be paid.
@@ -14800,6 +14848,8 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                                  || !def.params.reduces_spell_subtype.empty()
                                  || def.params.chooses_creature_type
                                  || !def.params.reduces_spell_color.empty()
+                                 || def.params.reduces_buyback_generic > 0
+                                 || def.params.anvil_spell_discount > 0
                                  // Thalia's tax: a taxer cast earlier in the walk must be on the
                                  // board so the live recompute taxes the noncreature casts after it.
                                  || def.params.noncreature_spell_tax > 0
@@ -14853,6 +14903,19 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             // walk. Untapped it paid {C}{C} the turn it was cast, over-admitting subsets the real apply cannot
             // pay (the MTG_EF_SCALAR_VERIFY ef-aura-scalar "mismatches", 2026-12-03).
             if (def.params.enters_tapped) { perm.tapped = true; }
+            if (def.params.anvil_imprint_nonland && a.chosen_x > 0)
+            {
+                for (const Card& hc : cp.players[cp.active_player_index].hand)
+                {
+                    if (hc.m_number != a.chosen_x) { continue; }
+                    const CardDefinition* imprint = CardDatabase::Instance().LookupCached(hc);
+                    if (imprint == nullptr || imprint->card.IsLand()) { return false; }
+                    perm.anvil_imprinted_card_number = hc.m_number;
+                    cp.exile.push_back(RevealedCard(hc));
+                    break;
+                }
+                if (perm.anvil_imprinted_card_number == 0) { return false; }
+            }
             cp.battlefield.push_back(perm);
             if (fleshbag_mana_line && def.params.etb_each_player_sacrifice_creature)
             { ResolveEachPlayerSacrificeCreatureEtb(cp, cp.active_player_index, perm.card.m_number, a.chosen_x); }
@@ -15136,6 +15199,7 @@ static bool SeqWalkProvablyShort(const GameState& state, const std::vector<Actio
         { if (census) { walkpre::g_ft_member.fetch_add(1, std::memory_order_relaxed); } return false; }
         if (SeqWalkSkipsFreeAttach(state, a)) { continue; }
         const CardDefinition* d = a.def;
+        if (d != nullptr && d->params.anvil_spell_discount > 0) { return false; }
         if (a.kind != Action::Kind::CastFromHand || d == nullptr || !d->walk_bound_audited
             || a.evoke || a.awaken || a.splice_count != 0 || a.phyrexian_life != 0 || a.twobrid_colored != 0
             || a.convoke_green != 0 || a.convoke_other != 0 || a.soulfire_own_targets != 0)
@@ -15353,7 +15417,8 @@ inline bool TutorWalkSame(const GameState& state, const Action& a, const Action&
     for (const Action* x : { &a, &b })
     {
         const std::string& pin = x->tutor_target.str();
-        if (IsFireblastAlternative(def, pin) || IsWalkBuyback(def, pin)) { return false; }
+        if (IsFireblastAlternative(def, pin) || IsWalkBuyback(def, pin)
+            || IsManaBuyback(def, pin) || pin == "buyback:counter") { return false; }
         if (def.params.archive_trap_free_if_opponent_searched && pin == "archive_trap_zero") { return false; }
     }
     return TutoredUntapperHostId(state, a) == TutoredUntapperHostId(state, b);
@@ -20769,25 +20834,32 @@ static bool SubsetConvokeBodiesInvalid(const GameState& state, const std::vector
     {
         if (q.controller_index != me || q.tapped || !q.card.IsCreature()) { continue; }
         const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
-        if (qd != nullptr && qd->tmpl == CardTemplate::ManaDork && CanTapNow(q, state.battlefield, nullptr)) { continue; }
+        if (!HumanPlayActive() && qd != nullptr && qd->tmpl == CardTemplate::ManaDork
+            && CanTapNow(q, state.battlefield, nullptr)) { continue; }
         (q.card.HasColor(pip) ? bp : bo) += 1;
     }
-    int ap = 0, ao = 0, cvp = 0, cvo = 0;   // non-convoke arrivals / convoke-cast arrivals, by class
+    int ap = 0, ao = 0, cvp = 0, cvo = 0, sprout = 0;
+    // Sprout's token arrives after its cast and can pay a later convoke spell.
+    // The final such arrival cannot pay the spell that created it.
     for (int idx : sel)
     {
         const Action& d = cands[static_cast<std::size_t>(idx)];
         const bool cast = d.kind == Action::Kind::CastFromHand && !d.bestow && !d.adventure && !d.sacrifice_land;
         if (!cast && d.kind != Action::Kind::ActivateVial) { continue; }
         const CardDefinition* dd = d.def != nullptr ? d.def : CardDatabase::Instance().LookupInterned(d.card_name);
+        if (cast && dd != nullptr && dd->card.m_name == InternedName("Sprout Swarm"))
+        { ++sprout; }
         if (dd == nullptr || !dd->card.IsCreature()) { continue; }
         const bool is_pip = dd->card.HasColor(pip);
         const bool is_cv  = cast && (d.convoke_green > 0 || d.convoke_other > 0) && ConvokeTapsAtCast(dd);
         if (is_cv) { (is_pip ? cvp : cvo) += 1; } else { (is_pip ? ap : ao) += 1; }
     }
-    if (dem_p > bp + ap + cvp || dem_o > bo + ao + cvo) { return true; }
-    if (dem_p + dem_o > bp + bo + ap + ao + cvp + cvo - 1) { return true; }
-    if (plan_p > ap + cvp || plan_o > ao + cvo) { return true; }
-    if (plan_p + plan_o > ap + ao + std::max(0, cvp + cvo - 1)) { return true; }
+    const int sprout_p = pip == Color::Green ? sprout : 0;
+    const int sprout_o = pip == Color::Green ? 0 : sprout;
+    if (dem_p > bp + ap + cvp + sprout_p || dem_o > bo + ao + cvo + sprout_o) { return true; }
+    if (dem_p + dem_o > bp + bo + ap + ao + cvp + cvo + sprout - 1) { return true; }
+    if (plan_p > ap + cvp + sprout_p || plan_o > ao + cvo + sprout_o) { return true; }
+    if (plan_p + plan_o > ap + ao + std::max(0, cvp + cvo + sprout - 1)) { return true; }
     for (int idx : sel)
     {
         const Action& c = cands[static_cast<std::size_t>(idx)];
@@ -24093,6 +24165,7 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
     // same-named permanents play differently. Zero for every other deck -> byte-identical.
     if (p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
         || !p.lens_imprinted_land.empty() || p.scepter_imprinted_card_number != 0
+        || p.anvil_imprinted_card_number != 0
         || p.chosen_player >= 0) { return false; }
     why = foldcensus::kAnimatedToken;
     if (p.is_animated || p.is_token || p.echo_resolved) { return false; }
@@ -28609,7 +28682,7 @@ static std::string EquipHostFoldKey(const GameState& state, const Permanent& p)
     if (p.card.HasSupertype(Supertype::Legendary)) { return std::string(); }
     if (p.equipped_to != 0 || p.aura_attached_to != 0) { return std::string(); }
     if (p.paired_with != 0 || p.linked_exile_number != 0
-        || p.scepter_imprinted_card_number != 0) { return std::string(); }
+        || p.scepter_imprinted_card_number != 0 || p.anvil_imprinted_card_number != 0) { return std::string(); }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
     if (d != nullptr && (d->params.is_equipment || d->params.reconfigure_cost.has_value())) { return std::string(); }
     if (AuraHostIsManaCreature(p) && !p.tapped && CanTapNow(p, state.battlefield)) { return std::string(); }
@@ -42975,7 +43048,9 @@ void TurnSolver::StampM1Hand(GameState& state, const std::vector<Action>* m1_cas
                         // Twobrid: the coloured pips replace {2} each (the variant's own bill).
                         if (pa.twobrid_colored > 0) { ec.PayTwobridWithColor(pa.twobrid_colored); }
                         // Remand rider: the Remand is part of the same bill.
-                        AddRemandRiderCost(ec, state, pa.remand_by.str());
+                        AddRemandRiderCost(ec, state, pa.remand_by.str(),
+                                           pd ? CounterTargetManaValue(*pd, pa.chosen_x) : 0,
+                                           pa.tutor_target == "buyback:counter");
                         AddRemandRiderCost(ec, state, pa.remand_chain_by.str());
                     }
                     planned.generic += ec.generic; planned.white += ec.white;
@@ -47425,7 +47500,7 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || q.destroy_at_end_if_attacked || q.return_at_end_step || q.AttacksThisTurn() != 0 || q.is_animated
         || !static_cast<const std::string&>(q.copy_printed_name).empty() || q.chosen_color != -1
         || q.chosen_subtype_id != 0 || q.chosen_keyword_mask != 0 || q.linked_exile_number != 0
-        || q.scepter_imprinted_card_number != 0
+        || q.scepter_imprinted_card_number != 0 || q.anvil_imprinted_card_number != 0
         || q.chosen_player >= 0 || q.once_per_turn_used || q.skip_next_untap || q.paired_with != 0)
     { return false; }
     for (const Permanent& o : state.battlefield)
@@ -48393,7 +48468,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             && def.params.alt_lifegain_cost <= 0
             && def.params.alt_cost_requires_subtype.empty()
             && !def.params.spectacle_cost.has_value()
-            && !(def.params.convoke && def.card.IsCreature())
+            && !def.params.convoke
             // MORPH: the face-down cast's {3} is an alternative cost (CR 702.37a) -- gated on its own
             // {3} below, so a 4-mana Firecat on three mana keeps its face-down cast.
             && !def.params.morph_cost.has_value() && !def.params.megamorph_cost.has_value()
@@ -48456,6 +48531,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // (Invigorate) needs one of OUR attackers; other creature-targeting spells need an
         // opponent creature.
         Targeting t = def.params.targeting;
+        if (t == Targeting::Permanent && !FreeCastHasLegalTargets(state, state.active_player_index, def))
+        { continue; }
         if (RemovalSearchesForController(def))
         {
             // Path to Exile: "target creature" on EITHER side. Its own emission block (below, after
@@ -52314,6 +52391,18 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
             continue;
         }
+        if (def.params.bounce_target_permanent)
+        {
+            if (HumanPlayActive()) { actions.push_back(a); continue; }
+            for (const Permanent& target : state.battlefield)
+            {
+                if (!SpellCanTargetPermanent(state, state.active_player_index, target)) { continue; }
+                Action v = a;
+                v.enchant_target = target.card.m_number;
+                actions.push_back(std::move(v));
+            }
+            continue;
+        }
         if (IsTargetedDestroy(def.params))
         {
             a.eval = 0;
@@ -52422,6 +52511,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     v.eval += ResolveProvider(state).ScepterImprintValueBonus(state, *imprint);
                 }
+                actions.push_back(std::move(v));
+            }
+            continue;
+        }
+        if (def.params.anvil_imprint_nonland)
+        {
+            // The human chooses the physical hand card when Anvil enters. Search weighs the
+            // decline and each distinct imprinted name; the entered copy stores its card number.
+            if (HumanPlayActive()) { actions.push_back(a); continue; }
+            { Action v = a; v.chosen_x = 0; actions.push_back(std::move(v)); }
+            for (const Card& card : state.players[state.active_player_index].hand)
+            {
+                if (card.m_number == ap.hand[i].m_number) { continue; }
+                const CardDefinition* candidate = CardDatabase::Instance().LookupCached(card);
+                if (candidate == nullptr || candidate->card.IsLand()) { continue; }
+                Action v = a;
+                v.chosen_x = card.m_number;
                 actions.push_back(std::move(v));
             }
             continue;
@@ -62121,6 +62227,65 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // Generic buyback is an optional additional cost, hence a separate cast of the same hand card.
+    // Keep the original bill's earlier same-line credits and add the difference between the live
+    // bought-back and ordinary bills. The marker survives the stack for the return-to-hand replacement.
+    {
+        const std::size_t initial = actions.size();
+        for (std::size_t i = 0; i < initial; ++i)
+        {
+            const Action& base = actions[i];
+            if (base.kind != Action::Kind::CastFromHand || base.def == nullptr
+                || !base.def->params.buyback_cost.has_value() || !base.tutor_target.empty()
+                || base.free_cast
+                || (!HumanPlayActive() && !ResolveProvider(state).OffersPaidBuyback(state, *base.def)))
+            { continue; }
+            const ManaCost ordinary = EffectiveCost(*base.def, state);
+            const ManaCost bought = BuybackSpellCost(*base.def, state);
+            Action v = base;
+            v.tutor_target = "buyback:mana";
+            v.cost.generic += std::max(0, bought.generic - ordinary.generic);
+            v.cost.white += std::max(0, bought.white - ordinary.white);
+            v.cost.blue += std::max(0, bought.blue - ordinary.blue);
+            v.cost.black += std::max(0, bought.black - ordinary.black);
+            v.cost.red += std::max(0, bought.red - ordinary.red);
+            v.cost.green += std::max(0, bought.green - ordinary.green);
+            v.cost.colorless += std::max(0, bought.colorless - ordinary.colorless);
+            actions.push_back(std::move(v));
+        }
+    }
+
+    // A noncreature convoke spell can tap any payable number of available bodies. The existing
+    // Chord path handles its own X/tutor arms; this path covers Sprout Swarm's ordinary and
+    // bought-back casts. Count choices remain distinct for search and for the viewer menu.
+    {
+        const std::size_t initial = actions.size();
+        for (std::size_t i = 0; i < initial; ++i)
+        {
+            const Action base = actions[i];
+            if (base.kind != Action::Kind::CastFromHand || base.def == nullptr
+                || !base.def->params.convoke || base.def->card.IsCreature()
+                || base.def->params.tutor_mv_max_is_x) { continue; }
+            const ConvokeClasses cc = ClassifyConvokeBodiesEx(state, state.active_player_index,
+                ConvokeRulesFor(*base.def, state.phase == Phase::PostCombatMain));
+            const int greens = static_cast<int>(cc.free_green.size() + cc.atk_green.size());
+            const int others = static_cast<int>(cc.free_other.size() + cc.atk_other.size());
+            for (int g = 0; g <= greens; ++g)
+            for (int o = 0; o <= others; ++o)
+            {
+                if (g == 0 && o == 0) { continue; }
+                Action v = base;
+                ApplyConvokeReduction(v.cost, g, o, ConvokePipColor(*base.def));
+                // Convoke taps a creature to pay exactly one mana. Do not offer taps beyond
+                // the remaining bill: those bodies cannot legally be tapped for this cast.
+                if (base.cost.ManaValue() - v.cost.ManaValue() != g + o) { continue; }
+                v.convoke_green = g;
+                v.convoke_other = o;
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
     // REMAND post-pass (CardParams::counters_target_spell_to_hand; Remand -- Hinata2, Unpredictable
     // Cyclone, NivMizzetCombo). Remand's only legal target is one of OUR OWN spells on the stack (the
     // passive opponent never casts; CR 115.1), so it has no cast of its own (the hand loop skips it,
@@ -62325,10 +62490,17 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (!CounterRiderCanTarget(state, state.active_player_index, *rd, *actions[p].def)
                         && (!rd->params.modal_counter_or_destroy_by_controller_graveyard
                             || HumanPlayActive())) { continue; }
+                    if (rd->params.counter_target_spell_mv_x && actions[p].def->params.cant_be_countered)
+                    { continue; }
+                    const int target_mv = CounterTargetManaValue(*actions[p].def, actions[p].chosen_x);
+                    for (int buyback = 0; buyback <= (rd->params.counter_target_spell_mv_x ? 1 : 0); ++buyback)
+                    {
                     Action v = actions[p];               // copy BEFORE push_back (reallocation)
                     v.remand_by   = ap.hand[r].m_name;
                     v.remand_slot = r;
-                    AddManaCost(v.cost, rc);             // ONE bill (the splice idiom); recompute twin:
+                    if (rd->params.counter_target_spell_mv_x)
+                    { AddRemandRiderCost(v.cost, state, rd->card.m_name.str(), target_mv, buyback != 0); }
+                    else { AddManaCost(v.cost, rc); }
                                                          // AddRemandRiderCost at every recompute site
                     // The hand loop's emission prune, on the COMBINED bill: a variant whose total
                     // exceeds the turn's optimistic mana (an upper bound, or "no ceiling" whenever
@@ -62343,7 +62515,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     v.cont_pins.reset();
                     if (v.def->params.cant_be_countered) { v.eval += re; actions.push_back(std::move(v)); continue; }
                     v.eval                 = rd->params.counters_target_spell_to_hand ? re : 0;
-                    v.tutor_target         = InternedName();
+                    v.tutor_target         = buyback ? InternedName("buyback:counter") : InternedName();
                     v.ponder_keep          = -1;
                     v.devour_count         = -1;
                     v.loyalty_ability      = -1;
@@ -62367,11 +62539,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     v.max_casts_after      = -1;
                     v.has_spectacle        = false;
                     actions.push_back(std::move(v));
+                    }
                 }
                 // The remand-only inert targets: "cast it, Remand it" (always countered -- an inert card is
                 // never can't-be-countered here; one that were would be skipped, it would resolve).
                 for (const Action& base : inert_bases)
                 {
+                    if (rd->params.counter_target_spell_mv_x) { continue; }
                     if (base.def->params.cant_be_countered) { continue; }
                     Action v = base;
                     v.remand_by   = ap.hand[r].m_name;
@@ -65034,7 +65208,10 @@ static int ManaPruneBound(const ManaPool& pool, const std::vector<Action>& cands
     // A Medallion cast THIS turn discounts later same-colour spells in the subset -- a reduction the
     // scalar bound cannot see (like a same-turn affinity enabler), so bail when one is among the cands.
     for (const Action& a : cands)
-    { if (a.def && !a.def->params.reduces_spell_color.empty()) { return std::numeric_limits<int>::max(); } }
+    { if (a.def && (!a.def->params.reduces_spell_color.empty()
+                    || a.def->params.reduces_buyback_generic > 0
+                    || a.def->params.anvil_spell_discount > 0))
+      { return std::numeric_limits<int>::max(); } }
     // ...and the SUBTYPE reducers (Dragonspeaker's reduces_spell_subtype, Incubator's
     // chooses_creature_type form) -- the credit CountSameTurnReducers grants in consider() that
     // this bound cannot see. MISSING BAIL FOUND 2026-09-04 (the maintenance breadcrumb's exact
@@ -76573,7 +76750,8 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         // below, so nothing after it is overwritten (the evoke override further down runs after them).
         ManaCost ec = (a.emerge && d->params.emerge_cost.has_value())
             ? EmergeCastCost(*d, state, EmergeVictimMv(state, ResolveSacReadinessVictimId(state, a.soulfire_own_targets)))
-            : EffectiveCost(*d, state);
+            : IsManaBuyback(*d, a.tutor_target.str()) ? BuybackSpellCost(*d, state)
+                                                      : EffectiveCost(*d, state);
         // A reducer cast earlier in this line is absent from the board priced by EffectiveCost.
         // The subset enumerator already credits it; the joint payment must use the same bill or
         // it can reject a payable line before the deferred generic assignment gets a chance.
@@ -76586,7 +76764,8 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 if (r.kind != Action::Kind::CastFromHand || r.def == nullptr) { continue; }
                 const CardParams& rp = r.def->params;
                 if (rp.reduces_spell_color.empty() && rp.reduces_spell_subtype.empty()
-                    && !rp.chooses_creature_type && rp.reduces_graveyard_cast_generic <= 0)
+                    && !rp.chooses_creature_type && rp.reduces_graveyard_cast_generic <= 0
+                    && rp.reduces_buyback_generic <= 0 && rp.anvil_spell_discount <= 0)
                 { continue; }
                 bool still_in_hand = false;
                 for (const Card& hc : state.players[active].hand)
@@ -76707,7 +76886,8 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         if (d->params.convoke && (a.convoke_green > 0 || a.convoke_other > 0))
         { ApplyConvokeReduction(ec, a.convoke_green, a.convoke_other, ConvokePipColor(*d)); }
         // Remand rider: the Remand joins X's bill, as enumerated (AddRemandRiderCost).
-        AddRemandRiderCost(ec, state, a.remand_by.str());
+        AddRemandRiderCost(ec, state, a.remand_by.str(), CounterTargetManaValue(*d, a.chosen_x),
+                           a.tutor_target == "buyback:counter");
         AddRemandRiderCost(ec, state, a.remand_chain_by.str());
         // PINNED REPLICATE COUNT (MTG_PREPAY_REPLICATE, DEFAULT ON; =0 -> the effective cost only). A
         // pinned k is part of this cast's bill (Action::cost = effective + k x printed; the cast site
@@ -79484,7 +79664,8 @@ int LineReducerCredit(const GameState& state, const std::vector<Action>& cands, 
         if (ActionGyCastReducerAmount(a) > 0) { any_reducer = true; break; }
         const CardDefinition* d = a.def;
         if (d != nullptr && (!d->params.reduces_spell_subtype.empty() || d->params.chooses_creature_type
-                             || !d->params.reduces_spell_color.empty()))
+                             || !d->params.reduces_spell_color.empty()
+                             || d->params.reduces_buyback_generic > 0 || d->params.anvil_spell_discount > 0))
         { any_reducer = true; break; }
     }
     if (!any_reducer) { return 0; }
@@ -80176,7 +80357,8 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.oil_counters == b.oil_counters
         && a.linked_exile_number == b.linked_exile_number && a.copy_printed_name == b.copy_printed_name
         && a.lens_imprinted_land == b.lens_imprinted_land
-        && a.scepter_imprinted_card_number == b.scepter_imprinted_card_number;
+        && a.scepter_imprinted_card_number == b.scepter_imprinted_card_number
+        && a.anvil_imprinted_card_number == b.anvil_imprinted_card_number;
 }
 
 // A card the human plays from HAND or the GRAVEYARD (not a permanent's ability): two copies of it are
@@ -84392,6 +84574,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         }
 
         bool is_creature = def.card.IsCreature();
+        bool buyback_target_fizzled = false;
         // GENERATOR SERVANT: did this creature spell's payment spend a haste-tagged {C}? Set at the
         // payment below (TakeHasteFloatForCreatureSpell), read where the creature enters. Lockstep
         // twin: the executor's StackEntry::haste_from_mana.
@@ -84413,7 +84596,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // A graveyard cast is priced by THE shared GraveyardCastSpellCost (flashback cost swap; the
         // executor's cast_from_graveyard and the enumeration read the same helper -> lockstep).
         ManaCost ec = from_graveyard ? GraveyardCastSpellCost(def, state, splice_count + 1)
-                                     : EffectiveCost(def, state, splice_count + 1);
+                         : IsManaBuyback(def, tutor_target) ? BuybackSpellCost(def, state)
+                                                            : EffectiveCost(def, state, splice_count + 1);
         if (def.params.tooth_and_nail && chosen_x == 2) { ec.generic += 2; }
         // EVOKE (Reveillark): the alternate cost replaces the printed one wholesale (CR 702.75;
         // lockstep with the enumeration's a.cost and the executor's CastSpellFromHand).
@@ -84517,7 +84701,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // reduction the enumeration emitted, so a committed convoke cast pays here exactly what
         // the search priced (the 5d dropped-cast bug: recomputing the FULL cost dropped a
         // mana-legal cast after its bodies were already tapped).
-        // A CREATURE spell's convoke (Markov Baron) taps AT THE PAYMENT below instead and is reduced by
+        // Cast-time convoke (Markov Baron or Sprout Swarm) taps AT THE PAYMENT below instead and is reduced by
         // the bodies actually tapped (ConvokeCastTaps; Vampires sweep item A).
         if (def.params.convoke && (convoke_green > 0 || convoke_other > 0) && !ConvokeTapsAtCast(&def))
         { ApplyConvokeReduction(ec, convoke_green, convoke_other, ConvokePipColor(def)); }
@@ -84554,7 +84738,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // bill, every reduction applied and {X} folded in, BEFORE the Remand rider joins it. The creature-spell
         // convoke taps below come off it; a free / alternative-cost cast spends none.
         int cast_mana_spent = (free_cast || alt_cost) ? 0 : ec.ManaValue();
-        if (remand_def != nullptr) { AddRemandRiderCost(ec, state, cast_remand.str()); }
+        if (remand_def != nullptr)
+        { AddRemandRiderCost(ec, state, cast_remand.str(), CounterTargetManaValue(def, chosen_x),
+                             tutor_target == "buyback:counter"); }
         if (remand_chain_def != nullptr) { AddRemandRiderCost(ec, state, cast_remand_chain.str()); }
         // Targeting precedes mana payment. In particular, the Spirit made by an Orchard
         // paying for Fiery Gambit cannot be that Gambit's target.
@@ -84739,7 +84925,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // path (and the shared one claude-play executes through), so without this the rollout
             // would happily pay for a Human Cleric off an Angel-only source while the executor
             // refuses -- a rollout-vs-real divergence, i.e. exactly an [fd-diverge].
-            // CREATURE-SPELL CONVOKE AT THE CAST (lockstep twin of CastSpellFromHand): tap the arm's
+            // CAST-TIME CONVOKE (lockstep twin of CastSpellFromHand): tap the arm's
             // bodies on the board as it stands now (a creature this plan cast earlier is there, sick)
             // and reduce by what was tapped; untapped again if the payment fails.
             ConvokeCastTaps _cv;
@@ -84878,6 +85064,24 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         if (gy_cast_src >= 0) { ConsumeGyCastPermission(state, state.active_player_index, gy_cast_src); }
         if (from_top) { ap.library.DrawTop(); }
         else { zone.erase(it); }
+        // A paid buyback card returns with the same physical number. Remove that number from
+        // this cast's pre-resolution window so the existing hand-entry continuation sees its
+        // return, including when this cast also draws (Whispers of the Muse).
+        if (IsManaBuyback(def, tutor_target) && !remand_countered && BpPutInHandEnabled())
+        {
+            hand_at_cast.erase(std::remove(hand_at_cast.begin(), hand_at_cast.end(), cast_number),
+                               hand_at_cast.end());
+        }
+        if (tutor_target == "buyback:counter" && remand_def != nullptr && BpPutInHandEnabled())
+        {
+            for (const Card& rider : ap.hand)
+            {
+                if (rider.m_name != remand_def->card.m_name) { continue; }
+                hand_at_cast.erase(std::remove(hand_at_cast.begin(), hand_at_cast.end(), rider.m_number),
+                                   hand_at_cast.end());
+                break;
+            }
+        }
         // "As an additional cost to cast this spell, sacrifice a creature" -- the GENERIC route
         // (sac_additional_creature: Diabolic Intent, Culling the Weak). Paid here, at CAST, with the
         // mana (CR 601.2h), for EVERY resolution shape -- a to-hand tutor and a ritual alike. This is
@@ -85690,7 +85894,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         {
             const std::size_t before_draw =
                 CastAndResolveRemand(state, state.active_player_index, *remand_def, !is_pre_combat,
-                                     remand_countered, remand_x_card, nullptr);
+                                     remand_countered, remand_x_card, nullptr,
+                                     CounterTargetManaValue(def, chosen_x), tutor_target == "buyback:counter");
             if (g_play_draw_sink)   // human-play draw reporting (nulled by RevealLogPause in search)
             {
                 for (std::size_t hi = before_draw; hi < ap.hand.size(); ++hi)
@@ -86721,6 +86926,33 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             PerformDamageEachCreatureAndPlayer(state, state.active_player_index, def,
                                                def.params.damage_each_creature_and_player);
         }
+        else if (def.params.bounce_target_permanent)
+        {
+            int index = -1;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            {
+                const Permanent& p = state.battlefield[bi];
+                if ((enchant_target == 0 || p.card.m_number == enchant_target)
+                    && SpellCanTargetPermanent(state, state.active_player_index, p))
+                { index = bi; break; }
+            }
+            if (g_play_target_chooser && index >= 0)
+            {
+                const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+                    state, def, state.active_player_index, 1, 0, {{1, index, 0}});
+                if (!picked.empty() && picked[0].kind == 1 && picked[0].index >= 0
+                    && picked[0].index < static_cast<int>(state.battlefield.size())
+                    && SpellCanTargetPermanent(state, state.active_player_index,
+                                               state.battlefield[picked[0].index]))
+                { index = picked[0].index; }
+            }
+            if (index >= 0)
+            {
+                ReturnPermanentToOwnersHand(state, index, def.card.m_name.str());
+                SweepOrphanedAuras(state);
+            }
+            else { buyback_target_fizzled = true; }
+        }
         else if (def.params.bounce_opponent_nonland_permanent)
         {
             int ci = enchant_target < 0 ? -1
@@ -87447,6 +87679,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                         // (Maze's End s3 T4: 426 of 1,100 la_cand candidates).
                         FireOwnEtbTriggers(state, state.active_player_index, bi, tutor_target,
                                            (def.params.lens_imprint_land || def.params.scepter_imprint_instant
+                                            || def.params.anvil_imprint_nonland
                                             || ((def.params.etb_choose_color
                                                  || (!def.params.etb_tap_subtype_draw.empty() && SummitPinLockstepOn()))
                                                 && chosen_x > 0))
@@ -87730,7 +87963,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 ExileForRebound(state, state.active_player_index, self);
             }
             // The CAST COPY (its m_number), not the template: SpellCopyIdOn (GameLogger.h, Cyclone ledger Q53).
-            else if (IsWalkBuyback(def, tutor_target))
+            else if (IsWalkBuyback(def, tutor_target)
+                     || (IsManaBuyback(def, tutor_target) && !buyback_target_fizzled))
             {
                 Card self = def.card;
                 self.m_number = cast_number;
@@ -121169,6 +121403,8 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         if (!pm.lens_imprinted_land.empty()) { mix(std::hash<std::string>{}(pm.lens_imprinted_land.str())); }
         if (pm.scepter_imprinted_card_number != 0)
         { mix(0x5CE971Eull ^ static_cast<std::uint64_t>(pm.scepter_imprinted_card_number)); }
+        if (pm.anvil_imprinted_card_number != 0)
+        { mix(0xA11B4C1ull ^ static_cast<std::uint64_t>(pm.anvil_imprinted_card_number)); }
     }
     mix(0x11B4);
     for (const Card& c : state.exile) { mix(static_cast<std::uint64_t>(c.m_number)); }
@@ -123628,6 +123864,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         { Fold(tk, 0x1E45); Fold(tk, std::hash<std::string>{}(perm.lens_imprinted_land.str())); }
         if (perm.scepter_imprinted_card_number != 0)
         { Fold(tk, 0x5CE97); Fold(tk, static_cast<uint64_t>(perm.scepter_imprinted_card_number)); }
+        if (perm.anvil_imprinted_card_number != 0)
+        { Fold(tk, 0xA11B4); Fold(tk, static_cast<uint64_t>(perm.anvil_imprinted_card_number)); }
         // Planeswalker loyalty + once-per-turn activation flag (found 2026-08-20 by the enum
         // memo's verify harness): loyalty is a DEDICATED field, not a Counter, and an
         // auto-resolved -3 with no targets changes nothing else this key folds -- so
@@ -125002,6 +125240,7 @@ static std::string EtChainStateKey(const GameState& s)
         add(p.card.m_number); add(p.controller_index); add(p.tapped); add(p.entered_this_turn);
         key += p.lens_imprinted_land.str(); key += ',';
         add(p.scepter_imprinted_card_number);
+        add(p.anvil_imprinted_card_number);
     }
     add(s.exile.size());
     for (const Card& c : s.exile) { add(c.m_number); }
@@ -154827,7 +155066,13 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             if (a.tutor_target.str().compare(0, 10, "fireblast:") == 0)
             { addSub(a.card_name + " (sacrifice two Mountains)", a.card_name + " cost", "sacrifice two Mountains", "sacrifice two Mountains", "cost"); }
             if (a.tutor_target.str().compare(0, 8, "buyback:") == 0)
-            { addSub(a.card_name + " (buyback)", a.card_name + " cost", "sacrifice three Islands", "sacrifice three Islands", "cost"); }
+            {
+                const bool mana = a.tutor_target.str() == "buyback:mana";
+                const bool counter = a.tutor_target.str() == "buyback:counter";
+                const std::string name = counter ? a.remand_by.str() : a.card_name.str();
+                const std::string label = (mana || counter) ? "pay buyback" : "sacrifice three Islands";
+                addSub(name + " (buyback)", name + " cost", label, label, "cost");
+            }
             FixedBurnPin burn_pin;
             if (!a.tutor_target.empty() && !resolution_tutor
                 && !(tooth_def && tooth_def->params.tooth_and_nail)
@@ -155321,6 +155566,14 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                     addSub(a.card_name + " strive+" + std::to_string(a.soulfire_own_targets),
                            a.card_name + " strive", "+" + std::to_string(a.soulfire_own_targets),
                            a.card_name, "strive");
+                }
+                if (adef && adef->params.convoke && !adef->card.IsCreature()
+                    && !adef->params.tutor_mv_max_is_x)
+                {
+                    const std::string count = std::to_string(a.convoke_green) + " green, "
+                                            + std::to_string(a.convoke_other) + " other";
+                    addSub(a.card_name + " convoke " + count, a.card_name + " convoke",
+                           count, a.card_name, "convoke");
                 }
                 // Crackle with Power extra-target COUNT: the declared number of targets BEYOND the
                 // opponent face (each is {1} off via Hinata and takes 5X). Emit for every count >= 0
@@ -156205,6 +156458,18 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             }
             handNames.erase(it);
         }
+    }
+    // The fallback affordability walk has no convoke count or physical tap set: it prices
+    // the printed bill. A legal plan is resolved by the enumerated stage above. If that
+    // stage did not find one, the fallback cannot truthfully call it unpayable.
+    for (const PendingCast& pc : pending)
+    {
+        if (pc.def == nullptr || !pc.def->params.convoke) { continue; }
+        out.verdict = V::Unsupported;
+        out.failed_action = "cast=" + pc.name;
+        out.reason = "no enumerated plan casts '" + pc.name
+                   + "' here; the fallback cannot grade its convoke creature payment";
+        return out;
     }
 
     // Costed "{cost}, {T}" activations join the affordability sim only AFTER the in-hand check

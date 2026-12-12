@@ -1737,6 +1737,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.linked_exile_number != 0) { mfold(0x11E7Eull); mfold(static_cast<std::uint64_t>(p.linked_exile_number)); }
         if (p.scepter_imprinted_card_number != 0)
         { mfold(0x5CE971Eull); mfold(static_cast<std::uint64_t>(p.scepter_imprinted_card_number)); }
+        if (p.anvil_imprinted_card_number != 0)
+        { mfold(0xA11B4C1ull); mfold(static_cast<std::uint64_t>(p.anvil_imprinted_card_number)); }
         if (!p.lens_imprinted_land.empty())
         { mfold(0x1E45ull); mfold(std::hash<std::string>{}(p.lens_imprinted_land.str())); }
         // Fresh-hold exemption (MTG_ETB_TREASURE_SPEND): an exempt fresh Treasure pays THIS turn and

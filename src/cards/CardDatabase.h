@@ -27,6 +27,7 @@ enum class Targeting
                       // widening of Creature; opponent side loses nothing (spawns are always
                       // creatures), and with allow_self_target the controller's own equipment
                       // becomes a legal (self-tuck) target.
+    Permanent, // any battlefield permanent, including either player's lands (Capsize)
 };
 
 // Fastbond (CardParams::unlimited_land_plays): the extra land drops ONE copy grants. Exact, not a cap: no decklist
@@ -5367,6 +5368,13 @@ struct CardParams
     int awaken_counters = 0;
     bool expropriate_vote = false;
     int buyback_sacrifice_islands = 0;
+    // Optional generic mana buyback; Memory Crystal reduces this additional cost only.
+    std::optional<ManaCost> buyback_cost;
+    int reduces_buyback_generic = 0;
+    bool bounce_target_permanent = false;
+    bool counter_target_spell_mv_x = false;
+    bool anvil_imprint_nonland = false;
+    int anvil_spell_discount = 0;
     std::optional<ManaCost> miracle_cost;
     bool lens_imprint_land = false;
     bool scepter_imprint_instant = false;

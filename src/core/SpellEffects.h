@@ -5782,6 +5782,7 @@ struct ConvokeRules
     // keep the Gorger attacking" was never the lowest-power arm. Creature-spell rules only; Chord's
     // legacy order (EffectivePower) is untouched, so Melira Pod is byte-identical.
     bool  true_power         = false;
+    bool  include_live_dorks = false; // Sprout human play may choose its exact legal tap bodies
 };
 // Does a convoke body have a LIVE non-mana {T} ability (one the convoke tap would forfeit)? The {T}
 // rows of the activation tables (PermAbilityTaps), read off the definition, and the body able to tap
@@ -5851,7 +5852,7 @@ inline ConvokeClasses ClassifyConvokeBodiesEx(const GameState& s, int controller
         if (p.controller_index != controller || !p.card.IsCreature() || p.tapped) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         const bool live_dork = d && d->tmpl == CardTemplate::ManaDork && CanTapNow(p, s.battlefield, nullptr);
-        if (live_dork) { continue; }
+        if (live_dork && !r.include_live_dorks) { continue; }
         const int  pw   = r.true_power ? std::max(0, CombatPowerOf(p, s)) : p.EffectivePower();
         const bool atk  = !r.all_free && CanAttackFull(p, s.battlefield, controller) && pw > 0;
         const bool tapc = r.tap_ability_costly && ConvokeBodyTapAbilityLive(s, p, d);
@@ -5900,6 +5901,8 @@ inline int* ConvokePipField(ManaCost& c, Color pip)
 inline ConvokeRules ConvokeRulesFor(const CardDefinition& d, bool post_combat_or_cleanup)
 {
     ConvokeRules r;
+    if (d.card.m_name == InternedName("Sprout Swarm") && HumanPlayActive())
+    { r.include_live_dorks = true; }
     if (!d.card.IsCreature()) { return r; }
     r.pip                = ConvokePipColor(d);
     r.all_free           = post_combat_or_cleanup;
@@ -11665,7 +11668,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.destroy_at_end_if_attacked || p.return_at_end_step || p.AttacksThisTurn() != 0 || p.is_animated
             || !static_cast<const std::string&>(p.copy_printed_name).empty() || p.chosen_color != -1
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
-            || p.scepter_imprinted_card_number != 0
+            || p.scepter_imprinted_card_number != 0 || p.anvil_imprinted_card_number != 0
             || p.chosen_player >= 0
             || p.once_per_turn_used || p.skip_next_untap || p.paired_with != 0)
         { return false; }
@@ -13450,7 +13453,8 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
     if (p.chosen_color != -1 || p.garth_chosen_mask != 0 || p.chosen_keyword_mask != 0
         || p.chosen_subtype_id != 0 || p.linked_exile_number != 0 || p.chosen_player >= 0) { return false; }
     if (!static_cast<const std::string&>(p.copy_printed_name).empty()
-        || !p.lens_imprinted_land.empty() || p.scepter_imprinted_card_number != 0) { return false; }
+        || !p.lens_imprinted_land.empty() || p.scepter_imprinted_card_number != 0
+        || p.anvil_imprinted_card_number != 0) { return false; }
     // ...and nothing attached TO it / paired WITH it: that link lives on the OTHER permanent.
     // `linked` (when given) is exactly the set of numbers some permanent's aura_attached_to /
     // equipped_to / paired_with names -- the same test, the board walked once per resolution
@@ -17501,6 +17505,51 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                 {
                     if (source.card.m_number == scepter_number)
                     { source.scepter_imprinted_card_number = target; break; }
+                }
+                break;
+            }
+        }
+    }
+
+    if (p.anvil_imprint_nonland)
+    {
+        const int source_number = state.battlefield[entered_index].card.m_number;
+        int target = std::max(0, etb_kx);
+        if (g_play_free_cast_chooser)
+        {
+            std::vector<Card> offered;
+            int default_pick = -1;
+            for (const Card& card : state.players[controller].hand)
+            {
+                const CardDefinition* candidate = CardDatabase::Instance().LookupCached(card);
+                if (candidate == nullptr || candidate->card.IsLand()) { continue; }
+                if (card.m_number == target) { default_pick = static_cast<int>(offered.size()); }
+                offered.push_back(card);
+            }
+            if (offered.empty()) { target = 0; }
+            else
+            {
+                const std::vector<std::string> walked;
+                const int picked = (*g_play_free_cast_chooser)(state, controller,
+                    "Semblance Anvil (imprint)", offered, default_pick, walked);
+                target = picked >= 0 && picked < static_cast<int>(offered.size())
+                    ? offered[static_cast<std::size_t>(picked)].m_number : 0;
+            }
+        }
+        if (target > 0)
+        {
+            Player& player = state.players[controller];
+            for (int hi = 0; hi < static_cast<int>(player.hand.size()); ++hi)
+            {
+                const CardDefinition* candidate = CardDatabase::Instance().LookupCached(player.hand[hi]);
+                if (player.hand[hi].m_number != target || candidate == nullptr
+                    || candidate->card.IsLand()) { continue; }
+                state.exile.push_back(RevealedCard(player.hand[hi]));
+                player.hand.erase(player.hand.begin() + hi);
+                for (Permanent& source : state.battlefield)
+                {
+                    if (source.card.m_number == source_number)
+                    { source.anvil_imprinted_card_number = target; break; }
                 }
                 break;
             }
@@ -28885,7 +28934,8 @@ inline void ApplyConvokeReduction(ManaCost& c, int green_taps, int other_taps, C
 // null) receives the m_numbers tapped, so a caller whose payment then fails can untap them (the
 // madness resolver).
 inline void ApplyConvokeTapsEx(GameState& state, int controller, int green, int other, const ConvokeRules& r,
-                               std::vector<int>* tapped_out = nullptr)
+                               std::vector<int>* tapped_out = nullptr, const char* interactive_spell = nullptr,
+                               bool emit_event = true)
 {
     if (green <= 0 && other <= 0) { return; }
     const ConvokeClasses cc = ClassifyConvokeBodiesEx(state, controller, r);
@@ -28907,9 +28957,47 @@ inline void ApplyConvokeTapsEx(GameState& state, int controller, int green, int 
     };
     int g = green, o = other;
     const std::size_t first = tapped_out != nullptr ? tapped_out->size() : 0;
-    tap_ids(cc.free_green, g); tap_ids(cc.atk_green, g);
-    tap_ids(cc.free_other, o); tap_ids(cc.atk_other, o);
-    if (g_play_event_sink && !g_tap_speculating && (green - g + other - o) > 0)
+    if (interactive_spell != nullptr && g_play_dig_chooser != nullptr)
+    {
+        auto choose_ids = [&](const std::vector<int>& free_ids, const std::vector<int>& attack_ids,
+                              int& want, const char* class_name)
+        {
+            int ordinal = 0;
+            while (want > 0)
+            {
+                std::vector<Card> offered;
+                for (int id : free_ids)
+                for (const Permanent& p : state.battlefield)
+                { if (p.controller_index == controller && p.card.m_number == id && !p.tapped)
+                  { offered.push_back(p.card); break; } }
+                for (int id : attack_ids)
+                for (const Permanent& p : state.battlefield)
+                { if (p.controller_index == controller && p.card.m_number == id && !p.tapped)
+                  { offered.push_back(p.card); break; } }
+                if (offered.empty()) { break; }
+                std::vector<int> legal;
+                for (int i = 0; i < static_cast<int>(offered.size()); ++i) { legal.push_back(i); }
+                const std::string source = std::string(interactive_spell) + " (convoke "
+                    + class_name + " #" + std::to_string(++ordinal) + ")";
+                const int pick = (*g_play_dig_chooser)(state, controller, source, offered, legal, 0);
+                const int id = offered[static_cast<std::size_t>(pick >= 0 && pick < static_cast<int>(offered.size())
+                    ? pick : 0)].m_number;
+                for (Permanent& p : state.battlefield)
+                {
+                    if (p.controller_index == controller && p.card.m_number == id && !p.tapped)
+                    { p.tapped = true; --want; if (tapped_out != nullptr) { tapped_out->push_back(id); } break; }
+                }
+            }
+        };
+        choose_ids(cc.free_green, cc.atk_green, g, "green");
+        choose_ids(cc.free_other, cc.atk_other, o, "generic");
+    }
+    else
+    {
+        tap_ids(cc.free_green, g); tap_ids(cc.atk_green, g);
+        tap_ids(cc.free_other, o); tap_ids(cc.atk_other, o);
+    }
+    if (emit_event && g_play_event_sink && !g_tap_speculating && (green - g + other - o) > 0)
     {
         // Creature-spell rules (a madness Markov Baron -- Vampires sweep item D): name the bodies. Chord's
         // legacy event text is unchanged.
@@ -28938,12 +29026,13 @@ inline void ApplyConvokeTaps(GameState& state, int controller, int green, int ot
 // The apply-side twin every CastFromHand convoke site calls (both worlds, the payability walks): the
 // card's own rules (ConvokeRulesFor -- Chord's legacy rules, a creature spell's pip / post-combat /
 // {T} terms) at the CURRENT phase, so the bodies tapped are exactly the ones the enumeration counted.
-// CREATURE-SPELL convoke (Markov Baron) taps AT THE CAST instead (ConvokeCastTaps below; Vampires sweep
-// items A / B / K): this pre-pass is a no-op for it, so every pre-pass site (executor, rollout, the
+// Creature-spell convoke (Markov Baron) and Sprout Swarm tap AT THE CAST instead (ConvokeCastTaps
+// below): this pre-pass is a no-op for them, so every pre-pass site (executor, rollout, the
 // recorded-continuation replays, the provider order probes) leaves the bodies untapped for the cast.
 inline bool ConvokeTapsAtCast(const CardDefinition* d)
 {
-    return d != nullptr && d->params.convoke && d->card.IsCreature();
+    return d != nullptr && d->params.convoke
+        && (d->card.IsCreature() || d->card.m_name == InternedName("Sprout Swarm"));
 }
 inline void ApplyConvokeTapsForCard(GameState& state, int controller, const CardDefinition* d,
                                     int green, int other)
@@ -28955,7 +29044,7 @@ inline void ApplyConvokeTapsForCard(GameState& state, int controller, const Card
     ApplyConvokeTapsEx(state, controller, green, other, r);
 }
 
-// ---- CREATURE-SPELL CONVOKE AT THE CAST (Vampires sweep items A / B / K, 2026-10-18) ----------------
+// ---- CAST-TIME CONVOKE (Markov Baron and Sprout Swarm; Vampires sweep A / B / K, 2026-10-18) ----
 // THE DEFECT (A, seed 91011 T3): the convoke bodies were tapped in a PRE-PASS over the whole plan, each
 // cast's committed (pip, other) counts against the pre-plan board, while every payment site reduced the
 // cost by the COMMITTED counts. Two Markov Barons each committing the same three bodies tapped three
@@ -28990,7 +29079,7 @@ struct ConvokeCastTaps
     ConvokeCastTaps(const ConvokeCastTaps&) = delete;
     ConvokeCastTaps& operator=(const ConvokeCastTaps&) = delete;
     // Tap up to (want_pip, want_other) bodies for `d` and reduce `cost` by what was tapped. No-op (and
-    // `cost` untouched) for anything but a creature spell with convoke.
+    // `cost` untouched) for cards outside the cast-time convoke path.
     void Tap(GameState& s, int controller, const CardDefinition& d, int want_pip, int want_other, ManaCost& cost)
     {
         if (!ConvokeTapsAtCast(&d) || (want_pip <= 0 && want_other <= 0)) { return; }
@@ -29010,9 +29099,23 @@ struct ConvokeCastTaps
                 }
             }
         };
-        int wp = want_pip, wo = want_other;
-        take(cc.free_green, wp, pip); take(cc.atk_green, wp, pip);
-        take(cc.free_other, wo, other); take(cc.atk_other, wo, other);
+        if (d.card.m_name == InternedName("Sprout Swarm") && g_play_dig_chooser != nullptr)
+        {
+            const std::size_t before = nums.size();
+            ApplyConvokeTapsEx(s, controller, want_pip, 0, r, &nums,
+                               "Sprout Swarm", /*emit_event=*/false);
+            pip = static_cast<int>(nums.size() - before);
+            const std::size_t after_pip = nums.size();
+            ApplyConvokeTapsEx(s, controller, 0, want_other, r, &nums,
+                               "Sprout Swarm", /*emit_event=*/false);
+            other = static_cast<int>(nums.size() - after_pip);
+        }
+        else
+        {
+            int wp = want_pip, wo = want_other;
+            take(cc.free_green, wp, pip); take(cc.atk_green, wp, pip);
+            take(cc.free_other, wo, other); take(cc.atk_other, wo, other);
+        }
         ApplyConvokeReduction(cost, pip, other, r.pip);
     }
     // The cast is paid: keep the taps, and say which bodies (the viewer's event names them -- item D).
@@ -29063,7 +29166,7 @@ struct ConvokeCastTaps
 };
 inline Color ConvokePipColorOf(const CardDefinition* d) { return d != nullptr ? ConvokePipColor(*d) : Color::Green; }
 
-// What a creature-spell convoke arm would tap on board `s`, for DISPLAY (Vampires sweep item D: plans that
+// What a cast-time convoke arm would tap on board `s`, for DISPLAY (Vampires sweep item D: plans that
 // differ only in their convoke arm printed identically). The cast taps cheapest first per colour class
 // (ConvokeCastTaps), and a plan-body arm's same-plan creatures sit between the free board bodies and the
 // costly ones, so this names, per class: the free board bodies, then "<n> creature(s) cast this plan",
@@ -32285,6 +32388,9 @@ inline std::vector<int> FireblastMountains(const GameState& state, int controlle
 // returns to hand. The sacrifice chooser already has a board-click viewer surface.
 inline bool IsWalkBuyback(const CardDefinition& def, const std::string& pin)
 { return def.params.buyback_sacrifice_islands == 3 && pin.compare(0, 8, "buyback:") == 0; }
+
+inline bool IsManaBuyback(const CardDefinition& def, const std::string& pin)
+{ return def.params.buyback_cost.has_value() && pin == "buyback:mana"; }
 
 inline std::vector<int> WalkBuybackIslands(const GameState& state, int controller)
 {
@@ -67379,6 +67485,12 @@ inline bool CounterRiderCanTarget(const GameState& state, int controller,
     return true;
 }
 
+inline int CounterTargetManaValue(const CardDefinition& target, int chosen_x)
+{
+    const ManaCost& cost = target.card.m_mana_cost;
+    return cost.ManaValue() + (cost.has_x ? chosen_x * std::max(1, cost.x_pips) : 0);
+}
+
 inline int OpponentNonlandTargetIndex(const GameState& state, int caster, int target_number)
 {
     int fallback = -1;
@@ -67721,6 +67833,10 @@ inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const Ca
             {
                 if (!p.card.IsLand() && SpellCanTargetPermanent(s, controller, p)) { return true; }
             }
+            return false;
+        case Targeting::Permanent:
+            for (const Permanent& p : s.battlefield)
+            { if (SpellCanTargetPermanent(s, controller, p)) { return true; } }
             return false;
         default:
             return true;
@@ -68254,6 +68370,8 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     add(p.paired_with); add(p.linked_exile_number); add(p.created_by_number);
     if (p.scepter_imprinted_card_number != 0)
     { k += "|scepter"; add(p.scepter_imprinted_card_number); }
+    if (p.anvil_imprinted_card_number != 0)
+    { k += "|anvil"; add(p.anvil_imprinted_card_number); }
     if (!p.lens_imprinted_land.empty()) { k += "|lens:" + p.lens_imprinted_land.str(); }
     add(p.equipped_to); add(p.aura_attached_to);
     k += "|c" + p.counters.KeyFragment();

@@ -1564,6 +1564,7 @@ static Targeting TargetingFromString(const std::string& s)
     if (s == "creature") { return Targeting::Creature; }
     if (s == "multi")    { return Targeting::Multi; }
     if (s == "nonland_permanent") { return Targeting::NonlandPermanent; }
+    if (s == "permanent") { return Targeting::Permanent; }
     return Targeting::None;
 }
 
@@ -3089,6 +3090,13 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.awaken_counters                        = params.value("awaken_counters", 0);
     p.expropriate_vote                       = params.value("expropriate_vote", false);
     p.buyback_sacrifice_islands              = params.value("buyback_sacrifice_islands", 0);
+    if (params.contains("buyback_cost"))
+    { p.buyback_cost = ManaCostFromString(params["buyback_cost"].get<std::string>()); }
+    p.reduces_buyback_generic = params.value("reduces_buyback_generic", 0);
+    p.bounce_target_permanent = params.value("bounce_target_permanent", false);
+    p.counter_target_spell_mv_x = params.value("counter_target_spell_mv_x", false);
+    p.anvil_imprint_nonland = params.value("anvil_imprint_nonland", false);
+    p.anvil_spell_discount = params.value("anvil_spell_discount", 0);
     if (params.contains("miracle_cost"))
     { p.miracle_cost = ManaCostFromString(params["miracle_cost"].get<std::string>()); }
     p.lens_imprint_land = params.value("lens_imprint_land", false);

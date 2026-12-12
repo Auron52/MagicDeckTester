@@ -1004,6 +1004,8 @@ struct Permanent
     // Zero means no imprint. The card remains in GameState::exile even if Scepter leaves.
     // This field raises sizeof(Permanent) from 336 to 344 bytes; the dominance key folds it.
     int       scepter_imprinted_card_number = 0;
+    // Semblance Anvil: the linked physical nonland card exiled from hand on entry.
+    int       anvil_imprinted_card_number = 0;
     // Extraplanar Lens: the name of the land exiled by this copy's optional imprint trigger.
     // Empty means the trigger was declined or its target was no longer legal.
     InternedName lens_imprinted_land;

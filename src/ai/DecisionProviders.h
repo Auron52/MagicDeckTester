@@ -5811,6 +5811,18 @@ public:
 //   * NOT implemented, deliberately (design section 2.5): ProvenWinlessThisTurn (a damage-only proof would delete the
 //     Donate kill, which deals no damage) and PostCombatCannotKillOptIn (main 2 is where Persecutor lines kill).
 //   * OpponentPaysCumulativeUpkeep: inherited FALSE (Q1). Cast order: the generic order (USER-owned, Q6).
+// Buyback's Sprout Swarm may be recast repeatedly in one main phase. Its provider
+// stops offering paid recasts once the existing board can win at the next attack.
+// This is a payoff bound, not a cap on the printed spell or on human play.
+class BuybackProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Buyback"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. Repeated Sprout Swarm can grow combat damage within a main phase." }; }
+    bool OffersPaidBuyback(const GameState& s, const CardDefinition& def) const override;
+};
+
 class DonateProvider : public DeckProvider
 {
 public:

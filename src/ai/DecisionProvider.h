@@ -1531,6 +1531,9 @@ public:
     // true -> every deck without a rule is byte-identical. WorldfireProvider holds Rift Bolt for the combo.
     virtual bool OffersCastNow(const GameState& /*s*/, int /*controller*/, const CardDefinition& /*def*/) const
     { return true; }
+    // A paid buyback cast returns its physical card to hand. Decks with a repeatable
+    // loop may stop offering the paid variant after its payoff is already secured.
+    virtual bool OffersPaidBuyback(const GameState&, const CardDefinition&) const { return true; }
     virtual bool OffersSuspend(const GameState& /*s*/, int /*controller*/, const CardDefinition& /*def*/) const
     { return true; }
 

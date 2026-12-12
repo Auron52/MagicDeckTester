@@ -11,13 +11,93 @@ Exploration, Capsize, Sprout Swarm, Spell Burst, Memory Crystal, Semblance
 Anvil, Whispers of the Muse, Brainstorm, Forest, Birds of Paradise,
 Windswept Heath, Polluted Delta, and Utopia Sprawl. There is no sideboard.
 
-Stage 1 coverage (`logs/buyback-coverage-initial.json`) reports six missing
+Stage 1 coverage (`logs/buyback-coverage-initial.json`) reported six missing
 cards: Capsize, Sprout Swarm, Spell Burst, Memory Crystal, Semblance Anvil,
-and Whispers of the Muse. All other cards are marked full, subject to review
-of their bracket notes. Battlefield hold policy for both fetchlands must be
-reviewed separately. Card research, implementation, viewer decisions,
-analyzer/profile work, and Stage 5 verification are pending.
+and Whispers of the Muse. Stage 2 now covers all 16 distinct deck cards.
+Battlefield hold policy for both fetchlands is a separate Stage 4 review.
+Analyzer/profile work and Stage 5 verification remain pending.
+
+## Stage 2 implementation and checks
+
+Live Scryfall research established: Capsize `{1}{U}{U}` with buyback `{3}`
+returns any target permanent; Sprout Swarm `{1}{G}` has convoke, buyback `{3}`,
+and makes a green 1/1 Saproling; Spell Burst `{X}{U}` has buyback `{3}` and
+counters a spell only when X equals its mana value; Memory Crystal `{3}`
+reduces buyback costs by `{2}` for all players; Semblance Anvil `{3}` may
+imprint a nonland card from hand and discounts spells sharing any card type by
+`{2}`; Whispers of the Muse `{U}` draws one with buyback `{5}`.
+
+The six entries and their parameters are added to `cards.json`. Source edits
+cover optional generic buyback and its return destination, Crystal's
+reduction, noncreature convoke variants for Sprout, Capsize any-permanent
+targeting, and Anvil's linked imprint and discount. The Spell Burst rider now
+selects X equal to its target spell's mana value, offers a buyback choice,
+prices both in the shared spell bill, counters the target, and returns the
+physical Spell Burst card when buyback is paid. Its target is an own spell
+because the passive opponent never casts. Spell Burst cannot be cast alone
+without a spell on the stack. The goldfish engine has no opponent-turn
+priority window, so its ordinary defensive counterspell use is outside the
+timing model; this has no expected effect against the passive opponent.
+Viewer reachability needs verification in Stage 5.
+
+The autonomous Buyback provider is selected by Memory Crystal's buyback
+reduction or Semblance Anvil's imprint parameter, ahead of the generic
+fetchland signature. Generic buyback is unrestricted. Its only deck-specific
+cut stops offering paid Sprout Swarm after the creatures already on board have
+guaranteed unblocked lethal damage on the next attack against the passive
+opponent; human play still offers the paid cast. The hand-entry breakpoint
+notices a bought-back physical card even when its ID was in hand at cast start,
+so a returned Sprout can be recast in the same turn.
+
+Viewer choices: Capsize targets every targetable permanent on either side;
+Sprout offers ordinary/buyback and convoke count variants, then asks for each
+physical creature tapped, including available mana dorks; Anvil asks which
+nonland card to imprint or allows decline and displays the linked exiled card;
+Spell Burst exposes the self-counter rider and optional buyback where the
+main-phase stack model can reach it. Crystal has no activated choice. The
+viewer decision registry records these paths. The live protocol still needs
+Stage 5 verification.
+
+The first linked Release build passed. A control scenario on an unrelated deck
+then exposed a mixed-object crash: TurnSolver had started compiling before the
+DecisionProvider virtual-hook edit while its object timestamp came afterward.
+A clean four-job rebuild passed, the unrelated control scenario passed, and a
+second incremental build passed after the Convoke fixes. Sprout's convoke uses
+the cast-time payment helper so two casts cannot claim the same tapped body;
+human play chooses each physical body, and failed payment untaps its attempted
+convoke bodies. The count menu omits taps that would pay no mana. The viewer's
+fallback line validator returns Unsupported when it has no enumerated Convoke
+plan, because it cannot reconstruct the physical tap set; matched Convoke
+plans get a normal accept or choose verdict. Capsize records its target's card
+number for resolution and sends a paid-buyback spell to the graveyard if that
+target becomes illegal.
+
+Nine targeted scenarios in `test/scenarios/buyback_*.json` pass on the rebuilt
+Release binary. With Memory Crystal, three Forests and two Islands, a bought
+Sprout in main one returns to hand and the same card is cast again in main two;
+the two-token attack wins on turn five. A two-Sprout line with two initial
+tokens offers exactly one payable plan, never a second use of either tapped
+token. A single green token can pay Sprout's green pip with only an Island
+available. The viewer asks for an exact Convoke body and honors a choice of
+Birds of Paradise over an interchangeable token. With two Crystals and three
+tokens, a zero-mana bought Sprout can recur, create the fifth token, and stop
+after the next attack is lethal. Anvil can imprint a chosen Memory Crystal;
+the other Crystal is then cast from the one remaining mana. Declining imprint
+leaves both Crystals in hand and the second cast unavailable. Capsize bounces
+an opponent land, and Spell Burst counters a Sprout on our own stack so Sprout
+does not create a token. These exercise the available main-phase Spell Burst
+path; opponent-turn priority remains outside the Goldfish timing model.
+
+Static JSON, Python syntax, coverage-only (16/16 full), viewer decision audit
+(`--no-sweep`), and `git diff --check` pass. A full dynamic viewer sweep and
+multi-depth search convergence remain for Stage 5.
+
+The mandatory live card-cost audit matched all 823 checked cards (exit 0).
+The six new field snapshots were fetched; the full offline field audit checked
+1,039 cards with zero hard mismatches and zero unfetched entries (exit 0).
+The field audit's structural `convoke` keyword mapping is in shared-branch
+commit `2e85cfe4e`, because Sprout models convoke through its card parameter.
 
 Normal work uses six threads. A shared-branch push-lease landing may use
-twelve. The Donate analysis is landed and paused; its full cast-order review
-and main-two-only tuning are deferred until this deck analysis is complete.
+twelve. Donate landed as `8513f5506`; its full cast-order review and
+main-two-only tuning remain deferred until this deck analysis is complete.

@@ -295,7 +295,8 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     // "Exile Living Wish": a self-exiling spell goes to EXILE instead.
     if (d != nullptr && d->params.exiles_self_on_resolve)
     { state.exile.push_back(entry.source); return; }
-    if (d != nullptr && IsWalkBuyback(*d, entry.tutor_target))
+    if (d != nullptr && (IsWalkBuyback(*d, entry.tutor_target)
+                      || IsManaBuyback(*d, entry.tutor_target)))
     {
         EnterHand(state, entry.controller_index, entry.source, HandEntryReason::Recur);
         return;
@@ -579,6 +580,29 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
             {
                 // Non-permanent custom spell: tutor / destroy-all-enchantments / cascade,
                 // then graveyard.
+                if (def.params.bounce_target_permanent && !entry.targets.empty())
+                {
+                    int live_target = -1;
+                    for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+                    {
+                        if (state.battlefield[bi].card.m_number == entry.enchant_target
+                            && SpellCanTargetPermanent(state, entry.controller_index,
+                                                       state.battlefield[bi]))
+                        { live_target = bi; break; }
+                    }
+                    if (live_target >= 0)
+                    {
+                        ReturnPermanentToOwnersHand(state, live_target, def.card.m_name.str());
+                        SweepOrphanedAuras(state);
+                    }
+                    else
+                    {
+                        // The only target has become illegal. The spell fails to resolve, so
+                        // paying buyback does not return it to hand (CR 608.2b / 702.27a).
+                        state.players[entry.controller_index].graveyard.push_back(entry.source);
+                        return true;
+                    }
+                }
                 if (def.params.surgical_extraction)
                 { ResolveSurgicalExtraction(state, entry.controller_index, entry.tutor_target); }
                 if (entry.awaken && AwakenLandTargetIndex(state, entry.controller_index,

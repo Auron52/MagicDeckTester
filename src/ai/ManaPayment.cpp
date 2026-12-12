@@ -5207,6 +5207,24 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
             const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
             if (!pd) { continue; }
             const CardParams& pp = pd->params;
+            if (pp.anvil_spell_discount > 0 && p.anvil_imprinted_card_number > 0)
+            {
+                for (const Card& exiled : state.exile)
+                {
+                    if (exiled.m_number != p.anvil_imprinted_card_number) { continue; }
+                    const CardDefinition* imprint = CardDatabase::Instance().LookupCached(exiled);
+                    if (imprint == nullptr) { break; }
+                    constexpr CardType types[] = {CardType::Creature, CardType::Instant,
+                        CardType::Sorcery, CardType::Enchantment, CardType::Artifact,
+                        CardType::Planeswalker, CardType::Battle, CardType::Kindred};
+                    for (CardType type : types)
+                    {
+                        if (imprint->card.HasType(type) && def.card.HasType(type))
+                        { generic_reduction += pp.anvil_spell_discount; break; }
+                    }
+                    break;
+                }
+            }
             // (1) Ruby Medallion-style COLOUR cost reduction: each permanent you control whose
             // reduces_spell_color matches a colour in THIS spell's printed cost reduces its GENERIC
             // by 1 (floored at 0, stacks per copy). Without this on the EXECUTOR side it over-paid
@@ -5342,6 +5360,24 @@ ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, i
 
 ManaCost SoulfireDeclaredSpellCost(const CardDefinition& def, const GameState& state, int targets)
 { return EffectiveSpellCostImpl(def, state, 1, nullptr, nullptr, /*apply_delve=*/true, std::max(0, targets)); }
+
+ManaCost BuybackSpellCost(const CardDefinition& def, const GameState& state, int x)
+{
+    if (!def.params.buyback_cost.has_value()) { return EffectiveSpellCost(def, state); }
+    ManaCost extra = *def.params.buyback_cost;
+    for (const Permanent& p : state.battlefield)
+    {
+        const CardDefinition* source = CardDatabase::Instance().LookupCached(p.card);
+        if (source != nullptr)
+        { extra.generic = std::max(0, extra.generic - source->params.reduces_buyback_generic); }
+    }
+    ManaCost raw = def.card.m_mana_cost;
+    if (raw.has_x) { raw.generic += x * std::max(1, raw.x_pips); raw.has_x = false; raw.x_pips = 0; }
+    raw.generic += extra.generic;
+    raw.white += extra.white; raw.blue += extra.blue; raw.black += extra.black;
+    raw.red += extra.red; raw.green += extra.green; raw.colorless += extra.colorless;
+    return EffectiveSpellCostWithBase(def, state, raw);
+}
 
 ManaCost EffectiveSpellCostWithBase(const CardDefinition& def, const GameState& state,
                                     const ManaCost& alternate_base)
@@ -10389,17 +10425,29 @@ void AddManaCost(ManaCost& dst, const ManaCost& add)
     dst.colorless += add.colorless;
 }
 
-void AddRemandRiderCost(ManaCost& bill, const GameState& state, const std::string& remand_name)
+void AddRemandRiderCost(ManaCost& bill, const GameState& state, const std::string& remand_name,
+                       int target_mv, bool buyback)
 {
     if (remand_name.empty()) { return; }
     const CardDefinition* rd = CardDatabase::Instance().Lookup(remand_name);
     if (rd == nullptr) { return; }
-    AddManaCost(bill, EffectiveSpellCost(*rd, state));
+    if (rd->params.counter_target_spell_mv_x)
+    {
+        if (buyback) { AddManaCost(bill, BuybackSpellCost(*rd, state, target_mv)); }
+        else
+        {
+            ManaCost raw = rd->card.m_mana_cost;
+            raw.generic += target_mv;
+            raw.has_x = false; raw.x_pips = 0;
+            AddManaCost(bill, EffectiveSpellCostWithBase(*rd, state, raw));
+        }
+    }
+    else { AddManaCost(bill, EffectiveSpellCost(*rd, state)); }
 }
 
 std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDefinition& remand_def,
                                  bool post_combat, bool countered, const Card& x_card,
-                                 Card* remand_out)
+                                 Card* remand_out, int target_mv, bool buyback)
 {
     Player& p = state.players[controller];
     auto rit = p.hand.end();
@@ -10415,11 +10463,14 @@ std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDef
     if (remand_out != nullptr) { *remand_out = remand_card; }
     // The per-cast block every cast runs (apply_one / CastSpellFromHand, same order).
     ++state.spells_cast_this_turn;
-    state.mv_cast_this_turn += remand_def.card.m_mana_cost.ManaValue();
+    state.mv_cast_this_turn += remand_def.card.m_mana_cost.ManaValue()
+                               + (remand_def.params.counter_target_spell_mv_x ? target_mv : 0);
     if (post_combat) { NoteMain2StagerCast(state, remand_def); }
     if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
     // Paid in X's one bill as its own EffectiveSpellCost (AddRemandRiderCost): that share is what it spent.
-    FireOnCastTriggers(state, remand_def, EffectiveSpellCost(remand_def, state).ManaValue());
+    ManaCost rider_bill;
+    AddRemandRiderCost(rider_bill, state, remand_def.card.m_name.str(), target_mv, buyback);
+    FireOnCastTriggers(state, remand_def, rider_bill.ManaValue());
     FireProwess(state, remand_def);
     // Resolution: Remand returns X to hand; a hard counter puts it in the
     // owner's graveyard. Both use this combined-cast rider to target a spell.
@@ -10434,13 +10485,15 @@ std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDef
     const DrawBatchResult draws = DrawIntoHandDetailed(state, controller, want, HandEntryReason::Draw);
     p.cards_drawn_this_turn += draws.drawn;
     if (draws.satisfied < want) { state.player_lost_on_draw = true; }
-    p.graveyard.push_back(remand_card);
+    if (buyback && remand_def.params.buyback_cost.has_value())
+    { EnterHand(state, controller, remand_card, HandEntryReason::Recur); }
+    else { p.graveyard.push_back(remand_card); }
     // Remand has finished resolving: its draw's triggers (Niv-Mizzet's ping) go on the stack NOW,
     // above X (CR 603.3), so they resolve before an uncounterable X does. Without this flush the
     // caller's end-of-cast flush would run after X resolved, and a Niv-Mizzet, Parun that Remand
     // merely cantripped off would ping for a draw made before it entered. Idempotent (watermark).
     if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
-    return before;
+    return buyback && want == 0 ? p.hand.size() : before;
 }
 
 const CardDefinition* RemandChainLive(const GameState& state, int controller, const InternedName& a_name,
