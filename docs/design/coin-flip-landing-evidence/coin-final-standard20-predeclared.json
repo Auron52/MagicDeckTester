@@ -1,0 +1,34 @@
+{
+  "status": "PREDECLARED standard both/scenarios/strictrefs/suboptimal and20 actual CLI terminal games, NOT LAUNCHED",
+  "commit": "d36dbdac2c5c69c416498db96ab9696ac7ee731f",
+  "source_tree": "490276f9db69eacd078aeab15be597c76c7aaa5f",
+  "workers": 4,
+  "cap_gb": 9,
+  "viewer_as_gb": 4,
+  "dependency": {
+    "ready": true,
+    "dependency": "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-hinata-final-pool-v1",
+    "pid": 2760078,
+    "start": "50118653",
+    "note": "Wait true global execution/proof0; quality2 is measurement-only and never adoption permission"
+  },
+  "archive": {
+    "file": "coin-final-standard20-predeclared-prepared.tar.gz",
+    "bytes": 10863,
+    "sha256": "19dc4006e5911a525872b36a9cf6c838036b242266ceb6c715e768fc402daa57"
+  },
+  "files": {
+    "coin-final-combined-standard-v1/config.json": "13c28b283dfa5f6cfdccbb8e9758ad9e5c36bf2395fb7aafb3e9bbcad3751a0b",
+    "coin-final-combined-standard-v1/inherited-fd.json": "7ea82755706640042263b7f8f8f92cc035b2797b92d8296115078516855ab3cb",
+    "coin-final-combined-standard-v1/verify.py": "a46c1abd014f2038d58eb08e1fd9d692388ef2f073350ded3b099e97f690463e",
+    "coin-final-combined-standard-v1/run-harness.py": "e46c90f7906b8404ca7335737ab1932c8263b708d1faa541ba81d79f5b07a995",
+    "coin-final-combined-standard-v1/score.py": "63618c2d3c84790b3eb686024d8595a75ba50f1cd4165b513c54fcd287923a1b",
+    "coin-final-combined-standard-v1/body.sh": "8fcabc050ca21d030c9e2a09ab2b3aa14dfee8a46736dffbe2fb8f6081fe0fa1",
+    "coin-final-combined-standard-v1/run.sh": "159a676e6c959c7e0c03779eca6f6848a6256b1fb78713062f769b0d08c4f046",
+    "coin-final-combined-standard-v1/viewer-cli-audit.py": "4d09803b2f80c6f6ae1823f3f09e9dacca62db88876548aada9f55600b984052",
+    "coin-final-combined-standard-v1/queue.py": "93b0879bee6f94af4ada52f4fcbf7aedf4e7afaf4b3e13f5dd114dfebae5a0b8",
+    "coin-final-combined-standard-v1/queue-config.json": "4153352951d161fc9cc9bb5383ffbcbf588ba570f3f009c1f3b292aeebeedd1d",
+    "final-viewer-24a50160/summary.json": "e16cffdd565f7f0e495dc819346fa30efa0ab11b3cfcc1970b186a1396616435",
+    "coin-final-combined-standard-v1/queue-freeze.json": "9fe8b5de8dab7ef0a1ab3e1a4ea285a763a4525b749fba5a7f36a860206f3eed"
+  }
+}
