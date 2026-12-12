@@ -1,3 +1,34 @@
+## Dependent gates checkpoint — 2026-12-12 04:20 UTC
+
+Combined build-v2 remains ACTIVE/FROZEN5357; actualcompletion1191/session46884
+owns capture. Genuine combined PGO-v2 QUEUED2754772/session9811/completion1206,
+WAITING exact build2752441/start49894587 disappearance AND actualreceipt0/all
+build/focused/fullunit/proof0, then heavy.lock+2slots5GiB+actuallast2CPUaffinity.
+Named48eachHinata/CG/Coin, source/input/scripts5357queuefreezePASS. Retainsactual
+trainingmanifest/log/err and frozenmtg+mtg-analyze+SRC_TREE+TRAINED_ON, checks
+3jobs/144games and binary/training hashes on afterproof. V1 unlaunched historical
+preparation remains preserved. Source490/d36+alltrackedinputs/scripts frozen.
+
+Fresh heldout config stillreadyfalse, nowtargetsPGOv2; no games/PGOclaim. Exact
+all-searched-slower audit PREPARED at hinata-main2-prep-final-heldout-v1-audit,
+root552232PASS;13 scope corruption controls rejected. Parentactual0+allproofs,
+fullarmdicts/physicalseed/GI/heads/profile preserved, parsedabandon_units0,
+d8/b0/ignoreprofile, strictphysicalFNV/unitssum/traceGIseedresult/actualchild and
+binary/manifestSHA/noNCFD/signatures0. Execution0 and quality2 remain separate;
+validzero-slower path launchesnoengine. Nothing selected from partial results.
+
+Final standard --both memory plan is explicit4worker9GiB exception besideCG9,
+host3 (21GiB). Runallscenarios, VPC_SKIP1/SIDE_STAGES_SERIAL1 only to serialize
+external required stages: full strict VPC threads1/cap4, then suboptimalrequire-beat
+threads4/cap9, SAMEfrozenbinary/source. No reference gate skipped. Jobserver limits
+CPU, not aggregate memory; normal32/11 plusmultipleVPCchildren is unsafe here.
+Require freshmemory/nproc and no compiler overlap. Rootreview214944/e7e4e5.
+
+Combined d36Windows48928006798 exactHEADpending actual2144ba; watcher1203/
+session20318 live. Typedc5021020 andCG9dc1055 watchers remainlive. Owner25mnext
+04:26/2h05:46; v4ACKcoverage,rootactual04:12/rearmed2754622/session70692/cell3031
+next04:37. No takeover, cap/default/GT/PRIMARY/viewer mutation.
+
 ## Active owner checkpoint — 2026-12-12 04:10 UTC
 
 V3 remains sole writer/integrator; full Coin proper shared landing → PRIMARY
