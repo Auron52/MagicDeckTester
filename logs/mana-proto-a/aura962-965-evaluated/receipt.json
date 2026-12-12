@@ -1,0 +1,9 @@
+{
+  "status": "EVALUATED_NO_TRANSITION_MISMATCH",
+  "utc": "2026-12-12T20:41:49.412667+00:00",
+  "scope": "T3 EDF1060992 explicit plan with requested Overgrowth/Trace hostBrushland.962 generic IDs both retarget OvergrowthKitchen;963 exact IDs both retarget OvergrowthHub5, TraceBrush9.964 same exact IDs and actual A flags, unmarked T3 plan, same full agreement. All3focused build/test pass13assertions each. This isolates T3 transition only, not full T3/T5 search proof. Diagnostic removed, validated118 unit executable restored; no production fix or strategic prune.",
+  "baseline_test_sha256": "d460fbbe9f4049a58cd3d28b19c885de0e1248c81f0101318920f01d2c4006c5",
+  "verified_members": 20,
+  "archive_sha256": "c4a3f2fa8e11644ecaf5d259075a5d92596f8aa6bf1803b204ce922a6d1b4e59",
+  "source_tests_restored": true
+}

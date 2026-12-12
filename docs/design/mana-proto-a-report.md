@@ -7915,3 +7915,35 @@ Archive `edf957-961-validated` verifies1705members, preserving the complete
 pool, canonical timing views, each trace, unlimited checks and passed Windows938.
 The drawn-filter950-956 negative evaluation is archived separately (28members).
 No new strategy, provider prune, source fix, adoption, defaults or GT change.
+
+## 159. Isolate the new EDF observation before assuming a useful missing payment
+
+The T3 printed plan requests both Auras on Brushland9; actual replay attaches
+Trace there and retargets Overgrowth to Hub5. This alone is not a transition
+defect. Fresh focused962 compares the identical native explicit plan in rollout
+and executor: both agree. Exact physical IDs963 reproduce the actual hosts
+(Overgrowth5/Trace9) in both worlds. Enabling the actual A flags in964 still
+agrees; the T3 plan is unmarked, as in the original trace. Each fresh build and
+focused run exits0 with13assertions. The diagnostic is removed, and the validated
+i118 test executable is restored. No new Aura rule or production fix follows.
+
+Read959's complete replay separately from its returned search score: T3 returns
+a verified depth3 line winning5, but the diagnostic complete ApplyPlanDirect
+replay throughT5 still has opponent20 and only Cloud on our battlefield. The
+line is not currently a demonstrated legalT5 witness. A scored/resumed answer
+and a complete apply disagree; this does not yet identify which state or payment
+context caused that disagreement. Kitchen remains tapped in realT5 replay and
+its queued draw does not run. A useful original8 omission cannot be claimed
+from the returned score alone.
+
+Existing plain-cantrip BP_NODE OFF diagnostic966 preserves win/digest/finalFP
+and the mismatch, with work64064→64032. This changes searched generation and
+does not disable every possible breakpoint host. It is neither a fix nor an
+adoption recommendation. Before adding a payment path or excluding a strategy,
+obtain an engine-checked legalT5 continuation or establish why this proof is
+invalid on its complete starting board.
+
+Archive `aura962-965-evaluated` verifies20members; `edf966-refs967` verifies9.
+Reference954 checks all145 worktrees safe;967's fresh primary follow-up also
+passes, own0. Production source/tests match validated27ba. No local job remains
+running, no new source or CI-triggering change, and the goal remains ACTIVE.

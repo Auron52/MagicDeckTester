@@ -1,3 +1,12 @@
+Latest isolation (2026-12-12): report159 supersedes the immediate diagnosis below.
+The exact T3 Aura transition agrees in rollout/executor under native and A flags
+(963/964,13assertions each); diagnostic is removed. FD959 complete reapply itself
+fails to winT5 although search returned verifiedT5. No legalT5 witness exists yet;
+evaluate that before new payment machinery or strategic exclusion. Existing
+plain-cantrip BP_NODE OFF966 keeps the mismatch; it is not all hosts OFF and is
+not a fix. Source/tests restored to27ba, no local jobs. Full954 refs145 safe and
+fresh primary967 safe. Goal ACTIVE; current EDF means/CPU remain report158.
+
 Latest population continuation (2026-12-12): report158 records complete8000-game
 EDF957 on validated i119. All4000 original games keep exact play/work/finalFP;
 A has9source-earlier/0later/0lost. All four EDF cohort means improve, reused
