@@ -1652,7 +1652,10 @@ TEST_CASE("native main continuation: recorded preparation precedes continuation 
         return OpponentHasLost(copy) && !SelfHasLost(copy);
     });
     REQUIRE(winner != continuations.end());
-    base.bp_at = 0; base.bp_choice = static_cast<int>(winner-continuations.begin());
+    // The new post-draw resource opens site 9 first. That continuation is
+    // deliberately re-derived without records. Leave it untargeted and select
+    // the following deferred draw site, whose owned tail is actually recorded.
+    base.bp_at = 1; base.bp_choice = static_cast<int>(winner-continuations.begin());
     GameState forecast = initial;
     TurnSolver::ApplyPlanWithRecordsForTest(forecast,base,true);
     REQUIRE(OpponentHasLost(forecast));
