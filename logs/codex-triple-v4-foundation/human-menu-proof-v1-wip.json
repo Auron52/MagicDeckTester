@@ -1,0 +1,15 @@
+{
+  "utc": "2026-12-12T19:51:27.240581+00:00",
+  "status": "UNADOPTED/UNBUILT; bounded root review pending",
+  "files": {
+    "src/ai/TurnSolver.cpp": {
+      "before": "1b582749174fae9febdb0abc027e683ab1bf8c891ce2a5ec6013e29262545485",
+      "after": "442ffe661b923af4c782d81da8001d608104315e7361b8c2b96c85138350a355"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before": "b496f856d850bfb9ee2889ff5691712cdeb13136608df5a6ccc8c3b464be765a",
+      "after": "dd586ea3f8d43540c86446cfb90ed905fcf802a74dd7bc586b5b8a60223055b2"
+    }
+  },
+  "reason": "Contain copied human menu proof priority transfers; preserve incomplete proposals without completed-copy dedup/win inference; restore scoped sinks; real implicit payment fixture."
+}
