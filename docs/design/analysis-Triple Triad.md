@@ -1,3 +1,7 @@
+## Primitive build failure isolated to fixture expression — 2026-12-12 10:35 UTC
+
+Fresh v5 original414/0b8a53 ACTUAL exit1 (receipt persisteda939ed): production targets compiled, fixture compile rejected six direct doctest expressions on packed multiverse_free_cast_used bits. No tests ran. All3,785 frozen inputs verified unchanged afterward. Source unfrozen only after actual closure; six fixture expressions now explicitly materialize bool, with no production changes. Fresh v6 build follows; source freezes again through actual closure. Major native-exile land/owner/cast/viewer integration remains scratch only, including four new land fixture families and exact viewer checks (scratch66f0a4/0). No feature or deck-complete claim.
+
 ## Physical free-cast primitives ready for fresh verification — 2026-12-12 10:24 UTC
 
 Source13f326445 adds exact physical permission validation, an original-object OWM claim with failure rollback, and free-base additional-mana assembly before taxes/reductions. Four production fixture families cover kicker/entwine/splice/tax/reduction/X0, exact-self reveal, claim failure/phasing/blink/success, and live/stale/mismatched native-exile grants. This slice is UNBUILT; root bounded static review found no remaining blocker after the database-loader and explicit-include corrections. No card entry or casting host is enabled. Major emitter/applier/viewer/owner-route work remains incomplete in PRIMARY scratch; native-exile land transport and repeated upkeep priority remain open.

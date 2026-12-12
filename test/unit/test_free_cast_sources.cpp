@@ -90,17 +90,17 @@ TEST_CASE("free cast source: once use belongs to the original object through cos
     REQUIRE(FreeHandOrTopCastSourceIndex(s, 51) == 0);
     {
         FreeHandOrTopCastClaim failed(s, 51);
-        CHECK(s.battlefield.front().multiverse_free_cast_used);
+        CHECK(static_cast<bool>(s.battlefield.front().multiverse_free_cast_used));
         CHECK(FreeHandOrTopCastSourceIndex(s, 51) < 0);
     }
-    CHECK_FALSE(s.battlefield.front().multiverse_free_cast_used);
+    CHECK_FALSE(static_cast<bool>(s.battlefield.front().multiverse_free_cast_used));
     {
         FreeHandOrTopCastClaim failed(s, 51);
         s.phased_out_permanents.push_back(s.battlefield.front());
         s.battlefield.clear();
     }
     REQUIRE(s.phased_out_permanents.size() == 1);
-    CHECK_FALSE(s.phased_out_permanents.front().multiverse_free_cast_used);
+    CHECK_FALSE(static_cast<bool>(s.phased_out_permanents.front().multiverse_free_cast_used));
     s.battlefield.push_back(s.phased_out_permanents.front());
     s.phased_out_permanents.clear();
     {
@@ -109,16 +109,16 @@ TEST_CASE("free cast source: once use belongs to the original object through cos
         s.battlefield.push_back(permanent); // blink creates a fresh unused object
         cast.Commit();
     }
-    CHECK_FALSE(s.battlefield.front().multiverse_free_cast_used);
+    CHECK_FALSE(static_cast<bool>(s.battlefield.front().multiverse_free_cast_used));
     {
         FreeHandOrTopCastClaim cast(s, 51);
         cast.Commit();
     }
-    CHECK(s.battlefield.front().multiverse_free_cast_used);
+    CHECK(static_cast<bool>(s.battlefield.front().multiverse_free_cast_used));
     {
         FreeHandOrTopCastClaim invalid(s, 51); // cannot release somebody else's use
     }
-    CHECK(s.battlefield.front().multiverse_free_cast_used);
+    CHECK(static_cast<bool>(s.battlefield.front().multiverse_free_cast_used));
 }
 
 TEST_CASE("free cast source: exact source and current native exile grant are required")
