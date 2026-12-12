@@ -81,13 +81,18 @@ struct RootFilter
     bool include = true;
     std::vector<std::string> keys;
     const GameState* root = nullptr;   // the root state the keys were made for (RootKey's `root`)
+    // Root plans this filter admitted since it was installed (FilterScope resets it). An include filter that admitted
+    // a plan proves the candidate is PLAYABLE on the sample, whatever the search then returned (see SampleValue).
+    mutable int admitted = 0;
     bool Admit(const TurnSolver::Plan& p) const
     {
         if (!active) { return true; }
         const std::string k = RootKey(p, root);
         bool in = false;
         for (const std::string& x : keys) { if (x == k) { in = true; break; } }
-        return include ? in : !in;
+        const bool r = include ? in : !in;
+        if (r) { ++admitted; }
+        return r;
     }
 };
 inline thread_local RootFilter t_filter;
@@ -95,11 +100,32 @@ struct FilterScope
 {
     RootFilter saved;
     FilterScope(bool include, std::vector<std::string> keys, const GameState* root = nullptr) : saved(t_filter)
-    { t_filter.active = true; t_filter.include = include; t_filter.keys = std::move(keys); t_filter.root = root; }
+    {
+        t_filter.active = true; t_filter.include = include; t_filter.keys = std::move(keys); t_filter.root = root;
+        t_filter.admitted = 0;
+    }
     ~FilterScope() { t_filter = saved; }
     FilterScope(const FilterScope&) = delete;
     FilterScope& operator=(const FilterScope&) = delete;
 };
+
+// ONE CANDIDATE'S VALUE ON ONE SAMPLE, from the search with its root restricted to that candidate (`want`): `got` is
+// the root key of the line the search returned, `admitted` the plans the root filter admitted.
+//  * got == want: the line's win turn.
+//  * got == "<none>" and the root admitted the plan: NO WIN on this sample (max_turns + 1). FSLineWin keeps a line only
+//    for a plan that wins inside the horizon (its best starts at max_turns + 1, empty), so a playable plan that wins
+//    nowhere on this sample comes back as no line at all. It is a sample on which the plan LOSES or stalls -- the
+//    sweeper-shaped failure the K aggregate exists to count -- not a plan "not playable on this sample". (Defect found
+//    in the fixed-key K = 4 runs, 2026-12-12: these were scored -1 = absent and the candidate dropped; in a decision
+//    where one sample loses whatever it does, EVERY candidate was dropped and sample 0's answer played by default.)
+//  * otherwise -1, ABSENT: the root never admitted the plan (it names a card only another sample drew, e.g. a card a
+//    cantrip in the plan draws), or the search returned a different root (a filter leak; traced under MTG_NCK_TRACE).
+inline int SampleValue(const std::string& want, const std::string& got, int win_turn, int admitted, int max_turns)
+{
+    if (got == want) { return win_turn; }
+    if (got == "<none>" && admitted > 0) { return max_turns + 1; }
+    return -1;
+}
 
 // THE AGGREGATE (one candidate's values on the K samples; win turn, max_turns + 1 = no win in that sample).
 // Order: (1) more samples with a win -- the duel's outcome is win / loss, and a sample with no win is the sweeper-shaped

@@ -235,6 +235,48 @@ TEST_CASE("duel NC K: an Aura on a land fetched this turn is one root decision o
     CHECK(nck::RootKey(f1) != nck::RootKey(f2));
 }
 
+TEST_CASE("duel NC K: a playable plan that wins nowhere on a sample scores no-win there, not absent")
+{
+    // The defect the fixed-key K = 4 runs exposed (duel-nc.md 6.9): FSLineWin keeps a line only for a plan that wins, so
+    // the search restricted to a playable candidate that loses on a sample returned no line ("<none>"), which was scored
+    // -1 = absent and dropped the candidate. In a decision where one sample loses whatever it does, every candidate was
+    // dropped. The root filter now counts the plans it admitted: admitted + no line = no win on that sample.
+    EnsureCardsNck();
+    constexpr int kMax = 15;
+    const std::string want = "land=Forest";
+    CHECK(nck::SampleValue(want, want, 7, 1, kMax) == 7);                // the candidate's own line
+    CHECK(nck::SampleValue(want, "<none>", 0, 1, kMax) == kMax + 1);     // playable, no win: no-win
+    CHECK(nck::SampleValue(want, "<none>", 0, 0, kMax) == -1);           // never admitted: not playable here
+    CHECK(nck::SampleValue(want, "land=Island", 6, 1, kMax) == -1);      // a different root came back: absent
+    // The aggregate then counts that sample as lost: the plan that wins on every sample is picked over one that does not.
+    const std::vector<int> loses_one = { 5, 5, 5, nck::SampleValue(want, "<none>", 0, 1, kMax) };
+    CHECK(nck::Pick({ loses_one, { 6, 6, 6, 6 } }, kMax) == 1);
+
+    // The filter counts what it admitted, and a new scope starts from zero.
+    TurnSolver::Plan forest;
+    forest.land_decided = true;
+    forest.land_to_play = "Forest";
+    TurnSolver::Plan island = forest;
+    island.land_to_play = "Island";
+    {
+        nck::FilterScope f(true, { nck::RootKey(forest) });
+        CHECK(nck::t_filter.admitted == 0);
+        CHECK_FALSE(nck::t_filter.Admit(island));
+        CHECK(nck::t_filter.admitted == 0);
+        CHECK(nck::t_filter.Admit(forest));
+        CHECK(nck::t_filter.Admit(forest));
+        CHECK(nck::t_filter.admitted == 2);
+        {
+            nck::FilterScope g(true, { nck::RootKey(island) });
+            CHECK(nck::t_filter.admitted == 0);
+            CHECK(nck::t_filter.Admit(island));
+            CHECK(nck::t_filter.admitted == 1);
+        }
+        CHECK(nck::t_filter.admitted == 2);   // the outer scope's count is restored
+    }
+    CHECK_FALSE(nck::t_filter.active);
+}
+
 TEST_CASE("duel NC K: the opponent's joint samples are stratified, unbiased and keep the multiset")
 {
     CanonOn canon;

@@ -5106,7 +5106,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // less than K decision budgets, each sample searches again with every scored root plan EXCLUDED, and the
                     // plans it finds are scored on every sample too; an unlimited budget runs these rounds until no plan is
                     // left, so every root plan is findable. A plan whose key one sample cannot play (it names a card only
-                    // that sample drew) is not a root decision and is dropped. "[nc-k]" on stderr reports each decision.
+                    // that sample drew) is not a root decision and is dropped; a plan that is playable on a sample but wins
+                    // nowhere there scores no-win on it (nck::SampleValue). "[nc-k]" on stderr reports each decision.
                     const int s_nck = std::max(1, std::min(nck::t_k, 16));
                     if (s_nck > 1 && blindsearch::On() && !blindsearch::NoopOn() && !m_in_rollout && _bsv.has_value())
                     {
@@ -5155,7 +5156,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             return true;
                         };
                         for (const std::string& o : own) { add_cand(o); }
-                        int picked = 0, rounds = 0, dropped = 0;
+                        int picked = 0, rounds = 0, dropped = 0, nowin = 0;
                         long long extra = 0;
                         const int n_prop = static_cast<int>(cand.size());
                         TurnSolver::SearchLine chosen = line;
@@ -5204,7 +5205,20 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                             vp_here ? m_profile.value_play.escalation_r : -1.0,
                                             /*allow_chain_tape=*/!m_in_rollout);
                                         extra += pb.Used();
-                                        if (nck::RootKey(pl, &views[kk]) != cand[c]) { values[c][kk] = -1; continue; }
+                                        const std::string got = nck::RootKey(pl, &views[kk]);
+                                        if (got != cand[c])
+                                        {
+                                            // No win on this sample (the root admitted the plan, no line won) or
+                                            // absent (-1). nck::SampleValue.
+                                            values[c][kk] = nck::SampleValue(cand[c], got, pl.win_turn,
+                                                                             nck::t_filter.admitted, m_max_turns);
+                                            if (values[c][kk] < 0 && (s_fd_trace || EnvOn("MTG_NCK_TRACE")))
+                                            {
+                                                std::fprintf(stderr, "[nc-k]   absent cand %zu k=%d admitted=%d got {%s}\n",
+                                                             c, k, nck::t_filter.admitted, got.c_str());
+                                            }
+                                            continue;
+                                        }
                                         values[c][kk] = pl.win_turn;
                                         if (!have[c]) { cline[c] = std::move(pl); cdepth[c] = pd; have[c] = true; }
                                     }
@@ -5243,7 +5257,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             for (std::size_t c = 0; c < cand.size(); ++c)
                             {
                                 bool absent = false;
-                                for (int v : values[c]) { absent = absent || v < 0; }
+                                for (int v : values[c]) { absent = absent || v < 0; nowin += v > m_max_turns ? 1 : 0; }
                                 if (absent || cline[c].phases.empty()) { ++dropped; continue; }
                                 agg_vals.push_back(values[c]);
                                 agg_idx.push_back(c);
@@ -5260,7 +5274,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 for (std::size_t c = 0; c < cand.size(); ++c)
                                 {
                                     std::string vs;
-                                    for (int v : values[c]) { vs += " " + std::to_string(v); }
+                                    for (int v : values[c]) { vs += " " + (v > m_max_turns ? std::string("nw") : std::to_string(v)); }
                                     std::fprintf(stderr, "[nc-k]   cand %zu {%s} wt:%s\n", c, cand[c].c_str(), vs.c_str());
                                 }
                             }
@@ -5269,10 +5283,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         int agree0 = 0;
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
                         std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
-                                     "pick=%d changed=%d extra_units=%lld\n",
+                                     "pick=%d changed=%d extra_units=%lld nowin=%d\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
-                                     (n_prop > 1 && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra);
+                                     (n_prop > 1 && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin);
                         line = std::move(chosen);
                         searched_depth = chosen_depth;
                     }
