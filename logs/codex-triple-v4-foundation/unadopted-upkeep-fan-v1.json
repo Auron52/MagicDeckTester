@@ -1,0 +1,52 @@
+{
+  "base": "b09f7e549052b7e16cbec547c47b6f455ca9aeba",
+  "files": {
+    "src/ai/AIEngine.cpp": {
+      "after": "c224d562cc73e6a230ab5d942d21b9835f1b91f23bb411ef4c44c8d1846eee72",
+      "before": "8a98752a7337ebd33da59aefdeaba5c4e184100c7f1e69c626623fcbf1cd61c6"
+    },
+    "src/ai/AIEngine.h": {
+      "after": "b00918d821995590c67bfb838f7d8ed8f14b51da71bebba1c1a7a9e9e79dc190",
+      "before": "3d17495b0b2aab4b730077d53295b357e93dfe859a5badcc21bd70f3ac9eb2a9"
+    },
+    "src/ai/DecisionProvider.h": {
+      "after": "ea168ae40f4a0f676ba959145240a8cac493ea20c83e28dcf1f9683d15949ccb",
+      "before": "474f540cf3ac6e05621211f1ee9e2d6493a7873ab33bd00dddce83f445cebea2"
+    },
+    "src/ai/Dominance.h": {
+      "after": "2177767e0fd252f0c9009ba34c38e151e321b19724084dd8c874acddf52c741e",
+      "before": "ed6d5a7a1a81f51e891da84c7b414ec1bb3551d6ebcd5907b26d328cf110f7be"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "after": "aa5f76e0046f0f2b02d6528887a4566de481235d5972fad6ad3f4711d7872cbc",
+      "before": "0754ca44a48f122db7eb681052b2625f942000dfd0dc1032e137a79707186acb"
+    },
+    "src/ai/TurnSolver.h": {
+      "after": "062fb8793ee3ef20e7df9f63cde2499fc6c6310f7a4c733ac4d582d1ae661799",
+      "before": "1c090e66d33e162f922fab5d3d86e39a29194d817ee2efd4a89d9e5fe7622b89"
+    },
+    "src/core/CardOrigins.h": {
+      "after": "30a456a1063df363135ef1b3ec6f8fa4228002e8921872a0077f683c56634cd0",
+      "before": "cf0db8e2e5bac3b71586799b6885124e788235d4ac1b6a0b00833090a5433443"
+    },
+    "src/core/GameEngine.cpp": {
+      "after": "ab1542c86f17f247e41c09c2e45df1ec54ec17b7f0fcaccacd5d03a2d87b86c5",
+      "before": "b0698e71da00b53ed8774a1e0a7c9a2081248063a1fb2cc1dbe8628fddc7a953"
+    },
+    "src/core/GameState.h": {
+      "after": "bd55e972a6e8a58ee155cc53d57d389b1d944eaaa5a9a224cd5a437d38e3e00f",
+      "before": "281f470411b8d62c14fd0076887b956ac04ba192089c9fbaa2f16bcf92f378c7"
+    },
+    "src/core/UpkeepPriority.h": {
+      "after": "fb96dbd8e82f0c1be246f37856ae2d75563d2ab0ab5f92a68f64c0639c1a75a2",
+      "before": "bc9b675bbc83293faf31d774655a7dc28a6a98f8f659d191f374d91bf99fad82"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "after": "f9ef2a8161401eb06076047d5a873100c0038da3dd30051636ccab5a5937a3da",
+      "before": "a3b84c2bfa12f687d832cf87b11f926fba30aeee88bebbd2786dd9872c12cdae"
+    }
+  },
+  "gzip_sha256": "4b795f61d6788506c42d2af4f24fa0117063ff4d144c5a540ab94629ad131c33",
+  "patch_sha256": "098dbd3855d5f544e0a2c50b665997c4393a730fdf10b689b504eb1339bf7a4a",
+  "scope": "Unadopted/unbuilt owned priority fan, Plan/state transport, exact ranks and current-node backfill; four production fixture families drafted. Root budget correction reviewed only; full host/rank review pending. No card entry or deck run."
+}

@@ -1,3 +1,11 @@
+## Pending-key build running; owned lazy fan draft archived — 2026-12-12 13:20 UTC
+
+V20 sourceb09f7e549 FROZEN3,788 paths, wrapper2874140/start53172953/session92814, exclusive final-only881 verified79bc9a. Explicit registration requires both pending-spell/miracle fixture families. Same two4GiB development slots; no actual result yet.
+
+Concrete unadopted source archived as unadopted-upkeep-fan-v1.patch.gz plus full before/after hash certificate. It carries immutable owned scripts by content through Plan/SearchLine/GameState, exact menu-rank AND full-payload replay, cursor identity, lazy boundary branching and a current-upkeep searched backfill using the extracted post-priority draw suffix. NeedChoice and rejected prefixes are separately unscored; finite adaptive work binds the existing budget witness; incomplete one-rollout results cannot become default passes or losses. Root's bounded budget/caller findings were corrected and re-reviewed; full host/rank/fan review and actual fixtures remain pending. Four production families drafted for content/cursor/rank, unaffordable miracle rejection, finite/null-budget boundary transport and real upkeep backfill. SOURCE IS SCRATCH ONLY, UNAPPLIED/UNBUILT. General remaining-cost/deferred-trigger/APNAP, tutor resolution-time choices, full viewer, card entries and deck analysis remain open.
+
+Owner870 verified next13:30:50,2h14:05:52. V5 actual96 watcher2873715/start53161568/session95590 next13:31:53. Root fresh reference safety3756/5c9d3f/0:197 trees SAFE. Same active goal; Triple active/Coin parked/four held launchers unchanged. No closed-host/crash wake guarantee.
+
 ## Actual fetch/sequence pass; pending priority keys integrated — 2026-12-12 13:10 UTC
 
 V19 original833/54656d ACTUAL exit0 (persist6e9a34): seven new families registered; focused55/1,470, human52/1,486, prune1/17, routine640/2,734,716 all PASS;9,144 signatures0mismatch. All3,788 frozen inputs unchanged/after.exit0. Original logs/commands/proofs archived under v19. Count-one fetched entry/shock and repeated tutor responses are now runtime verified in this bounded scope.
