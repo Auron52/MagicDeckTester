@@ -71,6 +71,12 @@ struct Option
     // spell's permanent targets -- battlefield indices -- are re-found by card number after it (DuelRunner GenericWindow).
     // An option that removes a target must not set this (it sets `counter`, or is not offered).
     bool remap_spell_targets = false;
+    // AfterCast, a spell with SEVERAL targets that the option makes only PARTLY illegal (Searing Blaze: its creature
+    // exiled or blinked by the Wave, its player still there): the active-state card numbers of the permanent targets it
+    // made illegal. The spell still resolves for the rest (CR 608.2b); the driver drops these from its fixed-burn pin
+    // (DuelRunner DropPinTargets), because a blinked permanent comes back under the SAME card number here although it is
+    // a new object the spell cannot reach (CR 400.7). Empty = nothing dropped.
+    std::vector<int> drop_spell_targets;
 };
 
 // The window a responder's menu is asked for.
