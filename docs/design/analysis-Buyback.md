@@ -199,6 +199,163 @@ instrumented wall from 24.15 to 32.14 seconds, with the same loss. Although
 the T2 root walk shrank (503,861 to 422,594 visits), later search expanded.
 The price lever was rejected for Buyback; it remains off by default.
 
+A fresh PGO+LTO build trained on 12 Buyback and 12 Hinata games completed on
+the committed source tree (`a7848c611389b53b49ce29a8af3428371fbdcf6d`).
+Both `build/PGO/mtg` and `build/PGO/mtg-analyze` were installed with the
+matching `SRC_TREE` stamp. A paired six-worker, depth-5 sample on that same
+binary used disjoint seeds 7600–7611, Buyback budget 20 ms, and Hinata budget
+30 ms. Hinata finished 12/12 with 78,237 summed per-game elapsed ms
+(6,520 ms/game). Buyback
+finished 11/12 before the five-minute cohort cap; those eleven consumed
+387,540 summed per-game elapsed ms (35,231 ms/completed game), including seed 7611 at 108,168
+ms and 611,877 work units. Even if the missing game cost zero, the 12-game
+Buyback average would be at least 32,295 ms, 4.95 times Hinata and above the
+3-times cost ceiling of 19,559 ms/game. Seed 7609 was still running when the
+cohort stopped, so this is a lower bound, not a full pooled gate. The fixed
+1,000-game Stage 4 analyzer remains deferred until a measured cost reduction.
+
+The depth-5 seed 7611 census completed with the same loss after 245 seconds of
+instrumented wall time. The T1 and T2 full-search roots spent 23.9 and 49.3
+seconds respectively while charging only 84,113 and 119,677 work units; their
+enumerators entered 26.0 and 59.8 million subcases. Across the game,
+Brainstorm put-backs expanded 1,124 base plans into 66,770 variants and were
+attributed 74.3 seconds (30.3% of instrumented wall). Capsize still appeared
+in 35,491 candidate plans because the existing cast gate permits it whenever
+we own Semblance Anvil, after which all permanent targets were enumerated.
+
+A separate, default-off `MTG_BUYBACK_CAPSIZE_TARGETS=1` experiment restricts
+autonomous Capsize targets to our Semblance Anvil in those states. Human and
+`MTG_UNPRUNED` keep all legal targets. The targeted own-Anvil line and human
+opponent-Forest line both passed. On the same Release binary, depth-5 seed
+7611 remained a loss and changed from 210.1 seconds / 611,877 units to 174.3
+seconds / 907,575 units. Known depth-3 seed 7102 remained a T7 win, and seed
+7105 remained a loss with identical work units. The modest and variable cost
+effect does not close the cost gate, so the target hook stays default off.
+
+The seed 7611 T2 census also reported 38,015,483 site-1 duplicate-source
+rejections, but its initial clause table omitted counter riders. A short
+scenario staging that T2 hand attributed every one of 541,228 and 488,868
+rejections in two root rows to the `kDupRemand` rule; all other twelve
+duplicate-source clauses were zero. This isolates the Spell Burst self-counter
+rider's cross-group product. A separate default-off
+`MTG_BUYBACK_SELF_COUNTER_PRUNE=1` experiment omits Spell Burst from the
+autonomous counter-rider family before target expansion. Human and unpruned
+play retain the full legal rider. This is a deck-specific Goldfish dominance
+candidate: the passive opponent casts no spells, and none of Buyback's cards
+benefits from countering one of our own spells. The exact T2 hand reduced
+odometer positions 759,545 to 59,149 in one root and 682,930 to 51,074 in
+another, removing all 1,030,096 Remand-clause rejections while preserving
+charged units and scored candidates. Seed 7611 through T2 similarly reduced
+19,376,644 Remand-clause rejections to zero and odometer positions 26.78 to
+2.17 million; instrumented decision wall fell 5.94 to 2.68 seconds. A
+sequential full-game depth-5 seed 7611 remained the same loss/digest and
+improved 82.22 to 69.43 seconds, although charged units rose 611,877 to
+735,692. Known depth-3 seed 7105 improved from a loss to T8. Seed 7102,
+however, regressed from T7 to T8: the first replay divergence was T4 main 1,
+where the full search cast two paid Sprouts but the rider-pruned search cast
+Memory Crystal. The T7 line never uses Spell Burst, so it remains legal; the
+change is budget/order sensitivity. The rider prune stays default off.
+
+The existing `MTG_FOLD_SEARCH_ODO=1` exact-copy lever with
+`MTG_FOLD_VERIFY=1` did not shrink the staged T2 search: 1,442,739
+odometer positions, 9,034 units and 4,325 scored candidates in both arms.
+Its strict source-equivalence rule cannot fold Anvil imprint choices or
+Sprout buyback/convoke variants, despite the larger theoretical copy-fold
+projection in the branch-shape report. No full-game A/B was warranted. A
+separate default-off `MTG_REMAND_RADIX_SKIP=1` experiment now hoists only the
+existing `kDupRemand` illegal pair rule into the odometer. On one Release
+binary, the staged T2 state kept 4,325 scored candidates and 9,034 units in
+all arms: normal DFS took 321 ms, ordinary carry 337 ms, and carry with the
+Remand skip 279 ms. The skip removed 1,030,268 leaf Remand rejections. Seed
+7611 through T2 also kept the same digest (`98d3ab4c3327368e`), 34,511 scored
+candidates, and 89,978 units; normal DFS took 5.70 seconds and carry with the
+skip 4.70 seconds, removing 19,376,644 leaf Remand rejections. These are
+local cost checks. A corrected build that mirrors each walker's selected-card
+order preserved the T2 digest and scored count; its T2 time improved 5.43 to
+4.28 seconds. Known seed 7102 kept its T7 win and digest, but scored candidates
+shifted 33,339 to 33,599; seed 7105 improved from a loss to T8 with candidates
+565,970 to 565,571. Skipping illegal subsets changes finite-budget work
+accounting, so this is not byte-identical search. The full seed 7611 kept its
+loss and digest but slowed 91.90 to 104.95 seconds, with charged units rising
+611,877 to 734,427. **Keep this exact-admission skip off by default**; the
+local rejection saving did not improve the hard full game.
+
+A staged seed-7102 T1 Brainstorm resolution with the exact opening hand after
+playing Island and the exact three draws (Spell Burst, Polluted Delta, second
+Memory Crystal) showed why the single-putback rule misses the T7 setup. At one
+land, its per-card rank zero puts back **both Memory Crystals**. The full-search
+T7 line instead puts Exploration deep and the second Crystal on top, drawing
+that Crystal on T2. Protecting one Crystal at one land in the single rule moved
+rank zero to Sprout on top / Crystal deep; it did not recover the line, so that
+threshold change was reverted. The single rule remains default off.
+
+A separate default-off `MTG_BUYBACK_BRAINSTORM_TWO_PLANS=1` experiment uses the
+existing scored cantrip plan hooks. It admits one best present-state discard
+pair and one pair that places a Memory Crystal on top for the next draw, with
+a different card beneath. The scorer protects one Sprout at one land, one
+Crystal when uncast, and Anvil imprint fodder when relevant; against the
+passive opponent it sheds Spell Burst or Capsize first. It does not choose
+Exploration specifically for seed 7102's future fetch-shuffle result. In the
+staged post-Brainstorm hand, its two admitted choices are Crystal top / Spell
+Burst deep and the reverse order. A direct probe verified that the fast
+`PutBackPickAt` resolver and materialized `PutBackCandidates` agree on both
+ranks even with duplicate physical Crystals. The targeted
+`buyback_brainstorm_crystal_next_draw.json` and T5 Sprout fixtures pass; the
+Sprout line wins on T5.
+
+At depth 3/budget 20, seed 7102 still wins T8 versus full search's T7 under
+the original shuffle, while seed 7105 improves from a loss to T8. With
+search/execution shuffle salts decoupled, seed 7102 matches full search on
+both checked pairs: salt 1/1001 wins T8 and salt 2/1002 wins T7. The unsalted
+T7 line's exact deep card was selected before a fetch shuffle and is not a
+robust reason to force Exploration into the two-plan representative. A
+same-binary depth-5/budget-20 seed 7611 stayed a loss in both arms: full
+put-back search took 73.17 seconds / 611,877 units, while two plans took
+39.90 seconds / 512,604 units, a 45.5% wall reduction. On that same Release
+binary, Hinata depth-5/budget-30 seed 7611 took 4.38 seconds, so this one
+Buyback loss is still 9.1 times the control; a one-seed ratio is not the
+pooled cost gate. The switch remains default off pending wider quality and
+cost checks. A full seed-7611 branch census with two plans took 68.46 seconds
+instrumented and charged 467,846 units. Brainstorm fell to 986 branching
+appearances; the remaining overlapping action mass was Sprout 52,789, Sprawl
+40,207, Anvil 32,948, Capsize 28,045, Crystal 25,698, and Whispers 18,688.
+The hottest T6 and T7 main-1 roots took 20.68 and 16.37 seconds and rejected
+40.1 million and 33.7 million Spell Burst `kDupRemand` combinations. The T4
+and T5 roots rejected another 30.1 million and 21.4 million. The existing
+default-off self-counter prune is the next isolated cost/quality experiment;
+these counts do not justify adopting it without paired outcomes.
+
+On the same Release binary, combining the two-plan Brainstorm experiment with
+the default-off Spell Burst self-counter prune reduced the hard seed 7611 to
+25.87 seconds / 316,185 units, still a loss. The matched Hinata seed 7611 took
+4.38 seconds at its depth-5/budget-30 setting, making this one Buyback game
+5.91 times the control. Seed 7102 remained a T8 win at the original shuffle;
+with decoupled salt 1/1001 it remained T8 and with salt 2/1002 it retained the
+T7 win. Seed 7105 remained a T8 win, but its cost increased from 18.83 seconds
+/ 468,806 units with two plans alone to 27.29 seconds / 689,471 units with
+the self-counter cut. Adding the separate Capsize-target restriction to all
+three flags made seed 7611 slower again at 29.06 seconds / 456,260 units,
+still a loss. Seeds 7102 and 7105 remained T8. With the Capsize-target flag enabled,
+the human scenario still offered Capsize targeting the opponent's Forest.
+All three experiments remain default off. These paired checks do not establish
+the fixed Stage-4 cost gate or wider outcome parity.
+
+A budgeted depth-5 seed-7611 run with `MTG_LASTPLY_NOWIN_CENSUS=1` printed no
+eligible last-ply nodes. `WinlessCertificateActive` is limited to label and
+unbounded search, so a Buyback winless-turn certificate has no measured cost
+benefit for this representative Stage-4 game. A separate default-off
+`MTG_BUYBACK_M2_NO_REACH=1` experiment uses the existing
+`PostCombatCannotKillOptIn` hook: every card in this 60-card pool can make the
+opponent lose only through combat, and Sprout tokens created after combat lack
+haste. The hook skips second-main search only at a kill-only horizon or FSL
+cutoff; it preserves ordinary main-2 development and human/unpruned choices.
+The T5 Sprout recast fixture still wins under this switch. On the hard
+depth-5/budget-20 seed 7611, an instrumented run with the switch on kept the
+same loss digest and 316,185 units, but reported zero kill-only turns and no
+FSL-edge skip. It therefore saved no work in that representative game and
+remains default off. The same-binary baseline measured 75.80 seconds versus
+77.24 seconds with rollout instrumentation, which is not a clean timing pair.
+
 A live Stage 5h viewer audit on the committed, default-on Capsize/Sprawl
 binary used six games from seed 9001 through turn 8. It supplied a nonexistent
 temporary profile path, so the engine used its defaults while Stage 4 is
@@ -225,3 +382,73 @@ them. Heath might profit from staying on the battlefield to shuffle away
 Brainstorm put-backs, but that needs a measured case. Delta is legacy
 immediate outside Mill, so a provider `ConsiderFetchHold` override alone
 cannot enable its autonomous hold. Both remain pending evidence.
+
+### 2026-12-12 policy handoff
+
+The next default-off Buyback policies implement the user's current priorities:
+fetch Breeding Pool when legal and life is above 3 (fall back to ordinary
+targets if Pool is absent); usually name blue with Utopia Sprawl, switching to
+green when at least two blue sources and fewer than two green sources exist;
+offer an inert instant for Semblance Anvil before draw spells or an extra
+Sprout, while preserving the last Sprout; and share a present-state discard
+order across Brainstorm, cleanup, and Anvil. The discard order protects the
+needed Sprout and reducer route, about two lands plus one usable accelerator
+in an empty tight opener, and one draw spell; extra mana drops in priority
+once about four mana is available. Humans and `MTG_UNPRUNED` keep full legal
+menus. Separate switches are `MTG_BUYBACK_POOL_FETCH`,
+`MTG_BUYBACK_SPRAWL_BLUE_RULE`, `MTG_BUYBACK_ANVIL_FODDER`,
+`MTG_BUYBACK_DISCARD_ORDER`, and `MTG_BUYBACK_DISCARD_SINGLE` (all default
+off). Existing `MTG_BUYBACK_BRAINSTORM_TWO_PLANS` and
+`MTG_BUYBACK_SELF_COUNTER_PRUNE` also remain default off.
+
+The current Release build completed with exit 0, and all 26
+`test/scenarios/buyback_*.json` fixtures passed. These include the same-turn
+paid Sprout recast, Convoke payment and body choice, human Anvil imprint and
+decline, Pool and no-Pool fetches including low life, Sprawl choices, the T5
+Brainstorm/Sprout win, early and late discard ranking, and unpruned paid
+Sprout. A staged no-green Brainstorm probe put back the unusable Sprawl and
+Birds. `git diff --check` passed. The dynamic viewer audit from the earlier
+stable binary passed all seven expected decision types in six games; a new
+profile-backed audit remains due after Stage 4.
+
+Same-binary Release depth-3/budget-20 seed 7102 control won T7 in 8.699 s /
+95,885 units. The full joint switch bundle above plus two-plan Brainstorm
+and self-counter pruning won T8 in 16.700 s / 139,596 units. Isolated
+Pool-first was the cause of that original-seed slowdown (T8, 35.235 s /
+279,051 units); Sprawl-blue alone, Anvil-fodder alone, and discard-order
+alone all retained the T7 win and took 7.776 s / 87,150 units, 7.894 s /
+89,478 units, and 8.297 s / 97,040 units respectively. The control and
+Pool-first win traces both *actually fetched Breeding Pool on T2*; their
+first divergence was a T1 Brainstorm putback chosen by finite-budget search.
+With search/execution shuffle salts decoupled, control and Pool-first were
+identical in both checked pairs: 1/1001 won T8 with the same digest and
+2/1002 won T7 with the same digest. Thus the original T7 discrepancy does
+not establish that Pool is a bad fetch target.
+
+At seed 7105 depth 3/budget 20, control lost by T8 in 76.647 s / 1,170,464
+units, while the joint bundle won T8 in 20.333 s / 300,794 units. At hard
+seed 7611 depth 5/budget 20, both arms lost by T8; control took 112.526 s /
+611,877 units and joint took 37.396 s / 326,703 units. Same Release binary
+Hinata depth 5/budget 30 seed 7611 took 6.057 s, so this one Buyback tail
+remains 6.17 times Hinata. This is not a pooled cost gate.
+
+A disjoint three-game depth-3/budget-20 cohort at seeds 7800–7802 took
+167.139 s / 3,442,001 units in control and 127.756 s / 2,602,620 units
+with the joint bundle. Control lost games 0 and 1 and won game 2 on T8;
+joint lost all three. The T8 loss is a quality blocker for the joint bundle.
+On a single-game seed-7802 replay, **two-plan Brainstorm alone** lost by T8
+in 73.505 s / 1,344,974 units; self-counter pruning alone retained T8 in
+78.738 s / 2,204,525 units; the new policy flags without either older cut
+retained T8 in 58.505 s / 1,346,434 units. Therefore the two-plan rule,
+not the new policy rules or self-counter cut, causes this held-out miss.
+Keep two-plan Brainstorm off. The exact first Brainstorm divergence and
+decoupled-salt classification for seed 7802 are still pending.
+
+Stage 4's fixed 1,000-game analyzer/profile, formal same-run cost gate,
+profile-backed viewer audit, broader quality verification, and landing remain
+open. The fixed cost gate previously failed at a 4.95-times-Hinata lower
+bound, and no present candidate has established the required pooled 3-times
+cost ceiling. The next investigation should measure the surviving branch
+families with the new policy flags and two-plan Brainstorm disabled, then
+seek a quality-preserving reduction; Sprout phase pruning is not assumed safe
+because main-1 can convoke with creatures that will tap to attack.

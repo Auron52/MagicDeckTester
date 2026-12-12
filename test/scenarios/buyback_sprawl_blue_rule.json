@@ -1,0 +1,23 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "turn": 2,
+  "resume_at": "main1",
+  "on_the_play": true,
+  "opponent_life": 20,
+  "legacy_passive_opponent_lands": true,
+  "battlefield": [{"name": "Forest"}],
+  "hand": ["Utopia Sprawl"],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 2,
+  "floating_mana": {"G": 1},
+  "validate_line": "cast=Utopia Sprawl",
+  "expect_verdict": "accept",
+  "expect_variants": 1,
+  "expect_variants_all_contain": "X=2",
+  "env": {
+    "MTG_BUYBACK_SPRAWL_BLUE_RULE": "1"
+  }
+}

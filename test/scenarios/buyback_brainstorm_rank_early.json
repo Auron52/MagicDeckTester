@@ -1,0 +1,41 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "turn": 1,
+  "resume_at": "main1",
+  "on_the_play": true,
+  "opponent_life": 20,
+  "legacy_passive_opponent_lands": true,
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 1,
+  "env": {
+    "MTG_BUYBACK_BRAINSTORM_SINGLE": "1",
+    "MTG_BUYBACK_DISCARD_ORDER": "1"
+  },
+  "battlefield": [],
+  "lands_played_this_turn": 1,
+  "hand": [
+    "Brainstorm",
+    "Forest",
+    "Breeding Pool",
+    "Birds of Paradise",
+    "Sprout Swarm",
+    "Semblance Anvil",
+    "Memory Crystal",
+    "Whispers of the Muse"
+  ],
+  "library_top": [
+    "Island",
+    "Exploration",
+    "Utopia Sprawl"
+  ],
+  "floating_mana": {
+    "U": 1
+  },
+  "expect_log_sequence": [
+    "CAST_SPELL Brainstorm",
+    "REVEAL Brainstorm (put back): Exploration, Birds of Paradise"
+  ]
+}

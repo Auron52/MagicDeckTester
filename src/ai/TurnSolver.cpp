@@ -28407,6 +28407,83 @@ static int SurgicalRadixCut(const SurgicalSourcePre& p, const SurgicalRadixPre& 
     return 0;
 }
 
+// Hoist only the group/group part of kDupRemand into the odometer. A rider
+// and a second cast of its target's physical hand slot cannot coexist; two
+// riders of the same name also have a canonical target-slot ordering. The
+// leaf still checks auto-selected and independent actions. The rider/rider
+// ordering follows each leaf's selected-vector order: Solve sorts by candidate
+// index, while EnumeratePlans keeps group order. Carrying from the
+// lower of the two fixed group digits skips only positions containing the
+// same illegal pair, in the same order as the ordinary mixed-radix walk.
+struct RemandRadixPre
+{
+    struct Conflict { int group; int choice; };
+    std::vector<std::vector<std::vector<Conflict>>> by_option;
+    std::vector<int> rider_groups;
+};
+
+static bool RemandPairConflict(const Action& rider, const Action& other, bool rider_first)
+{
+    if (rider.remand_by.empty()) { return false; }
+    if (other.kind == Action::Kind::CastFromHand && other.hand_index >= 0
+        && other.hand_index == rider.hand_index) { return true; }
+    return rider_first && !other.remand_by.empty() && other.remand_by == rider.remand_by
+        && ((rider.remand_slot < other.remand_slot)
+            != (rider.hand_index < other.hand_index));
+}
+
+static RemandRadixPre BuildRemandRadixPre(const std::vector<Action>& cands,
+                                         const std::vector<std::vector<int>>& groups,
+                                         bool sorted_selection)
+{
+    static const bool on = EnvOn("MTG_REMAND_RADIX_SKIP"); // DEFAULT OFF; exact-branch A/B
+    RemandRadixPre out;
+    if (!on || groups.size() < 2) { return out; }
+    out.by_option.resize(groups.size());
+    for (int g = 0; g < static_cast<int>(groups.size()); ++g)
+    {
+        out.by_option[g].resize(groups[g].size() + 1);
+        bool has_conflict = false;
+        for (int k = 1; k <= static_cast<int>(groups[g].size()); ++k)
+        {
+            const Action& rider = cands[groups[g][k - 1]];
+            if (rider.remand_by.empty()) { continue; }
+            for (int h = 0; h < static_cast<int>(groups.size()); ++h)
+            {
+                if (h == g) { continue; }
+                for (int j = 1; j <= static_cast<int>(groups[h].size()); ++j)
+                {
+                    const bool rider_first = sorted_selection
+                        ? groups[g][k - 1] < groups[h][j - 1] : g < h;
+                    if (RemandPairConflict(rider, cands[groups[h][j - 1]], rider_first))
+                    { out.by_option[g][k].push_back({ h, j }); has_conflict = true; }
+                }
+            }
+        }
+        if (has_conflict) { out.rider_groups.push_back(g); }
+    }
+    return out;
+}
+
+struct RemandRadixVerdict { bool conflict = false; int cut = 0; };
+static RemandRadixVerdict RemandRadixCut(const RemandRadixPre& pre,
+                                        const std::vector<int>& choice)
+{
+    RemandRadixVerdict out;
+    for (int g : pre.rider_groups)
+    {
+        const int k = choice[g];
+        if (k <= 0) { continue; }
+        for (const RemandRadixPre::Conflict& c : pre.by_option[g][k])
+        {
+            if (choice[c.group] != c.choice) { continue; }
+            out.conflict = true;
+            out.cut = std::max(out.cut, std::min(g, c.group));
+        }
+    }
+    return out;
+}
+
 struct SubsetFilterPre
 {
     bool lifegain_removal  = true;   // SubsetHasUnbackedLifegainRemoval
@@ -52397,6 +52474,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             for (const Permanent& target : state.battlefield)
             {
                 if (!SpellCanTargetPermanent(state, state.active_player_index, target)) { continue; }
+                if (!DecisionUnpruned()
+                    && !ResolveProvider(state).OffersPermanentBounceTarget(state, def, target)) { continue; }
                 Action v = a;
                 v.enchant_target = target.card.m_number;
                 actions.push_back(std::move(v));
@@ -52521,13 +52600,20 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // decline and each distinct imprinted name; the entered copy stores its card number.
             if (HumanPlayActive()) { actions.push_back(a); continue; }
             { Action v = a; v.chosen_x = 0; actions.push_back(std::move(v)); }
+            std::vector<int> eligible;
             for (const Card& card : state.players[state.active_player_index].hand)
             {
                 if (card.m_number == ap.hand[i].m_number) { continue; }
                 const CardDefinition* candidate = CardDatabase::Instance().LookupCached(card);
                 if (candidate == nullptr || candidate->card.IsLand()) { continue; }
+                eligible.push_back(card.m_number);
+            }
+            const std::vector<int> offered = DecisionUnpruned() ? eligible
+                : ResolveProvider(state).AnvilImprintCandidates(state, state.active_player_index, def, eligible);
+            for (int card_number : offered)
+            {
                 Action v = a;
-                v.chosen_x = card.m_number;
+                v.chosen_x = card_number;
                 actions.push_back(std::move(v));
             }
             continue;
@@ -62343,7 +62429,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 const CardDefinition* rd = CardDatabase::Instance().LookupCached(ap.hand[i]);
                 if (rd != nullptr && (rd->params.counters_target_spell_to_hand
-                    || rd->params.counters_target_spell_to_graveyard)) { rm_slots.push_back(i); }
+                    || rd->params.counters_target_spell_to_graveyard)
+                    && (HumanPlayActive() || DecisionUnpruned()
+                        || ResolveProvider(state).AdmitCounterRiderCard(
+                            state, state.active_player_index, *rd))) { rm_slots.push_back(i); }
             }
         }
         if (!rm_slots.empty())
@@ -73769,6 +73858,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                                && BuildFoldPrefixMap(cands, groups, independent, auto_sel, fold_map) > 0;
         const SurgicalRadixPre surgical_radix =
             BuildSurgicalRadixPre(surgical_source, groups, independent, auto_sel);
+        const RemandRadixPre remand_radix = BuildRemandRadixPre(cands, groups, /*sorted_selection=*/true);
         // MTG_FOLD_ODO_VERIFY=1: do not skip; run the LEAF clause on the COMPLETE selection and
         // report any position the digit test would have removed but the leaf would have kept. The
         // digit test is sound only if its rejections are a SUBSET of the leaf's, and that is a claim
@@ -73816,7 +73906,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // MTG_WALK_DFS: the plain scalar walk as a pruned DFS (PlainOdometerDfs) -- the same selections
         // handed to consider() in the same order; the carry loop below is skipped. Stops once the walk's
         // budget is spent (every later consider() would return at its walk_exhausted test).
-        if (WalkDfsOn() && !gate_on && !copy_pred_on && !dep_pred_on && !fold_pred_on && !mana_audit_on
+        if (WalkDfsOn() && remand_radix.rider_groups.empty()
+            && !gate_on && !copy_pred_on && !dep_pred_on && !fold_pred_on && !mana_audit_on
             && PlainDfsCostsSound(groups, cand_mv))
         {
             // MTG_VAMP_PREFILTER (see VampPrefilterOn): the visits consider() would end at the Vampires
@@ -73905,7 +73996,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             // loop rather than building `sel` for each of 2^num_ind doomed positions. (Dropping this
             // cost ~2.4pp on burn/Knights, callgrind 2026-07-29.)
             const int surgical_cut = SurgicalRadixCut(surgical_source, surgical_radix, groups, choice);
-            const bool outer_ok = !copy_skip && surgical_cut == 0 && (gate_on
+            const RemandRadixVerdict remand_cut = RemandRadixCut(remand_radix, choice);
+            const bool outer_ok = !copy_skip && surgical_cut == 0 && !remand_cut.conflict && (gate_on
                 ? (mblock > 0 || gate->ind_block
                    || mcost <= gate->pool_total + mgain + gate->ind_gain_all
                                + ManaGateTriangular(mgy + gate->ind_gy_all))
@@ -74012,7 +74104,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             // dependency run, so the two compose as the LARGER digit: a run carried from a higher
             // digit contains the lower one's. (mana_cut == 0 is the ordinary step.)
             const int walk_cut = std::max({dep_cut, (mana_cut_jump && mana_cut > 0) ? mana_cut : 0,
-                                           surgical_cut});
+                                           surgical_cut, remand_cut.cut});
             // RADIX CUT (MTG_EQUIP_COPY_SKIP): every position from here until digit `cp_fix_g` next
             // changes holds the same violating pair, so jump straight past them all. When a run is
             // carried from a HIGHER digit it contains this whole run (its positions keep digit
@@ -101438,6 +101530,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                                && BuildFoldPrefixMap(cands, groups, independent, auto_sel, fold_map) > 0;
         const SurgicalRadixPre surgical_radix =
             BuildSurgicalRadixPre(surgical_source, groups, independent, auto_sel);
+        const RemandRadixPre remand_radix = BuildRemandRadixPre(cands, groups, /*sorted_selection=*/false);
         // Per-action mana values, hoisted out of the per-position legacy-scalar loop below. Solve's
         // twin walker has had this since "ManaValue was ~6% of a Melira game as a sum recomputed per
         // position per digit" (see cand_mv there) -- THIS mirror never got it, and the per-position
@@ -101468,7 +101561,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         bool done = false;
         // MTG_WALK_DFS: Solve's twin (PlainOdometerDfs) -- the same selections handed to eval_and_push
         // in the same order, for the plain scalar walk only (no metalcraft bound, no diagnostic).
-        if (WalkDfsOn() && !gate_on && !copy_pred_on && !dep_pred_on && !fold_pred_on && !mcw.on
+        if (WalkDfsOn() && remand_radix.rider_groups.empty()
+            && !gate_on && !copy_pred_on && !dep_pred_on && !fold_pred_on && !mcw.on
             && !s_walk_diag && PlainDfsCostsSound(groups, cand_mv))
         {
             const bool fso = FoldSearchOdometerOn(state);
@@ -101591,7 +101685,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             // loop rather than building `sel` for each of 2^num_ind doomed positions. (Dropping this
             // cost ~2.4pp on burn/Knights, callgrind 2026-07-29.)
             const int surgical_cut = SurgicalRadixCut(surgical_source, surgical_radix, groups, choice);
-            const bool outer_ok = !copy_skip && surgical_cut == 0 && (mc_cut < 0 || mcw_verify) && (gate_on
+            const RemandRadixVerdict remand_cut = RemandRadixCut(remand_radix, choice);
+            const bool outer_ok = !copy_skip && surgical_cut == 0 && !remand_cut.conflict
+                && (mc_cut < 0 || mcw_verify) && (gate_on
                 ? (mblock > 0 || gate->ind_block
                    || mcost <= gate->pool_total + mgain + gate->ind_gain_all
                                + ManaGateTriangular(mgy + gate->ind_gy_all))
@@ -101711,7 +101807,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             // the larger digit: a run carried from a higher digit contains the lower one's.
             int g = 0;
             const int walk_cut = std::max({(mc_cut > 0 && !mcw_verify) ? mc_cut : 0, dep_cut,
-                                           surgical_cut});
+                                           surgical_cut, remand_cut.cut});
             if (walk_cut > 0)
             {
                 for (int d = 0; d < walk_cut; ++d)
@@ -157914,7 +158010,7 @@ static long long MtgTurnCensusFlag(int f)   // nodekind's non-exclusive plan fla
     X(sub_passed,         MtgTurnCensusShapeSum(&shapestats::Slot::passed))                       \
     X(sub_rej_dupsrc,     MtgTurnCensusShapeSum(&shapestats::Slot::rej_dup))                      \
     X(sub_rej_dupsrc_s1,  MtgTurnCensusShapeSum(&shapestats::Slot::rej_dup_s1))                   \
-    /* ...and WHICH of its nine clauses did the rejecting. The predicate is named for sac sources    \
+    /* ...and WHICH clause did the rejecting. The predicate is named for sac sources                 \
      * but is really "one use per source per plan", so on a deck with no sacrifice outlet it can     \
      * still own most of the walk -- Snow's first run put 73.9% of all subset visits here, which is  \
      * unusable as evidence until the clause is named. `dupc_fold_prefix` should read 0 unless       \
@@ -157928,6 +158024,10 @@ static long long MtgTurnCensusFlag(int f)   // nodekind's non-exclusive plan fla
     X(dupc_permability,    MTG_TURN_CENSUS_CV(dupclause::g_hits[dupclause::kPermAbility]))        \
     X(dupc_fold_prefix,    MTG_TURN_CENSUS_CV(dupclause::g_hits[dupclause::kFoldPrefix]))         \
     X(dupc_pod,            MTG_TURN_CENSUS_CV(dupclause::g_hits[dupclause::kPod]))                \
+    X(dupc_remand,         MTG_TURN_CENSUS_CV(dupclause::g_hits[dupclause::kRemand]))             \
+    X(dupc_pitch,          MTG_TURN_CENSUS_CV(dupclause::g_hits[dupclause::kPitch]))              \
+    X(dupc_copies,         MTG_TURN_CENSUS_CV(dupclause::g_hits[dupclause::kCopies]))             \
+    X(dupc_fireblast_pin,  MTG_TURN_CENSUS_CV(dupclause::g_hits[dupclause::kFireblastPin]))       \
     X(sub_rej_sacmana,    MtgTurnCensusShapeSum(&shapestats::Slot::rej_mana))                     \
     X(sub_rej_fodder,     MtgTurnCensusShapeSum(&shapestats::Slot::rej_fodder))                   \
     X(rollout_calls,      MTG_TURN_CENSUS_CV(g_rollout_calls))                                    \

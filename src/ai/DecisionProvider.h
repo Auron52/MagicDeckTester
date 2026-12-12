@@ -1658,6 +1658,11 @@ public:
     // (CycloneProvider: a mana-value ceiling, MTG_CYCLONE_REMAND_MAX_MV).
     virtual bool AdmitRemandRider(const GameState& /*s*/, int /*controller*/,
                                   const CardDefinition& /*target*/) const { return true; }
+    // AdmitCounterRiderCard -- may this counterspell create on-stack rider
+    // variants at all? Checked before target expansion; human and unpruned play
+    // keep the full printed option set.
+    virtual bool AdmitCounterRiderCard(const GameState& /*s*/, int /*controller*/,
+                                       const CardDefinition& /*rider*/) const { return true; }
     // AdmitRemandOnRemand -- may a second Remand target a first Remand (Action::remand_chain_by: A on any
     // spell X, B on A; X resolves, A back to hand, B draws)? Read wherever a Remand rider is offered (the
     // hand-cast post-pass and the Cyclone free-cast pin). `remand` = the Remand being targeted (A).
@@ -1769,6 +1774,10 @@ public:
     // Orders Isochron Scepter's optional instant-imprint variants. The full legal
     // menu remains available regardless of this score.
     virtual int ScepterImprintValueBonus(const GameState&, const CardDefinition&) const { return 0; }
+    // Semblance Anvil's autonomous imprint menu. The executor and human viewer
+    // retain the complete legal menu; a deck provider may narrow search choices.
+    virtual std::vector<int> AnvilImprintCandidates(const GameState&, int,
+        const CardDefinition&, const std::vector<int>& eligible) const { return eligible; }
 
     // UntapLoopRouteEnabled -- does this deck get the MECHANICAL UNTAP-LOOP GO-OFF (AccomplishedAlchemist,
     // 2026-10-20; AlchemistComboRouteOffer / AlchemistComboRouteApply in DecisionProviders.cpp) as a
@@ -3025,6 +3034,13 @@ public:
     // a deck provider may omit this branch. Human play always sees every legal stack spell.
     virtual bool OffersSpellBounceTarget(const GameState& s, const CardDefinition& def) const
     { (void)s; (void)def; return true; }
+
+    // Autonomous permanent-bounce target fan. Providers may remove targets
+    // whose bounce cannot help this deck's goldfish; human and unpruned play
+    // bypass this hook. Generic search keeps every legal permanent.
+    virtual bool OffersPermanentBounceTarget(const GameState& s, const CardDefinition& def,
+                                             const Permanent& target) const
+    { (void)s; (void)def; (void)target; return true; }
 
     // Kicked Tide Shaper's land targets. Zero represents the legal kicked cast when
     // no land exists (its ETB target trigger cannot be put on the stack). Generic

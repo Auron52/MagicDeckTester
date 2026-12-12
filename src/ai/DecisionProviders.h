@@ -5820,13 +5820,44 @@ public:
     const char* Name() const override { return "Buyback"; }
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Repeated Sprout Swarm can grow combat damage within a main phase." }; }
+    // This 60-card pool can make the opponent lose only through combat. Sprout
+    // tokens made after combat lack haste; Capsize, Spell Burst and Whispers
+    // have no post-combat kill effect. Revisit if the deck list gains one.
+    bool PostCombatCannotKillOptIn() const override;
     bool OffersPaidBuyback(const GameState& s, const CardDefinition& def) const override;
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool AdmitCounterRiderCard(const GameState& s, int controller,
+                               const CardDefinition& rider) const override;
+    bool OffersPermanentBounceTarget(const GameState& s, const CardDefinition& def,
+                                     const Permanent& target) const override;
+    std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller,
+        const CardParams& fetch_pp, const std::vector<std::string>& ranked) const override;
+    int OnPlayFetchWidth(const GameState& s, const CardDefinition& fetch) const override;
+    void LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand,
+        bool basic_only, bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+        std::vector<std::vector<std::string>>& picks) const override;
+    int LandSearchFetchPickWidth(const GameState& s, int controller, int count, int to_hand,
+        bool basic_only, bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+        const std::vector<std::vector<std::string>>& picks) const override;
+    bool LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const override;
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller,
                                           const CardDefinition& def) const override;
+    std::vector<int> AnvilImprintCandidates(const GameState& s, int controller,
+        const CardDefinition& anvil, const std::vector<int>& eligible) const override;
+    std::vector<int> CleanupDiscardShedOrder(const GameState& s,
+        const std::vector<std::string>* required_pieces) const override;
+    std::vector<int> CleanupDiscardCandidates(const GameState& s,
+        const std::vector<std::string>* required_pieces) const override;
     bool PutBackRankingPerCard(const GameState& s) const override;
     std::vector<int> PutBackRanking(const GameState& s, int controller) const override;
     bool PutBackSingleCandidate(const GameState& s) const override;
+    bool CantripReadinessOf(const GameState& s, int controller, CantripReadiness& out) const override;
+    bool ScoreTopDisposition(const GameState& s, int controller, const CantripReadiness& r,
+                             const TopDispositionView& view, int& score_out) const override;
+    bool CantripPlansActive(const GameState& s, bool putback) const override;
+    int CantripFanCap(const GameState& s, bool putback) const override;
+    bool CantripPlanOf(const GameState& s, int controller, const CantripReadiness& r,
+                      const TopDispositionView& view, int& plan_out) const override;
 };
 
 class DonateProvider : public DeckProvider

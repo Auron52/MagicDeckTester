@@ -30879,6 +30879,12 @@ namespace
     const BuybackProvider        g_buyback;
 }
 
+bool BuybackProvider::PostCombatCannotKillOptIn() const
+{
+    static const bool on = EnvOn("MTG_BUYBACK_M2_NO_REACH"); // DEFAULT OFF; =1 tests cutoff-only main-2 skip
+    return on && !HumanPlayActive() && !DecisionUnpruned();
+}
+
 bool BuybackProvider::OffersPaidBuyback(const GameState& s, const CardDefinition& def) const
 {
     if (DecisionUnpruned()) { return true; }
@@ -30923,6 +30929,106 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
     return DeckProvider::OffersCastNow(s, controller, def);
 }
 
+bool BuybackProvider::AdmitCounterRiderCard(const GameState& s, int controller,
+                                             const CardDefinition& rider) const
+{
+    static const bool prune = EnvOn("MTG_BUYBACK_SELF_COUNTER_PRUNE"); // DEFAULT OFF; =1 tests passive Goldfish dominance
+    if (prune && !HumanPlayActive() && !DecisionUnpruned()
+        && rider.card.m_name == InternedName("Spell Burst"))
+    {
+        // The passive opponent casts nothing, and this deck has no cast or
+        // graveyard payoff. Countering our own spell only spends mana and
+        // prevents its resolution. The physical Burst remains imprint fodder.
+        return false;
+    }
+    return DeckProvider::AdmitCounterRiderCard(s, controller, rider);
+}
+
+bool BuybackProvider::OffersPermanentBounceTarget(const GameState& s, const CardDefinition& def,
+                                                   const Permanent& target) const
+{
+    static const bool prune = EnvOn("MTG_BUYBACK_CAPSIZE_TARGETS"); // DEFAULT OFF; =1 tests Anvil-only targets
+    if (!prune || !EnvOn("MTG_BUYBACK_CAPSIZE_PRUNE", true)
+        || HumanPlayActive() || DecisionUnpruned()
+        || def.card.m_name != InternedName("Capsize")) { return true; }
+
+    // The passive opponent's permanents cannot change our kill. Bouncing a
+    // different own permanent costs mana without increasing this deck's mana
+    // or combat damage. Anvil is the exception: recasting it can reimprint.
+    return target.controller_index == s.active_player_index
+        && target.card.m_name == InternedName("Semblance Anvil");
+}
+
+static bool BuybackPoolFetchOn()
+{
+    static const bool on = EnvOn("MTG_BUYBACK_POOL_FETCH"); // DEFAULT OFF; =1 tests Pool-first autonomous fetches
+    return on;
+}
+
+static bool BuybackPoolFetchConfident(const GameState& s, int controller)
+{ return s.players[static_cast<std::size_t>(controller)].life > 3; }
+
+static bool BuybackPoolInLibrary(const GameState& s, int controller)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    return std::any_of(pl.library.begin(), pl.library.end(), [](const Card& c)
+    { return c.m_name == InternedName("Breeding Pool"); });
+}
+
+void BuybackProvider::LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand,
+    bool basic_only, bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+    std::vector<std::vector<std::string>>& picks) const
+{
+    DeckProvider::LandSearchFetchPickOrder(s, controller, count, to_hand, basic_only,
+        share_land_type, subtype, subtype_alt, picks);
+    if (!BuybackPoolFetchOn() || HumanPlayActive() || DecisionUnpruned(UnprunedGate::Fetch)
+        || !BuybackPoolFetchConfident(s, controller) || !BuybackPoolInLibrary(s, controller)) { return; }
+    std::stable_partition(picks.begin(), picks.end(), [](const std::vector<std::string>& pick)
+    { return pick.size() == 1 && pick.front() == "Breeding Pool"; });
+}
+
+bool BuybackProvider::LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const
+{
+    if (!DeckProvider::LandSearchPickOrderKey(s, controller, key)) { return false; }
+    if (BuybackPoolFetchOn())
+    {
+        // The base uses bits 0..4, 22..27 and 32..63. The fetch order and
+        // width also depend on these three state predicates and the play mode.
+        key |= std::uint64_t{1} << 5;
+        key |= static_cast<std::uint64_t>(BuybackPoolFetchConfident(s, controller)) << 6;
+        key |= static_cast<std::uint64_t>(BuybackPoolInLibrary(s, controller)) << 7;
+        key |= static_cast<std::uint64_t>(HumanPlayActive()) << 8;
+        key |= static_cast<std::uint64_t>(DecisionUnpruned(UnprunedGate::Fetch)) << 9;
+    }
+    return true;
+}
+
+int BuybackProvider::LandSearchFetchPickWidth(const GameState& s, int controller, int, int,
+    bool, bool, std::uint16_t, std::uint16_t,
+    const std::vector<std::vector<std::string>>& picks) const
+{
+    if (BuybackPoolFetchOn() && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Fetch)
+        && BuybackPoolFetchConfident(s, controller) && !picks.empty()
+        && picks.front().size() == 1 && picks.front().front() == "Breeding Pool") { return 1; }
+    return static_cast<int>(picks.size());
+}
+
+std::vector<std::string> BuybackProvider::FetchSearchCandidates(const GameState& s, int controller,
+    const CardParams& fetch_pp, const std::vector<std::string>& ranked) const
+{
+    if (BuybackPoolFetchOn() && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Fetch)
+        && BuybackPoolFetchConfident(s, controller) && !ranked.empty()
+        && ranked.front() == "Breeding Pool") { return FetchTopPickOnly(ranked); }
+    return DeckProvider::FetchSearchCandidates(s, controller, fetch_pp, ranked);
+}
+
+int BuybackProvider::OnPlayFetchWidth(const GameState& s, const CardDefinition& fetch) const
+{
+    if (BuybackPoolFetchOn() && (!BuybackPoolFetchConfident(s, s.active_player_index)
+        || !BuybackPoolInLibrary(s, s.active_player_index))) { return 0; }
+    return DeckProvider::OnPlayFetchWidth(s, fetch);
+}
+
 std::vector<int> BuybackProvider::EtbChoiceCandidates(const GameState& s, int controller,
                                                        const CardDefinition& def) const
 {
@@ -30933,6 +31039,26 @@ std::vector<int> BuybackProvider::EtbChoiceCandidates(const GameState& s, int co
     const int blue = static_cast<int>(Color::Blue) + 1;
     const int green = static_cast<int>(Color::Green) + 1;
     out.erase(std::remove_if(out.begin(), out.end(), [&](int c) { return c != blue && c != green; }), out.end());
+    static const bool blue_rule = EnvOn("MTG_BUYBACK_SPRAWL_BLUE_RULE"); // DEFAULT OFF; =1 tests one-color rule
+    if (!blue_rule || out.size() < 2) { return out; }
+    int blue_sources = 0, green_sources = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != controller) { continue; }
+        if (q.card.m_name == InternedName("Utopia Sprawl"))
+        {
+            blue_sources += q.chosen_color == static_cast<int>(Color::Blue);
+            green_sources += q.chosen_color == static_cast<int>(Color::Green);
+            continue;
+        }
+        const CardDefinition* source = CardDatabase::Instance().LookupCached(q.card);
+        if (source == nullptr) { continue; }
+        const std::vector<Color>& colors = EffectiveProducesFor(s, controller, *source, &q);
+        blue_sources += std::find(colors.begin(), colors.end(), Color::Blue) != colors.end();
+        green_sources += std::find(colors.begin(), colors.end(), Color::Green) != colors.end();
+    }
+    const int preferred = blue_sources >= 2 && green_sources < 2 ? green : blue;
+    out.erase(std::remove_if(out.begin(), out.end(), [preferred](int c) { return c != preferred; }), out.end());
     return out;
 }
 
@@ -30942,79 +31068,341 @@ static bool BuybackBrainstormSingleOn()
     return on;
 }
 
-std::vector<int> BuybackProvider::PutBackRanking(const GameState& s, int controller) const
+static bool BuybackBrainstormTwoPlansOn()
 {
-    std::vector<int> order = DeckProvider::PutBackRanking(s, controller);
-    if (!BuybackBrainstormSingleOn() || HumanPlayActive() || DecisionUnpruned()
-        || controller != s.active_player_index) { return order; }
+    static const bool on = EnvOn("MTG_BUYBACK_BRAINSTORM_TWO_PLANS"); // DEFAULT OFF; =1 tests two put-back roles
+    return on;
+}
 
-    // The generic cleanup order can shed Sprout ahead of basic lands. That loses a
-    // known T5 kill when two Crystals and three Saprolings are already in play:
-    // Brainstorm must keep the Sprout it just drew to make two paid casts now.
-    int crystals = 0, anvils = 0, lands = 0;
+// One present-state shed order feeds Brainstorm, cleanup, and Anvil's imprint
+// choice. The final copy of Sprout is the win condition; draw spells are also
+// instant imprint fuel, so an inert Burst/Capsize is protected only if it is
+// the remaining suitable imprint for a pending Anvil.
+static std::vector<int> BuybackDiscardOrder(const GameState& s, int controller, std::vector<int> order)
+{
+    if (controller < 0 || controller >= static_cast<int>(s.players.size())) { return order; }
+    int crystals_on_board = 0, anvils_on_board = 0, instant_anvils_on_board = 0;
+    int mana_capacity = 0, board_lands = 0;
+    bool instant_anvil_online = false;
     for (const Permanent& q : s.battlefield)
     {
         if (q.controller_index != controller) { continue; }
-        if (q.card.m_name == InternedName("Memory Crystal")) { ++crystals; }
-        else if (q.card.m_name == InternedName("Semblance Anvil")) { ++anvils; }
-        if (q.card.IsLand()) { ++lands; }
+        if (q.card.m_name == InternedName("Memory Crystal")) { ++crystals_on_board; }
+        if (q.card.m_name == InternedName("Semblance Anvil"))
+        {
+            ++anvils_on_board;
+            for (const Card& exiled : s.exile)
+            {
+                if (exiled.m_number != q.anvil_imprinted_card_number) { continue; }
+                if (exiled.IsInstant())
+                { instant_anvil_online = true; ++instant_anvils_on_board; }
+            }
+        }
+        const CardDefinition* source = CardDatabase::Instance().LookupCached(q.card);
+        if (q.card.IsLand())
+        { ++board_lands; mana_capacity += source == nullptr ? 1 : std::max(1, source->params.produces_amount); }
+        else if (q.card.m_name == InternedName("Birds of Paradise")) { ++mana_capacity; }
+        else if (q.card.m_name == InternedName("Utopia Sprawl") && q.aura_attached_to != 0)
+        { ++mana_capacity; }
     }
     const Player& pl = s.players[static_cast<std::size_t>(controller)];
-    std::vector<int> keep(static_cast<std::size_t>(pl.hand.size()), 0);
-    auto keep_copies = [&](InternedName name, int count, int priority)
+    int sprout_count = 0, instant_draw_count = 0, whispers_count = 0;
+    int anvil_count = 0, crystal_count = 0, hand_lands = 0;
+    int inert_count = 0;
+    for (const Card& c : pl.hand)
     {
-        // Protect the copies the generic rank already valued most. Extra copies
-        // remain available to put back, so duplication does not force a land tuck.
-        for (auto it = order.rbegin(); it != order.rend() && count > 0; ++it)
+        sprout_count += c.m_name == InternedName("Sprout Swarm");
+        anvil_count += c.m_name == InternedName("Semblance Anvil");
+        crystal_count += c.m_name == InternedName("Memory Crystal");
+        hand_lands += c.IsLand();
+        instant_draw_count += c.m_name == InternedName("Brainstorm")
+                           || c.m_name == InternedName("Whispers of the Muse");
+        whispers_count += c.m_name == InternedName("Whispers of the Muse");
+        inert_count += c.m_name == InternedName("Spell Burst") || c.m_name == InternedName("Capsize");
+    }
+    const bool combo_reduced = (instant_anvil_online && crystals_on_board > 0)
+        || instant_anvils_on_board >= 2;
+    const int surplus_reducer_keep = sprout_count == 0 && whispers_count > 0 ? 15 : 8;
+    const bool land_drop_open = pl.lands_played_this_turn < pl.LandDropsAvailable();
+    std::vector<int> keep(pl.hand.size(), 30);
+    for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+    {
+        const Card& c = pl.hand[static_cast<std::size_t>(i)];
+        if (c.m_name == InternedName("Spell Burst") || c.m_name == InternedName("Capsize")) { keep[i] = 5; }
+        else if (c.m_name == InternedName("Sprout Swarm")) { keep[i] = 25; }
+        else if (c.m_name == InternedName("Memory Crystal"))
+        { keep[i] = combo_reduced || crystals_on_board > 0 ? surplus_reducer_keep : 20; }
+        else if (c.m_name == InternedName("Semblance Anvil"))
+        { keep[i] = combo_reduced ? surplus_reducer_keep
+                    : ((crystals_on_board + crystal_count > 0 || anvils_on_board > 0) ? 20 : 40); }
+        else if (c.m_name == InternedName("Brainstorm") || c.m_name == InternedName("Whispers of the Muse"))
+        { keep[i] = 60; }
+        else if (c.IsLand())
+        {
+            // At four available mana, a land already past this turn's drop
+            // and a tapped Karoo are slower than an immediately usable drop.
+            keep[i] = mana_capacity >= 4
+                ? (!land_drop_open || c.m_name == InternedName("Simic Growth Chamber") ? 1 : 3)
+                : mana_capacity == 3 ? 63 : 52;
+        }
+        else if (c.m_name == InternedName("Birds of Paradise"))
+        { keep[i] = mana_capacity >= 4 ? 0 : mana_capacity == 3 ? 48 : 50; }
+        else if (c.m_name == InternedName("Utopia Sprawl"))
+        { keep[i] = mana_capacity >= 4 ? 2 : mana_capacity == 3 ? 48 : 50; }
+        else if (c.m_name == InternedName("Exploration"))
+        { keep[i] = mana_capacity >= 4 ? 1 : mana_capacity == 3 ? 35 : 50; }
+    }
+    auto protect_one = [&](InternedName name, int priority)
+    {
+        for (auto it = order.rbegin(); it != order.rend(); ++it)
         {
             const int i = *it;
             if (pl.hand[static_cast<std::size_t>(i)].m_name != name) { continue; }
             keep[static_cast<std::size_t>(i)] = priority;
-            --count;
+            break;
         }
     };
-    if (crystals > 0 || anvils > 0 || lands >= 2)
-    { keep_copies(InternedName("Sprout Swarm"), 1, 3); }
-    if (lands >= 2)
+    if (mana_capacity == 3 && instant_draw_count > 0)
     {
-        keep_copies(InternedName("Memory Crystal"), std::max(0, 2 - crystals), 2);
-        if (anvils == 0) { keep_copies(InternedName("Semblance Anvil"), 1, 2); }
+        // The fourth mana is useful, but one live draw can find a missing
+        // combo piece and is worth more in a tight hand.
+        if (std::any_of(pl.hand.begin(), pl.hand.end(), [](const Card& c)
+            { return c.m_name == InternedName("Brainstorm"); }))
+        { protect_one(InternedName("Brainstorm"), 64); }
+        else { protect_one(InternedName("Whispers of the Muse"), 64); }
     }
-    // An uncast Anvil needs a nonland imprint. Preserve one otherwise inert
-    // instant before tucking both possible imprint cards.
-    bool anvil_in_hand = false;
-    for (const Card& c : pl.hand)
-    { if (c.m_name == InternedName("Semblance Anvil")) { anvil_in_hand = true; break; } }
-    if (anvil_in_hand && lands >= 2)
+    if (sprout_count > 0) { protect_one(InternedName("Sprout Swarm"), 100); }
+    if (!combo_reduced && crystals_on_board == 0) { protect_one(InternedName("Memory Crystal"), 80); }
+    // A non-Instant Anvil on the battlefield supplies no Sprout discount.
+    // With Crystal, one Instant Anvil suffices; otherwise two are needed.
+    const int desired_instant_anvils = crystals_on_board + crystal_count > 0 ? 1 : 2;
+    int anvils_to_protect = combo_reduced ? 0
+        : std::min(anvil_count, std::max(0, desired_instant_anvils - instant_anvils_on_board));
+    if (anvils_to_protect > 0)
     {
-        for (const InternedName fodder : {InternedName("Spell Burst"), InternedName("Capsize")})
+        const int first_count = anvils_to_protect;
+        for (auto it = order.rbegin(); it != order.rend(); ++it)
         {
-            bool found = false;
-            for (auto it = order.rbegin(); it != order.rend(); ++it)
-            {
-                const int i = *it;
-                if (pl.hand[static_cast<std::size_t>(i)].m_name != fodder) { continue; }
-                keep[static_cast<std::size_t>(i)] = 1;
-                found = true;
-                break;
-            }
-            if (found) { break; }
+            const int i = *it;
+            if (pl.hand[static_cast<std::size_t>(i)].m_name != InternedName("Semblance Anvil")) { continue; }
+            keep[static_cast<std::size_t>(i)] = anvils_to_protect == first_count ? 90 : 70;
+            if (--anvils_to_protect == 0) { break; }
         }
+    }
+    if (mana_capacity <= 2)
+    {
+        bool green_now = false, forest_host = false, forest_in_hand = false;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != controller) { continue; }
+            forest_host |= q.card.IsLand() && CardHasSubtype(q.card, "Forest");
+            const CardDefinition* source = CardDatabase::Instance().LookupCached(q.card);
+            if (source == nullptr) { continue; }
+            const std::vector<Color>& colors = EffectiveProducesFor(s, controller, *source, &q);
+            green_now |= std::find(colors.begin(), colors.end(), Color::Green) != colors.end();
+        }
+        for (const Card& c : pl.hand)
+        { forest_in_hand |= c.IsLand() && CardHasSubtype(c, "Forest"); }
+        std::vector<std::pair<int, int>> accelerants;
+        std::vector<int> lands;
+        for (int i : order)
+        {
+            const Card& c = pl.hand[static_cast<std::size_t>(i)];
+            if (c.IsLand()) { lands.push_back(i); continue; }
+            const InternedName name = c.m_name;
+            int score = -1;
+            if (name == InternedName("Utopia Sprawl"))
+            { score = forest_host && green_now ? 5 : forest_in_hand ? 2 : 0; }
+            else if (name == InternedName("Birds of Paradise"))
+            { score = green_now ? 4 : forest_in_hand ? 2 : 0; }
+            else if (name == InternedName("Exploration"))
+            { score = green_now && hand_lands > 0 ? 3 : 0; }
+            if (score >= 0) { accelerants.emplace_back(score, i); }
+        }
+        const bool has_regular_land = std::any_of(lands.begin(), lands.end(), [&](int i)
+        { return pl.hand[static_cast<std::size_t>(i)].m_name != InternedName("Simic Growth Chamber"); });
+        std::stable_sort(lands.begin(), lands.end(), [&](int a, int b)
+        {
+            const bool a_chamber = pl.hand[static_cast<std::size_t>(a)].m_name == InternedName("Simic Growth Chamber");
+            const bool b_chamber = pl.hand[static_cast<std::size_t>(b)].m_name == InternedName("Simic Growth Chamber");
+            return !a_chamber && b_chamber;
+        });
+        // A lone Growth Chamber cannot be the first land drop: it would
+        // enter tapped and then return itself to hand.
+        if (board_lands == 0 && !has_regular_land)
+        { lands.clear(); }
+        std::stable_sort(accelerants.begin(), accelerants.end(), [](const auto& a, const auto& b)
+        { return a.first > b.first; });
+        // A tight opener needs about three mana sources in total. Favor two
+        // lands and one usable accelerator at zero board mana. Once sources
+        // reach three, further mana is optional and ranks below a draw spell.
+        int needed = std::max(0, 3 - mana_capacity);
+        const int land_quota = std::min<int>(lands.size(),
+            std::min(needed, std::max(0, 2 - board_lands)));
+        for (int n = 0; n < land_quota; ++n)
+        { keep[static_cast<std::size_t>(lands[static_cast<std::size_t>(n)])] = 72; --needed; }
+        // A Sprawl or Birds that still needs a green land cannot replace
+        // that land in the last protected source slot.
+        if (needed > 0 && !accelerants.empty() && accelerants.front().first >= 2
+            && (accelerants.front().first >= 3 || lands.size() <= static_cast<std::size_t>(land_quota)))
+        {
+            const int i = accelerants.front().second;
+            keep[static_cast<std::size_t>(i)] = 75;
+            --needed;
+        }
+        for (int n = land_quota; n < static_cast<int>(lands.size()) && needed > 0; ++n)
+        { keep[static_cast<std::size_t>(lands[static_cast<std::size_t>(n)])] = 70; --needed; }
+    }
+    if (!combo_reduced && (anvil_count > 0 || (anvils_on_board > 0 && !instant_anvil_online))
+        && instant_draw_count == 0
+        && sprout_count <= 1 && inert_count > 0)
+    {
+        // Hand space and truly surplus mana cards may be spent before the last
+        // inert instant that would let Anvil discount Sprout.
+        for (const InternedName name : {InternedName("Spell Burst"), InternedName("Capsize")})
+        { if (std::any_of(pl.hand.begin(), pl.hand.end(), [&](const Card& c) { return c.m_name == name; }))
+          { protect_one(name, 42); break; } }
     }
     std::stable_sort(order.begin(), order.end(), [&](int a, int b)
     { return keep[static_cast<std::size_t>(a)] < keep[static_cast<std::size_t>(b)]; });
     return order;
 }
 
+std::vector<int> BuybackProvider::PutBackRanking(const GameState& s, int controller) const
+{
+    std::vector<int> order = DeckProvider::PutBackRanking(s, controller);
+    if (!(BuybackBrainstormSingleOn() || BuybackBrainstormTwoPlansOn()) || HumanPlayActive() || DecisionUnpruned()
+        || controller != s.active_player_index) { return order; }
+    return BuybackDiscardOrder(s, controller, std::move(order));
+}
+
+std::vector<int> BuybackProvider::CleanupDiscardShedOrder(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    static const bool rank = EnvOn("MTG_BUYBACK_DISCARD_ORDER"); // DEFAULT OFF; =1 shares hand ranking with Brainstorm/Anvil
+    static const bool single = EnvOn("MTG_BUYBACK_DISCARD_SINGLE"); // DEFAULT OFF; =1 trials one searched cleanup candidate
+    if ((!rank && !single) || HumanPlayActive() || DecisionUnpruned())
+    { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const int me = s.active_player_index;
+    std::vector<int> all;
+    all.reserve(s.players[static_cast<std::size_t>(me)].hand.size());
+    for (int i = 0; i < static_cast<int>(s.players[static_cast<std::size_t>(me)].hand.size()); ++i)
+    { all.push_back(i); }
+    return CleanupDiscardRankingWithOrder(s, required_pieces,
+        BuybackDiscardOrder(s, me, std::move(all)));
+}
+
+std::vector<int> BuybackProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    static const bool single = EnvOn("MTG_BUYBACK_DISCARD_SINGLE"); // DEFAULT OFF; =1 trials one ranked cleanup candidate
+    static const bool rank = EnvOn("MTG_BUYBACK_DISCARD_ORDER"); // DEFAULT OFF; =1 shares the full ranked cleanup fan
+    if ((!rank && !single) || HumanPlayActive() || DecisionUnpruned())
+    { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    std::vector<int> out = CleanupDiscardShedOrder(s, required_pieces);
+    if (single && !HumanPlayActive() && !DecisionUnpruned() && out.size() > 1) { out.resize(1); }
+    return out;
+}
+
+std::vector<int> BuybackProvider::AnvilImprintCandidates(const GameState& s, int controller,
+    const CardDefinition&, const std::vector<int>& eligible) const
+{
+    static const bool prune = EnvOn("MTG_BUYBACK_ANVIL_FODDER"); // DEFAULT OFF; =1 tests instant-fodder rule
+    if (!prune || HumanPlayActive() || DecisionUnpruned() || eligible.empty()) { return eligible; }
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    const std::vector<int> order = BuybackDiscardOrder(s, controller,
+        DeckProvider::PutBackRanking(s, controller));
+    std::vector<int> inert, other_instant, fallback;
+    int sprout_count = 0;
+    for (const Card& c : pl.hand) { sprout_count += c.m_name == InternedName("Sprout Swarm"); }
+    for (int i : order)
+    {
+        const Card& c = pl.hand[static_cast<std::size_t>(i)];
+        if (std::find(eligible.begin(), eligible.end(), c.m_number) == eligible.end()) { continue; }
+        if (c.m_name == InternedName("Sprout Swarm") && sprout_count <= 1) { continue; }
+        if (c.m_name == InternedName("Spell Burst") || c.m_name == InternedName("Capsize"))
+        { inert.push_back(c.m_number); }
+        else if (c.IsInstant()) { other_instant.push_back(c.m_number); }
+        else { fallback.push_back(c.m_number); }
+    }
+    // Every instant gives the same discount to Sprout. Imprint an inert one
+    // first; preserve live draw spells and the last Sprout. If none exists,
+    // retain one candidate per useful instant name, then an artifact fallback.
+    const std::vector<int>& ranked = !inert.empty() ? inert
+        : !other_instant.empty() ? other_instant : fallback;
+    std::vector<int> out;
+    std::vector<InternedName> seen;
+    for (int number : ranked)
+    {
+        auto it = std::find_if(pl.hand.begin(), pl.hand.end(), [number](const Card& c) { return c.m_number == number; });
+        if (it == pl.hand.end() || std::find(seen.begin(), seen.end(), it->m_name) != seen.end()) { continue; }
+        out.push_back(number);
+        seen.push_back(it->m_name);
+    }
+    return out;
+}
+
 bool BuybackProvider::PutBackRankingPerCard(const GameState& s) const
 {
     (void)s;
-    return BuybackBrainstormSingleOn() && !HumanPlayActive() && !DecisionUnpruned();
+    return (BuybackBrainstormSingleOn() || BuybackBrainstormTwoPlansOn()) && !HumanPlayActive() && !DecisionUnpruned();
 }
 
 bool BuybackProvider::PutBackSingleCandidate(const GameState&) const
 {
     return BuybackBrainstormSingleOn() && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+bool BuybackProvider::CantripReadinessOf(const GameState& s, int controller, CantripReadiness& out) const
+{
+    if (!CantripPlansActive(s, true)) { return false; }
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    out.keep_need.assign(pl.hand.size(), static_cast<int>(pl.hand.size()));
+    const std::vector<int> order = PutBackRanking(s, controller);
+    for (int i = 0; i < static_cast<int>(order.size()); ++i)
+    {
+        const int hi = order[static_cast<std::size_t>(i)];
+        if (hi >= 0 && hi < static_cast<int>(pl.hand.size()))
+        { out.keep_need[static_cast<std::size_t>(hi)] = i; }
+    }
+    return true;
+}
+
+bool BuybackProvider::ScoreTopDisposition(const GameState&, int, const CantripReadiness& r,
+                                          const TopDispositionView& v, int& score_out) const
+{
+    if (!v.putback || v.n_removed != 2) { return false; }
+    const int top = v.removed[0], deep = v.removed[1];
+    if (top < 0 || deep < 0 || top >= static_cast<int>(r.keep_need.size())
+        || deep >= static_cast<int>(r.keep_need.size())) { return false; }
+    // Shed the least useful pair. Within a pair, draw the more useful card first.
+    // The same present-state ranking selects a representative for each role.
+    score_out = 100 * (r.keep_need[static_cast<std::size_t>(top)]
+                     + r.keep_need[static_cast<std::size_t>(deep)])
+              - r.keep_need[static_cast<std::size_t>(top)];
+    return true;
+}
+
+bool BuybackProvider::CantripPlansActive(const GameState&, bool putback) const
+{
+    return putback && BuybackBrainstormTwoPlansOn() && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+int BuybackProvider::CantripFanCap(const GameState& s, bool putback) const
+{
+    return CantripPlansActive(s, putback) ? 2 : -1;
+}
+
+bool BuybackProvider::CantripPlanOf(const GameState& s, int, const CantripReadiness&,
+                                   const TopDispositionView& v, int& plan_out) const
+{
+    if (!CantripPlansActive(s, v.putback) || v.n_removed != 2) { return false; }
+    // A second role parks a Crystal as the next known draw while shedding a
+    // different card beneath it. The first role keeps the best general shed pair.
+    const bool crystal_top = v.top[0] != nullptr && v.top[0]->m_name == InternedName("Memory Crystal");
+    const bool crystal_deep = v.top[1] != nullptr && v.top[1]->m_name == InternedName("Memory Crystal");
+    plan_out = crystal_top && !crystal_deep ? 1 : 0;
+    return true;
 }
 
 // Our own damage is useful whenever a gain engine is on the board (see the class comment). Rules
