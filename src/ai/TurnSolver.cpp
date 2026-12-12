@@ -47365,7 +47365,7 @@ static bool TapTokenActivationOffered(const GameState& state, const Permanent& s
 // candidate is the explicit hand slot they validate; an unrelated playable top must
 // never be serialized as that candidate (the nested codec has no source-zone rider).
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat,
-                                           bool include_top_sources = true)
+                                           bool include_top_sources = true, bool priority_only = false)
 {
     CollectMemoScope collect_memo_scope(state);   // per-call memo for the emission helpers (CollectMemo)
     const Player& ap = state.ActivePlayer();
@@ -47703,9 +47703,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         if (!mana_waived && def.params.suspend_time_counters > 0 && def.card.m_mana_cost.ManaValue() == 0
             && !def.card.m_mana_cost.has_x) { continue; }
         // Sorceries/non-flash spells require an empty stack and a main phase.
-        bool timing_ok = def.card.IsInstant()
-                      || def.card.HasKeyword(Keyword::Flash)
-                      || state.stack.empty();
+        bool timing_ok = def.card.IsInstant() || def.card.HasKeyword(Keyword::Flash)
+                      || (!priority_only && state.stack.empty());
+        if (!timing_ok && priority_only && !def.params.adventure_face_name.empty())
+        {
+            const auto* face = CardDatabase::Instance().Lookup(def.params.adventure_face_name);
+            timing_ok = face && (face->card.IsInstant() || face->card.HasKeyword(Keyword::Flash));
+        }
         if (!timing_ok) { continue; }
 
         // Canonical cantrip ordering (MTG_CANTRIP_ORDER, see the helpers above): inside a
@@ -47718,7 +47722,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // permutation argument holds only for a cantrip that was ALREADY IN HAND when the chain
         // started -- a cantrip this breakpoint DREW has no twin chain to be a duplicate of, so
         // banning it deletes a real line. A new card is first-class.
-        if (from_hand && g_cantrip_order_site != nullptr && CantripOrderBans(*g_cantrip_order_site, def)
+        if (!priority_only && from_hand && g_cantrip_order_site != nullptr && CantripOrderBans(*g_cantrip_order_site, def)
             && BpCardWasInHandBefore(source_card.m_number))
         { continue; }
 
@@ -47751,7 +47755,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // outlets, spectacle/alt costs, free casts -- see OptimisticTurnMana's bail-out list) makes
         // it say "not payable", which KEEPS the action, and a cast that needs the new land is not
         // payable here by construction. See docs/design/breakpoint-phase-classification.md.
-        if (s_rollout_stats && BpClassifyActive(state) && g_bp_hand_before != nullptr)
+        if (s_rollout_stats && (!priority_only && BpClassifyActive(state)) && g_bp_hand_before != nullptr)
         { g_bp_condemn_seen.fetch_add(1, std::memory_order_relaxed); }
         // Decision space: a SEARCHED collect, or the executor (outside any solve). Not the leaf.
         const bool bp_decision_space = g_search_candidate_enum || g_condemn_root_turn < 0;
@@ -47760,7 +47764,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // means to cast it AFTER the site. That is the only input to the condemn verdict that the
         // breakpoint STATE does not already determine, so it is the only way two lines reaching this
         // state can disagree about what to condemn. See the g_pd_* block for the full argument.
-        if (s_bp_pathdep && BpClassifyActive(state) && g_bp_hand_before != nullptr)
+        if (s_bp_pathdep && (!priority_only && BpClassifyActive(state)) && g_bp_hand_before != nullptr)
         {
             g_pd_consult.fetch_add(1, std::memory_order_relaxed);
             if (g_bp_site_activated) { g_pd_site_act.fetch_add(1, std::memory_order_relaxed); }
@@ -47789,7 +47793,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // consultation that did NOT drop to its FIRST blocking gate answers it directly: whatever
         // the peer rule blocks is exactly what a finer cast order could still recover, and whatever
         // the soundness gates block is not available at any order.
-        if (s_bp_whynot && BpClassifyActive(state) && g_bp_hand_before != nullptr)
+        if (s_bp_whynot && (!priority_only && BpClassifyActive(state)) && g_bp_hand_before != nullptr)
         {
             if      (BpCondemnSearchedOnlyEnabled() && !bp_decision_space) { ++g_wn_notdecision; }
             else if (!BpSnapshotOnItsTurn(state))                          { ++g_wn_notturn; }
@@ -47801,7 +47805,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             else if (BpSlotIsAfterSite(state, source_card))                 { ++g_wn_peer; }
             else                                                           { ++g_wn_reached; }
         }
-        if (from_hand && BpClassifyActive(state) && g_bp_hand_before != nullptr
+        if (from_hand && (!priority_only && BpClassifyActive(state)) && g_bp_hand_before != nullptr
             && (!BpCondemnSearchedOnlyEnabled() || bp_decision_space)
             && BpSnapshotOnItsTurn(state)
             && BpPlanMadeACast()
@@ -48120,7 +48124,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         // Collapsed main: the enabler may still be in hand (cast same subset,
                         // enabler-first); search-only, plan validity backs it (see the
                         // spec_search_burn extension below -- same mechanism).
-                        || (MainPhaseFilterActive(state) && g_search_candidate_enum
+                        || ((!priority_only && MainPhaseFilterActive(state)) && g_search_candidate_enum
                             && RemedyActiveOrInHand(state, state.active_player_index)))
                     && ControlsSubtype(state, state.active_player_index, def.params.alt_cost_requires_subtype)
                     && AltPayloadTargetLegal(state, def);
@@ -49386,7 +49390,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // before the payload, and the cast-time guard re-checks the live board. Reverent
             // Silence additionally needs a CREATURE enabler in hand (an enchantment Remedy is
             // wiped by its own resolution -- gi=84) unless its payload is lethal on the spot.
-            const bool collapse_in_hand = MainPhaseFilterActive(state) && g_search_candidate_enum
+            const bool collapse_in_hand = (!priority_only && MainPhaseFilterActive(state)) && g_search_candidate_enum
                 && !RemedyActive(state, state.active_player_index);
             const bool spec_search_burn = g_search_candidate_enum
                 && !def.params.destroy_all_enchantments
@@ -56323,7 +56327,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // `entered_this_turn` is the post-entry exemption: a permanent the plan CAST was
                     // never enumerable as an activation when the plan was chosen (site 9 exists for
                     // exactly that), so it was not declined.
-                    if (BpCondemnActivationEnabled() && BpClassifyActive(state)
+                    if (BpCondemnActivationEnabled() && (!priority_only && BpClassifyActive(state))
                         && g_bp_site_def != nullptr && g_bp_site_activated
                         && BpSnapshotOnItsTurn(state) && BpPlanMadeACast()
                         && BpTurnManaSettled(state) && !src.entered_this_turn)
@@ -60175,7 +60179,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // ...and the same restriction in EITHER main, casts and activations alike
     // (DecisionProvider::RestrictsCollectedActions / CollectedActionAllowed; Vampires: the USER's rules of
     // 2026-10-21). Same reach and the same contract as the main-2 block above.
-    if (!actions.empty() && !HumanPlayActive() && ResolveProvider(state).RestrictsCollectedActions())
+    if (!priority_only && !actions.empty() && !HumanPlayActive() && ResolveProvider(state).RestrictsCollectedActions())
     {
         const DecisionProvider& prov = ResolveProvider(state);
         actions.erase(std::remove_if(actions.begin(), actions.end(),
@@ -60187,7 +60191,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // Drop Main2-classified hand casts from the PRE-combat enumeration only -- the post-combat
     // pass re-offers them where they are weakly dominant. remove_if preserves the kept actions'
     // relative order, so group/odometer construction downstream is unchanged for survivors.
-    if (is_pre_combat && !actions.empty() && MainPhaseFilterActive(state))
+    if (is_pre_combat && !actions.empty() && (!priority_only && MainPhaseFilterActive(state)))
     {
         const DecisionProvider& prov = ResolveProvider(state);
         // LAZY CLASSIFIER INPUTS. Both are battlefield walks and both are consumed ONLY by the
@@ -60257,7 +60261,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // order-condemnation filter below: that one asks "did the m1 SNAPSHOT see and decline this
     // card", which needs the stamp, has its own exemption machinery and its own adoption history.
     // This asks the far simpler question the provider already answers per card.
-    if (!is_pre_combat && !actions.empty() && MainPhaseFilterActive(state)
+    if (!is_pre_combat && !actions.empty() && (!priority_only && MainPhaseFilterActive(state))
         && ResolveProvider(state).SecondMainNeedsDeferredCast())
     {
         const DecisionProvider& prov = ResolveProvider(state);
@@ -60325,7 +60329,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         if (is_pre_combat && state.m1_hand_turn == state.TurnSeq())
         {
             g_m1bp_stamped.fetch_add(1, std::memory_order_relaxed);
-            if (MainPhaseFilterActive(state))
+            if ((!priority_only && MainPhaseFilterActive(state)))
             {
                 g_m1bp_filter.fetch_add(1, std::memory_order_relaxed);
                 if (ResolveProvider(state).CondemnsPassedMainPhase())
@@ -60366,7 +60370,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // reproduce that finding, not as a supported configuration.
     static const bool s_searched_only = EnvOn("MTG_CONDEMN_SEARCHED_ONLY", true);
     const bool decision_space = g_search_candidate_enum || g_condemn_root_turn < 0;
-    if (phase_ok && !actions.empty() && !g_condemn_suppress && MainPhaseFilterActive(state)
+    if (phase_ok && !actions.empty() && !g_condemn_suppress && (!priority_only && MainPhaseFilterActive(state))
         && (!s_searched_only || decision_space)
         && state.m1_hand_turn == state.TurnSeq()
         && ResolveProvider(state).CondemnsPassedMainPhase())
@@ -156505,6 +156509,13 @@ std::vector<Action> TurnSolver::CollectActionsForTest(const GameState& state, bo
 std::vector<Action> TurnSolver::CollectActionsForRoute(const GameState& state, bool is_pre_combat)
 {
     return CollectActions(state, is_pre_combat);
+}
+std::vector<Action> TurnSolver::CollectPrioritySpellActions(const GameState& state)
+{
+    auto options = CollectActions(state, true, true, true);
+    std::erase_if(options, [](const Action& action)
+    { return action.kind != Action::Kind::CastFromHand || !ActionHasInstantTiming(action); });
+    return options;
 }
 
 void TurnSolver::FinalizeFoldTagsForTest(const GameState& state, std::vector<Action>& actions)

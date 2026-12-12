@@ -11404,6 +11404,8 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     }
     catch (const std::exception& e) { std::cerr << e.what() << "\n"; return 2; }
 
+    GoldFishRunner::StampReachableOpponentRules(state, deck);
+
     // Optional LINE assertion: reconcile a hand-assembled main-phase line against the model on this
     // exact board (TurnSolver::CheckLine -- the same path the play viewer and --validate-line use).
     // This is the only way to regression-guard a line the SEARCH will not choose on its own: against

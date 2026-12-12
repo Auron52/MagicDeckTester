@@ -1,3 +1,11 @@
+## Source announcement verified; foreign setup and upkeep hosts integrated — 2026-12-12 11:50 UTC
+
+V13 original626/523a78 ACTUAL exit0 (persist53073f): focused36/956, human33/972, prune-on1/17 and complete routine621/2,734,202 all PASS;9,144 signature comparisons0mismatch. All3,787 frozen inputs unchanged/after.exit0. Exact source-before-cost/owned-entry/copied-visibility slice is verified at this scope. Source unfrozen after actual closure.
+
+Applied11-file foreign setup + repeated-priority host slice for freshv14 verification. Setup uses actual dealt both-head pools, merges rules gates without replacing own policy, preserves six globals, narrows both safety certificates. Upkeep tutor and full ordinary instant/flash variant hosts retain float and resolve only above saved depth; explicit pass resolves one object. Actual miracle offers stop resolution before/after entries. Priority-only collection bypasses inherited main-phase classification, condemnation/cantrip context and main-only provider restrictions, while legacy default calls are unchanged. Selected spell-face timing rejects sorceries even with empty upkeep stack. New production fixtures exercise interleaved tutors/copies/mana, draw and inline-cast miracle pauses, searched main-only-policy exclusion, exact native-exile instant, and both-world native free Emrakul cast/extra-turn/foreign bounce versus a put. Root bounded static review passed the main host/source/menu slice; actual compilation pending.
+
+Updated integrated drafts archived separately as integrated-{foreign-traits,upkeep-response}-v2.*; original unadopted v1 preserved. No missing card entry enabled. Remaining full action priority (fetch/untap/miracle), lazy owned search sequence, actual beginning-of-upkeep wiring, viewer choices, additional-cost/trigger closure and deck analysis remain active work. Coin remains parked; same goal ACTIVE.
+
 ## Fresh announcement verification running; next production slices prepared — 2026-12-12 11:43 UTC
 
 V13 sourcec117e9ee0 FROZEN3,787 inputs, wrapper2850048/start52609045, exclusive completion626, two4GiB compiler slots. Original v12 failure/after-proof preserved under logs/codex-triple-v4-foundation/v12; do not mutate source before actualv13 closure.

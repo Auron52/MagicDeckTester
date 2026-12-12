@@ -6,6 +6,7 @@
 #include "core/SpellEffects.h"
 #include "core/CastAnnouncement.h"
 #include "core/HeuristicDefaults.h"
+#include "runner/GoldFishRunner.h"
 
 namespace
 {
@@ -377,4 +378,155 @@ TEST_CASE("free cast source: failed native announcement restores exact object an
     CHECK(state.exile_play_permissions.empty());
     REQUIRE(state.stack.size() == 1);
     CHECK(state.stack.front().source.m_number == 52);
+}
+
+TEST_CASE("free cast source: reachable foreign rules arm both actual heads without changing own policy")
+{
+    Decklist own;
+    own.mainboard.push_back(FreeCastDef("Forest").card);
+    GameState state;
+    GoldFishRunner::StampDeckTraits(state, own);
+    REQUIRE_FALSE(state.deck_has_annihilator);
+    REQUIRE_FALSE(state.reflect_armed);
+    state.triad_rules_observable = true;
+    state.players[1].library.push_back(FreeCastDef("Emrakul, the Aeons Torn").card);
+    state.opponent2_hand.push_back(FreeCastDef("Stuffy Doll").card);
+    state.opponent2_library.push_back(FreeCastDef("Kitchen Finks").card);
+    state.players[1].hand.push_back(FreeCastDef("Phyrexian Arena").card);
+    state.opponent2_hand.push_back(FreeCastDef("Accomplished Alchemist").card);
+    state.players[0].life = 13;
+    state.spells_cast_this_turn = 4;
+    state.deck_spell_major_color = 3;
+    state.uses_second_main = true;
+    state.dep_enabler_main1 = true;
+    const Library first = state.players[1].library;
+    const Library second = state.opponent2_library;
+    const auto first_hand = state.players[1].hand;
+    const auto second_hand = state.opponent2_hand;
+    struct PreserveQueues
+    {
+        decltype(g_pending_zero_toughness) zero = g_pending_zero_toughness;
+        int depth = g_own_etb_depth;
+        bool draining = g_look_top_draining;
+        ~PreserveQueues()
+        {
+            g_pending_zero_toughness = std::move(zero);
+            g_own_etb_depth = depth;
+            g_look_top_draining = draining;
+        }
+    } preserve;
+    g_pending_zero_toughness = {71, 72};
+    g_own_etb_depth = 2;
+    g_look_top_draining = true;
+    GoldFishRunner::StampReachableOpponentRules(state, own);
+    CHECK(state.deck_has_annihilator);
+    CHECK(state.deck_has_gy_shuffle);
+    CHECK(state.reflect_armed);
+    CHECK(state.inf_life_possible);
+    CHECK(state.own_death_live);
+    CHECK_FALSE(state.deck_life_inert);
+    CHECK(state.deck_reads_lifegain_in_play);
+    CHECK(state.players[0].life == 13);
+    CHECK(state.spells_cast_this_turn == 4);
+    CHECK(state.deck_spell_major_color == 3);
+    CHECK(state.uses_second_main);
+    CHECK(state.dep_enabler_main1);
+    CHECK(state.players[1].library == first);
+    CHECK(state.opponent2_library == second);
+    CHECK(state.players[1].hand == first_hand);
+    CHECK(state.opponent2_hand == second_hand);
+    CHECK(g_pending_zero_toughness == std::vector<int>{71, 72});
+    CHECK(g_own_etb_depth == 2);
+    CHECK(g_look_top_draining);
+}
+
+TEST_CASE("free cast source: foreign setup is untouched without Triad and sees a scenario enabler")
+{
+    Decklist own;
+    own.mainboard.push_back(FreeCastDef("Temple Garden").card);
+    GameState state;
+    GoldFishRunner::StampDeckTraits(state, own);
+    state.opponent2_library.push_back(FreeCastDef("Emrakul, the Aeons Torn").card);
+    state.opponent2_hand.push_back(FreeCastDef("Worldfire").card);
+    GoldFishRunner::StampReachableOpponentRules(state, own);
+    CHECK_FALSE(state.triad_rules_observable);
+    CHECK_FALSE(state.deck_has_annihilator);
+    CardDefinition triad = FreeCastDef("Platinum Emperion");
+    triad.params.upkeep_triad_exile_free_play = true;
+    Permanent enabler = FreeCastPermanent("Platinum Emperion", 51);
+    enabler.card.m_def = &triad;
+    state.battlefield.push_back(enabler);
+    state.deck_free_turn_hand_intact = true;
+    state.deck_float_wild_exact = true;
+    GoldFishRunner::StampReachableOpponentRules(state, own);
+    CHECK(state.triad_rules_observable);
+    CHECK(state.deck_has_annihilator);
+    CHECK_FALSE(state.deck_free_turn_hand_intact);
+    CHECK_FALSE(state.deck_float_wild_exact);
+}
+
+TEST_CASE("free cast source: native free Emrakul is cast in both worlds and a put is not a cast")
+{
+    GameState state;
+    state.phase = Phase::PreCombatMain;
+    state.triad_rules_observable = true;
+    state.deck_has_extra_turn = true;
+    state.deck_has_annihilator = true;
+    state.deck_has_gy_shuffle = true;
+    Card card = FreeCastDef("Emrakul, the Aeons Torn").card;
+    card.m_number = 110007;
+    card.m_origin_head = Card::OriginHead::Opponent2;
+    state.exile.push_back(card);
+    state.exile_play_permissions.push_back({card.m_number, 0, state.TurnSeq(), true});
+    const auto actions = TurnSolver::CollectActionsForTest(state, true);
+    const auto cast = std::find_if(actions.begin(), actions.end(), [&](const Action& action)
+    { return action.kind == Action::Kind::CastFromHand && action.exile_cast_source_number == card.m_number; });
+    REQUIRE(cast != actions.end());
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.actions.push_back(*cast);
+    GameState rollout = state;
+    TurnSolver::ApplyPlan(rollout, plan, true);
+    GameState executor = state;
+    AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(engine, plan, true);
+    engine.TakeTurn(executor, true, [](GameState& board)
+    {
+        while (!board.stack.empty())
+        {
+            const auto entry = board.stack.back();
+            board.stack.pop_back();
+            const auto* definition = CardDatabase::Instance().LookupCached(entry.source);
+            REQUIRE(definition != nullptr);
+            EffectHandler::Resolve(board, entry, *definition);
+        }
+    });
+    for (GameState* result : {&rollout, &executor})
+    {
+        CHECK(result->pending_extra_turns == 1);
+        CHECK(result->spells_cast_this_turn == 1);
+        CHECK(result->exile.empty());
+        CHECK(result->exile_play_permissions.empty());
+        const auto permanent = std::find_if(result->battlefield.begin(), result->battlefield.end(),
+            [&](const Permanent& object) { return object.card.m_number == card.m_number; });
+        REQUIRE(permanent != result->battlefield.end());
+        CHECK(permanent->owner_index == 1);
+        CHECK_FALSE(permanent->is_token);
+        CHECK(CardOwnerHead(permanent->card, 0) == 2);
+        const int position = static_cast<int>(permanent - result->battlefield.begin());
+        REQUIRE(ReturnPermanentToOwnersHand(*result, position, "test bounce"));
+        CHECK(result->players[0].hand.empty());
+        REQUIRE(result->opponent2_hand.size() == 1);
+        CHECK(result->opponent2_hand.front().m_number == card.m_number);
+    }
+    GameState put = state;
+    put.exile.clear();
+    put.exile_play_permissions.clear();
+    StackEntry enters;
+    enters.type = StackEntry::EntryType::Spell;
+    enters.source = card;
+    enters.controller_index = 0;
+    REQUIRE(EffectHandler::Resolve(put, enters, FreeCastDef("Emrakul, the Aeons Torn")));
+    CHECK(put.pending_extra_turns == 0);
+    CHECK(put.spells_cast_this_turn == 0);
 }

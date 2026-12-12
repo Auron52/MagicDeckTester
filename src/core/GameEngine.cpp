@@ -758,6 +758,59 @@ bool GameEngine::CastUpkeepTutor(GameState& state, int hand_number, const std::s
     return true;
 }
 
+namespace
+{
+bool UpkeepMiracleChoicePending(GameState& state)
+{
+    Player& player = state.ActivePlayer();
+    const int number = player.pending_miracle_card_number;
+    if (number == 0) { return false; }
+    const auto card = std::find_if(player.hand.begin(), player.hand.end(),
+        [=](const Card& c) { return c.m_number == number; });
+    const auto* definition = card == player.hand.end() ? nullptr
+        : CardDatabase::Instance().LookupCached(*card);
+    if (definition && definition->params.miracle_cost.has_value()) { return true; }
+    // The draw tracker names every first draw on an armed deck, even a card
+    // without miracle. Such a marker is not an outstanding response decision.
+    player.pending_miracle_card_number = 0;
+    return false;
+}
+}
+
+bool GameEngine::CastUpkeepTutorResponse(GameState& state, int hand_number, const std::string& target)
+{
+    if (state.phase != Phase::Beginning || state.step != Step::Upkeep
+        || UpkeepMiracleChoicePending(state)) { return false; }
+    const std::size_t pending_depth = state.stack.size();
+    if (!m_ai.CastUpkeepTutor(state, hand_number, target)) { return false; }
+    ResolveStack(state, pending_depth, false, true);
+    return true;
+}
+
+std::vector<Action> GameEngine::UpkeepSpellOptions(const GameState& state)
+{
+    if (state.phase != Phase::Beginning || state.step != Step::Upkeep) { return {}; }
+    return TurnSolver::CollectPrioritySpellActions(state);
+}
+
+bool GameEngine::CastUpkeepSpellResponse(GameState& state, const Action& action)
+{
+    if (state.phase != Phase::Beginning || state.step != Step::Upkeep
+        || UpkeepMiracleChoicePending(state)) { return false; }
+    const std::size_t pending_depth = state.stack.size();
+    if (!m_ai.CastPrioritySpell(state, action)) { return false; }
+    ResolveStack(state, pending_depth, false, true);
+    return true;
+}
+
+bool GameEngine::PassUpkeepPriority(GameState& state)
+{
+    if (state.phase != Phase::Beginning || state.step != Step::Upkeep || state.stack.empty()
+        || UpkeepMiracleChoicePending(state)) { return false; }
+    ResolveStack(state, 0, true, true);
+    return true;
+}
+
 bool GameEngine::CastMiracleFromHand(GameState& state, int hand_number)
 {
     if (!m_ai.CastMiracleFromHand(state, hand_number)) { return false; }
@@ -1762,14 +1815,15 @@ void GameEngine::CleanupStep(GameState& state)
 // Stack / state-based actions
 // ============================================================
 
-void GameEngine::ResolveStack(GameState& state)
+void GameEngine::ResolveStack(GameState& state, std::size_t floor, bool single_object, bool priority_window)
 {
-    while (!state.stack.empty())
+    while (state.stack.size() > floor)
     {
+        if (priority_window && UpkeepMiracleChoicePending(state)) { return; }
         StackEntry entry = state.stack.back();
         state.stack.pop_back();
         auto def = CardDatabase::Instance().LookupCached(entry.source);
-        if (!def) { continue; }
+        if (!def) { if (single_object) { return; } continue; }
 
         // For draw spells, capture hand snapshot before resolution so we can log new cards.
         // ETB-dig creatures (Acclaimed Contender) also add a card to hand on resolution.
@@ -1810,11 +1864,16 @@ void GameEngine::ResolveStack(GameState& state)
 
         // A miracle offer belongs to this draw's resolution window. Resolve it
         // before the next stack object or turn action can see the new hand.
-        ResolvePendingMiracle(state, m_logger);
+        // A priority host must offer the miracle as a separate response. The
+        // legacy helper drains a fresh GameEngine stack and would resolve lower
+        // pending objects; retain its owned pending card for that next offer.
+        if (!priority_window) { ResolvePendingMiracle(state, m_logger); }
         CheckStateBasedActions(state);
         // CR 704.5j after EVERY resolution, not only a legendary spell's (EffectHandler::Resolve): a GSZ-put second
         // Surrak, a reanimated copy. Rollout twin: DepletionSbaAtResolution's exit (TurnSolver.cpp).
         LegendRuleSbaCheckpoint(state);
+        if (single_object || (priority_window && UpkeepMiracleChoicePending(state)))
+        { return; }
     }
 }
 

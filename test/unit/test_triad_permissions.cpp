@@ -3,6 +3,9 @@
 #include "core/CardOrigins.h"
 #include "core/EffectHandler.h"
 #include "core/HeuristicDefaults.h"
+#include "core/GameEngine.h"
+#include "ai/AIEngine.h"
+#include "ai/DecisionProviders.h"
 
 namespace
 {
@@ -189,4 +192,157 @@ TEST_CASE("Triad identity: ownership and permission lifetime cannot share a futu
     other = s;
     other.opponent2_graveyard.push_back(TriadCard("Arbor Elf", 110029));
     CHECK(key(s) != key(other));
+}
+
+TEST_CASE("Triad permission: repeated tutor responses preserve pending copies and upkeep mana")
+{
+    GameState state;
+    state.phase = Phase::Beginning;
+    state.step = Step::Upkeep;
+    state.players[0].hand.push_back(TriadCard("Worldly Tutor", 1));
+    state.players[0].hand.push_back(TriadCard("Worldly Tutor", 2));
+    state.players[0].library.push_back(TriadCard("Forest", 3));
+    state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn", 4));
+    state.players[0].library.push_back(TriadCard("Platinum Emperion", 5));
+    state.floating_mana.green = 3;
+    auto first = TriadTrigger();
+    first.source.m_number = 41;
+    auto second = TriadTrigger();
+    second.source.m_number = 42;
+    state.stack.push_back(first);
+    state.stack.push_back(second);
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine game(ai);
+    REQUIRE(game.CastUpkeepTutorResponse(state, 1, "Emrakul, the Aeons Torn"));
+    REQUIRE(state.stack.size() == 2);
+    CHECK(state.stack.back().source.m_number == 42);
+    CHECK(state.exile.empty());
+    CHECK(state.players[0].library.front().m_number == 4);
+    CHECK(state.floating_mana.green == 2);
+    REQUIRE(game.PassUpkeepPriority(state));
+    REQUIRE(state.stack.size() == 1);
+    CHECK(ExilePermissionFor(state, 0, 4) != nullptr);
+    REQUIRE(game.CastUpkeepTutorResponse(state, 2, "Platinum Emperion"));
+    REQUIRE(state.stack.size() == 1);
+    CHECK(state.players[0].library.front().m_number == 5);
+    CHECK(state.floating_mana.green == 1);
+    REQUIRE(game.PassUpkeepPriority(state));
+    CHECK(state.stack.empty());
+    CHECK(ExilePermissionFor(state, 0, 5) != nullptr);
+    CHECK(state.floating_mana.green == 1);
+    CHECK_FALSE(game.PassUpkeepPriority(state));
+}
+
+TEST_CASE("Triad permission: passing stops for a miracle without draining the lower trigger")
+{
+    GameState state;
+    state.phase = Phase::Beginning;
+    state.step = Step::Upkeep;
+    state.deck_has_miracle = true;
+    state.players[0].library.push_back(TriadCard("Temporal Mastery", 7));
+    state.players[0].library.push_back(TriadCard("Forest", 8));
+    state.stack.push_back(TriadTrigger());
+    StackEntry draw;
+    draw.type = StackEntry::EntryType::Spell;
+    draw.source = TriadCard("Gitaxian Probe", 9);
+    state.stack.push_back(draw);
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine game(ai);
+    REQUIRE(game.PassUpkeepPriority(state));
+    REQUIRE(state.stack.size() == 1);
+    CHECK(state.players[0].pending_miracle_card_number == 7);
+    CHECK(state.exile.empty());
+    CHECK_FALSE(game.PassUpkeepPriority(state));
+    state.players[0].pending_miracle_card_number = 0; // explicit decline by next decision host
+    REQUIRE(game.PassUpkeepPriority(state));
+    CHECK(state.stack.empty());
+    CHECK(ExilePermissionFor(state, 0, 8) != nullptr);
+}
+
+TEST_CASE("Triad permission: inline cast draw pauses before the response tutor resolves")
+{
+    GameState state;
+    state.phase = Phase::Beginning;
+    state.step = Step::Upkeep;
+    state.deck_has_miracle = true;
+    state.players[0].hand.push_back(TriadCard("Worldly Tutor", 1));
+    state.players[0].library.push_back(TriadCard("Temporal Mastery", 7));
+    state.players[0].library.push_back(TriadCard("Forest", 8));
+    state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn", 9));
+    state.floating_mana.green = 1;
+    Permanent niv;
+    const auto* definition = CardDatabase::Instance().Lookup("Niv-Mizzet, Parun");
+    REQUIRE(definition != nullptr);
+    niv.card = definition->card;
+    niv.card.m_number = 51;
+    niv.controller_index = niv.owner_index = 0;
+    state.battlefield.push_back(niv);
+    state.stack.push_back(TriadTrigger());
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine game(ai);
+    REQUIRE(game.CastUpkeepTutorResponse(state, 1, "Emrakul, the Aeons Torn"));
+    REQUIRE(state.stack.size() == 2);
+    CHECK(state.players[0].pending_miracle_card_number == 7);
+    CHECK(state.players[0].library.front().m_number == 8);
+    CHECK(state.exile.empty());
+    state.players[0].pending_miracle_card_number = 0; // explicit decline
+    REQUIRE(game.PassUpkeepPriority(state));
+    REQUIRE(state.stack.size() == 1);
+    CHECK(state.players[0].library.front().m_number == 9);
+}
+
+TEST_CASE("Triad permission: native exile instant responds while sorcery waits even with an empty stack")
+{
+    GameState state;
+    state.phase = Phase::Beginning;
+    state.step = Step::Upkeep;
+    state.triad_rules_observable = true;
+    Card bolt = TriadCard("Lightning Bolt", 110007);
+    bolt.m_origin_head = Card::OriginHead::Opponent2;
+    Card wave = TriadCard("Genesis Wave", 110008);
+    wave.m_origin_head = Card::OriginHead::Opponent2;
+    state.exile = {bolt, wave};
+    state.exile_play_permissions.push_back({bolt.m_number, 0, state.TurnSeq(), true});
+    state.exile_play_permissions.push_back({wave.m_number, 0, state.TurnSeq(), true});
+    state.players[0].library.push_back(TriadCard("Forest", 10));
+    struct MainOnlyPolicy final : GenericProvider
+    {
+        bool ClassifiesMainPhases() const override { return true; }
+        std::optional<MainPhase> MainPhaseOverride(const GameState&, const CardDefinition&) const override
+        { return MainPhase::Main2; }
+        bool RestrictsCollectedActions() const override { return true; }
+        bool CollectedActionAllowed(const GameState&, const Action&, bool) const override { return false; }
+    } policy;
+    state.m_provider = &policy;
+    state.uses_second_main = true;
+    struct SearchedScope
+    {
+        bool before = g_searched_play;
+        SearchedScope() { TurnSolver::SetSearchedPlay(true); }
+        ~SearchedScope() { TurnSolver::SetSearchedPlay(before); }
+    } searched;
+    if (!HumanPlayActive()) { CHECK(TurnSolver::CollectActionsForRoute(state, true).empty()); }
+    const auto options = GameEngine::UpkeepSpellOptions(state);
+    const auto instant = std::find_if(options.begin(), options.end(), [&](const Action& action)
+    { return action.exile_cast_source_number == bolt.m_number; });
+    REQUIRE(instant != options.end());
+    for (const Action& action : options)
+    { CHECK(action.exile_cast_source_number != wave.m_number); }
+    state.stack.push_back(TriadTrigger());
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine game(ai);
+    Action stale = *instant;
+    stale.cast_card_number = 110099;
+    CHECK_FALSE(game.CastUpkeepSpellResponse(state, stale));
+    REQUIRE(game.CastUpkeepSpellResponse(state, *instant));
+    REQUIRE(state.stack.size() == 1);
+    CHECK(state.stack.back().trigger_kind == StackEntry::TriggerKind::UpkeepTriad);
+    CHECK(state.players[1].life == 17);
+    CHECK(ExilePermissionFor(state, 0, bolt.m_number) == nullptr);
+    CHECK(ExilePermissionFor(state, 0, wave.m_number) != nullptr);
+    REQUIRE(state.opponent2_graveyard.size() == 1);
+    CHECK(state.opponent2_graveyard.front().m_number == bolt.m_number);
+    CHECK_FALSE(game.CastUpkeepSpellResponse(state, *instant));
+    REQUIRE(game.PassUpkeepPriority(state));
+    CHECK(ExilePermissionFor(state, 0, 10) != nullptr);
 }

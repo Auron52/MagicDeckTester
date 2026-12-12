@@ -1,0 +1,10 @@
+{
+  "pid": 2850048,
+  "start": "52609045",
+  "state": "S",
+  "completion_cell": 626,
+  "source": "c117e9ee0ab15ccc923c3dc2c25becdddad8981b",
+  "frozen_paths": 3787,
+  "slots": 2,
+  "per_slot_GiB": 4
+}

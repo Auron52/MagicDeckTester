@@ -125,6 +125,9 @@ public:
     // harness missed uses_second_main for months, so the main-phase filter never fired in any
     // scenario fixture and a "both arms find the kill" proof was vacuous for the filtered arm.
     static void StampDeckTraits(GameState& state, const Decklist& deck);
+    // Setup-only expansion of rules presence/readers from the actually dealt
+    // foreign hand/library pools. Never restamp an in-progress search state.
+    static void StampReachableOpponentRules(GameState& state, const Decklist& own_deck);
     // Blood Sun's self-guard (docs/design/blood-sun-pipeline.md 2.4): "" when every land in the list has only mana or
     // GATED abilities, else the "[bloodsun] <card> has <param> ..." refusal StampDeckTraits prints before exiting.
     static std::string LandAbilityLossSelfGuard(const Decklist& deck);

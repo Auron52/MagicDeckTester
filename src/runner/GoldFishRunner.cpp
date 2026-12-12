@@ -2622,6 +2622,169 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
 }
 
 
+void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklist& own_deck)
+{
+    if (!state.triad_rules_observable)
+    {
+        // A scenario may stage the enabler directly instead of listing it in
+        // its own library. This is setup only, before any decision is made.
+        for (const Permanent& permanent : state.battlefield)
+        {
+            const auto* definition = CardDatabase::Instance().LookupCached(permanent.card);
+            if (definition && definition->params.upkeep_triad_exile_free_play)
+            { state.triad_rules_observable = true; break; }
+        }
+    }
+    if (!state.triad_rules_observable) { return; }
+    Decklist reachable = own_deck;
+    auto append = [&](const auto& zone)
+    { reachable.mainboard.insert(reachable.mainboard.end(), zone.begin(), zone.end()); };
+    append(state.players[1].library); append(state.players[1].hand);
+    append(state.opponent2_library); append(state.opponent2_hand);
+
+    // Reuse the authoritative parameter predicates once at setup. The probe
+    // owns no live zones or provider policy. Preserve the thread's event state;
+    // StampDeckTraits normally resets these when creating a brand-new game.
+    struct PreserveSetupQueues
+    {
+        decltype(g_pending_self_bounces) self = std::move(g_pending_self_bounces);
+        decltype(g_pending_etb_bounces) etb = std::move(g_pending_etb_bounces);
+        decltype(g_pending_look_top) look = std::move(g_pending_look_top);
+        decltype(g_pending_zero_toughness) zero = std::move(g_pending_zero_toughness);
+        int depth = g_own_etb_depth;
+        bool draining = g_look_top_draining;
+        ~PreserveSetupQueues()
+        {
+            g_pending_self_bounces = std::move(self);
+            g_pending_etb_bounces = std::move(etb);
+            g_pending_look_top = std::move(look);
+            g_pending_zero_toughness = std::move(zero);
+            g_own_etb_depth = depth;
+            g_look_top_draining = draining;
+        }
+    } preserve;
+    GameState rules;
+    rules.game_seed = state.game_seed;
+    StampDeckTraits(rules, reachable);
+
+    // Presence/readers are monotone across the actually dealt reachable pool.
+    // Own-deck provider, dependency policy, Vial ceiling, phase classification,
+    // major colour and all live counters/zones remain authoritative in state.
+    state.deck_has_annihilator = state.deck_has_annihilator || rules.deck_has_annihilator;
+    state.deck_has_ascend = state.deck_has_ascend || rules.deck_has_ascend;
+    state.deck_has_attack_attach = state.deck_has_attack_attach || rules.deck_has_attack_attach;
+    state.deck_has_attack_choose_one = state.deck_has_attack_choose_one || rules.deck_has_attack_choose_one;
+    state.deck_has_attack_count = state.deck_has_attack_count || rules.deck_has_attack_count;
+    state.deck_has_attack_dig_hand = state.deck_has_attack_dig_hand || rules.deck_has_attack_dig_hand;
+    state.deck_has_attack_modal = state.deck_has_attack_modal || rules.deck_has_attack_modal;
+    state.deck_has_attack_reanimate = state.deck_has_attack_reanimate || rules.deck_has_attack_reanimate;
+    state.deck_has_attack_threshold = state.deck_has_attack_threshold || rules.deck_has_attack_threshold;
+    state.deck_has_attack_untap = state.deck_has_attack_untap || rules.deck_has_attack_untap;
+    state.deck_has_cast_target_trigger = state.deck_has_cast_target_trigger || rules.deck_has_cast_target_trigger;
+    state.deck_has_chosen_color_pump = state.deck_has_chosen_color_pump || rules.deck_has_chosen_color_pump;
+    state.deck_has_combat_damage_dig = state.deck_has_combat_damage_dig || rules.deck_has_combat_damage_dig;
+    state.deck_has_combat_proliferate = state.deck_has_combat_proliferate || rules.deck_has_combat_proliferate;
+    state.deck_has_combat_put = state.deck_has_combat_put || rules.deck_has_combat_put;
+    state.deck_has_cond_haste = state.deck_has_cond_haste || rules.deck_has_cond_haste;
+    state.deck_has_cost_reducer = state.deck_has_cost_reducer || rules.deck_has_cost_reducer;
+    state.deck_has_count_anthem = state.deck_has_count_anthem || rules.deck_has_count_anthem;
+    state.deck_has_counter_doubler = state.deck_has_counter_doubler || rules.deck_has_counter_doubler;
+    state.deck_has_counter_ping = state.deck_has_counter_ping || rules.deck_has_counter_ping;
+    state.deck_has_creature_enter_watcher = state.deck_has_creature_enter_watcher || rules.deck_has_creature_enter_watcher;
+    state.deck_has_crossing_land_put = state.deck_has_crossing_land_put || rules.deck_has_crossing_land_put;
+    state.deck_has_cycle_draw_replacement = state.deck_has_cycle_draw_replacement || rules.deck_has_cycle_draw_replacement;
+    state.deck_has_deeproot_pilgrimage = state.deck_has_deeproot_pilgrimage || rules.deck_has_deeproot_pilgrimage;
+    state.deck_has_demon_triggers = state.deck_has_demon_triggers || rules.deck_has_demon_triggers;
+    state.deck_has_devotion_creature = state.deck_has_devotion_creature || rules.deck_has_devotion_creature;
+    state.deck_has_discard_land_damage = state.deck_has_discard_land_damage || rules.deck_has_discard_land_damage;
+    state.deck_has_discard_scry_watcher = state.deck_has_discard_scry_watcher || rules.deck_has_discard_scry_watcher;
+    state.deck_has_dragon_ping = state.deck_has_dragon_ping || rules.deck_has_dragon_ping;
+    state.deck_has_draw_cap = state.deck_has_draw_cap || rules.deck_has_draw_cap;
+    state.deck_has_draw_ping = state.deck_has_draw_ping || rules.deck_has_draw_ping;
+    state.deck_has_dredge = state.deck_has_dredge || rules.deck_has_dredge;
+    state.deck_has_echo = state.deck_has_echo || rules.deck_has_echo;
+    state.deck_has_empty_hand_draw_replacement = state.deck_has_empty_hand_draw_replacement || rules.deck_has_empty_hand_draw_replacement;
+    state.deck_has_enchantment_shroud = state.deck_has_enchantment_shroud || rules.deck_has_enchantment_shroud;
+    state.deck_has_endstep_reanimate = state.deck_has_endstep_reanimate || rules.deck_has_endstep_reanimate;
+    state.deck_has_endstep_self_sac = state.deck_has_endstep_self_sac || rules.deck_has_endstep_self_sac;
+    state.deck_has_eot_tap_put = state.deck_has_eot_tap_put || rules.deck_has_eot_tap_put;
+    state.deck_has_equip_ds_grant = state.deck_has_equip_ds_grant || rules.deck_has_equip_ds_grant;
+    state.deck_has_equip_mana_grant = state.deck_has_equip_mana_grant || rules.deck_has_equip_mana_grant;
+    state.deck_has_etb_counter_payer = state.deck_has_etb_counter_payer || rules.deck_has_etb_counter_payer;
+    state.deck_has_extra_combat = state.deck_has_extra_combat || rules.deck_has_extra_combat;
+    state.deck_has_extra_turn = state.deck_has_extra_turn || rules.deck_has_extra_turn;
+    state.deck_has_first_equip_waiver = state.deck_has_first_equip_waiver || rules.deck_has_first_equip_waiver;
+    state.deck_has_free_turn = state.deck_has_free_turn || rules.deck_has_free_turn;
+    state.deck_has_gy_equipment_return = state.deck_has_gy_equipment_return || rules.deck_has_gy_equipment_return;
+    state.deck_has_gy_shuffle = state.deck_has_gy_shuffle || rules.deck_has_gy_shuffle;
+    state.deck_has_islandize = state.deck_has_islandize || rules.deck_has_islandize;
+    state.deck_has_land_ability_loss = state.deck_has_land_ability_loss || rules.deck_has_land_ability_loss;
+    state.deck_has_land_aura = state.deck_has_land_aura || rules.deck_has_land_aura;
+    state.deck_has_land_etb_target = state.deck_has_land_etb_target || rules.deck_has_land_etb_target;
+    state.deck_has_land_search = state.deck_has_land_search || rules.deck_has_land_search;
+    state.deck_has_land_tap_bonus = state.deck_has_land_tap_bonus || rules.deck_has_land_tap_bonus;
+    state.deck_has_landfall = state.deck_has_landfall || rules.deck_has_landfall;
+    state.deck_has_least_power_destroy = state.deck_has_least_power_destroy || rules.deck_has_least_power_destroy;
+    state.deck_has_look_top_watcher = state.deck_has_look_top_watcher || rules.deck_has_look_top_watcher;
+    state.deck_has_madness = state.deck_has_madness || rules.deck_has_madness;
+    state.deck_has_mana_grant = state.deck_has_mana_grant || rules.deck_has_mana_grant;
+    state.deck_has_mana_untapper = state.deck_has_mana_untapper || rules.deck_has_mana_untapper;
+    state.deck_has_miracle = state.deck_has_miracle || rules.deck_has_miracle;
+    state.deck_has_morbid = state.deck_has_morbid || rules.deck_has_morbid;
+    state.deck_has_morph = state.deck_has_morph || rules.deck_has_morph;
+    state.deck_has_ondemand_sac = state.deck_has_ondemand_sac || rules.deck_has_ondemand_sac;
+    state.deck_has_opp_discard_watcher = state.deck_has_opp_discard_watcher || rules.deck_has_opp_discard_watcher;
+    state.deck_has_opp_loss_lifegain = state.deck_has_opp_loss_lifegain || rules.deck_has_opp_loss_lifegain;
+    state.deck_has_other_subtype_enter_draw = state.deck_has_other_subtype_enter_draw || rules.deck_has_other_subtype_enter_draw;
+    state.deck_has_prophets = state.deck_has_prophets || rules.deck_has_prophets;
+    state.deck_has_reconfigure = state.deck_has_reconfigure || rules.deck_has_reconfigure;
+    state.deck_has_revolt = state.deck_has_revolt || rules.deck_has_revolt;
+    state.deck_has_ripple = state.deck_has_ripple || rules.deck_has_ripple;
+    state.deck_has_sac_mana_outlet = state.deck_has_sac_mana_outlet || rules.deck_has_sac_mana_outlet;
+    state.deck_has_sac_named = state.deck_has_sac_named || rules.deck_has_sac_named;
+    state.deck_has_sac_tutor = state.deck_has_sac_tutor || rules.deck_has_sac_tutor;
+    state.deck_has_scry_watcher = state.deck_has_scry_watcher || rules.deck_has_scry_watcher;
+    state.deck_has_self_bounce_etb = state.deck_has_self_bounce_etb || rules.deck_has_self_bounce_etb;
+    state.deck_has_self_gy_cast = state.deck_has_self_gy_cast || rules.deck_has_self_gy_cast;
+    state.deck_has_soulbond = state.deck_has_soulbond || rules.deck_has_soulbond;
+    state.deck_has_spell_target_watch = state.deck_has_spell_target_watch || rules.deck_has_spell_target_watch;
+    state.deck_has_spell_tax = state.deck_has_spell_tax || rules.deck_has_spell_tax;
+    state.deck_has_static_land_drops = state.deck_has_static_land_drops || rules.deck_has_static_land_drops;
+    state.deck_has_static_life_locks = state.deck_has_static_life_locks || rules.deck_has_static_life_locks;
+    state.deck_has_storied = state.deck_has_storied || rules.deck_has_storied;
+    state.deck_has_subtype_enter_counters = state.deck_has_subtype_enter_counters || rules.deck_has_subtype_enter_counters;
+    state.deck_has_tap_ping = state.deck_has_tap_ping || rules.deck_has_tap_ping;
+    state.deck_has_tap_steal = state.deck_has_tap_steal || rules.deck_has_tap_steal;
+    state.deck_has_token_doubler = state.deck_has_token_doubler || rules.deck_has_token_doubler;
+    state.deck_has_top_land_play = state.deck_has_top_land_play || rules.deck_has_top_land_play;
+    state.deck_has_toughness_damage = state.deck_has_toughness_damage || rules.deck_has_toughness_damage;
+    state.deck_has_transform = state.deck_has_transform || rules.deck_has_transform;
+    state.deck_has_turn_gods = state.deck_has_turn_gods || rules.deck_has_turn_gods;
+    state.deck_has_type_statics = state.deck_has_type_statics || rules.deck_has_type_statics;
+    state.deck_has_unconditional_endstep_tokens = state.deck_has_unconditional_endstep_tokens || rules.deck_has_unconditional_endstep_tokens;
+    state.deck_has_upkeep_reanimate = state.deck_has_upkeep_reanimate || rules.deck_has_upkeep_reanimate;
+    state.deck_reads_damage_dealt = state.deck_reads_damage_dealt || rules.deck_reads_damage_dealt;
+    state.deck_reads_life_total = state.deck_reads_life_total || rules.deck_reads_life_total;
+    state.deck_reads_lifegain_in_play = state.deck_reads_lifegain_in_play || rules.deck_reads_lifegain_in_play;
+    state.deck_reads_mv_cast = state.deck_reads_mv_cast || rules.deck_reads_mv_cast;
+    state.deck_spends_c_pip = state.deck_spends_c_pip || rules.deck_spends_c_pip;
+    state.deck_tracks_attacks = state.deck_tracks_attacks || rules.deck_tracks_attacks;
+    state.deck_tracks_noncombat_damage = state.deck_tracks_noncombat_damage || rules.deck_tracks_noncombat_damage;
+    state.deck_gy_readers |= rules.deck_gy_readers;
+    state.deck_float_wild_exact = state.deck_float_wild_exact && rules.deck_float_wild_exact;
+    state.deck_creature_pip_colors |= rules.deck_creature_pip_colors;
+    state.deck_spell_pip_colors |= rules.deck_spell_pip_colors;
+    state.deck_poison_hit_bound = std::max(state.deck_poison_hit_bound, rules.deck_poison_hit_bound);
+    state.deck_endstep_lifegain_max_threshold = std::max(state.deck_endstep_lifegain_max_threshold,
+                                                       rules.deck_endstep_lifegain_max_threshold);
+    state.deck_life_inert = state.deck_life_inert && rules.deck_life_inert;
+    state.deck_free_turn_hand_intact = state.deck_free_turn_hand_intact && rules.deck_free_turn_hand_intact;
+    state.dmg_events_armed = state.dmg_events_armed || rules.dmg_events_armed;
+    state.reflect_armed = state.reflect_armed || rules.reflect_armed;
+    state.own_death_live = state.own_death_live || rules.own_death_live;
+    state.inf_life_possible = state.inf_life_possible || rules.inf_life_possible;
+}
+
 GameState GoldFishRunner::SetupGame(const Decklist& deck, uint64_t seed, int game_index,
                                     bool legacy_passive_opponent_lands,
                                     bool legacy_shared_shuffle_ordinal)
@@ -2708,6 +2871,7 @@ GameState GoldFishRunner::SetupGame(const Decklist& deck, uint64_t seed, int gam
     opponentdeck::Deal(state, DeckTouchesOpponentZones(deck) || play_opponent_lands, seed,
                        DeckUsesDiverseOpponentPool(deck) || play_opponent_lands,
                        play_opponent_lands ? gamesetup::OpponentHeads() : 1);
+    StampReachableOpponentRules(state, deck);
     state.opponent_library_read = DeckTouchesOpponentZones(deck) || DeckUsesDiverseOpponentPool(deck);
     if (legacy_passive_opponent_lands) { state.opponent_plays_lands = false; }
     // FREE TURNS (MTG_FREE_TURNS only): the screw / flood / bounceland hurdles on the opponent's opening hand(s),

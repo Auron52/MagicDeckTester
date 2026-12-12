@@ -55,6 +55,9 @@ public:
     // Cast a selected instant tutor during upkeep, using the ordinary paid-spell path.
     // The caller supplies the library target selected before the draw step.
     bool CastUpkeepTutor(GameState& state, int hand_number, const std::string& target);
+    // Cast one fully selected ordinary instant/flash variant at priority. The
+    // caller retains the stack/step boundary and decides when anything resolves.
+    bool CastPrioritySpell(GameState& state, const Action& action);
     bool CastMiracleFromHand(GameState& state, int hand_number);
 
     // Echo upkeep resolution (CR 702.29) at TRUE upkeep timing -- called from

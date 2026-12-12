@@ -11097,6 +11097,49 @@ bool AIEngine::CastUpkeepTutor(GameState& state, int hand_number, const std::str
     { return c.m_number == hand_number; });
 }
 
+bool AIEngine::CastPrioritySpell(GameState& state, const Action& action)
+{
+    if (action.kind != Action::Kind::CastFromHand) { return false; }
+    if (!ActionHasInstantTiming(action)) { return false; }
+    Player& player = state.ActivePlayer();
+    if (!action.cast_from_top && action.exile_cast_source_number <= 0
+        && action.gy_cast_source_id < 0 && action.cast_card_number <= 0
+        && (action.hand_index < 0 || action.hand_index >= static_cast<int>(player.hand.size()))) { return false; }
+    Card* source = nullptr;
+    if (action.cast_from_top)
+    {
+        if (!player.library.empty()) { source = &player.library.front(); }
+    }
+    else
+    {
+        auto& zone = action.exile_cast_source_number > 0 ? state.exile
+            : action.gy_cast_source_id >= 0 ? player.graveyard : player.hand;
+        for (Card& card : zone)
+        {
+            if (card.m_name != action.card_name) { continue; }
+            if (action.cast_card_number > 0 && card.m_number != action.cast_card_number) { continue; }
+            if (action.cast_card_number <= 0 && action.hand_index >= 0
+                && &zone == &player.hand
+                && &card != &player.hand[static_cast<std::size_t>(action.hand_index)]) { continue; }
+            source = &card;
+            break;
+        }
+    }
+    if (!source || source->m_name != action.card_name
+        || (action.cast_card_number > 0 && source->m_number != action.cast_card_number)) { return false; }
+    CastRiders riders = CastRiders::Of(action);
+    riders.cast_card_number = source->m_number;
+    ManaPool available = AvailableManaPool(state);
+    const int casts_before = state.spells_cast_this_turn;
+    CastSpellFromHand(state, *source, available, action.alt_cost ? action.alt_lifegain : 0,
+        action.tutor_target.str(), action.chosen_x, action.soulfire_own_targets,
+        action.ponder_keep, action.crackle_targets, action.splice_count,
+        action.chosen_float_color.str(), action.enchant_target, action.free_cast,
+        action.bestow, action.replicate_count, action.convoke_green, action.convoke_other,
+        action.phyrexian_life, action.evoke, action.adventure, action.kicked, riders);
+    return state.spells_cast_this_turn > casts_before;
+}
+
 bool AIEngine::CastMiracleFromHand(GameState& state, int hand_number)
 {
     Player& ap = state.ActivePlayer();

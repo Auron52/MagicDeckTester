@@ -1,11 +1,13 @@
 #pragma once
 #include "GameState.h"
 #include "GameLogger.h"
+#include <cstddef>
 #include <string>
 #include <utility>
 #include <vector>
 
 class AIEngine;
+struct Action;
 
 // MTG_BOTTOM_TRIAL_TRACE (diagnostic only, default off => no behaviour): AIEngine::BottomCards sets
 // this to the trial's id right before a bottom trial's playout; PlayOutFrom takes it (resetting it
@@ -63,6 +65,14 @@ public:
     static std::vector<std::pair<int, std::string>> UpkeepTutorOptions(const GameState& state);
     // One shared paid-cast and stack-resolution path for the real game and search rollout.
     bool CastUpkeepTutor(GameState& state, int hand_number, const std::string& target);
+    // Response host: resolve only entries above the pending upkeep object and
+    // return priority without crossing the upkeep mana boundary.
+    bool CastUpkeepTutorResponse(GameState& state, int hand_number, const std::string& target);
+    static std::vector<Action> UpkeepSpellOptions(const GameState& state);
+    bool CastUpkeepSpellResponse(GameState& state, const Action& action);
+    // Passive opponents pass too; resolve exactly one stack object, leaving new
+    // triggers and all lower objects pending for the next explicit response.
+    bool PassUpkeepPriority(GameState& state);
     bool CastMiracleFromHand(GameState& state, int hand_number);
     // Focused lockstep hook: run the real phase primitives through the next
     // first-main trigger, stopping before the AI chooses a spell to cast.
@@ -93,7 +103,7 @@ private:
     void EndStep(GameState& state);
     void CleanupStep(GameState& state);
 
-    void ResolveStack(GameState& state);
+    void ResolveStack(GameState& state, std::size_t floor = 0, bool single_object = false, bool priority_window = false);
     void CheckStateBasedActions(GameState& state);
 
     bool CheckWinCondition(const GameState& state) const;

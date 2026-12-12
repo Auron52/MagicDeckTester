@@ -1161,6 +1161,18 @@ inline int ResolveHandSourceActivation(const GameState& state, const Action& a)
 inline const CardDefinition* ActionCastDef(const Action& a)
 { return a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name); }
 
+// Timing follows the selected spell face, including an instant Adventure whose
+// physical card is a creature in its source zone.
+inline bool ActionHasInstantTiming(const Action& action)
+{
+    if (action.face_down != 0) { return false; }
+    const CardDefinition* definition = ActionCastDef(action);
+    if (!definition) { return false; }
+    if (action.adventure && !definition->params.adventure_face_name.empty())
+    { definition = CardDatabase::Instance().Lookup(definition->params.adventure_face_name); }
+    return definition && (definition->card.IsInstant() || definition->card.HasKeyword(Keyword::Flash));
+}
+
 // CAST RIDERS -- the per-cast values a plan action hands to ONE cast that are NOT positional parameters
 // of the executor's cast_by_name / cast_alt or the rollout's apply_one (each already takes ~20): Magnetic
 // Theft's Equipment target, Mycoloth's devour count, Beseech's coloured twobrid pips, Search for
@@ -4186,6 +4198,7 @@ public:
     // The same raw candidate list, for a provider-side go-off route that drives the engine's own actions link by
     // link (CoinRouteTrial): each link is one of these actions, applied alone with ApplyPlan.
     static std::vector<Action> CollectActionsForRoute(const GameState& state, bool is_pre_combat);
+    static std::vector<Action> CollectPrioritySpellActions(const GameState& state);
     // The cast-cap rules (TurnSolver.cpp): does executing `acts` in order cast past the cap; does a subset of
     // `cands` hold more casts than a cap LIVE at `state` leaves.
     static bool OrderBreachesCastCapForTest(const GameState& state, const std::vector<Action>& acts);

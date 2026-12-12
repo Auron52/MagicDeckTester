@@ -1,0 +1,11 @@
+{
+  "state": "APPLIED/UNBUILT; freshv14required; missingcardentriesabsent",
+  "archive_sha256": "8bdaa439f4f28820a1d0a98e9e3945834cc637a52acad1d15cfb3eeee1101859",
+  "files": {
+    "CMakeLists.txt": "314ce535aa2223d2607686cbf67dc273b66387d0f769c3809c28b7042bab1032",
+    "src/main.cpp": "b06f0e8cdb9fc0366adbddb30196289adf5ee8e30954c4a8f7f86d4c88966b76",
+    "test/unit/test_free_cast_sources.cpp": "a7d6fecd99349bce5b00509627e0ca7d62cc6cb4c2135cf23d172dc5ae95b525",
+    "src/runner/GoldFishRunner.cpp": "6f02102d2002b62ad800c89bc97af362e005732eea3c00ed75e0e45052ae18da",
+    "src/runner/GoldFishRunner.h": "b0d803a9f1c17c9e905f88679d6d14bcf9ef1ecba64bd4373c8f69751c0705c6"
+  }
+}
