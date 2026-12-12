@@ -793,12 +793,17 @@ std::vector<Action> GameEngine::UpkeepSpellOptions(const GameState& state)
     return TurnSolver::CollectPrioritySpellActions(state);
 }
 
-bool GameEngine::CastUpkeepSpellResponse(GameState& state, const Action& action)
+bool GameEngine::AnnounceUpkeepSpell(GameState& state, const Action& action)
 {
     if (state.phase != Phase::Beginning || state.step != Step::Upkeep
         || UpkeepMiracleChoicePending(state)) { return false; }
+    return m_ai.CastPrioritySpell(state, action);
+}
+
+bool GameEngine::CastUpkeepSpellResponse(GameState& state, const Action& action)
+{
     const std::size_t pending_depth = state.stack.size();
-    if (!m_ai.CastPrioritySpell(state, action)) { return false; }
+    if (!AnnounceUpkeepSpell(state, action)) { return false; }
     ResolveStack(state, pending_depth, false, true);
     return true;
 }
@@ -955,11 +960,31 @@ bool GameEngine::ResolveUpkeepLandSearch(GameState& state, int search_pin, int e
     return PassUpkeepPriority(state);
 }
 
+int GameEngine::UpkeepMiracleCard(const GameState& state)
+{
+    if (state.phase != Phase::Beginning || state.step != Step::Upkeep) { return 0; }
+    const Player& player = state.ActivePlayer();
+    const int number = player.pending_miracle_card_number;
+    const auto card = std::find_if(player.hand.begin(), player.hand.end(),
+        [=](const Card& c) { return c.m_number == number; });
+    const auto* definition = card == player.hand.end() ? nullptr
+        : CardDatabase::Instance().LookupCached(*card);
+    return definition && definition->params.miracle_cost.has_value() ? number : 0;
+}
+
+bool GameEngine::AnnounceUpkeepMiracle(GameState& state, int card_number)
+{
+    if (card_number <= 0 || UpkeepMiracleCard(state) != card_number) { return false; }
+    if (!m_ai.CastMiracleFromHand(state, card_number)) { return false; }
+    state.scripted_miracle_choice = -1;
+    if (state.ActivePlayer().pending_miracle_card_number == card_number)
+    { state.ActivePlayer().pending_miracle_card_number = 0; }
+    return true;
+}
+
 bool GameEngine::ChooseUpkeepMiracle(GameState& state, int card_number, bool cast)
 {
-    if (state.phase != Phase::Beginning || state.step != Step::Upkeep
-        || card_number <= 0 || state.ActivePlayer().pending_miracle_card_number != card_number
-        || !UpkeepMiracleChoicePending(state)) { return false; }
+    if (card_number <= 0 || UpkeepMiracleCard(state) != card_number) { return false; }
     if (!cast)
     {
         state.ActivePlayer().pending_miracle_card_number = 0;
@@ -967,11 +992,7 @@ bool GameEngine::ChooseUpkeepMiracle(GameState& state, int card_number, bool cas
         return true;
     }
     const std::size_t pending_depth = state.stack.size();
-    if (!m_ai.CastMiracleFromHand(state, card_number)) { return false; }
-    state.scripted_miracle_choice = -1;
-    // Preserve any distinct offer made by the casting event itself.
-    if (state.ActivePlayer().pending_miracle_card_number == card_number)
-    { state.ActivePlayer().pending_miracle_card_number = 0; }
+    if (!AnnounceUpkeepMiracle(state, card_number)) { return false; }
     ResolveStack(state, pending_depth, false, true);
     return true;
 }

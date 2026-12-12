@@ -1,0 +1,5 @@
+===============================================================================
+[doctest] unskipped test cases passing the current filters: 5
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[solve-memo] hits=0 misses=0 clears=0

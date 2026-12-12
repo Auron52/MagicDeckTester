@@ -70,6 +70,11 @@ public:
     bool CastUpkeepTutorResponse(GameState& state, int hand_number, const std::string& target);
     static std::vector<Action> UpkeepSpellOptions(const GameState& state);
     bool CastUpkeepSpellResponse(GameState& state, const Action& action);
+    // Full priority hosts announce without resolving, so another action may be
+    // taken above this spell before the next explicit pass.
+    bool AnnounceUpkeepSpell(GameState& state, const Action& action);
+    bool AnnounceUpkeepMiracle(GameState& state, int card_number);
+    static int UpkeepMiracleCard(const GameState& state);
     // Passive opponents pass too; resolve exactly one stack object, leaving new
     // triggers and all lower objects pending for the next explicit response.
     bool PassUpkeepPriority(GameState& state);

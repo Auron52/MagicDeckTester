@@ -156515,6 +156515,14 @@ std::vector<Action> TurnSolver::CollectPrioritySpellActions(const GameState& sta
     auto options = CollectActions(state, true, true, true);
     std::erase_if(options, [](const Action& action)
     { return action.kind != Action::Kind::CastFromHand || !ActionHasInstantTiming(action); });
+    for (Action& action : options)
+    {
+        if (action.cast_card_number > 0 || action.cast_from_top
+            || action.exile_cast_source_number > 0 || action.gy_cast_source_id >= 0) { continue; }
+        const auto& hand = state.ActivePlayer().hand;
+        if (action.hand_index >= 0 && action.hand_index < static_cast<int>(hand.size()))
+        { action.cast_card_number = hand[static_cast<std::size_t>(action.hand_index)].m_number; }
+    }
     return options;
 }
 

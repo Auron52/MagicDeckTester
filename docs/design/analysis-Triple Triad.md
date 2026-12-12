@@ -1,3 +1,11 @@
+## Stacked activation verified; owned response sequence integrated — 2026-12-12 12:38 UTC
+
+V17 original762/b61339 ACTUAL exit0 (persist3d9f27): registration5, focused48/1,263, human45/1,279, prune-on1/17 and complete routine633 all PASS;9,144 signatures0mismatch. All3,787 frozen inputs unchanged/after.exit0. Exact actual logs/commands/proofs archived under v17. Source unfrozen after original closure.
+
+Applied reviewed five-file owned response sequence: full Action/PreTap payloads, exact ordinary hand identity, announce-only instant/miracle hosts, actual-state menu membership, explicit one-object/final-empty-stack pass, owned replay and NeedChoice rather than an implicit default or scored uncovered state. Three new production families cover two tutors between two Triad triggers with mana/untap, a second instant above the first, and miracle announcement before resolution. Fresh v18 registration/build/tests required; no full search/viewer or card-entry claim. Fetch entry/shock axis remains open and is next concrete work. Both missing card entries remain absent.
+
+Coin remains user-parked. Root12:31 observed mixed engine ended but original wrapper continues after-proofs; v3 exclusively owns original PTY32091 and genuine final receipt harvest. Four Coin follow-on launchers remain held; no resume/adoption. Triple and same full goal ACTIVE. Owner next12:40:50/2h14:05:52, final-only744; v5next12:41:53. No closed-host/crash wake guarantee.
+
 ## Actual activation build running; repeated response source prepared — 2026-12-12 12:31 UTC
 
 V17 source77f767f82 FROZEN3,787 inputs, wrapper2859747/start52895512, exclusive completion762, two4GiB compiler slots. Verify/commands at PRIMARY build/scratch/codex-triple-v4-triad-v17; fresh registration check requires all five recent fixture families before focus/human/routine. No actual result yet; do not change executing source/inputs. Root reviewed explicit fail-find boolean preserving legacy pins and shared untap ledger, no remaining bounded static finding.

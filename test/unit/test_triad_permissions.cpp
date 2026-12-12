@@ -1,3 +1,4 @@
+#include "core/UpkeepPriority.h"
 #include "core/SpellEffects.h"
 #include <doctest/doctest.h>
 #include "core/TriadPermissions.h"
@@ -543,4 +544,146 @@ TEST_CASE("Triad permission: activated kind target and resolution choices join s
     other = state;
     other.stack.back().activation_entry_pin = 1;
     CHECK(key(state) != key(other));
+}
+
+namespace
+{
+template<class Predicate>
+void AppendUpkeepChoice(GameState& state, GameEngine& game, UpkeepResponseScript& script,
+                         Predicate matches, bool finishing = false)
+{
+    const auto menu = CollectUpkeepResponses(state);
+    const auto choice = std::find_if(menu.begin(), menu.end(), matches);
+    REQUIRE(choice != menu.end());
+    const UpkeepResponseChoice owned = *choice;
+    script.choices.push_back(owned);
+    const UpkeepResponseScript one{{owned}};
+    CHECK(ApplyUpkeepResponsePrefix(state, game, one)
+          == (finishing ? UpkeepResponseResult::Complete : UpkeepResponseResult::NeedChoice));
+}
+}
+
+TEST_CASE("Triad permission: owned repeated script banks untaps and interleaves tutors between triggers")
+{
+    using Kind = UpkeepResponseChoice::Kind;
+    GameState initial;
+    initial.phase = Phase::Beginning;
+    initial.step = Step::Upkeep;
+    initial.battlefield.push_back(UpkeepPermanent("Forest", 30));
+    initial.battlefield.push_back(UpkeepPermanent("Arbor Elf", 31));
+    initial.players[0].hand.push_back(TriadCard("Worldly Tutor", 1));
+    initial.players[0].hand.push_back(TriadCard("Worldly Tutor", 2));
+    initial.players[0].library.push_back(TriadCard("Forest", 3));
+    initial.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn", 4));
+    initial.players[0].library.push_back(TriadCard("Platinum Emperion", 5));
+    initial.stack.push_back(TriadTrigger());
+    initial.stack.push_back(TriadTrigger());
+    GameState planned = initial;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine game(ai);
+    UpkeepResponseScript owned;
+    const auto pass = [](const auto& c) { return c.kind == Kind::Pass; };
+    const auto bank = [](const auto& c)
+    { return c.kind == Kind::Mana && c.mana.num == 30 && c.mana.color == static_cast<int>(Color::Green); };
+    AppendUpkeepChoice(planned, game, owned, bank);
+    AppendUpkeepChoice(planned, game, owned, [](const auto& c)
+    { return c.kind == Kind::Activation && c.action.sac_source_id == 31 && c.action.sac_victim_id == 30; });
+    CHECK(planned.battlefield.front().tapped);
+    AppendUpkeepChoice(planned, game, owned, pass);
+    CHECK_FALSE(planned.battlefield.front().tapped);
+    AppendUpkeepChoice(planned, game, owned, bank);
+    CHECK(planned.floating_mana.green == 2);
+    AppendUpkeepChoice(planned, game, owned, [](const auto& c)
+    { return c.kind == Kind::Spell && c.action.cast_card_number == 1
+        && c.action.tutor_target == "Emrakul, the Aeons Torn"; });
+    CHECK(planned.exile.empty());
+    REQUIRE(planned.stack.size() == 3);
+    AppendUpkeepChoice(planned, game, owned, pass); // Worldly
+    REQUIRE(planned.stack.size() == 2);
+    AppendUpkeepChoice(planned, game, owned, pass); // first Triad
+    CHECK(ExilePermissionFor(planned, 0, 4) != nullptr);
+    AppendUpkeepChoice(planned, game, owned, [](const auto& c)
+    { return c.kind == Kind::Spell && c.action.cast_card_number == 2
+        && c.action.tutor_target == "Platinum Emperion"; });
+    AppendUpkeepChoice(planned, game, owned, pass); // Worldly
+    AppendUpkeepChoice(planned, game, owned, pass); // remaining Triad
+    AppendUpkeepChoice(planned, game, owned, pass, true); // explicit finish
+    GameState replay = initial;
+    AIEngine replay_ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine replay_game(replay_ai);
+    REQUIRE(ApplyUpkeepResponsePrefix(replay, replay_game, owned) == UpkeepResponseResult::Complete);
+    CHECK(replay.stack.empty());
+    CHECK(replay.players[0].hand.empty());
+    CHECK(replay.floating_mana.Total() == 0);
+    CHECK(replay.exile_play_permissions == planned.exile_play_permissions);
+    CHECK(replay.exile == planned.exile);
+    CHECK(replay.players[0].library == planned.players[0].library);
+    CHECK(replay.battlefield.front().tapped);
+    CHECK(replay.battlefield.back().tapped);
+}
+
+TEST_CASE("Triad permission: response announcement allows another spell before either resolves")
+{
+    using Kind = UpkeepResponseChoice::Kind;
+    GameState state;
+    state.phase = Phase::Beginning;
+    state.step = Step::Upkeep;
+    state.players[0].hand.push_back(TriadCard("Lightning Bolt", 1));
+    state.players[0].hand.push_back(TriadCard("Worldly Tutor", 2));
+    state.players[0].library.push_back(TriadCard("Forest", 3));
+    state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn", 4));
+    state.floating_mana.red = state.floating_mana.green = 1;
+    state.stack.push_back(TriadTrigger());
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine game(ai);
+    UpkeepResponseScript script;
+    std::vector<UpkeepResponseChoice> uncovered;
+    CHECK(ApplyUpkeepResponsePrefix(state, game, {}, &uncovered) == UpkeepResponseResult::NeedChoice);
+    CHECK_FALSE(uncovered.empty());
+    CHECK(state.stack.size() == 1);
+    AppendUpkeepChoice(state, game, script, [](const auto& c)
+    { return c.kind == Kind::Spell && c.action.cast_card_number == 1; });
+    CHECK(state.players[1].life == 20);
+    CHECK(state.stack.size() == 2);
+    AppendUpkeepChoice(state, game, script, [](const auto& c)
+    { return c.kind == Kind::Spell && c.action.cast_card_number == 2; });
+    CHECK(state.stack.size() == 3);
+    const auto pass = [](const auto& c) { return c.kind == Kind::Pass; };
+    AppendUpkeepChoice(state, game, script, pass);
+    CHECK(state.players[0].library.front().m_number == 4);
+    CHECK(state.players[1].life == 20);
+    AppendUpkeepChoice(state, game, script, pass);
+    CHECK(state.players[1].life == 17);
+    CHECK(state.stack.size() == 1);
+    AppendUpkeepChoice(state, game, script, pass);
+    CHECK(ExilePermissionFor(state, 0, 4) != nullptr);
+    AppendUpkeepChoice(state, game, script, pass, true);
+}
+
+TEST_CASE("Triad permission: miracle announcement requires a later priority pass to resolve")
+{
+    using Kind = UpkeepResponseChoice::Kind;
+    GameState state;
+    state.phase = Phase::Beginning;
+    state.step = Step::Upkeep;
+    state.deck_has_miracle = true;
+    state.players[0].hand.push_back(TriadCard("Temporal Mastery", 7));
+    state.players[0].pending_miracle_card_number = 7;
+    state.floating_mana.blue = state.floating_mana.colorless = 1;
+    state.stack.push_back(TriadTrigger());
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine game(ai);
+    UpkeepResponseScript script;
+    const auto menu = CollectUpkeepResponses(state);
+    CHECK(menu.size() == 2);
+    AppendUpkeepChoice(state, game, script, [](const auto& c) { return c.kind == Kind::MiracleAccept; });
+    CHECK(state.players[0].pending_miracle_card_number == 0);
+    CHECK(state.pending_extra_turns == 0);
+    CHECK(state.stack.size() == 2);
+    const auto pass = [](const auto& c) { return c.kind == Kind::Pass; };
+    AppendUpkeepChoice(state, game, script, pass);
+    CHECK(state.pending_extra_turns == 1);
+    CHECK(state.stack.size() == 1);
+    AppendUpkeepChoice(state, game, script, pass);
+    AppendUpkeepChoice(state, game, script, pass, true);
 }
