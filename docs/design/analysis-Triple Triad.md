@@ -1,3 +1,11 @@
+## Frozen build and next code — 2026-12-12 09:45:46 UTC
+
+Identity correction6cd9cb460 pushed (actual05b759/0). Fresh v3 wrapper2824062/start51879592, exclusive final-only completion282, two4GiB compiler slots, all3,784 before inputs verified unchanged (5bdaa9). Core library compiled/linked21/44; focused, human and routine tests remain pending, so no test-success claim. Live source/input/scripts stay frozen through actual closure and after-proof. Build files: PRIMARY `build/scratch/codex-triple-v4-triad-v3/`.
+
+Actual next code is being prepared, unapplied, in PRIMARY `build/scratch/codex-triple-v4-free-cast-v1/`: exact physical OWM/native-exile Action→CastRiders fields and signature transport; complete existing cast-source emitter extended with source views before paid affordability pruning; explicit additional-mana assembly before modifiers, printed X0 branches, exact self-ID reveal costs and extra-pip metadata. It is incomplete and unbuilt: remaining X/bounds/final variant repricing, both actual appliers, sequential/prepay worlds, source-incarnation commitment, native foreign owner routes and full human protocol still need implementation. No card entry or free host enabled. This scratch package is code under development, not a reviewed/adoptable completed patch. Root/v5 supplied narrow read-only source maps; V4 is the only writer.
+
+Compatibility finding to verify after build: existing PRIMARY reference `references/Accomplished_Alchemist/claude_s12345681_gi12345680.json:224` uses old `tap=Arbor Elf#4:G`; new human mana-offer denial may reject it. Preserve the reference. Run the real replay and, if necessary, implement a lossless legacy-command adapter rather than changing saved user data. All Coin follow-ons remain user-held, existing Coin engines untouched. Root fresh reference safety scan3443/e99390/0 found197checkout/worktrees safe; no unsafe references. Same active goal/timers/standby remain in force.
+
 ## State identity correction — 2026-12-12 09:32:45 UTC
 
 Actual v2 completion258 returned06a513/exit1; persisted80c8fd/0. The compiler rejected the intentional GameState layout guard: new vectors make1952 bytes versus1904. No tests ran. Fresh after-failure verification01974a/0 proved all3,783 frozen inputs unchanged. Source was then unfrozen.
