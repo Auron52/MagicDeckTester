@@ -1,14 +1,18 @@
 {
-  "base_source": "ee75e1076",
+  "base_source": "ee75e1076 (historical scratch before; current live a441 has subsequent fixes, merge required)",
   "status": "UNADOPTED UNBUILT WIP; global enable blocked",
   "files": {
     "src/ai/AIEngine.cpp": {
       "before": "a3f68c916e9c81cc84cb03435152d590d993cbdc0ffe05c421c1436903156381",
-      "after": "889debad442bcc49522535e6c7bc57b9fc8cde86ab03ac7592177d8a1ff72585"
+      "after": "8f90bc078628395c10c0ff8a5ec8c56dbfc334ed9e8d2fdf7a733a86ba776a6b"
+    },
+    "src/ai/AIEngine.h": {
+      "before": "b00918d821995590c67bfb838f7d8ed8f14b51da71bebba1c1a7a9e9e79dc190",
+      "after": "f133be1607c3549b9fbe770421d55dd91c51e08cf5e2166d0b68bc3fd74c59fb"
     },
     "src/ai/TurnSolver.cpp": {
       "before": "26376e58dee75f3cf92a222b2f2a2a1657e9063fc53d19a10f871214af2b2b24",
-      "after": "1988656a560ea02b356da844b40f1098ebcec6334b730bd56c7ebdf838cc7ee3"
+      "after": "631004c93a746b4e61e675fda15854e41357e0f6fc339cd078fb21ead9a22ff2"
     },
     "src/ai/TurnSolver.h": {
       "before": "c20b8424be99952a811141273457e10f6026d68ad4e1d0e36b3ef7bf24bdd892",
@@ -32,14 +36,15 @@
     },
     "test/unit/test_triad_permissions.cpp": {
       "before": "53296f2d4172293bd5004f3a44f8a4c42e64f3f3192f288f4c66c0811d986f82",
-      "after": "a51541d05509994d57294186bf3e1ed31bdf284d26a012ca1f2646cd92e87327"
+      "after": "9e501c7b03caa317c3aab3ec6b93d2001093c39927ff12eb94f4b9fbf4e09e7c"
     }
   },
   "open": [
-    "pre-inline APD cost-trigger ordering",
-    "Human forecast callback isolation and actual host",
+    "Human forecast/actual main priority integration",
     "trailing activation-created pending triggers",
-    "APNAP/trigger registration ordering"
+    "APNAP/registration/event-LKI",
+    "Intent fresh hand-tutor resolution choices",
+    "other pre-inline cost-created graveyard-trigger sources beyond selected readiness creature sacrifice"
   ],
-  "reviews": "primitive API/owner/batching reviewed; post-SBA main context/transfer/idle corrective delta under bounded review"
+  "reviews": "primitive owner/API/batching and main context/transfer/idle reviewed; paid-hand announcement and ordinary-main wrapper separately static PASS; narrow APD pinned-sacrifice/record/actual fixture review underway"
 }
