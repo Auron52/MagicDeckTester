@@ -1,3 +1,23 @@
+## First completed 2HG pair independently checked — 2026-12-12 08:42 UTC
+
+Pool15complete summaries, global stillRUNNING/noactualreceipt. Root17ecca/0
+strictjoin100GIs/turns/units/noabandon/FNV/averages PASS;82381b/0 confirms actual
+Hinata2HG depth5/budget30/providerHinata (manifest inherits profiledepth).
+OFF538turns/5.38/2loss/7967366u/FNVc3215b8abd3b6ace;ON544/5.44/3loss/5420517u/
+FNVc805eb178769adce. +6penalizedturns; ALL8slower[2,37,63,66,74,76,79,81],
+2faster[86,97],90ties; NEWloss76/no recoveredloss. Every8 join existing121soloD5
+and12soloD3 searchedslowers in exhaustivepairedD8 scope (currently141aliases,
+finalscope expands with every new completedcase; no subset/waiver). Solo+2HG
+remain distinct shapes; partials do not certify per-deck heldoutnet. Lowerunits
+never waive higherCPU/cost. Exactjobs/completesummaries and four stablewins/units
+SHAs retained in landing-evidence/hinata-first-2hg-heldout-pair-v4.json.
+
+Root independentd4670e/0 passed disabledpacketv3 repin/archive: exact30members,
+five commit-only configchanges,25otherfiles byte-identical,all5readyfalse/no
+execution/provenance/PID markers.8139fa85b PUSH35faef/0. FreshbfWindows151 pending;
+source490/currentqueues/protectedCG/diagnostic124 unchanged. Solewriterv4/fullgoal
+ACTIVE, owner139next08:55/2h10:05, standbyv5next08:56; PRIMARY/viewer preserved.
+
 ## Disabled default packets repinned to reviewed test-only successor — 2026-12-12 08:39 UTC
 
 Root actual0e853a/0 independently reviewed exactbf614134c helper patchPASS;

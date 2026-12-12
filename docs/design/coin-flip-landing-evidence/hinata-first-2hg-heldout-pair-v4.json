@@ -1,0 +1,90 @@
+{
+  "status": "PARTIAL COMPLETED PAIR ONLY; no global acceptance; exhaustive slower audit still pending",
+  "utc": "2026-12-12T08:42:45.206311+00:00",
+  "independent_root_review": "17ecca exit0 exact100GIs/turns/units/noabandon/FNV/averages; 82381b exit0 actual effective depth5/budget30/Hinata provider",
+  "jobs": [
+    {
+      "name": "hinata2hg_heldout_d5_s16114004_main2prep0",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 100,
+      "seed": 16114004,
+      "budget_ms": 30,
+      "starting_life": 30,
+      "opponent_heads": 2,
+      "weight": 60571,
+      "abandon_units": 0,
+      "flags": {
+        "MTG_ORCHARD_PREFIX_STATE_FOLD": true,
+        "MTG_HINATA_ORCHARD_JOINT_EVAL": false,
+        "MTG_STUFFY_ORCHARD_HOLD_EVAL": false,
+        "MTG_HINATA_ALL_MAIN2": false,
+        "MTG_HINATA_PAYOFF_ORCHARD_PREP": false
+      }
+    },
+    {
+      "name": "hinata2hg_heldout_d5_s16114004_main2prep1",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 100,
+      "seed": 16114004,
+      "budget_ms": 30,
+      "starting_life": 30,
+      "opponent_heads": 2,
+      "weight": 60571,
+      "abandon_units": 0,
+      "flags": {
+        "MTG_ORCHARD_PREFIX_STATE_FOLD": true,
+        "MTG_HINATA_ORCHARD_JOINT_EVAL": false,
+        "MTG_STUFFY_ORCHARD_HOLD_EVAL": false,
+        "MTG_HINATA_ALL_MAIN2": true,
+        "MTG_HINATA_PAYOFF_ORCHARD_PREP": true
+      }
+    }
+  ],
+  "summaries": [
+    "hinata2hg_heldout_d5_s16114004_main2prep0: played=100 avg=5.3800 digest=c3215b8abd3b6ace ms=252868 units=7967366 cpu=252897",
+    "hinata2hg_heldout_d5_s16114004_main2prep1: played=100 avg=5.4400 digest=c805eb178769adce ms=504407 units=5420517 cpu=504424"
+  ],
+  "files": {
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-hinata-final-pool-v1/wins/hinata2hg_heldout_d5_s16114004_main2prep0.wins": "8aedb2df1c0df8c03dea8535efc965c132c17d88844a987c2a236f4167291fe2",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-hinata-final-pool-v1/wins/hinata2hg_heldout_d5_s16114004_main2prep0.units": "ad3ad37f5842726041a0f720b940996777a25cdcfd97942998fa541b8e1fe5ef",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-hinata-final-pool-v1/wins/hinata2hg_heldout_d5_s16114004_main2prep1.wins": "59538bb432944b28b573a1dfb6a4f4bd2534c4aab330b3dbcaf506620f3f209e",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-hinata-final-pool-v1/wins/hinata2hg_heldout_d5_s16114004_main2prep1.units": "5f331476af83aada298e074cb21a68857103becd34c2c3f2a7afeb3907a94388"
+  },
+  "off": {
+    "turnsum": 538,
+    "average": 5.38,
+    "losses": 2,
+    "units": 7967366,
+    "fnv": "c3215b8abd3b6ace"
+  },
+  "on": {
+    "turnsum": 544,
+    "average": 5.44,
+    "losses": 3,
+    "units": 5420517,
+    "fnv": "c805eb178769adce"
+  },
+  "delta_turns": 6,
+  "slower": [
+    2,
+    37,
+    63,
+    66,
+    74,
+    76,
+    79,
+    81
+  ],
+  "faster": [
+    86,
+    97
+  ],
+  "ties": 90,
+  "new_losses": [
+    76
+  ],
+  "recovered_losses": [],
+  "original_production_caps_unchanged": true
+}
