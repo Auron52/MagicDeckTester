@@ -1,0 +1,66 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "turn": 4,
+  "resume_at": "main1",
+  "on_the_play": true,
+  "opponent_life": 2,
+  "legacy_passive_opponent_lands": true,
+  "battlefield": [
+    {
+      "name": "Memory Crystal"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Island"
+    },
+    {
+      "name": "Island"
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "subtypes": [
+        "Saproling"
+      ],
+      "color": "G",
+      "sick": true
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "subtypes": [
+        "Saproling"
+      ],
+      "color": "G",
+      "sick": true
+    }
+  ],
+  "hand": [
+    "Sprout Swarm"
+  ],
+  "library_filler": "Spell Burst",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 3000,
+  "max_turns": 5,
+  "_comment": "MTG_UNPRUNED must retain paid Sprout options even when existing Saprolings already guarantee next-attack lethal. The old provider saturation hook suppressed all three buyback rows.",
+  "env": {
+    "MTG_UNPRUNED": "1"
+  },
+  "expect_menu": [
+    {
+      "summary_contains": "buyback:mana",
+      "count": 3
+    }
+  ]
+}
