@@ -1,3 +1,11 @@
+## Fresh Human-target fixture validation live — 2026-12-12 15:26 UTC
+
+Repair+V30 archive fb4b6b7a6 PUSHED(actual702522/0). V31 setup ACTUALf8e259/0 fully completed3790+1834 unchanged BEFORE launch. Wrapper2902913/start53985717/session74707, exclusive final-only1305 saves original terminal result, verified0f5706. Source/scripts/inputs frozen through true completion and after-proof; same14-family registration/focused/Human/prune/routine/actual writer/DOM gates. No actual V31 result yet. Root Human diff bounded static PASSff5100; unchanged autonomous target assertions retained.
+
+Next unadopted Emrakul sweep draft has explicit spell-versus-ability source kind (actual Pyrohemia contrast), final-assignment reflected prevention and actual Tamanoa damage accounting; root bounded static PASSbc54cc. Aura source/protection/fizzle-before-entry draft remains under review; ordinary Aura fizzle must exclude Bestow, whose preexisting creature-fallback model remains explicitly OPEN. Neither draft is live or current test evidence.
+
+Same goal ACTIVE; owner1267 next15:35:50,2h16:05:51; V5115 next15:36:52; root3974 next15:26:58. Triple active/Coin parked/four follow-ons held; no crash/closed-host wake guarantee.
+
 ## V30 focused pass and two legacy Human fixture assumptions preserved — 2026-12-12 15:24 UTC
 
 Original1235 ACTUALbc388d/exit1/wall3.550515599; exact tool result retained. Build/14-family registration passed, focused112/4,273 and111 signatures0mismatch PASS. Human109cases107pass/8assertions failed in two old autonomous-search fixtures newly included in its filter: Raggadragga expected searched per-instance targets without installing the real Human chooser, and Cyclone expected searched target-rank variants although Human intentionally chooses targets at resolution. No production defect inferred; prune/routine/protocol/DOM did not run. All3,790 source/input and1,834 dependency paths unchanged/after.exit0. Full command/receipt/log/proof archive under v30.
