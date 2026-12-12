@@ -2079,6 +2079,11 @@ static void AgreeProbe(RespCtx& r, const GameState& s);
 bool GenericWindow(GameState& s, duelhook::WindowSite& site)
 {
     RespCtx* rp = t_resp;
+    // TELEPATHY (duel-nc.md 7.8): while Y sees X's hand, every card in it at a window is seen and stays known. The turn
+    // start and turn end marks alone forget a card X drew this turn when the revealer leaves later in the same turn (a
+    // Calming Verse on Y's Telepathy: its after-cast window comes before it resolves). RunDuel installs the hook for
+    // this whenever X's hand is revealed; with Y's window mask empty the window returns below.
+    if (rp != nullptr && &s == rp->real && rp->x_cfg != nullptr && rp->x_cfg->nc) { MarkRevealedHand(s, s.active_player_index); }
     // THE AGREEMENT METRIC (log only, MTG_DUEL_AGREE): at X's draw step, Y's model of X plays X's main phases out.
     if (AgreeOn() && rp != nullptr && &s == rp->real && rp->x_acts != nullptr && site.window == duelhook::Window::DrawStep
         && !duelhook::TurnOver())
@@ -4433,7 +4438,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // windows' (FovForecast), so it gets the same copy of X's engine.
                 // AgreeOn (log only): the hook also carries the agreement metric's draw-step probe; with Y's mask
                 // empty every window returns false, as with no hook.
-                if (Y.resp.win_mask != 0 || Y.resp.x_acts != nullptr)
+                // TELEPATHY: while X's hand is revealed, the windows also mark what X holds (GenericWindow's first lines).
+                if (Y.resp.win_mask != 0 || Y.resp.x_acts != nullptr || (X.cfg->nc && HandRevealed(X.st, 0)))
                 {
                     t_resp = &Y.resp;
                     duelhook::t_window = &GenericWindow;
