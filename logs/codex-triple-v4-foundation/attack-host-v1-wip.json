@@ -1,0 +1,90 @@
+{
+  "utc": "2026-12-12T22:44:19.187958+00:00",
+  "scope": "Own E/K/U declaration-trigger ordering and response priority. Mixed other attack-trigger sources/APNAP/simultaneous/LKI/generic regeneration remain OPEN.",
+  "status": "Final bounded static review found no further blocker (root 60b11f); UNADOPTED, C++ UNBUILT, no V56 launched. Preserved for user-requested Claude handoff.",
+  "families": 5,
+  "files": {
+    "src/core/GameState.h": {
+      "before": "17f6e6c309a561c75090a77a6f0e336518d4f0cd526440da2528da134983cc9f",
+      "after": "5d16dceb1fda0b2d2174bd0069f0148c5344e04bbc5030270dd505541d54ebd1"
+    },
+    "src/core/CardOrigins.h": {
+      "before": "165be9e553ba5f956b98dc4d329f32e5799a07ff64e8635217793945d36bf7ed",
+      "after": "b4ef5c0eac5f91d0ac6be31b5986d27678be800770f6985d1c8fdc6866c597ca"
+    },
+    "src/core/GameEngine.h": {
+      "before": "835dbed876774a56c9b9d1732762da8b868a982876330b2c565fa7971d10b72f",
+      "after": "6865aabbef4c22f80ba75c085b4b5a6ddf0007fd95eb4f562a54d465b7ab97b0"
+    },
+    "src/core/GameEngine.cpp": {
+      "before": "63c0bfcc4fbd9857a1413cddfccb6ddb9716163912b7e8f3596a24ebd1094afb",
+      "after": "5bcbcab1c8c8ef0905c88cb137b56ac6d74d92a1aeb75880f5ec80b770e2e1b5"
+    },
+    "src/core/UpkeepPriority.h": {
+      "before": "98e094b2ee8009fa4180cd36d1e6d87baa87743b5de6610ab4736f91fb722731",
+      "after": "ed49f3b65653ab6a90d657ba91075ba1172dbca6e1f8f0355f59594e7d33b483"
+    },
+    "src/core/SpellEffects.h": {
+      "before": "55e93eb52f293a0be271c07845985b38080449e499b012766869274590755121",
+      "after": "4fe9ef1bf7bef9681d8ad101fcebeee8e948dd83256883d16e04f541c73237b2"
+    },
+    "src/ai/AIEngine.h": {
+      "before": "c4480acc0da59f2261c89bc8718611aedf01d5f8870d424916cf80e9468608a2",
+      "after": "c355808309644a1c7efa2918b1eaca62dc9b17707afa873100ea50ea54409df1"
+    },
+    "src/ai/AIEngine.cpp": {
+      "before": "35e8d2468861ea3c42f139ff09c6009146c53d072e8da7f381300624cbd15806",
+      "after": "003e4ad6d65811c99746ca3cbf8e319616400fddb4f7d528188e98187681f60c"
+    },
+    "src/ai/TurnSolver.h": {
+      "before": "99dc77bb32fc2a1290f316e32781fb6a03fa90b9e55b7681baa32b45a9cc9874",
+      "after": "66e1c5dce6216d62984a7e74b324bf74458616317c53f395899f720c9f858d2e"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "before": "e69d6c8258f2366519b462ea6bd3f5447898b7b062355c7a99342ed54b862356",
+      "after": "481aaaabdce4d16b57cf5fd78055c76121a67a9c6bb45215d27c22d55a5409b4"
+    },
+    "src/ai/Dominance.h": {
+      "before": "b4b9e1e655902c7a818ec75cc8472f5ed1d8ad9cb6f991012d037e37be0ad748",
+      "after": "cd598b4958b699bc7b13f57680a7381fd354b251b607d4be4aeaf121b1e29360"
+    },
+    "src/main.cpp": {
+      "before": "9e17a56ef5374d9a7838ec3a51d1f0bc997047449b2cdf5519297a51430cd5d7",
+      "after": "ebe4c4060a27fd624a59b5231711e5c297d46644a543b5851ef7441a0b19d64f"
+    },
+    "tools/play/index.html": {
+      "before": "315eaf8a3be04c277ebe9bd2d3ea6a6e6e380ab0cd0c0c5c143f554ef8aa5db9",
+      "after": "be2a1e31b3f741a03d8d8386ee7939f6aaac3b732c9b20f6793244eb2eaf6546"
+    },
+    "test/unit/test_extra_turns_permanents.cpp": {
+      "before": "35146bbb775bdab2c205ba4ce785813ae7473b7e890bc9c3c09686e7d681aad4",
+      "after": "7e4ded7df1f52662f7f5c2ad87996f15926ef35cea2d878ed8aca4c2882a7b50"
+    },
+    "test/viewer_upkeep_priority_check.js": {
+      "before": "aec3082380d695f9f72bc75e65251817b3e2c80abc0da08235e951595ae893fa",
+      "after": "e8d804ad932d49feaf58e7516f7cece23dd7e89914de2fa663e48a2de025ae3d"
+    },
+    "test/upkeep_priority_protocol_check.py": {
+      "before": "2720e7868e97f6179d71620a6edf5b0fd6f39d0136b35ff0997a203bff5fca34",
+      "after": "2a5f08f81609139d54542756e6ffb478cddd18b9b3b7f07b7f95ea7b24727dc6"
+    },
+    "src/ai/Combat.cpp": {
+      "before": "5062c7b40dc8a31f7a219c3b2846e935a1f6cb3762afca5fa0b0e1e0bfa9541a",
+      "after": "e3414a7867b2cd6ff01236ccf8534ba43f7d4ecc3648066b219e2ff8fce001e7"
+    },
+    "src/core/SpellEffects.cpp": {
+      "before": "7b603cf1890e6d363598af90269ad44a8456823329b0106d16a137df668ba11c",
+      "after": "a898aeb62ea05d885af17750b514f2d322f19451b5af896d9d1c6379a430a33e"
+    }
+  },
+  "original_review_status": "WIP settled unbuilt/unadopted, awaiting final static review and fresh C++ gate",
+  "handoff_utc": "2026-12-12T22:49:39.964958+00:00",
+  "validated_source": "e9f3b519161f2ddb04a3b4dabd6b0488de35f49d",
+  "final_root_review": "60b11f",
+  "patch_sha256": "e89c5516561d36f5340f53673ffa3434db97af0acffe204784c2812a921a8c68",
+  "patch_gzip_sha256": "959015d04c7df4c0663a53272c733e632637f0846fc2f14fd5e9328a7fa5bc05",
+  "patch": "attack-host-v1-wip.patch.gz",
+  "expected_registration": 63,
+  "expected_isolated": 49,
+  "next_filter": "native attack responses:*"
+}

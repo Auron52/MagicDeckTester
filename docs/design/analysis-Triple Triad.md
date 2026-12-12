@@ -2,6 +2,14 @@
 
 Current ownership is the first checkpoint below. Historical checkpoints retain their original run identifiers and are not live-job instructions. Coin remains parked; Triple Triad remains active.
 
+## USER requested Claude handoff — 2026-12-12, current ownership
+
+**Codex implementation stopped. Claude is next owner; no V56 launched and no host source adopted.** See [the authoritative Claude handoff](triple-triad-claude-handoff.md). Last genuine combined PASS remains V55/source e9f3b519161f2ddb04a3b4dabd6b0488de35f49d, exact original f6b882/0, archive logs/codex-triple-v4-foundation/v55, independently verified root5f1fb4/4a5fad. No analyzer/profile/deck simulation/external-play or admission claim.
+
+Final unadopted attack-host draft is portable in logs/codex-triple-v4-foundation/attack-host-v1-wip.json and .patch.gz:18 changed paths,5 families, root final60b11f bounded static review, C++ UNBUILT. Ownerc4889c/0 independently rechecked every before/after/live hash and git apply --check0. Expected next63registrations/49isolated with native attack responses:* at all6filter loci. Handoff records exact recovery/build/guard/full-stage steps and mixed-trigger/APNAP/LKI/simultaneous/regeneration limits. Original scratch remains PRIMARY build/scratch/codex-triple-v4-attack-host-v1.
+
+No Triple build/engine process pending; V55 original2476/session14178 closed. Goal unfinished/active through handoff verification; root will pause for user-requested Claude transfer, never mark complete. Root owns final reference scan4702/session84079 (pending), retired own timers27b24a/0. Our owner2523/session98995/PID2992097/start56602021 next23:05:48.696221 and recurring25m2802979/start51350085+2h2802982/start51350202 remain until durable handoff then authorized exact timer-only retirement. Standby v5 suspended automatic takeover and will retire own exact timers on release. Protected CG2688203/start48236093 remainsS, four parked Coin launchers remainT, no protected mutations. Final retirement/reference receipts will be appended to the dedicated handoff before closure.
+
 ## V55 genuine combined PASS preserved — 2026-12-12T22:39:39.946896+00:00
 
 Original2476/f6b882 exit0 stored before persistence5e14a1/0; independenta8e351/0 verifies every stage/body/after/outer0 and3791source/input+1837external+3scripts unchanged. Fresh46/46build and58registration/44isolated; hook PASS. Default44/3624 and Human44/3888 PASS(sig118/0each); continuation1/41(sig18/0); focus184/9895(sig324/0); Human181/10273(sig208/0); prune1/17; routine779/2,743,360(sig9364/0); actual writer/protocol and DOM allPASS. Exact original/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v55. Last combinedPASS nowV55/sourcee9f3b519161f2ddb04a3b4dabd6b0488de35f49d. This validates queue/membership prerequisites only, not attack-trigger response host or deck admission. No analyzer/profile/decksimulation/Codex-play yet.
