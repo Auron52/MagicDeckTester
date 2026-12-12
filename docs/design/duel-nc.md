@@ -836,7 +836,11 @@ difference is information.
 record (rev = 0); the two Merfolk ones (Wave exiles a Silvergill Adept, the scorer predicts Phantasmal Image / Tide
 Shaper afterwards, the Merfolk side cast nothing) have the full hand. The window scorer is a cheaper, different engine
 by design (FovForecastMs: here the 20 ms model budget against the 100 ms turn budget; not blind; no race lookahead).
-DIAGNOSTIC_FCMS
+**Diagnostic (100 ms window model, `runs/fcms100`, the two Merfolk TP duels re-run with the window scorer at the 100 ms turn
+budget):** still 0/2. The scorer again predicts a cast after the Wave (Tide Shaper in e000_g03n R5, Phantasmal Image in
+e001_g02 R4) and the Merfolk side again casts nothing. So the gap is not the 20 ms budget; it is the window scorer's
+model (not blind, no race lookahead), and it stays a known limitation of that engine. Same run, full-turn probes: model
+seq 19/20 (95%) with the hand fully known, oracle 20/20.
 
 **Found while measuring (not fixed here):** an enters-the-battlefield draw (`etb_self_draw`: Silvergill Adept) logs no
 DRAW action, so the game log and the duel replay miss the card (the same class as the Oracle's Restoration rider fixed
