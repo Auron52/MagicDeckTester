@@ -30926,7 +30926,7 @@ std::vector<int> BuybackProvider::EtbChoiceCandidates(const GameState& s, int co
                                                        const CardDefinition& def) const
 {
     std::vector<int> out = DeckProvider::EtbChoiceCandidates(s, controller, def);
-    static const bool prune = EnvOn("MTG_BUYBACK_SPRAWL_COLORS"); // DEFAULT OFF; =1 keeps only U/G in search
+    static const bool prune = EnvOn("MTG_BUYBACK_SPRAWL_COLORS", true); // DEFAULT ON; =0 restores all search colors
     if (!prune || HumanPlayActive() || DecisionUnpruned(UnprunedGate::EtbColor)
         || def.card.m_name != InternedName("Utopia Sprawl")) { return out; }
     const int blue = static_cast<int>(Color::Blue) + 1;
