@@ -538,9 +538,16 @@ precompiled header. `analyze_deck.py` reports the oracle phrase without the para
 * `HiddenLibrary` (the E8 library view of a mill / exile reader) leaves the known hand cards out of the pool, so no
   hand card is drawn into the library view. (The same now holds for publicly known cards without Telepathy.)
 * Memory: `MarkRevealedHand` marks every card of a revealed hand `m_public_known` at the owner's turn start (after the
-  projection) and turn end, so cards seen while revealed stay known after Telepathy leaves (a Force of Vigor / Wave on
-  it). Draws after it leaves are private again. Known gap: a card drawn and still in hand when Telepathy leaves in the
-  same turn is not marked (the marks are taken at turn boundaries).
+  projection), at every window of its turn (GenericWindow's first lines; RunDuel installs the window hook whenever the
+  hand is revealed, and with the responder's window mask empty the window then returns false), and at its turn end, so
+  cards seen while revealed stay known after Telepathy leaves (a Force of Vigor / Calming Verse / Wave on it). Draws
+  after it leaves are private again. (The first version marked at turn boundaries only, so EE's Calming Verse on the
+  other side's Telepathy forgot EE's draw-step card of that turn: d92a9173f.) Not covered by the split driver
+  (DuelSplit.inc), which does not call `MarkRevealedHand`; no deck plays Telepathy, so only the fixture reaches it.
+* The static is read off the PROJECTION: in a side's duel state the other side's Telepathy is its Snapshot projection,
+  renamed "Telepathy (opp)", so `revealed_hands::Note` records both names. (The never-compiled first version read the
+  bare name only: `HandRevealed` was false in every real duel state. a728f8aad; the unit test now builds the projection
+  through `duel::Snapshot`.)
 * nc_known off (the A/B control arm) ignores it, as it ignores every public card.
 * `m_public_known` now rides the duel wire (`public_known`), so the viewer's split processes keep it (the nck rebase
   had added the member in padding, where the wire's size guard could not see it).
@@ -562,5 +569,64 @@ agrees). Two kinds of record:
   so it has the sample size the windows lack (a few windows per duel); a difference is information, the random draws of
   the blind search, or the blocks (the probe's blocks are the forecast's notional ones, the real ones are the defender's
   search) -- never a budget.
-`build/scratch/duel/telepathy/agree_report.py LABEL=batch.err ...` aggregates them.
+Metric v2 (311f0d55d): the probe also plays X's turn with the same engine on X's REAL state (the ORACLE), so model vs
+oracle is the information gap alone and oracle vs real is everything that is not information (the responder's
+responses, blocks, the search's warm state). Each record carries what the responder knew: `rev` (X's hand revealed),
+`hu` (X's hand cards it does not know), `hm` (the probe model's hand cards that are not X's), `kt` (X's privately known
+library top). Lines are "PHASE TYPE card" with the draws as context, cut at the next DRAW phase (an Emrakul extra turn
+keeps the turn number). `scripts/duel_agree_report.py LABEL=batch.err@tracedir ... [--dis LABEL]` aggregates them and
+puts each probe disagreement in one class (info:hand / info:top / info:draw / info:other when the oracle agrees; resp /
+combat / engine:other when it does not).
+
+#### 7.8.1 Measurement (2026-12-12, binary d92a9173f content, `build/scratch/duel/telepathy/runs/agreeT3`)
+18 TP duels (both sides start with Telepathy) + their 18 NO twins (no Telepathy): Enchanted Evening (A) against
+Unpredictable Cyclone, Boars, Merfolk, Dragons, Giants and Creature Giving, three seeds each (the nck A/B pairs),
+nc on, nc_known on, K = 1, budget 20 / turn budget 100. Probe records with a non-empty prediction or real line
+("model seq" = the responder's model of the active side played the active side's exact rest of turn):
+
+| opponent | TP: EE active | TP: opp active | TP: hand fully known (rev=1, hm=0) | NO: EE active | NO: opp active | oracle = real, TP / NO |
+|---|---|---|---|---|---|---|
+| Unpredictable Cyclone | 9/18 (50%) | 12/21 (57%) | 20/29 (69%) | 1/21 (5%) | 1/20 (5%) | 39/39 / 40/41 |
+| Boars | 10/16 (62%) | 14/17 (82%) | 23/23 (100%) | 0/17 (0%) | 1/17 (6%) | 33/33 / 34/34 |
+| Merfolk | 13/20 (65%) | 17/18 (94%) | 28/29 (97%) | 0/17 (0%) | 0/16 (0%) | 38/38 / 33/33 |
+| Dragons | 14/18 (78%) | 17/18 (94%) | 30/32 (94%) | 0/16 (0%) | 1/17 (6%) | 36/36 / 33/33 |
+| Giants | 15/21 (71%) | 19/20 (95%) | 33/35 (94%) | 0/22 (0%) | 6/21 (29%) | 41/41 / 43/43 |
+| Creature Giving | 10/13 (77%) | 13/14 (93%) | 23/26 (88%) | 1/16 (6%) | 0/16 (0%) | 27/27 / 32/32 |
+| **all** | **71/106 (67%)** | **92/108 (85%)** | **157/174 (90%)** | **2/109 (2%)** | **9/107 (8%)** | **214/214 / 215/216** |
+
+First action agrees: TP 190/214 (89%), NO 43/216 (20%). Whole rest of turn: TP 163/214 (76%), NO 11/216 (5%); hand fully
+known and no private library top (kt = 0): 154/167 (92%).
+
+**The oracle replays the real turn exactly** (214/214 TP, 215/216 NO; the one NO miss is a turn in which Cyclone's Remand
+answered EE's Utopia Sprawl, a response the probe does not model). So the probe machinery is faithful: every model-vs-real
+difference is information.
+
+**Every TP disagreement (51) has an information cause; none is unexplained:**
+* 34 `info:hand`: the responder did not see the whole hand (rev = 0). The fixture does not keep Telepathy in play: EE
+  removes the opponent's Telepathy in 12 of the 18 TP duels (destroyed in 6, e.g. Calming Verse; a pitched Force of Vigor
+  in 3; exiled by Parallax Wave in 3), and Giants destroyed EE's in one. After that the cards seen stay known (rev = 1
+  always gave hm = 0; one rev = 0 record had a fully remembered hand) and later draws are sampled, as ruled. Under EE's Opalescence each Telepathy is also a 1/1 creature (real
+  rules), so it attacks, blocks and is a Force of Vigor target -- the TP arm plays a different game from the NO arm, which
+  is why the arms are compared on rates, not per game.
+* 10 `info:draw`: a card drawn inside the turn before the divergence (Brainsurge, Brainstorm, Ponder): the model's draw
+  is a sample of the library, X's is the real card.
+* 4 `info:top`: X knows its library top (kt = 1, after Ponder / Brainstorm) and the responder does not (USER: *"except
+  for topdecks after casting cards like ponder"*).
+* 3 `info:other`, each root-caused by hand to private library information the classifier does not see:
+  Unpredictable Cyclone's "exile until a creature" reveal (Cyclone e007_g06 R5: the model's library sample hit Emrakul,
+  the real library Ulamog: a library access like a draw); Silvergill Adept's enters-draw (Merfolk e001_g02 R4: the model
+  drew a castable Kumena's Speaker, X drew card 40 -- the draw has NO DRAW log line, see below); a London-mulligan bottom
+  (Creature Giving e003_g04n R2: X mulliganed to 5 and knows it put Essence Warden + Reflecting Pool on the bottom, so
+  its blind search draws from a pool without them; the responder cannot know which cards they are, CR 103.5).
+
+**Window records** are rare (61 window records, 4 informative per arm). TP: 1 of the 4 agrees; one is a hidden-hand
+record (rev = 0); the two Merfolk ones (Wave exiles a Silvergill Adept, the scorer predicts Phantasmal Image / Tide
+Shaper afterwards, the Merfolk side cast nothing) have the full hand. The window scorer is a cheaper, different engine
+by design (FovForecastMs: here the 20 ms model budget against the 100 ms turn budget; not blind; no race lookahead).
+DIAGNOSTIC_FCMS
+
+**Found while measuring (not fixed here):** an enters-the-battlefield draw (`etb_self_draw`: Silvergill Adept) logs no
+DRAW action, so the game log and the duel replay miss the card (the same class as the Oracle's Restoration rider fixed
+in EffectHandler.cpp, whose comment notes that logging it moves the play digest: a GT-moving fix for the decks with
+such creatures).
 

@@ -2,6 +2,7 @@
 """The duel AGREEMENT METRIC report ([agree] lines, MTG_DUEL_AGREE=1; docs/design/duel-nc.md 7.8).
 
 usage: duel_agree_report.py LABEL=<batch.err>[@<trace dir>] [LABEL=...] [--dis LABEL]
+       (a LABEL that prefixes job names, "TP" for TP__..., selects those jobs out of a shared batch)
 
 One [agree] record = a forecast of the active side X's rest of turn (its CAST_SPELL / PLAY_LAND lines) vs what X really
 did. Two kinds: "probe draw-step" (the responder Y's model of X played by X's own engine; with an ORACLE run of the same
@@ -145,7 +146,11 @@ def main():
     for a in args:
         label, spec = a.split("=", 1)
         path, _, tr = spec.partition("@")
-        arms[label] = parse(path)
+        rs = parse(path)
+        # One batch may hold both arms: a label that is a job-name prefix ("TP" for TP__...) selects its own jobs.
+        if any(r["job"].startswith(label + "__") for r in rs):
+            rs = [r for r in rs if r["job"].startswith(label + "__")]
+        arms[label] = rs
         resp[label] = responses(tr or None)
     for label, rs in arms.items():
         print(f"== {label}: {len(rs)} records")
