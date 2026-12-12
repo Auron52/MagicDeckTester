@@ -1,5 +1,11 @@
 # Triple Triad analysis — Codex
 
+## Bounded slice verification running — 2026-12-12 09:08 UTC
+
+Source b81cc1f0d is FROZEN for actual build/test wrapper2814509/start51714688, final-only completion204 (v4 exclusive). PRIMARY `build/scratch/codex-triple-v4-literal-v1/run.sh`: before3781trackedinput hashes PASS; box_lane1slot/4GiB memory exception, `./build.sh release -- --target mtg-regression-test mtg --parallel 1`, then literal untapper focused, separate MTG_HUMAN_PLAY=1 unpruned focused, routine RFX/FAST_SIG/PLAN_SIG. One compiler because existing Coin engines are retained (observed RSS2.38+1.05GiB, available15GiB), no active run restarted or cap changed. Exact logs/exit/proofs/process verification in that scratch directory. No build/test success claimed yet. An early verification read an empty in-progress before.json; later actualbfd881 verifies LIVE and complete before changed[].
+
+Current casting/priority/foreign-ownership research is consolidated in [current implementation contract](triple-triad-casting-permissions-current.md). Next prepare the coherent physical permission/cost/ownership changes off live frozen source while this bounded verification runs; do not apply unvalidated old v6 packages wholesale. Full objective ACTIVE; Coin parked, four follow-ons remain held. Owner next09:20:51/2h10:05, standbyv5 next09:21:54; no closed-host guarantee.
+
 ## First Stage2 integration slice — 2026-12-12 09:05 UTC
 
 V4 added literal human untap-land emissions with per-source physical targets, source-specific rules validation in both apply hosts, and separate `untap_target_land_subtype` so Arbor requires a current Forest while Satyr permits any land. This does NOT repair the legacy automatic mana projection (still a tracked Stage2 gap); preserving its `mana_requires_land_subtype` avoids claiming that recipe migration is finished. Three production/legality test families added, UNBUILT/UNRUN. Live Scryfall refreshed Arbor/Satyr, costs/Oracle match. No new card entry/free host enabled.
