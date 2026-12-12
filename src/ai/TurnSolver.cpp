@@ -49540,7 +49540,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.def = &def;
                 actions.push_back(std::move(a));
             };
-            if (HumanPlayActive()) { emit({}); }
+            if (HumanPlayActive() && !priority_only) { emit({}); }
             else
             {
                 for (const std::string& package : OrderedTutorTopPackages(state, state.active_player_index, def.params))
@@ -49654,7 +49654,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (ResolveProvider(state).TutorNeedsCandidate(state, state.active_player_index, def.params)
                 && RankedTutorCandidates(ResolveProvider(state), state, state.active_player_index, def.params).empty())
             { continue; }
-            if (TutorAxisResolveMode() && !HumanPlayActive() && TutorAxisEnabled()
+            if (!priority_only && TutorAxisResolveMode() && !HumanPlayActive() && TutorAxisEnabled()
                 && def.params.look_top_put_creature_count <= 0)   // Turntimber: named variants (below)
             {
                 for (int victim : sac_victims)
@@ -49806,7 +49806,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // -0.0015. See docs/design/searched-action-subdecisions.md.
             // Human play keeps every variant: there the signature DOES include the target (the human
             // is the decision-maker and must see all of them), so nothing is discarded downstream.
-            if (!HumanPlayActive() && TutorAxisEnabled() && cands.size() > 1
+            if (!priority_only && !HumanPlayActive() && TutorAxisEnabled() && cands.size() > 1
                 && def.params.look_top_put_creature_count <= 0) { cands.resize(1); }
             for (const std::string& tgt : cands)
             {

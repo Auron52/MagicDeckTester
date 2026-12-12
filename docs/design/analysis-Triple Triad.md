@@ -1,3 +1,11 @@
+## Upkeep tutor target fan corrected after actual sequence failure — 2026-12-12 12:50 UTC
+
+V18 original795/35ffca ACTUAL exit1 (persist242930): build and all3 new-case registration PASS; focused50/51 and1,343/1,344 assertions PASS,7sig0. Original failure/commands/proofs archived separately; all3,788 frozen inputs unchanged after.exit0. Exact existing-binary successful-step rerun299228 confirms bank→Arbor activation→pass→bank worked, then no named Worldly choice existed.
+
+Priority-only collector still inherited the main tutor resolve-mode empty target and one-target collapse, but the main-phase post-dedup target fan never runs in upkeep. Narrow correction bypasses both in priority_only and emits ordered tutor packages there even in human mode. Full target/mode/source axes remain; assertions unchanged. Fresh actual v19 required. Root additionally identified missing pending Spell target/rider payloads in shared keys; that closure must precede lazy search admission. Count-one fetched entry/shock source and four fixtures are prepared/read-only reviewed in scratch only, not yet applied. Both card entries absent; Triple active/Coin parked.
+
+Owner actual744/907834/0 next13:05:50,2h14:05:52; replacement803/session6208/PID2863604/start53005164 verifieda2adbc. V5actual90/f35ec7 next13:06:53, watcher93/PID2863663/start53007635. Mixed wrapper retained by v3 only for after-proof/original receipt; four follow-ons remain held. No closed-host/crash wake guarantee.
+
 ## Stacked activation verified; owned response sequence integrated — 2026-12-12 12:38 UTC
 
 V17 original762/b61339 ACTUAL exit0 (persist3d9f27): registration5, focused48/1,263, human45/1,279, prune-on1/17 and complete routine633 all PASS;9,144 signatures0mismatch. All3,787 frozen inputs unchanged/after.exit0. Exact actual logs/commands/proofs archived under v17. Source unfrozen after original closure.

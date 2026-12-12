@@ -1,0 +1,12 @@
+{
+  "original_cell": 795,
+  "actual_chunk": "35ffca",
+  "actual_exit": 1,
+  "persist_chunk": "242930",
+  "registration": 3,
+  "focus_cases": 51,
+  "focus_pass": 50,
+  "assertions": 1344,
+  "assertions_pass": 1343,
+  "finding": "Priority collector inherited main tutor target-defer and single-target collapse; missing later main fan in upkeep. Exact successful-step rerun chunk299228 confirms four initial mana/untap steps succeeded before missing Worldly choice."
+}

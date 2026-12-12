@@ -1,0 +1,31 @@
+CMake Deprecation Warning at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+>>> build: Release on 2 jobs -> build/Release/
+[1/22] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/22] Generating MTG_* flag registry
+[3/21] Building CXX object CMakeFiles/mtg-core.dir/Release/src/core/GameEngine.cpp.o
+[4/21] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/AIEngine.cpp.o
+[5/21] Building CXX object CMakeFiles/mtg-core.dir/Release/src/runner/GoldFishRunner.cpp.o
+[6/21] Building CXX object CMakeFiles/mtg-core.dir/Release/src/runner/BatchRunner.cpp.o
+[7/21] Building CXX object CMakeFiles/mtg.dir/Release/src/main.cpp.o
+[8/21] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_accomplished_alchemist.cpp.o
+[9/21] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_mana_payment.cpp.o
+[10/21] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_manual_tap_sources.cpp.o
+[11/21] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_courser.cpp.o
+[12/21] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_triad_permissions.cpp.o
+[13/21] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/TurnSolver.cpp.o
+[14/21] Linking CXX static library Release/libmtg-core.a
+[15/21] Linking CXX executable Release/mtg
+[16/21] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_free_cast_sources.cpp.o
+[17/21] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_life_changes.cpp.o
+[18/21] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_rollout_burn_kill.cpp.o
+[19/21] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_terastodon_k.cpp.o
+[20/21] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_rfx_pipeline.cpp.o
+[21/21] Linking CXX executable Release/mtg-regression-test
+>>> done: build/Release/  (config=Release, optimized)
