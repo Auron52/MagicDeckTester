@@ -1,3 +1,9 @@
+## Owner status and bounded combat WIP — 2026-12-12 19:28 UTC
+
+Owner1891 actual12b31d/0 fired19:20:49.449016→19:45:49.449016; replacement1942/session6329/PID2950493/start55402145 verifiedc4ca80. Separate2h20:05:50.867518. Healthf39508 allroot/owner/v5/CG/V43 exactS, fourCoinT, MemAvailable12,428,804KiB/OOMall0. Root4386 next19:36:57.825788; standby149/session66022/PID2950776/start55412082 next19:46:51.936537 acknowledged. Same active goal/turn/solewriter; no protected-job changes.
+
+V43 exclusive1933 still owns original46372, sourcee0b5 frozen3790+1837; build reached14/44 at last read, no runtime result. Four-file combat-defender-primitive-v1 WIP patch/JSON now tracked separately; no adoption/build. Owned source-left trigger snapshots and exact-head effects are bounded primitives, not search/viewer/simultaneous/APNAP admission. Root's precise combat-position and authoritative turn-depth constraints are preserved in current casting contract before full shared-node work.
+
 ## V43 frozen verification launched — 2026-12-12T19:18:26.592013+00:00
 
 Sourcee0b5c7817835a13e3d66d1b23d1f61595dc4237d frozen3790 source/input+1837 external; setup6617de/967ebe progress, actual terminald6e275/0 and verified-before changed[]. Original934a1b/session46372; exclusive1933 stores original terminal before persistence. Wrapper2949616/start55375365 exactS verifiedb458e5/0. Expected33 registrations and19 isolated families, then existing Human/continuation/focus/prune/routine/writer/DOM stages. Small2-slot4GiB lane; no source/script/input/dependency edits until genuine terminal+afterproof. V40 remains last combined PASS.
