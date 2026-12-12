@@ -1,0 +1,9 @@
+{
+  "original_cell": 944,
+  "original_session": 23400,
+  "actual_chunk": "8c4fa6",
+  "actual_exit": 1,
+  "persist_chunk": "ce7dc7",
+  "source": "76215f03255e046e205dfe5cf0b89c85c5fc6c17",
+  "scope": "Core and mtg linked; unit fixture compile failed private UpkeepStep call. No tests run. After-proof unchanged."
+}

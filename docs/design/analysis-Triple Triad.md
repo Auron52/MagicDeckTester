@@ -1,3 +1,9 @@
+## Actual V21 compile failure preserved; sanctioned fixture seam repaired — 2026-12-12 13:46 UTC
+
+V21 original944/8c4fa6 ACTUAL exit1 (persistce7dc7), after.exit0/all3,788 frozen paths unchanged. Core library and mtg linked; new test_triad_permissions.cpp981 called private GameEngine::UpkeepStep directly, so unit compilation failed before tests. Exact original result/build/commands/proofs archived under v21. Corrected only fixture access through existing friend MtgTestSeam, retaining the real upkeep path and all assertions; no public API added. Fresh V22 must rebuild/register/run all five families and combined suites. Viewer/preflight remains separate scratch, unadopted.
+
+Offline isolated jsdom install97e6d7/0 resolved cached transitive versions under the same declared jsdom30.0.1 after locked install953/c404d7/1 timed out. Actual DOM renderer/handler test0eeb4c/0 passed nine exact options; synthetic decision JSON only, not engine writer evidence. Repository package/lock files unchanged. Root reviewing corrected activation physical IDs and shared miracle availability preflight. Coin parked/four launchers held; Triple active, same goal ACTIVE. Owner951 next13:55:50,2h14:05:52; V5next13:56:53. No closed-host/crash wake guarantee.
+
 ## Searched upkeep verification running; human menu corrections prepared — 2026-12-12 13:40 UTC
 
 V21 source76215f032 FROZEN3,788 inputs; wrapper2878025/start53290808/session23400, exclusive final-only944 verifiedc28ffb. Two4GiB compiler slots; registration requires all five new fan families before focused/human/prune/routine. Build reached20/43; no test or terminal result yet. Existing V20 genuine red remains preserved; source and inputs remain unchanged until original closure and after-proof.

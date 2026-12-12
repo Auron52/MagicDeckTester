@@ -1,4 +1,5 @@
 #include "core/UpkeepPriority.h"
+#include "mtg_test_seam.h"
 #include "core/SpellEffects.h"
 #include <doctest/doctest.h>
 #include "core/TriadPermissions.h"
@@ -978,7 +979,7 @@ TEST_CASE("Triad permission: real current priority search replays through the ac
     state.players[0].library.push_back(TriadCard("Forest",12));
     state.players[0].library.push_back(TriadCard("Forest",13));
     AIEngine ai(MulliganProfile::DefaultProfile(), 1, 1); GameEngine game(ai);
-    game.UpkeepStep(state); // snapshot, actual-node backfill, replay, then priority closes
+    MtgTestSeam::UpkeepStep(game, state); // snapshot, actual-node backfill, replay, then priority closes
     REQUIRE(state.exile.size() == 1);
     CHECK(state.exile.front().m_number == 11);
     CHECK(state.stack.empty());
