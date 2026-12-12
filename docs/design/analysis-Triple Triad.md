@@ -1,3 +1,11 @@
+## Actual card, tutor-resolution and provider validation running — 2026-12-12 14:33 UTC
+
+Source0ac3f34a7 PUSHED(actual9b01a4/0). V25 wrapper2891401/start53667773/session83198; exclusive final-only1128 owns the original completion and saves its exact tool result. Before-proofPASS:3,790 source/input plus1,834 isolated DOM dependency files unchanged. Two4GiB development compiler slots; eight new families must register before focused/Human+Unpruned/prune/routine, actual engine-writer protocol and DOM checks. New provider/ordered-tutor families join the Human+Unpruned filter. No actual result yet; source/scripts/inputs frozen through original closure and after-proof.
+
+Coverage-only tool ACTUALe0c7f2/0 reports zero missing names across24 distinct main names after actual card entry. This is metadata coverage only: bracket annotations and recorded rules/search/foreign/APNAP/payment/provider gaps still require review and implementation; no deck admission or simulation claim. Next after genuine V25 closure is the remaining production behavior and provider policy, including complete untapper host-colour recipes before colour-sensitive pruning. Existing provider_audit.py --check gate is required before admission.
+
+Owner1101 next14:45:50,2h16:05:51; V5next14:46:52; root3890 next14:36:58. Same goal ACTIVE; Triple active/Coin parked/four follow-ons held. No viewer server started. No closed-host/crash wake guarantee.
+
 ## Actual V24 pass; real cards and finishing provider integrated for verification — 2026-12-12 14:30 UTC
 
 V24 original1071/95b157 ACTUAL exit0 (saver910ce0/0): registration5; focused67/1,787; human64/1,754; prune; full routine652/2,735,033 all PASS;9,144 signatures0mismatch. Actual engine-writer protocol PASS (four exact source×target options/labels, enchantedForest2 and Servant sacrifice2) and DOM nine-handler PASS. All3,790 source/input and1,834 dependency paths unchanged/after.exit0. Raw receipt preserved byte-for-byte; saver appended a literal backslash+n outside its JSON document, so an explicitly derived normalized copy removes only that suffix, with all true result fields unchanged and a format note. Full archive under v24; prior genuine V23 red remains preserved.
