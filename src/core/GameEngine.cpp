@@ -174,6 +174,7 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
     if (from != ResumeAt::NewTurn)
     {
         RunTurnFrom(state, from);
+        if (state.player_lost_on_draw)      { return -1; }
         if (CheckWinCondition(state))       { return state.turn_number; }
         if (state.ActivePlayer().HasLost()) { return -1; }
     }
@@ -208,6 +209,9 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
         if (gamework::Abandoned()) { return GameEngine::kAbandoned; }
         RunTurn(state);
         if (ttrace.id) { ttrace.u.push_back(gamework::t_used); }
+        // A failed draw ends the game at that priority boundary, even when
+        // this deck does not arm the separate life-loss model.
+        if (state.player_lost_on_draw) { return tnote(-1); }
         // Check opponent loss first: if we dealt lethal and also triggered ourselves to
         // death in the same turn, the win still counts.
         if (CheckWinCondition(state)) { return tnote(state.turn_number); }
@@ -304,7 +308,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
     // that killed us ends the game here (CR 704.5a), before combat could gain the life back
     // (a lifelinking Faithmender) or deal the opponent a now-meaningless lethal. PlayOutFrom then
     // reads HasLost and returns the loss. The rollout's twin is in SimulateToEndImpl.
-    if (state.own_death_live && !CheckWinCondition(state) && SelfHasLost(state))
+    if (!CheckWinCondition(state) && SelfHasLostUnderModel(state))
     { NoteOwnDeath(state); return; }
     if (at <= static_cast<int>(ResumeAt::Combat))
     {
@@ -312,7 +316,9 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // our creatures at its beginning; the regular combat after them does not untap (Scryfall ruling
         // 2020-09-25). No main phase between them. Lockstep with TurnSolver's SimulateCombat wrapper.
         if (RunQueuedExtraCombats(state)) { return; }
+        if (state.player_lost_on_draw) { return; }
         CombatPhase(state);
+        if (state.player_lost_on_draw) { return; }
         // State-based action (CR 704.5a / 104.3a): a player at 0 or less life loses
         // immediately -- before its controller gets priority for the post-combat main. Without
         // this check the turn would continue and a post-combat lifegain could "un-kill" a dead
@@ -324,10 +330,11 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         if (CheckWinCondition(state)) { return; }
     }
     if (at <= static_cast<int>(ResumeAt::Main2)) { MainPhase(state, /*is_pre_combat=*/false); }
-    if (state.own_death_live && !CheckWinCondition(state) && SelfHasLost(state))
+    if (!CheckWinCondition(state) && SelfHasLostUnderModel(state))
     { NoteOwnDeath(state); return; }
     // ...and the ones main 2 queued run after it, before the end step (no main phase follows them).
     if (RunQueuedExtraCombats(state)) { return; }
+    if (state.player_lost_on_draw) { return; }
     // MTG_LANDDRAW_CENSUS (diagnostic only, a no-op unless set): did this turn's dig chain draw a
     // land with the drop open and end with the drop unused? Read before the end step changes nothing.
     AIEngine::LandDrawCensusEndTurn(state);
@@ -1125,6 +1132,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     if (nc_redraw) { nc_draw_watch.emplace(state.ActivePlayer().library, nc_unknown_draws); }
     bool may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
     ResolveStack(state);  // resolve any trailing entries; usually empty after sequential casts
+    if (state.player_lost_on_draw) { return; }
     if (nc_redraw) { may_draw_spells = nc_unknown_draws > 0; }
 
     // Give the AI a second opportunity to cast those newly drawn spells.
@@ -1138,6 +1146,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         nc_unknown_draws = 0;
         may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
         ResolveStack(state);
+        if (state.player_lost_on_draw) { return; }
         if (nc_redraw) { may_draw_spells = nc_unknown_draws > 0; }
     }
 
@@ -1175,6 +1184,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         if (!m_ai.WantsSecondMainReentry(state)) { break; }
         if (!m_ai.TrySecondMainStrandedKill(state)) { break; }
         ResolveStack(state);
+        if (state.player_lost_on_draw) { return; }
     }
 
     if (s_fb_trace && !is_pre_combat && g_fb_activations_this_turn > 0)

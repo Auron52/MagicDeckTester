@@ -14,10 +14,12 @@ first 2HG block after completing 1,294 game records. It resumed on 2026-12-12 wi
 workers and a 6 GiB process cap, reusing all those records. The resumed deck-scoped overnight
 tier finished 18 jobs / 11,206 games and 711 scenarios with zero failures or existing-key
 play changes. Its 18 new keys were accepted; the full GT-log check now reports 1,707
-consistent, zero stale, zero missing. The final `verify_deck.py --write-ledger` passed every
-blocking gate, including the viewer sweep, 120-game mismatch check, play invariants, and
-three-tier suite admission. Shared-branch landing remains. Older updates below record the
-sequence.
+consistent, zero stale, zero missing. After the shared draw-loss fix, the scoped smoke and
+regression changes were audited and accepted. Burn's final-source overnight rerun used all
+12 available cores and passed all 18 rows / 11,206 games without a changed outcome or play
+digest. The final `verify_deck.py --write-ledger` passed every blocking gate, including the
+viewer sweep, 120-game mismatch check, play invariants, and three-tier suite admission.
+Shared-branch landing remains. Older updates below record the sequence.
 
 **Build update (2026-12-11):** Storage landed at `bbf3c52d4`. Burn's first Release build caught the
 `Permanent` size tripwire in `Dominance.h`: Scepter's physical imprint number had not been folded.
@@ -28,6 +30,24 @@ noncreature-permanent rollout. The rollout now passes `chosen_x` to the shared E
 `scepter_imprint_instant` is set. All 16 focused cases and 595 assertions pass; the refreshed
 Release simulator and analyzer build also pass. Baseline profile generation is underway with
 analyzer seed 730411.
+
+**Shared engine follow-up (2026-12-12):** The first full landing smoke exposed five changed
+Extra Turns/Gods rows. Extra Turns' old depth-0 wins could continue after a failed draw from an
+empty library; `SelfHasLostUnderModel` now treats `player_lost_on_draw` as terminal even when the
+optional own-life death model is off, and `GameEngine` stops the turn and playout at that point.
+Focused replays of the affected Extra Turns seeds now stop at the failed draw. The scoped smoke
+(six affected deck shapes, 12 rows, 3,390 games) and its 711 scenarios completed, and the
+inspected changes were accepted. A 12-worker scoped regression initially hit the Linux default
+8 MiB worker-stack guard in a deep `ApplyPlanDirectBody` line, with ample RAM available. The
+regression harness now raises Linux's worker-stack limit to 64 MiB. Its 12-worker rerun finished
+19 rows; all five Burn rows matched GT, all 1,073 strict references passed, both suboptimal
+references were beaten, and all 711 scenarios passed. The per-game audit found three slower
+searched Gods games and eight faster ones. Two slower games recovered to at least their old
+win turn at 4x/16x budget; the third stayed one turn slower after a different draw line.
+The changed regression rows were accepted with that tradeoff recorded in GT provenance. The
+final-source Burn overnight tier completed at 12 workers: 18/18 rows and 11,206 games matched
+GT, with zero searched slowdowns or play changes. The subsequent deck verifier passed every
+blocking gate and refreshed this ledger. Landing is the remaining step.
 
 **Baseline analyzer (2026-12-11):** Finished the fixed 1,000-game card-score pass and wrote the
 static-keep profile (min/max lands 1/5, stop at four, no exhaustive keep or bottom table). The
@@ -1850,6 +1870,6 @@ Flying, trample
 {
 - oracle_text advisory -- Awakening: oracle_text diverges (similarity 0.18); scryfall='At the beginning of each upkeep, untap all creatures and lands.'
 - clause_ledger: no dedicated per-clause artifact. Its function -- every oracle clause modeled/inert/deferred -- is covered by coverage(partial hard-stop) + bracket-note deferrals + viewer oracle cross-check + audit_card_fields oracle-diff. A dedicated ledger is deferred (high per-card cost, marginal added rigor).
-- claude_sweep recorded at commit b6cb6f87a (HEAD d98607ba23d9); re-run if play changed since (play_invariants + smoke digests track play live).
+- claude_sweep recorded at commit b6cb6f87a (HEAD a7236e761310); re-run if play changed since (play_invariants + smoke digests track play live).
 
 <!-- verify_deck:end -->

@@ -81,6 +81,9 @@ memory behavior, verifying thread invariance, or investigating a race. Record th
 reason and actual worker count for those exceptions. A question about CPU use is
 not permission to cancel an existing run; fixed worker settings change on the next
 launch unless the user requests a restart.
+On RAM-limited machines, cap concurrent **build** jobs when compilation risks OOM;
+simulation runs are less memory intensive and should still use all available cores
+unless a measured run needs a memory cap (USER 2026-12-12).
 
 **One big run at a time, plus a small-job lane (USER 2026-11-04 / 2026-11-20).** `MTG_RSS_CAP_GB` is per
 process, so several big engine processes at once have no memory protection (2026-11-04: six at once took the

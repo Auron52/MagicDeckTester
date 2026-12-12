@@ -4603,10 +4603,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // 2,000-plan main-phase menu, ~12 s of enumeration, before the win was reported).
             if (state.players[1 - state.active_player_index].life <= 0 || OpponentHasLost(state)) { break; }
             // ...and WE are dead (Prevent Damage: a payment / a Manabarbs hit / a sweeper killed us
-            // mid-main -- own_death_live boards only). The game is over; re-prompting would show the
+            // mid-main, or a failed draw on any board). The game is over; re-prompting would show the
             // player a frame of a lost game (sweep gi9: one extra main_phase frame at the parked
             // life before CLAUDE_RESULT). GameEngine ends the game on the way out of this phase.
-            if (state.own_death_live && SelfHasLost(state)) { break; }
+            if (SelfHasLostUnderModel(state)) { break; }
             drew_last = state.ActivePlayer().library.size() < lib_before;
             prev_inplay = std::move(cur_inplay);
         }
@@ -12196,7 +12196,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
 
     // Paying life to zero is legal, but the SBA ends the game before any CAST
     // trigger or spell can resolve. The paid cast remains committed on the stack.
-    if (state.own_death_live && SelfHasLost(state)) { return; }
+    if (SelfHasLostUnderModel(state)) { return; }
     // On-cast triggers fire when the spell is cast (CR 603.3), before it resolves.
     int ascension_copies = 0;
     FireOnCastTriggers(state, *def, cast_mana_spent, &ascension_copies);
@@ -12214,7 +12214,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     EffectHandler::PushCastTriggers(state, *def, state.active_player_index, cast_number,
                                     ascension_copies, riders.ascension_copy_count);
     FlushNoncombatTriggersAtPriorityBoundary(state);
-    if (state.own_death_live && SelfHasLost(state)) { return; }
+    if (SelfHasLostUnderModel(state)) { return; }
 
     // Push replicate token copies onto the stack so they enter the battlefield when
     // the stack resolves (EffectHandler will call EnterBattlefield for each).

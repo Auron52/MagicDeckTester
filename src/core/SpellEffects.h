@@ -8324,7 +8324,7 @@ inline void FlushIncineratorDamageTriggers(GameState& state)
 inline void FlushNoncombatTriggersAtPriorityBoundary(GameState& state)
 {
     if (!state.deck_tracks_noncombat_damage || state.pending_incinerator_damage.empty()
-        || (state.own_death_live && SelfHasLost(state))) { return; }
+        || (SelfHasLostUnderModel(state))) { return; }
     struct RestoreDepth
     {
         GameState& state; int saved;
@@ -8661,7 +8661,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
               DealPermanentAbilityDamage(state, active, emblem, amount, target);
           }
           FlushNoncombatTriggersAtPriorityBoundary(state);
-          if (state.own_death_live && SelfHasLost(state)) { return; }
+          if (SelfHasLostUnderModel(state)) { return; }
         }
     }
 
@@ -32582,9 +32582,9 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
                         && !PrepareFixedBurnPin(state, controller, *def, "", copy_pin))
                     { continue; }
                     ResolveFixedBurnPin(state, controller, *def, copy_pin, def->params.damage);
-                    if (state.own_death_live && SelfHasLost(state)) { break; }
+                    if (SelfHasLostUnderModel(state)) { break; }
                 }
-                if (!state.own_death_live || !SelfHasLost(state))
+                if (!SelfHasLostUnderModel(state))
                 { ResolveFixedBurnPin(state, controller, *def, suspended_burn_pin, def->params.damage); }
             }
         }

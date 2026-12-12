@@ -61,6 +61,14 @@ GT=${REGRESSION_GT:-test/regression_gt.txt}
 GTLOGS=${REGRESSION_GT_LOGS:-test/gt_logs}
 THREADS=${THREADS:-0}
 
+# Deep search lines can exhaust Linux's default 8 MiB worker stack. A regression
+# batch reached the guard page in ApplyPlanDirectBody with 12 workers, even though
+# resident memory stayed well below the host cap. pthread inherits this soft
+# limit at process startup; the extra address space is committed only as used.
+if [[ "${OSTYPE:-}" == linux* ]]; then
+  ulimit -s 65536 || { echo "ERROR: cannot raise the Linux stack limit" >&2; exit 1; }
+fi
+
 MODE=regression
 MODES=()          # every tier flag given, in order: >1 runs them as ONE pooled batch (see "COMBINED" below)
 ACCEPT=0

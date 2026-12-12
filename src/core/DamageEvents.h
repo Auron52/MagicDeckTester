@@ -1559,3 +1559,8 @@ inline bool PainAwarePay(GameState& s, ManaPool* available, bool allow_lethal, A
 // The own-death predicate (CR 704.5a + a draw from an empty library).
 inline bool SelfHasLost(const GameState& s)
 { return s.ActivePlayer().life <= 0 || s.player_lost_on_draw; }
+
+// The life-loss model is armed only for decks that can hurt themselves, but
+// drawing from an empty library loses regardless of that deck-level gate.
+inline bool SelfHasLostUnderModel(const GameState& s)
+{ return s.player_lost_on_draw || (s.own_death_live && s.ActivePlayer().life <= 0); }

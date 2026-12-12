@@ -83876,7 +83876,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // self-triggered -- over-counting rollout self-damage by 2 per Eidolon cast.
         // A life-cost payment to zero commits the cast but ends the game before
         // cast triggers or the spell resolve (executor's identical boundary).
-        if (state.own_death_live && SelfHasLost(state)) { return; }
+        if (SelfHasLostUnderModel(state)) { return; }
         int ascension_copies = 0;
         if (!rip_precast)   // a ripple cast fired these at its cast (the handler; PushFreeCast's order)
         {
@@ -83884,7 +83884,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             FireProwess(state, def);
             FlushNoncombatTriggersAtPriorityBoundary(state);
         }
-        if (state.own_death_live && SelfHasLost(state)) { return; }
+        if (SelfHasLostUnderModel(state)) { return; }
 
         // EMRAKUL'S EXTRA TURN and THE ULAMOGS' TARGETED CAST TRIGGERS -- the inline twin of the executor's
         // PushCastTriggers (pushed after FireOnCastTriggers/FireProwess there too) + ResolveTriggered. They
@@ -83940,7 +83940,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             const std::vector<int> rns = RippleInstanceNs(state, state.active_player_index, def);
             // Top of the stack first (the executor pushed instance 0 first); instance 0 is the adjacent one.
             for (std::size_t k = rns.size(); k-- > 0;) { ripple_trigger(def, rns[k], k == 0); }
-            if (state.own_death_live && SelfHasLost(state)) { return; }
+            if (SelfHasLostUnderModel(state)) { return; }
         }
         // Ascension's copy triggers were counted BEFORE the matching-card quest counters
         // were added. Copies resolve above the original and are not cast. The shared
@@ -83958,7 +83958,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             original.browbeat_flip = riders.browbeat_flip;
             auto copy = EffectHandler::MakeAscensionCopy(state, original, def);
             if (copy) { EffectHandler::Resolve(state, *copy, def); }
-            if (state.own_death_live && SelfHasLost(state)) { return; }
+            if (SelfHasLostUnderModel(state)) { return; }
         }
 
         // THE CANTRIP BREAKPOINT -- what a draw spell's resolution does once it has drawn: stop for the
@@ -86177,11 +86177,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     ? md->params.max_casts_after
                     : std::min(state.casts_remaining_this_turn, md->params.max_casts_after);
             }
-            if (state.own_death_live && SelfHasLost(state)) { return; }
+            if (SelfHasLostUnderModel(state)) { return; }
             FireOnCastTriggers(state, *md, /*mana_spent=*/0);   // ripple: "without paying its mana cost"
             FireProwess(state, *md);
             FlushNoncombatTriggersAtPriorityBoundary(state);
-            if (state.own_death_live && SelfHasLost(state)) { return; }
+            if (SelfHasLostUnderModel(state)) { return; }
             manaoracle::NoteTopFreeCast(state, c.m_number);
             casts.push_back(RippleCast{ std::move(c), md, std::move(tut) });
         }
@@ -86192,7 +86192,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         {
             for (std::size_t k = inst[i].size(); k-- > 0;)
             { ripple_trigger(*casts[i].def, inst[i][k], single && k == 0); }
-            if (state.own_death_live && SelfHasLost(state)) { return; }
+            if (SelfHasLostUnderModel(state)) { return; }
         }
         for (std::size_t i = casts.size(); i-- > 0;)
         {
@@ -86205,7 +86205,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             suppress_cast_record = true;
             apply_one(nm, false, false, 0, false, 0, casts[i].tut, 0, 0, -1, -1, 0,
                       std::string{}, 0, false, -1, 0, 0, 0, false, false, false);
-            if (state.own_death_live && SelfHasLost(state)) { return; }
+            if (SelfHasLostUnderModel(state)) { return; }
         }
     };
 
@@ -122453,7 +122453,7 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         { leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
         // OWN DEATH at the loop head: the line handed to this rollout had already killed us (the
         // root turn's apply, before SimulateToEnd). Same no-Quantity rule as the in-loop checks.
-        if (state.own_death_live && !OpponentHasLost(state) && SelfHasLost(state))
+        if (!OpponentHasLost(state) && SelfHasLostUnderModel(state))
         { leafeval::Publish(leafeval::kOwnDeath); return max_turns + 1; }
 
         // DECKED when we got here -- the previous turn's end-of-turn opponent draw emptied their
@@ -122724,7 +122724,7 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         // line would let the no-win tiebreak prefer it (it may well have drained the opponent
         // lower on its way down). It publishes kOwnDeath, which ranks below every live no-win
         // line (see its note). Checked before the win test below would even run.
-        if (state.own_death_live && !OpponentHasLost(state) && SelfHasLost(state))
+        if (!OpponentHasLost(state) && SelfHasLostUnderModel(state))
         { leafeval::Publish(leafeval::kOwnDeath); return max_turns + 1; }
         if (g_fs_sim_trace > 0)
         {
@@ -122811,7 +122811,7 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             if (!(M2SkipEmptyApplyOn() && m2_apply_empty))
             { ApplyPlanDirect(state, post_plan, false); }
             // OWN DEATH after the second main (see the main-1 twin above).
-            if (state.own_death_live && !OpponentHasLost(state) && SelfHasLost(state))
+            if (!OpponentHasLost(state) && SelfHasLostUnderModel(state))
             { leafeval::Publish(leafeval::kOwnDeath); return max_turns + 1; }
             if (g_fs_sim_trace > 0)
             {

@@ -330,7 +330,7 @@ bool EffectHandler::Resolve(GameState& state, const StackEntry& entry, const Car
     LegendKeepPinScope _legend_keep(entry.legend_keep, def.card.m_name.str());
     // Own-death decks may pay their last life to activate a mana source. The
     // game ends at the priority boundary, before the paid spell/trigger resolves.
-    if (state.own_death_live && SelfHasLost(state)) { return false; }
+    if (SelfHasLostUnderModel(state)) { return false; }
     // THE EXECUTOR'S SPELL-RESOLUTION FLUSH for the Niv draw/damage loop (SpellEffects.h, "NIV-MIZZET
     // DRAW/DAMAGE LOOP"): every draw this resolution made pings once it has FINISHED (CR 603.3) --
     // after Brainstorm's put-back, Ponder's reorder. Rollout twin: apply_one's flush. One bool test
@@ -1625,12 +1625,12 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
                 : std::min(state.casts_remaining_this_turn, def->params.max_casts_after);
     }
     state.stack.push_back(std::move(e));
-    if (state.own_death_live && SelfHasLost(state)) { return true; }
+    if (SelfHasLostUnderModel(state)) { return true; }
     int ascension_copies = 0;
     FireOnCastTriggers(state, *def, /*mana_spent=*/0, &ascension_copies);   // "without paying its mana cost"
     FireProwess(state, *def);
     FlushNoncombatTriggersAtPriorityBoundary(state);
-    if (state.own_death_live && SelfHasLost(state)) { return true; }
+    if (SelfHasLostUnderModel(state)) { return true; }
     // ...including the free spell's OWN cast triggers, so cascade chains nest naturally -- unless the caller
     // pushes them itself after casting the rest of a reveal (ripple).
     if (push_triggers) { PushCastTriggers(state, *def, controller, card.m_number, ascension_copies); }
@@ -1663,7 +1663,7 @@ bool ResolveScepterCastCopy(GameState& state, int controller, const Card& imprin
         state.stack.pop_back();
         const CardDefinition* def = CardDatabase::Instance().LookupCached(entry.source);
         if (def != nullptr) { EffectHandler::Resolve(state, entry, *def); }
-        if (state.own_death_live && SelfHasLost(state)) { break; }
+        if (SelfHasLostUnderModel(state)) { break; }
     }
     return true;
 }
@@ -1811,7 +1811,7 @@ void EffectHandler::ResolveRippleTrigger(GameState& state, const StackEntry& ent
         if (!PushFreeCast(state, c, me, /*push_triggers=*/false, victim, tut))
         { state.players[static_cast<std::size_t>(me)].library.push_back(c); continue; }
         cast_defs.emplace_back(md, c.m_number);
-        if (state.own_death_live && SelfHasLost(state)) { return; }
+        if (SelfHasLostUnderModel(state)) { return; }
     }
     for (const auto& cd : cast_defs) { PushCastTriggers(state, *cd.first, me, cd.second); }
 }

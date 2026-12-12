@@ -1,4 +1,4 @@
-# Regression ground truth -- commit d98607ba2  date 2026-12-12
+# Regression ground truth -- commit a7236e761  date 2026-12-12
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -6,6 +6,7 @@
 # accepted-with-regressions (overnight, 2026-12-07): Walls sparse ladder (E.8) + Wellwisher Elves / Black Drain leafless nlfit d6b20 (E.5/E.7) value-leaf adoptions: searched slower 11 / faster 9 (smoke 1/0, regression 2/4, overnight 8/5); 10 slower are churn (recover at 4x/16x budget), 1 persists (wwelves overnight s5005 gi232 4->5, same hand+draws); walls moves 1 game (overnight d5 s4004)
 # accepted-with-regressions (regression, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # accepted-with-regressions (overnight, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
+# accepted-with-regressions (regression, 2026-12-12): Draw-loss terminal correction; Gods d3 gi8 persists one turn after draw-line divergence, two other d3 slow games recover at higher budget; play-depth rows net improve
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -62,14 +63,14 @@ hydras_smoke_d0_s1001=5.8400/a8a434bfeef0639d
 hydras_smoke_d3_s1001=5.4800/dab3b33069bf94c7
 hydras_smoke_d5_s1001=5.4500/beb70bd1e4ec9d3a
 hydras2hg_smoke_d5_s1001=5.7600/e94a3174a70390d7
-extraturns_smoke_d0_s1001=5.5680/8004c241e2525310
+extraturns_smoke_d0_s1001=5.5850/d93a9b47de1c24d8
 extraturns_smoke_d3_s1001=4.7200/bdf6a3979d7078e5
-extraturns_smoke_d5_s1001=4.6900/e8cd9de9811aaebc
+extraturns_smoke_d5_s1001=4.6900/3d18e46ff9dcc306
 extraturns2hg_smoke_d5_s1001=4.5200/d61034e14238424f
 gods_smoke_d0_s1001=8.7790/33cad128593aaa4f
-gods_smoke_d3_s1001=5.5000/040c09456984cbd4
-gods_smoke_d5_s1001=5.8000/daa80c22c52d4008
-gods2hg_smoke_d5_s1001=5.9000/e74206e5e6959d4b
+gods_smoke_d3_s1001=5.6500/f48a79a9fd3ce998
+gods_smoke_d5_s1001=5.8000/7f1043bde2e52ed7
+gods2hg_smoke_d5_s1001=5.9000/77ada84b8495e170
 merfolk_smoke_d0_s1001=4.4780/9c92d9977b298fc6
 merfolk_smoke_d3_s1001=4.1400/8a191513e5031fd1
 merfolk_smoke_d5_s1001=4.1600/80d581aa040688e0
@@ -306,9 +307,9 @@ blackdrain2hg_smoke_d5_s1001=6.4000/fe9d84848aa736e9
 creaturelessburn_regression_d3_s30002=4.3333/b0460c57ed011aed
 creaturelessburn_regression_d5_s30002=4.3333/b0460c57ed011aed
 mazesend_regression_d5_s1041=5.3370/5ea9dc53c5868f1a
-gods_regression_d3_s1021=5.4333/7a280387792475a1
-gods_regression_d5_s1011=5.3500/1f573fe28cf0bc9f
-gods2hg_regression_d5_s1011=5.4000/5cafc32d04c76a5b
+gods_regression_d3_s1021=5.5000/819f00ee64d01c0a
+gods_regression_d5_s1011=5.2750/09a522941d566bbe
+gods2hg_regression_d5_s1011=5.3333/075bbe4f626de234
 cyclone2hg_regression_d3_s1026=4.7200/9fc16859c5a36b6f
 fivecolour2hg_regression_d5_s1026=5.4400/5a9094a0ad98f31f
 alchemist2hg_regression_d5_s1026=4.7600/c8ec73092cdb364d
@@ -402,11 +403,11 @@ hydras_regression_d5_s3003=5.4533/8ecf564db3b3e98d
 hydras2hg_regression_d5_s2002=5.7067/5f26107633b4e835
 hydras_regression_d3_s30001=5.2000/c6424dda427a934c
 hydras_regression_d5_s30001=5.2000/c6424dda427a934c
-extraturns_regression_d0_s2002=5.5470/49a2bb43bf768079
+extraturns_regression_d0_s2002=5.5530/93d6bd25c1043832
 extraturns_regression_d3_s2002=4.7733/d42fae6dc50fdfcd
-extraturns_regression_d5_s2002=4.6133/cc5957e87d4af3a0
-extraturns_regression_d5_s3003=4.6067/3215bc216ab38c11
-extraturns2hg_regression_d5_s2002=4.7333/bf3437b8987d537e
+extraturns_regression_d5_s2002=4.6133/6488984b81d6ebf3
+extraturns_regression_d5_s3003=4.6067/ca2489b5dcf37b90
+extraturns2hg_regression_d5_s2002=4.7333/075a3ab7ef307ff2
 cyclone_regression_d3_s30031=4.5000/9cae75a150715362
 cyclone_regression_d5_s30031=4.5000/9cae75a150715362
 shadowborn_regression_d3_s30073=4.6667/38367d12753e710e
@@ -552,9 +553,9 @@ beasts_regression_d5_s3003=5.0000/4630e8d8da279a52
 beasts2hg_regression_d5_s2002=5.2400/5c8bf72d0955149e
 beasts2hg_regression_d5_s3003=5.4800/0cd511ddddf5e211
 gods_regression_d0_s2002=8.7460/2a6d48265920d8bc
-gods_regression_d3_s2002=5.6800/ef5456f08ab2ebf8
-gods_regression_d5_s2002=5.7600/97ba3012e1a3d1cd
-gods2hg_regression_d5_s2002=5.7800/374041261b5ab815
+gods_regression_d3_s2002=5.6800/ef7bbd29249d7736
+gods_regression_d5_s2002=5.7400/0a5d438be522e8d6
+gods2hg_regression_d5_s2002=5.7600/4b2a4f3432163cc1
 cyclone_regression_d0_s2002=8.3300/01c0b3913ffb68c5
 cyclone_regression_d3_s2002=4.7467/27d40fb720031e2b
 cyclone_regression_d3_s3003=4.7733/cf0a3c9211697052
