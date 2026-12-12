@@ -1,0 +1,55 @@
+{
+  "status": "PASS intermediate actual 3-job/144-game training only; profile-use/LTO and outer build still pending",
+  "source_tree": "490276f9db69eacd078aeab15be597c76c7aaa5f",
+  "commit": "d36dbdac2c5c69c416498db96ab9696ac7ee731f",
+  "actual_training_process": {
+    "pid": 2772240,
+    "start": "50320736",
+    "ended": true,
+    "direct_child_exit_captured": false
+  },
+  "root_actual_milestone": {
+    "cell": "3238",
+    "exit_code": 0,
+    "chunk_id": "c17be3",
+    "observed_completion_utc": "2026-12-12 06:26:00.940663",
+    "attribution": "Read-only root milestone; NOT owner outer1206 result"
+  },
+  "files": {
+    "train.manifest.json": "a648a9a750b7a98fc019896cf066a3bc5c2170a417dce36a2bb8025639ebc1a6",
+    "train.log": "908e1e35cd4c00312a2accd07c9f0f332af31cd2f9696d68278b5c0f1e459cdd",
+    "train.err": "0ca200d99d0e50893f3a07f198bc2aaef03b146a6526da3d3d1d60468fcc81c1"
+  },
+  "rows": [
+    {
+      "name": "gen_Coin Flip",
+      "played": 48,
+      "average": "4.4792",
+      "digest": "29f87d701d38c4fc",
+      "milliseconds": 8008536,
+      "units": 24633307,
+      "cpu_ms": 8007481
+    },
+    {
+      "name": "gen_Creature Giving",
+      "played": 48,
+      "average": "4.7500",
+      "digest": "c265fb8a474f6044",
+      "milliseconds": 372987,
+      "units": 1698926,
+      "cpu_ms": 372699
+    },
+    {
+      "name": "gen_Hinata",
+      "played": 48,
+      "average": "5.5625",
+      "digest": "9b8d4ce04419837c",
+      "milliseconds": 141238,
+      "units": 951580,
+      "cpu_ms": 141093
+    }
+  ],
+  "archive": "combined490-pgo-training-144-milestone.tar.gz",
+  "archive_bytes": 2503,
+  "archive_sha256": "dc36cf6ff928b8a53ce85c3fd19240d93c7b37ee3a3066e6cd9f6e8b3b62abc2"
+}

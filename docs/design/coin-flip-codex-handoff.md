@@ -1,3 +1,15 @@
+## Genuine combined PGO training milestone — 2026-12-12 06:28 UTC
+
+Actual3named jobs/48each/144 games complete, BATCHdone and immutable manifest/log/
+stderr hashes verified. Root intermediate3238/0/c17be3 at06:26:00.940663 confirms
+capturedtraining2772240/start50320736 ended; no directchildexit capture by root.
+Coin24,633,307units, CG1,698,926, Hinata951,580; no NC/FD/overflow/nonzeroMISMATCH.
+Training files+attributed milestone archived, not labeled complete outerPGO proof.
+Realcache now Release-O3-NDEBUG/fprofile-use+partialtraining, IPOON; actual4a3ade
+profile-usecompile3/37. Owner1206/session9811 stillsole true outerharvester; wait
+for finaluse/LTO, copiedbinary/training provenance and afterproof before43pool.
+ProtectedCG/queues unchanged; no cap/default/GT/PRIMARY/viewer adoption.
+
 ## PRIMARY preservation proof and training milestone watcher — 2026-12-12 06:21 UTC
 
 Read-only PRIMARY reconciliation actual1455/0/714c1f completed: candidate9c patch
