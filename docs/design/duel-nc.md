@@ -713,8 +713,7 @@ factors must stay well above 0).
 * **Running: the valid K measurement** (`build/scratch/duel/nckK/`, K1 / K4 / KE on ab4's 1199 duels, 6.9); markers
   `nckK/ab/DONE` / `STOPPED`. Its numbers go to the USER as the K question (K = 1 vs K = 4; per-sample budget likewise).
 * **Not taken from wip/duel-telepathy:** its `HiddenLibrary` change (a library reader's view of the other side's
-  library excludes the hand cards that side's model knows). With nc_known on, a public hand card can still be dealt
-  into a reader's view of the library in-process and in the split alike; it lands with Telepathy.
+  library excludes the hand cards that side's model knows). Landed with Telepathy (wip/duel-telepathy-land, 7.8).
 * Next for K: the nckK report, then main 2 as the next K site (7.3).
 
 ### 7.8 Telepathy: the information test (USER Q6, 2026-12-11)
@@ -740,19 +739,27 @@ precompiled header. `analyze_deck.py` reports the oracle phrase without the para
   hand is revealed, and with the responder's window mask empty the window then returns false), and at its turn end, so
   cards seen while revealed stay known after Telepathy leaves (a Force of Vigor / Calming Verse / Wave on it). Draws
   after it leaves are private again. (The first version marked at turn boundaries only, so EE's Calming Verse on the
-  other side's Telepathy forgot EE's draw-step card of that turn: d92a9173f.) Not covered by the split driver
-  (DuelSplit.inc), which does not call `MarkRevealedHand`; no deck plays Telepathy, so only the fixture reaches it.
+  other side's Telepathy forgot EE's draw-step card of that turn: d92a9173f.) The split driver (DuelSplit.inc
+  `Half()`) takes the same marks on X's real state in X's own process: after the projection, at every window (a
+  `TelepathyWindow` wrapper around whatever window hook the peer installed -- direct, emulated, remote or none) and
+  after the turn (landing 2026-12-12).
 * The static is read off the PROJECTION: in a side's duel state the other side's Telepathy is its Snapshot projection,
   renamed "Telepathy (opp)", so `revealed_hands::Note` records both names. (The never-compiled first version read the
   bare name only: `HandRevealed` was false in every real duel state. a728f8aad; the unit test now builds the projection
   through `duel::Snapshot`.)
 * nc_known off (the A/B control arm) ignores it, as it ignores every public card.
-* `m_public_known` now rides the duel wire (`public_known`), so the viewer's split processes keep it (the nck rebase
-  had added the member in padding, where the wire's size guard could not see it).
+* `m_public_known` rides the duel wire (`public_known`; landed with nck, 6c2bfeebd), so the viewer's split processes
+  keep it.
+* **The split (USER: "We do need the duel-viewer to act the same as normal play").** The public export's
+  `known_hand` (nck, 38ab958ba) carries the WHOLE hand, in order, while it is revealed (`HandRevealed` on the
+  exporter's state), and `ImportScratch` now sets the imported battlefield before its `Determinise`, so the scratch
+  keeps the revealed hand whole exactly as the in-process model of the real state does (unit test in
+  test_duel_proc.cpp: every joint sample equal, card for card, including hand cards never marked).
+  `HiddenLibrary` runs on the owner's real state in both drivers.
 
 **Test fixture.** Manifest duel `start_perms` (both sides) / `a_start_perms` / `b_start_perms`: card names a side controls
-from its first turn, outside its deck (numbers 900+, put onto the battlefield after the mulligan, no cast). In-process
-duels only (the split driver does not read it).
+from its first turn, outside its deck (numbers 900+, put onto the battlefield after the mulligan, no cast). Read by both
+drivers (the split's side JSON carries `start_perms` to the server process; `SplitBegin` adds them where RunDuel does).
 
 **The agreement metric (log only, `MTG_DUEL_AGREE=1`, needs `--game-trace-dir` for full loggers).** One `[agree]` line
 per record, comparing a forecast of the active side's rest of turn (its CAST_SPELL / PLAY_LAND lines) with what it

@@ -474,7 +474,10 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
         if (i == 0)
         {
             // Public knowledge (DeterminiseSample's `keep` and `top_known`, exactly): exported always, used under t_nc_known.
-            for (const Card& c : pl.hand) { if (c.m_public_known || c.m_is_staged) { st.known_hand.push_back(c); } }
+            // A hand the other side sees (HandRevealed: Telepathy, duel-nc.md 7.8) is known whole, in order.
+            const bool revealed = HandRevealed(s, 0);
+            for (const Card& c : pl.hand)
+            { if (revealed || c.m_public_known || c.m_is_staged) { st.known_hand.push_back(c); } }
             if (!pl.library.empty() && pl.library.KnownTopRun() >= 1 && pl.library.RawAt(0).m_public_known)
             { st.known_top.push_back(pl.library.RawAt(0)); }
         }
