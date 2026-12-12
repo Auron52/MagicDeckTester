@@ -7485,3 +7485,34 @@ hand/library differ. Failed864 used nonexistent Library.clear and started no
 test; corrected865 assigns Library{}. Diagnostic archive niv857-865-diagnosis
 retains all raw states, source patches and that failure. Niv cleanup work is
 independent; it is not included in the validated861 source change.
+
+## 144. Nested depletion checkpoint validated; finite Niv improves, depth8 already recovered
+
+867 marks a cast frame reference-safe only while its completed primary resolution
+is suspended at an inline cantrip decision. Depletion cleanup requires every
+same-state enclosing frame to be safe. An active cascade/ETB parent still vetoes
+erasure; that known residual is not closed. Ordinary first-cast resolution timing
+is preserved. Focused147assertions pass, including the existing Fungus Aura-host
+control, exact Niv hand/library replay and the old-depletion-OFF causal control.
+Fresh full871 passes4860cases/3858403assertions/0skips, own0.
+
+Pooled870 finishes716games/200jobs, own0:680controls plus34paired FD-context
+games and2actual8 Niv games. All680 control wins/digests/finalFP remain exact;
+all original work is exact, with the same12A-EDF work changes from861. Of the
+34FD-context games, only five change: threeEDFtrial contexts improve toT4;
+Niv1060001 improvesT6→T5 under both original andA. Neither payer loses a game.
+AllfourA-only FD observations disappear. The other26paired observations remain;
+some are leaf estimates or rollout forecasts, so classify the actual proof and
+committed horizon before treating them as execution defects.
+
+Baseline872 checks priori113 actual8/b0, bothpayers. It already winsT4. Newi114
+also winsT4 with identical per-game digest263ba8eca54e869e andfinalFP. Original
+work312853→312725;A407528→407282. Thus no new original8-unrecoverable Niv line
+is claimed. This corrects finite prediction/replay and improves normal play.
+No population mean, same-pool CPU conclusion or adoption follows.
+
+Archive nested867-872-validated verifies1141members, including the complete
+716game raw/traces, old8 backstops, source/build receipts and analyze873. The
+older Grove52fc Windows run48990079401 passes, watchown0/6291collected.
+d488child-certificate push is complete; Windows48997809296 remains watched by
+functions6469. No new strategic choice, defaults/GT/tier/ledger edits.

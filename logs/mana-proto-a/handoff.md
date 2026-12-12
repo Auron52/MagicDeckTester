@@ -4003,3 +4003,17 @@ Fungusfirst-Aurahost timing muststay. No blanketparentguarddeletion.
 Reference845145trees safe/own0 at16:05; rerunbeforeclose. Windows830 only6291
 watching52fc; if superseded cancellation do not call it a sourcefailure. Watch
 new private push by actualSHA. Magus extra timingchoice stillawaits userreview.
+
+### Nested-depletion validation — 2026-12-12 16:51 UTC
+
+Report144/checkpoint authoritative.867/i114147focusedassertions/full8714860
+cases3858403assertions0skips0.870716pooledgames:680controlsallplay/finalFPexact,
+same12A-EDFworkchanges;34FDcontexts only3EDFtrial+bothNiv earlier,30FD→26.
+Nivnormalold/A6→5.872priororiginal/Aactual8alreadyT4;newT4/samepergamedigest/
+finalFP, work-128/-246; no neworiginal8-unrecoverableline. Archive8731141
+membersverified. Alllocaljobscollected. Nivsource/test nowvalidated, readylocal
+commit; no broadcascadeparentclosure. No adoptions/defaults/GT/ledger/tier.
+52fcWindows830success/watch0/6291collected. d488push0/newWindows868
+48997809296 ownedONLYfunctions6469/unified65918. Refs845safe16:05.
+Next commitmilestone, canonicalPGOfreeze; focusGods/Cyclonefinitequality and
+classify remainingpairedforecasts. No costly177k rerun before knownfixes.

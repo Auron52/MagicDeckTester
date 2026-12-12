@@ -23,6 +23,8 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "ai/AIEngine.h"
+#include "ai/DecisionProviders.h"
+#include "runner/GoldFishRunner.h"
 #include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
 #include "mtg_test_seam.h"
@@ -305,4 +307,79 @@ TEST_CASE("Depletion SBA: a land the whole-turn prepay empties is still the firs
         CHECK(InGraveyardDs(*g, 60));
         CHECK_FALSE(AnythingAttachedTo(*g, 4));   // ...and was never moved onto Ancient Tomb
     }
+}
+
+TEST_CASE("Depletion SBA: nested Brainstorms use the executor's depleted-land census (Niv1060001 T4)")
+{
+    EnsureCardsDs();
+    HumanPlaySuppress autonomous;
+    struct Restore { heurarm::Arm old = heurarm::t_arm; ~Restore() { heurarm::t_arm = old; } } restore;
+    for (auto flag : { heurarm::MANA_SOLVER_AUGMENT, heurarm::MANA_PLAN_CERT,
+                       heurarm::MANA_IDEAL_ORDER, heurarm::MANA_NATIVE_TAIL })
+    { heurarm::t_arm[flag] = 1; }
+    NivMizzetComboProvider provider;
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(
+        "decks/NivMizzetCombo/NivMizzetCombo.cod"));
+    GameState s = GoldFishRunner::SetupGame(deck, 1060001, 1060001);
+    s.m_provider = &provider;
+    s.turn_number = 4;
+    s.phase = Phase::PreCombatMain;
+    s.players[0].hand.clear();
+    s.players[0].library = Library{};
+    s.players[0].lands_played_this_turn = 0;
+    s.battlefield.clear();
+    PutDs(s, "Cascade Bluffs", 3);
+    PutDs(s, "Sol Ring", 51);
+    PutDs(s, "Sandstone Needle", 46).counters.Add(Counter::Type::Depletion, 1);
+    PutDs(s, "Sulfur Falls", 56);
+    PutDs(s, "Tandem Lookout", 57);
+    PutDs(s, "Generator Servant", 12);
+    HandDs(s, "Remand", 42);
+    HandDs(s, "Remand", 43);
+    HandDs(s, "Preordain", 38);
+    HandDs(s, "Tandem Lookout", 58);
+    HandDs(s, "Island", 18);
+    for (const auto& card : std::vector<std::pair<std::string, int>>{
+        { "Brainstorm", 1 }, { "Gitaxian Probe", 16 }, { "Izzet Signet", 24 },
+        { "Brainstorm", 2 }, { "Island", 19 }, { "Cascade Bluffs", 4 },
+        { "Curiosity", 7 }, { "Niv-Mizzet, the Firemind", 30 },
+        { "Gitaxian Probe", 17 }, { "Curiosity", 8 }, { "Spirebluff Canal", 53 } })
+    { LibDs(s, card.first, card.second); }
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.land_to_play = "Island";
+    plan.bp_choice = 0;
+    for (const char* name : { "Preordain", "Tandem Lookout" })
+    {
+        Action a;
+        const auto& def = DefDs(name);
+        a.kind = Action::Kind::CastFromHand;
+        a.card_name = name;
+        a.def = &def;
+        a.cost = def.card.m_mana_cost;
+        a.hand_index = name == std::string("Preordain") ? 2 : 3;
+        plan.actions.push_back(a);
+    }
+    GameState roll = s;
+    TurnSolver::ApplyPlanWithRecordsForTest(roll, plan, true);
+    const GameState exec = RunExecutorDs(s, plan);
+    REQUIRE(OnBattlefieldDs(exec, 24));
+    REQUIRE(InGraveyardDs(exec, 38));
+    REQUIRE(InGraveyardDs(exec, 2));
+    REQUIRE_FALSE(OnBattlefieldDs(exec, 46));
+    REQUIRE_FALSE(OnBattlefieldDs(exec, 58));
+    CHECK_FALSE(OnBattlefieldDs(roll, 58));
+    auto ids = [](const auto& cards)
+    { std::vector<int> out; for (const Card& c : cards) { out.push_back(c.m_number); } return out; };
+    CHECK(ids(roll.players[0].hand) == ids(exec.players[0].hand));
+    CHECK(ids(roll.players[0].library) == ids(exec.players[0].library));
+    // The old delayed sweep retains the Needle during the nested put-back and
+    // reproduces the phantom second Lookout; this pins the cause, not only the win.
+    heurarm::t_arm[heurarm::DEPLETION_SBA] = 0;
+    GameState delayed = s;
+    TurnSolver::Plan old_plan = plan;
+    old_plan.breakpoint_actions.clear();
+    TurnSolver::ApplyPlanWithRecordsForTest(delayed, old_plan, true);
+    CHECK(OnBattlefieldDs(delayed, 58));
+    CHECK(ids(delayed.players[0].library) != ids(exec.players[0].library));
 }

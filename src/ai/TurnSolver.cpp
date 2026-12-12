@@ -80399,21 +80399,33 @@ static std::vector<std::uint64_t> PrePlanAvailKeys(PrePlanShare* sh, const GameS
 // Wild Growth attached to the dying Woodlot and died with it, while the search had already removed the
 // Woodlot and ResolveEnchantTarget's land branch moved Wild Growth onto Ancient Tomb -- a phantom {G}
 // every turn and T4 lines the real game could not pay (realised T5).
-// RESIDUAL (never earlier, sometimes later): a cast nested inside another cast's resolution ON THE SAME
-// STATE (cascade, a free recast, an inline breakpoint continuation) does not sweep -- its parent frames
-// may hold battlefield references -- so lands emptied there wait for the parent's exit, where the
-// executor would have swept after the nested resolution. A search or rollout nested inside a resolution
-// works on its own COPY of the state and sweeps normally.
+// An inline cantrip continuation begins after that cast's primary resolution has finished.
+// Its suspended frame can permit cleanup there and after each nested cast; otherwise a second
+// Brainstorm reads a dead Needle (Niv1060001T4). Every enclosing frame on this state must be at
+// that reference-safe boundary. A non-suspended cascade/ETB parent still defers erasure to its
+// exit because it may retain battlefield references; that residual stays explicit. Search
+// copies are independent states and retain their existing cleanup.
 static bool DepletionSbaOn()
 {
     static const bool on = EnvOn("MTG_DEPLETION_SBA", true);
     return heurarm::Flag(heurarm::DEPLETION_SBA, on);
 }
-static thread_local std::vector<const GameState*> t_resolving;   // states with an apply_one in progress
+struct ResolutionFrame
+{
+    const GameState* state;
+    bool continuation = false; // primary resolution finished; suspended at a reference-safe decision boundary
+};
+static thread_local std::vector<ResolutionFrame> t_resolving;
 static bool ResolvingOn(const GameState& st)
 {
-    for (const GameState* r : t_resolving) { if (r == &st) { return true; } }
+    for (const ResolutionFrame& r : t_resolving) { if (r.state == &st) { return true; } }
     return false;
+}
+static bool DepletionSweepSafe(const GameState& st)
+{
+    for (const ResolutionFrame& r : t_resolving)
+    { if (r.state == &st && !r.continuation) { return false; } }
+    return true;
 }
 // One per apply_one: marks the state as mid-resolution, and on exit -- if the cast was committed and no
 // enclosing cast is still resolving on this state -- runs the executor's post-resolution depletion SBA.
@@ -80421,11 +80433,11 @@ struct DepletionSbaAtResolution
 {
     GameState& st;
     bool committed = false;
-    explicit DepletionSbaAtResolution(GameState& s) : st(s) { t_resolving.push_back(&s); }
+    explicit DepletionSbaAtResolution(GameState& s) : st(s) { t_resolving.push_back({ &s, false }); }
     ~DepletionSbaAtResolution()
     {
         t_resolving.pop_back();
-        if (committed && DepletionSbaOn() && !ResolvingOn(st)) { SacrificeDepletedLands(st); }
+        if (committed && DepletionSbaOn() && DepletionSweepSafe(st)) { SacrificeDepletedLands(st); }
         // The legend rule (CR 704.5j) at the same post-resolution SBA point as the executor's GameEngine::ResolveStack
         // (LegendRuleSbaCheckpoint). Not behind MTG_DEPLETION_SBA: it is its own rule. A NESTED free cast (cascade,
         // Creative Technique, Breaching Dragonstorm's enter trigger) is its own stack object in the executor, checked
@@ -80435,6 +80447,26 @@ struct DepletionSbaAtResolution
     }
     DepletionSbaAtResolution(const DepletionSbaAtResolution&) = delete;
     DepletionSbaAtResolution& operator=(const DepletionSbaAtResolution&) = delete;
+};
+
+// A plain draw/remand resolution has finished before its inline decision starts.
+// No battlefield reference is used by this suspended frame until the continuation
+// returns. Other enclosing frames (for example a cascade/ETB parent) still veto
+// erasure. Index the frame, not a vector reference: nested casts can grow the stack.
+struct DepletionContinuationScope
+{
+    std::size_t index;
+    bool active, saved = false;
+    explicit DepletionContinuationScope(GameState& st)
+        : index(t_resolving.size()), active(index > 0 && t_resolving.back().state == &st)
+    {
+        if (!active) { return; }
+        --index;
+        saved = t_resolving[index].continuation;
+        t_resolving[index].continuation = true;
+        if (DepletionSbaOn() && DepletionSweepSafe(st)) { SacrificeDepletedLands(st); }
+    }
+    ~DepletionContinuationScope() { if (active) { t_resolving[index].continuation = saved; } }
 };
 
 // THE REASON A DECLARED PAYMENT FAILED (Q37, USER 2026-10-29: "Seething Song plans should error properly if
@@ -84052,6 +84084,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             }
             else
             {
+                DepletionContinuationScope depletion_boundary(state);
                 if (out_breakpoint && my_bp_sink) { bp_sink_push(my_bp_sink); }
                 TurnSolver::Plan extra;
                 bp_searched_plan(0, extra);   // resolves to the plan's continuation or EMPTY
