@@ -1,9 +1,9 @@
 # Live update: useful Fluctuator T3 recovery; build564 running, oldEDF424 terminal
 
-- Goal ACTIVE. Latest published docs d549abee5 push61533 OWNexit0 (sourcei79
+- Goal ACTIVE. Latest published docs b785ca4ce push21888 OWNexit0 (sourcei79
   still47c0a95db/src5936c66c0ddf730b11edd2a910ecb000d9b617eb). No adoption.
 - Whole553 still RUNNING owner8643/functions4727 (onlywaiter), frozeni79PGO,
-  normal142000games/142jobs. Latestpartial~68jobs68000; NO globalverdict.
+  normal142000games/142jobs. Latestpartial81jobs81000 (01:32UTC); NO globalverdict.
 - OldEDF424 terminal! functions4088 nowcollected; load(edf424_watch) gives
   OWNexit137 for55185. 10GBRSSguard. Onlyold2deepgamesfinishedT7; A2deep
   in-flight, no completedAresult. Other4normalrowsuncompletedtoo. Never call
@@ -38,6 +38,14 @@
   source/testfilesmodified. build564 owner86102 RUNNING,ONLYfunctions4802 owns
   completion,small2/RSS10/MTG_BUILD_JOBS2, targetsmtg+analyze+test,435steps due
   sharedheader. NO C++EDITduringbuild. s8/build564.log. No successclaimed!
+- Prepared s8/gate571.py (NOT LAUNCHED) to freeze final Release/test, focus
+  Fluct*, fullunitBOARD_CHECK1, all68/188default-off vsrad546 and pooled
+  mixedflagfluct569 (12jobs408games). Run inside small2/RSS10 after build564.
+  Exact oldinitialscreen freshpergameoutputs/work checked, witnessT4->T3.
+- References570 owner46749 OWNexit0 collected; ALL145SAFE, logreferences570.log.
+  Quality553 analyzer now preserves all FD observations independently ofmeans;
+  run only after whole553 OWNexit0/DONErc0. Doctrine updated with explicit
+  evaluation gate: expected bad choice alone never resolves a report.
 - NEXT collectbuild564; fixonlyafterterminalifneeded. Runfocusednewcase+Fluct
   controls thenfullunitRESOURCE_BOARD_CHECK1, all188default-offcontrols vs
   rad546, actuald8witness+fresh100 pooled4arms via newperjobflag. Freezefinal

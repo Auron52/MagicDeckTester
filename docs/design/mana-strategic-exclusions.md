@@ -6,6 +6,34 @@ a provider may prune the option. Untappers in the combo decks are held for the
 go-off turn: accumulate mana or start the combo; the body is insignificant.
 Verbatim rulings: `logs/mana-proto-a/ordering-rulings.md`.
 
+## Evaluate a suspected exclusion before resolving it
+
+A preference such as “hold Cloud for the go-off turn” motivates a comparison;
+it does not resolve a missing-line report by itself. Keep the report open until
+its exact alternative has been evaluated against a retained line from the same
+decision state. Include the actual mana costs, Aura yields, untaps and combo
+outlet reductions. In particular, neutral entry can still start a profitable
+loop, and a tapped Aura host can become productive after an untap.
+
+For each evaluated case, record the rejected sequence, retained sequence, common
+starting state, result and limits of the evidence. A matched resource comparison
+can establish a scoped opportunity advantage; a full-game continuation can
+measure its effect on the win turn. An already retained win on the current turn
+also bounds any alternative under that objective. A tie is a tie, and an unfinished
+or capped search gives no exclusion verdict. Preserve the original witness.
+
+Where a useful earlier win is demonstrated, check whether the original engine
+can recover it at actual depth 8 and budget 0. If it cannot, support that line and
+measure the cost of the solution. Prefer a cheap payment correction or provider
+ordering where sufficient; additional strategic branches need evidence that they
+are necessary. The Fluctuator case in report §89 demonstrates this path: a legal
+T3 win is missed at d8/b0 and recovered by changing one cycling priority.
+
+Resolve only the evaluated scope. A general provider prune needs evidence for
+its condition and checks that profitable mana generation and combo starts stay
+available. Neither a scoped exclusion nor a provider preference changes whether
+the payment solver should truthfully recognize a queried legal sequence.
+
 ## Reviewed Cloud/Trace case: resolved without adding B
 
 Start: tapped Forest, untapped Mountain and Yavimaya Coast, Trace of Abundance and
