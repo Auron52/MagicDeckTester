@@ -23599,7 +23599,7 @@ inline void PerformEndStepDelayedReturns(GameState& state)
             if (!q.copy_printed_name.empty())
             {
                 const CardDefinition* printed = CardDatabase::Instance().Lookup(q.copy_printed_name.str());
-                if (printed) { returned = printed->card; returned.PreservePhysicalIdentityFrom(p.card); }
+                if (printed) { returned = printed->card; returned.PreservePhysicalIdentityFrom(q.card); }
             }
             for (Permanent& o : state.battlefield)
             {
@@ -23608,7 +23608,7 @@ inline void PerformEndStepDelayedReturns(GameState& state)
             }
             state.battlefield.erase(state.battlefield.begin() + i);
             FireLeavesBattlefieldTriggers(state, d.second, returned);
-            EnterHand(state, owner, returned, HandEntryReason::Bounce);
+            EnterCardOwnersHand(state, owner, returned, HandEntryReason::Bounce);
             RefreshDevotionCreatures(state);
             RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
             RefreshReconfigureCreatures(state);
@@ -67246,7 +67246,7 @@ inline bool ReturnPermanentToOwnersHand(GameState& state, int bf_index, const st
         if (!p.copy_printed_name.empty())
         {
             const CardDefinition* printed = CardDatabase::Instance().Lookup(p.copy_printed_name.str());
-            if (printed) { returned = printed->card; returned.m_number = num; }
+            if (printed) { returned = printed->card; returned.PreservePhysicalIdentityFrom(p.card); }
         }
         returned.m_is_staged     = false;
         returned.m_staged_expiry = 0;

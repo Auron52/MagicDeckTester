@@ -234,7 +234,7 @@ TEST_CASE("free cast source: both hosts consume native exile and file foreign sp
             EffectHandler::Resolve(s, entry, *def);
         }
     });
-    for (const GameState* result : {static_cast<const GameState*>(&rollout), &executor})
+    for (const GameState* result : {static_cast<const GameState*>(&rollout), static_cast<const GameState*>(&executor)})
     {
         CHECK(result->exile.empty());
         CHECK(result->exile_play_permissions.empty());

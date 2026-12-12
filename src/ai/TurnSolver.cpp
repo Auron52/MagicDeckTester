@@ -47560,7 +47560,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     actions.erase(std::remove_if(actions.begin() + first, actions.end(), [](const Action& a)
                     {
                         return a.kind != Action::Kind::CastFromHand || a.alt_cost || a.free_cast
-                            || a.bestow || a.evoke || a.emerge || a.awaken || a.miracle || a.face_down != 0
+                            || a.bestow || a.evoke || a.emerge || a.awaken || a.face_down != 0
                             || a.surge_pending || !a.pitch_name.empty();
                     }), actions.end());
                 }
