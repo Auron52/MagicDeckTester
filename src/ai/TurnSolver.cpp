@@ -126928,6 +126928,10 @@ inline thread_local int    g_emul_Gn[16] = {0};
 // AUDIT-only: the climb's per-depth MEASURED pass costs + start depth, for the lossy-case dump.
 inline thread_local double    g_climb_cmeas[16] = {0};
 inline thread_local int       g_climb_start = 0;
+// A prior decision's aspiration is game-owned, like the learned costs below.
+// A seed match alone cannot distinguish two same-seed jobs on one batch worker.
+inline thread_local unsigned long long g_pab_seed = 0;
+inline thread_local int g_pab_win = 0, g_pab_turn = 0;
 
 // Per-GAME reset of the hybrid's learned cost model (called from TurnSolver::ClearPerGameCaches).
 // g_emul_* and g_single_R are already meant to be per game -- each is keyed on deck + arm + GAME SEED
@@ -126945,6 +126949,9 @@ static void HybridLearnedStateClear()
     g_emul_key.clear();
     g_single_R_key.clear();
     g_esc_R = 0.0;
+    g_pab_seed = 0;
+    g_pab_win = 0;
+    g_pab_turn = 0;
 }
 
 // ==== THE SEARCH QUERIES THE COMBO OFF RULE ==============================================//
@@ -131580,7 +131587,29 @@ namespace inwin
     { static const std::size_t v = static_cast<std::size_t>(std::max(1, EnvInt("MTG_INWIN_CACHE_MB", 24))) << 20; return v; }
     struct Entry { TurnSolver::SearchLine line; int win; int nowin_bound; std::uint64_t order_sig; };
     inline thread_local std::unordered_map<TranspositionTable::Key, Entry, TranspositionTable::KeyHash> t_map;
-    struct StoreCtx { int turn, depth, cutoff, nest, leaf, sup, twop; long long hex; };   // DM1 diag (verify only)
+    // Existing verifier only: retain the actual zone order behind a canonical no-win key.
+    // A mismatched answer may be a context error or a false equivalence, not a depth error.
+    inline std::string StateText(const GameState& s)
+    {
+        std::string text = "phase=" + std::to_string(static_cast<int>(s.phase))
+                         + " won=" + std::to_string(s.won_by_effect)
+                         + " drops=" + std::to_string(s.ActivePlayer().lands_played_this_turn)
+                         + "/" + std::to_string(s.ActivePlayer().LandDropsAvailable()) + " hand=[";
+        for (const Card& c : s.ActivePlayer().hand)
+        { text += c.m_name.str() + "#" + std::to_string(c.m_number) + ","; }
+        text += "] own=[";
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != s.active_player_index) { continue; }
+            text += p.card.m_name.str() + "#" + std::to_string(p.card.m_number)
+                  + (p.tapped ? "(T)," : "(U),");
+        }
+        text += "] lib=[";
+        for (const Card& c : s.ActivePlayer().library)
+        { text += c.m_name.str() + "#" + std::to_string(c.m_number) + ","; }
+        return text + "]";
+    }
+    struct StoreCtx { int turn, depth, cutoff, nest, leaf, sup, twop; long long hex; std::string state_text; };
     inline thread_local std::unordered_map<TranspositionTable::Key, StoreCtx, TranspositionTable::KeyHash> t_ctx;
     inline thread_local std::size_t t_bytes = 0;
     inline std::atomic<long long> g_win_hits{0}, g_nowin_hits{0}, g_win_stores{0}, g_nowin_stores{0}, g_widen{0}, g_full{0};
@@ -135355,6 +135384,14 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                                     << " nest=" << sc->second.nest << " leaf=" << sc->second.leaf << " sup=" << sc->second.sup
                                     << " twop=" << sc->second.twop << " hexits=" << sc->second.hex; }
                         std::cerr << "\n";
+                        if (sc != inwin::t_ctx.end())
+                        { std::cerr << "[inwin-cache] stored-state " << sc->second.state_text << "\n"; }
+                        std::cerr << "[inwin-cache] query-state " << inwin::StateText(state) << "\n";
+                        for (const TurnSolver::PhasePlan& ph : best.phases)
+                        {
+                            std::cerr << "[inwin-cache] fresh-phase pre=" << ph.is_pre_combat
+                                      << " land=" << ph.plan.land_to_play << " " << PlanDesc(ph.plan) << "\n";
+                        }
                     }
                 }
             }
@@ -135401,7 +135438,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                         inwin::t_map.emplace(k, inwin::Entry{ TurnSolver::SearchLine{ max_turns + 1, {} }, max_turns + 1, b, 0ull });
                         if (inwin::Verify())
                         { inwin::t_ctx[k] = { state.turn_number, depth, cutoff, g_fsline_nest, static_cast<int>(gamelc::LeafCode(state)),
-                                              g_devseq_suppress, g_devseq_two_pass, g_fs_hexits - dvs_hex0 }; }
+                                              g_devseq_suppress, g_devseq_two_pass, g_fs_hexits - dvs_hex0, inwin::StateText(state) }; }
                         inwin::g_nowin_stores.fetch_add(1, std::memory_order_relaxed);
                     }
                 }
@@ -135414,7 +135451,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     it->second.nowin_bound = b; inwin::g_widen.fetch_add(1, std::memory_order_relaxed);
                     if (inwin::Verify())
                     { inwin::t_ctx[k] = { state.turn_number, depth, cutoff, g_fsline_nest, static_cast<int>(gamelc::LeafCode(state)),
-                                          g_devseq_suppress, g_devseq_two_pass, g_fs_hexits - dvs_hex0 }; }
+                                          g_devseq_suppress, g_devseq_two_pass, g_fs_hexits - dvs_hex0, inwin::StateText(state) }; }
                 }
             }
         }
@@ -138031,7 +138068,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         // pass 1 that pays for them moves heur's gate -- E12 Merfolk T2: c1 15 -> 292 units, then a 39k pass 3).
         // _pabx: a failed bounded attempt is spent but kept out of the pass cost the start gate reads.
         static thread_local std::string s_pab_key; static thread_local bool s_pab = false, s_pab1 = false, s_pabx = false, s_pabb = false, s_pabc = false, s_pabk = false, s_pce = false, s_pck = false, s_pcke = false, s_pabv = false;
-        static thread_local unsigned long long s_pab_seed = 0; static thread_local int s_pab_win = 0, s_pab_gate = -1, s_pab_turn = 0; static thread_local bool s_pabt = false;
+        static thread_local int s_pab_gate = -1; static thread_local bool s_pabt = false;
         if (s_pab_key != valuearm::t_deck_key || s_pab_gate != valuearm::t_deck_sampled_gate)
         {
             s_pab_key = valuearm::t_deck_key; s_pab_gate = valuearm::t_deck_sampled_gate; s_pab = s_pab_key.find("_pab") != std::string::npos;
@@ -138070,8 +138107,8 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         const bool p18_ab_top = s_pab && p16K == 0 && p16::t_hyb_nest == 1 && g_fsline_nest == 0 && g_rollout_nest == 0
                              && (!vl_active || (s_pabv && vl_constant));
         const int p18_ab_w = (pass_depth >= 2 && prev_committed == pass_depth - 1 && (!s_pabk || p18_ab_p1)) ? prev_line.win_turn
-                           : (pass_depth == 1 && s_pab1 && s_pab_seed == static_cast<unsigned long long>(state.game_seed)
-                              && (!s_pabt || s_pab_turn <= state.turn_number)) ? s_pab_win : 0;
+                           : (pass_depth == 1 && s_pab1 && g_pab_seed == static_cast<unsigned long long>(state.game_seed)
+                              && (!s_pabt || g_pab_turn <= state.turn_number)) ? g_pab_win : 0;
         const int p18_ab = (p18_ab_top && p18_ab_w >= state.turn_number && p18_ab_w <= max_turns) ? p18_ab_w : 0;
         const int pass_cut = (p16K > 0 && pass_depth == p16K && p16::t_oracle_W > 0)
                            ? std::min(root_cut, p16::t_oracle_W) : (p18_ab > 0 ? std::min(p18_cut, p18_ab) : p18_cut);
@@ -138151,7 +138188,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         line = attempt;
         committed_depth = pass_depth;
         prev_line = line; prev_committed = committed_depth;   // this pass completed
-        if (p18_ab_top) { s_pab_seed = static_cast<unsigned long long>(state.game_seed); s_pab_win = line.win_turn; s_pab_turn = state.turn_number; }
+        if (p18_ab_top) { g_pab_seed = static_cast<unsigned long long>(state.game_seed); g_pab_win = line.win_turn; g_pab_turn = state.turn_number; }
         // _pabb: a bounded pass 1 answered from the game cache is no predictor of pass 2 (its leaves are, pass 2's are
         // not): HO2 Mill 19410160 T2 c1 110 units (heur's unbounded 4825) -> a 62k pass 2; 19410210 131 -> 153k. The
         // bootstrap estimate reads pass 1 with its hits priced at their stored cost (rgc::E::cost).
@@ -155773,6 +155810,8 @@ struct Stash
     int    emul_Rn[16] = {0}, emul_Gn[16] = {0};
     int    single_R_n = 0;
     std::string emul_key, single_R_key;
+    unsigned long long pab_seed = 0;
+    int pab_win = 0, pab_turn = 0;
     // SubsetPayableSequential's cross-enumeration memo (spsx::t_table and its scope): an EMPTY table under no scope,
     // as the memo starts a game. Without it the observer's first walk cleared play's table (see spsx::t_table).
     std::uint64_t                   spsx_epoch = ~0ull;
@@ -155857,6 +155896,9 @@ void SwapAll(bool restore)
     std::swap(g_single_R_n, s.single_R_n);
     std::swap(g_emul_key, s.emul_key);
     std::swap(g_single_R_key, s.single_R_key);
+    std::swap(g_pab_seed, s.pab_seed);
+    std::swap(g_pab_win, s.pab_win);
+    std::swap(g_pab_turn, s.pab_turn);
     SwapArr(g_emul_Rd, s.emul_Rd, 16);
     SwapArr(g_emul_G, s.emul_G, 16);
     SwapArr(g_emul_Rn, s.emul_Rn, 16);
@@ -156121,6 +156163,7 @@ std::uint64_t TurnSolver::PerGameCacheDigestForTest()
     mix(static_cast<std::uint64_t>(plancache::t_enum_bytes)); mix(static_cast<std::uint64_t>(plancache::t_bp_bytes));
     mix(static_cast<std::uint64_t>(gamework::t_used)); mix(static_cast<std::uint64_t>(workctr::t_priced));
     mix(static_cast<std::uint64_t>(g_single_R_n)); mix(g_emul_key.size());
+    mix(g_pab_seed); mix(static_cast<std::uint64_t>(g_pab_win)); mix(static_cast<std::uint64_t>(g_pab_turn));
     mix(spsx::t_table.size()); mix(spsx::t_epoch); mix(static_cast<std::uint64_t>(spsx::t_bytes));
     mix(rgc::t_map.size()); mix(sfxprobe::t_map.size()); mix(idhgame::t_prev.size()); mix(inwin::t_map.size());
     mix(static_cast<std::uint64_t>(inwin::t_bytes)); mix(etchain::steps.size()); mix(static_cast<std::uint64_t>(p18::t_zcuts));

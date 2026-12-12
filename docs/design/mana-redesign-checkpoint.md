@@ -108,3 +108,43 @@ Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
    No adoption, defaults, GT or mana-clean ledger changes.
 
 Detailed report through §125. Goal incomplete.
+
+## Continuation: Maze proof investigation (2026-12-12)
+
+Previous turn: PROGRESS (5106 fixes/tests/evidence pushed). Current production
+source remains5106 plus PRINT-ONLY existing inwin verifier detail; new native
+Maze884 original8b0 test is being built in756. No cache/payment fix yet.
+
+- Maze7546jobs own0: deep old/A T7, fullhexitOFFdeep old/A T6. Its finite
+  A appearsT6 with explicit fs_horizon_exit=true; this is NOT a source-fix
+  recovery. Exact unmodified manifest755serial source control retainsoldT6/
+  A T7 on i91,i98,i99. Default-equivalent diagnostic context anomaly retained.
+- 755original8b0 with existing game/inwin cache verification restoresT6 and
+  reports5MATERIAL inwin falseNOWINs (T6d1stored vsT6d2fresh, propagatingT5–2).
+  Game-line verification0disagreements. Both cachesOFF independentlyT6.
+- Evidence maze754-755 verifies67members, includes
+  priorf8f9WindowsSUCCESS ownwatch0/view0. Latest5106Windows48967822539
+  live, unified74643 owned ONLY by functions5871, ci753.json/log.
+- Build756 LIVE: explicit mtg/mtg-test on32workers, print-only provenance
+  plus actual native d8 regression. Sourcehash391c08d4a232f130274d868a110ae7803d97a1d90e5767169f9a25637c4d1947.
+  Unified66286 owned ONLY by functions5894; build756.json/log, red756.json/log,
+  frozeni100 outputs on completion. No C++ edits while live.
+
+Next: collect actual build/red result, then run single original8b0 verifier
+with detailed stored/query state and returned phases. Identify false key
+equivalence versus search-context mismatch from that evidence. No blanket
+cache or horizon-exit disable; preserve the usefulT6line and exact controls.
+
+### Lifecycle correction762 validated, not yet pushed
+
+- Frozeni101 aspiration reset:762build0, focused5assertionsgreen.
+  Repeated-worker native761red (T6/T7,26646/28690) becomes identicalT6/26646.
+  Native7644games old→A andA→A exactplay/work. Archiveaspiration756-76488
+  verifiedmembers. No within-game aspiration disable or new strategic branch.
+- Nativeoriginald8 test756 remains intentionallyRED; do not publish until
+  boundary correction passes it and a full no-skip suite. Source diagnostic
+  i100/i101 adds only existing-verifier state detail besides aspiration reset.
+- All756/758/759/760/761/762/764 localjobs terminal, actual exits retained.
+  No C++ build live. Next: restore current-round crossing-land choices at a
+  constant leaf; fix their census classification too. Test red756 and confirm
+  inwin verification0MATERIAL, then full units/680controls/native witnesses.

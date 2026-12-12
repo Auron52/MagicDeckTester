@@ -27,6 +27,7 @@
 #include <limits>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace
@@ -3936,4 +3937,84 @@ TEST_CASE("FIT: a shallow rollout cannot inherit the native EDF1199992 probe hor
         CHECK(line.phases.size() == 2);
         CHECK(committed == 2);
     }
+}
+
+TEST_CASE("search proofs: native Maze1060884 retains its turn-six win at depth eight")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct Restore
+    {
+        heurarm::Arm h = heurarm::t_arm;
+        valuearm::Arm v = valuearm::t_arm;
+        ~Restore() { heurarm::t_arm = h; valuearm::t_arm = v; }
+    } restore;
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(
+        "decks/Maze's End/Maze's End.cod"));
+    const auto path = ResolveHeuristicDefaultsPath("decks/Maze's End/Maze's End.profile.json");
+    MulliganProfile profile = LoadDeckProfile(path);
+    AttachExhaustiveSidecar(profile, path);
+    AttachEvalSidecar(profile, path);
+    AttachValueSidecar(profile, path);
+    for (auto flag : { heurarm::MANA_SOLVER_PLAY, heurarm::MANA_SOLVER_AUGMENT,
+                       heurarm::MANA_PLAN_CERT, heurarm::MANA_IDEAL_ORDER,
+                       heurarm::MANA_NATIVE_TAIL, heurarm::EDF_HOLD_EARLY_UNTAPPERS,
+                       heurarm::AA_HOLD_EARLY_LIFE }) { heurarm::t_arm[flag] = 0; }
+    valuearm::t_arm.fs_horizon_exit = -1;   // reproduce the original, unmodified job's context
+    GameState state = GoldFishRunner::SetupGame(deck, 1060884, 1060884);
+    GoldFishRunner::PopulateOpponentSpawns(state, 1060884);
+    GoldFishRunner::AssignCardNumbers(state, GoldFishRunner::BuildCardNumbering(deck));
+    AIEngine ai(profile, 8, 0);
+    ai.SetSearchPostCombat(GoldFishRunner::DeckUsesSecondMain(deck));
+    GameEngine engine(ai);
+    gamework::Begin(0);
+    const int win = engine.RunGame(state, 8);
+    gamework::End();
+    REQUIRE(win > 0);
+    CHECK(win <= 6);
+}
+
+TEST_CASE("search isolation: repeated native Maze1060884 games do not inherit aspiration")
+{
+    EnsureCards();
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(
+        "decks/Maze's End/Maze's End.cod"));
+    const auto path = ResolveHeuristicDefaultsPath("decks/Maze's End/Maze's End.profile.json");
+    MulliganProfile profile = LoadDeckProfile(path);
+    AttachExhaustiveSidecar(profile, path);
+    AttachEvalSidecar(profile, path);
+    AttachValueSidecar(profile, path);
+    int wins[2] = {};
+    long long units[2] = {};
+    // A fresh worker makes the first result independent of the unit runner's history.
+    // The second identical game on that worker must start with the same search state.
+    std::thread worker([&]
+    {
+        HumanPlaySuppress autonomous;
+        heurarm::t_arm[heurarm::MANA_SOLVER_PLAY] = 0;
+        for (auto flag : { heurarm::MANA_SOLVER_AUGMENT, heurarm::MANA_PLAN_CERT,
+                           heurarm::MANA_IDEAL_ORDER, heurarm::MANA_NATIVE_TAIL,
+                           heurarm::AUGMENT_NONBINDING_BOUND, heurarm::AUGMENT_NO_PLAN_PRICE,
+                           heurarm::AUGMENT_LAZY_CAND_RESET }) { heurarm::t_arm[flag] = 1; }
+        heurarm::t_arm[heurarm::AA_HOLD_EARLY_LIFE] = 0;
+        heurarm::t_arm[heurarm::EDF_HOLD_EARLY_UNTAPPERS] = 0;
+        for (int i = 0; i < 2; ++i)
+        {
+            GameState state = GoldFishRunner::SetupGame(deck, 1060884, 1060884);
+            GoldFishRunner::PopulateOpponentSpawns(state, 1060884);
+            GoldFishRunner::AssignCardNumbers(state, GoldFishRunner::BuildCardNumbering(deck));
+            AIEngine ai(profile, 5, 20);
+            ai.SetSearchPostCombat(GoldFishRunner::DeckUsesSecondMain(deck));
+            GameEngine engine(ai);
+            gamework::Begin(0);
+            wins[i] = engine.RunGame(state, 8);
+            units[i] = gamework::Used();
+            gamework::End();
+        }
+    });
+    worker.join();
+    REQUIRE(wins[0] > 0);
+    REQUIRE(wins[0] <= 6);
+    CHECK(wins[1] == wins[0]);
+    CHECK(units[1] == units[0]);
 }

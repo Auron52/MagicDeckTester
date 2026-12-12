@@ -6931,3 +6931,55 @@ coverage miss or justification by itself for notable new search costs. The
 finite A loss stays open; this finding does not exclude its usefulT5line.
 Evidence horizon741-750 verifies401members; exact source and frozen binary
 hashes are retained. No adoption, GT or mana-clean ledger change.
+
+## 126. Maze884 isolates two existing search defects, not a refused payment
+
+Current-source754 retains the original/A actuald8/b0 T7 failure. Existing
+first-exitOFF restoresT6 with the original normal digest, using34,588units
+versus205,199; this is a single mechanism experiment, not a CPU population.
+Its finite A T6 initially looked like a source recovery. Serial755 source
+controls correct that interpretation: exact unmodified jobs remainoldT6/A T7
+on i91, i98 and i99.758 reproduces the finite difference by worker history,
+with or without an explicit first-exit=true override. No source-fix recovery
+is attributed to that default-equivalent override.
+
+755originald8 with existing verification reports5MATERIAL inwin falseNOWINs:
+storedT6depth1 says no win; freshT6depth2 findsT6, propagating throughT5–2.
+Game-line verification reports0disagreements. Both cachesOFF also restoresT6.
+Print-only756/759 retains the exact stored/query hand, battlefield and library
+orders: those printed zones agree. The native originald8 regression756 fails
+CHECK7<=6, ownbuild0/test1, establishing a useful original-unlimited miss.
+No cache disable, key salt or line exclusion is introduced.
+
+Source inspection finds a last-ply boundary fold that suppresses Manabond/
+Burgeoning choices when the next leaf is constant. Those events occur in the
+current round and can trigger Maze's End's off-main win; deeper search still
+fans them. This is a testable explanation for depth-dependent false proofs,
+not yet a validated repair. Evidence maze754-75567members and the subsequent
+aspiration756-764 archive retain every attempt. Priorf8f9Windows completes
+SUCCESS with ownwatch0/view0; latest5106Windows remains independently watched.
+
+## 127. Previous-decision aspiration now belongs to one game
+
+760 runs two identical finite A games on one fresh worker: firstT6/26,646units,
+secondT7/28,690units.758's two-worker case givesT6 for both original/A instead.
+The repeated-native-worker unit761 reproduces both differing win and work
+counts, ownbuild0/test1 (3of5assertions pass). The aspiration seed/win/turn
+were function-local thread_locals and were not cleared by game start. A seed
+match could therefore reuse an earlier game's bound. WarmT1's pass trace
+contains an extra failed bound atT6; coldT1's trace does not.
+
+762 moves those three values into the existing game-owned lifecycle reset
+and the existing observer stash/swap. The observer fingerprint also covers
+them. Within-game aspiration stays enabled; no menu, branch, budget or policy
+default changes. Focused762 is green, all5assertions. Four serial native764
+games (old→A and A→A) now allT6 with the same digest and26,646units.
+NoFD. This is a lifecycle correctness fix rather than a strategic prune.
+
+760's attempted _xab control changed the value_profile file but not the
+actual deck key printed by P16. Its unchanged6/7 result is therefore not a
+measurement of aspirationOFF and does not refute the red/green fix. The raw
+attempt remains archived. Aspiration756-764 verifies88members, including
+all source/build/test receipts and explicit unresolved d8 red756.
+Full no-skip validation remains owed after the separate boundary correction;
+do not push the unresolved red756 regression as a validated batch.
