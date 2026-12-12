@@ -1,3 +1,9 @@
+## V52 corrected-fixture verification frozen and launched — 2026-12-12T21:53:33.246027+00:00
+
+Sourcefb0478dd05e0cf416085d10cd5b61a17ad4ae591 pushed588a5e/0. Setupc14b9c plus fresh4fb719/0 freeze3791source/input+1837external+3scripts unchanged, exactly test/unit/test_triad_permissions.cpp differs from V51 (required arguments only). Original7f5acc/session61081, exclusive2380 stores exact terminal before persistence; wrapper2981911/start56313352 exactS8e60b2/0. Expected53registration/39isolated count checks and all guarded full stages retained. No source/input/script/dependency changes through original terminal+afterproof. V50 remains last combined PASS; V51 compile-only RED preservedc62e07a94. No new runtime or deck admission claim.
+
+Owner2372/session8351/PID2981480/start56300603 next22:15:48.873779; separate2h22:05:50.406669. Standby165 genuine67de52/0 fired21:51:51.369361→22:16:51.369361; replacement168/session81484/PID2981770/start56308353 verified with recurring2803192 intact and fresh access/health ack. Root4619/session96076/PID2979716/start56248322 next22:06:57.241472. Same ACTIVE objective/solewriter/protected jobs unchanged. Next: harvest genuine V52 then afterproof, preserve result, continue directly shipped attack-trigger priority packet without reopening V50 defender selection or expanding general LKI/APNAP.
+
 ## V51 fixture call corrected for fresh V52 — 2026-12-12T21:51:30.787993+00:00
 
 V51 true compile-only RED and unchanged proofs are archived/pushed c62e07a94 (08ed60/0). Changed only PendingCleanupDiscard's call to DiscardCardFromHand(state,0,0,nullptr,"cleanup"), supplying required existing arguments. No production/payer/search/flag/assertion change. Root independently agreed the bounded correction. Fresh V52 retains53registration/39isolated and every full guarded stage; last combined PASS remainsV50. Separate attack-trigger primitive remains unadopted.
