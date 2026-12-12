@@ -1,3 +1,9 @@
+## V45 frozen verification launched — 2026-12-12T19:43:35.135135+00:00
+
+Fixture-only source938d0a836a093dbbdd8b8542f0ca13ba6bf77015 pushedd82d86/0; root exact four-hunk static PASSbca74b/0. Setup954ad8/e2bbda completed86b855/0:3790 source/input+1837 external+3scripts unchanged, only Intent fixture differs from V44. Original684851/session44819; exclusive2000 stores original terminal before persistence. Wrapper2955051/start55534489 verified in v45/wrapper-identity.json. Same33 registrations/19 isolated cases and full guarded Human/continuation/focus/prune/routine/writer/DOM gates. No source/script/input/dependency changes through genuine closure+afterproof. V40 remains last combined PASS; V44red preserved7022e7ac7.
+
+Owner1942 next19:45:49, root4413 next20:01:57, standby149 next19:46:51; goal ACTIVE, protected jobs unchanged. Authoritative native rollout-depth context remains next separate scratch, no combat primitive/node adoption.
+
 ## V44 shuffle ordinal diagnosis / V45 fixture repair — 2026-12-12T19:42:00.630645+00:00
 
 PerformGraveyardShuffle→ShuffleOwnerHeadLibrary(head0)→ShuffleAfterSearch advances search_count; successful Intent advances it once again. Root0d7c31/ab5153/820435 independently confirms the two legitimate shuffle ordinals. Fixture now asserts1 immediately after graveyard resolution and2 after Intent in both explicit real and complete forecast/actual outcomes. Empty standalone Intent remains1. Exact diff52a988/0 changes only test assertions, preserving source/current choice/no-second-prompt/cast/owner/frontier evidence; no production/flag change. Fresh V45 required, same33/19 families and full staged gates. V40 remains last combined PASS.
