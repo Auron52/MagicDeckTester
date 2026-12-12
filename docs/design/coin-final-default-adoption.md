@@ -30,3 +30,19 @@ Windows CI. The predeclared same-pool default bridge is 18 jobs / 1,087 games:
 (22 games). Preserve the exact completed490 job dictionaries and compare every
 physical turn/digest/unit; no stale stamp copying or PGO retag is permitted.
 Any other executable/input change invalidates this narrow equivalence argument.
+
+The private candidate also records the two default-sensitive Hinata settings in
+snapshot metadata and restores them only for baseline explanatory replay. This
+harness change does not alter simulator source, cards, profiles, references or
+measured jobs. It preserves unset versus empty versus explicit zero. Invalid or
+duplicate metadata fails explicitly, and capture/write failure aborts a snapshot.
+Ten engine-free reproduction/metadata checks passed on the applied patch.
+
+Source490 raw run directories, binaries and metadata stay immutable. After all
+landing gates and the actual source7a default bridge pass, normal acceptance can
+copy the actual490 binary and its original metadata. The separately reviewed
+reconstruction helper then adds actual490 replay pins only to the COPIED baseline
+metadata, binding the measured child ELF/environment and original metadata hashes.
+It refuses raw aliases/hard links and replaces copied metadata atomically. This
+is still source490 execution evidence; source7a never claims to have produced the
+full209,958-game standard run. Fresh source7a build/PGO/bridge/refs/CI are required.

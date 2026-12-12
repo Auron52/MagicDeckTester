@@ -21,6 +21,9 @@ BIN=./build/Release/mtg.exe
 [ -f "$BIN" ] || BIN=./build/Release/mtg
 [ -f "$BIN" ] || { echo "ERROR: no binary at $BIN; build first (cmake --build build --config Release)" >&2; exit 1; }
 
+REPLAY_ENV_METADATA=$(python3 test/snapshot_replay_env.py) || {
+  echo "ERROR: could not capture snapshot replay environment" >&2; exit 1;
+}
 OUT=logs/snapshots
 mkdir -p "$OUT"
 harness_install_bin "$BIN" "$OUT/$label"   # in the devcontainer: bytes on the build volume, never run off 9p
@@ -49,7 +52,10 @@ untracked=$(git ls-files --others --exclude-standard -- '*.cpp' '*.h' 2>/dev/nul
   [ -n "$untracked" ] && echo "untracked_sources=$untracked"
   echo "built=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "source=$BIN"
-} > "$OUT/$label.meta"
+  printf '%s\n' "$REPLAY_ENV_METADATA"
+} > "$OUT/$label.meta" || {
+  echo "ERROR: could not write snapshot replay metadata" >&2; exit 1;
+}
 
 echo "snapshot: $OUT/$label  ($hash, $state${diff_sha:+, diff:$diff_sha})"
 [ -n "$untracked" ] && echo "  WARNING: untracked source files present, not captured by the diff: $untracked" >&2

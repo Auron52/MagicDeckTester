@@ -416,6 +416,9 @@ fi
 # what every batch invocation below uses; the source binary is free to be rebuilt.
 # A combined run snapshots into EVERY tier's dir (each tier's --accept saves its own mtg.run as that
 # tier's baseline) and executes the first tier's copy -- the bytes are the same.
+REPLAY_ENV_METADATA=$(python3 "$HERE/snapshot_replay_env.py") || {
+  echo "ERROR: could not capture snapshot replay environment" >&2; exit 1;
+}
 SRC_BIN="$BIN"
 RUN_BIN=""
 OUTS=()
@@ -434,7 +437,10 @@ for _mode in "${MODES[@]}"; do
     fi
     echo "built=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "binary_kind=$BIN_KIND"
-  } > "$BIN_SNAPSHOT.meta" 2>/dev/null || true
+    printf '%s\n' "$REPLAY_ENV_METADATA"
+  } > "$BIN_SNAPSHOT.meta" || {
+    echo "ERROR: could not write snapshot replay metadata" >&2; exit 1;
+  }
   [ -z "$RUN_BIN" ] && RUN_BIN="$BIN_SNAPSHOT"
   OUTS+=("$OUT")
 done
