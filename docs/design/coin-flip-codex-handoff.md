@@ -1,4 +1,22 @@
-## V4 prepared and certified diagnostic dependency queue — 2026-12-12 08:25 UTC
+## V4 diagnostic dependency waiter live — 2026-12-12 08:19 UTC
+
+Packet0b33a2862 PUSH actual4ee8ea/0. Queue2805337/start51429537/session7876,
+exclusive final-only completioncell124 VERIFIEDLIVE actualf173b2 at08:19:26;
+stage WAITING_EXACT_GLOBAL_POOL_ACTUAL_COMPLETION. Runnerconfig staysreadyfalse,
+no intent/engine/children. Queue actual result will be persisted from original
+session7876 by v4 only, never inferred from disk. No notify/yield loops. Parent1267
+actual receipt remains exclusively v3's, unchanged. Tracked archive10924B SHA
+cda035a9ae05a0f7ba3441b79268129a919ce067119d020a675d0b33d53fdc9c,
+freeze58e8cbe7160c993b22b7d6409fb4c57631e8d7e8182302acd72028028863c97b.
+Immutable14inputs/15archivemembers include exact before+admittedconfig. Root bounded
+conditionalPASS13ebd2; explicit admittedafterSHA assertion added beforearchive.
+Nondeterministic sharedheavylock order accepted; existingqueues/source untouched.
+Source490 freeze extends through this diagnostic. No newdefault/GT/cap adoption.
+Own25m08:30:51/cell97,2h10:05:53 and verifiedv5 standby remain active. Full objective
+ACTIVE, PRIMARY/viewer/userfiles preserved. Oldstandby2664346 retired only, no
+protected engine canceled. Prior preparedheading corrected to actual08:18 UTC.
+
+## V4 prepared and certified diagnostic dependency queue — 2026-12-12 08:18 UTC
 
 Full Coin proper landing → PRIMARY build/viewer → Triple objective remains ACTIVE,
 v4 sole writer, v3 exclusively owns six legacy actual receipts, root read-only.

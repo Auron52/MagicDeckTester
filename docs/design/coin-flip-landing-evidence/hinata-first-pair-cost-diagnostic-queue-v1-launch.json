@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-12T08:19:26.794929+00:00",
+  "queue": {
+    "pid": 2805337,
+    "start_ticks": "51429537"
+  },
+  "session": 7876,
+  "final_only_cell": 124,
+  "cmdline": "python3 /workspaces/MagicDeckTester/build/scratch/codex-coin/hinata-first-pair-cost-diagnostic-queue-v1/queue.py ",
+  "stage": "WAITING_EXACT_GLOBAL_POOL_ACTUAL_COMPLETION",
+  "runner_ready": false,
+  "engine_launched": false,
+  "children": [],
+  "prepared_commit": "0b33a2862",
+  "actual_push": "4ee8ea exit0",
+  "actual_launch": "db5c35 session7876",
+  "actual_verification": "f173b2 exit0"
+}
