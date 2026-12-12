@@ -2105,6 +2105,11 @@ void GameEngine::ResolveStack(GameState& state, std::size_t floor, bool single_o
     while (state.stack.size() > floor)
     {
         if (priority_window && UpkeepMiracleChoicePending(state)) { return; }
+        // Leave a newly queued main-phase shuffle for the owned priority host.
+        // A Pass inside that host explicitly authorizes one object's resolution.
+        if (!priority_window && NativeGraveyardPriorityPending(state)
+            && state.stack.back().type == StackEntry::EntryType::Triggered
+            && state.stack.back().trigger_kind == StackEntry::TriggerKind::GraveyardShuffle) { return; }
         StackEntry entry = state.stack.back();
         state.stack.pop_back();
         auto def = CardDatabase::Instance().LookupCached(entry.source);
@@ -2160,6 +2165,13 @@ void GameEngine::ResolveStack(GameState& state, std::size_t floor, bool single_o
         if (single_object || (priority_window && UpkeepMiracleChoicePending(state)))
         { return; }
     }
+}
+
+void GameEngine::CheckPriorityStateBasedActions(GameState& state)
+{
+    CheckStateBasedActions(state);
+    LegendRuleSbaCheckpoint(state);
+    CheckStateBasedActions(state); // a legend-rule death may remove a static bonus
 }
 
 void GameEngine::CheckStateBasedActions(GameState& state)

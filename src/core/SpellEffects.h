@@ -600,19 +600,18 @@ inline int CleanupDiscardManaValue(const Card& c)
 
 // Shared by real stack resolution and the search's direct resolution. Library cards are
 // lightweight zone placeholders, so their printed mana values must come from the database.
-inline int MillPlayerLibrary(GameState& state, int player, int count)
+// The card value is owned: legacy shuffle resolution can invalidate zone references.
+inline bool NativeGraveyardPriorityPending(const GameState& state)
 {
-    if (player == 1) { return opponentdeck::MillToGraveyard(state, count); }
-    Player& p = state.players[player];
-    int milled = 0;
-    while (milled < count && !p.library.empty())
-    {
-        p.graveyard.push_back(p.library.front());
-        p.library.erase(p.library.begin());
-        ++milled;
-    }
-    return milled;
+    return state.triad_rules_observable
+        && (state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain)
+        && std::any_of(state.stack.begin(),state.stack.end(),[](const StackEntry& entry)
+        { return entry.type == StackEntry::EntryType::Triggered
+            && entry.trigger_kind == StackEntry::TriggerKind::GraveyardShuffle; });
 }
+
+inline void EnterCardOwnersGraveyard(GameState& state, int legacy_owner, Card card);
+inline int MillPlayerLibrary(GameState& state, int player, int count);
 
 inline int ResolveOpponentLibrarySpell(GameState& state, int mill_count, int exile_until_mv,
                                       int controller = 0, bool target_player = false,
@@ -4443,12 +4442,30 @@ inline void FireGraveyardEntryTriggers(GameState& state, int owner, const Card& 
     const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
     if (d == nullptr || !d->params.put_into_graveyard_shuffles_graveyard) { return; }
     if (owner < 0 || owner > 2) { return; }
+    if (state.triad_rules_observable)
+    {
+        // Preserve the exact physical source and owner even after this card has
+        // left its graveyard. The owned priority host resolves this trigger.
+        StackEntry trigger;
+        trigger.type = StackEntry::EntryType::Triggered;
+        trigger.trigger_kind = StackEntry::TriggerKind::GraveyardShuffle;
+        trigger.source = c;
+        trigger.controller_index = owner == 2 ? 1 : owner;
+        trigger.player_target = owner;
+        state.stack.push_back(std::move(trigger));
+        return;
+    }
     if (state.gy_shuffle_batch > 0)
     {
         if (state.pending_gy_shuffles[owner] < 255) { ++state.pending_gy_shuffles[owner]; }
         return;
     }
     PerformGraveyardShuffle(state, owner);
+}
+inline void EnterCardOwnersGraveyard(GameState& state, int legacy_owner, Card card)
+{
+    CardOwnersGraveyard(state, card, legacy_owner).push_back(card);
+    FireGraveyardEntryTriggers(state, legacy_owner, card);
 }
 struct GyShuffleBatch
 {
@@ -4468,6 +4485,21 @@ struct GyShuffleBatch
     GyShuffleBatch(const GyShuffleBatch&) = delete;
     GyShuffleBatch& operator=(const GyShuffleBatch&) = delete;
 };
+
+inline int MillPlayerLibrary(GameState& state, int player, int count)
+{
+    if (player == 1) { return opponentdeck::MillToGraveyard(state, count); }
+    GyShuffleBatch batch(state);
+    Player& p = state.players[player];
+    int milled = 0;
+    while (milled < count && !p.library.empty())
+    {
+        Card card = p.library.DrawTop();
+        EnterCardOwnersGraveyard(state, player, std::move(card));
+        ++milled;
+    }
+    return milled;
+}
 
 // ---- LAND SEARCH: the pin + the forward declarations (bodies in src/core/LandSearch.h) ----------
 // Declared this early because the fire sites are spread through this header -- the instant/sorcery
@@ -27078,8 +27110,7 @@ inline DiscardDest DiscardCardFromHandImpl(GameState& state, int controller, int
         }
     }
     if (MaybeReplaceGraveyardWithLibraryShuffle(state, controller, c)) { return DiscardDest::LibraryShuffle; }
-    pl.graveyard.push_back(c);
-    FireGraveyardEntryTriggers(state, controller, c);   // Emrakul's graveyard shuffle (deck-gated)
+    EnterCardOwnersGraveyard(state, controller, c);
     return DiscardDest::Graveyard;
 }
 
@@ -27146,7 +27177,9 @@ inline int OpponentDiscards(GameState& state, int head, int n, ForcedDiscardMode
         names += hand[static_cast<std::size_t>(at)].m_name.str();
         if (head == 2)
         {
+            Card card = hand[static_cast<std::size_t>(at)];
             hand.erase(hand.begin() + at);
+            EnterCardOwnersGraveyard(state, 2, std::move(card));
             FireOpponentDiscardWatchers(state, 1, 1);
         }
         else { DiscardCardFromHand(state, 1, at, nullptr, src); }
@@ -58694,11 +58727,13 @@ inline void ApplyTopDisposition(GameState& state, std::vector<Card>& looked,
     // Place the on-top sequence so top_seq[0] ends up at the very top (drawn first).
     for (std::vector<int>::reverse_iterator it = top_seq.rbegin(); it != top_seq.rend(); ++it)
     { ap.library.insert(ap.library.begin(), std::move(looked[*it])); }
-    // Cards not kept on top: Scry -> library bottom, Surveil -> graveyard (in look order).
+    // Cards not kept on top form one event; legacy shuffles also wait for all moves.
+    GyShuffleBatch graveyard_batch(state);
     for (int i = 0; i < m; ++i)
     {
         if (on_top[i]) { continue; }
-        if (kind == LookKind::Surveil) { ap.graveyard.push_back(std::move(looked[i])); }
+        if (kind == LookKind::Surveil)
+        { EnterCardOwnersGraveyard(state, state.active_player_index, std::move(looked[i])); }
         else                           { ap.library.push_back(std::move(looked[i])); ap.library.NoteBottomed(); }
     }
 }

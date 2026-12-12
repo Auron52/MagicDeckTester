@@ -408,12 +408,45 @@ HumanCommitPreview PrepareHumanCommit(const GameState& state, const TurnSolver::
             ConcreteDeferScope concrete_defer(g, g.active_player_index);
             // The trial's OWN (casts, reasons) pair: the harness's logs never see a trial's drops.
             PlayDropSinkScope drop_scope(&drops, &reasons);
-            g_line_order_capture     = seen;
-            g_human_step_fail_sink   = fails;
+            struct CaptureScope
+            {
+                std::vector<std::string>* order = g_line_order_capture;
+                std::vector<std::string>* failed = g_human_step_fail_sink;
+                ~CaptureScope()
+                { g_line_order_capture = order; g_human_step_fail_sink = failed; }
+            } capture;
+            g_line_order_capture = seen;
+            g_human_step_fail_sink = fails;
+            const int casts_before = g.spells_cast_this_turn;
             if (is_pre_combat_main) { TurnSolver::DeferHumanAuraSwapToCombat(g, t, nullptr); }
-            TurnSolver::ApplyPlan(g, t, is_pre_combat_main);
-            g_line_order_capture     = nullptr;
-            g_human_step_fail_sink   = nullptr;
+            try { TurnSolver::ApplyPlan(g, t, is_pre_combat_main); }
+            catch (const HumanMainPriorityBoundary& pending)
+            {
+                // ApplyPlan's old scopes have unwound, while all play hooks are
+                // still quiet. Announce the owned spell on this copy only.
+                bool cast = true;
+                if (pending.cast)
+                {
+                    AIEngine caster(MulliganProfile::DefaultProfile(),0);
+                    cast = caster.CastMainSpell(g,*pending.cast,is_pre_combat_main);
+                }
+                if (!cast || g.spells_cast_this_turn <= casts_before)
+                {
+                    drops.push_back(pending.cast ? pending.cast->card_name.str() : "pending cast");
+                    reasons.push_back("the spell could not be announced before priority");
+                }
+                else
+                {
+                    pv.priority_pending = true;
+                    if (pending.requested_suffix)
+                    {
+                        const std::string reason = "priority is required before the remaining queued steps; commit the prefix first";
+                        if (fails) { fails->push_back(reason); }
+                        pv.errors.push_back(reason);
+                        pv.unpayable = true;
+                    }
+                }
+            }
         }
         g_play_dropped_cast_sink = prev_sink;
         reasons.resize(drops.size());
@@ -484,6 +517,12 @@ HumanCommitPreview PrepareHumanCommit(const GameState& state, const TurnSolver::
         const std::size_t pinned_drops = trial(pinned, &pinned_drops_v, nullptr, nullptr);
         if (pinned_drops > 0 && trial(chosen, nullptr, nullptr, nullptr) == 0)
         { fallback = true; }
+    }
+    else if (state.triad_rules_observable && HumanPlayActive())
+    {
+        // Empty/legacy orders and manual-tap-only orders still need a quiet
+        // prefix check before an actual native priority transfer can end a line.
+        trial(pinned,nullptr,nullptr,nullptr);
     }
     if (fallback)
     {
@@ -3126,7 +3165,8 @@ static void M2StagedKillAudit(const GameState& state, int held)
                 if (p.actions.empty()) { continue; }
                 RevealLogPause _rlp;
                 GameState probe = s;
-                TurnSolver::ApplyPlan(probe, p, /*is_pre_combat=*/false);
+                try { TurnSolver::ApplyPlan(probe, p, /*is_pre_combat=*/false); }
+                catch (const HumanMainPriorityBoundary&) { continue; }
                 if (probe.ActivePlayer().life > 0 && OpponentHasLost(probe)) { return 1; }
             }
             return 0;
@@ -3179,8 +3219,10 @@ bool AIEngine::TrySecondMainStrandedKill(GameState& state)
         {
             RevealLogPause _rlp;
             GameState probe = state;
-            TurnSolver::ApplyPlan(probe, p, /*is_pre_combat=*/false);
-            lethal = probe.ActivePlayer().life > 0 && OpponentHasLost(probe);
+            bool complete = true;
+            try { TurnSolver::ApplyPlan(probe, p, /*is_pre_combat=*/false); }
+            catch (const HumanMainPriorityBoundary&) { complete = false; }
+            lethal = complete && probe.ActivePlayer().life > 0 && OpponentHasLost(probe);
         }
         if (lethal)
         {
@@ -3837,7 +3879,23 @@ try
     // a no-op when batched (no resolver) or when the stack is empty (e.g. Vial).
     auto resolve_now = [&]()
     {
+        const auto priority_boundary = [&]()
+        {
+            if (!NativeGraveyardPriorityPending(state) || SelfHasLost(state) || OpponentHasLost(state)) { return; }
+            // Costs may already have queued the shuffle below other cast/death
+            // triggers. Give priority before resolving even those upper objects.
+            if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
+            if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
+            throw MainPreparationRestart{{},true};
+        };
+        if (state.triad_rules_observable)
+        {
+            GameEngine checkpoint(*this); checkpoint.SetLogger(m_logger);
+            checkpoint.CheckPriorityStateBasedActions(state);
+        }
+        priority_boundary();
         if (resolve_stack && !state.stack.empty()) { resolve_stack(state); }
+        priority_boundary();
     };
     bool cast_draw_engine = false;
     // SECTION WINDOW for the rest of the general rule (MTG_BP_HAND_ENTRY, default OFF -- see
@@ -4505,9 +4563,11 @@ try
             // #10: honour a human-pinned cast order for this main-phase decision (empty / unset =>
             // no-op => canonical). Copy the chosen plan so the enumerated menu stays untouched.
             TurnSolver::Plan chosen = plans[idx];
-            if (g_play_cast_order_chooser && this_main_ordinal >= 0)
+            if (this_main_ordinal >= 0 && (g_play_cast_order_chooser
+                || (state.triad_rules_observable && HumanPlayActive())))
             {
-                std::vector<std::string> ord = (*g_play_cast_order_chooser)(this_main_ordinal);
+                std::vector<std::string> ord = g_play_cast_order_chooser
+                    ? (*g_play_cast_order_chooser)(this_main_ordinal) : std::vector<std::string>{};
                 // The pin, the "your order cannot pay" fallback and what to tell the human: ONE body
                 // (PrepareHumanCommit), shared with the line validation so the order the validation
                 // previews is the order this commit applies.
@@ -4522,9 +4582,10 @@ try
                 // segment -- the errors above say why -- and the frame is offered again.
                 if (pv.unpayable)
                 {
-                    EmitPlayEvent(state.turn_number, "cast_order",
-                                  "\xE2\x9A\xA0 your order cannot pay for its spells, so NOTHING of this "
-                                  "segment was applied -- queue it in an order that pays");
+                    EmitPlayEvent(state.turn_number, "cast_order", pv.priority_pending
+                        ? "The queued line needs priority before its remaining steps; nothing of this segment was applied. Commit the prefix first."
+                        : "\xE2\x9A\xA0 your order cannot pay for its spells, so NOTHING of this "
+                          "segment was applied -- queue it in an order that pays");
                     chosen = TurnSolver::Plan{};
                 }
             }
@@ -10472,6 +10533,29 @@ try
     if (replan_after_drop()) { return true; }   // MTG_EXEC_DROP_REPLAN: see the lambda
     return (s_full_depth && m_lookahead_depth > 0) ? false : cast_draw_engine;
 }
+catch (const HumanMainPriorityBoundary& pending)
+{
+    m_committed_line.clear();
+    if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
+    if (pending.requested_suffix)
+    {
+        // A real subdecision can expose a priority boundary absent from the
+        // quiet preview. Make that interrupted suffix visible; never replay it
+        // after responses against a changed state.
+        EmitPlayEvent(state.turn_number,"cast_order",
+            "The remaining queued steps are paused for priority; queue them again from the resulting state.");
+    }
+    if (pending.cast && !CastMainSpell(state,*pending.cast,is_pre_combat_main))
+    { throw std::logic_error("unavailable human main cast at priority boundary"); }
+    if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
+    GameEngine game(*this); game.SetLogger(m_logger);
+    game.CheckPriorityStateBasedActions(state);
+    if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
+    if (!RunUpkeepResponses(state,game,false))
+    { throw std::logic_error("uncovered human main priority decision"); }
+    if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
+    return TakeTurn(state,is_pre_combat_main,resolve_stack);
+}
 catch (const MainPreparationRestart& restart)
 {
     // Old pins/holds have unwound. Own the current choice, not a forecast suffix
@@ -11198,8 +11282,45 @@ bool AIEngine::CastUpkeepTutor(GameState& state, int hand_number, const std::str
 
 bool AIEngine::CastPrioritySpell(GameState& state, const Action& action)
 {
+    if (action.kind != Action::Kind::CastFromHand || !ActionHasInstantTiming(action)) { return false; }
+    struct ExecPhaseScope
+    {
+        bool& phase; const bool saved;
+        explicit ExecPhaseScope(bool& value, bool next) : phase(value), saved(value) { phase = next; }
+        ~ExecPhaseScope() { phase = saved; }
+    } phase(m_exec_post_combat,state.phase == Phase::PostCombatMain);
+    const bool cast = CastOwnedSpell(state,action);
+    if (cast && state.triad_rules_observable)
+    {
+        GameEngine checkpoint(*this); checkpoint.SetLogger(m_logger);
+        checkpoint.CheckPriorityStateBasedActions(state);
+    }
+    return cast;
+}
+
+bool AIEngine::CastMainSpell(GameState& state, const Action& action, bool is_pre_combat)
+{
+    if (state.phase != (is_pre_combat ? Phase::PreCombatMain : Phase::PostCombatMain)
+        || !state.stack.empty() || GameEngine::UpkeepMiracleCard(state) != 0)
+    { return false; }
+    struct ExecPhaseScope
+    {
+        bool& phase; const bool saved;
+        ExecPhaseScope(bool& value, bool next) : phase(value), saved(value) { phase = next; }
+        ~ExecPhaseScope() { phase = saved; }
+    } phase(m_exec_post_combat,!is_pre_combat);
+    const bool cast = CastOwnedSpell(state,action);
+    if (cast && state.triad_rules_observable)
+    {
+        GameEngine checkpoint(*this); checkpoint.SetLogger(m_logger);
+        checkpoint.CheckPriorityStateBasedActions(state);
+    }
+    return cast;
+}
+
+bool AIEngine::CastOwnedSpell(GameState& state, const Action& action)
+{
     if (action.kind != Action::Kind::CastFromHand) { return false; }
-    if (!ActionHasInstantTiming(action)) { return false; }
     Player& player = state.ActivePlayer();
     if (!action.cast_from_top && action.exile_cast_source_number <= 0
         && action.gy_cast_source_id < 0 && action.cast_card_number <= 0
@@ -11845,7 +11966,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // as the rollout's apply_one prices it (Patrician Geist's "{1} less from your graveyard" lives there).
     // Identical to EffectiveCost for a card with no flashback_cost when no Geist is out.
     std::optional<CastAnnouncement> announcement;
-    if (riders.cast_from_top || mana_waived)
+    // Native foreign-card rules can queue a graveyard trigger during a paid
+    // hand spell's costs too. Announce that parent before paying, just as a
+    // native free/top cast does, so its cost triggers remain above the spell.
+    if (riders.cast_from_top || mana_waived || (state.triad_rules_observable && gy_cast_src < 0))
     {
         const auto source_zone = riders.cast_from_top ? CastAnnouncement::Zone::LibraryTop
             : from_exile ? CastAnnouncement::Zone::Exile : CastAnnouncement::Zone::Hand;

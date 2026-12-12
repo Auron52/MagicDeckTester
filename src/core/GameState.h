@@ -292,7 +292,8 @@ struct StackEntry
         CastDraw,          // Kozilek, Butcher of Truth's "when you cast this spell, draw four cards"
                            // (cast_trigger_draw, re-read off the source's definition); ResolveCastTriggerDraw.
         KrarkCoin,         // Krark's instant/sorcery cast trigger; source = that spell, enchant_target = Krark id.
-        UpkeepTriad       // Exile each player's current top; per-card free-play permission until EOT.
+        UpkeepTriad,      // Exile each player's current top; per-card free-play permission until EOT.
+        GraveyardShuffle // E/K graveyard-entry trigger; player_target owns exact head (0/1/2).
     };
     TriggerKind         trigger_kind = TriggerKind::None;  // meaningful on EntryType::Triggered
     bool                is_copy     = false;  // demonstrate copy: resolves its payload but was

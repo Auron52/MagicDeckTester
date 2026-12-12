@@ -1794,3 +1794,541 @@ TEST_CASE("priority viewer hook: forecasts suppress prompts and nested unwinding
     CHECK(RunUpkeepResponses(state,game,false));
     CHECK(calls == 1);
 }
+
+TEST_CASE("native graveyard trigger: discard keeps physical owner and shuffle waits behind a response")
+{
+    HumanPlaySuppress autonomous;
+    GameState state; state.phase = Phase::PreCombatMain; state.triad_rules_observable = true;
+    state.deck_has_gy_shuffle = true;
+    Card emrakul = TriadCard("Emrakul, the Aeons Torn",110007);
+    emrakul.m_origin_head = Card::OriginHead::Opponent2;
+    state.players[0].hand.push_back(emrakul);
+    state.players[0].hand.push_back(TriadCard("Lightning Bolt",8));
+    state.opponent2_library.push_back(TriadCard("Forest",110008));
+    state.floating_mana.red = 1;
+    CHECK(DiscardCardFromHand(state,0,0,nullptr,"fixture") == DiscardDest::Graveyard);
+    CHECK(state.players[0].graveyard.empty());
+    REQUIRE(state.opponent2_graveyard.size() == 1);
+    CHECK(state.opponent2_graveyard[0].m_number == 110007);
+    REQUIRE(state.stack.size() == 1);
+    CHECK(state.stack[0].controller_index == 1);
+    CHECK(state.stack[0].player_target == 2);
+    CHECK(state.opponent2_library.size() == 1);
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    const auto spells = GameEngine::UpkeepSpellOptions(state);
+    const auto bolt = std::find_if(spells.begin(),spells.end(),[](const Action& action) {
+        return action.card_name == "Lightning Bolt";
+    });
+    REQUIRE(bolt != spells.end());
+    REQUIRE(game.AnnounceUpkeepSpell(state,*bolt));
+    REQUIRE(state.stack.size() == 2);
+    REQUIRE(game.PassUpkeepPriority(state));
+    CHECK(state.players[1].life == 17);
+    CHECK(state.opponent2_graveyard.size() == 1);
+    CHECK(state.opponent2_library.size() == 1);
+    REQUIRE(game.PassUpkeepPriority(state));
+    CHECK(state.stack.empty());
+    CHECK(state.opponent2_graveyard.empty());
+    CHECK(state.opponent2_library.size() == 2);
+}
+
+TEST_CASE("native graveyard trigger: owned entry primitive and mill surveil routes retain each physical trigger")
+{
+    HumanPlaySuppress autonomous;
+    GameState state; state.phase = Phase::PreCombatMain; state.triad_rules_observable = true;
+    state.deck_has_gy_shuffle = true;
+    EnterCardOwnersGraveyard(state,0,TriadCard("Ulamog, the Infinite Gyre",7));
+    REQUIRE(state.stack.size() == 1);
+    CHECK(state.players[0].graveyard.size() == 1);
+    state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn",8));
+    CHECK(MillPlayerLibrary(state,0,1) == 1);
+    REQUIRE(state.stack.size() == 2);
+    std::vector<Card> looked{TriadCard("Emrakul, the Aeons Torn",9)};
+    TopDisposition bin;
+    ApplyTopDisposition(state,looked,bin,LookKind::Surveil);
+    REQUIRE(state.stack.size() == 3);
+    CHECK(state.players[0].graveyard.size() == 3);
+    CHECK(state.stack[0].source.m_number == 7);
+    CHECK(state.stack[1].source.m_number == 8);
+    CHECK(state.stack[2].source.m_number == 9);
+    // Removing a source after triggering does not remove its owned trigger.
+    state.players[0].graveyard.erase(state.players[0].graveyard.begin()+2);
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    REQUIRE(game.PassUpkeepPriority(state));
+    CHECK(state.players[0].graveyard.empty());
+    CHECK(state.players[0].library.size() == 2);
+    CHECK(state.stack.size() == 2);
+    REQUIRE(game.PassUpkeepPriority(state));
+    REQUIRE(game.PassUpkeepPriority(state));
+    CHECK(state.stack.empty());
+    CHECK(state.search_count == 3);
+}
+
+TEST_CASE("native graveyard main: ordinary resolution leaves the shuffle available for an actual response")
+{
+    HumanPlaySuppress autonomous;
+    GameState state; state.phase = Phase::PreCombatMain; state.turn_number = 2;
+    state.triad_rules_observable = true; state.deck_has_gy_shuffle = true;
+    state.battlefield.push_back(UpkeepPermanent("Emrakul, the Aeons Torn",10));
+    state.players[0].library.push_back(TriadCard("Forest",12));
+    state.players[0].hand.push_back(TriadCard("Lightning Bolt",13));
+    state.floating_mana.red = 1; state.players[1].life = 3;
+    StackEntry arriving; arriving.source = TriadCard("Emrakul, the Aeons Torn",11);
+    state.stack.push_back(arriving);
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,20); GameEngine game(ai);
+    MtgTestSeam::GeResolveStack(game,state);
+    REQUIRE(NativeGraveyardPriorityPending(state));
+    REQUIRE(state.stack.size() == 1);
+    CHECK(state.players[0].library.size() == 1);
+    CHECK(state.players[0].graveyard.size() == 1);
+    const auto menu = CollectUpkeepResponses(state);
+    const auto bolt = std::find_if(menu.begin(),menu.end(),[](const auto& choice)
+    { return choice.kind == UpkeepResponseChoice::Kind::Spell && choice.action.cast_card_number == 13; });
+    REQUIRE(bolt != menu.end());
+    auto script = std::make_shared<UpkeepResponseScript>(); script->choices.push_back(*bolt);
+    TurnSolver::Plan response; response.land_decided = true;
+    response.main_preparation = std::shared_ptr<const UpkeepResponseScript>(script);
+    MtgTestSeam::CommitPhasePlan(ai,response,true);
+    ai.TakeTurn(state,true,[&](GameState& s) { MtgTestSeam::GeResolveStack(game,s); });
+    CHECK(OpponentHasLost(state));
+    CHECK(NativeGraveyardPriorityPending(state));
+    CHECK(state.players[0].library.size() == 1);
+    CHECK(state.players[0].graveyard.size() == 2); // shuffled source plus resolved Bolt
+}
+
+TEST_CASE("native graveyard main: pending priority cannot receive an ordinary idle from either chooser depth")
+{
+    HumanPlaySuppress autonomous;
+    for (const int depth : {0,1})
+    {
+        GameState initial; initial.phase = Phase::PreCombatMain; initial.turn_number = 2;
+        initial.triad_rules_observable = true; initial.deck_has_gy_shuffle = true;
+        initial.players[0].library.push_back(TriadCard("Forest",12));
+        EnterCardOwnersGraveyard(initial,0,TriadCard("Emrakul, the Aeons Torn",10));
+        REQUIRE(NativeGraveyardPriorityPending(initial));
+        const auto plan = TurnSolver::SolveWithLookahead(initial,true,depth,2,nullptr,false);
+        REQUIRE(plan.main_preparation);
+        GameState replay = initial;
+        REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,true));
+        CHECK(replay.stack.empty()); CHECK(replay.players[0].graveyard.empty());
+        CHECK(replay.players[0].library.size() == 2);
+    }
+}
+
+TEST_CASE("native graveyard main: post-cast legend SBA enters a complete same-horizon continuation")
+{
+    HumanPlaySuppress autonomous;
+    PrioritySearchScope searched;
+    const greedywindow::Frame window(1);
+    TurnSolver::MainContinuationScope context(2,false,nullptr);
+    GameState initial; initial.phase = Phase::PreCombatMain; initial.turn_number = 2;
+    initial.triad_rules_observable = true; initial.deck_has_gy_shuffle = true;
+    initial.battlefield.push_back(UpkeepPermanent("Emrakul, the Aeons Torn",10));
+    const Card incoming = TriadCard("Emrakul, the Aeons Torn",11);
+    initial.exile.push_back(incoming);
+    initial.exile_play_permissions.push_back({11,0,initial.TurnSeq(),true});
+    initial.players[0].library.push_back(TriadCard("Forest",12));
+    initial.players[0].library.push_back(TriadCard("Forest",14));
+    initial.players[0].hand.push_back(TriadCard("Lightning Bolt",13));
+    initial.floating_mana.red = 1; initial.players[1].life = 3;
+    const auto menu = TurnSolver::CollectActionsForTest(initial,true);
+    const auto cast = std::find_if(menu.begin(),menu.end(),[](const Action& action)
+    { return action.kind == Action::Kind::CastFromHand && action.exile_cast_source_number == 11; });
+    REQUIRE(cast != menu.end());
+    TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(*cast);
+    GameState forecast = initial;
+    TurnSolver::ApplyPlanWithRecordsForTest(forecast,plan,true);
+    CHECK(OpponentHasLost(forecast)); CHECK_FALSE(SelfHasLost(forecast));
+    CHECK(forecast.spells_cast_this_turn == 2);
+    REQUIRE(std::any_of(plan.breakpoint_actions.begin(),plan.breakpoint_actions.end(),[](const Action& action)
+    { return action.kind == Action::Kind::MainPreparation && action.rec_main_preparation; }));
+    GameState actual = initial;
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,20); GameEngine game(ai);
+    MtgTestSeam::CommitPhasePlan(ai,plan,true);
+    ai.TakeTurn(actual,true,[&](GameState& s) { MtgTestSeam::GeResolveStack(game,s); });
+    CHECK(OpponentHasLost(actual)); CHECK_FALSE(SelfHasLost(actual));
+    CHECK(actual.spells_cast_this_turn == 2);
+}
+
+TEST_CASE("native graveyard cost: an ordinary paid hand announcement remains below its sacrificed Eldrazi trigger")
+{
+    HumanPlaySuppress autonomous;
+    for (const char* name : {"Emrakul, the Aeons Torn","Kozilek, Butcher of Truth"})
+    {
+        GameState state; state.phase = Phase::PreCombatMain; state.turn_number = 2;
+        state.triad_rules_observable = true; state.deck_has_gy_shuffle = true;
+        state.battlefield.push_back(UpkeepPermanent(name,10));
+        state.players[0].hand.push_back(TriadCard("Culling the Weak",11));
+        state.players[0].hand.push_back(TriadCard("Lightning Bolt",13));
+        state.players[0].library.push_back(TriadCard("Forest",12));
+        state.floating_mana.black = 1; state.floating_mana.red = 1;
+        state.players[1].life = 3;
+        AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+        ManaPool available = AvailableManaPool(state);
+        MtgTestSeam::CastSpellFromHand(ai,state,state.players[0].hand.front(),available,0);
+        REQUIRE(state.stack.size() == 2);
+        CHECK(state.stack.front().type == StackEntry::EntryType::Spell);
+        CHECK(state.stack.front().source.m_number == 11);
+        CHECK(state.stack.back().type == StackEntry::EntryType::Triggered);
+        CHECK(state.stack.back().trigger_kind == StackEntry::TriggerKind::GraveyardShuffle);
+        CHECK(state.stack.back().source.m_number == 10);
+        CHECK_FALSE(state.stack.front().casting_announcement);
+        CHECK(state.casting_library_mask == 0);
+        CHECK(state.floating_mana.black == 0); // the parent ritual has not resolved
+        CHECK(state.players[0].graveyard.size() == 1);
+        CHECK(state.players[0].library.size() == 1);
+        const auto menu = GameEngine::UpkeepSpellOptions(state);
+        const auto bolt = std::find_if(menu.begin(),menu.end(),[](const Action& action)
+        { return action.cast_card_number == 13; });
+        REQUIRE(bolt != menu.end());
+        REQUIRE(game.AnnounceUpkeepSpell(state,*bolt));
+        REQUIRE(game.PassUpkeepPriority(state));
+        CHECK(OpponentHasLost(state));
+        CHECK(state.floating_mana.black == 0);
+        CHECK(state.stack.size() == 2); // both the shuffle and ritual remain pending
+        CHECK(state.players[0].library.size() == 1);
+    }
+}
+
+TEST_CASE("native owned main cast: the ordinary spell host preserves physical choice and both-main timing")
+{
+    HumanPlaySuppress autonomous;
+    for (const bool pre : {true,false})
+    {
+        GameState initial; initial.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        initial.triad_rules_observable = true;
+        initial.players[0].hand.push_back(TriadCard("Arbor Elf",7));
+        initial.floating_mana.green = 1;
+        const auto menu = TurnSolver::CollectActionsForTest(initial,pre);
+        const auto cast = std::find_if(menu.begin(),menu.end(),[](const Action& action)
+        { return action.kind == Action::Kind::CastFromHand && action.card_name == "Arbor Elf"; });
+        REQUIRE(cast != menu.end());
+        Action selected = *cast; selected.cast_card_number = 7;
+        AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+        GameState wrong_phase = initial;
+        CHECK_FALSE(ai.CastMainSpell(wrong_phase,selected,!pre));
+        CHECK(wrong_phase.players[0].hand.size() == 1);
+        CHECK(wrong_phase.floating_mana.green == 1);
+        Action missing = selected; missing.cast_card_number = 99;
+        GameState stale = initial;
+        CHECK_FALSE(ai.CastMainSpell(stale,missing,pre));
+        CHECK(stale.players[0].hand.size() == 1);
+        CHECK(stale.floating_mana.green == 1);
+        GameState state = initial;
+        CHECK_FALSE(ai.CastPrioritySpell(state,selected)); // creature has no instant timing
+        REQUIRE(ai.CastMainSpell(state,selected,pre));
+        REQUIRE(state.stack.size() == 1);
+        CHECK(state.stack.back().source.m_number == 7);
+        CHECK(state.players[0].hand.empty());
+        CHECK(state.floating_mana.green == 0);
+        CHECK(state.battlefield.empty()); // announcement, not immediate resolution
+        CHECK_FALSE(ai.CastMainSpell(state,selected,pre)); // pending stack forbids ordinary main cast
+        REQUIRE(game.PassUpkeepPriority(state));
+        REQUIRE(state.battlefield.size() == 1);
+        CHECK(state.battlefield[0].card.m_number == 7);
+        CHECK(state.stack.empty());
+        CHECK(state.phase == initial.phase);
+    }
+}
+
+TEST_CASE("native graveyard cost: forecast and committed casts answer the sacrifice before the parent effect")
+{
+    HumanPlaySuppress autonomous;
+    PrioritySearchScope searched;
+    const greedywindow::Frame window(1);
+    TurnSolver::MainContinuationScope context(2,false,nullptr);
+    for (const char* victim : {"Emrakul, the Aeons Torn","Kozilek, Butcher of Truth"})
+    for (const bool from_exile : {false,true})
+    for (const bool taxed : {false,true})
+    {
+        INFO(victim, " exile=", from_exile, " taxed=", taxed);
+        GameState initial; initial.phase = Phase::PreCombatMain; initial.turn_number = 2;
+        initial.triad_rules_observable = true; initial.deck_has_gy_shuffle = true;
+        initial.battlefield.push_back(UpkeepPermanent(victim,10));
+        if (taxed)
+        {
+            auto thalia = UpkeepPermanent("Thalia, Guardian of Thraben",21);
+            thalia.controller_index = thalia.owner_index = 1;
+            initial.battlefield.push_back(thalia);
+            auto skerry = UpkeepPermanent("Saprazzan Skerry",20);
+            skerry.counters.Add(Counter::Type::Depletion,1);
+            initial.battlefield.push_back(skerry);
+        }
+        Card ritual = TriadCard("Culling the Weak",11);
+        initial.players[0].hand.push_back(TriadCard("Culling the Weak",15));
+        if (from_exile)
+        {
+            ritual.m_origin_head = Card::OriginHead::Player1;
+            initial.exile.push_back(ritual);
+            initial.exile_play_permissions.push_back({11,0,initial.TurnSeq(),true});
+        }
+        else { initial.players[0].hand.push_back(ritual); initial.floating_mana.black = 1; }
+        initial.players[0].hand.push_back(TriadCard("Lightning Bolt",13));
+        initial.players[0].library.push_back(TriadCard("Forest",12));
+        initial.players[0].library.push_back(TriadCard("Forest",14));
+        initial.floating_mana.red = 1; initial.players[1].life = 3;
+        const auto actions = TurnSolver::CollectActionsForTest(initial,true);
+        const auto cast = std::find_if(actions.begin(),actions.end(),[&](const Action& action)
+        { return action.kind == Action::Kind::CastFromHand && action.card_name == "Culling the Weak"
+            && action.soulfire_own_targets == 10
+            && (action.exile_cast_source_number > 0) == from_exile; });
+        REQUIRE(cast != actions.end());
+        Action selected = *cast; selected.cast_card_number = 11;
+        TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(selected);
+        GameState forecast = initial;
+        TurnSolver::ApplyPlanWithRecordsForTest(forecast,plan,true);
+        REQUIRE(OpponentHasLost(forecast));
+        REQUIRE(std::any_of(plan.breakpoint_actions.begin(),plan.breakpoint_actions.end(),[](const Action& action)
+        { return action.kind == Action::Kind::MainPreparation && action.rec_main_preparation; }));
+        GameState actual = initial;
+        AIEngine ai(MulliganProfile::DefaultProfile(),1,20); GameEngine game(ai);
+        MtgTestSeam::CommitPhasePlan(ai,plan,true);
+        ai.TakeTurn(actual,true,[&](GameState& state) { MtgTestSeam::GeResolveStack(game,state); });
+        for (const GameState* state : {static_cast<const GameState*>(&forecast),static_cast<const GameState*>(&actual)})
+        {
+            CHECK(OpponentHasLost(*state)); CHECK_FALSE(SelfHasLost(*state));
+            CHECK(state->spells_cast_this_turn == 2);
+            CHECK(state->floating_mana.black == 0); // Culling has not produced BBBB
+            REQUIRE(state->stack.size() == 2);
+            CHECK(state->stack.front().source.m_number == 11);
+            CHECK(state->stack.front().type == StackEntry::EntryType::Spell);
+            CHECK(state->stack.back().source.m_number == 10);
+            CHECK(state->stack.back().trigger_kind == StackEntry::TriggerKind::GraveyardShuffle);
+            CHECK(state->players[0].library.size() == 2);
+            CHECK(std::any_of(state->players[0].graveyard.begin(),state->players[0].graveyard.end(),
+                [](const Card& card) { return card.m_number == 13; }));
+            CHECK(state->exile_play_permissions.empty());
+            if (taxed)
+            {
+                CHECK(std::none_of(state->battlefield.begin(),state->battlefield.end(),
+                    [](const Permanent& permanent) { return permanent.card.m_number == 20; }));
+                CHECK(std::any_of(state->players[0].graveyard.begin(),state->players[0].graveyard.end(),
+                    [](const Card& card) { return card.m_number == 20; }));
+            }
+            CHECK(std::any_of(state->players[0].hand.begin(),state->players[0].hand.end(),
+                [](const Card& card) { return card.m_number == 15; }));
+        }
+    }
+}
+
+TEST_CASE("native graveyard cost: a nested continuation records its parent before the owned response")
+{
+    HumanPlaySuppress autonomous;
+    PrioritySearchScope searched;
+    const greedywindow::Frame window(1);
+    TurnSolver::MainContinuationScope context(2,false,nullptr);
+    GameState initial; initial.phase = Phase::PreCombatMain; initial.turn_number = 2;
+    initial.triad_rules_observable = true; initial.deck_has_gy_shuffle = true;
+    initial.battlefield.push_back(UpkeepPermanent("Emrakul, the Aeons Torn",10));
+    initial.players[0].hand.push_back(TriadCard("Gitaxian Probe",6));
+    initial.players[0].hand.push_back(TriadCard("Lightning Bolt",13));
+    initial.players[0].library.push_back(TriadCard("Culling the Weak",11));
+    initial.players[0].library.push_back(TriadCard("Forest",12));
+    initial.players[0].library.push_back(TriadCard("Forest",14));
+    initial.floating_mana.blue = 1; initial.floating_mana.black = 1; initial.floating_mana.red = 1;
+    initial.players[1].life = 3;
+    const auto actions = TurnSolver::CollectActionsForTest(initial,true);
+    const auto probe = std::find_if(actions.begin(),actions.end(),[](const Action& action)
+    { return action.kind == Action::Kind::CastFromHand && action.card_name == "Gitaxian Probe"
+        && action.phyrexian_life == 0; });
+    REQUIRE(probe != actions.end());
+    GameState reached = initial;
+    AIEngine setup(MulliganProfile::DefaultProfile(),0);
+    ManaPool mana = AvailableManaPool(reached);
+    MtgTestSeam::CastSpellFromHand(setup,reached,reached.players[0].hand.front(),mana,0);
+    ResolvePreparationStack(reached);
+    REQUIRE_FALSE(OpponentHasLost(reached));
+    const auto continuations = TurnSolver::EnumerateBreakpointPlans(reached,true);
+    const auto selected = std::find_if(continuations.begin(),continuations.end(),[](const auto& candidate)
+    {
+        return !candidate.main_preparation && candidate.actions.size() == 1
+            && candidate.actions.front().kind == Action::Kind::CastFromHand
+            && candidate.actions.front().card_name == "Culling the Weak"
+            && candidate.actions.front().soulfire_own_targets == 10;
+    });
+    REQUIRE(selected != continuations.end());
+    TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(*probe);
+    plan.bp_at = 0; plan.bp_choice = static_cast<int>(selected-continuations.begin());
+    GameState forecast = initial;
+    TurnSolver::ApplyPlanWithRecordsForTest(forecast,plan,true);
+    REQUIRE(OpponentHasLost(forecast));
+    const auto parent = std::find_if(plan.breakpoint_actions.begin(),plan.breakpoint_actions.end(),[](const Action& record)
+    { return record.kind == Action::Kind::CastFromHand && record.card_name == "Culling the Weak"; });
+    REQUIRE(parent != plan.breakpoint_actions.end());
+    CHECK(parent->cast_card_number == 11);
+    CHECK(std::any_of(parent->breakpoint_casts.begin(),parent->breakpoint_casts.end(),[](const Action& record)
+    { return record.kind == Action::Kind::MainPreparation && record.rec_main_preparation; }));
+    GameState actual = initial;
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,20); GameEngine game(ai);
+    MtgTestSeam::CommitPhasePlan(ai,plan,true);
+    ai.TakeTurn(actual,true,[&](GameState& state) { MtgTestSeam::GeResolveStack(game,state); });
+    for (const GameState* state : {static_cast<const GameState*>(&forecast),static_cast<const GameState*>(&actual)})
+    {
+        CHECK(OpponentHasLost(*state)); CHECK_FALSE(SelfHasLost(*state));
+        CHECK(state->floating_mana.black == 0);
+        REQUIRE(state->stack.size() == 2);
+        CHECK(state->stack.front().source.m_number == 11);
+        CHECK(state->stack.back().source.m_number == 10);
+        CHECK(state->players[0].library.size() == 2);
+    }
+}
+
+namespace
+{
+GameState HumanGraveyardCostBoard(bool pre)
+{
+    GameState state; state.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+    state.turn_number = 2; state.triad_rules_observable = true; state.deck_has_gy_shuffle = true;
+    state.uses_second_main = !pre;
+    state.battlefield.push_back(UpkeepPermanent("Emrakul, the Aeons Torn",10));
+    state.players[0].hand.push_back(TriadCard("Culling the Weak",11));
+    state.players[0].hand.push_back(TriadCard("Lightning Bolt",13));
+    state.players[0].library.push_back(TriadCard("Forest",12));
+    state.floating_mana.black = 1; state.floating_mana.red = 1;
+    return state;
+}
+Action HumanGraveyardCostAction(const GameState& state, bool pre)
+{
+    const auto menu = TurnSolver::CollectActionsForTest(state,pre);
+    const auto found = std::find_if(menu.begin(),menu.end(),[](const Action& action)
+    { return action.kind == Action::Kind::CastFromHand && action.card_name == "Culling the Weak"
+        && action.soulfire_own_targets == 10; });
+    REQUIRE(found != menu.end());
+    Action action = *found; action.cast_card_number = 11;
+    return action;
+}
+struct HumanGraveyardHookScope
+{
+    UpkeepResponseChooser* priority = g_play_upkeep_response_chooser;
+    CastOrderChooser* order = g_play_cast_order_chooser;
+    ~HumanGraveyardHookScope()
+    { g_play_upkeep_response_chooser = priority; g_play_cast_order_chooser = order; }
+};
+}
+
+TEST_CASE("native human priority: quiet preview certifies an announced prefix and restores capture sinks")
+{
+    if (!HumanPlayActive()) { return; }
+    for (const bool pre : {true,false})
+    {
+        auto state = HumanGraveyardCostBoard(pre);
+        TurnSolver::Plan plan; plan.land_decided = true;
+        plan.actions.push_back(HumanGraveyardCostAction(state,pre));
+        int prompts = 0;
+        UpkeepResponseChooser choose = [&](const GameState&,const auto&) { ++prompts; return 0; };
+        HumanGraveyardHookScope hooks;
+        g_play_hooks_installed = true; g_play_upkeep_response_chooser = &choose;
+        std::vector<std::string> old_order, old_failed;
+        struct CaptureRestore
+        {
+            std::vector<std::string>* order = g_line_order_capture;
+            std::vector<std::string>* failed = g_human_step_fail_sink;
+            ~CaptureRestore() { g_line_order_capture = order; g_human_step_fail_sink = failed; }
+        } restore;
+        g_line_order_capture = &old_order; g_human_step_fail_sink = &old_failed;
+        const auto preview = PrepareHumanCommit(state,plan,{"**","cast=Culling the Weak#11"},pre,true);
+        CHECK(preview.priority_pending); CHECK_FALSE(preview.unpayable);
+        CHECK(preview.errors.empty()); CHECK(preview.failed.empty()); CHECK(preview.dropped.empty());
+        CHECK(prompts == 0);
+        CHECK(g_line_order_capture == &old_order); CHECK(g_human_step_fail_sink == &old_failed);
+        CHECK(g_play_upkeep_response_chooser == &choose);
+        CHECK(state.spells_cast_this_turn == 0); CHECK(state.stack.empty());
+        CHECK(state.floating_mana.black == 1); CHECK(state.battlefield.size() == 1);
+        Action implicit; implicit.kind = Action::Kind::Suspend; implicit.card_name = "Lotus Bloom";
+        plan.actions.push_back(implicit); // unrequested pre-pass work, not a queued suffix
+        const auto with_implicit = PrepareHumanCommit(state,plan,{"**","cast=Culling the Weak#11"},pre,true);
+        CHECK(with_implicit.priority_pending); CHECK_FALSE(with_implicit.unpayable);
+        CHECK(with_implicit.errors.empty()); CHECK(with_implicit.failed.empty());
+    }
+}
+
+TEST_CASE("native human priority: preview refuses to certify queued steps beyond the pending trigger")
+{
+    if (!HumanPlayActive()) { return; }
+    auto state = HumanGraveyardCostBoard(true);
+    TurnSolver::Plan plan; plan.land_decided = true;
+    plan.actions.push_back(HumanGraveyardCostAction(state,true));
+    const auto menu = TurnSolver::CollectActionsForTest(state,true);
+    const auto bolt = std::find_if(menu.begin(),menu.end(),[](const Action& action)
+    { return action.kind == Action::Kind::CastFromHand && action.card_name == "Lightning Bolt"; });
+    REQUIRE(bolt != menu.end()); plan.actions.push_back(*bolt);
+    const auto preview = PrepareHumanCommit(state,plan,
+        {"**","cast=Culling the Weak#11","cast=Lightning Bolt#13"},true,true);
+    CHECK(preview.priority_pending); CHECK(preview.unpayable); CHECK_FALSE(preview.failed.empty());
+    CHECK(state.spells_cast_this_turn == 0); CHECK(state.stack.empty());
+    CHECK(state.players[0].hand.size() == 2);
+    const auto legacy = PrepareHumanCommit(state,plan,{},true,false);
+    CHECK(legacy.priority_pending); CHECK(legacy.unpayable); CHECK_FALSE(legacy.errors.empty());
+    CHECK(state.spells_cast_this_turn == 0);
+}
+
+TEST_CASE("native human priority: actual viewer host answers a cost trigger and returns to a fresh main")
+{
+    if (!HumanPlayActive()) { return; }
+    for (const bool pre : {true,false})
+    for (const bool lethal_response : {false,true})
+    {
+        INFO("pre=",pre," lethal=",lethal_response);
+        auto state = HumanGraveyardCostBoard(pre);
+        if (lethal_response) { state.players[1].life = 3; }
+        int main_prompts = 0, priority_prompts = 0;
+        bool saw_parent_pending = false, responded = false;
+        UpkeepResponseChooser choose = [&](const GameState& current,const std::vector<UpkeepResponseChoice>& menu)
+        {
+            ++priority_prompts;
+            if (!saw_parent_pending)
+            {
+                REQUIRE(current.stack.size() == 2);
+                CHECK(current.stack.front().source.m_number == 11);
+                CHECK(current.stack.back().trigger_kind == StackEntry::TriggerKind::GraveyardShuffle);
+                CHECK(current.floating_mana.black == 0);
+                saw_parent_pending = true;
+            }
+            if (lethal_response && !responded)
+            {
+                const auto bolt = std::find_if(menu.begin(),menu.end(),[](const auto& choice)
+                { return choice.kind == UpkeepResponseChoice::Kind::Spell
+                    && choice.action.card_name == "Lightning Bolt"; });
+                REQUIRE(bolt != menu.end()); responded = true;
+                return static_cast<int>(bolt-menu.begin());
+            }
+            const auto pass = std::find_if(menu.begin(),menu.end(),[](const auto& choice)
+            { return choice.kind == UpkeepResponseChoice::Kind::Pass; });
+            REQUIRE(pass != menu.end()); return static_cast<int>(pass-menu.begin());
+        };
+        HumanGraveyardHookScope hooks;
+        g_play_hooks_installed = true; g_play_upkeep_response_chooser = &choose;
+        CastOrderChooser order = [](int) { return std::vector<std::string>{"**","cast=Culling the Weak#11"}; };
+        g_play_cast_order_chooser = &order;
+        AIEngine ai(MulliganProfile::DefaultProfile(),0); ai.SetSearchPostCombat(true);
+        ai.SetExternalChooser([&](const GameState&,std::vector<TurnSolver::Plan>& plans,bool)
+        {
+            if (++main_prompts > 1) { return -1; }
+            const auto found = std::find_if(plans.begin(),plans.end(),[](const auto& plan)
+            { return plan.land_to_play.empty() && plan.actions.size() == 1
+                && plan.actions.front().kind == Action::Kind::CastFromHand
+                && plan.actions.front().card_name == "Culling the Weak"
+                && plan.actions.front().soulfire_own_targets == 10; });
+            REQUIRE(found != plans.end());
+            found->actions.front().cast_card_number = 11;
+            return static_cast<int>(found-plans.begin());
+        });
+        GameEngine game(ai);
+        ai.TakeTurn(state,pre,[&](GameState& current) { MtgTestSeam::GeResolveStack(game,current); });
+        CHECK(saw_parent_pending); CHECK(priority_prompts > 0); CHECK_FALSE(SelfHasLost(state));
+        CHECK(state.phase == (pre ? Phase::PreCombatMain : Phase::PostCombatMain));
+        if (lethal_response)
+        {
+            CHECK(OpponentHasLost(state)); CHECK(main_prompts == 1);
+            CHECK(state.floating_mana.black == 0); CHECK(state.stack.size() == 2);
+            CHECK(state.spells_cast_this_turn == 2);
+        }
+        else
+        {
+            CHECK_FALSE(OpponentHasLost(state)); CHECK(main_prompts == 2);
+            CHECK(state.stack.empty()); CHECK(state.spells_cast_this_turn == 1);
+            CHECK(state.floating_mana.black == 4);
+            CHECK(state.players[0].library.size() == 2);
+        }
+    }
+}

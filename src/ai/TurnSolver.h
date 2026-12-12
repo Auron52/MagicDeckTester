@@ -9,6 +9,7 @@ struct SuspendArrivalCtx;   // SpellEffects.h (the executor's suspended-tutor re
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -1074,6 +1075,16 @@ struct Action
     // SolveWithLookahead (Plan::operator==), which must prove a variant IS its base plan but for the
     // combat pins; a member compared by identity (cont_pins, def) only makes the test stricter.
     bool operator==(const Action&) const = default;
+};
+
+// Internal control transfer after an actual human main loses priority. An owned
+// cast, when present, has not been announced yet; the caller must first unwind
+// the old plan's payment and resolution scopes. A preview may validate that cast
+// on a quiet copy, but cannot certify an unexecuted requested suffix.
+struct HumanMainPriorityBoundary
+{
+    std::optional<Action> cast;
+    bool requested_suffix = false;
 };
 
 // VAMPIRES A1: the part of a discard-cost activation's `cost` the OUTLET itself pays -- `cost` minus the
@@ -4762,6 +4773,20 @@ public:
     // recursive future turns. Null outside a lookahead solve.
     static const GameState* CurrentSearchRootState();
     static const GameState* CurrentFullSearchRootState();
+    // An internal same-main priority continuation inherits the caller's actual
+    // horizon and table; it never invents a new turn limit or decision budget.
+    class MainContinuationScope
+    {
+        bool saved_live;
+        int saved_max_turns;
+        bool saved_second_main;
+        TranspositionTable* saved_tt;
+    public:
+        MainContinuationScope(int max_turns, bool second_main, TranspositionTable* tt);
+        ~MainContinuationScope();
+        MainContinuationScope(const MainContinuationScope&) = delete;
+        MainContinuationScope& operator=(const MainContinuationScope&) = delete;
+    };
     static Plan SolveWithLookahead(const GameState& state, bool is_pre_combat,
                                    int depth, int max_turns = 20,
                                    SearchBudget* budget = nullptr,

@@ -318,7 +318,7 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     // KICKER (CR 702.33): entry.source is the "(Kicked)" face the cast swapped in, but the card that
     // goes to the graveyard is the printed spell card (CR 608.2m). LOCKSTEP with the rollout's
     // instant/sorcery line in TurnSolver's apply_one. Identity for every non-kicked resolution.
-    CardOwnersGraveyard(state, entry.source, entry.controller_index).push_back(
+    EnterCardOwnersGraveyard(state, entry.controller_index,
         d != nullptr ? UnkickedSpellCard(*d, entry.source) : entry.source);
 }
 
@@ -613,7 +613,7 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 {
                     // The awaken cast has one target. If it is illegal, the whole spell
                     // fails to resolve: no extra turn and no self-exile (CR 608.2b).
-                    CardOwnersGraveyard(state, entry.source, entry.controller_index).push_back(entry.source);
+                    EnterCardOwnersGraveyard(state, entry.controller_index, entry.source);
                     return true;
                 }
                 if (entry.awaken)
@@ -1711,6 +1711,9 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
     {
         case StackEntry::TriggerKind::UpkeepTriad:
             ResolveTriadUpkeepTrigger(state, entry);    return true;
+        case StackEntry::TriggerKind::GraveyardShuffle:
+            if (entry.player_target < 0 || entry.player_target > 2) { return false; }
+            PerformGraveyardShuffle(state, entry.player_target); return true;
         case StackEntry::TriggerKind::Cascade:
             ResolveCascadeTrigger(state, entry, def);   return true;
         case StackEntry::TriggerKind::Ripple:

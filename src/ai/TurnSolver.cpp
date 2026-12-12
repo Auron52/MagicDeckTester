@@ -32790,12 +32790,30 @@ struct CondemnSuppressGuard   // save/restore, so nested guards cannot clear an 
 // `pb_lazy` (MTG_PB_LAZY_CANDS; see PbLazyLayout): SolveWithLookahead's own request to hold the put-back
 // clone block lazily. nullptr everywhere else.
 struct PbLazyLayout;
+struct NativeMainCompleted {};
 static bool NativeMainPriorityRequired(const GameState& state)
 {
     return state.triad_rules_observable
         && (state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain)
         && (!state.stack.empty() || GameEngine::UpkeepMiracleCard(state) != 0);
 }
+struct MainContinuationContext
+{
+    bool live = false;
+    int max_turns = 0;
+    bool second_main = false;
+    TranspositionTable* tt = nullptr;
+};
+static thread_local MainContinuationContext t_main_continuation;
+TurnSolver::MainContinuationScope::MainContinuationScope(int max_turns, bool second_main, TranspositionTable* tt)
+    : saved_live(t_main_continuation.live), saved_max_turns(t_main_continuation.max_turns),
+      saved_second_main(t_main_continuation.second_main), saved_tt(t_main_continuation.tt)
+{ t_main_continuation = {true,max_turns,second_main,tt}; }
+TurnSolver::MainContinuationScope::~MainContinuationScope()
+{ t_main_continuation = {saved_live,saved_max_turns,saved_second_main,saved_tt}; }
+static void RunNativeMainContinuation(const GameState& state, bool pre,
+    const std::function<void(const TurnSolver::Plan&)>& apply);
+
 static bool MainPreparationLive(const GameState& state);
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
     const std::function<std::vector<TurnSolver::Plan>(const GameState&)>& base);
@@ -81066,6 +81084,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
                             std::vector<Action>* out_breakpoint,   // default args on the fwd decl
                             BpPrefixSnap* bp_capture, const BpPrefixSnap* bp_resume,
                             int caller_line)
+try
 {
     // The sibling share describes the pre-prefix root. Different physical
     // preparations produce different activation/availability snapshots.
@@ -81113,6 +81132,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
         GameState c = state;
         SimulateCombat(c);
     }
+}
+
+catch (const NativeMainCompleted&)
+{
+    // The replacement continuation already owns the rest of this main. Every
+    // old plan scope has unwound; no old trailing activation or deferred work runs.
 }
 
 static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, const TurnSolver::Plan& plan_in,
@@ -81732,6 +81757,29 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     // returns as well as every later one -- rather than five more positional parameters on a
     // std::function that ten call sites pass by position. Executor twin: AIEngine::m_cast_riders.
     CastRiders cast_riders{};
+    // Keep the complete owned action for the native cost-trigger boundary. The
+    // ordinary inline route still consumes only its small rider payload.
+    std::optional<Action> native_cast_action;
+    bool human_requested_suffix = true;
+    const auto arm_cast_action = [&](const Action& action)
+    {
+        cast_riders = CastRiders::Of(action);
+        if (state.triad_rules_observable)
+        {
+            native_cast_action = action;
+            human_requested_suffix = plan.actions.size() > 1;
+            if (plan.human_sequence)
+            {
+                const std::size_t named = std::min<std::size_t>(plan.human_seq_len,plan.actions.size());
+                for (std::size_t i = 0; i < named; ++i)
+                {
+                    if (&action == &plan.actions[i])
+                    { human_requested_suffix = i + 1 < named; break; }
+                }
+            }
+        }
+        else { native_cast_action.reset(); }
+    };
 
     // Karoo bounce-land play-at-end timing. A Karoo (Izzet Boilerworks: etb_bounce_land,
     // enters tapped) returns one of our lands to hand on ETB. Played land-FIRST it bounces a
@@ -84913,7 +84961,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             Card failed = def.card;
             failed.PreservePhysicalIdentityFrom(physical_cast_card);
             failed.m_number = cast_number;
-            CardOwnersGraveyard(state,failed,state.active_player_index).push_back(UnkickedSpellCard(def,failed));
+            EnterCardOwnersGraveyard(state,state.active_player_index,UnkickedSpellCard(def,failed));
         }
         else if (def.tmpl == CardTemplate::DirectDamage && fiery_target_legal)
         {
@@ -86926,7 +86974,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 if (physical_cast_card.m_origin_head != Card::OriginHead::Legacy)
                 { self.PreservePhysicalIdentityFrom(physical_cast_card); }
                 if (SpellCopyIdOn()) { self.m_number = cast_number; }
-                CardOwnersGraveyard(state, self, state.active_player_index).push_back(UnkickedSpellCard(def, self));
+                EnterCardOwnersGraveyard(state, state.active_player_index, UnkickedSpellCard(def, self));
             }
         }
         // Drop of Honey's no-creature trigger after the spell is in the graveyard -- a burn spell may have killed the last
@@ -87427,6 +87475,126 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         return played;
     };
 
+    const auto apply_one_with_sba = std::move(apply_one);
+    apply_one = [&, apply_one_with_sba](auto&&... args)
+    {
+        auto owned = std::exchange(native_cast_action,std::nullopt);
+        const bool requested_suffix = human_requested_suffix || karoo_deferred
+            || pre_tap_next < pre_taps.size();
+        std::vector<Action>* response_sink = sink_stack.empty() ? out_breakpoint : sink_stack.back();
+        bool announced_cost_trigger = false;
+        // An unpinned legacy action can enter this exact-source seam
+        // only when one physical matching card remains. Name matching
+        // must never choose between distinct owned copies.
+        if (owned && !owned->cast_from_top && owned->exile_cast_source_number <= 0
+            && owned->cast_card_number <= 0)
+        {
+            int number = 0;
+            for (const Card& card : ap.hand)
+            {
+                if (card.m_name != owned->card_name) { continue; }
+                if (number > 0) { number = -1; break; }
+                number = card.m_number;
+            }
+            if (number > 0) { owned->cast_card_number = number; }
+            else { owned.reset(); }
+        }
+        // A selected creature sacrifice can put a mandatory shuffle ABOVE the
+        // parent spell. Announce through the real caster before the old inline
+        // resolver has any chance to apply the parent's effect. Other casts keep
+        // their existing draw/continuation checkpoints below.
+        if (state.triad_rules_observable && owned && (HumanPlayActive() || !g_play_sacrifice_chooser)
+            && !ResolvingOn(state) && state.stack.empty() && !cascade_free && !ripple_precast
+            && !suppress_cast_record && !bp_truncate
+            && owned->kind == Action::Kind::CastFromHand && owned->gy_cast_source_id < 0
+            && !owned->alt_cost && !owned->free_cast && !owned->bestow
+            && !owned->adventure && !owned->evoke && !owned->kicked
+            && owned->chosen_x == 0 && owned->splice_count == 0 && owned->replicate_count <= 0
+            && owned->phyrexian_life == 0 && owned->convoke_green == 0 && owned->convoke_other == 0
+            && owned->remand_by.empty() && owned->remand_chain_by.empty())
+        {
+            const auto* def = CardDatabase::Instance().Lookup(owned->card_name.str());
+            const int victim_id = def ? SacCostPayVictimId(state,def->params,owned->soulfire_own_targets) : 0;
+            const auto victim = std::find_if(state.battlefield.begin(),state.battlefield.end(),
+                [&](const Permanent& permanent)
+                { return permanent.controller_index == state.active_player_index
+                    && permanent.card.m_number == victim_id && permanent.card.IsCreature()
+                    && !permanent.def_absent && !permanent.pay_sac_eaten && !permanent.unearthed; });
+            const auto* victim_def = victim != state.battlefield.end()
+                ? CardDatabase::Instance().LookupCached(victim->card) : nullptr;
+            if (def && SacCreatureCostFoldsByReadiness(def->params)
+                && !def->card.m_mana_cost.has_x
+                && (owned->replicate_count == 0 || !CanReplicate(*def,state.battlefield,state.active_player_index))
+                && victim_def && victim_def->params.put_into_graveyard_shuffles_graveyard
+                && (state.deck_has_gy_shuffle || victim->card.m_origin_head != Card::OriginHead::Legacy))
+            {
+                if (HumanPlayActive())
+                { throw HumanMainPriorityBoundary{*owned,requested_suffix}; }
+                Action record = *owned;
+                if (BpReplayCostOn())
+                {
+                    FreeCastAdditionalMana additional;
+                    additional.announced_number = owned->cast_card_number;
+                    record.cost = owned->exile_cast_source_number > 0 || owned->free_mana_source_number > 0
+                        ? EffectiveFreeCastSpellCost(*def,state,additional) : EffectiveSpellCost(*def,state);
+                    const PlanTraits* traits = CurrentPlanTraits();
+                    if (traits) { record.rec_mana_casts = traits->mana_casts; }
+                    record.rec_payment_traits = CapturePlanTraitsForRecord(traits);
+                    record.rec_pump_target = g_tap_keep_last_card;
+                }
+                LineHoldStamp hold{g_line_unpaid_cost,g_line_opens_unseen,true,g_line_reducer_credit,
+                    g_line_noncreature_mv,g_line_keep_bound};
+                if (ContLineSeqOn() && g_line_seq)
+                {
+                    hold.seq = LineSeqSharedActs(); hold.seq_next = g_line_seq->next;
+                    hold.seq_valid = g_line_seq->valid; hold.seq_set = true;
+                }
+                record.rec_line_hold = std::make_shared<const LineHoldStamp>(std::move(hold));
+                (void)cast_riders.Take();
+                AIEngine caster(MulliganProfile::DefaultProfile(),0);
+                if (!caster.CastMainSpell(state,*owned,is_pre_combat)) { return; }
+                announced_cost_trigger = true;
+                if (out_breakpoint && !sink_stack.empty())
+                {
+                    // The parent is recorded before its response. Reacquire the
+                    // child vector after insertion; no parent reference survives it.
+                    auto* owner = sink_stack.back();
+                    const auto index = owner->size();
+                    owner->push_back(std::move(record));
+                    response_sink = &(*owner)[index].breakpoint_casts;
+                }
+                if (!NativeGraveyardPriorityPending(state)
+                    && !SelfHasLost(state) && !OpponentHasLost(state))
+                { throw std::logic_error("selected Eldrazi sacrifice did not open native priority"); }
+            }
+        }
+        if (!announced_cost_trigger) { apply_one_with_sba(std::forward<decltype(args)>(args)...); }
+        if (announced_cost_trigger && (SelfHasLost(state) || OpponentHasLost(state)))
+        { throw NativeMainCompleted{}; }
+        if (!NativeGraveyardPriorityPending(state) || ResolvingOn(state)
+            || SelfHasLost(state) || OpponentHasLost(state)) { return; }
+        if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
+        if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
+        if (HumanPlayActive()) { throw HumanMainPriorityBoundary{std::nullopt,requested_suffix}; }
+        const bool recording = out_breakpoint && response_sink;
+        if (recording) { bp_sink_push(response_sink); }
+        try
+        {
+            RunNativeMainContinuation(state,is_pre_combat,[&](const TurnSolver::Plan& continuation)
+            {
+                apply_continuation_preparation(continuation,response_sink);
+                ContPinFrame pins(continuation,response_sink,state);
+                bp_play_searched_land(continuation,response_sink);
+                apply_continuation_precasts(continuation);
+                apply_continuation_plan(continuation);
+                apply_continuation_activations(continuation,recording);
+            });
+        }
+        catch (...) { if (recording) { bp_sink_pop(); } throw; }
+        if (recording) { bp_sink_pop(); }
+        throw NativeMainCompleted{};
+    };
+
     apply_plan_actions = [&](const std::vector<Action>& acts, bool explicit_order)
     {
         // PARTITION TRUNCATION scope (see bp_truncate): each apply_plan_actions call is ONE section
@@ -87578,7 +87746,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             line_order_trace("retrace", a);
             karoo_pre_hook(a);
             const bool tb = bp_truncate;
-            cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+            arm_cast_action(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
             fire_unlock();
             slot_hook(a, tb);
         };
@@ -87877,7 +88045,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                             }
                         }
                         const bool tb = bp_truncate;
-                        cast_riders = CastRiders::Of(a); apply_one(a.card_name, a.sacrifice_land, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                        arm_cast_action(a); apply_one(a.card_name, a.sacrifice_land, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                         lo_pending_set = false; lo_pending.clear();
                         fire_unlock();
                         slot_hook(a, tb);
@@ -87887,7 +88055,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                         line_order_trace("retrace", a);
                         karoo_pre_hook(a);
                         const bool tb = bp_truncate;
-                        cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                        arm_cast_action(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                         fire_unlock();
                         slot_hook(a, tb);
                     }
@@ -88001,7 +88169,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                         }
                     }
                     const bool tb = bp_truncate;
-                    cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                    arm_cast_action(a); apply_one(a.card_name, false, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                     lo_pending_set = false; lo_pending.clear();
                     fire_unlock();
                     slot_hook(a, tb);
@@ -88156,7 +88324,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                                  now.Total(), now.red, now.green, now.wild);
                 }
                 for (int i : ena)
-                { const Action& a = acts[i]; const int dbg_before = dbg_count(a); line_order_trace("cast", a); karoo_pre_hook(a); const bool tb = bp_truncate; cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked); fire_unlock(); slot_hook(a, tb); dbg_cast("ena", a, dbg_before); }
+                { const Action& a = acts[i]; const int dbg_before = dbg_count(a); line_order_trace("cast", a); karoo_pre_hook(a); const bool tb = bp_truncate; arm_cast_action(a); apply_one(a.card_name, false, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked); fire_unlock(); slot_hook(a, tb); dbg_cast("ena", a, dbg_before); }
                 // Spectacle hoist: a sac-land damage source (Shard Volley) is otherwise cast in the
                 // trailing sac loop -- AFTER the non-sac Spectacle spell (Light Up), leaving
                 // Spectacle un-triggered and Light Up paying full cost. When the set holds a
@@ -88183,7 +88351,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     if (a.kind == Action::Kind::CastFromHand && a.sacrifice_land && a.direct_damage > 0)
                     {
                             line_order_trace("sacland", a);
-                            cast_riders = CastRiders::Of(a); apply_one(a.card_name, true, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                            arm_cast_action(a); apply_one(a.card_name, true, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                         spec_hoisted_sac.insert(ai);
                     }
                 }
@@ -88248,7 +88416,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     // a.sacrifice_land is true here only under SacLandCastsInOrder; the trailing sac
                     // loop then skips it (spec_hoisted_sac).
                     if (a.sacrifice_land) { spec_hoisted_sac.insert(static_cast<size_t>(i)); }
-                    cast_riders = CastRiders::Of(a); apply_one(a.card_name, a.sacrifice_land, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked); fire_unlock();
+                    arm_cast_action(a); apply_one(a.card_name, a.sacrifice_land, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked); fire_unlock();
                     lo_pending_set = false; lo_pending.clear();
                     slot_hook(a, tb);
                     dbg_cast("ord", a, dbg_before);
@@ -88293,7 +88461,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     const bool tb = bp_truncate;
                     if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str()); fire_unlock(); slot_hook(a, tb); continue; }
                     if (a.sacrifice_land) { spec_hoisted_sac.insert(static_cast<size_t>(i)); }   // cast here, not in the trailing pass
-                    cast_riders = CastRiders::Of(a); apply_one(a.card_name, a.sacrifice_land, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                    arm_cast_action(a); apply_one(a.card_name, a.sacrifice_land, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                     fire_unlock();
                     slot_hook(a, tb);
                 }
@@ -88312,7 +88480,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 line_order_trace("sacland", a);
                 karoo_pre_hook(a);
                 const bool tb = bp_truncate;
-                cast_riders = CastRiders::Of(a); apply_one(a.card_name, true, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                arm_cast_action(a); apply_one(a.card_name, true, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                 slot_hook(a, tb);
             }
         }
@@ -88325,7 +88493,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 line_order_trace("retrace", a);
                 karoo_pre_hook(a);
                 const bool tb = bp_truncate;
-                cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                arm_cast_action(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                 slot_hook(a, tb);
             }
         }
@@ -89660,7 +89828,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 auto& hand = live.players[controller].hand;
                 hand.insert(hand.begin(), card);
                 const int before = live.spells_cast_this_turn;
-                cast_riders = CastRiders::Of(ca);
+                arm_cast_action(ca);
                 apply_one(ca.card_name, ca.sacrifice_land, false, ca.discard_lands, ca.alt_cost,
                     ca.alt_lifegain, ca.tutor_target, ca.chosen_x, ca.soulfire_own_targets,
                     ca.ponder_keep, ca.crackle_targets, ca.splice_count, ca.chosen_float_color,
@@ -121295,6 +121463,20 @@ struct MainPreparationContextScope
     dmgrx::PinScope reflection{empty};
     ScriptedKeranosTargets keranos{empty};
 };
+static void RunNativeMainContinuation(const GameState& state, bool pre,
+    const std::function<void(const TurnSolver::Plan&)>& apply)
+{
+    if (!t_main_continuation.live || greedywindow::t_depth < 0)
+    { throw std::logic_error("native main continuation has no current search horizon"); }
+    MainPreparationContextScope context;
+    const auto plan = TurnSolver::SolveWithLookahead(state,pre,greedywindow::t_depth,
+        t_main_continuation.max_turns,TurnSolver::DecisionBudget(),false,
+        t_main_continuation.second_main,t_main_continuation.tt);
+    if (!plan.main_preparation)
+    { throw std::logic_error("native main continuation did not complete priority"); }
+    apply(plan);
+}
+
 static bool MainPreparationLive(const GameState& state)
 {
     if (!state.triad_rules_observable || HumanPlayActive()
@@ -124630,6 +124812,9 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
                          SearchBudget* budget, int cutoff_turn,
                          bool second_main, TranspositionTable* tt)
 {
+    std::optional<TurnSolver::MainContinuationScope> native_context;
+    if (state.triad_rules_observable) { native_context.emplace(max_turns,second_main,tt); }
+
     RevealLogPause _rlp;  // planning: suppress scry/dig reveal logging (real play only)
     ShuffleEvalGuard _seg(true);  // decoupling instrument: rollout shuffles use shuffle_salt_search
     // Evaluated ONCE so the lookup and the store can never disagree about whether this call's
@@ -133061,6 +133246,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                                         int cutoff, bool second_main, TranspositionTable* tt,
                                         FSLineCache* lc, SearchBudget* budget)
 {
+    std::optional<TurnSolver::MainContinuationScope> native_context;
+    if (state.triad_rules_observable) { native_context.emplace(max_turns,second_main,tt); }
+
+
     const heavyfangate::Frame _hfg(state);
     if (state.turn_number > max_turns) { return { max_turns + 1, {} }; }
     if (state.turn_number > cutoff)    { ++g_fs_cut_prunes; return { max_turns + 1, {} }; }  // can't beat incumbent
@@ -143030,6 +143219,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                                                   int* out_committed_win,
                                                   int* out_committed_sub_depth)
 {
+    std::optional<TurnSolver::MainContinuationScope> native_context;
+    if (state.triad_rules_observable) { native_context.emplace(max_turns,second_main,tt); }
+
     struct RootStateScope
     {
         const GameState* old;
@@ -146118,7 +146310,9 @@ static void AppendDoublerUndoPlans(const GameState& state, bool is_pre_combat, s
             PlayDropSinkScope drop_scope(&drops, &reasons);
             g_human_step_fail_sink = &fails;
             g_line_order_capture   = nullptr;
-            TurnSolver::ApplyPlan(g, pl, /*is_pre_combat=*/true);
+            try { TurnSolver::ApplyPlan(g, pl, /*is_pre_combat=*/true); }
+            catch (const HumanMainPriorityBoundary&)
+            { fails.push_back("priority interrupts the payment proof"); }
         }
         g_human_step_fail_sink = saved_fail;
         g_line_order_capture   = saved_capture;
@@ -146542,7 +146736,9 @@ std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPlans(const GameState& st
                 const int   sv_ltland  = g_scripted_look_top_land_cursor;
                 const int   sv_ltorder = g_scripted_look_top_order_cursor;
                 GameState copy = state;
-                ApplyPlanDirect(copy, plans[cand], is_pre_combat);
+                bool priority_incomplete = false;
+                try { ApplyPlanDirect(copy, plans[cand], is_pre_combat); }
+                catch (const HumanMainPriorityBoundary&) { priority_incomplete = true; }
                 g_scripted_top_choice     = sv_top;
                 g_scripted_etbdig_choice  = sv_etbdig;
                 g_scripted_saga_ch1       = sv_sagach1;
@@ -146567,7 +146763,8 @@ std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPlans(const GameState& st
                 }
                 // AlchemistComboOffWon == OpponentHasLost for every deck but AccomplishedAlchemist, where a
                 // combat-lethal board after the go-off is a win too (MTG_AA_COMBO_COMBAT: Ezuri's pump).
-                if (AlchemistComboOffWon(copy, state.active_player_index)) { best = cand; verified = true; break; }
+                if (!priority_incomplete && AlchemistComboOffWon(copy, state.active_player_index))
+                { best = cand; verified = true; break; }
                 best = cand;               // remember it only to skip re-verifying the same index
             }
             // KEEP THE BIGGEST STANDALONE BANKING COUNT even when it does not win (USER,
@@ -155742,11 +155939,12 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
         std::sort(ks.begin(), ks.end());
         return ks;
     };
-    auto post_key = [&](const Plan& pl)
+    auto post_key = [&](const Plan& pl) -> std::optional<TranspositionTable::Key>
     {
         RevealLogPause quiet;   // every human chooser and sink paused: the default resolution
         GameState g = state;
-        ApplyPlanDirect(g, pl, is_pre_combat);
+        try { ApplyPlanDirect(g, pl, is_pre_combat); }
+        catch (const HumanMainPriorityBoundary&) { return std::nullopt; }
         return BuildDedupKey(g);
     };
     const std::vector<std::string> pk = action_keys(p);
@@ -155761,7 +155959,9 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
             || q.bp_choice != p.bp_choice || q.actions.size() != p.actions.size()) { continue; }
         if (action_keys(q) != pk) { continue; }
         if (!p_state) { p_state = post_key(p); }
-        if (post_key(q) == *p_state) { return static_cast<int>(j); }
+        if (!p_state) { return -1; } // an unfinished priority state proves no post-state equivalence
+        const auto q_state = post_key(q);
+        if (q_state && *q_state == *p_state) { return static_cast<int>(j); }
     }
     return -1;
 }

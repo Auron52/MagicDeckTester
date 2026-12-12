@@ -112,6 +112,10 @@ public:
     // first-main trigger, stopping before the AI chooses a spell to cast.
     bool AdvanceToFirstMainForTest(GameState& state);
 
+    // The same current-engine SBA checkpoint used after resolution, without
+    // resolving any stack object. Native casting uses it before priority returns.
+    void CheckPriorityStateBasedActions(GameState& state);
+
     friend struct MtgTestSeam;   // tests reach ResolveStack / EndStep (test/unit/mtg_test_seam.h)
 private:
     AIEngine&    m_ai;

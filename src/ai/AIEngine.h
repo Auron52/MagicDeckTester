@@ -58,6 +58,10 @@ public:
     // Cast one fully selected ordinary instant/flash variant at priority. The
     // caller retains the stack/step boundary and decides when anything resolves.
     bool CastPrioritySpell(GameState& state, const Action& action);
+    // Announce an internally selected owned ordinary-main Action through the
+    // same physical source, riders and payer as priority casts. Leaves resolution
+    // and subsequent priority to the caller; no future main tail is executed.
+    bool CastMainSpell(GameState& state, const Action& action, bool is_pre_combat);
     bool CastMiracleFromHand(GameState& state, int hand_number);
 
     // Echo upkeep resolution (CR 702.29) at TRUE upkeep timing -- called from
@@ -638,6 +642,7 @@ private:
     // Remove a spell from hand, tap sources to pay, and push a StackEntry.
     // alt_lifegain > 0 casts via an alternative cost (Invigorate / Skyshroud Cutter / Reverent
     // Silence): pay no mana and instead make the opponent gain alt_lifegain life.
+    bool CastOwnedSpell(GameState& state, const Action& action);
     void CastSpellFromHand(GameState& state, Card& hand_card, ManaPool& available,
                            int alt_lifegain = 0, std::string tutor_target = "",
                            int chosen_x = 0, int own_targets = 0, int ponder_keep = -1,
@@ -702,6 +707,7 @@ struct HumanCommitPreview
     bool                     fallback = false;  // the fallback replaced the human's order
     std::string              fallback_message;  // its history line (what changed, exactly)
     std::vector<std::string> errors;            // "**" steps not matched / ambiguous / unpayable
+    bool                     priority_pending = false; // validated prefix awaits an actual priority decision
     bool                     unpayable = false; // "**": the queued order cannot pay -- the commit
                                                 // applies NOTHING of the segment (never reorders it)
     std::vector<std::string> dropped;           // trial_result: casts the applied plan drops
