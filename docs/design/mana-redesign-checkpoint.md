@@ -1,4 +1,4 @@
-# Mana redesign checkpoint — 2026-12-12 19:04 UTC
+# Mana redesign checkpoint — 2026-12-12 20:03 UTC
 
 Worktree `.claude/worktrees/mana-proto-a`, branch `wip/mana-proto-a-20261210`.
 Goal ACTIVE. No adoption/default/GT/tier/mana-clean ledger changes.
@@ -9,8 +9,10 @@ from the same state before exclusion. Keep payment feasibility truthful.
 ## Validated source and binaries
 
 Validated engine **27ba2a3fa79d76b60f67bc8baf3835c3fb69bde6**, src tree
-**0f099bd014074cb31dc886b61be19c382bf1c30e**. Source is committed and clean.
-Previous publication c032; private evidence publication937 is next.
+**0f099bd014074cb31dc886b61be19c382bf1c30e**. Source and tests are restored exactly to the validated commit; no C++ experiment remains.
+Restore949 reinstalls frozen i118 Release and unit executables. Experimental
+objects remain: build.sh is required before any new build evidence.
+Published privately as272a366310db0e7ecc829e8901ab67249b2754ba; push937 own0.
 Continuation certificates reuse ContPins across search, recorded and re-derived
 execution. Only no-land children whose whole-plan normalization preserves the
 inline order are eligible. The hook is heap allocated only for a repair; caches
@@ -21,8 +23,31 @@ all26 forecast observations. Original work exact;7Awork-only changes.
 Authored useful witness: original actual8/b0 T7, legal prefeed T6, A nowT6;
 committed replay produces Emrakul plus its extra-turn trigger.
 Frozen Release i118 SHA5f1b3ccac6732ce7001d7d14ec284b3f4d218f968609b2b9788a6e3b72b41ed5.
-PGO935 is building on this committed source; ONLY functions6798 owns unified41806
-and then same-source716-game parity936. NO C++ edits during PGO/parity.
+PGO935/parity936 own0: canonical i119 SHA1294a720969ce1e8b5d3b2515ee4688e10465d58d4695bad2b923dd8a6d97bd4,
+all716compiler controls exact. functions6798 CLOSED.
+CPU939's4ABBA blocks all engine0,2864games. Initial driver1 because one intact
+mana-play record followed an interleaved fd-diverge prefix. Analysis941 recovers
+that raw span without rewriting logs, validates every source-own win/digest/work/
+finalFP. IncrementalCPU overall1.00219/native1.00016/A1.00422 on this control
+sample; no all-deck cost claim. CPU939/941 all collected, no reruns needed.
+Walk940 oldi115 Gods0172 own0/nativeexact:19over-bound subsets all model-refused,
+0emitted/0engine-complete. Does not establish global safety.
+Rejected942–947 experiment MTG_AUGMENT_WALK_BOUND_FIRST is archived, then
+removed with an audited reverse patch (SHA9d1c05400ce94ee2bd048d2a26a206f5788c451301037523dc8a0dcfc72dd8a9).
+945 builds/focused own0; full946 own0:4861cases/3858455assertions/0skips.
+Finite947 completes6cases; both targets retain exact play/work/finalFP:
+Gods A T7/146481units and Cyclone A T5/56556units. Lower query counts do not
+save work or restore these games. No broad trial or general safety claim.
+942 canceled intentionally;943 CAPTURE syntax failure;944 absent-card preflight
+failure; corrected945 uses database-verified Three Tree City. All retained.
+Frozen experimental i121 stays in scratch, not the active implementation.
+Read-only context948 repeats existing policy sensitivity: native gateOFF
+changes neither original game; A native-tailOFF restores GodsT6/CycloneT4.
+This repeats report98/99's lead, whose18000-game trial already rejects a global
+policy flip. It is NOT new causality evidence or a reason to repeat that trial.
+Raw Gods tailOFF has consider417/323/94: zero gate admits does NOT mean zero
+A admits. Its203 ordinary certificate probes are consistent with those
+consider-site admits; no sv-marker bug is established. No cache-key merge.
 Failed919 traits hypothesis, corrected923 child marker, built-only926 and
 intentional929 cancellation are retained; no broadened result is inferred.
 
@@ -43,7 +68,7 @@ new actual8 has same play/finalFP, no newly unrecoverable line claimed.
 Canonical PGO874 own0,360 training jobs/9526 games. Frozen i115 SHA256:
 `1a30b02ff7fd29b46e1720f55489f49774da4c320ad3cfe8037bedf99ef12563`.
 Parity877 all716 wins/digests/work/finalFP exact, own0.
-Default Release was restored to validated i114 (`f8f4b3c...`) after temporary
+Historically, default Release was restored to validated i114 (`f8f4b3c...`) after temporary
 888 print-only diagnostic. Source patch is reverted; i116 is diagnostic only.
 
 ## Quality and cost still open
@@ -109,9 +134,10 @@ Reports138–149 and magus898-partial.json retain exact limits and red attempts.
 | stage | owner | state |
 |---|---|---|
 | Windows868 | collected own0 | d488 run48997809296 PASSED |
-| Windows906 | ONLY functions6640/unified65520 | c032 run49006073569 still building |
-| PGO935→parity936 | ONLY functions6798/unified41806 | canonical ./build.sh pgo on27ba, then716 exact compiler controls |
-| refs934 | ONLY functions6799/unified62098 | fresh all-tree safety scan running |
+| Windows906 | collected own0, functions6640 closed | c032 run49006073569 PASSED |
+| full946/finite947 | collected own0; functions6858 closed | experimental i121 passes units; all6 finite results/work exact; source removed |
+| refs934 | collected own0, functions6799 closed | all145 checkouts safe |
+| Windows938 | ONLY functions6809/unified45876 | published272a run49013894740 building Release;906 passed |
 | full931/control932 | collected own0, functions6782 closed | all4861units/716controls validated |
 
 
@@ -123,20 +149,17 @@ but not cp.mana_solver_added; applicability/usefulness needs actual8 evidence.
 Child-payment930 is validated as above. No new strategic exclusion implemented. Maze908 exact two
 T6 cap roots retain nativeT6 wins; objective bound independent of incomplete
 payment search, not legal closure. No agents.
-Refs915 own0,145 checkouts safe; fresh934 running for this publication. Previous refs880 also safe17:15. No viewer
+Refs934 own0,145 checkouts safe; previous915 also safe. Previous refs880 also safe17:15. No viewer
 or reference edits. 52fc Windows830 passed; watch next private push by exact SHA.
 
 ## Next steps
 
-1. Publish validated27ba source/evidence privately (937), record exact push/CI SHA.
-   No shared queue, adoption, GT or ledger changes. Watch906 and the new CI run.
-2. Collect canonicalPGO935 and716-game parity936 from functions6798; no C++ edits.
-   Frozen PGO name mtg-i119-pgo. Source tree must remain0f099bd0.
-3. Measure incremental CPU on oldi115/newi119 with balanced same-pool blocks;
-   inspect changed played outcomes, then refresh targeted Cyclone/Gods quality.
-   Historical whole798 means/CPU remain frozeni106, not current-source metrics.
-4. Diagnose Cyclone extra applies and Gods priced-work cost before pruning or
-   pricing changes. Preserve same-state useful witnesses and actual8 recoveries.
-5. Remaining26 forecasts need actual committed-horizon classification; heavy
-   AA/EDF/Galadriel coverage and finite per-deck quality remain open. No177k
-   refresh before known fixes. Magus widening still awaits review.
+1. Archive PGO935/parity936/CPU939+recovery941/walk940, negative942–947 and
+   context948. Publish the measured continuation cost and failed optimization.
+2. Read source dependencies before any key/cache proposal. Native-tail policy
+   changes menus legitimately; report99 already measures why a global flip fails.
+3. Current continuation fix is retained: actual8/b0 useful witness7→6, incremental
+   control CPU+0.22% overall/+0.42%A. No refreshed population/deck mean claim.
+4. Whole798 means/CPU stay frozeni106. Known finite Gods/Cyclone deficits,26
+   forecasts, heavy AA/EDF/Galadriel coverage and per-deck quality remain open.
+   Magus strategic widening still awaits review. No adoption/default/GT/ledger.

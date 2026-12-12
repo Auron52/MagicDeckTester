@@ -1,0 +1,9 @@
+{
+  "status": "COMPLETE",
+  "created_utc": "2026-12-12T20:01:30.012981+00:00",
+  "verified_members": 2776,
+  "archive_sha256": "51b78799e36e3bc7cb796caaf123fe30834c743148535e5593f6dfe583b815b0",
+  "hashes_sha256": "14bc9ab4c9a1010450d3f02e748f4f063007d422303337df47fad912a4d65beb",
+  "source_commit": "27ba2a3fa79d76b60f67bc8baf3835c3fb69bde6",
+  "scope": "PGO935 compiler parity936; incremental ABBA CPU939 with original parser failure and nonmutating analysis941; negative walk940; read-only existing policy diagnostic948 repeats historical98/99 lead, not a new policy verdict; same-source validated executable restore949; references934 and Windows906 passed. No new source, adoption or population mean."
+}

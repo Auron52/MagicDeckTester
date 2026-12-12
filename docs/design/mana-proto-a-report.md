@@ -7763,3 +7763,68 @@ continuation930-932-validated (1134) retain the failed hypotheses, intentional
 build cancellation, final source/test patches and all control evidence.
 Canonical whole-suite PGO935 and same-source parity936 are next. No adoption,
 defaults, GT or mana-clean ledger changes.
+
+## 155. Measure the useful continuation repair's incremental cost
+
+Canonical PGO935 completes whole-suite training (360 jobs/9,526 games), own exit0,
+on engine27ba/src0f099bd0. Frozen i119 SHA256 is
+`1294a720969ce1e8b5d3b2515ee4688e10465d58d4695bad2b923dd8a6d97bd4`.
+Parity936 retains all716 same-source Release outcomes, digests, work counts and
+final fingerprints exactly, engine/driver0.
+
+CPU939 runs four serial old/new/new/old PGO blocks, 716 games each, using fresh
+nproc32 and the heavy-run lock. All four engines exit0. The original driver
+exits1 on its final block because one complete mana-play record follows an
+interleaved fd-diverge prefix and the anchored parser misses it. Analysis941
+recovers that intact raw span, checks all716 metrics per block and every raw
+win/work file, and completes with exit0. The failed driver metadata and original
+logs are preserved; no completed block is rerun or rewritten.
+
+| control group | games per source | new / old thread CPU |
+|---|---:|---:|
+| all |1432|1.00219|
+| original payer |812|1.00016|
+| A |620|1.00422|
+
+Each source retains its own control outcomes, digests, work and final
+fingerprints. This is approximately +0.22% overall and +0.42% under A on the
+fixed control population, with block variation larger than these differences.
+It is not a precision causal estimate or an all-deck CPU refresh. Together with
+the useful original8/unlimited T7→T6 witness in §154, this supports retaining
+the small continuation payment repair. It does not waive the remaining quality
+or coverage gates.
+
+## 156. Remove an ordering optimization that did not help its targets
+
+Walk940 retains the original Gods0172 result/work and observes19 selections
+above the old ceiling: all model-refused, none emitted or engine-complete.
+This motivates a trial; it does not prove a generally safe negative cut.
+
+Experiment942–947 moves the conservative resource bound ahead of native checks
+only in the A-expanded part of all three walks. Corrected945 passes focused
+tests; full946 passes4861cases/3858455assertions, zero skips. Finite947 completes
+six games: original, Aoff and Aon for Gods0172 and Cyclone0419. Every outcome,
+digest, work count and final fingerprint is unchanged. A still takesT7/146481
+units andT5/56556 respectively. Reduced gate-query counts alone are no measured
+CPU saving. The flag, helper and experiment-only tests are removed by the exact
+hash-checked reverse patch; no broad experiment or new prune follows.
+
+The canceled942 build, failed943 CAPTURE syntax, absent-card944 preflight,
+corrected945 and complete946/947 remain archived. The reconsideration condition
+and safety limits are in `mana-early-walk-bound-evaluation.md`.
+
+Read-only diagnostic948 disables existing policies on frozen validated i119.
+Disabling the native selection gate changes neither original target. Turning
+off A's native-tail policy restores GodsT6/CycloneT4. This repeats the historical
+§98 lead; §99 already evaluates18,000 games and rejects a global policy flip.
+It is not new policy justification or proof that differently scoped cache keys
+can merge. Gods tailOFF has323 consider-site admits despite zero gate-site
+admits, explaining why it can probe A-marked plans; zero gate admits cannot
+establish zero A generation. No marker bug is demonstrated.
+
+Source/tests are restored to validated27ba. Restore949 installs its previously
+built i118 Release/test executables; experimental objects require build.sh
+before any new build evidence. PGO/parity/CPU/walk/diagnostic evidence is in
+`logs/mana-proto-a/pgo935-context949/` (2776 verified members); rejected experiment
+evidence is in `logs/mana-proto-a/bound942-947-evaluated/` (43). No adoption,
+default, GT, ledger or new population-mean claim.

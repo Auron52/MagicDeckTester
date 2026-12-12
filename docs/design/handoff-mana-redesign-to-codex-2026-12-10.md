@@ -1,3 +1,14 @@
+Latest measured continuation (2026-12-12): reports155–156 and the checkpoint
+supersede the statuses below. CanonicalPGO935/parity936 pass all716 compiler
+controls. Four serial716-game PGO blocks measure incremental continuation cost
+at+0.22% overall/+0.42%A on this control population; all source-own play/work/
+finalFP exact. Original parser failure and nonmutating recovery941 are retained.
+The useful original8/unlimited T7→T6 repair remains. The early-walk942–947
+optimization changes neither target outcome nor work and is removed; its full
+unit pass and negative experiment are archived. Existing-policy948 repeats the
+historical98/99 sensitivity, not a justification for a global flip or cache merge.
+No refreshed all-deck means, adoption, defaults, GT or ledger change.
+
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Latest continuation (2026-12-12): reports150–154 and the checkpoint supersede

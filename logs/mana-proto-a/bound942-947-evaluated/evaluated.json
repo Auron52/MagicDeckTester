@@ -1,0 +1,28 @@
+{
+  "status": "NOT_RETAINED",
+  "base_commit": "272a366310db0e7ecc829e8901ab67249b2754ba",
+  "patch_sha256": "9d1c05400ce94ee2bd048d2a26a206f5788c451301037523dc8a0dcfc72dd8a9",
+  "flag": "MTG_AUGMENT_WALK_BOUND_FIRST",
+  "default": "OFF",
+  "scope": "Same engine as944; replace missing test card with verified Three Tree City. Focused then full946/finite947 validation.",
+  "utc": "2026-12-12T19:41:47.087772+00:00",
+  "build_own_exit": 0,
+  "binaries": {
+    "mtg-i121-bound-first": "adb77fd05aa36c109ffc917bd5c49fa220c2120d542ce3913d83c10c3c89b754",
+    "mtg-test-i121-bound-first": "aa77893d550d79eb7a10aa7a06b38edc574764f5214f7aaecda052718cc76ce0"
+  },
+  "focused_own_exit": 0,
+  "full_status": "RUNNING",
+  "finite_status": "RUNNING",
+  "focused_cases": 2,
+  "focused_assertions": 324,
+  "full_own_exit": 0,
+  "full_cases": 4861,
+  "full_assertions": 3858455,
+  "full_skips": 0,
+  "finite_engine_own_exit": 0,
+  "finite_games": 6,
+  "finite_all_win_digest_units_final_exact": true,
+  "decision": "Does not repair selected finite quality deficits or reduce work. Query counts decrease, but no isolated CPU result supports retaining this extra implementation. Archive and remove; no global uselessness/model-legality verdict.",
+  "evaluated_utc": "2026-12-12T19:56:34.839939+00:00"
+}
