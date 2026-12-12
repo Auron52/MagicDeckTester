@@ -1,0 +1,79 @@
+{
+  "status": "VALIDATED",
+  "created_utc": "2026-12-12T22:16:39.563534+00:00",
+  "verified_members": 2828,
+  "archive_sha256": "141d64045e51ac174b4c6f2a0445f25e37a7d8a0d296d1bb14a8f91d9bfa6c17",
+  "hashes_sha256": "0cae82a10418ef6ccc80bb082298589a0fc6c531d5818564ebf2701caccfada0",
+  "source_commit": "80505c68607c1a68daab36af3cda9b26238ab0d4",
+  "source_tree": "05d13aa249401592b75f83181f08d1891bbc930e",
+  "pgo_binary_sha256": "590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480",
+  "scope": "Canonical whole-suite PGO1001 own0,360jobs9526games; complete default-training played/avg/digest/work exact935 with exact manifest. Compiler parity1002 all756win/digest/work/finalFP exactRelease994,own0. Four serial ABBA CPU1003 blocks3024totalgames, each source-own outcome/work/fp exact, allengine0,driver0,0recovered metrics. Observed source cost overall+0.251%, A+0.446%, nonaugment+0.050%, unchanged716+0.208%, target40+0.742%; small fixed-control point estimates, not all-deck cost or population/causality/adoption proof. Includes two useful EDF target recoveries; earlier quality/census boundaries stayopen. Full refs1005 all145safe own0. CI1007 snapshot remains pending, not passed.",
+  "groups": {
+    "all": {
+      "games_per_source": 1512,
+      "old_thread_cpu_ms": 1563016,
+      "new_thread_cpu_ms": 1566938,
+      "ratio": 1.002509251344836,
+      "old_cpu_ms_per_actual_game": 1033.7407407407406,
+      "new_cpu_ms_per_actual_game": 1036.334656084656
+    },
+    "native": {
+      "games_per_source": 852,
+      "old_thread_cpu_ms": 768792,
+      "new_thread_cpu_ms": 769173,
+      "ratio": 1.000495582680361,
+      "old_cpu_ms_per_actual_game": 902.3380281690141,
+      "new_cpu_ms_per_actual_game": 902.7852112676056
+    },
+    "A": {
+      "games_per_source": 660,
+      "old_thread_cpu_ms": 794224,
+      "new_thread_cpu_ms": 797765,
+      "ratio": 1.0044584399363403,
+      "old_cpu_ms_per_actual_game": 1203.3696969696969,
+      "new_cpu_ms_per_actual_game": 1208.7348484848485
+    },
+    "unchanged716": {
+      "games_per_source": 1432,
+      "old_thread_cpu_ms": 1436615,
+      "new_thread_cpu_ms": 1439599,
+      "ratio": 1.0020771048610797,
+      "old_cpu_ms_per_actual_game": 1003.2227653631285,
+      "new_cpu_ms_per_actual_game": 1005.30656424581
+    },
+    "target40": {
+      "games_per_source": 80,
+      "old_thread_cpu_ms": 126401,
+      "new_thread_cpu_ms": 127339,
+      "ratio": 1.007420827366872,
+      "old_cpu_ms_per_actual_game": 1580.0125,
+      "new_cpu_ms_per_actual_game": 1591.7375
+    }
+  },
+  "blocks": [
+    {
+      "index": 0,
+      "arm": "old",
+      "engine_own_exit": 0,
+      "total_cpu_ms": 781186
+    },
+    {
+      "index": 1,
+      "arm": "new",
+      "engine_own_exit": 0,
+      "total_cpu_ms": 784654
+    },
+    {
+      "index": 2,
+      "arm": "new",
+      "engine_own_exit": 0,
+      "total_cpu_ms": 782284
+    },
+    {
+      "index": 3,
+      "arm": "old",
+      "engine_own_exit": 0,
+      "total_cpu_ms": 781830
+    }
+  ]
+}

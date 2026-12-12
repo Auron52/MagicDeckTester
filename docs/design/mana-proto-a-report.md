@@ -8066,3 +8066,50 @@ Full details are in `gods-early-magus-continuation-review.md`. Archive
 `magus990-991-reviewed` verifies34members. No new timing site/provider policy,
 frequency/CPU estimate or adoption follows. Narrowly evaluate optional
 activation using visible hand/payoff/source information before a revised review.
+
+
+## 163. Canonical PGO preserves play; the focused repair has a small measured cost
+
+Canonical1001 on engineadb758cff / publication80505c686 /src05d13aa2 completes
+with own0. It uses fresh nproc32, the standard360-job/9526-game training pool,
+and the full PGO+LTO build. The exact manifest and all360 training outcomes,
+digests and work counts match935's default-policy training. This is training
+identity, not held-out quality or final-fingerprint evidence. Frozen i129 SHA
+**590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480**.
+Compiler parity1002 then completes all756 games, preserving every Release994
+win, digest, work count and final fingerprint, with no board/enabler mismatch.
+
+CPU1003 runs four serial756-game blocks in old/new/new/old order, comparing
+canonical i119 with i129. Each uses nproc32/RSS28 and matches its own source's
+outcomes, work and final fingerprints. All four engine exits and the final
+driver exit are0; no metrics needed recovery from interleaved output. The
+reference scan finishes before timing starts. Total exposure is3024 games,
+1512 per source. These are selected controls, not a representative population.
+
+| Fixed-control group | new / old thread CPU | observed change |
+|---|---:|---:|
+| All756 |1.002509|+0.25%|
+| A-enabled |1.004458|+0.45%|
+| Non-augment |1.000496|+0.05%|
+| Unchanged716 controls |1.002077|+0.21%|
+| EDF40 target chunk |1.007421|+0.74%|
+
+The overall per-actual-game numbers are1033.74→1036.33CPUms, not the printed
+per-ten-game-job timings. Total blockCPUms are781186/784654/782284/781830.
+Variation within these four blocks is comparable with the small observed
+increase, so the ratio is a fixed-control point estimate, not a precision
+causal claim. The target chunk includes the two source6→5 recoveries; its timing
+is not a pure per-node overhead measurement. No all-deck CPU or mean refresh.
+
+The user's criterion supports retaining this private payment repair: a useful
+same-state original8/budget0 omission now executes, with small measured cost
+on the controls and no strategic widening. Adoption remains separate. The
+historical whole-prototype CPU+10.1%, material EDF+41.3%, finite Gods/Cyclone
+mean deficits and heavy/capped coverage remain open; these incremental numbers
+do not erase them.
+
+Archive `pgo1001-cpu1003-validated` verifies2828members, including canonical
+training, parity, all four timing blocks and scripts, plus full refs1005:
+all145 checkouts safe, own0 at22:06UTC. Windows985/1000 are still pending in
+the archived1007 snapshot, not passed. No C++ build or local measurement remains
+running. CI watches remain owned; no adoption/default/GT/ledger changes.

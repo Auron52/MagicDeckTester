@@ -1,3 +1,13 @@
+Latest measurement (2026-12-12): report163 records complete canonicalPGO1001,
+all9526default training outcomes/digests/work exact935, and all756same-source
+compiler controls exactRelease994. Four serial756-game PGO ABBA blocks complete
+own0 with every source-own play/work/finalFP exact. Observed incremental CPU
++0.25% overall/+0.45%A on this fixed sample; no all-deck quality/cost claim.
+The useful EDF1060992 original8 miss now executes5 in normal A play. Retain the
+private repair under the user's criteria. Full refs1005 all145safe22:06UTC;
+source Windows watches985/1000 remain pending. No local heavy job is running.
+Coverage and finite Gods/Cyclone deficits remain open; goal ACTIVE, no adoption.
+
 Latest continuation (2026-12-12): reports161–162 supersede earlier prefix status.
 Engineadb758cff/src05d13aa2 completes the recorded-child payment repair after
 ordinary failure: verified prefix + existing engine suffix, exact record/hold/

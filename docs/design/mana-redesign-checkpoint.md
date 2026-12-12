@@ -1,4 +1,4 @@
-# Mana redesign checkpoint — 2026-12-12 21:50 UTC
+# Mana redesign checkpoint — 2026-12-12 22:17 UTC
 
 Worktree `.claude/worktrees/mana-proto-a`, branch `wip/mana-proto-a-20261210`.
 Goal ACTIVE. No adoption/default/GT/tier/mana-clean ledger changes.
@@ -14,7 +14,7 @@ focused41assertions; full9814862cases/3858466assertions/0skips; all716control982
 play/work/finalFP exact932 and same26FD. Complete archives and report160 pushed.
 
 Validated engine **adb758cff117e2cec0286e27b4b67bc3f47f13b0**, src tree
-**05d13aa249401592b75f83181f08d1891bbc930e** (publication pending), adds no Plan/Action data member or strategic branch.
+**05d13aa249401592b75f83181f08d1891bbc930e** (published through80505c686), adds no Plan/Action data member or strategic branch.
 After ordinary and whole-certificate failure, re-prove an empty-child prefix,
 observe the existing engine suffix, match every recorded Action (including
 traits/holds by value), then prove the complete script strictly and in BOTH SAFE
@@ -49,13 +49,26 @@ retained, as are integrated988/992, red993 and corrected996. No debug logging.
 | Stage | Owner | State |
 |---|---|---|
 | full997 | collected unified62843 own0 |4863cases3858495assertions0skips |
+| PGO1001→parity1002→CPU1003 | collected unified55823 own0 | all stages complete; i129 SHA590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480 |
+| Windows1000 | unified56203 | discovering/watch publication80505c686; see ci1000.json |
 | control994 | collected unified5249 own0 | COMPLETE as above |
 | Windows985 | unified32981, python4097967 | WATCHING host2050, run49028423234 |
-| refs984 | collected unified68605 own0 | all145 checkouts safe; no viewer/reference edits |
+| refs1005 | collected unified88283 own0 | all145 safe22:06UTC, following full984; no viewer/reference edits |
 | prefix996 | collected unified60979 own0 | fresh build/focused0, production SHA-exact992 |
 
 All prior source/build/local jobs through982 are terminal. Prior source272a
 Windows938 PASSED run49013894740. No live subagents or policy population run.
+
+## Current measured cost
+
+CanonicalPGO1001 own0; all360/9526default training played/avg/digest/work exact935.
+Parity1002 all756win/digest/work/finalFP exactRelease994, own0. CPU1003 four
+serial756-game ABBA blocks complete own0, every source-own outcome/work/fp exact,
+0recovered metrics. Observed new/old CPU1.002509overall,1.004458A,
+1.000496nonaugment,1.002077unchanged716,1.007421target40. BlocksCPUms
+781186/784654/782284/781830; small fixed-sample point estimates, not all-deck
+cost or causal precision. Archive pgo1001-cpu1003-validated2828members.
+No local build/engine/measurement remains running. CI watchers remain live.
 
 ## Magus user response and investigation
 
@@ -96,10 +109,10 @@ families. Scoped Beasts/Maze objective bounds do not close legal payment gaps.
 
 ## Next steps
 
-1. Publish validated sourceadb758cff + evidence/review as one private batch;
-   watch its exact Windows SHA. Preserve reference safety.
-2. Canonical PGO freeze/parity on new source, then measured incremental CPU
-   against i119 with source-own outcome/work controls. No claimed cost before it.
+1. Publish report163/canonical parity+CPU evidence and fresh reference receipt
+   with coverage-row corrections as one documentation batch. Source unchanged.
+2. Collect Windows985/1000 by exact SHA; live watches32981/56203 remain owned.
+   Source80505c686 is pushed, both local builds and all measurements terminal.
 3. Narrowly evaluate optional Magus activation from visible hand/payoff/source
    information; no new strategic widening before completed review.
 4. Continue finite Gods/Cyclone quality and truthful coverage classifications.

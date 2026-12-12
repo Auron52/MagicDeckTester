@@ -1,3 +1,16 @@
+# Latest measurement — report163, engineadb758cff
+
+PGO1001/parity1002/CPU1003 all complete own0, chain1004/unified55823 closed.
+Frozeni129 SHA590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480.
+All9526default training outcomes/digests/work exact935; all756compiler controls
+exactRelease994. Four serial756-game ABBA blocks match each source-own play/work/
+finalFP, observed CPU+0.25% overall/+0.45%A. Fixed control sample, not all-deck
+cost/mean refresh. Useful EDF1060992 normal6→5 repair retained privately;
+full4863cases/3858495assertions pass. New archive2828members. Full refs1005
+all145safe22:06UTC. Windows985/1000 pending under live watches32981/56203;
+no local heavy job. Goal ACTIVE; finite quality/coverage boundaries remain.
+No adoption/default/GT/ledger changes. Checkpoint owns exact next work.
+
 # Latest continuation — engineadb758cff / reports161–162
 
 Guarded complete-prefix repair validates the useful commonT5 original8 miss:
