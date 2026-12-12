@@ -1,0 +1,27 @@
+{
+  "status": "PREDECLARED PREPARED only; queue and engine not launched",
+  "parent": {
+    "pid": 2761584,
+    "start_ticks": "50156020",
+    "source_tree": "490276f9db69eacd078aeab15be597c76c7aaa5f"
+  },
+  "scope": "Every actual searched standard slowdown and searched omitted GI; no-target and original production omissions remain blockers",
+  "engine_executions": 0,
+  "scope_negative_controls": 15,
+  "archive": {
+    "file": "coin-standard-d8-all-slower-predeclared.tar.gz",
+    "bytes": 9360,
+    "sha256": "e4d35c1cd0ce593d952f0323638096fdb5ad25d9cdd6a6fb9cd28bb999298f28"
+  },
+  "files": {
+    "README.txt": "01d75761e4b842a14cf6eb95d064099c27942a6a5e366aff8b54f23f9aff8e2e",
+    "audit.py": "7b970f0dbedcab9f11ae5c1662b0faee74b274b1986a9341af0975a22262ef1b",
+    "body.sh": "f31cd327963136d4abaab67242cba64867b9381a496a48439694109af4c00a56",
+    "queue-config.json": "cdd11977436c8d50e4616142939e869eeed39a6f6e548f0ef7a1e9fb8c11e687",
+    "queue-freeze.json": "3941a151928f40ed4be5a1db75ac16c4f30d858548dd9ad73b22150324a3048d",
+    "queue.py": "c9756e4a6b1aa930993bab01fbb1581b79ca584b8c228fc23777dd8fbd22fee5",
+    "run-engine.py": "bd8ce3c7fc02230d95adffe63502aa48e9ff7eeaa0e3d43df383f6a73e7e414f",
+    "run.sh": "fc65b6d03f7d78bfb0ab7b17a592239bd9ed3e8ee3a50b819cf3a23c03ff5048",
+    "scope-selftest.py": "6aae2b9049f79f4998ec92402ab30f6d30140f8cc82dce16699c84f32b17f0a4"
+  }
+}
