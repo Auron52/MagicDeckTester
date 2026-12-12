@@ -61,7 +61,9 @@ consumes dropped-action reports, so do not call the fix universally
 work-neutral. Historical/main-pool work accounting remains open. Same-source681 repeats
 the exact five ten-game chunks with2workers:50outcomes/digests exact, four
 work differences persist. Chunk size alone is not the explanation.681own0
-collected5826/functions5526; archivechunks681/ retains all raw records. In main651,
+collected5826/functions5526; archivechunks681/ retains all raw records.
+Forced-pool682 also COMPLETE own0:1KB versus unbounded gives identical
+selected outcomes/digests/work, no basis for a cache fix. Archivepool682/. In main651,
 three original Beasts work counts already differ from whole553; do not
 claim all71000 original work controls exact before final analysis.
 
@@ -113,11 +115,8 @@ Scratch root `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.
   Engine2680249 /unified37184 ONLYfunctions4806. Two small slots;
   last heartbeat7h,2/2busy,~12GB, neither game complete. Do not infer a
   negative result from runtime or call it a currenti91 result.
-- **Reference safety scan**: `python3 scripts/check_references_safe.py`,
-  captured PID3195675, unified74267 ONLYfunctions5519. Still running across
-  remote reference blobs/worktree statuses; verified it reaches this worktree.
-  No references modified by this work. Collect this existing owner; do not
-  start a duplicate scan.
+- Reference safety scan COMPLETE, own0,74267/functions5519 terminal:
+  all145checkouts/worktrees safe. No references modified by this work.
 - Independent session-only two-hour status655: owner8112 ONLYfunctions5286,
   captured main/EDF PIDs. Handles overnight window too. Both waits verified
   live after compaction. Never replace this with a self-matching pgrep loop.

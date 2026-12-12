@@ -1,0 +1,82 @@
+{
+  "status": "COMPLETE",
+  "driver_pid": 3214004,
+  "started_utc": "2026-12-12T08:42:30.569958+00:00",
+  "workers": 2,
+  "rss_cap_gb": 8,
+  "scope": "Five selected Beasts work changes, unchanged frozeni91PGO. Force1KB shared plan pool versus unbounded0, two processes because static reader. Test documented residency-independent charged work; no CPU claim.",
+  "stages": {
+    "pool-1-check0": {
+      "engine_own_exit": 0,
+      "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+      "results": {
+        "old-1060087": {
+          "wt": 5,
+          "digest": "21d7fc4d86de6a91",
+          "units": 21689
+        },
+        "old-1060209": {
+          "wt": 5,
+          "digest": "e963724b6ebd4c8f",
+          "units": 15577
+        },
+        "old-1060647": {
+          "wt": 4,
+          "digest": "9553529953ba3cb5",
+          "units": 14629
+        },
+        "trial-1060008": {
+          "wt": 5,
+          "digest": "a1eeaf75684efa9f",
+          "units": 20947
+        },
+        "trial-1060350": {
+          "wt": 4,
+          "digest": "84b24e2e235e5b61",
+          "units": 16689
+        }
+      },
+      "fd": [],
+      "board_mismatches": 0,
+      "enabler_mismatches": 0
+    },
+    "pool-0-check0": {
+      "engine_own_exit": 0,
+      "binary_sha256": "abd384d656d572bf78a0fccb4323475dcd22f9217ed50a5129825e6204df5755",
+      "results": {
+        "old-1060087": {
+          "wt": 5,
+          "digest": "21d7fc4d86de6a91",
+          "units": 21689
+        },
+        "old-1060209": {
+          "wt": 5,
+          "digest": "e963724b6ebd4c8f",
+          "units": 15577
+        },
+        "old-1060647": {
+          "wt": 4,
+          "digest": "9553529953ba3cb5",
+          "units": 14629
+        },
+        "trial-1060008": {
+          "wt": 5,
+          "digest": "a1eeaf75684efa9f",
+          "units": 20947
+        },
+        "trial-1060350": {
+          "wt": 4,
+          "digest": "84b24e2e235e5b61",
+          "units": 16689
+        }
+      },
+      "fd": [],
+      "board_mismatches": 0,
+      "enabler_mismatches": 0
+    }
+  },
+  "active_engine_pid": 3214038,
+  "active_stage": "pool-0-check0",
+  "completed_utc": "2026-12-12T08:42:35.771750+00:00",
+  "comparison": "All five selected outcome/digest/work records agree under1KB and unbounded0. Forced residency pressure does not explain observed historical work differences."
+}

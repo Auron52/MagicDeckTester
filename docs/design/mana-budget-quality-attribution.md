@@ -108,3 +108,12 @@ out chunk size alone, not worker/cross-job cache accounting. No source cause
 or CPU delta is inferred. Preserve these differences in the final651 historical
 control split; an outcome-identical original arm is not a work-identical arm.
 Evidence: `logs/mana-proto-a/{followup673-679,chunks681}/`, report111.
+
+
+Forced-pool control682 then tests the same five singleton cases under a1KB
+shared pool and an unbounded pool, both using unchangedi91PGO. All ten win
+turns/digests and all five paired work counts agree; engines/driver exit0.
+This does not reproduce the historical differences and provides no basis for
+a plan-pool fix. The source's residency-independence mechanism survives this
+selected test. No cache, budget or payment policy changes follow. Evidence:
+`logs/mana-proto-a/pool682/`. Other cross-job causes remain unassigned.
