@@ -1,3 +1,9 @@
+## V49 genuine default-stage RED preserved — 2026-12-12T20:55:03.181825+00:00
+
+Original2185/7ee3f2 exit1 stored before persistence2dc65c/0; independentafd89f/0 confirms durable/store agreement. Fresh build46/46 PASS,45 registrations, hook2/70 PASS. Default31 cases30pass/1fail,2525assertions2523pass/2fail,118signature comparisons0mismatch. Only failures are Titan fixture913 pin=-1 and budget.Used()==0: its one Forest plus one Mountain supply exactly one legal full pair, so the tested helper takes the trivial no-search return. Human/later combined/prune/routine/writer/DOM stages UNRUN. Body1/after0/outer1; all3791 source/input+1837external+3scripts unchanged. Exact original/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v49. Last combined PASS remainsV48; no production defect or declaration-node admission inferred.
+
+Next: fixture-only add enough current legal pairs and assert width before invoking the intended node; compose separately reviewed positive-depth trial guard and native opponent mill entry after exact-before checks; fresh V50 expected48reg/34isolated with full stages retained. Owner2170 next21:00:49.146162/two-hour22:05:50.406669; root4521 next21:16:57.422559; standby158 next21:01:51.638935. Goal ACTIVE/solewriter and protected jobs unchanged.
+
 ## Opponent mill scratch reviewed; V49 stays frozen — 2026-12-12 20:54 UTC
 
 Root2375da/0 bounded static/API/setup PASS after origin2 source fixture explicitly arms second head. Updated WIP patch/JSON preserve exact three-file before/after hashes. Native head1 mill entry only, UNADOPTED/UNBUILT; no opponent-cleanup/APNAP closure. Together with the separate reviewed positive-depth trial guard family, eventual next run would require48 registrations/34 isolated if composed after genuine V49 closure. Root identified a possible Titan fixture setup issue (only one full legal two-land pair), pending genuine run evidence before any repair. No production defect or V49 result inferred.
