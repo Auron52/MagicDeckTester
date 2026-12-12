@@ -1,0 +1,291 @@
+{
+  "status": "VALIDATED_RAD_ENTRY_FIDELITY_FIX",
+  "source_commit": "47c0a95db7f3a3b41271d0a85d911b108c97d0b7",
+  "source_tree": "5936c66c0ddf730b11edd2a910ecb000d9b617eb",
+  "binaries": {
+    "mtg-i79-rad-entry": "e0d8e201db0890fca88e0aa376849fc57f2864ab38cb5d964bca3b322d8fb50e",
+    "mtg-test-i79-rad-entry": "7a0e137c719fc97431069083d027b3bbe8bbb1ab2babd9970b0743dcf2fb1b61"
+  },
+  "diagnosis": {
+    "root537": {
+      "owner": 66406,
+      "exit": 0,
+      "win_turn": 6,
+      "units": 13023
+    },
+    "root538": {
+      "owner": 12671,
+      "exit": 0,
+      "predicted_win": 5,
+      "realized_win": 6,
+      "leaf_est": "none",
+      "explanation": "FD apply retains both untappers; executor spends both. Committed T1 plan is replayed at T4 without a new root search."
+    },
+    "isolate539": {
+      "owner": 34702,
+      "exit": 1,
+      "no_cert_win_turn": 5,
+      "no_node_win_turn": 6,
+      "no_s10": "No game: flag is not job-overridable. This setup failure is not an engine result."
+    },
+    "proof540": {
+      "owner": 69882,
+      "exit": 0,
+      "failure": "Mariposa Military Base is already tapped",
+      "cause": "Query omits chosen optional-rad tapped entry. Preland model spends it; strict proof fails. Executor re-queries after actual land drop."
+    }
+  },
+  "builds": {
+    "541": {
+      "owner": 41875,
+      "exit": 0
+    },
+    "543": {
+      "owner": 75544,
+      "exit": 0
+    },
+    "545": {
+      "owner": 38066,
+      "exit": 0
+    }
+  },
+  "red541": {
+    "exit": 1,
+    "failed_assertions": 13,
+    "scope": "Includes intended mode/key failures and invalid standalone PlayLand application fixture; latter removed because main plans never contain that action."
+  },
+  "focus543": {
+    "exit": 1,
+    "remaining_failures": 4,
+    "reason": "Only the invalid standalone PlayLand application fixture; genuine Plan mode, Blood Sun and untap controls passed."
+  },
+  "focus545": {
+    "exit": 0,
+    "cases": 1,
+    "assertions": 37
+  },
+  "full547": {
+    "owner": 92926,
+    "exit": 0,
+    "cases": 4842,
+    "assertions": 3857519,
+    "skipped": 0,
+    "resource_board_check": true
+  },
+  "rad546": {
+    "owner": 70703,
+    "exit": 0,
+    "threads": 32,
+    "nproc": 32,
+    "rss_cap_gb": 32,
+    "old_jobs": 12,
+    "new_jobs": 68,
+    "new_games": 188,
+    "control_jobs": 56,
+    "control_games": 176,
+    "control_summary_and_112_outcome_unit_files_exact": true,
+    "old_target_fd_divergences": 6,
+    "new_all_games_fd_divergences": 0,
+    "pfu_kcx_unscoped": 0,
+    "unlimited_and_useful_sides_budget_binds": 0,
+    "targets": [
+      {
+        "job": "rad546-normal-0-off",
+        "i78": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 18145
+        },
+        "i79": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 18145
+        }
+      },
+      {
+        "job": "rad546-deep8-0-off",
+        "i78": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 14416
+        },
+        "i79": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 14416
+        }
+      },
+      {
+        "job": "rad546-budget0-1-off",
+        "i78": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 14416
+        },
+        "i79": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 14416
+        }
+      },
+      {
+        "job": "rad546-deep8-1-off",
+        "i78": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 14416
+        },
+        "i79": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 14416
+        }
+      },
+      {
+        "job": "rad546-budget0-0-augnative",
+        "i78": {
+          "games": 1,
+          "avg": "6.0000",
+          "digest": "84f4bb08224721e2",
+          "units": 13023
+        },
+        "i79": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 15139
+        }
+      },
+      {
+        "job": "rad546-deep8-1-augnative",
+        "i78": {
+          "games": 1,
+          "avg": "6.0000",
+          "digest": "84f4bb08224721e2",
+          "units": 13023
+        },
+        "i79": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 15139
+        }
+      },
+      {
+        "job": "rad546-normal-0-augnative",
+        "i78": {
+          "games": 1,
+          "avg": "6.0000",
+          "digest": "84f4bb08224721e2",
+          "units": 18109
+        },
+        "i79": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 18172
+        }
+      },
+      {
+        "job": "rad546-normal-1-augnative",
+        "i78": {
+          "games": 1,
+          "avg": "6.0000",
+          "digest": "84f4bb08224721e2",
+          "units": 18109
+        },
+        "i79": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 18172
+        }
+      },
+      {
+        "job": "rad546-budget0-1-augnative",
+        "i78": {
+          "games": 1,
+          "avg": "6.0000",
+          "digest": "84f4bb08224721e2",
+          "units": 13023
+        },
+        "i79": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 15139
+        }
+      },
+      {
+        "job": "rad546-deep8-0-augnative",
+        "i78": {
+          "games": 1,
+          "avg": "6.0000",
+          "digest": "84f4bb08224721e2",
+          "units": 13023
+        },
+        "i79": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 15139
+        }
+      },
+      {
+        "job": "rad546-normal-1-off",
+        "i78": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 18145
+        },
+        "i79": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 18145
+        }
+      },
+      {
+        "job": "rad546-budget0-0-off",
+        "i78": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 14416
+        },
+        "i79": {
+          "games": 1,
+          "avg": "5.0000",
+          "digest": "4930ad7d1aebc46c",
+          "units": 14416
+        }
+      }
+    ],
+    "cpu_claim": "None: different batch composition and Release binaries. Refreshed PGO measurement remains required."
+  },
+  "references542": {
+    "owner": 69177,
+    "own_exit": 0,
+    "worktrees": 145,
+    "all_safe": true
+  },
+  "source_push": {
+    "owner": 16316,
+    "own_exit": 0
+  },
+  "limits": [
+    "No provider prune or strategic order change",
+    "Single-game counterfactual does not prove general untapper dominance",
+    "No default, ground truth, ledger or adoption change",
+    "Full coverage and per-deck quality remain open"
+  ]
+}

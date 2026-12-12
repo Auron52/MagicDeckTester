@@ -1,13 +1,18 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-11): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§63–85 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report §§63–86 and `mana-resource-coverage.md`.
 The original handoff below is historical. Validated i73 global-source and
 capacity work is measured in the completed 142,000-game run: eight better
 main-deck means, 56 ties, five worse means, and +12.2% thread CPU. Thirteen of
-14 later games recover at shipped-depth/b0 and d8/b0; EDF1060398 remains T6
-versus old T5 in both contexts. AA/EDF holding improves both means but retains
-this profitable early-untapper case. Offline i74 life-prefix refinement passes
+14 later games recovered at shipped-depth/b0 and d8/b0 in that run;
+EDF1060398's remaining T6 versus old T5 is now fixed by i79. A missing selected
+rad-entry mode caused search/execution disagreement. All six A contexts now
+win T5; the prior 176-game control is exact and all 4,842 unit cases pass.
+Matched counterfactuals still favor holding Cloud/Drake in this position,
+without a general dominance claim or provider prune. Refreshed PGO measurement
+is pending. AA/EDF holding independently improves both means.
+Offline i74 life-prefix refinement passes
 all 4,838 unit cases and exact 168-game live control; it has no live caller. I75 additionally corrects effective activation fees
 for Island replacements and suppressed City triggers, with full unit and exact
 168-game control passing.

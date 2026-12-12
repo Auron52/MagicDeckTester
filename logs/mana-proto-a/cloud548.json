@@ -1,0 +1,689 @@
+{
+  "status": "COMPLETE_MATCHED_COUNTERFACTUAL_REPEAT_ON_I79",
+  "binary_sha256": "e0d8e201db0890fca88e0aa376849fc57f2864ab38cb5d964bca3b322d8fb50e",
+  "source_tree": "5936c66c0ddf730b11edd2a910ecb000d9b617eb",
+  "seed": 1060398,
+  "game_index": 1060398,
+  "driver": "Codex-play",
+  "actual_handback": "T5, depth 8, budget 0, ignore-play-profile",
+  "menu_uncapped": true,
+  "common_prefix": "1,0,-1,-1,12,-1,-1,12,-1,-1",
+  "controls": {
+    "hold_split": {
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "turn4_plan_index": 295,
+      "csv": "1,0,-1,-1,12,-1,-1,12,-1,-1,295,-1,-1",
+      "win_turn": 5,
+      "turn5_frame": {
+        "type": "main_phase",
+        "turn": 5,
+        "phase": "pre_main",
+        "drew": [
+          {
+            "turn": 5,
+            "card": "Emiel the Blessed"
+          }
+        ],
+        "me": {
+          "life": 17,
+          "battlefield": [
+            {
+              "name": "Mariposa Military Base",
+              "idx": 6,
+              "num": 35,
+              "is_land": true,
+              "taps": "C",
+              "yield": 3
+            },
+            {
+              "name": "Mariposa Military Base",
+              "idx": 10,
+              "num": 36,
+              "is_land": true,
+              "taps": "C"
+            },
+            {
+              "name": "Overgrowth",
+              "idx": 9,
+              "num": 38,
+              "is_aura": true,
+              "attached_to": 57,
+              "attached_to_idx": 4,
+              "is_land": false
+            },
+            {
+              "name": "Overgrowth",
+              "idx": 11,
+              "num": 39,
+              "is_aura": true,
+              "attached_to": 35,
+              "attached_to_idx": 6,
+              "is_land": false
+            },
+            {
+              "name": "Wild Growth",
+              "idx": 5,
+              "num": 53,
+              "is_aura": true,
+              "attached_to": 57,
+              "attached_to_idx": 4,
+              "is_land": false
+            },
+            {
+              "name": "Yavimaya Coast",
+              "idx": 4,
+              "num": 57,
+              "is_land": true,
+              "taps": "GUC",
+              "yield": 4
+            }
+          ],
+          "vial_counters": [],
+          "hand": [
+            {
+              "num": 10,
+              "name": "Cloud of Faeries",
+              "cost": "{1}{U}",
+              "mv": 2,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 18,
+              "name": "Eldrazi Displacer",
+              "cost": "{2}{W}",
+              "mv": 3,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 21,
+              "name": "Emiel the Blessed",
+              "cost": "{2}{W}{W}",
+              "mv": 4,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 42,
+              "name": "Peregrine Drake",
+              "cost": "{4}{U}",
+              "mv": 5,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 47,
+              "name": "Trace of Abundance",
+              "cost": "{R/W}{G}",
+              "mv": 2,
+              "kind": "permanent"
+            }
+          ],
+          "graveyard": [
+            "Eldrazi Displacer",
+            "Wild Growth"
+          ],
+          "library_size": 47,
+          "land_drops_left": 1
+        },
+        "opponent": {
+          "life": 20,
+          "battlefield": [
+            {
+              "name": "1/1 Creature",
+              "idx": 8,
+              "num": 500001,
+              "is_land": false,
+              "power": 1,
+              "toughness": 1
+            },
+            {
+              "name": "6/6 Creature",
+              "idx": 7,
+              "num": 500000,
+              "is_land": false,
+              "power": 6,
+              "toughness": 6
+            },
+            {
+              "name": "Blackcleave Cliffs",
+              "idx": 2,
+              "num": 100051,
+              "is_land": true
+            },
+            {
+              "name": "Secluded Courtyard",
+              "idx": 1,
+              "num": 100048,
+              "is_land": true
+            },
+            {
+              "name": "Swamp",
+              "idx": 0,
+              "num": 100033,
+              "is_land": true
+            },
+            {
+              "name": "Swamp",
+              "idx": 3,
+              "num": 100036,
+              "is_land": true
+            }
+          ],
+          "library_size": 49,
+          "hand_size": 7,
+          "graveyard": []
+        }
+      }
+    },
+    "hold_stack": {
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "turn4_plan_index": 294,
+      "csv": "1,0,-1,-1,12,-1,-1,12,-1,-1,294,-1,-1",
+      "win_turn": 5,
+      "turn5_frame": {
+        "type": "main_phase",
+        "turn": 5,
+        "phase": "pre_main",
+        "drew": [
+          {
+            "turn": 5,
+            "card": "Emiel the Blessed"
+          }
+        ],
+        "me": {
+          "life": 17,
+          "battlefield": [
+            {
+              "name": "Mariposa Military Base",
+              "idx": 6,
+              "num": 35,
+              "is_land": true,
+              "taps": "C"
+            },
+            {
+              "name": "Mariposa Military Base",
+              "idx": 10,
+              "num": 36,
+              "is_land": true,
+              "taps": "C"
+            },
+            {
+              "name": "Overgrowth",
+              "idx": 9,
+              "num": 38,
+              "is_aura": true,
+              "attached_to": 57,
+              "attached_to_idx": 4,
+              "is_land": false
+            },
+            {
+              "name": "Overgrowth",
+              "idx": 11,
+              "num": 39,
+              "is_aura": true,
+              "attached_to": 57,
+              "attached_to_idx": 4,
+              "is_land": false
+            },
+            {
+              "name": "Wild Growth",
+              "idx": 5,
+              "num": 53,
+              "is_aura": true,
+              "attached_to": 57,
+              "attached_to_idx": 4,
+              "is_land": false
+            },
+            {
+              "name": "Yavimaya Coast",
+              "idx": 4,
+              "num": 57,
+              "is_land": true,
+              "taps": "GUC",
+              "yield": 6
+            }
+          ],
+          "vial_counters": [],
+          "hand": [
+            {
+              "num": 10,
+              "name": "Cloud of Faeries",
+              "cost": "{1}{U}",
+              "mv": 2,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 18,
+              "name": "Eldrazi Displacer",
+              "cost": "{2}{W}",
+              "mv": 3,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 21,
+              "name": "Emiel the Blessed",
+              "cost": "{2}{W}{W}",
+              "mv": 4,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 42,
+              "name": "Peregrine Drake",
+              "cost": "{4}{U}",
+              "mv": 5,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 47,
+              "name": "Trace of Abundance",
+              "cost": "{R/W}{G}",
+              "mv": 2,
+              "kind": "permanent"
+            }
+          ],
+          "graveyard": [
+            "Eldrazi Displacer",
+            "Wild Growth"
+          ],
+          "library_size": 47,
+          "land_drops_left": 1
+        },
+        "opponent": {
+          "life": 20,
+          "battlefield": [
+            {
+              "name": "1/1 Creature",
+              "idx": 8,
+              "num": 500001,
+              "is_land": false,
+              "power": 1,
+              "toughness": 1
+            },
+            {
+              "name": "6/6 Creature",
+              "idx": 7,
+              "num": 500000,
+              "is_land": false,
+              "power": 6,
+              "toughness": 6
+            },
+            {
+              "name": "Blackcleave Cliffs",
+              "idx": 2,
+              "num": 100051,
+              "is_land": true
+            },
+            {
+              "name": "Secluded Courtyard",
+              "idx": 1,
+              "num": 100048,
+              "is_land": true
+            },
+            {
+              "name": "Swamp",
+              "idx": 0,
+              "num": 100033,
+              "is_land": true
+            },
+            {
+              "name": "Swamp",
+              "idx": 3,
+              "num": 100036,
+              "is_land": true
+            }
+          ],
+          "library_size": 49,
+          "hand_size": 7,
+          "graveyard": []
+        }
+      }
+    },
+    "cloud_only": {
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "turn4_plan_index": 272,
+      "csv": "1,0,-1,-1,12,-1,-1,12,-1,-1,272,-1,-1",
+      "win_turn": 6,
+      "turn5_frame": {
+        "type": "main_phase",
+        "turn": 5,
+        "phase": "pre_main",
+        "drew": [
+          {
+            "turn": 5,
+            "card": "Emiel the Blessed"
+          }
+        ],
+        "me": {
+          "life": 16,
+          "battlefield": [
+            {
+              "name": "Cloud of Faeries",
+              "idx": 12,
+              "num": 10,
+              "is_land": false,
+              "power": 1,
+              "toughness": 1
+            },
+            {
+              "name": "Mariposa Military Base",
+              "idx": 6,
+              "num": 35,
+              "is_land": true,
+              "taps": "C",
+              "yield": 3
+            },
+            {
+              "name": "Mariposa Military Base",
+              "idx": 10,
+              "num": 36,
+              "is_land": true,
+              "taps": "C"
+            },
+            {
+              "name": "Overgrowth",
+              "idx": 9,
+              "num": 38,
+              "is_aura": true,
+              "attached_to": 57,
+              "attached_to_idx": 4,
+              "is_land": false
+            },
+            {
+              "name": "Overgrowth",
+              "idx": 11,
+              "num": 39,
+              "is_aura": true,
+              "attached_to": 35,
+              "attached_to_idx": 6,
+              "is_land": false
+            },
+            {
+              "name": "Wild Growth",
+              "idx": 5,
+              "num": 53,
+              "is_aura": true,
+              "attached_to": 57,
+              "attached_to_idx": 4,
+              "is_land": false
+            },
+            {
+              "name": "Yavimaya Coast",
+              "idx": 4,
+              "num": 57,
+              "is_land": true,
+              "taps": "GUC",
+              "yield": 4
+            }
+          ],
+          "vial_counters": [],
+          "hand": [
+            {
+              "num": 18,
+              "name": "Eldrazi Displacer",
+              "cost": "{2}{W}",
+              "mv": 3,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 21,
+              "name": "Emiel the Blessed",
+              "cost": "{2}{W}{W}",
+              "mv": 4,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 42,
+              "name": "Peregrine Drake",
+              "cost": "{4}{U}",
+              "mv": 5,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 47,
+              "name": "Trace of Abundance",
+              "cost": "{R/W}{G}",
+              "mv": 2,
+              "kind": "permanent"
+            }
+          ],
+          "graveyard": [
+            "Eldrazi Displacer",
+            "Wild Growth"
+          ],
+          "library_size": 47,
+          "land_drops_left": 1
+        },
+        "opponent": {
+          "life": 20,
+          "battlefield": [
+            {
+              "name": "1/1 Creature",
+              "idx": 8,
+              "num": 500001,
+              "is_land": false,
+              "power": 1,
+              "toughness": 1
+            },
+            {
+              "name": "6/6 Creature",
+              "idx": 7,
+              "num": 500000,
+              "is_land": false,
+              "power": 6,
+              "toughness": 6
+            },
+            {
+              "name": "Blackcleave Cliffs",
+              "idx": 2,
+              "num": 100051,
+              "is_land": true
+            },
+            {
+              "name": "Secluded Courtyard",
+              "idx": 1,
+              "num": 100048,
+              "is_land": true
+            },
+            {
+              "name": "Swamp",
+              "idx": 0,
+              "num": 100033,
+              "is_land": true
+            },
+            {
+              "name": "Swamp",
+              "idx": 3,
+              "num": 100036,
+              "is_land": true
+            }
+          ],
+          "library_size": 49,
+          "hand_size": 7,
+          "graveyard": []
+        }
+      }
+    },
+    "drake_only": {
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "turn4_plan_index": 255,
+      "csv": "1,0,-1,-1,12,-1,-1,12,-1,-1,255,-1,-1",
+      "win_turn": 6,
+      "turn5_frame": {
+        "type": "main_phase",
+        "turn": 5,
+        "phase": "pre_main",
+        "drew": [
+          {
+            "turn": 5,
+            "card": "Emiel the Blessed"
+          }
+        ],
+        "me": {
+          "life": 16,
+          "battlefield": [
+            {
+              "name": "Mariposa Military Base",
+              "idx": 6,
+              "num": 35,
+              "is_land": true,
+              "taps": "C",
+              "yield": 3
+            },
+            {
+              "name": "Mariposa Military Base",
+              "idx": 10,
+              "num": 36,
+              "is_land": true,
+              "taps": "C"
+            },
+            {
+              "name": "Overgrowth",
+              "idx": 9,
+              "num": 38,
+              "is_aura": true,
+              "attached_to": 57,
+              "attached_to_idx": 4,
+              "is_land": false
+            },
+            {
+              "name": "Overgrowth",
+              "idx": 12,
+              "num": 39,
+              "is_aura": true,
+              "attached_to": 35,
+              "attached_to_idx": 6,
+              "is_land": false
+            },
+            {
+              "name": "Peregrine Drake",
+              "idx": 11,
+              "num": 42,
+              "is_land": false,
+              "power": 2,
+              "toughness": 3
+            },
+            {
+              "name": "Wild Growth",
+              "idx": 5,
+              "num": 53,
+              "is_aura": true,
+              "attached_to": 57,
+              "attached_to_idx": 4,
+              "is_land": false
+            },
+            {
+              "name": "Yavimaya Coast",
+              "idx": 4,
+              "num": 57,
+              "is_land": true,
+              "taps": "GUC",
+              "yield": 4
+            }
+          ],
+          "vial_counters": [],
+          "hand": [
+            {
+              "num": 10,
+              "name": "Cloud of Faeries",
+              "cost": "{1}{U}",
+              "mv": 2,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 18,
+              "name": "Eldrazi Displacer",
+              "cost": "{2}{W}",
+              "mv": 3,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 21,
+              "name": "Emiel the Blessed",
+              "cost": "{2}{W}{W}",
+              "mv": 4,
+              "kind": "permanent",
+              "is_creature": true
+            },
+            {
+              "num": 47,
+              "name": "Trace of Abundance",
+              "cost": "{R/W}{G}",
+              "mv": 2,
+              "kind": "permanent"
+            }
+          ],
+          "graveyard": [
+            "Eldrazi Displacer",
+            "Wild Growth"
+          ],
+          "library_size": 47,
+          "land_drops_left": 1
+        },
+        "opponent": {
+          "life": 20,
+          "battlefield": [
+            {
+              "name": "1/1 Creature",
+              "idx": 8,
+              "num": 500001,
+              "is_land": false,
+              "power": 1,
+              "toughness": 1
+            },
+            {
+              "name": "6/6 Creature",
+              "idx": 7,
+              "num": 500000,
+              "is_land": false,
+              "power": 6,
+              "toughness": 6
+            },
+            {
+              "name": "Blackcleave Cliffs",
+              "idx": 2,
+              "num": 100051,
+              "is_land": true
+            },
+            {
+              "name": "Secluded Courtyard",
+              "idx": 1,
+              "num": 100048,
+              "is_land": true
+            },
+            {
+              "name": "Swamp",
+              "idx": 0,
+              "num": 100033,
+              "is_land": true
+            },
+            {
+              "name": "Swamp",
+              "idx": 3,
+              "num": 100036,
+              "is_land": true
+            }
+          ],
+          "library_size": 49,
+          "hand_size": 7,
+          "graveyard": []
+        }
+      }
+    }
+  },
+  "interpretation": "Holding is better in this authored case. The native loss is fixed by faithful land-entry modeling; no provider prune is needed to fix it. No general dominance or clean-deck claim."
+}

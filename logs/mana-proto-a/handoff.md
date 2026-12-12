@@ -1,3 +1,47 @@
+# Current: i79 rad-entry fidelity fix validated; PGO549 running
+
+- Goal ACTIVE. Source47c0a95db/src5936c66c0ddf730b11edd2a910ecb000d9b617eb
+  pushed16316 OWNexit0. No provider prune, order change, defaults, GT, ledger
+  or adoption. Report86 supersedes EDF1060398's old bad-strategy diagnosis.
+- Root53766406/root53812671/Proof54069882 OWNexit0: search predictsT5,
+  executor realizesT6. Preland query loses selected Base rad_mode and spends
+  tapped entrant; strict proof fails. Actual postdrop executor query differs.
+  Search leaves both untappers in hand; executor spends them. Not intentional
+  early-ramp preference. Isolate53934702 exit1: no_cert T5/no_node T6 succeed;
+  no_s10 setup fails before games (flag not job-overridable), not a result.
+- I79 adds literal rad Pins/conditional key and suppressed-ability-aware entry.
+  Build54141875 exit0; red13assertions includes invalid standalonePlayLand
+  fixture. Build54375544 exit0, onlythatfixture4failures. Removed invalid
+  execution expectation; explicitdescriptor stillbindsrad. Finalbuild54538066
+  exit0/focus37assertions. Full54792926 OWNexit0 ALL4842/3857519,0skips,
+  RESOURCE_BOARD_CHECK1. Frozen s8/mtg-i79-rad-entry SHAe0d8e201db0890fca88e0aa376849fc57f2864ab38cb5d964bca3b322d8fb50e;
+  test SHA7a0e137c719fc97431069083d027b3bbe8bbb1ab2babd9970b0743dcf2fb1b61.
+- Rad54670703 OWNexit0: old12target/new68jobs188games,32workers/RSS32.
+  ALL56/176control summaries/digests and112wins/unitsfiles EXACTcontrol533.
+  SixAcontexts normal/d5b0/d8b0 xhold0/1 ALLT6->T5, sixoff EXACTT5/work.
+  Unlimited/useful515binds0, pfu/kcx/unscoped0. OldA6FDdivergences, newALL188
+  ZERO. No crossbatch CPUclaim. Metadata rad550/targettraces/diagnostics.
+- Cloud54814651 OWNexit0,ALL8runnercalls0/fourautoengine0, i79repeat of516:
+  matchedcommonprefix+actualradentry; T5handbackactuald8b0. Holdsplit/stackT5,
+  Cloudonly/DrakeonlyT6. Snapshots hand/Aurahost/Emieldraw verified. NO prune
+  needed to fix native game; no universal exclusion. cloud548 data+fulltraces.
+- PGO549 RUNNING owner48754, yieldedcompletionfunctions4671 (ONLY waiter owns
+  handle). Underheavylock envMTG_RSS_CAP_GB28 ./build.sh pgo; default32compile
+  andtrainingworkers fromfreshnproc32. Free32GB atlaunch,oldEDF~10GB; process
+  cap28 leavesbuffer. s8/pgo549.log. NO C++ edits duringbuild. Trainingdefault
+  suite, no A flags injected. Freeze/hash/stamp then compilerparity all68/188
+  vsrad546 before census/wholemeasurement.
+- CI550 source47c0 run48901750808 pending; ghwatchowner92187 RUNNING,log
+  s8/ci550.log. Priorf255 run48897447171 in_progress, no green claim.
+- References54269177 collectedOWNexit0 ALL145SAFE; no refs touched afterward.
+  OldEDF424 PID2199286 verifiedlive~6h14,~2CPU/10GB,2smallslots. ONLY
+  functions4088 owns55185completion; no restart/cancel/recoveryclaim.
+- NEXT finishpublish86/data; collectPGO549,freeze and verifyexactcompilerparity.
+  Refresh existingconv475 census and whole476-stylequality/CPU withexisting
+  harnesses, not new ones. Remaining modeled mechanics/old unmarkedplanrepair,
+  allfivefreshworsedeckmeans and olderEDF1040818deep remainOPEN. Useful lines
+  need support; exclusions requirematched evaluation. No permissionpending.
+
 # Current: i78 guarded live life repair validated and pushed
 
 - This goal turn PROGRESS. Source f255733ac/src cf2b6f27c43b3e1a7792861617914500901ede29.

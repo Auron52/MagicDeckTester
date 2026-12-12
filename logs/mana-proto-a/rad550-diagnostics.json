@@ -1,0 +1,20 @@
+{
+  "root537": [],
+  "root538": [
+    "[fd-diverge] seed=1060398 job=root537-EDF1060398-A gi=0 realized_win=6 predicted_win=5 proven_at_turn=1 leaf_est=none blind_salt=-1"
+  ],
+  "proof540": [
+    "[mana-plan-cert-fail] gi=0 T4 why='Mariposa Military Base' is already tapped [Overgrowth, Cloud of Faeries, Peregrine Drake, Mariposa Military Base]",
+    "[mana-plan-cert-fail] gi=0 T4 why=dropped: Mariposa Military Base (activation) [Overgrowth, Cloud of Faeries, Mariposa Military Base]",
+    "[mana-plan-cert-fail] gi=0 T4 why=dropped: Mariposa Military Base (activation) [Overgrowth, Cloud of Faeries, Mariposa Military Base]",
+    "[mana-plan-cert-fail] gi=0 T5 why=a payment of {G} past the script's end [Overgrowth, Cloud of Faeries, Peregrine Drake, Mariposa Military Base]",
+    "[mana-plan-cert-fail] gi=0 T5 why=a payment of {G} past the script's end [Overgrowth, Cloud of Faeries, Peregrine Drake, Mariposa Military Base]",
+    "[mana-plan-cert-fail] gi=0 T5 why='Mariposa Military Base' is already tapped [Overgrowth, Cloud of Faeries, Peregrine Drake, Mariposa Military Base]",
+    "[mana-plan-cert-fail] gi=0 T5 why=dropped: Mariposa Military Base (activation) [Overgrowth, Cloud of Faeries, Mariposa Military Base]",
+    "[mana-plan-cert-fail] gi=0 T4 why='Mariposa Military Base' is already tapped [Overgrowth, Cloud of Faeries, Peregrine Drake, Mariposa Military Base]",
+    "[mana-plan-cert-fail] gi=0 T4 why='Mariposa Military Base' is already tapped [Overgrowth, Cloud of Faeries, Peregrine Drake, Mariposa Military Base]",
+    "[mana-plan-cert-fail] gi=0 T4 why='Mariposa Military Base' is already tapped [Overgrowth, Cloud of Faeries, Peregrine Drake, Mariposa Military Base]",
+    "[mana-plan-cert-fail] gi=0 T4 why=dropped: Mariposa Military Base (activation) [Overgrowth, Cloud of Faeries, Mariposa Military Base]",
+    "[fd-diverge] seed=1060398 job=root537-EDF1060398-A gi=0 realized_win=6 predicted_win=5 proven_at_turn=1 leaf_est=none blind_salt=-1"
+  ]
+}

@@ -6,6 +6,18 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+I79 fixes the search/execution mismatch behind EDF1060398. The resource query
+now carries the selected optional-rad land entry mode, uses its literal tapped
+state, and distinguishes those modes in the model key. The old search predicted
+T5 while execution spent both untappers and realized T6; this was not evidence
+that search intentionally preferred the losing early-ramp line. All six A
+contexts now recover T5 (normal, shipped-depth/b0 and d8/b0, holding off/on),
+with zero fidelity divergences across the 188-game new batch. The prior 176
+controls retain exact results and work; all 4,842 unit cases pass. Matched
+Cloud/Drake counterfactuals repeated on i79 still favor holding in this position
+(T5 versus T6). No provider prune was needed or added. Report §86 / `rad550.json`
+and `cloud548.json`. Refreshed PGO coverage, per-deck quality and CPU remain open.
+
 I78 adds a guarded live life-payment refinement for complete certificates.
 Only a potentially exhausting witness that actually dies or refuses a tap is
 refined; repaired payments prove strict and both SAFE contexts and are never
@@ -29,11 +41,13 @@ The complete frozen-i73 run verifies all 142 jobs / 142,000 games. Main69
 has eight better deck means, 56 ties and five worse means (Gods, Jumbo,
 Landfall, Maze's End, Cyclone), with 40 earlier and 14 later wins. Main-game
 thread CPU rises 12.2%. All 14 slower games reproduce; 13 recover without a
-budget at both shipped depth and d8. EDF1060398 remains T6 versus old T5 in
-both unlimited configurations and both holding contexts. Its extra T4 ramp
-line spends Cloud and Drake before a combo turn. Independent AA/EDF holding
+budget at both shipped depth and d8. In that historical i73 run EDF1060398
+remained T6 versus old T5 in both unlimited configurations and both holding
+contexts. I79 diagnoses and fixes its search/execution mismatch, as above;
+the earlier attribution to a deliberately chosen ramp line is superseded.
+Independent AA/EDF holding
 improves both means, while the current policy preserves profitable untappers.
-Reports §§75–76 retain the complete scope and persistent quality failure.
+Reports §§75–76 retain that run's complete scope and historical failure.
 
 New d8/b0 checks retain four useful earlier-win witnesses (Elves, AA, EDF,
 Merfolk) against the original payment arm. Such unrecovered useful lines are

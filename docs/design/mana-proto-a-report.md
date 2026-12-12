@@ -5428,3 +5428,92 @@ Source f255733ac (src cf2b6f27c43b3e1a7792861617914500901ede29) stays on
 the private prototype branch. No new strategic order/plan branches, default,
 ground truth, mana-clean ledger or adoption change. The broader quality and
 coverage requirements remain unmet.
+
+## 86. Selected rad entry fixes a fidelity failure; matched exclusions remain evaluated
+
+EDF1060398 had remained T6 in A versus T5 in the original payment arm even at
+d8/b0, with the holding policy either off or on. Root537 reproduces that result
+on frozen i78. Root538 adds FD replay and proves a different diagnosis from the
+previous early-ramp interpretation: the search predicts T5, but execution
+realizes T6, with no estimated leaf. The committed T1 line reaches T4 without a
+fresh root search. In search apply both untappers remain in hand; execution
+casts both. The resulting T5 Cloud action then has no Cloud left to cast.
+
+Isolate539's first two actual games show that disabling the plan certificate
+recovers T5, whereas disabling node hosting alone retains T6. Its third case
+exits before any game because S10 is not job-overridable; this is a setup
+failure, not another game result. Proof540 pinpoints the pre-land certificate
+failure: Mariposa Military Base is already tapped. Execution instead drops the
+land successfully and asks for the remaining plan's proof on the actual board.
+That post-land query can choose completing payments.
+
+The resource model had used only the card's default tapped-entry predicate.
+It lost Plan::rad_mode, the explicit choice to put Base in tapped and gain rad;
+mode 0 and mode 1 also shared a model key. I79 carries that pin from the Plan
+or explicit land descriptor, models optional-rad tapped entry when the ability
+is present, and includes the mode in optional-rad land step keys. Blood Sun's
+ability suppression still removes the optional replacement. A newly tapped
+land becomes available after a modeled untap, not before it. There is no
+change to the global entry predicate, cast order, strategic branches or payer
+policy, and no new lever or provider prune.
+
+Build541 succeeds; its new red test reports 13 failed assertions, including
+both the real mode/key failures and an invalid standalone PlayLand application
+fixture. Main plans never contain that raw action, so its execution expectation
+was removed; the descriptor's rad pin is still bound. Build543 leaves only
+that invalid fixture's four failures, with the actual Plan-mode, Blood Sun and
+later-untap controls already passing. Final build545 and the corrected focused
+case pass all 37 assertions. Full547 passes **4,842 cases / 3,857,519
+assertions**, no skips, with RESOURCE_BOARD_CHECK enabled. Source 47c0a95db
+(src5936c66c0ddf730b11edd2a910ecb000d9b617eb) is pushed on the private branch.
+`rad550.json` retains binary identities and every check's scope.
+
+Rad546 serializes the old 12-target batch and the new 68-job/188-game batch,
+using 32 workers (current nproc), RSS cap32, FD_ORACLE and no additional FD_TRACE
+replays. Every previous 56-job/176-game control summary, digest and all 112
+per-game outcome/unit files remain exact. This includes the four useful d8/b0
+witnesses. All target unlimited games and all useful witness sides have zero
+budget binds; pfu/kcx/unscoped remain zero throughout the new batch.
+
+| EDF1060398 context, each holding off and on | i78 original arm | i78 A | i79 original arm | i79 A |
+|---|---|---|---|---|
+| normal d5/b20 | T5 | T6 | T5 | T5 |
+| shipped depth d5/b0 | T5 | T6 | T5 | T5 |
+| d8/b0 | T5 | T6 | T5 | T5 |
+
+All six old A target games report predicted T5 / realized T6. The new batch has
+**zero FD divergences across all 188 games**. All six original-arm targets
+retain exact results and work. A's normal charged units change 18,109→18,172;
+unlimited units change 13,023→15,139 as the correct line becomes executable.
+Every new target has the original arm's T5 result fingerprint and digest.
+This is a measured correctness recovery, not a cross-batch CPU comparison or
+a claim that all deck means now pass. Full target traces and manifests are
+retained with the compact diagnostics.
+
+Cloud548 repeats the evaluated exclusion comparison on the final i79 binary.
+Codex-play uses the same common authored prefix, actual tapped/rad Base entry,
+uncapped T4 menu and T5 handback to A at actual d8/b0. All eight helper calls
+complete; all four automatic continuations exit 0. Snapshots verify the hand,
+untapper locations, Aura host and same Emiel draw before handback.
+
+| authored T4 choice | T5 continuation result |
+|---|---|
+| hold both, Overgrowth on the older Base | T5 win |
+| hold both, stack Overgrowth on Coast | T5 win |
+| spend Cloud, keep Drake | T6 win |
+| spend Drake, keep Cloud | T6 win |
+
+This confirms the scoped holding judgment after correcting the engine.
+It does not prove a universal untapper prune: positive-mana uses, draw/tutor
+continuations, Training Grounds Cloud starts and neutral Drake starts still
+need their own useful-line checks before a broader rule. The native game now
+selects holding without a provider change, so no strategic prune is needed to
+hide this payment-model defect. `cloud548.json`, replay script, exact menu,
+T5 snapshots and complete partial/automatic traces retain the comparison.
+
+| contained change | measured recovery | existing-case rework | remaining limit |
+|---|---|---|---|
+| literal selected optional-rad entry and key | EDF1060398 T6→T5 in all six A contexts, including d8/b0; no new-batch FD divergences | two pin bindings, one model predicate and one conditional step-key field; 176 controls exact | fresh aggregate quality/CPU and the remaining oracle families remain open; no strategic exclusion adopted |
+
+No defaults, ground truth, mana-clean ledger or adoption changed. The optimized
+build is being refreshed before the next coverage and whole-deck measurement.
