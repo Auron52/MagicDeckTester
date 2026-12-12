@@ -2066,7 +2066,9 @@ TEST_CASE("native graveyard cost: forecast and committed casts answer the sacrif
         initial.players[0].hand.push_back(TriadCard("Lightning Bolt",13));
         initial.players[0].library.push_back(TriadCard("Forest",12));
         initial.players[0].library.push_back(TriadCard("Forest",14));
-        initial.floating_mana.red = 1; initial.players[1].life = 3;
+        // Fund both the parent's generic tax and Bolt's red pip without
+        // requiring the payer to reserve the only floating red unit.
+        initial.floating_mana.red = taxed ? 2 : 1; initial.players[1].life = 3;
         const auto actions = TurnSolver::CollectActionsForTest(initial,true);
         const auto cast = std::find_if(actions.begin(),actions.end(),[&](const Action& action)
         { return action.kind == Action::Kind::CastFromHand && action.card_name == "Culling the Weak"
@@ -2099,9 +2101,11 @@ TEST_CASE("native graveyard cost: forecast and committed casts answer the sacrif
             CHECK(state->exile_play_permissions.empty());
             if (taxed)
             {
-                CHECK(std::none_of(state->battlefield.begin(),state->battlefield.end(),
-                    [](const Permanent& permanent) { return permanent.card.m_number == 20; }));
-                CHECK((std::any_of(state->players[0].graveyard.begin(),state->players[0].graveyard.end(),
+                // Passing to Culling can fund Bolt's generic pip with black,
+                // preserving Skerry. An early response instead spends Skerry.
+                CHECK((std::any_of(state->battlefield.begin(),state->battlefield.end(),
+                    [](const Permanent& permanent) { return permanent.card.m_number == 20; })
+                    || std::any_of(state->players[0].graveyard.begin(),state->players[0].graveyard.end(),
                     [](const Card& card) { return card.m_number == 20; })
                     || [&] { for (std::size_t i = 0; i < state->players[0].library.size(); ++i)
                         { if (state->players[0].library[i].m_number == 20) { return true; } }
@@ -2121,8 +2125,8 @@ TEST_CASE("native graveyard cost: forecast and committed casts answer the sacrif
         CHECK(pending.floating_mana.black == 0);
         if (taxed)
         {
-            CHECK(std::any_of(pending.players[0].graveyard.begin(),pending.players[0].graveyard.end(),
-                [](const Card& card) { return card.m_number == 20; }));
+            CHECK(std::any_of(pending.battlefield.begin(),pending.battlefield.end(),
+                [](const Permanent& permanent) { return permanent.card.m_number == 20 && !permanent.tapped; }));
         }
         const auto frontier = TurnSolver::EnumerateMainPreparationForTest(pending,true,nullptr);
         const auto early = std::find_if(frontier.begin(),frontier.end(),[&](const auto& candidate)
@@ -2397,6 +2401,172 @@ TEST_CASE("native human priority: actual viewer host answers a cost trigger and 
             CHECK(state.stack.empty()); CHECK(state.spells_cast_this_turn == 1);
             CHECK(state.floating_mana.black == 4);
             CHECK(state.players[0].library.size() == 2);
+        }
+    }
+}
+
+namespace
+{
+GameState NativeIntentBoard(bool pre, const char* victim, bool exile)
+{
+    GameState state; state.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+    state.turn_number = 2; state.triad_rules_observable = true;
+    state.deck_has_gy_shuffle = true; state.uses_second_main = !pre;
+    state.casts_remaining_this_turn = 1; // isolate this announcement and its resolution
+    state.battlefield.push_back(UpkeepPermanent(victim,10));
+    Card intent = TriadCard("Diabolic Intent",11);
+    if (exile)
+    {
+        intent.m_origin_head = Card::OriginHead::Player1;
+        state.exile.push_back(intent);
+        state.exile_play_permissions.push_back({11,0,state.TurnSeq(),true});
+    }
+    else
+    {
+        state.players[0].hand.push_back(intent);
+        state.floating_mana.black = state.floating_mana.colorless = 1;
+    }
+    state.players[0].library.push_back(TriadCard("Forest",12));
+    state.players[0].library.push_back(TriadCard("Forest",14));
+    return state;
+}
+Action NativeIntentAction(const GameState& state, bool pre)
+{
+    const auto menu = TurnSolver::CollectActionsForTest(state,pre);
+    const auto selected = std::find_if(menu.begin(),menu.end(),[](const Action& action)
+    { return action.kind == Action::Kind::CastFromHand && action.cast_card_number == 11
+        && action.soulfire_own_targets == 10 && action.tutor_target == "Forest"; });
+    REQUIRE(selected != menu.end());
+    return *selected;
+}
+}
+
+TEST_CASE("native tutor resolution: Intent chooses a newly shuffled sacrifice from the current library")
+{
+    using Kind = UpkeepResponseChoice::Kind;
+    HumanPlaySuppress autonomous;
+    for (const bool pre : {true,false})
+    for (const bool exile : {false,true})
+    for (const char* victim : {"Emrakul, the Aeons Torn","Kozilek, Butcher of Truth"})
+    {
+        INFO("pre=" << pre << " exile=" << exile << " victim=" << victim);
+        GameState state = NativeIntentBoard(pre,victim,exile);
+        const Action cast = NativeIntentAction(state,pre);
+        AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+        REQUIRE(ai.CastMainSpell(state,cast,pre));
+        REQUIRE(state.stack.size() == 2);
+        CHECK(state.stack.front().source.m_number == 11);
+        CHECK(state.stack.front().tutor_target == "Forest");
+        CHECK(state.stack.back().source.m_number == 10);
+        CHECK(state.players[0].hand.empty());
+        CHECK(GameEngine::UpkeepTutorResolutionOptions(state).empty());
+        REQUIRE(game.PassUpkeepPriority(state)); // only the Eldrazi shuffle
+        REQUIRE(state.stack.size() == 1);
+        CHECK(state.players[0].library.size() == 3);
+        const auto menu = CollectUpkeepResponses(state);
+        CHECK(std::none_of(menu.begin(),menu.end(),[](const auto& choice)
+        { return choice.kind == Kind::Pass || (choice.kind == Kind::TutorResolve
+            && choice.action.tutor_target == kTutorDeclineTarget); }));
+        REQUIRE(std::any_of(menu.begin(),menu.end(),[&](const auto& choice)
+        { return choice.kind == Kind::TutorResolve && choice.card_number == 11
+            && choice.action.tutor_target == victim; }));
+        const auto library_size = state.players[0].library.size();
+        CHECK_FALSE(game.PassUpkeepPriority(state));
+        CHECK_FALSE(game.ResolveUpkeepTutor(state,99,victim));
+        CHECK_FALSE(game.ResolveUpkeepTutor(state,11,"Lightning Bolt"));
+        CHECK(state.players[0].library.size() == library_size);
+        int duplicate_prompts = 0;
+        TutorChooser chooser = [&](const auto&,int,const auto&,const auto&,int,const auto&)
+        { ++duplicate_prompts; return 0; };
+        struct Restore
+        {
+            TutorChooser* saved = g_play_tutor_chooser;
+            ~Restore() { g_play_tutor_chooser = saved; }
+        } restore;
+        g_play_tutor_chooser = &chooser;
+        REQUIRE(game.ResolveUpkeepTutor(state,11,victim));
+        CHECK(duplicate_prompts == 0);
+        CHECK(state.stack.empty());
+        REQUIRE(state.players[0].hand.size() == 1);
+        CHECK(state.players[0].hand.front().m_number == 10);
+        CHECK(state.players[0].library.size() == 2);
+        CHECK(state.search_count == 1);
+        CHECK(state.spells_cast_this_turn == 1);
+        CHECK(state.casts_remaining_this_turn == 0);
+        const auto& owner_graveyard = state.players[exile ? 1 : 0].graveyard;
+        REQUIRE(owner_graveyard.size() == 1);
+        CHECK(owner_graveyard.front().m_number == 11);
+    }
+    GameState empty; empty.phase = Phase::PreCombatMain; empty.triad_rules_observable = true;
+    StackEntry intent; intent.source = TriadCard("Diabolic Intent",11); empty.stack.push_back(intent);
+    const auto empty_menu = GameEngine::UpkeepTutorResolutionOptions(empty);
+    REQUIRE(empty_menu.size() == 1); CHECK(empty_menu.front() == kTutorDeclineTarget);
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    CHECK_FALSE(game.PassUpkeepPriority(empty));
+    REQUIRE(game.ResolveUpkeepTutor(empty,11,kTutorDeclineTarget));
+    CHECK(empty.stack.empty()); CHECK(empty.search_count == 1);
+    for (const char* excluded : {"Living Wish","Regrowth","Diabolic Revelation","Goblin Matron"})
+    {
+        GameState other; other.phase = Phase::PreCombatMain; other.triad_rules_observable = true;
+        StackEntry entry; entry.source = TriadCard(excluded,20); other.stack.push_back(entry);
+        CHECK(GameEngine::UpkeepTutorResolutionOptions(other).empty());
+    }
+    GameState legacy; legacy.phase = Phase::PreCombatMain; legacy.stack.push_back(intent);
+    CHECK(GameEngine::UpkeepTutorResolutionOptions(legacy).empty());
+}
+
+TEST_CASE("native tutor resolution: an owned complete Intent frontier replays in forecast and both real mains")
+{
+    HumanPlaySuppress autonomous;
+    PrioritySearchScope searched;
+    for (const bool pre : {true,false})
+    for (const char* victim : {"Emrakul, the Aeons Torn","Kozilek, Butcher of Truth"})
+    {
+        INFO("pre=" << pre << " victim=" << victim);
+        GameState pending = NativeIntentBoard(pre,victim,true);
+        AIEngine announce(MulliganProfile::DefaultProfile(),0); GameEngine game(announce);
+        REQUIRE(announce.CastMainSpell(pending,NativeIntentAction(pending,pre),pre));
+        const auto frontier = TurnSolver::EnumerateMainPreparationForTest(pending,pre,nullptr);
+        const auto chosen = std::find_if(frontier.begin(),frontier.end(),[&](const auto& candidate)
+        {
+            if (!candidate.main_preparation) { return false; }
+            const auto& choices = candidate.main_preparation->choices;
+            if (choices.size() != 3 || choices[0].kind != UpkeepResponseChoice::Kind::Pass
+                || choices[1].kind != UpkeepResponseChoice::Kind::TutorResolve
+                || choices[1].action.tutor_target != victim
+                || choices[2].kind != UpkeepResponseChoice::Kind::Pass) { return false; }
+            GameState replay = pending;
+            return TurnSolver::ApplyMainPreparation(replay,candidate,pre) && replay.stack.empty()
+                && replay.players[0].hand.size() == 1 && replay.players[0].hand.front().m_number == 10;
+        });
+        REQUIRE(chosen != frontier.end());
+        GameState forecast = pending;
+        TurnSolver::ApplyPlan(forecast,*chosen,pre);
+        // Real execution commits one current choice and searches subsequent
+        // actual information. Bind the explicitly selected current tutor choice
+        // only after the first real pass has exposed the returned Eldrazi.
+        GameState actual = pending;
+        REQUIRE(game.PassUpkeepPriority(actual));
+        const auto current = TurnSolver::EnumerateMainPreparationForTest(actual,pre,nullptr);
+        const auto selected = std::find_if(current.begin(),current.end(),[&](const auto& candidate)
+        { return candidate.main_preparation && !candidate.main_preparation->choices.empty()
+            && candidate.main_preparation->choices.front().kind == UpkeepResponseChoice::Kind::TutorResolve
+            && candidate.main_preparation->choices.front().action.tutor_target == victim; });
+        REQUIRE(selected != current.end());
+        AIEngine executing(MulliganProfile::DefaultProfile(),1,20); GameEngine real_game(executing);
+        executing.SetSearchPostCombat(true);
+        MtgTestSeam::CommitPhasePlan(executing,*selected,pre);
+        executing.TakeTurn(actual,pre,[&](GameState& state) { MtgTestSeam::GeResolveStack(real_game,state); });
+        for (const GameState* state : {static_cast<const GameState*>(&forecast),static_cast<const GameState*>(&actual)})
+        {
+            CHECK(state->stack.empty()); CHECK_FALSE(SelfHasLost(*state)); CHECK_FALSE(OpponentHasLost(*state));
+            REQUIRE(state->players[0].hand.size() == 1);
+            CHECK(state->players[0].hand.front().m_number == 10);
+            CHECK(state->players[0].library.size() == 2);
+            CHECK(state->search_count == 1); CHECK(state->spells_cast_this_turn == 1);
+            CHECK(state->phase == pending.phase);
+            REQUIRE(state->players[1].graveyard.size() == 1);
+            CHECK(state->players[1].graveyard.front().m_number == 11);
         }
     }
 }

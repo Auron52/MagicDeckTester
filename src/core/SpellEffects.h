@@ -4925,6 +4925,14 @@ inline bool TopTutorSpellChoosesAtResolution(const CardDefinition& def)
         && !def.params.tutor_up_to_x;
 }
 
+inline bool SingleHandTutorSpellChoosesAtResolution(const CardDefinition& def)
+{
+    const auto& p = def.params;
+    return (def.card.IsInstant() || def.card.IsSorcery()) && p.tutor_to_hand
+        && !p.wish_from_sideboard && !p.tutor_from_graveyard && !p.tutor_up_to_x
+        && p.etb_tutor_hand_count <= 1 && p.tutor_top_count <= 1;
+}
+
 std::vector<std::string> OrderedTutorTopPackages(const GameState& state, int controller,
                                                 const CardParams& pp);
 void PerformOrderedTutorToTop(GameState& state, int controller, const CardDefinition& def,

@@ -1,3 +1,9 @@
+## V43 six-file packet adopted for fresh verification — 2026-12-12T19:15:38.842024+00:00
+
+After preserved V42 red and unchanged proof, adopted two fixture-only corrections with root333ab7 static PASS: rank the actual upcoming-upkeep Pass; independently fund the taxed Culling/Bolt response without requiring a payer preference. Strict explicit early-response parent/shuffle/SBA evidence remains. Integrated separately reviewed five-file native Intent current-resolution surface, composing its append after the repaired fixture. Main cast/sacrifice variants stay intact; current returned Eldrazi may be selected into hand, with stale/owner/no-second-prompt and real writer checks. Exact six-file before/after hashes and composed patch archived as v43-adopted. Fresh runtime PENDING, expected33 registration and19 isolated families. V40 remains last combined PASS.
+
+Owner1891/session4576/PID2945518/start55255484 next19:20:49.551673; root4386/session68676/PID2948543/start55348673 next19:36:57.825788; standby146/session40927/PID2945559/start55257287 next19:21:52.039415. Goal ACTIVE, solewriter v4, Coin/protected jobs untouched. Active-turn continuation only.
+
 ## V42 genuine isolated RED preserved — 2026-12-12T19:10:55.764361+00:00
 
 Original1881/f0bef2 exit1 saved49e5e0/0. Fresh build0,31 registrations, hook audit0. Isolated default17 cases15pass/2fail,437assertions435pass,17signaturecomparisons0mismatch. Native extra-turn boundary fixture552 returnsfalse; paid/taxed cost forecast2080 does not report opponent loss. Human/combined/prune/routine/protocol/DOM stages did not run. After0 verifies3790 source/input+1837 external unchanged, including frozen scripts. Exact raw receipt/logs/scripts/proofs archived under logs/codex-triple-v4-foundation/v42. Diagnosing before inferring production failure; V40 remains last genuine combined PASS.

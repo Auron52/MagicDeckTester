@@ -54,3 +54,19 @@ with tempfile.TemporaryDirectory(prefix="upkeep-protocol-") as directory:
     assert servant and all(option["mana_sacrifice"] and option["mana_amount"] == 2 for option in servant)
     assert all("sacrifice" in option["label"].lower() and "2 mana" in option["label"] for option in servant)
     print("upkeep engine protocol: 4 exact Arbor/Forest source-target pairs and distinct labels PASS")
+
+    # Exercise the same C++ writer with a current hand-tutor resolution.
+    scenario["battlefield"] = []
+    scenario["upkeep_menu_spell"] = {"name": "Diabolic Intent", "number": 9001}
+    scenario["expect_upkeep_menu"] = [{"kind": "pass", "count": 0}]
+    fixture.write_text(json.dumps(scenario))
+    result = subprocess.run([str(binary), "--scenario", str(fixture)], cwd=root,
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    first, last = result.stdout.index("{"), result.stdout.rindex("}")
+    decision = json.loads(result.stdout[first:last + 1])
+    tutors = [option for option in decision["options"] if option["kind"] == "tutor_resolution"]
+    assert tutors and all(option["card_number"] == 9001 for option in tutors)
+    assert all("put into your hand:" in option["label"] for option in tutors)
+    assert all("put on top" not in option["label"] for option in tutors)
+    print("upkeep engine protocol: Intent current resolution destination label PASS")

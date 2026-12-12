@@ -542,8 +542,14 @@ TEST_CASE("native opponent decking: an extra turn skips the opponent failed draw
     Put(initial,"Ulamog, the Ceaseless Hunger",1);
     ApplyAttackExileDefenderTop(initial,0,{0});
     initial.QueueExtraTurn(0);
-    UpkeepResponseChoice pass;
-    initial.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(UpkeepResponseScript{{pass}});
+    GameState upkeep = initial;
+    upkeep.phase = Phase::Beginning;
+    upkeep.step = Step::Upkeep;
+    const auto menu = CollectUpkeepResponses(upkeep);
+    const auto pass = std::find_if(menu.begin(),menu.end(),[](const UpkeepResponseChoice& choice)
+    { return choice.kind == UpkeepResponseChoice::Kind::Pass; });
+    REQUIRE(pass != menu.end());
+    initial.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(UpkeepResponseScript{{*pass}});
     REQUIRE_FALSE(OpponentHasLost(initial));
     GameState actual = initial;
     AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);

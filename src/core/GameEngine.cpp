@@ -944,7 +944,9 @@ std::vector<std::string> GameEngine::UpkeepTutorResolutionOptions(const GameStat
     if (entry.type != StackEntry::EntryType::Spell || entry.casting_announcement
         || entry.controller_index != state.active_player_index) { return {}; }
     const auto* def = CardDatabase::Instance().LookupCached(entry.source);
-    if (!def || !TopTutorSpellChoosesAtResolution(*def)) { return {}; }
+    if (!def || (!TopTutorSpellChoosesAtResolution(*def)
+        && !(state.triad_rules_observable && SingleHandTutorSpellChoosesAtResolution(*def))))
+    { return {}; }
     if (def->params.tutor_top_count > 1)
     { return OrderedTutorTopPackages(state, entry.controller_index, def->params); }
     auto names = RankedTutorCandidates(ResolveProvider(state), state, entry.controller_index, def->params);
@@ -953,8 +955,8 @@ std::vector<std::string> GameEngine::UpkeepTutorResolutionOptions(const GameStat
     {
         if (std::find(out.begin(), out.end(), name) == out.end()) { out.push_back(name); }
     }
-    // These top tutors search for cards with a stated quality (Worldly,
-    // Enlightened). A hidden-zone search can find none; the shuffle still occurs.
+    // A search for cards with a stated quality may find none; the shuffle
+    // still occurs. This applies to either library destination.
     // A mandatory unrestricted search can fail only with an empty library.
     if (!def->params.tutor_types.empty() || state.players[entry.controller_index].library.empty())
     { out.push_back(kTutorDeclineTarget); }

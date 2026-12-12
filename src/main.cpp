@@ -5973,7 +5973,8 @@ static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& s
                     if (names.empty()) { label += "find nothing, then shuffle"; }
                     else
                     {
-                        label += "put on top (first to last): ";
+                        label += def && def->params.tutor_to_hand
+                            ? "put into your hand: " : "put on top (first to last): ";
                         for (std::size_t n = 0; n < names.size(); ++n)
                         { if (n) { label += ", "; } label += names[n]; }
                     }
@@ -11628,6 +11629,17 @@ static int RunScenario(const std::filesystem::path& scenario_path)
         GameState view = state;
         view.turn_number = turn;
         view.phase = Phase::Beginning; view.step = Step::Upkeep;
+        if (j.contains("upkeep_menu_spell"))
+        {
+            const auto& pending = j.at("upkeep_menu_spell");
+            const auto* def = CardDatabase::Instance().Lookup(pending.at("name").get<std::string>());
+            if (!def) { throw std::runtime_error("unknown pending upkeep-menu spell"); }
+            StackEntry entry; entry.source = def->card;
+            entry.source.m_number = pending.at("number").get<int>();
+            entry.controller_index = view.active_player_index;
+            view.stack.push_back(std::move(entry));
+            view.triad_rules_observable = true;
+        }
         const auto choices = CollectUpkeepResponses(view);
         std::ostringstream emitted;
         WriteUpkeepPriorityDecisionJson(emitted, view, choices, 0);
