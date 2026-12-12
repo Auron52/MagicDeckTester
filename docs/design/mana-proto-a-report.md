@@ -7023,3 +7023,76 @@ figures remain source-specific. Rebuild canonicalPGO and measure corrected
 source before a new readiness or cost claim. The adjacent end-step/morph
 fold consumers are listed separately for evaluation in
 constant-leaf-boundary-fold-review.md; no universal fold verdict is inferred.
+
+
+## 129. Evaluate current-round end-step choices before folding them
+
+The adjacent-fold review produced supported-card comparisons, rather than
+assuming that every extra line was useful or redundant. These are constructed
+legal states, not population-frequency measurements.
+
+Grace775 has Abiding Grace and Sanguine Bond on the battlefield, Kami of False
+Hope in the graveyard, and the opponent at one life. Returning Kami is the
+retained default; gaining one life wins immediately. The original crossing
+recognises the loss but advances the counter from turn 3 to turn 4. Using the
+shared OpponentHasLost predicate before advancing fixes that timing. The
+actual depth-8 unlimited search then finds turn 3 in both main-phase modes.
+Direct and delayed-cast Grace also pass with that timing-only source; even
+the direct depth-1 test passes through the existing main-plan Grace pins.
+Those results do **not** demonstrate a default-source Grace-fold depth-8 miss.
+
+The boundary still needs to handle Grace entering through Replenish: the
+main-plan fan counts Graces already out or explicitly cast, and does not count
+Replenish's returned enchantments. The correction separates current-round
+Grace from next-upkeep Emeria, keeping Emeria's future-leaf fold. The Replenish
+fixture actually executes in788. It was declared in786 but hidden after an
+early-return subcase;786's green run is not Replenish evidence. An additional
+isolation control790 disables the existing main-plan Grace axis on timing-only
+source and exposes the uncovered boundary path, including a delayed-cast
+actual8 miss. This explicit axis-off diagnostic is not a default-source or
+population claim.
+
+Soulstoke780 uses Awakening, two tapped basic lands, Incandescent Soulstoke,
+and Maelstrom Wanderer plus Sunspine Lynx in hand. The opponent controls ten
+nonbasic lands. A main-phase put cannot pay; Awakening untaps the lands at the
+opponent's upkeep. The default Wanderer put adds a body without its cast-only
+cascade. The alternate Lynx put is lethal on entry. Timing-only source still
+reports turn 4 at actual depth 8/unlimited in both main modes, although the
+explicit legal crossing wins on turn 3. This useful miss supports restoring
+the existing current-round FaceUp/put menu at a constant future leaf and
+removing its census edge exemption.
+
+Intermediate782 recovers that win. Full784 and all680 controls783 pass, with
+exact control play/work/final fingerprints. However, focused census786 still
+reports two unpinned searched crossings. GDB787 traces an actual FSLineTail
+crossing: combat can tap Soulstoke, making the pre-crossing candidate test
+false even though Awakening will untap it. The stricter788 state gives the
+opponent twelve life, so the attack's two damage and Lynx's ten are both
+necessary; holding Soulstoke cannot substitute. Intermediate source again
+misses turn 3 at actual8 in both modes. The corrected pre-check anticipates
+the existing upkeep untap for an otherwise eligible tapped source. The
+crossing then learns the actual menu after resolution. It does not copy the
+whole state, change a payment/order policy, or introduce a new menu.
+
+Fixture mistakes are retained:778 fails compilation for a missing include;
+779 crashes on an absent Thunderblust definition before meaningful engine
+checks. Corrected780 uses the supported Wanderer and guards the hand lookups.
+The red fixtures, intermediate greens and nonzero census remain explicit.
+Final i105/789 passes all 122 focused assertions, including the stricter
+attack-then-untap win and Replenish. Its searched-frame, real-end-step and
+unfanned census counts are zero. Full792 passes 4,856 cases / 3,858,295
+assertions with zero skips, own exit0. All680 controls791 preserve every
+win/digest/work/final fingerprint against validated i104, with no FD, board or
+enabler mismatch. Native Maze793 retains T6 / original digest / 8,875 units
+for original and A at actual8, with and without verification. As in128,
+there are zero inwin hits to recheck; this is not a general cache-clean claim.
+The Grace-axis-off control790 changes from failure on timing-only source to
+success on i105. Archive endstep775-793 verifies all771 members, including
+exact red788 and final789 test inputs and the failed/intermediate attempts.
+
+This restores existing strategic choices on the last searched turn; it adds
+no cast ordering or provider menu. The useful default-source Soulstoke8
+misses justify that coverage, rather than counting every legal line as a
+benefit. Population CPU and quality still require a new frozen PGO run;
+exact control work counts are not a claim of zero CPU cost. No adoption,
+default, ground-truth or mana-clean ledger change.

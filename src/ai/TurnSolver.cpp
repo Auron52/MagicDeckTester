@@ -91012,9 +91012,11 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // realises earlier. Twelve call sites read this function's turn counter; fixing it here fixes
     // all of them, and SimulateToEndImpl's loop-head check turns the frozen counter into an
     // immediate return rather than a replayed turn.
-    // ...and the same for Maze's End's off-main WIN (our end step / their turn, TryOffMainAltWinActivation): the
-    // executor credits it to OUR turn (CheckWinCondition before the increment), so the rollout must too.
-    if (state.opponent_decked || state.won_by_effect) { return true; }
+    // The same timing applies to every realised opponent loss in this crossing,
+    // including life loss from Grace + Sanguine Bond at our end step or an
+    // opponent-end-step enter trigger. The executor checks the shared predicate
+    // before advancing; preserve that round for ordinary life kills too.
+    if (OpponentHasLost(state)) { return true; }
 
     // Start of next turn: ++turn_number, or a pending EXTRA turn (the round stays; GameState::
     // AdvanceTurnCounter, shared with GameEngine::RunTurnFrom). ++turn_number for every other deck.
@@ -127892,18 +127894,45 @@ static Installer s_installer;
 // face-down permanent of ours that the state's pin does not cover: the crossing into the opponent's end step must
 // fan the flip menu (one crossing per rank, the provider's front first so it keeps every tie). Scope =
 // DothAxisLiveHere's: not in human play (the person answers the `face_up` prompt), not in a narrowed playout / the
-// d0 runner / a breakpoint enumeration (beyond the horizon the front is the permitted playout greedy), not at a
-// constant-leaf edge (the identity fold: that leaf cannot tell two flip sets apart, and a deeper pass searches
-// the crossing, so nothing is unfindable at any budget). False for every deck without a morph card.
+// d0 runner / a breakpoint enumeration (beyond the horizon the front is the permitted playout greedy).
+// This window is in the CURRENT round: a Soulstoke put's enter trigger can win
+// before the constant next-turn leaf, so that leaf does not fold the choices.
+// False for every deck without a morph card or a put source.
 // INCANDESCENT SOULSTOKE (agent F, 2026-11-14): the same window puts an Elemental creature card from hand
 // (EotPutOptions), so a live untapped put source with a matching card in hand makes it pending too (the menu then
 // crosses every flip entry with the put options). False for every deck without such a source.
+static bool EotPutCandidateBeforeCrossing(const GameState& state)
+{
+    if (AnyEotPutCandidate(state)) { return true; }
+    if (!state.deck_has_eot_tap_put) { return false; }
+    // Awakening resolves at the opponent's upkeep, before this put window.
+    // A source tapped in combat can become ready there. The crossing itself
+    // learns the actual menu after untaps; this pre-check must not erase it.
+    bool untaps = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.each_upkeep_untap_all) { untaps = true; break; }
+    }
+    if (!untaps) { return false; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || !p.tapped) { continue; }
+        Permanent ready = p;
+        ready.tapped = false;
+        if (!EotPutSourceLive(state, ready)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        for (const Card& c : state.ActivePlayer().hand)
+        { if (EotPutCardMatches(*d, c)) { return true; } }
+    }
+    return false;
+}
 static bool FaceUpUncoveredPending(const GameState& state)
 {
     return (state.deck_has_morph || state.deck_has_eot_tap_put) && state.scripted_eot_face_up < 0
         && g_bp_enum_depth == 0 && !t_rollout_narrow
-        && !HumanPlayActive() && !EchoEdgeFoldHere(state)
-        && (AnyEotFaceUpCandidate(state) || AnyEotPutCandidate(state));
+        && !HumanPlayActive()
+        && (AnyEotFaceUpCandidate(state) || EotPutCandidateBeforeCrossing(state));
 }
 // MAZE'S END I3 -- THE CROSSING LAND PUTS (SpellEffects.h, "THE CROSSING LAND PUTS"): Manabond's end-step yes/no
 // (+ each dumped land's as-enters choice) and Burgeoning's which-land per trigger on the opponent's land play.
@@ -128023,7 +128052,7 @@ static bool UpkeepLegendUncoveredPending(const GameState& state)
 // still witness them).
 // MTG_FACEUP_AXIS_STATS: the no-greedy census for the opponent-end-step flip -- an UNPINNED choice (more than one
 // menu entry) resolved in a searched frame (a crossing no BoundaryFan covered: must read 0), in the playout beyond
-// the horizon (permitted), at a constant-leaf edge (the identity fold), outside any search, or at the executor's
+// the horizon (permitted), outside any search, or at the executor's
 // real end step (the committed line's crossing recorded nothing and the crossing node did not decide it).
 namespace faceupcensus
 {
@@ -128046,7 +128075,6 @@ static void Note(const GameState& s, int width)
     if (HumanPlayActive() || !greedywindow::InWindow(0)) { g_outside.fetch_add(1, std::memory_order_relaxed); return; }
     if (t_rollout_narrow || (g_rollout_nest > 0 && t_echo_rollout_turn_depth <= 0))
     { g_narrow.fetch_add(1, std::memory_order_relaxed); return; }
-    if (EchoEdgeFoldHere(s)) { g_edge.fetch_add(1, std::memory_order_relaxed); return; }
     g_searched.fetch_add(1, std::memory_order_relaxed);
     if (EnvInt("MTG_FACEUP_AXIS_STATS", 0) >= 2)
     {
@@ -128612,7 +128640,9 @@ private:
     }
     void InitReanim(const GameState& pre)
     {
-        if (HumanPlayActive() || t_rollout_narrow || g_bp_enum_depth != 0 || EchoEdgeFoldHere(pre)) { return; }
+        if (HumanPlayActive() || t_rollout_narrow || g_bp_enum_depth != 0) { return; }
+        // Grace resolves this round, where its gain/return can already win.
+        // Only the next-upkeep Emeria axis may use the constant future leaf.
         if (pre.deck_has_endstep_reanimate && pre.scripted_grace_choice < 0)
         {
             for (const Permanent& p : pre.battlefield)
@@ -128622,7 +128652,7 @@ private:
                 if (d != nullptr && HasEndStepGraceTrigger(d->params)) { grace_ = true; break; }
             }
         }
-        if (pre.deck_has_upkeep_reanimate && pre.scripted_upkeep_gy_reanimate < 0)
+        if (pre.deck_has_upkeep_reanimate && pre.scripted_upkeep_gy_reanimate < 0 && !EchoEdgeFoldHere(pre))
         { emeria_ = !SnapshotUpkeepGyReanimate(pre).triggers.empty(); }
     }
     int GracePack() const

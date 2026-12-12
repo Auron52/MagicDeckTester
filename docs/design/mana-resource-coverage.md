@@ -6,7 +6,7 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint — 2026-12-12
 
-Private prototype remains unadopted. Latest validated i102 contains these
+Private prototype remains unadopted. Latest validated i105 contains these
 separate corrections beyond the historical whole651 source:
 
 - Captured-prefix SAFE payment context restores EDF1199239T4 in standard/2HG.
@@ -18,11 +18,17 @@ separate corrections beyond the historical whole651 source:
   normal digest and8,875units versus205,199. The aspiration-only control
   stillT7, demonstrating the separate boundary repair.
 
-Full769 passes4,854cases/3,858,173assertions,0skipped. All680control play/
-work/finalFP are exact against i99,0FD/board/enabler mismatches. The focused
+- End-step life kills preserve the current round. Current-round FaceUp/Grace
+  choices remain covered before a constant future leaf. Soulstoke's candidate
+  check anticipates Awakening untapping a source tapped in combat. Supported
+  actual8 misses become T3 wins; the focused census has zero searched gaps.
+  Replenish-entered Grace is tested separately from already-covered cast pins.
+
+Full792 passes4,856cases/3,858,295assertions,0skipped. All680control play/
+work/finalFP are exact against i104,0FD/board/enabler mismatches. The focused
 Maze crossing census has0unsearched decisions/overflow. Its inwin verifier
 has0hits to recheck because the earlier win preempts the bad subtree; do not
-turn that into a general cache-clean claim. Reports122–128 retain every red/
+turn that into a general cache-clean claim. Reports122–129 retain every red/
 green result, failed diagnostic attempt and source receipt.
 
 Historical whole651 has177,000games: fixed-Hollow main69 has8better means,

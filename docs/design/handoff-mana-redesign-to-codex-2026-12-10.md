@@ -1,13 +1,15 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Latest continuation (2026-12-12): read mana-redesign-checkpoint.md and report
-§§122–128 before the historical handoff. Current validated i102 passes
-4,854unitcases/3,858,173assertions/0skips and preserves all680control play/
-work/finalFP. Captured-payment context restoresEDF239T4; actual FIT horizon
-reporting removes false proof claims. Separate per-game aspiration reset fixes
-same-seed worker history (identical gamesT6/T7 becomeT6/T6). Current-round
-crossing-land restoration fixes original/A Maze884 actual8b0T7→T6 with
-originalnormaldigest,205199→8875units. All red/green evidence is retained.
+§§122–129 before the historical handoff. Validated i105 passes 4,856 unit
+cases / 3,858,295 assertions, zero skips, with all680 control play/work/final
+fingerprints exact. Captured-payment context, actual FIT proof horizons and
+per-game aspiration ownership are corrected. Maze884 recovers its original
+T6 at actual8. Adjacent end-step evaluation finds useful Soulstoke actual8
+misses: preserve current-round life kills, cover end-step choices and
+anticipate Awakening untapping a source after combat. Final focused census
+has zero searched gaps; the intermediate nonzero census is retained.
+All red/green evidence is archived; no adoption or GT change.
 
 Historical whole651177,000games/+10.5%CPU is frozeni91, not new-source metrics.
 No adoption/default/GT/ledger. Adjacent boundary folds need their own evaluation

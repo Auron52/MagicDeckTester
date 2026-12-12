@@ -3911,3 +3911,20 @@ only together (intermediate native8red must not be published alone). No
 adoption/default/GT/ledger. Adjacent fold evaluation beforePGOfreeze in
 constant-leaf-boundary-fold-review.md; corrected-source quality/CPU stillowed.
 Reference770/Windows5106 owners in checkpoint, collect true terminalstatus.
+
+
+### 2026-12-12 — Current-round end-step utility and readiness (report129)
+
+Validated i105/789 preserves end-step life-kill timing, restores current-round
+FaceUp/Grace coverage before a constant future leaf, and anticipates Awakening
+untapping a Soulstoke that attacked. Default-source actual8 useful misses780
+and stricter788 becomeT3 wins. ReplenishGrace actually executes only after
+subcase reordering788, not786. Grace direct/deferred defaults already recover
+with timing-only fix; explicit axisOFF790 is isolation evidence only.
+Final122 assertions and zero focused searched gaps; full792 4,856cases /
+3,858,295assertions / zero skips / own0. All680 controls791 exact play/work/
+finalFP, zeroFD/board/enabler mismatches. NativeMaze793 T6 /8875 bothpayers.
+Archive endstep775-793 verifies771 members including failed778/779, intermediate
+census786gap2, GDB787, red788 and all exact source/test receipts. Reference777
+own0 /145trees safe. No adoption/default/GT/ledger or populationCPU claim.
+Next freeze clean source, canonicalPGO and new matched quality/CPU population.
