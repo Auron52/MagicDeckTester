@@ -1,3 +1,31 @@
+## Active owner checkpoint — 2026-12-12 00:25 UTC
+
+Same sole owner v3/full Coin→PRIMARY viewer→Triple goal ACTIVE. Root read-only
+reviewer and v4 replacement ACK; owner actual00:16:15.898767 checked protected
+PIDs/timers,16.6GB available/OOM0; next00:41:15,2h01:46:17. One-fire watcher
+session27813/completion617 verified. No closed-host continuation guarantee.
+
+Transport v2 completion592 ACTUAL1/chunk266439: mtg+regression buildPASS,
+entry4casesPASS, new transport case2 found failures,16sig0. Exact expected
+factory refusal: owned prefix taps also inhabit tail.actions.538-file after
+proofPASS saved. Applied exact-owned-tap strip (semanticTAIL retains provenance),
+fixture counts actualcasts. Tight Spasm fixture now3initially tapped Orchards+
+2Islands/life9, realSpasmX5, post5mana/unpreparedSoulfire8 vs3Rprep→bill5.
+Fresh transport v3 wrapper2700410/body2700439/session64469/completion623 LIVE,
+one4GiB compiler slot, same fresh memory/nproc admission and538-file freeze.
+No runtime outcome yet; no executing source changes.
+
+Next generator draft remains SCRATCH ONLY at hinata-main-setup-next/
+generator-next.cpp.fragment: provider-requested allsetup alternatives, cumulative
+HEAD rederive from ORIGINAL entry, exact ordered semantic hidden-zone/counter/
+physical-resolution certification, trial stop before any trailing/deferred/EOM,
+postHEAD full recollection and complete-plan ranking. Need provider closure,
+actual tests and cost measurement. New per-cast literal Spasm pins remain a
+required separate correctness fix; inherited rainbow surplus is not accepted.
+CG2688203 (six outputs only) and oldtail2553863 remain protected/frozen.
+No cap/default/adoption/GT/PRIMARY/viewer change. Prior00:10 checkpoint736af88be
+actual push0 harvested. Root routine reference scan77751 active/read-only.
+
 ## Material correctness lead — 2026-12-12 00:10 UTC
 
 Same owner/source freezes and active timers remain. Transport v2 compiling,
