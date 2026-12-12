@@ -19016,7 +19016,8 @@ bool ParseHumanPreTapToken(const std::string& tok, TurnSolver::PreTap& out)
 // Shared intrinsic mode visitor. Manual readiness and unrestricted-float rules
 // are a policy of the manual offer, not absence of an intrinsic host mana mode.
 static HumanPreTapOffer ManaTapOfferFor(const GameState& state, const Permanent& p, bool intrinsic,
-                                       const CardDefinition** resolved_definition = nullptr)
+                                       const CardDefinition** resolved_definition = nullptr,
+                                       bool engine_untapper_projection = false)
 {
     HumanPreTapOffer o;
     const int active = intrinsic ? p.controller_index : state.active_player_index;
@@ -19041,7 +19042,7 @@ static HumanPreTapOffer ManaTapOfferFor(const GameState& state, const Permanent&
         return o;
     }
     const CardParams& q = def->params;
-    if (!intrinsic && q.untap_target_land)
+    if (!intrinsic && q.untap_target_land && !engine_untapper_projection)
     {
         o.why_not = "activate its untap-land ability, then tap the chosen land for mana";
         return o;
@@ -19661,7 +19662,15 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
         return std::string();
     }
     // THE one legality function (see HumanPreTapOfferFor): the offer the viewer drew from IS the rule.
-    const HumanPreTapOffer offer = HumanPreTapOfferFor(state, *found);
+    // Automatic payment still uses the existing untapper projection, including
+    // draining a hasted untapper before moving its Equipment. The human menu
+    // instead exposes the literal targeted activation. Do not let that menu's
+    // exclusion silently remove an existing automatic payment route.
+    const CardDefinition* actual_def = CardDatabase::Instance().LookupCached(found->card);
+    const bool engine_untapper = !trace && actual_def && actual_def->params.untap_target_land;
+    const HumanPreTapOffer offer = engine_untapper
+        ? ManaTapOfferFor(state, *found, false, nullptr, true)
+        : HumanPreTapOfferFor(state, *found);
     const std::string& faces = offer.free_faces;
     if (faces.empty() && offer.fed_faces.empty())
     {

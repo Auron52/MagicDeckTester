@@ -1,3 +1,9 @@
+## Actual Triad foundation verification — 2026-12-12 09:52 UTC
+
+Fresh v3 build ACTUAL282/304444 exit1, original persisted013156: compilation succeeded; focused9 cases/278 assertions and human9/304 passed. Routine607/608 passed,2,733,995 assertions with two failures in the existing Jumbo Cactuar hasted-Arbor drain fixture. All9,144 signatures matched. After-proof confirms all3,784 frozen inputs unchanged. Source is now unfrozen. The failure comes from applying the new literal human-offer exclusion to the existing internal automatic payment route. A narrow correction retains the existing automatic untapper projection for ApplyEnginePreTap while preserving literal-only human offers; it does not claim the still-open automatic mana recipe migration.
+
+Actual strict saved-reference replay805c8d/0 on the built6cd binary matched two files: Accomplished_Alchemist s12345681 GI12345680 reproduced T3, Maze_s_End reproduced T5, both repaired stale indices with zero drift/enum/board/contract failures across95 interactive steps. User references were unchanged; no translation needed. Fresh verification of the automatic-route correction follows before further live integration. Incomplete physical-free-cast work remains unapplied in PRIMARY scratch; Coin stays parked.
+
 ## Frozen build and next code — 2026-12-12 09:45:46 UTC
 
 Identity correction6cd9cb460 pushed (actual05b759/0). Fresh v3 wrapper2824062/start51879592, exclusive final-only completion282, two4GiB compiler slots, all3,784 before inputs verified unchanged (5bdaa9). Core library compiled/linked21/44; focused, human and routine tests remain pending, so no test-success claim. Live source/input/scripts stay frozen through actual closure and after-proof. Build files: PRIMARY `build/scratch/codex-triple-v4-triad-v3/`.
