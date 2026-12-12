@@ -7828,3 +7828,90 @@ before any new build evidence. PGO/parity/CPU/walk/diagnostic evidence is in
 `logs/mana-proto-a/pgo935-context949/` (2776 verified members); rejected experiment
 evidence is in `logs/mana-proto-a/bound942-947-evaluated/` (43). No adoption,
 default, GT, ledger or new population-mean claim.
+
+## 157. Evaluate a suspected drawn-land continuation before extending the port
+
+The no-land guard in §154 is a coverage boundary, not evidence of a useful miss.
+Diagnostic950/952 authors a T6 Brainstorm/Cyclone board with Cascade Bluffs drawn
+by Brainstorm. Original and A both recoverT6 at actual depth8/budget0. Removing
+the other drawn land does not establish a gap either: corrected955's original
+and A searches both still winT6. The legal executor prefix casts Brainstorm,
+plays the drawn Bluffs and prefeeds it; its actual8 continuation also winsT6.
+Thus this authored case supplies no necessity evidence for extending the port.
+The native win is already on the current turn, which bounds any alternative
+under this objective. Its initial UU can pay Brainstorm's U and Curator's U
+cycling without the filter; the successful prefeed is optional here.
+
+Failures are retained separately. Build950 succeeds, but its test launcher
+incorrectly executes a nonexecutable shell script directly; corrected952 invokes
+the lane through bash and passes13assertions. Refined953's manual prefix pays,
+but its assertion incorrectly expects three blue mana after feeding the only
+remaining U into Bluffs. The canonical output is UU, and Curator cycles forU.
+Corrected955 passes23assertions, including the manualT6 result and both actual8
+searches. These are fixture/launcher errors, not engine defects.
+
+The diagnostic test is removed and the validated i118 test executable restored.
+No production extension, strategic exclusion or general land-child verdict
+follows. Archive `drawn-filter950-956-evaluated` verifies28members and retains
+each fixture, build, raw outcome, exact removed patch and receipt. Reference954
+checks all145 worktrees safe. Source272a Windows938 passes build/unit/viewer
+checks, watch own0. Evidence-only7d086ab74 is correctly path-filtered from CI;
+the unnecessary discovery watcher is intentionally stopped143, not a failed CI.
+
+Current-source EDF refresh957 is next: all four historical1000-game cohorts
+per payer,8000games total, same chunk orders and validated i119 PGO. Its means,
+regrets and CPU remain unmeasured until the complete pool is collected. This
+checks the deck-level effect of the selected EDF certificate repairs; it does
+not refresh the other deck means or provide a new independent holdout.
+
+## 158. EDF's complete refresh improves all four means and exposes a new mismatch
+
+957 completes800jobs/8000games on validated i119 PGO, engine/driver0, fresh
+nproc32 and28GB RSS guard. Every1000-game payer/cohort cell completes. These
+are exact historical798 cohorts and ten-game chunk orders, not new holdout seeds.
+All4000 original-payer outcomes, digests, work counts and final fingerprints
+remain exact against798. A changes650 games:584work-only and66play/fingerprint
+changes, including nine earlier wins and none later or lost versus its old source.
+
+| EDF cohort | original | current A | earlier / later / lost versus original |
+|---|---:|---:|---:|
+| reused standard |4.019|4.015|4 /0 /0|
+| reused standard, holding |4.017|4.013|4 /0 /0|
+| historical fresh standard |4.032|4.030|3 /1 /0|
+| historical fresh real2HG |4.038|4.037|2 /1 /0|
+
+Wins remain999/999/998/997 per1000 for both payers in these four rows. Unwon
+games score9. EDF's former reused mean deficit is repaired on current source;
+this does not refresh the other deck means. The two later contexts are both
+1199992: original6/A7 in standard and2HG. Current-source960 checks all four
+actualdepth8/budget0 jobs with profiles overridden and the same flags: both
+payers win5 in both formats, with no forecast or board/enabler mismatches.
+That recovery does not erase the finite losses.
+
+Canonical ab_wall on the one matched pool reports balanced A/original thread
+CPU1.413 overall; per-cohort ratios1.413/1.420/1.435/1.378 in table order.
+This is a material EDF cost, not the small incremental continuation-only cost
+in §155. Work ratio is1.022 overall. Reported14720/20794CPUms are per ten-game
+job (approximately1472/2079ms per actual game), not per-game values. No
+cross-run timing comparison or all-deck CPU refresh is inferred.
+
+The broader population finds two new A-only forecast observations at1060992,
+holdingOFF/ON: predicts5 fromT3 and executes6, with the same played win as
+before. The three previously repaired A-only EDF observations disappear; eight
+paired840/846 observations remain. Total EDF observations11→10 is therefore
+not a simple closure count. All raw reports are retained.
+
+Exact ten-game replay958 completes40games and preserves every outcome, digest,
+work count and final fingerprint, reproducing both new observations. FD_TRACE959
+on one affected game also keeps all play/work/finalFP exact. It records a
+verified T3 depth3 line throughT5, including a queued Kitchen activation and
+recorded Displacer casts atT5; replay does not execute the Kitchen activation.
+Additional actual-tap/untap/certificate diagnostics961 retain play/finalFP and
+the observation but change work64064→64063. Do not call that trace work-neutral.
+Requested Aura hosts and Kitchen's availability need isolated comparison; no
+cause, legalT5 witness or original8 omission is established yet.
+
+Archive `edf957-961-validated` verifies1705members, preserving the complete
+pool, canonical timing views, each trace, unlimited checks and passed Windows938.
+The drawn-filter950-956 negative evaluation is archived separately (28members).
+No new strategy, provider prune, source fix, adoption, defaults or GT change.

@@ -1,3 +1,15 @@
+Latest population continuation (2026-12-12): report158 records complete8000-game
+EDF957 on validated i119. All4000 original games keep exact play/work/finalFP;
+A has9source-earlier/0later/0lost. All four EDF cohort means improve, reused
+4.019→4.015; two fresh1199992 finite losses still remain and both payers recover
+T5 in both formats at actual8/b0 (960). EDF matched A/original CPU+41.3% remains
+material. New A-only1060992 predictsT5/executesT6 under both holding policies;
+exact40-game replay958 and FD_TRACE959 retain all play/work/finalFP. Additional
+961 tracing changes work-1 only. No cause yet: compare requested Aura hosts and
+Kitchen availability in the same explicit plan before fixing. Complete evidence
+archived, including negative drawn-land955 and passed source Windows938. No
+adoption, defaults, GT or all-deck refresh. Goal ACTIVE; checkpoint owns next work.
+
 Latest measured continuation (2026-12-12): reports155–156 and the checkpoint
 supersede the statuses below. CanonicalPGO935/parity936 pass all716 compiler
 controls. Four serial716-game PGO blocks measure incremental continuation cost

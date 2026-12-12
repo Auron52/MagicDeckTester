@@ -1,0 +1,13 @@
+{
+  "status": "EVALUATED_NOT_A_GAP",
+  "utc": "2026-12-12T20:17:40.196539+00:00",
+  "scope": "Authored drawn-Cascade continuation does not establish missing useful coverage. First fixture952 and only-Cascade refinement955 both original/A actual8/b0T6; legal executor Brainstorm/land/filter prefix alsoT6. Initial953 fails only wrong expected float3 instead of actual2. Curator canonical cycling isU; no extension justified. Remove diagnostic only, not a strategic exclusion or proof of all land-child coverage.",
+  "manual_win_turn": 6,
+  "original_actual8_win_turn": 6,
+  "A_actual8_win_turn": 6,
+  "baseline_test_sha256": "d460fbbe9f4049a58cd3d28b19c885de0e1248c81f0101318920f01d2c4006c5",
+  "diagnostic_patch_sha256": "9771bbd91f87d8bfd03f4417fa07ddee7e5160afde584db9c0f97c5eadf4a0b6",
+  "verified_members": 28,
+  "archive_sha256": "91600d597842953fab1f5aa808341ae8144c65adaf0f1db66195388ba0b7a0fe",
+  "source_tests_restored": true
+}

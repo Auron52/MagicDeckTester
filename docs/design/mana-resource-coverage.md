@@ -4,7 +4,45 @@ Prototype A remains an additive payment model on `wip/mana-proto-a-20261210`. Th
 map; measurements and rejected variants are in `mana-proto-a-report.md`, and live jobs in
 `mana-redesign-checkpoint.md`. A passing small fixture is a mechanic recovery, not a clean-deck claim.
 
-## Latest measured checkpoint — 2026-12-12
+## Current measured checkpoint — 2026-12-12
+
+Validated engine27ba/src0f099bd0 (published through7d086ab74) adds a useful
+continuation payment recovery: original actual8/budget0 takesT7, the legal
+prefunded witness takesT6, and A now recoversT6 with committed Emrakul and its
+extra-turn trigger. It reuses the existing child plan; no strategic branch is
+added. The ContPins port requires no land and unchanged inline order. Full931
+passes4861cases/3858425assertions, zero skips;716controls retain every outcome,
+digest and final fingerprint. Seven A jobs change work only. CanonicalPGO935
+retains all716 compiler controls, and source Windows938 passes all checks.
+
+Four716-game PGO blocks measure incremental continuation cost at+0.22% overall
+and+0.42%A on this fixed control population, with larger block variation. This
+is not an all-deck refresh. The attempted early walk-bound optimization changes
+neither target outcome nor measured work and is removed. A separate authored
+drawn-Bluffs continuation is already recovered by both engines at actual8;
+it supplies no necessity evidence for extending the no-land port. All failed
+fixtures and negative experiments remain archived (reports155–157).
+
+Whole798 is complete on frozeni106: fixed-policy main69 has7better/59tie/3worse
+deck means,42earlier/7later wins and no lost wins; balanced CPU+10.1%. All19
+retained later contexts recover at actual8/budget0. That does not waive the
+finite deck means. Subsequent EDF certificate fixes repair the reused EDF deficit:957 completes
+8000games and improves all four cohort means (reused4.019→4.015). Two fresh
+1199992 finite losses both recoverT5 at actual8 in960. EDF costs+41.3% CPU
+in this matched pool and exposes new A-only1060992 forecast mismatches; these
+remain open. Other deck means are not refreshed. Gods and
+Cyclone finite deficits, the paired forecast observations, heavy/capped census
+families and unsupported useful states remain open. No adoption or clean-deck
+ledger change.
+
+The user's useful-line criterion remains case-specific: evaluate the exact
+retained alternative from the same state before resolving a suspected wasteful
+line. A scoped resource opportunity or current-turn objective bound may support
+a scoped exclusion. A preference, tied mean, capped search or unchanged query
+count alone does not. Payment feasibility remains truthful even when the
+provider intentionally excludes the evaluated strategy.
+
+## Previous measured checkpoint — 2026-12-12 (historical)
 
 Private prototype remains unadopted. Validated i107 retains these
 separate corrections beyond the historical whole651 source:

@@ -1,4 +1,4 @@
-# Mana redesign checkpoint — 2026-12-12 20:03 UTC
+# Mana redesign checkpoint — 2026-12-12 20:38 UTC
 
 Worktree `.claude/worktrees/mana-proto-a`, branch `wip/mana-proto-a-20261210`.
 Goal ACTIVE. No adoption/default/GT/tier/mana-clean ledger changes.
@@ -9,10 +9,12 @@ from the same state before exclusion. Keep payment feasibility truthful.
 ## Validated source and binaries
 
 Validated engine **27ba2a3fa79d76b60f67bc8baf3835c3fb69bde6**, src tree
-**0f099bd014074cb31dc886b61be19c382bf1c30e**. Source and tests are restored exactly to the validated commit; no C++ experiment remains.
+**0f099bd014074cb31dc886b61be19c382bf1c30e**. Production source and tests are restored exactly to the validated commit.
+Diagnostic950–955 is evaluated and removed; no production extension.
 Restore949 reinstalls frozen i118 Release and unit executables. Experimental
 objects remain: build.sh is required before any new build evidence.
-Published privately as272a366310db0e7ecc829e8901ab67249b2754ba; push937 own0.
+Source published as272a366310db0e7ecc829e8901ab67249b2754ba; push937 own0.
+Evidence publication7d086ab74bd0682eb80c754f3a5ca226212f8ab7 also pushed own0.
 Continuation certificates reuse ContPins across search, recorded and re-derived
 execution. Only no-land children whose whole-plan normalization preserves the
 inline order are eligible. The hook is heap allocated only for a repair; caches
@@ -137,7 +139,13 @@ Reports138–149 and magus898-partial.json retain exact limits and red attempts.
 | Windows906 | collected own0, functions6640 closed | c032 run49006073569 PASSED |
 | full946/finite947 | collected own0; functions6858 closed | experimental i121 passes units; all6 finite results/work exact; source removed |
 | refs934 | collected own0, functions6799 closed | all145 checkouts safe |
-| Windows938 | ONLY functions6809/unified45876 | published272a run49013894740 building Release;906 passed |
+| drawn-filter950–955 | collected own0 for corrected955 | manual/original8/A8 allT6; diagnostic removed956 |
+| refs954 | collected own0, functions6891 closed |145 worktrees safe20:14UTC |
+| EDF957 | collected own0, functions6941 closed |8000games complete; all4 means better; source original4000 exact |
+| replay958/trace959/diagnostic961 | collected own0 |40chunk games + singleton traces reproduce new1060992 FD;961work-1 |
+| actual8 backstop960 | collected own0, unified39121 closed |1199992 both payers/formats allT5;0FD/cache mismatches |
+| Windows951 | functions6902 closed143 intentional |7d086ab docs/logs push correctly path-filtered; NOT_TRIGGERED |
+| Windows938 | collected watch own0, functions6809 closed |272a run49013894740 PASSED20:15UTC |
 | full931/control932 | collected own0, functions6782 closed | all4861units/716controls validated |
 
 
@@ -149,17 +157,27 @@ but not cp.mana_solver_added; applicability/usefulness needs actual8 evidence.
 Child-payment930 is validated as above. No new strategic exclusion implemented. Maze908 exact two
 T6 cap roots retain nativeT6 wins; objective bound independent of incomplete
 payment search, not legal closure. No agents.
-Refs934 own0,145 checkouts safe; previous915 also safe. Previous refs880 also safe17:15. No viewer
+Refs954 own0,145 checkouts safe20:14UTC; refs934 also safe; previous915 also safe. Previous refs880 also safe17:15. No viewer
 or reference edits. 52fc Windows830 passed; watch next private push by exact SHA.
 
 ## Next steps
 
-1. Archive PGO935/parity936/CPU939+recovery941/walk940, negative942–947 and
-   context948. Publish the measured continuation cost and failed optimization.
+1. Isolate new1060992 T3/T5 explicit-plan rollout versus executor. FD_TRACE959
+   retains exact play/work/fp and shows verifiedT3 depth3 proofT5, queued Kitchen
+   draw atT5 not executed. Actual961 casts Trace beforeOvergrowth atT3 and
+   retargets Overgrowth toHub; CloudT5 taps Kitchen+Hub and untapsHub+Brushland,
+   leaving Kitchen tapped. No causal diagnosis or legalT5 witness yet. Compare
+   the identical explicit plan/board before any fix or strategic exclusion.
+   Complete8000-game EDF957 and958–961 evidence now archived; publication next.
 2. Read source dependencies before any key/cache proposal. Native-tail policy
    changes menus legitimately; report99 already measures why a global flip fails.
-3. Current continuation fix is retained: actual8/b0 useful witness7→6, incremental
+3. EDF957 current means original/A:4.019/4.015,4.017/4.013holding,
+   4.032/4.030freshstandard,4.038/4.037fresh2HG. All4000original play/work/fp
+   exact798;9Aearlier/0later sourcewins,650Achangedgames. Two fresh1199992
+   losses stillfinite6/7;960actual8bothpayers/formats5. MatchedEDFCPU1.413
+   remains material, not a new all-deck cost. New1060992 A-onlyFDs remain open.
+   Current continuation fix is retained: actual8/b0 useful witness7→6, incremental
    control CPU+0.22% overall/+0.42%A. No refreshed population/deck mean claim.
-4. Whole798 means/CPU stay frozeni106. Known finite Gods/Cyclone deficits,26
-   forecasts, heavy AA/EDF/Galadriel coverage and per-deck quality remain open.
+4. Whole798 means/CPU stay frozeni106. Known finite Gods/Cyclone deficits, historical26 paired
+   forecasts plus newEDF1060992, heavy AA/EDF/Galadriel coverage and per-deck quality remain open.
    Magus strategic widening still awaits review. No adoption/default/GT/ledger.
