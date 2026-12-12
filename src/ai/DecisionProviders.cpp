@@ -30906,7 +30906,7 @@ bool BuybackProvider::OffersPaidBuyback(const GameState& s, const CardDefinition
 
 bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
 {
-    static const bool prune = EnvOn("MTG_BUYBACK_CAPSIZE_PRUNE"); // DEFAULT OFF; =1 tests passive-opponent dominance
+    static const bool prune = EnvOn("MTG_BUYBACK_CAPSIZE_PRUNE", true); // DEFAULT ON; =0 restores full autonomous casts
     if (prune && !HumanPlayActive() && !DecisionUnpruned()
         && def.card.m_name == InternedName("Capsize"))
     {
