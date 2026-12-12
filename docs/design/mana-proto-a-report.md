@@ -6983,3 +6983,43 @@ attempt remains archived. Aspiration756-764 verifies88members, including
 all source/build/test receipts and explicit unresolved d8 red756.
 Full no-skip validation remains owed after the separate boundary correction;
 do not push the unresolved red756 regression as a validated batch.
+
+## 128. Current-round crossing choices cannot be folded into a constant future leaf
+
+CrossingLandUncoveredPending reused EchoEdgeFoldHere: a last-ply constant
+next-turn leaf suppressed Manabond/Burgeoning choices. Those choices occur
+before the next turn, and their land puts can enable Maze's End's current-round
+off-main activation. Thus a depth1 node omitted a useful win that depth2
+searched; its depth-free no-win cache entry was false. Stored/query diagnostic
+zones759 agree, so adding a speculative state-key salt would not repair the
+identified window mismatch.
+
+Correction766 removes that edge fold from the existing crossing-land axis
+and its census exemption. Human/playout scopes and provider menus stay the
+same; caches and horizon exits remain enabled. This restores strategic
+which-land branches on the last searched turn. Their necessity is measured:
+the useful T6win is missed by original actuald8/b0, not merely a legal line
+with no demonstrated benefit. No new cast ordering or payment search is added.
+
+Exact red756 now passes all3assertions. Standalone causality772 on aspiration-
+fixedi101 still givesT7/205,199units for both old/A actuald8/b0. With crossing
+repairi102,767 givesT6 and the original normal digest in both arms,8,875units.
+Both ordinary and verifier runs agree. This work reduction is for the one
+witness, not a population CPU claim. The earlier win preempts the previously
+visited bad subtree: inwin verifier has0hits to recheck/0MATERIAL, so this is
+not a general cache-clean census. Crossing unpinned searched-frame/overflow
+counts are0; no FD, board or enabler mismatch occurs.
+
+Full769 passes4,854cases/3,858,173assertions,0skipped,own0. All680control
+wins/digests/work/finalFP in768 match i99/746 exactly; no FD/board/enabler
+mismatch. These gates also validate lifecycle762 alongside the boundary fix.
+Evidence crossing766-772 verifies374members, including separate-control772.
+The two red regressions were retained and resolved, not skipped or published
+as a green intermediate. No adoption/default/GT/ledger change.
+
+This corrects shared search lifecycle and boundary coverage, not A's resource
+equations; count it as existing-engine rework. Historical651's quality/CPU
+figures remain source-specific. Rebuild canonicalPGO and measure corrected
+source before a new readiness or cost claim. The adjacent end-step/morph
+fold consumers are listed separately for evaluation in
+constant-leaf-boundary-fold-review.md; no universal fold verdict is inferred.

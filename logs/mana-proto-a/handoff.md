@@ -3888,3 +3888,26 @@ depth-dependent usefulT6, Gods/Cyclonemainmeans and finiteEDF992. Preserve
 all useful/capped findings; do not turn forecast policies into a global switch
 from one example. Evidence archivespayment731-735370,pgo703-712670,
 recovery71025,edf737-74054,horizon741-750401membersverified.
+
+## Session continuation — Codex, 2026-12-12, Maze lifecycle and boundary proof
+
+Reports126–128/checkpoint are authoritative. Separate bugs: native761 repeated
+finite same-seed games on one workerT6/T7 and26646/28690units; game-owned
+aspiration reset762 yields bothT6/26646. Boundary756native original8b0T7
+is independent:772PABfixaloneold/AstillT7/205199;766restores existing
+current-round Manabond/Burgeoning choices at a constant future leaf, both
+old/A nowT6/8875/exactoriginalnormaldigest. Full7694854cases3858173assertions
+0skips;680controls768allplay/work/finalFPexact,0FD/board/enabler mismatches.
+Verifier7670MATERIAL but0inwinhits to recheck; do not claim a clean cache
+census. Currentcrossingunsearched/overflow0. Evidence754-75567members,
+756-76488members,766-772374members verified.
+
+The apparent source recovery754was worker history; serial755allsourcecontrols
+retainoldT6/A T7.758isolatesparallelvsserial. Attempt760_xabvalue_profile
+didnotchangeactualP16deckkey and disablednothing, retained as such.
+
+Currentlocalda33 aspiration commit plus boundary repair are a green batch
+only together (intermediate native8red must not be published alone). No
+adoption/default/GT/ledger. Adjacent fold evaluation beforePGOfreeze in
+constant-leaf-boundary-fold-review.md; corrected-source quality/CPU stillowed.
+Reference770/Windows5106 owners in checkpoint, collect true terminalstatus.

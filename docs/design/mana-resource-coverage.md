@@ -6,39 +6,42 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint — 2026-12-12
 
-Private prototype pushed through d8215273c. Complete whole651 records177,000
-games on frozen i91PGO: fixed-Hollow main69 has8better means,58ties,3worse
-(Gods, Maze, Cyclone),43earlier/6later wins and no lost wins. Balanced
-threadCPU is +10.5%; historical original outcomes/digests are exact, with26
-work-only changes. The detailed report preserves fresh cohorts, every later
-game and all fidelity observations. This is not an adoption pass.
+Private prototype remains unadopted. Latest validated i102 contains these
+separate corrections beyond the historical whole651 source:
 
-The actual Grove data now includes its colorless mode. Canonical playable-exile
-audit normalization and explicit menu/gate cap reports correct the checker
-without waiving legal witnesses. Corrected Goblins remains capped. The
-companion-fee and pump findings retain their exact T5 usefulness evaluations
-and modeling boundaries. See reports109–123 and the raw archives.
+- Captured-prefix SAFE payment context restores EDF1199239T4 in standard/2HG.
+- FIT reports the horizon of its returned pass, removing false proof claims.
+- Previous-decision aspiration resets per game; two identical same-seed games
+  no longer play differently on a reused worker.
+- Current-round crossing-land choices remain searched at a constant future
+  leaf. Original/A Maze1060884 actuald8/b0 now recoverT6, with the original
+  normal digest and8,875units versus205,199. The aspiration-only control
+  stillT7, demonstrating the separate boundary repair.
 
-Captured-prefix correction731 restores EDF1199239T7→T4 with the original
-play digest in standard and2HG. Both capture sites now retain the same SAFE
-payment context used by a complete apply, including an exhausted hook.
-Full735 passes4,851cases/3,858,156assertions,0skipped. All680 controls retain
-win/digest/finalFP;four Awork-only changes remain recorded. This repairs
-certificate integration across callers, not a new mana mechanic.
+Full769 passes4,854cases/3,858,173assertions,0skipped. All680control play/
+work/finalFP are exact against i99,0FD/board/enabler mismatches. The focused
+Maze crossing census has0unsearched decisions/overflow. Its inwin verifier
+has0hits to recheck because the earlier win preempts the bad subtree; do not
+turn that into a general cache-clean claim. Reports122–128 retain every red/
+green result, failed diagnostic attempt and source receipt.
 
-EDF1199992 remainsT7 versusoriginalT6. Trace738 identifies a shallow FIT
-estimate incorrectly reported with its deeper probe's horizon; regression741
-reproduces that classification error before correction743. Final747 is green;
-full748 passes4,852cases/3,858,165assertions with0skips. All680controls retain
-play/finalFP,0FD. Actuald8/b0original/A992allT5 in both formats, so this is
-a finite quality loss, not a demonstrated original coverage miss. Maze1060884 remainsT7 at actuald8/b0 in both original/A, versus
-original normalT6. Their useful retained lines are not strategically excluded.
-See the live checkpoint for current source, test and CI ownership.
+Historical whole651 has177,000games: fixed-Hollow main69 has8better means,
+58ties,3worse (Gods, Maze, Cyclone),43earlier/6later wins and no lost wins;
+balanced threadCPU+10.5%. Those figures describe frozeni91. The newly found
+same-seed history channel requires corrected-source measurement before a
+new population readiness/cost claim; it does not erase the historical raw
+results. CanonicalPGO rebuild and a new matched population remain owed.
 
-The reviewed Cloud/Trace exclusion is supported by an engine-checked resource
-comparison: holding Cloud preserves next-turn Cloud→Drake, whereas the early
-Cloud line cannot pay Drake. Other body-only lines remain candidates for
-evaluation; the card name or the user's expected verdict does not close them.
+Actual Grove C, canonical playable-exile audit input and explicit oracle
+cap reports are corrected. Goblins remains capped; legal reports are not
+waived. Useful EDF1199992T5 is recoverable by both original/A at actuald8/b0;
+its finite quality remains a new-source measurement item.
+
+The reviewed Cloud/Trace resource comparison supports only its stated case:
+holding Cloud preserves next-turn Cloud→Drake, whereas early Cloud cannot
+pay Drake. Other body-only lines remain candidates for evaluation. Adjacent
+boundary-fold consumers are listed in constant-leaf-boundary-fold-review.md,
+without an assumed verdict. See the checkpoint for current source and jobs.
 
 ### Previous measured checkpoint (historical)
 

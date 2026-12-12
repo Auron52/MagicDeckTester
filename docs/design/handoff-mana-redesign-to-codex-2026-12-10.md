@@ -1,21 +1,18 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
-Latest continuation (2026-12-12): read `mana-redesign-checkpoint.md` and report
-§§104–125 before the historical handoff below. Complete whole651 has177,000
-games; fixed-Hollow main69 is8better/58tie/3worse, balancedCPU+10.5%.
-No adoption, default, GT or ledger change. ActualGrove C is corrected;
-audit playable-exile input and cap reporting are repaired without native
-play changes. Pushedf8f9Windows48959842882 remains watched.
+Latest continuation (2026-12-12): read mana-redesign-checkpoint.md and report
+§§122–128 before the historical handoff. Current validated i102 passes
+4,854unitcases/3,858,173assertions/0skips and preserves all680control play/
+work/finalFP. Captured-payment context restoresEDF239T4; actual FIT horizon
+reporting removes false proof claims. Separate per-game aspiration reset fixes
+same-seed worker history (identical gamesT6/T7 becomeT6/T6). Current-round
+crossing-land restoration fixes original/A Maze884 actual8b0T7→T6 with
+originalnormaldigest,205199→8875units. All red/green evidence is retained.
 
-The real EDF1199239 red729 is green with payment-context fix731: both
-standard/2HG restoreT4/exactoriginaldigest. Correction743 independently fixes
-FIT reporting its deeper probe's horizon for a shallow rollout estimate.
-Fresh full748 passes4,852cases/3,858,165assertions,0skipped;680controls retain
-allplay/finalFP, with2Fluctwork-only changes and0FD. SeparateEDF1199992
-remainsT7 versusoldnormalT6, but actuald8/b0original/A both findT5 in both
-formats. This is not a demonstrated original coverage miss. Maze1060884
-actuald8 remainsT7 in bothold/A versusoldnormalT6. The checkpoint owns CI
-and next steps. Evaluate candidate lines before any strategic exclusion.
+Historical whole651177,000games/+10.5%CPU is frozeni91, not new-source metrics.
+No adoption/default/GT/ledger. Adjacent boundary folds need their own evaluation
+before nextPGOfreeze and matched population; see standalone review note.
+Latest source/build/job/Windows owners and exact next steps are in checkpoint.
 
 The original handoff below is historical. Validated i73 global-source and
 capacity work is measured in the completed 142,000-game run: eight better

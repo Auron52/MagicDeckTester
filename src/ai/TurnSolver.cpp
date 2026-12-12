@@ -127909,13 +127909,15 @@ static bool FaceUpUncoveredPending(const GameState& state)
 // (+ each dumped land's as-enters choice) and Burgeoning's which-land per trigger on the opponent's land play.
 // Live when the state's pin does not cover the crossing and a source of ours could ask: a Manabond with a non-empty
 // hand, or a Burgeoning with a land in hand while the opponent plays lands. Same scope as the face-up axis above
-// (beyond the horizon -- a narrowed playout, the d0 runner -- the front is the permitted playout greedy; at a
-// constant-leaf edge a deeper pass searches the crossing; human play answers the prompts). Each ordinal's width is
+// (beyond the horizon -- a narrowed playout, the d0 runner -- the front is the permitted playout greedy;
+// human play answers the prompts). A constant next-turn leaf does not fold this axis: these puts occur
+// in the CURRENT round and may win before that leaf (Maze1060884's Burgeoning -> off-main activation).
+// Each ordinal's width is
 // learned per crossing (t_crossing_land_probe), the Defense of the Heart odometer shape. False for every other deck.
 static bool CrossingLandUncoveredPending(const GameState& state)
 {
     if (!state.deck_has_crossing_land_put || state.scripted_crossing_lands >= 0 || g_bp_enum_depth != 0
-        || t_rollout_narrow || HumanPlayActive() || EchoEdgeFoldHere(state)) { return false; }
+        || t_rollout_narrow || HumanPlayActive()) { return false; }
     const int me = state.active_player_index;
     bool manabond = false, burgeoning = false;
     for (const Permanent& p : state.battlefield)
@@ -128081,7 +128083,7 @@ long long TurnSolver::FaceUpSearchedFrameUnpinnedForTest() { return faceupcensus
 // TakeCrossingLandRank) -- Manabond's yes/no, each dumped land's as-enters value, Burgeoning's which-land. An
 // UNPINNED decision with a real choice is classified exactly like the face-up census above: searched-frame (no
 // BoundaryFan covered the crossing -- must read 0), playout beyond the horizon / the d0 runner (permitted),
-// constant-leaf edge (the identity fold), outside any search, or the executor's real crossing (the committed line
+// outside any search, or the executor's real crossing (the committed line
 // recorded nothing and ChooseRealCrossingLands did not decide it). `overflow` counts decisions past the pin's 12
 // ordinals inside a fanned crossing (each takes its front unsearched: must read 0, or the pin needs widening).
 // =2 prints each searched-frame / overflow hit; =3 also its caller chain (Linux: offsets for `addr2line -f -C -e mtg`).
@@ -128102,7 +128104,6 @@ static void Note(const GameState& s, int width, bool overflow)
     if (HumanPlayActive() || !greedywindow::InWindow(0)) { g_outside.fetch_add(1, std::memory_order_relaxed); return; }
     if (t_rollout_narrow || (g_rollout_nest > 0 && t_echo_rollout_turn_depth <= 0))
     { g_narrow.fetch_add(1, std::memory_order_relaxed); return; }
-    if (EchoEdgeFoldHere(s)) { g_edge.fetch_add(1, std::memory_order_relaxed); return; }
     g_searched.fetch_add(1, std::memory_order_relaxed);
     if (loud) { std::fprintf(stderr, "[crossing-land] SEARCHED-FRAME unpinned decision: seed=%llu T%d width=%d "
                              "nest=%d echo_td=%d narrow=%d bp=%d probe=%d active=%d\n",
