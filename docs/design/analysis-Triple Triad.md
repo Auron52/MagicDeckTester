@@ -1,3 +1,9 @@
+## Native rollout depth context WIP — 2026-12-12T20:00:58.743874+00:00
+
+Separate two-file native-turn-depth-v2 before snapshot matches frozen V46 exactly. Root6348d5/6fc348/e373ac bounded production static PASS: native optional Frame uses authoritative turn_depth across returned-plan apply/combat/M2, restores on every return and resets before crossing; legacy unchanged. Fixture corrected1b3a12 clears per-game caches before every outer-frame comparison and names combat on an extra turn. It uses free exile E11, old tapped E10 and cast cap1, covering first-turn overrides and entry-extra depth refund without a warm-cache shortcut. Owned WIP patch/JSON archived; UNADOPTED/UNBUILT, no runtime claim. Next verification must explicitly include native rollout horizon:* and require35registration/21isolated.
+
+V46 original2040/session36398 remains exclusive, source7097730fa frozen3790+1837+3scripts, build still in progress at last actual670e73. Owner2012 next20:10:49/2h20:05:50, root4413 next20:01:57, standby152 next20:11:51. Same goal ACTIVE/solewriter and protected jobs unchanged.
+
 ## V46 frozen verification launched — 2026-12-12T19:54:36.374903+00:00
 
 Source7097730fa63c86f1d3d1c66dff5208686265858f pushedcd5b61/0. Setup9b0052/f73d35 and terminal48acb5/0 verify3790 source/input+1837 external+3scripts unchanged, exactly2 production/test paths differ from V45. Originalb19487/session36398; exclusive2040 stores true terminal before persistence. Wrapper2957736/start55600421 exactS verified in v46/wrapper-identity.json. Expected34registrations/20isolated, then full guarded Human/continuation/focus/prune/routine/actualwriter/DOM stages. Small2-slot4GiB lane; no source/script/input/dependency changes through genuine terminal+afterproof. V40 remains last combined PASS; V45 default19 PASS/HumanRED preserved7505186dc.
