@@ -1,0 +1,33 @@
+{
+  "original": {
+    "chunk_id": "ec665e",
+    "wall_time_seconds": 4.58140283,
+    "exit_code": 1,
+    "original_token_count": 0,
+    "output": ""
+  },
+  "after": {
+    "paths": 3790,
+    "external_paths": 1837,
+    "changed": []
+  },
+  "members": {
+    "actual-tool-result.json": "a99910e95f9b2cbbbd16c1cd419e4988e8de088557150eaa188ef0374f9e4223",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after.json": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430",
+    "before.json": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430",
+    "body.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "build.log.gz": "8829c8189f60b8edf51d8a49210f34eedbccf47966676796726eb96dfc611f0e",
+    "check-registration.py": "034720d016679b3f4d0cc4ffd62791d8c5ce8645f921634d2d7093b5dbd159e8",
+    "exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "focused.log.gz": "82d985cd883088c769a159be7ec5a39470c544f3b14238b574331f39fa664f3c",
+    "frozen.json": "0fa363d33da55d6c91cc20b8323773a6cdfb335c3cb585b0a6fe655ebd84bfa8",
+    "pid": "8552d135e22c9e94115018d683ffd5ea6735b5e4e5789efcbbb2c696fe111601",
+    "registration.log.gz": "60e07d3cf73ceb28b165c5cb38719703927f9b8f724ebf5397e02247a233d8fe",
+    "run.sh": "9efef8d7f48828bd17eab2b7233578f007ddfc6d82ec04e4bf4030bf4d94e53d",
+    "setup-changed.json": "92507f5c6e151e138312bfd1414770176d7f1cc0d0c96f2b2ce0ac4589899d93",
+    "verified-launch.json": "1e096e253ba1e2ff31331f21cee6d5e27fa64f7aa336a34e0db726b49f2348e3",
+    "verify.py": "8e350bfdd1a620e8ba962e0738e79a8e9424cea1c7e891160c525af03e680d27"
+  }
+}
