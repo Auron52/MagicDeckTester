@@ -1,5 +1,5 @@
 {
-  "stage": "UNADOPTED/UNBUILT; V43 frozen dependency; source-left snapshots; final defensive review pending",
+  "stage": "ADOPTED for fresh V48 verification; UNBUILT",
   "scope": "Owned declaration and effect primitives only. No real/forecast host, full node search, viewer, simultaneous sacrifice or APNAP closure.",
   "files": [
     {
@@ -22,5 +22,7 @@
       "before": "1335b15d572d804496363dbbe291d6f700a11e19f86e5e2d8d1e03cc2cf25a5e",
       "after": "74018a4a7d52822e127f978a24704c146d88a37819dbf1825b2b13a4af202267"
     }
-  ]
+  ],
+  "root_static_review": "21797e/b67cf7 bounded primitive static/API/setup PASS; all current-before existing bytes exact bec63e",
+  "utc": "2026-12-12T20:14:09.580152+00:00"
 }

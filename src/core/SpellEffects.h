@@ -20,6 +20,7 @@
 #include "HandEntry.h"                 // EnterHand: THE choke point every hand entry routes through
 #include "ManaPool.h"
 #include "GameLogger.h"                // g_reveal_logger: capture scry/dig reveals (real play only)
+#include "AttackDefenders.h"
 #include "OpponentDeck.h"               // TakeFromTop: THE mill primitive (sets opponent_decked)
 #include "LandAbilityLoss.h"            // Blood Sun: LandNonManaAbilitiesSuppressed / EffectiveLandDef
 #include "RevelationPackages.h"         // Blood Sun step 6: Diabolic Revelation's package encoding
@@ -30598,6 +30599,111 @@ inline void ApplyBattleCry(GameState& state, int controller,
 // through SacrificePermanentAt (graveyard, death watchers) + FireOppCreatureDies. `attacker_indices` is
 // REMAPPED in place across the erases (a spawn sits at a lower battlefield index than a creature we
 // cast later). Gated on GameState::deck_has_annihilator: one bool test per combat elsewhere.
+// Validate the physical declaration once, BEFORE attack triggers. Consumers
+// retain this event-time source even if its permanent later leaves combat.
+inline std::optional<DeclaredAttackTriggers> CaptureDeclaredAttackTriggers(const GameState& state,
+    int controller, const std::vector<int>& attackers, const AttackDefenderDeclarations& declarations,
+    int declared_n = -1)
+{
+    if (!AttackDefenderDeclarationsLegal(state,controller,attackers,declared_n,declarations))
+    { return std::nullopt; }
+    DeclaredAttackTriggers triggers;
+    const int n = DeclaredSpan(attackers,declared_n);
+    for (int k = 0; k < n; ++k)
+    {
+        const auto& attacker = state.battlefield[static_cast<std::size_t>(attackers[static_cast<std::size_t>(k)])];
+        const auto* def = CardDatabase::Instance().LookupCached(attacker.card);
+        triggers.push_back({attacker.card,DeclaredDefenderHead(declarations,attacker.card.m_number),
+            def ? def->params.annihilator : 0,def ? def->params.attack_exile_defender_top : 0});
+    }
+    return triggers;
+}
+
+inline void ApplyAnnihilatorToDeclaredHeads(GameState& state, int controller,
+    std::vector<int>& attackers, const DeclaredAttackTriggers& triggers)
+{
+    if (!DeclaredAttackTriggerHeadsLegal(state,triggers))
+    { throw std::invalid_argument("invalid captured attack defender head"); }
+    if (controller != 0) { return; }
+    int totals[3]{};
+    for (const auto& trigger : triggers) { totals[trigger.defender_head] += trigger.annihilator; }
+    if (state.deck_has_free_turn && FreeTurnsOn() && FreeTurnAnnihilatorFairOn())
+    {
+        for (int head = 1; head <= 2; ++head)
+        {
+            if (totals[head] > 0 && opponentdeck::AnnihilatorWouldKeepPermanent(state,totals[head],head))
+            { state.annihilator_lock_veto = true; }
+        }
+    }
+    for (const auto& trigger : triggers)
+    {
+        if (trigger.annihilator <= 0) { continue; }
+        // The passive defender chooses its oldest N physical permanents before
+        // the event. A death watcher cannot make a new permanent another victim.
+        std::vector<int> victims;
+        for (const auto& permanent : state.battlefield)
+        {
+            if (opponentdeck::HeadControls(permanent,trigger.defender_head))
+            { victims.push_back(permanent.card.m_number); }
+            if (static_cast<int>(victims.size()) == trigger.annihilator) { break; }
+        }
+        std::string gone;
+        for (int number : victims)
+        {
+            const auto victim = std::find_if(state.battlefield.begin(),state.battlefield.end(),
+                [&](const Permanent& permanent)
+                { return permanent.card.m_number == number && opponentdeck::HeadControls(permanent,trigger.defender_head); });
+            if (victim == state.battlefield.end()) { continue; }
+            const int index = static_cast<int>(victim-state.battlefield.begin());
+            const bool creature = victim->card.IsCreature();
+            if (!gone.empty()) { gone += ", "; }
+            gone += victim->card.m_name.str();
+            std::vector<int> attacking_numbers;
+            for (int attacker : attackers)
+            {
+                if (attacker >= 0 && static_cast<std::size_t>(attacker) < state.battlefield.size())
+                { attacking_numbers.push_back(state.battlefield[static_cast<std::size_t>(attacker)].card.m_number); }
+            }
+            SacrificePermanentAt(state,1,index);
+            if (creature) { FireOppCreatureDies(state,1); }
+            attackers.clear();
+            for (int attacking_number : attacking_numbers)
+            {
+                const auto live = std::find_if(state.battlefield.begin(),state.battlefield.end(),
+                    [attacking_number](const Permanent& permanent)
+                    { return permanent.card.m_number == attacking_number; });
+                if (live != state.battlefield.end())
+                { attackers.push_back(static_cast<int>(live-state.battlefield.begin())); }
+            }
+        }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number,"trigger",trigger.source.m_name.str() + " annihilator "
+                + std::to_string(trigger.annihilator) + ": opponent head " + std::to_string(trigger.defender_head)
+                + " sacrifices " + (gone.empty() ? std::string("nothing (no permanents)") : gone));
+        }
+    }
+}
+
+inline void ApplyDeclaredAttackExileDefenderTop(GameState& state, int controller,
+                                               const DeclaredAttackTriggers& triggers)
+{
+    if (!DeclaredAttackTriggerHeadsLegal(state,triggers))
+    { throw std::invalid_argument("invalid captured attack defender head"); }
+    if (controller != 0 || !state.opponent_library_dealt) { return; }
+    for (const auto& trigger : triggers)
+    {
+        if (trigger.exile_top <= 0) { continue; }
+        const int exiled = opponentdeck::TakeFromHeadTop(state,trigger.exile_top,trigger.defender_head);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number,"trigger",trigger.source.m_name.str()
+                + " attacks: opponent head " + std::to_string(trigger.defender_head)
+                + " exiles " + std::to_string(exiled) + " cards from the top of their library");
+        }
+    }
+}
+
 inline void ApplyAnnihilator(GameState& state, int controller, std::vector<int>& attacker_indices,
                              int declared_n = -1)
 {

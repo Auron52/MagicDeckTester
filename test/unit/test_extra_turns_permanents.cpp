@@ -596,3 +596,117 @@ TEST_CASE("native opponent decking: post-attack foreign Eldrazi legend trigger c
     opponentdeck::EndOfTurnDraw(state);
     CHECK(OpponentHasLost(state));
 }
+
+
+TEST_CASE("native combat defenders: an owned physical declaration exiles only the declared head")
+{
+    Load(); HumanPlaySuppress autonomous;
+    GameState initial; initial.triad_rules_observable = true;
+    initial.opponent_library_dealt = true; initial.opponent2_slot = 0;
+    initial.players[1].life = 100;
+    Put(initial,"Ulamog, the Ceaseless Hunger",7);
+    for (int n = 0; n < 21; ++n)
+    { initial.players[1].library.push_back(Copy("Forest",opponentdeck::kNumberBase+n)); }
+    for (int n = 0; n < 20; ++n)
+    {
+        Card card = Copy("Forest",opponentdeck::kNumberBase2+n);
+        card.m_origin_head = Card::OriginHead::Opponent2;
+        initial.opponent2_library.push_back(card);
+    }
+    const std::vector<int> attackers{0};
+    const AttackDefenderDeclarations head2{{7,2}};
+    REQUIRE(AttackDefenderDeclarationsLegal(initial,0,attackers,-1,head2));
+    GameState state = initial;
+    const auto captured = CaptureDeclaredAttackTriggers(state,0,attackers,head2);
+    REQUIRE(captured.has_value());
+    for (int bad_head : {-1,3})
+    {
+        auto malformed = *captured; malformed.front().defender_head = bad_head;
+        GameState invalid = initial;
+        auto indices = attackers;
+        CHECK_THROWS_AS(ApplyAnnihilatorToDeclaredHeads(invalid,0,indices,malformed),std::invalid_argument);
+        CHECK_THROWS_AS(ApplyDeclaredAttackExileDefenderTop(invalid,0,malformed),std::invalid_argument);
+        CHECK(invalid.battlefield.size() == initial.battlefield.size());
+        CHECK(invalid.opponent2_library.size() == 20); CHECK(invalid.exile.empty());
+        CHECK(indices == attackers);
+    }
+    state.battlefield.clear(); // source departure does not remove its triggered ability
+    ApplyDeclaredAttackExileDefenderTop(state,0,*captured);
+    CHECK(state.players[1].library.size() == 21);
+    CHECK(state.opponent2_library.empty());
+    REQUIRE(state.exile.size() == 20);
+    for (int n = 0; n < 20; ++n)
+    {
+        CHECK(state.exile[static_cast<std::size_t>(n)].m_number == opponentdeck::kNumberBase2+n);
+        CHECK(state.exile[static_cast<std::size_t>(n)].m_origin_head == Card::OriginHead::Opponent2);
+    }
+    CHECK_FALSE(OpponentHasLost(state));
+    opponentdeck::SecondHeadDraw(state);
+    CHECK(OpponentHasLost(state));
+    // Reject missing, stale, duplicate and unavailable heads before any exile.
+    for (const AttackDefenderDeclarations bad : {AttackDefenderDeclarations{},
+        AttackDefenderDeclarations{{99,2}},AttackDefenderDeclarations{{7,3}},
+        AttackDefenderDeclarations{{7,1},{7,2}}})
+    {
+        GameState invalid = initial;
+        CHECK_FALSE(AttackDefenderDeclarationsLegal(invalid,0,attackers,-1,bad));
+        CHECK_FALSE(CaptureDeclaredAttackTriggers(invalid,0,attackers,bad).has_value());
+        CHECK(invalid.exile.empty()); CHECK(invalid.opponent2_library.size() == 20);
+    }
+    GameState solo = initial; solo.opponent2_slot = opponentdeck::kNoOpponentSlot;
+    CHECK_FALSE(AttackDefenderDeclarationsLegal(solo,0,attackers,-1,head2));
+    // A creature put into combat after declaration has no new trigger.
+    GameState none = initial;
+    const AttackDefenderDeclarations empty;
+    const auto no_triggers = CaptureDeclaredAttackTriggers(none,0,attackers,empty,0);
+    REQUIRE(no_triggers.has_value());
+    ApplyDeclaredAttackExileDefenderTop(none,0,*no_triggers);
+    CHECK(none.exile.empty());
+}
+
+TEST_CASE("native combat defenders: annihilator follows each physical attacker and preserves other heads")
+{
+    Load(); HumanPlaySuppress autonomous;
+    GameState state; state.triad_rules_observable = true;
+    state.deck_has_annihilator = true; state.opponent2_slot = 0;
+    // Interleave both heads ahead of our sources to exercise index repair.
+    for (int n = 0; n < 6; ++n)
+    {
+        for (int head : {1,2})
+        {
+            const int number = (head == 1 ? opponentdeck::kNumberBase : opponentdeck::kNumberBase2)+n;
+            Put(state,"Forest",number);
+            auto& land = state.battlefield.back(); land.controller_index = land.owner_index = 1;
+            land.card.m_origin_head = head == 1 ? Card::OriginHead::Player1 : Card::OriginHead::Opponent2;
+        }
+    }
+    Put(state,"Emrakul, the Aeons Torn",7);
+    Put(state,"Ulamog, the Infinite Gyre",8);
+    std::vector<int> attackers{12,13};
+    const AttackDefenderDeclarations declarations{{7,2},{8,1}};
+    REQUIRE(AttackDefenderDeclarationsLegal(state,0,attackers,-1,declarations));
+    const auto captured = CaptureDeclaredAttackTriggers(state,0,attackers,declarations);
+    REQUIRE(captured.has_value());
+    // One source leaves after declaration; its own trigger remains in the snapshot.
+    state.battlefield.pop_back(); attackers.pop_back();
+    ApplyAnnihilatorToDeclaredHeads(state,0,attackers,*captured);
+    CHECK(state.opponent2_graveyard.size() == 6);
+    CHECK(state.players[1].graveyard.size() == 4);
+    CHECK(std::count_if(state.battlefield.begin(),state.battlefield.end(),[](const Permanent& permanent)
+        { return opponentdeck::HeadControls(permanent,1); }) == 2);
+    CHECK(std::none_of(state.battlefield.begin(),state.battlefield.end(),[](const Permanent& permanent)
+        { return opponentdeck::HeadControls(permanent,2); }));
+    REQUIRE(attackers.size() == 1);
+    CHECK(state.battlefield[static_cast<std::size_t>(attackers[0])].card.m_number == 7);
+    for (const Card& card : state.opponent2_graveyard)
+    { CHECK(card.m_origin_head == Card::OriginHead::Opponent2); }
+    // Fewer permanents belonging to the declared head never consumes its teammate's.
+    GameState one; one.triad_rules_observable = true; one.deck_has_annihilator = true; one.opponent2_slot = 0;
+    Put(one,"Forest",opponentdeck::kNumberBase); one.battlefield.back().controller_index = 1;
+    Put(one,"Emrakul, the Aeons Torn",7);
+    std::vector<int> source{1};
+    const auto empty_head = CaptureDeclaredAttackTriggers(one,0,source,AttackDefenderDeclarations{{7,2}});
+    REQUIRE(empty_head.has_value());
+    ApplyAnnihilatorToDeclaredHeads(one,0,source,*empty_head);
+    CHECK(one.battlefield.size() == 2); CHECK(one.players[1].graveyard.empty());
+}

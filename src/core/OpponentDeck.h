@@ -382,10 +382,11 @@ inline bool CastableWith(const CardDefinition* d, const HeadMana& m)
 // had cast the nonland PERMANENT cards in its hand it could afford (CastableWith its head's lands; MDFCs by their
 // front face, the placeholder sorcery never) would have had more than `total` permanents, so kept one? Both heads
 // (2HG: the defending team's shared board; each hand on its own head's lands). A check only: no state changes.
-inline bool AnnihilatorWouldKeepPermanent(const GameState& state, int total)
+inline bool AnnihilatorWouldKeepPermanent(const GameState& state, int total, int defender_head = 0)
 {
     int real = 0;
-    for (const Permanent& p : state.battlefield) { if (p.controller_index == 1) { ++real; } }
+    for (const Permanent& p : state.battlefield)
+    { if (defender_head == 0 ? p.controller_index == 1 : HeadControls(p,defender_head)) { ++real; } }
     if (real > total) { return false; }   // it keeps a real permanent: the lock check reads the board as usual
     int virt = 0;
     auto count_hand = [&](const std::vector<Card>& hand, int head) {
@@ -397,8 +398,9 @@ inline bool AnnihilatorWouldKeepPermanent(const GameState& state, int total)
             if (CastableWith(d, m)) { ++virt; }
         }
     };
-    count_hand(state.players[1].hand, 1);
-    if (HasSecondHead(state)) { count_hand(state.opponent2_hand, 2); }
+    if (defender_head == 0 || defender_head == 1) { count_hand(state.players[1].hand, 1); }
+    if ((defender_head == 0 || defender_head == 2) && HasSecondHead(state))
+    { count_hand(state.opponent2_hand, 2); }
     return real + virt > total;
 }
 
@@ -488,19 +490,22 @@ inline bool ProjectsEmptyLibraryLoss(const GameState& state)
 // a mill kill invisible to every within-turn win check and the search would never steer toward it.
 // Native Triad states do not apply that projection (see ProjectsEmptyLibraryLoss).
 // That is precisely the Dragonstorm go-off that executed as a kill zero times.
-inline int TakeFromTop(GameState& state, int n)
+inline int TakeFromHeadTop(GameState& state, int n, int head)
 {
-    if (!state.opponent_library_dealt || n <= 0) { return 0; }
-    Player& opp = state.players[1];
+    if (!state.opponent_library_dealt || n <= 0
+        || (head != 1 && !(head == 2 && HasSecondHead(state)))) { return 0; }
+    auto& library = head == 2 ? state.opponent2_library : state.players[1].library;
     int taken = 0;
-    for (; taken < n && !opp.library.empty(); ++taken)
+    for (; taken < n && !library.empty(); ++taken)
     {
-        state.exile.push_back(opp.library.front());
-        opp.library.erase(opp.library.begin());
+        state.exile.push_back(library.front());
+        library.erase(library.begin());
     }
-    if (opp.library.empty() && ProjectsEmptyLibraryLoss(state)) { state.opponent_decked = true; }
+    if (library.empty() && ProjectsEmptyLibraryLoss(state)) { state.opponent_decked = true; }
     return taken;
 }
+inline int TakeFromTop(GameState& state, int n)
+{ return TakeFromHeadTop(state,n,1); }
 
 // Literal mill: cards move from the opponent's library into their graveyard.
 // Keep the same immediate deck-out projection as TakeFromTop: the passive

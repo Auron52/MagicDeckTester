@@ -1,3 +1,9 @@
+## Defending-head primitives adopted for verification — 2026-12-12T20:14:09.580152+00:00
+
+Following preserved V47 combined PASS7f31d6062, all3 existing current-before byte checks and new-header absence checks passed. Adopted exactly4 reviewed files from combat-defender-primitive-v1 (root21797e/b67cf7 static PASS): physical declaration validation, captured event-time source/head/effect counts, owner-preserving selected-head exile and per-head annihilator with index repair. Two primitive families cover source departure, malformed captured heads, physical origin/exact head, delayed failed-draw loss and independent annihilator victims. Fresh V48 required37registration/23isolated; full existing gates retained. These APIs remain unbound to actual/forecast combat, searched node and viewer; sequential sacrifice callbacks/simultaneous/APNAP stay OPEN.
+
+Separate defender-node-v1 draft is scratch-only/unreviewed, no adoption. Owner2091 next20:35:49/2h22:05:50; root4458 next20:26:57; standby155/session3881/PID2961391/start55711888 next20:36:51.733086 freshack/access. Same goal ACTIVE/solewriter and protected jobs unchanged.
+
 ## V47 genuine combined PASS preserved — 2026-12-12T20:13:42.312001+00:00
 
 Original2071/478b46 exit0 stored before persistence841fce/0; read3fd22a confirms fresh build/35registration/hookaudit PASS. Default21/1672 and Human+Unpruned21/1936 PASS; continuation1/41; focus161/7935(sig302/0); Human158/8313(sig186/0); prune1/17; routine756/2,741,400(sig9342/0). Actual writer+DOM PASS. Body/after/outer0, all3790 source/input+1837 external+3scripts unchanged. Original/scripts/logs/proofs archived logs/codex-triple-v4-foundation/v47. Last combined PASS nowV47; native authoritative turn-depth packet validated, no combat-node/deck admission.
