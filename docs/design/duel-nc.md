@@ -380,9 +380,8 @@ both sides K = 4); **NA** = K = 1, `nc_known` on (isolates public card knowledge
 `nc_known` off (identical determinisation: the K=1 known-off smoke of bin1 is byte-identical to binland, 21/21).
 
 **Paired results** (EE = side A win %; `se` paired; `cpu` = duel CPU ratio new/old; final for NK: 1195 common duels, ab4
-lacks 4; NA: 1184 of 1199, the 13 missing are all EE seed e058 (critter g14n, dragons g01n, galadriel g10n, giants g19,
-hydras g15n, landfall g13, merfolk g11, merfolkturns g03n / g14n / g15n, snow g07, spirits g18n, stompy g07n), still in
-the A/B's serial tail when this was written):
+lacks 4; NA: final, 1195 common duels -- the 13 EE-seed-e058 duels that were still in the serial tail when this was
+first written all landed with no flip; `nck/ab/DONE`, report `build/scratch/duel/nckK/nck_ab_DONE_rep.txt`):
 
 ```
 group                n     old     new  (se)   d pp    se ->EE ->op   cpu
@@ -413,33 +412,33 @@ stompy              60   21.7%   20.0% (5.2)   -1.7   3.8    2    3  4.49
 ```
 ```
 group                n     old     new  (se)   d pp    se ->EE ->op   cpu
-ALL               1184   41.4%   41.9% (1.4)   +0.5   0.5   18   12  1.05
-non-burn          1004   47.2%   47.8% (1.6)   +0.6   0.5   18   12  1.05
+ALL               1195   41.2%   41.7% (1.4)   +0.5   0.5   18   12  1.03
+non-burn          1015   46.9%   47.5% (1.6)   +0.6   0.5   18   12  1.03
 burn (3)           180    8.9%    8.9% (2.1)   +0.0   0.0    0    0  1.04
 ------------------------------------------------------------------------------------
 antilife            60   18.3%   20.0% (5.2)   +1.7   2.9    2    1  0.82
 boars               60   51.7%   53.3% (6.4)   +1.7   1.7    1    0  0.98
 burn                60   16.7%   16.7% (4.8)   +0.0   0.0    0    0  1.04
 creature_giving     60   75.0%   75.0% (5.6)   +0.0   2.4    1    1  1.12
-critter             58   29.3%   29.3% (6.0)   +0.0   0.0    0    0  1.07
+critter             59   28.8%   28.8% (5.9)   +0.0   0.0    0    0  1.06
 cyclone             60   80.0%   81.7% (5.0)   +1.7   2.9    2    1  1.11
-dragons             59   45.8%   47.5% (6.5)   +1.7   3.0    2    1  0.98
+dragons             60   45.0%   46.7% (6.4)   +1.7   2.9    2    1  0.94
 elementals          60   45.0%   41.7% (6.4)   -3.3   4.1    2    4  1.16
-galadriel           59   13.6%   13.6% (4.5)   +0.0   0.0    0    0  1.02
-giants              59   61.0%   59.3% (6.4)   -1.7   1.7    0    1  1.15
-hydras              59   61.0%   61.0% (6.3)   +0.0   0.0    0    0  1.03
-landfall            58   65.5%   67.2% (6.2)   +1.7   3.0    2    1  1.02
-merfolk             59   25.4%   25.4% (5.7)   +0.0   0.0    0    0  1.01
-merfolkturns        57   52.6%   52.6% (6.6)   +0.0   0.0    0    0  0.98
+galadriel           60   13.3%   13.3% (4.4)   +0.0   0.0    0    0  1.02
+giants              60   61.7%   60.0% (6.3)   -1.7   1.7    0    1  1.14
+hydras              60   60.0%   60.0% (6.3)   +0.0   0.0    0    0  1.03
+landfall            59   64.4%   66.1% (6.2)   +1.7   3.0    2    1  0.93
+merfolk             60   25.0%   25.0% (5.6)   +0.0   0.0    0    0  1.01
+merfolkturns        59   52.5%   52.5% (6.5)   +0.0   0.0    0    0  0.96
 modernrwburn        60    5.0%    5.0% (2.8)   +0.0   0.0    0    0  1.03
 onedropburn         60    5.0%    5.0% (2.8)   +0.0   0.0    0    0  1.04
 pd                  60   58.3%   60.0% (6.3)   +1.7   3.8    3    2  1.05
 snow                58   63.8%   67.2% (6.2)   +3.4   2.4    2    0  1.08
-spirits             59   33.9%   33.9% (6.2)   +0.0   0.0    0    0  1.08
-stompy              59   22.0%   23.7% (5.5)   +1.7   1.7    1    0  1.06
+spirits             60   33.3%   33.3% (6.1)   +0.0   0.0    0    0  1.08
+stompy              60   21.7%   23.3% (5.5)   +1.7   1.7    1    0  1.04
 ```
 CPU per EE own turn: NK 56.4 s vs 7.7 s (x7.3), NA 8.0 s vs 7.4 s (x1.08). EE's forecasts of the opponent: NK x4.3,
-NA x1.08. Total duel CPU: NK 228.0 vs 52.1 core-h (x4.38), NA 53.2 vs 50.7 (x1.05).
+NA x1.08. Total duel CPU: NK 228.0 vs 52.1 core-h (x4.38), NA 53.8 vs 52.1 (x1.03, final).
 
 **K = 4 (NK): no gain, 4.4x the CPU, and a defect in the measured K.**
 * Where the flips come from. EE's own play diverges first in 161 of the 217 flipped duels (102 of them in round 1);
@@ -466,7 +465,7 @@ NA x1.08. Total duel CPU: NK 228.0 vs 52.1 core-h (x4.38), NA 53.2 vs 50.7 (x1.0
   decision budget, so it scales with K x candidates, and the duplicate @-keys inflated the candidate count); the
   opponent's x10.9; total duel CPU 227.4 vs 51.7 core-h (x4.4).
 
-**nc_known (NA): +0.5 pp (se 0.5), 1.06x CPU.** 30 flips (18 ->EE / 12 ->opp); burn 0 flips. Duels without public
+**nc_known (NA): +0.5 pp (se 0.5), 1.03x CPU (final, 1195 pairs).** 30 flips (18 ->EE / 12 ->opp); burn 0 flips. Duels without public
 knowledge are byte-identical by construction (unit test; the K=1 known-on smoke differs only in elementals e004_g15).
 Traced replays of four NA flips (`build/scratch/duel/nckland/fr2`, bin1, nc_known on vs off, each reproducing its
 A/B game): the knowledge comes from tutor reveals (Flamekin Harbinger's revealed top in Elementals, EE's own Sterling
@@ -493,7 +492,56 @@ EE's. So the K = 4 flips are the root-key defect plus the re-deal a changed fetc
 **Known flips from earlier changes, at K = 4** (`build/scratch/duel/nckland/asflip`, fixed binary on the
 always-sweep + HEX base: arm L1 = K = 1, LA = K = 4 for EE only (`a_nc_k` 4, `b_nc_k` 1), both nc_known on): the 27
 always-sweep "->opp" keys (c11fix5 report) and the two HEX Merfolk keys (merfolk e049_g06n, e064_g11; c11fix7 HX vs
-LDm). See 7.7 for its status. In the NK A/B (binland base, both sides K = 4) merfolk e049_g06n is also ->opp.
+LDm). In the NK A/B (binland base, both sides K = 4) merfolk e049_g06n is also ->opp. **Result (binary 79b517020,
+i.e. with the root-key fix but before the no-win fix below):** L1 reproduces the loss in 26 of the 29 keys (24 of the 27
+always-sweep keys -- boars e002_g11, elementals e072_g01 and pd e038_g19 are EE wins on this base -- and both HEX keys).
+LA (EE-only K = 4) turns **15 of those 26 losses into EE wins** (14 of 24 always-sweep: antilife e028_g17, boars
+e022_g09n, burn e014_g08n, creature_giving e068_g05n, critter e002_g18n, elementals e000_g15, giants e002_g06n /
+e014_g05n, merfolkturns e002_g18n, mill e113_g02, pd e002_g10n / e025_g16, spirits e066_g09, stompy e037_g00; and HEX
+merfolk e064_g11) and **newly loses none** (the 3 L1 wins stay wins). 6 of the 29 are byte-identical under K = 4 (boars
+e055_g14n, elementals e072_g01, merfolk e049_g06n, merfolkturns e058_g14n, snow e031_g12, stompy e076_g00n), so 15 of
+the 21 perturbed losses became wins. CPU: total x3.89, EE's own turn x9.1 (17.8 vs 2.0 s per turn). **Not a K verdict:**
+the keys were selected as EE losses, so any perturbation can only flip them toward EE (regression to the matchup's base
+rate); it shows K = 4 for EE does not reproduce the always-sweep / HEX losses, and the valid measurement (below) decides.
+
+**A second defect: a playable candidate with no win on a sample was scored "absent" (fixed in 64eca3393).** The fixed-key
+runs still dropped many candidates: `nckland/smoke4` (21 smoke duels, K = 4, 79b517020) dropped 38% of EE's candidates
+(94 / 247 in multi-candidate decisions; the defective `nck/smoke4` 55%, 171 / 309), and `nckland/fx` 36% (32 / 89). The
+`[nc-k] cand ... wt:` lines of `fx` showed the shape: the idle pass (`<pass>`, playable on every sample by construction)
+was -1 on some samples, and in several decisions EVERY candidate was -1 on one sample (seed 8200066 T5: sample 1's own
+search returned no line, so all four candidates were dropped and sample 0's answer played by default). Cause:
+`FSLineWin` keeps a line only for a plan that wins inside the horizon (its best starts at max_turns + 1 with no phases),
+so the search restricted to a playable candidate that wins nowhere on that sample returns no line (`<none>`), and the
+stage-2 check "the returned key is the candidate" scored it -1 = absent. It is the sweeper-shaped sample the aggregate
+exists to count, not a plan that sample cannot play. Fix: the root filter counts the plans it admitted
+(`RootFilter::admitted`); `nck::SampleValue`: admitted + no line = NO WIN on that sample (max_turns + 1), not admitted =
+absent (-1). Unit test "a playable plan that wins nowhere on a sample scores no-win there, not absent". The trace now prints
+no-win as `nw` and a true absence with the key the search returned (`[nc-k]   absent cand ...`); the `[nc-k]` line gains
+`nowin=`. **Re-traced (`nckland/fx2`, the six keys at K = 4 on 64eca3393):** EE drops 32 / 89 -> 2 / 75 (3%), the
+opponent 13 / 31 -> 0 / 23; the 2 remaining are idle passes with no win on ANY sample (nothing to play, correctly
+dropped); **0 true absences** (no `absent cand` line), 52 + 18 no-win sample values. No other sample-specific key part was
+found (the coarse parts of the key -- a fetch activation's target, the colour of Utopia Sprawl -- merge decisions, they
+never split one).
+
+**T1 at K = 4 on the fixed binary (`fx` / `fx2`, the six keys):** every key plays a T1 land (cyclone e023_g10 now
+plays Windswept Heath, cracks it and casts Utopia Sprawl, where the defective K = 4 played no land); the fetch + Aura
+plans are scored on every sample (critter e068_g19 T1: fetch + Sprawl 7 6 6 7 vs Temple Garden + Sprawl 7 6 6 6 -- kept,
+and outscored by one sample's turn, so K = 4 plays Temple Garden + Sprawl); critter e013_g16 Sunpetal Grove (K = 1:
+Forest); merfolk e063_g06 Temple Garden + Sprawl; giants e065_g08 Forest; snow e018_g17 fetch + Wild Growth (= K = 1).
+T1 play looks sane: the choices are now real K choices between scored plans.
+
+**Gates of the no-win fix** (64eca3393, binary `nckland/bin2`, built directly at 2 jobs; `nckland/gates2_result.txt`):
+units 4678/4678; identity 23/23 vs `nc/landid`; K = 1 smoke byte-identical to the landed binary's, nc_known off 21/21
+(`smoke1off`) and on 21/21 (`smoke1on`) -- K = 1 play does not move; split viewer process == in-process 7/7 (`parity2`,
+5 at K = 4, 2 at K = 1).
+
+**The valid K measurement (launched 2026-12-12, `build/scratch/duel/nckK/`):** one pooled batch on ab4's 1199 duels,
+binary 64eca3393 (`nckK/bin/mtg`, copied from `nckland/bin2`), nc_known on in every arm: **K1** = K = 1 both sides (the
+landing default; byte-identical to the landed 79b517020 by the gates above), **K4** = K = 4 both sides, **KE** = K = 4
+for Enchanted Evening (side A) only. 3597 jobs, no `same_seed_inflight`, `--threads $(nproc)`, MTG_RSS_CAP_GB 30, under
+BOX.lock after the parent's viewer runs (`ee_defence/parent_chain.DONE`). Chain `nckK/chain.sh` (retry loop), markers
+`nckK/ab/DONE` / `nckK/ab/STOPPED`, report `python3 nckK/rep.py nckK/ab/batch.err` (K4 and KE each paired against K1).
+Estimated ~480 core-h (K4 ~230, KE ~200, K1 ~55), i.e. ~20 h on 24 cores.
 
 **Gates of the landing** (wip/duel-nck-land 79b517020, src tree e4f151aed = origin/feature/control-mode cbdbc50d1 + nck +
 the wire hunk + split K + the key fix; binary `build/scratch/duel/nckland/bin`, built with `./build.sh` at 2 jobs):
@@ -657,13 +705,14 @@ factors must stay well above 0).
   export (`ExportSeat::known_hand` / `known_top`, put back by `ImportScratch` under `t_nc_known`), K > 1 in the split
   viewer process (`Half()`, one export for all K forecasts; human side K = 1), `nc_k` / `nc_known` in the split's side
   JSON, manifest `a_nc_k` / `b_nc_k` (one side's K, for attribution), and the root-key fix (6.9). Gates in 6.9.
-* **K > 1 is a USER decision**, not taken here. The A/B (NK) measured a defective K = 4 (6.9): no valid verdict yet.
-* **Pending measurements** (agent-owned, launched 2026-12-12 ~19:50 UTC, scratch `build/scratch/duel/nckland/`):
-  `smoke4/` (fixed K = 4 on the 21 smoke duels; compare the `[nc-k]` drop rate with `nck/smoke4`, 55%),
-  `fx/` (the six traced keys at K = 4 on the fixed binary: does EE keep its fetch-then-Aura T1?), `asflip/` (L1 vs LA
-  on the 27 always-sweep ->opp keys + 2 HEX Merfolk keys). Markers: `smoke4/DONE`, `fx/DONE`, `asflip.DONE`.
+* **Second K fix on wip/duel-nck-land: 64eca3393** (a playable candidate with no win on a sample scores no-win, not
+  absent; 6.9). K = 1 byte-identical (gated). It must land on feature/control-mode before a K > 1 default can.
+* **K > 1 is a USER decision**, not taken here. The A/B (NK) measured a K = 4 with two defects (6.9): no valid verdict
+  yet. smoke4 / fx / fx2 / asflip are done (6.9): drops 55% -> 38% (root key) -> 3% (no-win; 0 true absences), T1 sane,
+  and EE-only K = 4 turns 15 of 26 reproduced always-sweep / HEX losses into wins with no new loss (selected keys).
+* **Running: the valid K measurement** (`build/scratch/duel/nckK/`, K1 / K4 / KE on ab4's 1199 duels, 6.9); markers
+  `nckK/ab/DONE` / `STOPPED`. Its numbers go to the USER as the K question (K = 1 vs K = 4; per-sample budget likewise).
 * **Not taken from wip/duel-telepathy:** its `HiddenLibrary` change (a library reader's view of the other side's
   library excludes the hand cards that side's model knows). With nc_known on, a public hand card can still be dealt
   into a reader's view of the library in-process and in the split alike; it lands with Telepathy.
-* Next for K, if the USER wants it measured: re-run NK on the fixed binary (one pooled batch, both sides K = 4 and an
-  EE-only arm), then main 2 as the next K site (7.3).
+* Next for K: the nckK report, then main 2 as the next K site (7.3).

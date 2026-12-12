@@ -78,3 +78,15 @@ N/ci_49010491176.log).
 - K / per-sample budget: "The last item should not be a question yet." (until the nck A/B is analysed)
 - Brief rules: land with default K=1 and nc_known ON (sound fix; a play change validated by its A/B); K>1 and the
   per-sample budget are USER-owned -- present K=4 vs K=1 with numbers as a question, never change the default.
+
+## UPDATE 2026-12-12 ~22:45 UTC (agent duel-nck-k): steps 1-4 of "Remaining" DONE
+- smoke4 / fx / asflip analysed; a second defect fixed: **64eca3393** (a playable candidate with no win on a sample was
+  scored absent and dropped; `RootFilter::admitted` + `nck::SampleValue`; unit test). Gates (bin2): units 4678/4678,
+  identity 23/23, K=1 smoke 21/21 x2 byte-identical to the landed binary, split == inproc 7/7. fx2: drops 3%, 0 absent.
+- asflip: L1 loses 26/29; EE-only K=4 turns 15 of them into wins, 0 new losses (selected keys: not a verdict).
+- Final NA (nck/ab/DONE): 1195 pairs, +0.5 pp (se 0.5), 18 ->EE / 12 ->opp, CPU x1.03.
+- duel-nc.md 6.9 / 7.7 updated.
+- RUNNING: the valid K measurement, chain `build/scratch/duel/nckK/chain.sh` (PID 4002274, setsid), waits for
+  ee_defence/parent_chain.DONE then BOX.lock; arms K1 / K4 / KE (3597 jobs); markers nckK/ab/DONE | nckK/ab/STOPPED;
+  logs nckK/chain.log, nckK/ab/loop.log; report `python3 build/scratch/duel/nckK/rep.py build/scratch/duel/nckK/ab/batch.err`.
+- Remaining: 64eca3393 to feature/control-mode (parent); the nckK report -> the USER's K question.
