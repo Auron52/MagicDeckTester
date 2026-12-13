@@ -1,0 +1,598 @@
+{
+  "status": "FAILED",
+  "started_utc": "2026-12-13T03:03:47.674372+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i129-pgo",
+  "binary_sha256": "590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480",
+  "targets": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1506023,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1506107,
+      "play_old": 6,
+      "play_new": 7
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1506429,
+      "play_old": 4,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1507339,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1507606,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1507665,
+      "play_old": 4,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1507841,
+      "play_old": 4,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1508115,
+      "play_old": 4,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1508231,
+      "play_old": 7,
+      "play_new": 8
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1508786,
+      "play_old": 6,
+      "play_new": 7
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1508837,
+      "play_old": 8,
+      "play_new": -1
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1509146,
+      "play_old": 4,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1509192,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1509330,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1509655,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1509715,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1510032,
+      "play_old": 8,
+      "play_new": -1
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1510089,
+      "play_old": 4,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1510539,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1511132,
+      "play_old": 4,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1511188,
+      "play_old": 4,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1511379,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1511521,
+      "play_old": 4,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1512304,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1512496,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1513228,
+      "play_old": 4,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1513975,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1514160,
+      "play_old": 6,
+      "play_new": 7
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1515899,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1508316,
+      "play_old": 6,
+      "play_new": 7
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1508836,
+      "play_old": 7,
+      "play_new": 8
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1510901,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1512041,
+      "play_old": 4,
+      "play_new": 5
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1512764,
+      "play_old": 5,
+      "play_new": 6
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1513410,
+      "play_old": 4,
+      "play_new": 5
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1513701,
+      "play_old": 3,
+      "play_new": 4
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1514953,
+      "play_old": 5,
+      "play_new": 6
+    }
+  ],
+  "workers": 32,
+  "rss_cap_gb": 40,
+  "driver_pid": 55556,
+  "scope": "d8/b0 both arms for every fresh1017 earlier game: completeness vs budget-efficiency attribution.",
+  "engine_own_exit": 137,
+  "rows": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1506023,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1506107,
+      "play_old": 6,
+      "play_new": 7,
+      "d8_old": 6,
+      "d8_new": 6,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1506429,
+      "play_old": 4,
+      "play_new": 5,
+      "d8_old": 4,
+      "d8_new": 4,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1507339,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 6,
+      "same_digest": false,
+      "verdict": "A-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1507606,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1507665,
+      "play_old": 4,
+      "play_new": 5,
+      "d8_old": 4,
+      "d8_new": 4,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1507841,
+      "play_old": 4,
+      "play_new": 5,
+      "d8_old": 4,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1508115,
+      "missing": true
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1508231,
+      "missing": true
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1508786,
+      "play_old": 6,
+      "play_new": 7,
+      "d8_old": 6,
+      "d8_new": 6,
+      "same_digest": false,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1508837,
+      "play_old": 8,
+      "play_new": -1,
+      "d8_old": 8,
+      "d8_new": 8,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1509146,
+      "play_old": 4,
+      "play_new": 5,
+      "d8_old": 4,
+      "d8_new": 4,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1509192,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1509330,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1509655,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1509715,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1510032,
+      "play_old": 8,
+      "play_new": -1,
+      "d8_old": 7,
+      "d8_new": 7,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1510089,
+      "play_old": 4,
+      "play_new": 5,
+      "d8_old": 4,
+      "d8_new": 4,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1510539,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1511132,
+      "play_old": 4,
+      "play_new": 5,
+      "d8_old": 4,
+      "d8_new": 4,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1511188,
+      "play_old": 4,
+      "play_new": 5,
+      "d8_old": 4,
+      "d8_new": 4,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1511379,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1511521,
+      "play_old": 4,
+      "play_new": 5,
+      "d8_old": 4,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1512304,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1512496,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1513228,
+      "play_old": 4,
+      "play_new": 5,
+      "d8_old": 4,
+      "d8_new": 4,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1513975,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1514160,
+      "play_old": 6,
+      "play_new": 7,
+      "d8_old": 6,
+      "d8_new": 6,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1515899,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1508316,
+      "play_old": 6,
+      "play_new": 7,
+      "d8_old": 6,
+      "d8_new": 6,
+      "same_digest": false,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1508836,
+      "play_old": 7,
+      "play_new": 8,
+      "d8_old": 6,
+      "d8_new": 6,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1510901,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1512041,
+      "play_old": 4,
+      "play_new": 5,
+      "d8_old": 4,
+      "d8_new": 4,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1512764,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1513410,
+      "play_old": 4,
+      "play_new": 5,
+      "d8_old": 4,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "A-d8-miss"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1513701,
+      "play_old": 3,
+      "play_new": 4,
+      "d8_old": 3,
+      "d8_new": 3,
+      "same_digest": true,
+      "verdict": "recovers"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1514953,
+      "play_old": 5,
+      "play_new": 6,
+      "d8_old": 4,
+      "d8_new": 4,
+      "same_digest": true,
+      "verdict": "recovers"
+    }
+  ],
+  "completed_utc": "2026-12-13T07:56:30.851290+00:00"
+}

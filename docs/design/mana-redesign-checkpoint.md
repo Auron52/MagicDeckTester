@@ -93,7 +93,10 @@ jobs; `resume1018.py` (24 workers, recorded exception) re-ran both arms of the 6
 - **fresh1025 (AA + EDF, seeds 1506000-1515999, 10,000 games/arm, i129):** AA -0.0025 (se 0.0009; 54 earlier /
   27 later / 2 lost), EDF -0.0024 (se 0.0006; 31 earlier / 8 later / 1 recovered). Both net better. Per-game
   thread CPU 1.42 / 1.45. 11 FD lines; three more trial-only FD games (AA1507339, EDF1512041, EDF1513410).
-  **later1027** (d8/b0 both arms for the 37 later/lost games, i129, heavy_run, `S8/later1027/`) is in its tail.
+  **later1027** (d8/b0 both arms for the 37 later/lost games, i129 pre-fix): **33 recover**, 2 A-d8-miss = exactly
+  the trial-only FD games AA1507339 and EDF1513410 (fixed at play settings by 8a24bb500; HEAD d8/b0 re-check
+  `recover1019-head1035`), 2 **intractable in BOTH arms**: AA1508115 (play 4 vs 5) and AA1508231 (7 vs 8) ran 5.2 h
+  at d8/b0 in both arms and hit the 40 GB RSS cap (exit 137) -- no verdict possible at d8/b0.
 - **Trial-only FD root cause (fd1024 agent):** the search realised an A-added plan's ideal order on the PRE-drop
   board (ApplyPlanDirect realises before the apply plays the land) while the executor realises it on the LANDED
   board, so board-dependent order rules (Aura hosts, life-gain rule D, Weather ladder) ranked differently.
