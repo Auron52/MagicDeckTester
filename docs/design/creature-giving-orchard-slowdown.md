@@ -169,4 +169,26 @@ eight searched rows. Adding the searched bank tap made play WORSE than having no
 ruled out, the working hypothesis is search cost: the bare Orchard tap (with its colour faces) widens every
 main-phase plan enumeration, and at the shipped budgets that costs depth.
 
+### Searched rows: budget, depth, and the turn-1 bare tap
+
+* **10x budget** (31 sampled MAIN -> LASTPRI slower searched games; `S/g/b300-{landed,MAIN}`, budget_ms 300 on
+  both): 17 games recover (landed at 10x <= MAIN at 1x and at 10x), 13 stay slower than MAIN at both budgets
+  (cg2hg gi2/7/29/43; reg d5 s2002 gi43/57/110/195/241; smoke gi39/65/78/111), 1 matches MAIN at 1x but trails
+  MAIN at 10x. About half the searched slowdown is a budget effect; the other half is not.
+* **d8 b0** (Codex's probe `codex-coin/post827-cg-current-d8-c934`, src tree c9341c59, 40 of its games are
+  MAIN -> landed slower searched games): 35 recover to MAIN's turn or better. 5 do not, all smoke d5 s1001:
+  * gi1, gi17, gi70: **Varchild class.** MAIN's Defense resolved at the winning upkeep with 1-2 opposing
+    creatures at the previous end step, Varchild on the battlefield and no Orchard: it counted the Survivors
+    Varchild's upkeep gift made, which CR 603.4 forbids. The landed engine (which enforces the intervening-if)
+    plans differently from turn 1-3 on, so play is not identical to W-1; the proof is MAIN's illegal trigger
+    plus the corrected engine's d8 b0 result (5 = landed). These must land at the Cfed step of the chain.
+  * gi4 (MAIN 4, landed 5) and gi18 (MAIN 4, landed 7): **the turn-1 bare tap.** Both diverge at turn 1 main 1:
+    MAIN plays Forbidden Orchard and casts a one-drop off it (Birds / Essence Warden: the Orchard pays and makes
+    the Spirit); the landed engine plays the Orchard, takes a bare `ABILITY: Forbidden Orchard` tap and casts
+    NOTHING, with Birds and Essence Warden in hand. Same Spirit, one creature fewer: strictly dominated. d8 b0
+    on c9341c59 does not reach MAIN's turn either (5 in both), so it is not only budget (d8 b0 play not yet traced).
+* Candidate remedy under test (`CGHOLD` arm, `MTG_CG_ORCHARD_HOLD_EVAL`, scratch in the generic eval): Creature
+  Giving ranks the bare Orchard tap -1 in every context (the StuffyDoll provider's shape, which recovered all 29
+  of Stuffy's searched slower games at d8 b0). Ordering only; every plan stays offered.
+
 (remaining per-step results follow as they are measured)

@@ -3702,6 +3702,10 @@ int DecisionProvider::BankManaTapEval(const GameState&, const Permanent& source,
     if (def != nullptr && def->params.taps_spawn_opp_token)
     {
         if (OrchardGreedyHoldOn() && (TurnSolver::InRolloutPlayout() || TurnSolver::InD0Runner())) { return -1; }
+        // EXPERIMENT (MTG_CG_ORCHARD_HOLD_EVAL): Creature Giving ranks the bare tap -1 in EVERY context (the
+        // StuffyDoll shape). Ordering only. Scratch: becomes a CreatureGivingProvider override if adopted.
+        static const bool cg_hold = EnvOn("MTG_CG_ORCHARD_HOLD_EVAL", true);
+        if (cg_hold && std::string(Name()) == "CreatureGiving") { return -1; }
         return 2;
     }
     return is_pre_combat && source.card.IsCreature() ? -1 : 1;
