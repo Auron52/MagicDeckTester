@@ -178,8 +178,9 @@ choosers add one search per option at each reveal. Cost and win-rate numbers are
 over K samples is the natural quality lever if one sample proves too noisy; its cost is K times the search, and it is
 the USER's call.
 
-**K joint samples (manifest duel `"nc_k"`, default 1 = one sample, byte-identical; `MTG_DUEL_NC_K` sets the default):**
-section 7. It replaced the `MTG_BLIND_K` plurality vote (deleted). K and the per-sample budget are the USER's call.
+**K joint samples (manifest duel `"nc_k"`, INTERIM DEFAULT 4 since 2026-12-13 -- `duel::kDefaultNcK`, every route: batch,
+split viewer process, the human-duel viewer's AI side; K = 1 = one sample; `MTG_DUEL_NC_K` sets the default):**
+section 7 and 7.7. It replaced the `MTG_BLIND_K` plurality vote (deleted). K and the per-sample budget are the USER's call.
 
 ## 6. Status / measurements
 Binary under test: `build/scratch/duel/nc/bin5/mtg` (src 989df2116, the sampled-copy shuffle; 6.7-6.8). 6.1-6.6 measured
@@ -373,6 +374,9 @@ No fix in this change: it is the existing plan-enumeration pricing/enumeration-c
 lines reach these boards more often (open item).
 
 ### 6.9 K joint samples and public card knowledge: gates and the paired A/B (nck, 2026-12-12)
+
+> **2026-12-13: the default K is now 4 (interim, USER ruling in 7.7).** Every "default K = 1" below describes the
+> landing as measured on 2026-12-12; the gates' K = 1 byte-identity proved the K machinery, not a K = 1 default.
 
 **Arms** (one pooled batch, `build/scratch/duel/nck/ab/manifest.json`, binary `nck/bin1` = 2ee0e2a3e on the binland
 src; both arms play ab4's 1199 duels; report `nck/rep.py`): **NK** = K = 4 joint samples, `nc_known` off (isolates K;
@@ -698,7 +702,18 @@ factors must stay well above 0).
 * **Implementation order:** the land factor first (it needs no importance measure); the counter and sweeper factors
   after an importance / exposure measure exists. Each is a separate A/B arm.
 
-### 7.7 Status (2026-12-12)
+### 7.7 Status (2026-12-12; default K changed 2026-12-13)
+* **2026-12-13: INTERIM DEFAULT K = 4, both sides, every route** (`duel::kDefaultNcK` in `src/duel/DuelRunner.h`: the
+  batch manifest default -- `MTG_DUEL_NC_K` still overrides and a response window's `fov_window_k` follows K --, the
+  `SideConfig` default, the split viewer process's JSON fallback, and the human-duel viewer's AI side, which now also
+  sets `fov_k` as the batch does). A human side still decides with one sample. The USER, verbatim: *"I'm not entirely
+  sure what samples per decision means here, but if it means the number of unknown card samples we take it has to be
+  higher than 1. It's not clear to me whether even 4 is enough, but it would be much closer. We may need something
+  higher like 8, but this is something we need to spend time testing and determining based on results and I'll also
+  provide my own feedback on once I'm looking at games. I don't want to see a lot of bad decisions caused by not
+  sampling enough."* and *"We do need the duel-viewer to act the same as normal play."* **4 vs 8+ stays the USER's
+  decision**, on the nckK K8 / K4 / K1 A/B (`build/scratch/duel/nckK/`). Replay set3 (the viewer's default set) is the
+  105 set1/set2 seed pairs at this default.
 * **Landed on wip/duel-nck-land** (79b517020 + docs; rebased on feature/control-mode cbdbc50d1): K joint samples
   (default K = 1, byte-identical), stratified hands, `nc_known` (default ON: a sound modelling fix, validated as a play
   change by the NA arm, 6.9), `m_public_known` on the duel wire, the public hand cards and revealed top in the split's
