@@ -3725,6 +3725,60 @@ int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& sou
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
 }
 
+// ---- CreatureGivingProvider: ORCHARD READER FOLD (WIP, MTG_CG_ORCHARD_READER_FOLD) ----------------------------
+// A selected BankManaTap on Forbidden Orchard runs BEFORE the plan's casts (TurnSolver::IsOrchardPreCastTap): it
+// makes the opponent's Spirit now and pins the Orchard's face for the casts. Leaving the Orchard untapped instead,
+// the landed engine still makes that Spirit -- through the payment if a cast taps it, or at the last priority before
+// our untap step (PerformOrchardLastPriorityTaps), which is before the next Defense of the Heart check. So the bare
+// tap changes only (a) WHEN the Spirit arrives and (b) WHICH source pays. Against the passive goldfish (never
+// attacks, never blocks) the arrival time is read only by:
+//   * a cast in the plan whose effect reads the opposing board now: Massacre Wurm's ETB sweep (etb_opp_creatures_debuff),
+//     a cast that sacrifices or bounces a land (sacrifice_land / etb_bounce_land: the Orchard may leave before the last
+//     priority), Blasphemous-Act-style cost reduction (cost_less_per_creature_on_battlefield);
+//   * a drain watcher ALREADY on our battlefield (opp_creature_enters_life_loss / opp_dies_life_loss): the Spirit's
+//     drain lands this turn instead of next, which can make this turn lethal. (A watcher CAST in the plan resolves
+//     after the pre-cast tap, so the tap forfeits that drain and is never better there.)
+// and (b) matters only when another untapped source makes more than one mana per tap (Azorius Chancery), where
+// pinning the Orchard can leave the bigger source for main 2. Without any of those, every plan with the bare tap is
+// weakly dominated by the same plan without it (the Orchard, any colour, stays available; the Spirit still comes),
+// so refusing it is a sound fold, not a heuristic. The plan without the tap is always still offered.
+static bool CgOrchardReaderFoldOn()
+{
+    static const bool on = EnvOn("MTG_CG_ORCHARD_READER_FOLD", true);
+    return on;
+}
+
+bool CreatureGivingProvider::RestrictsSelectedPrefixActions() const { return CgOrchardReaderFoldOn(); }
+
+bool CreatureGivingProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+    const std::vector<int>& sel, bool) const
+{
+    if (!CgOrchardReaderFoldOn()) { return true; }
+    bool bank = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (TurnSolver::IsOrchardPreCastTap(a)) { bank = true; continue; }
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr) { continue; }
+        const CardParams& q = d->params;
+        if (q.etb_opp_creatures_debuff > 0 || q.sacrifice_land || q.etb_bounce_land
+            || q.cost_less_per_creature_on_battlefield || q.opp_creature_enters_life_loss > 0
+            || q.opp_dies_life_loss > 0)
+        { return true; }
+    }
+    if (!bank) { return true; }
+    for (const Permanent& p : prefix.battlefield)
+    {
+        if (p.controller_index != prefix.active_player_index) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.opp_creature_enters_life_loss > 0 || d->params.opp_dies_life_loss > 0) { return true; }
+        if (!p.tapped && !d->params.taps_spawn_opp_token && ManaProducedPerTap(*d) > 1) { return true; }
+    }
+    return false;
+}
+
 bool StuffyDollProvider::RestrictsCollectedActions() const { return StuffyMainSplitOn() || StuffyEscapeScryPruneOn(); }
 
 static int StuffyLethalProjection(const GameState& s, const std::vector<const CardDefinition*>& casting, bool credit_pulls,
