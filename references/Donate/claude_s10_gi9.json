@@ -1,0 +1,943 @@
+{
+  "seed": 10, "game_index": 9, "win_turn": 8, "won": true,
+  "mulligan": { "count": 3, "bottom": [51, 33, 34] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "orchard_tap_trigger": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 0, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": true,
+  "to_bottom": 0,
+  "hand": [{ "num": 46, "name": "Puca's Mischief" }, { "num": 38, "name": "Ponder" }, { "num": 11, "name": "Donate" }, { "num": 42, "name": "Preordain" }, { "num": 12, "name": "Donate" }, { "num": 34, "name": "Polluted Delta" }, { "num": 24, "name": "Illusions of Grandeur" }],
+  "ai_choice": 0,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 1,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 1,
+  "on_the_play": true,
+  "to_bottom": 1,
+  "hand": [{ "num": 51, "name": "Thoughtseize" }, { "num": 43, "name": "Preordain" }, { "num": 10, "name": "Dimir Aqueduct" }, { "num": 48, "name": "Swamp" }, { "num": 20, "name": "Gitaxian Probe" }, { "num": 56, "name": "Treasure Cruise" }, { "num": 40, "name": "Ponder" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 1 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 2,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 2,
+  "on_the_play": true,
+  "to_bottom": 2,
+  "hand": [{ "num": 6, "name": "Brainstorm" }, { "num": 52, "name": "Thoughtseize" }, { "num": 28, "name": "Innocent Blood" }, { "num": 49, "name": "Thoughtseize" }, { "num": 20, "name": "Gitaxian Probe" }, { "num": 9, "name": "Dig Through Time" }, { "num": 25, "name": "Illusions of Grandeur" }],
+  "ai_choice": 0,
+  "note": "reply 1 to KEEP this hand (then bottom 2 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 3,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 3,
+  "on_the_play": true,
+  "to_bottom": 3,
+  "hand": [{ "num": 7, "name": "Brainstorm" }, { "num": 36, "name": "Polluted Delta" }, { "num": 16, "name": "Flooded Strand" }, { "num": 34, "name": "Polluted Delta" }, { "num": 6, "name": "Brainstorm" }, { "num": 33, "name": "Memory Lapse" }, { "num": 51, "name": "Thoughtseize" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 3 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 6, "decision": {
+  "decision_index": 4,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 0,
+  "bottom_total": 3,
+  "hand": [{ "num": 7, "name": "Brainstorm", "win_optimal": true }, { "num": 36, "name": "Polluted Delta", "win_optimal": true }, { "num": 16, "name": "Flooded Strand", "win_optimal": true }, { "num": 34, "name": "Polluted Delta", "win_optimal": true }, { "num": 6, "name": "Brainstorm", "win_optimal": true }, { "num": 33, "name": "Memory Lapse", "win_optimal": true }, { "num": 51, "name": "Thoughtseize", "win_optimal": true }],
+  "ai_choice": { "index": 2, "num": 16, "name": "Flooded Strand" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 1 of 3)"
+}
+},
+    { "chosen": 5, "decision": {
+  "decision_index": 5,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 1,
+  "bottom_total": 3,
+  "hand": [{ "num": 7, "name": "Brainstorm", "win_optimal": true }, { "num": 36, "name": "Polluted Delta", "win_optimal": true }, { "num": 16, "name": "Flooded Strand", "win_optimal": true }, { "num": 34, "name": "Polluted Delta", "win_optimal": true }, { "num": 6, "name": "Brainstorm", "win_optimal": true }, { "num": 33, "name": "Memory Lapse", "win_optimal": true }],
+  "ai_choice": { "index": 2, "num": 16, "name": "Flooded Strand" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 2 of 3)"
+}
+},
+    { "chosen": 3, "decision": {
+  "decision_index": 6,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 2,
+  "bottom_total": 3,
+  "hand": [{ "num": 7, "name": "Brainstorm", "win_optimal": true }, { "num": 36, "name": "Polluted Delta", "win_optimal": true }, { "num": 16, "name": "Flooded Strand", "win_optimal": true }, { "num": 34, "name": "Polluted Delta", "win_optimal": true }, { "num": 6, "name": "Brainstorm", "win_optimal": true }],
+  "ai_choice": { "index": 2, "num": 16, "name": "Flooded Strand" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 3 of 3)"
+}
+},
+    { "chosen": 10, "decision": {
+  "decision_index": 7,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 7, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 16, "name": "Flooded Strand", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 56, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Brainstorm", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Brainstorm"], "actions": [{ "card": "Polluted Delta", "src_num": 36, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Brainstorm" }] },
+    { "index": 2, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield, Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand", "Brainstorm"], "actions": [{ "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Brainstorm" }] },
+    { "index": 4, "summary": "land=Polluted Delta; cast: Brainstorm", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] },
+    { "index": 5, "summary": "land=Polluted Delta; cast: Brainstorm", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] },
+    { "index": 6, "summary": "land=Flooded Strand; cast: Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] },
+    { "index": 7, "summary": "land=Flooded Strand; cast: Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] },
+    { "index": 8, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta"], "actions": [{ "card": "Polluted Delta", "src_num": 36, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 9, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand"], "actions": [{ "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 10, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 11, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 12, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": [], "actions": [] },
+    { "index": 13, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 14, "summary": "land=Flooded Strand; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 15, "summary": "land=Flooded Strand; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 16, "summary": "land=Flooded Strand; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 17, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 2,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 8,
+  "type": "land_entry",
+  "source": "Watery Grave",
+  "turn": 1,
+  "mdfc_backs": [],
+  "me": { "life": 19, "battlefield": [], "vial_counters": [], "hand": [{ "num": 7, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 16, "name": "Flooded Strand", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Polluted Delta"], "library_size": 55, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "pay_life": 2,
+  "reveal_types": [],
+  "heuristic_default": 1,
+  "note": "reply 1 to enter UNTAPPED (pay 2 life), or 0 to enter tapped. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 9,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Watery Grave", "idx": 1, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 7, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 16, "name": "Flooded Strand", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Polluted Delta"], "library_size": 55, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Brainstorm", "declared_order_payability": "not_verified", "land": null, "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 10,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Watery Grave", "idx": 1, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 7, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 16, "name": "Flooded Strand", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Polluted Delta"], "library_size": 55, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Brainstorm", "declared_order_payability": "not_verified", "land": null, "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 23, "cast_order": ["**", "cast=Brainstorm", "land=Flooded Strand"], "decision": {
+  "decision_index": 11,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Ponder" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Sandstone Needle (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Watery Grave", "idx": 2, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 7, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 16, "name": "Flooded Strand", "cost": "", "mv": 0, "kind": "land" }, { "num": 41, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Polluted Delta"], "library_size": 54, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 3, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield, Brainstorm, Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand", "Brainstorm", "Brainstorm"], "cast_order_canonical": ["Brainstorm", "Brainstorm"], "actions": [{ "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Brainstorm" }, { "card": "Brainstorm" }] },
+    { "index": 2, "summary": "land=Flooded Strand; cast: Brainstorm, Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": ["Brainstorm", "Brainstorm"], "cast_order_canonical": ["Brainstorm", "Brainstorm"], "actions": [{ "card": "Brainstorm" }, { "card": "Brainstorm" }] },
+    { "index": 3, "summary": "land=Flooded Strand; cast: Brainstorm, Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": ["Brainstorm", "Brainstorm"], "cast_order_canonical": ["Brainstorm", "Brainstorm"], "actions": [{ "card": "Brainstorm" }, { "card": "Brainstorm" }] },
+    { "index": 4, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield, Brainstorm, Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand", "Brainstorm", "Ponder"], "cast_order_canonical": ["Brainstorm", "Ponder"], "actions": [{ "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Brainstorm" }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 5, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield, Ponder, Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand", "Ponder", "Brainstorm"], "cast_order_canonical": ["Ponder", "Brainstorm"], "actions": [{ "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Ponder", "ponder_keep": 1 }, { "card": "Brainstorm" }] },
+    { "index": 6, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield, Brainstorm, Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand", "Brainstorm", "Ponder"], "cast_order_canonical": ["Brainstorm", "Ponder"], "actions": [{ "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Brainstorm" }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 7, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield, Ponder, Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand", "Ponder", "Brainstorm"], "cast_order_canonical": ["Ponder", "Brainstorm"], "actions": [{ "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Ponder", "ponder_keep": 0 }, { "card": "Brainstorm" }] },
+    { "index": 12, "summary": "land=Flooded Strand; cast: Brainstorm, Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": ["Brainstorm", "Ponder"], "cast_order_canonical": ["Brainstorm", "Ponder"], "actions": [{ "card": "Brainstorm" }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 13, "summary": "land=Flooded Strand; cast: Ponder, Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": ["Ponder", "Brainstorm"], "cast_order_canonical": ["Ponder", "Brainstorm"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }, { "card": "Brainstorm" }] },
+    { "index": 14, "summary": "land=Flooded Strand; cast: Brainstorm, Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": ["Brainstorm", "Ponder"], "cast_order_canonical": ["Brainstorm", "Ponder"], "actions": [{ "card": "Brainstorm" }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 15, "summary": "land=Flooded Strand; cast: Ponder, Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": ["Ponder", "Brainstorm"], "cast_order_canonical": ["Ponder", "Brainstorm"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }, { "card": "Brainstorm" }] },
+    { "index": 16, "summary": "land=Flooded Strand; cast: Brainstorm, Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": ["Brainstorm", "Ponder"], "cast_order_canonical": ["Brainstorm", "Ponder"], "actions": [{ "card": "Brainstorm" }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 17, "summary": "land=Flooded Strand; cast: Ponder, Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": ["Ponder", "Brainstorm"], "cast_order_canonical": ["Ponder", "Brainstorm"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }, { "card": "Brainstorm" }] },
+    { "index": 18, "summary": "land=Flooded Strand; cast: Brainstorm, Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": ["Brainstorm", "Ponder"], "cast_order_canonical": ["Brainstorm", "Ponder"], "actions": [{ "card": "Brainstorm" }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 19, "summary": "land=Flooded Strand; cast: Ponder, Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": ["Ponder", "Brainstorm"], "cast_order_canonical": ["Ponder", "Brainstorm"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }, { "card": "Brainstorm" }] },
+    { "index": 20, "summary": "land=Flooded Strand; cast: Brainstorm, Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Brainstorm", "Flooded Strand"], "actions": [{ "card": "Brainstorm" }, { "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 21, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield, Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand", "Brainstorm"], "actions": [{ "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Brainstorm" }] },
+    { "index": 23, "summary": "land=Flooded Strand; cast: Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] },
+    { "index": 24, "summary": "land=Flooded Strand; cast: Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] },
+    { "index": 25, "summary": "land=Flooded Strand; cast: Brainstorm", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] },
+    { "index": 26, "summary": "land=none; cast: Brainstorm", "declared_order_payability": "not_verified", "land": null, "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] },
+    { "index": 27, "summary": "land=Flooded Strand; cast: Ponder, Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Ponder", "Flooded Strand"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }, { "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 28, "summary": "land=Flooded Strand; cast: Ponder, Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Ponder", "Flooded Strand"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }, { "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 29, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield, Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand", "Ponder"], "actions": [{ "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 30, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield, Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand", "Ponder"], "actions": [{ "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 33, "summary": "land=Flooded Strand; cast: Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 34, "summary": "land=Flooded Strand; cast: Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 35, "summary": "land=Flooded Strand; cast: Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 36, "summary": "land=Flooded Strand; cast: Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 37, "summary": "land=Flooded Strand; cast: Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 38, "summary": "land=Flooded Strand; cast: Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 39, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 40, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 41, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand"], "actions": [{ "card": "Flooded Strand", "src_num": 16, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 42, "summary": "land=Flooded Strand; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 43, "summary": "land=Flooded Strand; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 44, "summary": "land=Flooded Strand; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 45, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 8,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 3, "decision": {
+  "decision_index": 12,
+  "type": "dig",
+  "source": "Brainstorm (put back: top)",
+  "turn": 2,
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Watery Grave", "idx": 2, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 16, "name": "Flooded Strand", "cost": "", "mv": 0, "kind": "land" }, { "num": 28, "name": "Innocent Blood", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 41, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 52, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Polluted Delta"], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 3, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "heuristic_default": 4,
+  "examined": [{ "index": 0, "legal": true, "name": "Flooded Strand" }, { "index": 1, "legal": true, "name": "Brainstorm" }, { "index": 2, "legal": true, "name": "Ponder" }, { "index": 3, "legal": true, "name": "Thoughtseize" }, { "index": 4, "legal": true, "name": "Innocent Blood" }, { "index": 5, "legal": true, "name": "Treasure Cruise" }],
+  "note": "reply an index into `examined` (your hand's eligible cards) to put that card on TOP of your library (it is the next card you draw); you then choose the card to go beneath it. The put-back is mandatory, so -1 takes the AI's pick. Default = the AI's pick."
+}
+},
+    { "chosen": 3, "decision": {
+  "decision_index": 13,
+  "type": "dig",
+  "source": "Brainstorm (put back: second)",
+  "turn": 2,
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Watery Grave", "idx": 2, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 16, "name": "Flooded Strand", "cost": "", "mv": 0, "kind": "land" }, { "num": 28, "name": "Innocent Blood", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 41, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 52, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Polluted Delta"], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 3, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "heuristic_default": 0,
+  "examined": [{ "index": 0, "legal": true, "name": "Flooded Strand" }, { "index": 1, "legal": true, "name": "Brainstorm" }, { "index": 2, "legal": true, "name": "Ponder" }, { "index": 3, "legal": true, "name": "Innocent Blood" }, { "index": 4, "legal": true, "name": "Treasure Cruise" }],
+  "note": "reply an index into `examined` (the cards left -- the one you put on top is no longer listed) to put that card on top of your library BENEATH the one you just chose (it is the second card you draw). Mandatory: -1 takes the AI's pick. Default = the AI's pick."
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 14,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Thoughtseize" }, { "turn": 2, "card": "Innocent Blood" }, { "turn": 2, "card": "Treasure Cruise" }],
+  "events": [{ "turn": 2, "kind": "putback", "text": "⤴ Brainstorm -- put back on top of the library: Thoughtseize, then Innocent Blood (top first)" }],
+  "mdfc_backs": [],
+  "me": { "life": 16, "battlefield": [{ "name": "Island", "idx": 4, "num": 30, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 2, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 41, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Flooded Strand", "Polluted Delta"], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 3, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Brainstorm", "declared_order_payability": "not_verified", "land": null, "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] },
+    { "index": 1, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 2, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 5, "decision": {
+  "decision_index": 15,
+  "type": "reorder",
+  "source": "Ponder",
+  "turn": 2,
+  "away_zone": "none",
+  "mdfc_backs": [],
+  "me": { "life": 16, "battlefield": [{ "name": "Island", "idx": 4, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 2, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Flooded Strand", "Polluted Delta"], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 3, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "looked": [{ "name": "Thoughtseize", "is_land": false }, { "name": "Preordain", "is_land": false }, { "name": "Donate", "is_land": false }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Top: Thoughtseize, Preordain, Donate", "shuffle": false, "top": ["Thoughtseize", "Preordain", "Donate"], "away": [] }, { "index": 1, "label": "Top: Thoughtseize, Donate, Preordain", "shuffle": false, "top": ["Thoughtseize", "Donate", "Preordain"], "away": [] }, { "index": 2, "label": "Top: Preordain, Thoughtseize, Donate", "shuffle": false, "top": ["Preordain", "Thoughtseize", "Donate"], "away": [] }, { "index": 3, "label": "Top: Preordain, Donate, Thoughtseize", "shuffle": false, "top": ["Preordain", "Donate", "Thoughtseize"], "away": [] }, { "index": 4, "label": "Top: Donate, Thoughtseize, Preordain", "shuffle": false, "top": ["Donate", "Thoughtseize", "Preordain"], "away": [] }, { "index": 5, "label": "Top: Donate, Preordain, Thoughtseize", "shuffle": false, "top": ["Donate", "Preordain", "Thoughtseize"], "away": [] }, { "index": 6, "label": "Shuffle them away", "shuffle": true, "top": [], "away": [] }],
+  "note": "reply an option index. Order all cards on top, or shuffle them away."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 16,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Donate" }],
+  "reveals": [{ "turn": 2, "source": "Ponder", "cards": [{ "name": "Thoughtseize", "disposition": "kept" }, { "name": "Preordain", "disposition": "kept" }, { "name": "Donate", "disposition": "kept" }] }],
+  "mdfc_backs": [],
+  "me": { "life": 16, "battlefield": [{ "name": "Island", "idx": 4, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 2, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Flooded Strand", "Polluted Delta", "Ponder"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 3, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 17,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 16, "battlefield": [{ "name": "Island", "idx": 4, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 2, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Flooded Strand", "Polluted Delta", "Ponder"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 3, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 3, "decision": {
+  "decision_index": 18,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Preordain" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Mountain" }],
+  "mdfc_backs": [],
+  "me": { "life": 16, "battlefield": [{ "name": "Island", "idx": 5, "num": 30, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 3, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 42, "name": "Preordain", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Flooded Strand", "Polluted Delta", "Ponder"], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Brainstorm, Preordain", "declared_order_payability": "not_verified", "land": null, "casts": ["Brainstorm", "Preordain"], "cast_order_canonical": ["Brainstorm", "Preordain"], "actions": [{ "card": "Brainstorm" }, { "card": "Preordain" }] },
+    { "index": 1, "summary": "land=none; cast: Preordain, Brainstorm", "declared_order_payability": "not_verified", "land": null, "casts": ["Preordain", "Brainstorm"], "cast_order_canonical": ["Preordain", "Brainstorm"], "actions": [{ "card": "Preordain" }, { "card": "Brainstorm" }] },
+    { "index": 2, "summary": "land=none; cast: Brainstorm", "declared_order_payability": "not_verified", "land": null, "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] },
+    { "index": 3, "summary": "land=none; cast: Preordain", "declared_order_payability": "not_verified", "land": null, "casts": ["Preordain"], "actions": [{ "card": "Preordain" }] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 19,
+  "type": "scry",
+  "source": "Scry",
+  "turn": 3,
+  "away_zone": "bottom",
+  "mdfc_backs": [],
+  "me": { "life": 16, "battlefield": [{ "name": "Island", "idx": 5, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 3, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Flooded Strand", "Polluted Delta", "Ponder"], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "looked": [{ "name": "Thoughtseize", "is_land": false }, { "name": "Preordain", "is_land": false }],
+  "heuristic_default": 3,
+  "options": [{ "index": 0, "label": "All to bottom", "shuffle": false, "top": [], "away": ["Thoughtseize", "Preordain"] }, { "index": 1, "label": "Top: Thoughtseize  (rest to bottom)", "shuffle": false, "top": ["Thoughtseize"], "away": ["Preordain"] }, { "index": 2, "label": "Top: Preordain  (rest to bottom)", "shuffle": false, "top": ["Preordain"], "away": ["Thoughtseize"] }, { "index": 3, "label": "Top: Thoughtseize, Preordain", "shuffle": false, "top": ["Thoughtseize", "Preordain"], "away": [] }, { "index": 4, "label": "Top: Preordain, Thoughtseize", "shuffle": false, "top": ["Preordain", "Thoughtseize"], "away": [] }],
+  "note": "reply an option index. Kept cards stay on top (listed order); the rest go to the bottom."
+}
+},
+    { "chosen": 4, "decision": {
+  "decision_index": 20,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Gitaxian Probe" }],
+  "reveals": [{ "turn": 3, "source": "Scry", "cards": [{ "name": "Thoughtseize", "disposition": "to the bottom" }, { "name": "Preordain", "disposition": "to the bottom" }] }],
+  "mdfc_backs": [],
+  "me": { "life": 16, "battlefield": [{ "name": "Island", "idx": 5, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 3, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 23, "name": "Gitaxian Probe", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Flooded Strand", "Polluted Delta", "Ponder", "Preordain"], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Brainstorm, Gitaxian Probe (pay 2 life)", "declared_order_payability": "not_verified", "land": null, "casts": ["Brainstorm", "Gitaxian Probe"], "cast_order_canonical": ["Brainstorm", "Gitaxian Probe"], "actions": [{ "card": "Brainstorm" }, { "card": "Gitaxian Probe", "phyrexian_life": 2 }] },
+    { "index": 1, "summary": "land=none; cast: Gitaxian Probe (pay 2 life), Brainstorm", "declared_order_payability": "not_verified", "land": null, "casts": ["Gitaxian Probe", "Brainstorm"], "cast_order_canonical": ["Gitaxian Probe", "Brainstorm"], "actions": [{ "card": "Gitaxian Probe", "phyrexian_life": 2 }, { "card": "Brainstorm" }] },
+    { "index": 2, "summary": "land=none; cast: Brainstorm", "declared_order_payability": "not_verified", "land": null, "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] },
+    { "index": 3, "summary": "land=none; cast: Gitaxian Probe", "declared_order_payability": "not_verified", "land": null, "casts": ["Gitaxian Probe"], "actions": [{ "card": "Gitaxian Probe" }] },
+    { "index": 4, "summary": "land=none; cast: Gitaxian Probe (pay 2 life)", "declared_order_payability": "not_verified", "land": null, "casts": ["Gitaxian Probe"], "actions": [{ "card": "Gitaxian Probe", "phyrexian_life": 2 }] },
+    { "index": 5, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 21,
+  "main_ordinal": 7,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Illusions of Grandeur" }],
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 5, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 3, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Brainstorm", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Flooded Strand", "Gitaxian Probe", "Polluted Delta", "Ponder", "Preordain"], "library_size": 48, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Brainstorm", "declared_order_payability": "not_verified", "land": null, "casts": ["Brainstorm"], "actions": [{ "card": "Brainstorm" }] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 22,
+  "type": "dig",
+  "source": "Brainstorm (put back: top)",
+  "turn": 3,
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 5, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 3, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 24, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 38, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Flooded Strand", "Gitaxian Probe", "Polluted Delta", "Ponder", "Preordain"], "library_size": 45, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "heuristic_default": 2,
+  "examined": [{ "index": 0, "legal": true, "name": "Treasure Cruise" }, { "index": 1, "legal": true, "name": "Donate" }, { "index": 2, "legal": true, "name": "Illusions of Grandeur" }, { "index": 3, "legal": true, "name": "Illusions of Grandeur" }, { "index": 4, "legal": true, "name": "Ponder" }, { "index": 5, "legal": true, "name": "Illusions of Grandeur" }],
+  "note": "reply an index into `examined` (your hand's eligible cards) to put that card on TOP of your library (it is the next card you draw); you then choose the card to go beneath it. The put-back is mandatory, so -1 takes the AI's pick. Default = the AI's pick."
+}
+},
+    { "chosen": 4, "decision": {
+  "decision_index": 23,
+  "type": "dig",
+  "source": "Brainstorm (put back: second)",
+  "turn": 3,
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 5, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 3, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 24, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 38, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Flooded Strand", "Gitaxian Probe", "Polluted Delta", "Ponder", "Preordain"], "library_size": 45, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "heuristic_default": 2,
+  "examined": [{ "index": 0, "legal": true, "name": "Treasure Cruise" }, { "index": 1, "legal": true, "name": "Donate" }, { "index": 2, "legal": true, "name": "Illusions of Grandeur" }, { "index": 3, "legal": true, "name": "Ponder" }, { "index": 4, "legal": true, "name": "Illusions of Grandeur" }],
+  "note": "reply an index into `examined` (the cards left -- the one you put on top is no longer listed) to put that card on top of your library BENEATH the one you just chose (it is the second card you draw). Mandatory: -1 takes the AI's pick. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 24,
+  "main_ordinal": 8,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Illusions of Grandeur" }, { "turn": 3, "card": "Ponder" }, { "turn": 3, "card": "Illusions of Grandeur" }],
+  "events": [{ "turn": 3, "kind": "putback", "text": "⤴ Brainstorm -- put back on top of the library: Illusions of Grandeur, then Illusions of Grandeur (top first)" }],
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 5, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 3, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 38, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Brainstorm", "Flooded Strand", "Gitaxian Probe", "Polluted Delta", "Ponder", "Preordain"], "library_size": 47, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 25,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 5, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 3, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 38, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Brainstorm", "Flooded Strand", "Gitaxian Probe", "Polluted Delta", "Ponder", "Preordain"], "library_size": 47, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 6, "decision": {
+  "decision_index": 26,
+  "main_ordinal": 9,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Illusions of Grandeur" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Mountain" }],
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 6, "num": 30, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 4, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 38, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Brainstorm", "Flooded Strand", "Gitaxian Probe", "Polluted Delta", "Ponder", "Preordain"], "library_size": 46, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 7, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Ponder, Treasure Cruise", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder", "Treasure Cruise"], "cast_order_canonical": ["Ponder", "Treasure Cruise"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }, { "card": "Treasure Cruise" }] },
+    { "index": 1, "summary": "land=none; cast: Treasure Cruise, Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treasure Cruise", "Ponder"], "cast_order_canonical": ["Treasure Cruise", "Ponder"], "actions": [{ "card": "Treasure Cruise" }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 2, "summary": "land=none; cast: Ponder, Treasure Cruise", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder", "Treasure Cruise"], "cast_order_canonical": ["Ponder", "Treasure Cruise"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }, { "card": "Treasure Cruise" }] },
+    { "index": 3, "summary": "land=none; cast: Treasure Cruise, Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Treasure Cruise", "Ponder"], "cast_order_canonical": ["Treasure Cruise", "Ponder"], "actions": [{ "card": "Treasure Cruise" }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 4, "summary": "land=none; cast: Treasure Cruise", "declared_order_payability": "not_verified", "land": null, "casts": ["Treasure Cruise"], "actions": [{ "card": "Treasure Cruise" }] },
+    { "index": 5, "summary": "land=none; cast: Treasure Cruise (delve 6)", "declared_order_payability": "not_verified", "land": null, "casts": ["Treasure Cruise"], "actions": [{ "card": "Treasure Cruise", "delve_exile": 6 }] },
+    { "index": 6, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 7, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 8, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 6, "decision": {
+  "decision_index": 27,
+  "type": "reorder",
+  "source": "Ponder",
+  "turn": 4,
+  "away_zone": "none",
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 6, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 4, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Brainstorm", "Flooded Strand", "Gitaxian Probe", "Polluted Delta", "Ponder", "Preordain"], "library_size": 46, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 7, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "looked": [{ "name": "Illusions of Grandeur", "is_land": false }, { "name": "Thoughtseize", "is_land": false }, { "name": "Innocent Blood", "is_land": false }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Top: Illusions of Grandeur, Thoughtseize, Innocent Blood", "shuffle": false, "top": ["Illusions of Grandeur", "Thoughtseize", "Innocent Blood"], "away": [] }, { "index": 1, "label": "Top: Illusions of Grandeur, Innocent Blood, Thoughtseize", "shuffle": false, "top": ["Illusions of Grandeur", "Innocent Blood", "Thoughtseize"], "away": [] }, { "index": 2, "label": "Top: Thoughtseize, Illusions of Grandeur, Innocent Blood", "shuffle": false, "top": ["Thoughtseize", "Illusions of Grandeur", "Innocent Blood"], "away": [] }, { "index": 3, "label": "Top: Thoughtseize, Innocent Blood, Illusions of Grandeur", "shuffle": false, "top": ["Thoughtseize", "Innocent Blood", "Illusions of Grandeur"], "away": [] }, { "index": 4, "label": "Top: Innocent Blood, Illusions of Grandeur, Thoughtseize", "shuffle": false, "top": ["Innocent Blood", "Illusions of Grandeur", "Thoughtseize"], "away": [] }, { "index": 5, "label": "Top: Innocent Blood, Thoughtseize, Illusions of Grandeur", "shuffle": false, "top": ["Innocent Blood", "Thoughtseize", "Illusions of Grandeur"], "away": [] }, { "index": 6, "label": "Shuffle them away", "shuffle": true, "top": [], "away": [] }],
+  "note": "reply an option index. Order all cards on top, or shuffle them away."
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Island", "cast=Treasure Cruise"], "decision": {
+  "decision_index": 28,
+  "main_ordinal": 10,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Island" }],
+  "reveals": [{ "turn": 4, "source": "Ponder (shuffle)", "cards": [{ "name": "Illusions of Grandeur", "disposition": "to the bottom" }, { "name": "Thoughtseize", "disposition": "to the bottom" }, { "name": "Innocent Blood", "disposition": "to the bottom" }] }],
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 6, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 4, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 32, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 56, "name": "Treasure Cruise", "cost": "{7}{U}", "mv": 8, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Brainstorm", "Brainstorm", "Flooded Strand", "Gitaxian Probe", "Polluted Delta", "Ponder", "Ponder", "Preordain"], "library_size": 45, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 7, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Island; cast: Treasure Cruise", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Treasure Cruise"], "actions": [{ "card": "Treasure Cruise" }] },
+    { "index": 1, "summary": "land=Island; cast: Treasure Cruise (delve 6)", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Treasure Cruise"], "actions": [{ "card": "Treasure Cruise", "delve_exile": 6 }] },
+    { "index": 2, "summary": "land=none; cast: Treasure Cruise", "declared_order_payability": "not_verified", "land": null, "casts": ["Treasure Cruise"], "actions": [{ "card": "Treasure Cruise" }] },
+    { "index": 3, "summary": "land=Island; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Island", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 29,
+  "main_ordinal": 11,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Thoughtseize" }, { "turn": 4, "card": "Puca's Mischief" }, { "turn": 4, "card": "Memory Lapse" }],
+  "events": [{ "turn": 4, "kind": "delve", "text": "Treasure Cruise (delve 7): exiled Polluted Delta, Brainstorm, Flooded Strand, Ponder, Preordain, Gitaxian Probe, Brainstorm" }],
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 6, "num": 30, "tapped": true, "is_land": true }, { "name": "Island", "idx": 8, "num": 32, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 4, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 46, "name": "Puca's Mischief", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Treasure Cruise"], "library_size": 42, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 7, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 30,
+  "main_ordinal": 12,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 6, "num": 30, "tapped": true, "is_land": true }, { "name": "Island", "idx": 8, "num": 32, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 4, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 46, "name": "Puca's Mischief", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Treasure Cruise"], "library_size": 42, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 5, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 7, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 3, "decision": {
+  "decision_index": 31,
+  "main_ordinal": 13,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Preordain" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Mercadian Bazaar (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 7, "num": 30, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 9, "num": 32, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 5, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 44, "name": "Preordain", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 46, "name": "Puca's Mischief", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Treasure Cruise"], "library_size": 41, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 8, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Preordain, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Preordain", "Thoughtseize"], "cast_order_canonical": ["Preordain", "Thoughtseize"], "actions": [{ "card": "Preordain" }, { "card": "Thoughtseize" }] },
+    { "index": 1, "summary": "land=none; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 2, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 3, "summary": "land=none; cast: Preordain", "declared_order_payability": "not_verified", "land": null, "casts": ["Preordain"], "actions": [{ "card": "Preordain" }] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 32,
+  "type": "scry",
+  "source": "Scry",
+  "turn": 5,
+  "away_zone": "bottom",
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 7, "num": 30, "tapped": true, "is_land": true }, { "name": "Island", "idx": 9, "num": 32, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 5, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 46, "name": "Puca's Mischief", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Treasure Cruise"], "library_size": 41, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 8, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "looked": [{ "name": "Toxic Deluge", "is_land": false }, { "name": "Donate", "is_land": false }],
+  "heuristic_default": 3,
+  "options": [{ "index": 0, "label": "All to bottom", "shuffle": false, "top": [], "away": ["Toxic Deluge", "Donate"] }, { "index": 1, "label": "Top: Toxic Deluge  (rest to bottom)", "shuffle": false, "top": ["Toxic Deluge"], "away": ["Donate"] }, { "index": 2, "label": "Top: Donate  (rest to bottom)", "shuffle": false, "top": ["Donate"], "away": ["Toxic Deluge"] }, { "index": 3, "label": "Top: Toxic Deluge, Donate", "shuffle": false, "top": ["Toxic Deluge", "Donate"], "away": [] }, { "index": 4, "label": "Top: Donate, Toxic Deluge", "shuffle": false, "top": ["Donate", "Toxic Deluge"], "away": [] }],
+  "note": "reply an option index. Kept cards stay on top (listed order); the rest go to the bottom."
+}
+},
+    { "chosen": 3, "decision": {
+  "decision_index": 33,
+  "main_ordinal": 14,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Island" }],
+  "reveals": [{ "turn": 5, "source": "Scry", "cards": [{ "name": "Toxic Deluge", "disposition": "to the bottom" }, { "name": "Donate", "disposition": "to the bottom" }] }],
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 7, "num": 30, "tapped": true, "is_land": true }, { "name": "Island", "idx": 9, "num": 32, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 5, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 31, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 46, "name": "Puca's Mischief", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 40, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 8, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Island; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 1, "summary": "land=Island; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 2, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 3, "summary": "land=Island; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Island", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 34,
+  "main_ordinal": 15,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 7, "num": 30, "tapped": true, "is_land": true }, { "name": "Island", "idx": 9, "num": 32, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 10, "num": 31, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 5, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 46, "name": "Puca's Mischief", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 40, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 8, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 1, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 35,
+  "main_ordinal": 16,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 7, "num": 30, "tapped": true, "is_land": true }, { "name": "Island", "idx": 9, "num": 32, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 10, "num": 31, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 5, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 46, "name": "Puca's Mischief", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 40, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 6, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 8, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 1, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 4, "decision": {
+  "decision_index": 36,
+  "main_ordinal": 17,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 6, "card": "Thoughtseize" }],
+  "events": [{ "turn": 5, "kind": "land", "text": "opponent plays Sandstone Needle (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 8, "num": 30, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 10, "num": 32, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 11, "num": 31, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 6, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 46, "name": "Puca's Mischief", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 39, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 9, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }, { "name": "Sandstone Needle", "idx": 5, "num": 100036, "tapped": true, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Donate (target: opponent), Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate", "Thoughtseize"], "cast_order_canonical": ["Donate", "Thoughtseize"], "actions": [{ "card": "Donate" }, { "card": "Thoughtseize" }] },
+    { "index": 1, "summary": "land=none; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 2, "summary": "land=none; cast: Illusions of Grandeur", "declared_order_payability": "not_verified", "land": null, "casts": ["Illusions of Grandeur"], "actions": [{ "card": "Illusions of Grandeur" }] },
+    { "index": 3, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 4, "summary": "land=none; cast: Puca's Mischief", "declared_order_payability": "not_verified", "land": null, "casts": ["Puca's Mischief"], "actions": [{ "card": "Puca's Mischief" }] },
+    { "index": 5, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 37,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 8, "num": 30, "tapped": true, "is_land": true }, { "name": "Island", "idx": 10, "num": 32, "tapped": true, "is_land": true }, { "name": "Island", "idx": 11, "num": 31, "tapped": true, "is_land": true }, { "name": "Puca's Mischief", "idx": 12, "num": 46, "is_land": false }, { "name": "Watery Grave", "idx": 6, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 39, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 9, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }, { "name": "Sandstone Needle", "idx": 5, "num": 100036, "tapped": true, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 38,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 8, "num": 30, "tapped": true, "is_land": true }, { "name": "Island", "idx": 10, "num": 32, "tapped": true, "is_land": true }, { "name": "Island", "idx": 11, "num": 31, "tapped": true, "is_land": true }, { "name": "Puca's Mischief", "idx": 12, "num": 46, "is_land": false }, { "name": "Watery Grave", "idx": 6, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 39, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 9, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }, { "name": "Sandstone Needle", "idx": 5, "num": 100036, "tapped": true, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 39,
+  "type": "free_cast",
+  "source": "Puca's Mischief (exchange?)",
+  "turn": 7,
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 8, "num": 30, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 10, "num": 32, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 11, "num": 31, "is_land": true, "taps": "U" }, { "name": "Puca's Mischief", "idx": 12, "num": 46, "is_land": false }, { "name": "Watery Grave", "idx": 6, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 39, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 9, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }, { "name": "Sandstone Needle", "idx": 5, "num": 100036, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Desperate Ritual"] },
+  "heuristic_default": -1,
+  "ai_pick": -1,
+  "candidates": [{ "index": 0, "name": "Puca's Mischief" }],
+  "note": "reply a candidate index to cast that spell WITHOUT paying its mana cost, or -1 to decline. Default = the AI's pick."
+}
+},
+    { "chosen": 6, "decision": {
+  "decision_index": 40,
+  "main_ordinal": 18,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 7, "card": "Ponder" }],
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Island", "idx": 8, "num": 30, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 10, "num": 32, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 11, "num": 31, "is_land": true, "taps": "U" }, { "name": "Puca's Mischief", "idx": 12, "num": 46, "is_land": false }, { "name": "Watery Grave", "idx": 6, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 38, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 9, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }, { "name": "Sandstone Needle", "idx": 5, "num": 100036, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Desperate Ritual"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Donate (target: opponent), Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate", "Thoughtseize"], "cast_order_canonical": ["Donate", "Thoughtseize"], "actions": [{ "card": "Donate" }, { "card": "Thoughtseize" }] },
+    { "index": 1, "summary": "land=none; cast: Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Donate" }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 2, "summary": "land=none; cast: Ponder, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder", "Thoughtseize"], "cast_order_canonical": ["Ponder", "Thoughtseize"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }, { "card": "Thoughtseize" }] },
+    { "index": 3, "summary": "land=none; cast: Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Donate" }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 4, "summary": "land=none; cast: Ponder, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder", "Thoughtseize"], "cast_order_canonical": ["Ponder", "Thoughtseize"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }, { "card": "Thoughtseize" }] },
+    { "index": 5, "summary": "land=none; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 6, "summary": "land=none; cast: Illusions of Grandeur", "declared_order_payability": "not_verified", "land": null, "casts": ["Illusions of Grandeur"], "actions": [{ "card": "Illusions of Grandeur" }] },
+    { "index": 7, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 8, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 9, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 10, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 41,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 7, "kind": "lifegain", "text": "❤️ Illusions of Grandeur -- gain 20 life" }],
+  "mdfc_backs": [],
+  "me": { "life": 34, "battlefield": [{ "name": "Illusions of Grandeur", "idx": 13, "num": 25, "is_land": false }, { "name": "Island", "idx": 8, "num": 30, "tapped": true, "is_land": true }, { "name": "Island", "idx": 10, "num": 32, "tapped": true, "is_land": true }, { "name": "Island", "idx": 11, "num": 31, "tapped": true, "is_land": true }, { "name": "Puca's Mischief", "idx": 12, "num": 46, "is_land": false }, { "name": "Watery Grave", "idx": 6, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 38, "land_drops_left": 1, "life_gained_this_turn": 20 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 9, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }, { "name": "Sandstone Needle", "idx": 5, "num": 100036, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Desperate Ritual"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 42,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 34, "battlefield": [{ "name": "Illusions of Grandeur", "idx": 13, "num": 25, "is_land": false }, { "name": "Island", "idx": 8, "num": 30, "tapped": true, "is_land": true }, { "name": "Island", "idx": 10, "num": 32, "tapped": true, "is_land": true }, { "name": "Island", "idx": 11, "num": 31, "tapped": true, "is_land": true }, { "name": "Puca's Mischief", "idx": 12, "num": 46, "is_land": false }, { "name": "Watery Grave", "idx": 6, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 38, "land_drops_left": 1, "life_gained_this_turn": 20 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 9, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }, { "name": "Sandstone Needle", "idx": 5, "num": 100036, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Desperate Ritual"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 43,
+  "type": "free_cast",
+  "source": "Puca's Mischief (exchange?)",
+  "turn": 8,
+  "mdfc_backs": [],
+  "me": { "life": 34, "battlefield": [{ "name": "Illusions of Grandeur", "idx": 14, "num": 25, "is_land": false }, { "name": "Island", "idx": 9, "num": 30, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 11, "num": 32, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 12, "num": 31, "is_land": true, "taps": "U" }, { "name": "Puca's Mischief", "idx": 13, "num": 46, "is_land": false }, { "name": "Watery Grave", "idx": 7, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 38, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 8, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 10, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Mountain", "idx": 6, "num": 100040, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }, { "name": "Sandstone Needle", "idx": 5, "num": 100036, "is_land": true }], "library_size": 46, "hand_size": 7, "graveyard": ["Desperate Ritual"] },
+  "heuristic_default": -1,
+  "ai_pick": -1,
+  "candidates": [{ "index": 0, "name": "Puca's Mischief" }],
+  "note": "reply a candidate index to cast that spell WITHOUT paying its mana cost, or -1 to decline. Default = the AI's pick."
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 44,
+  "type": "target",
+  "source": "Puca's Mischief",
+  "turn": 8,
+  "loyalty": "your nonland permanent to exchange",
+  "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 34, "battlefield": [{ "name": "Illusions of Grandeur", "idx": 14, "num": 25, "is_land": false }, { "name": "Island", "idx": 9, "num": 30, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 11, "num": 32, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 12, "num": 31, "is_land": true, "taps": "U" }, { "name": "Puca's Mischief", "idx": 13, "num": 46, "is_land": false }, { "name": "Watery Grave", "idx": 7, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 38, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 8, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 10, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Mountain", "idx": 6, "num": 100040, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }, { "name": "Sandstone Needle", "idx": 5, "num": 100036, "is_land": true }], "library_size": 46, "hand_size": 7, "graveyard": ["Desperate Ritual"] },
+  "legal_targets": [{ "kind": "permanent", "index": 13, "label": "Puca's Mischief (yours)" }, { "kind": "permanent", "index": 14, "label": "Illusions of Grandeur (yours)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Puca's Mischief (yours)", "targets": [{ "kind": "permanent", "index": 13 }] }, { "index": 1, "label": "Illusions of Grandeur (yours)", "targets": [{ "kind": "permanent", "index": 14 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index) -- the permanent this ability (Puca's Mischief) targets. It is your nonland permanent to exchange. Default = the AI's pick."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 45,
+  "type": "target",
+  "source": "Puca's Mischief",
+  "turn": 8,
+  "loyalty": "the opponent's nonland permanent (mana value <= yours)",
+  "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 34, "battlefield": [{ "name": "Illusions of Grandeur", "idx": 14, "num": 25, "is_land": false }, { "name": "Island", "idx": 9, "num": 30, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 11, "num": 32, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 12, "num": 31, "is_land": true, "taps": "U" }, { "name": "Puca's Mischief", "idx": 13, "num": 46, "is_land": false }, { "name": "Watery Grave", "idx": 7, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 38, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "1/1 Creature", "idx": 8, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 10, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Mountain", "idx": 6, "num": 100040, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }, { "name": "Sandstone Needle", "idx": 5, "num": 100036, "is_land": true }], "library_size": 46, "hand_size": 7, "graveyard": ["Desperate Ritual"] },
+  "legal_targets": [{ "kind": "permanent", "index": 0, "label": "1/1 Creature (1/1) (opponent)" }, { "kind": "permanent", "index": 8, "label": "1/1 Creature (1/1) (opponent)" }, { "kind": "permanent", "index": 10, "label": "2/2 Creature (2/2) (opponent)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "1/1 Creature (1/1) (opponent)", "targets": [{ "kind": "permanent", "index": 0 }] }, { "index": 1, "label": "1/1 Creature (1/1) (opponent)", "targets": [{ "kind": "permanent", "index": 8 }] }, { "index": 2, "label": "2/2 Creature (2/2) (opponent)", "targets": [{ "kind": "permanent", "index": 10 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index) -- the permanent this ability (Puca's Mischief) targets. It is the opponent's nonland permanent (mana value <= yours). Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 46,
+  "main_ordinal": 19,
+  "type": "main_phase",
+  "turn": 8,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 8, "card": "Abyssal Persecutor" }],
+  "events": [{ "turn": 7, "kind": "land", "text": "opponent plays Mountain" }, { "turn": 8, "kind": "trigger", "text": "Puca's Mischief: the opponent gains control of Illusions of Grandeur" }, { "turn": 8, "kind": "trigger", "text": "Puca's Mischief: you gain control of 1/1 Creature" }],
+  "mdfc_backs": [],
+  "me": { "life": 34, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Island", "idx": 9, "num": 30, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 11, "num": 32, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 12, "num": 31, "is_land": true, "taps": "U" }, { "name": "Puca's Mischief", "idx": 13, "num": 46, "is_land": false }, { "name": "Watery Grave", "idx": 7, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 1, "name": "Abyssal Persecutor", "cost": "{2}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 37, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 8, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 10, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Illusions of Grandeur", "idx": 14, "num": 25, "is_land": false }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Mountain", "idx": 6, "num": 100040, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }, { "name": "Sandstone Needle", "idx": 5, "num": 100036, "is_land": true }], "library_size": 46, "hand_size": 7, "graveyard": ["Desperate Ritual"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Donate (target: opponent), Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate", "Thoughtseize"], "cast_order_canonical": ["Donate", "Thoughtseize"], "actions": [{ "card": "Donate" }, { "card": "Thoughtseize" }] },
+    { "index": 1, "summary": "land=none; cast: Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Donate" }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 2, "summary": "land=none; cast: Ponder, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder", "Thoughtseize"], "cast_order_canonical": ["Ponder", "Thoughtseize"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }, { "card": "Thoughtseize" }] },
+    { "index": 3, "summary": "land=none; cast: Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Donate" }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 4, "summary": "land=none; cast: Ponder, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder", "Thoughtseize"], "cast_order_canonical": ["Ponder", "Thoughtseize"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }, { "card": "Thoughtseize" }] },
+    { "index": 5, "summary": "land=none; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 6, "summary": "land=none; cast: Illusions of Grandeur", "declared_order_payability": "not_verified", "land": null, "casts": ["Illusions of Grandeur"], "actions": [{ "card": "Illusions of Grandeur" }] },
+    { "index": 7, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 8, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 9, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 10, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 47,
+  "main_ordinal": 20,
+  "type": "main_phase",
+  "turn": 8,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 34, "battlefield": [{ "name": "1/1 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Island", "idx": 9, "num": 30, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 11, "num": 32, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 12, "num": 31, "is_land": true, "taps": "U" }, { "name": "Puca's Mischief", "idx": 13, "num": 46, "is_land": false }, { "name": "Watery Grave", "idx": 7, "num": 60, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 1, "name": "Abyssal Persecutor", "cost": "{2}{B}{B}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 26, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 33, "name": "Memory Lapse", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 50, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Thoughtseize", "cost": "{B}", "mv": 1, "kind": "nonpermanent" }], "graveyard": ["Ponder", "Preordain", "Treasure Cruise"], "library_size": 37, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "1/1 Creature", "idx": 8, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "2/2 Creature", "idx": 10, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Illusions of Grandeur", "idx": 14, "num": 25, "is_land": false }, { "name": "Mercadian Bazaar", "idx": 4, "num": 100034, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100045, "is_land": true }, { "name": "Mountain", "idx": 3, "num": 100046, "is_land": true }, { "name": "Mountain", "idx": 6, "num": 100040, "is_land": true }, { "name": "Sandstone Needle", "idx": 1, "num": 100037, "is_land": true }, { "name": "Sandstone Needle", "idx": 5, "num": 100036, "is_land": true }], "library_size": 46, "hand_size": 7, "graveyard": ["Desperate Ritual"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Donate (target: opponent), Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate", "Thoughtseize"], "cast_order_canonical": ["Donate", "Thoughtseize"], "actions": [{ "card": "Donate" }, { "card": "Thoughtseize" }] },
+    { "index": 1, "summary": "land=none; cast: Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Donate" }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 2, "summary": "land=none; cast: Ponder, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder", "Thoughtseize"], "cast_order_canonical": ["Ponder", "Thoughtseize"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }, { "card": "Thoughtseize" }] },
+    { "index": 3, "summary": "land=none; cast: Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Donate" }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 4, "summary": "land=none; cast: Ponder, Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder", "Thoughtseize"], "cast_order_canonical": ["Ponder", "Thoughtseize"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }, { "card": "Thoughtseize" }] },
+    { "index": 5, "summary": "land=none; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 6, "summary": "land=none; cast: Illusions of Grandeur", "declared_order_payability": "not_verified", "land": null, "casts": ["Illusions of Grandeur"], "actions": [{ "card": "Illusions of Grandeur" }] },
+    { "index": 7, "summary": "land=none; cast: Thoughtseize", "declared_order_payability": "not_verified", "land": null, "casts": ["Thoughtseize"], "actions": [{ "card": "Thoughtseize" }] },
+    { "index": 8, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 9, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 10, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ],
+  "final_events": [
+    { "turn": 8, "kind": "trigger", "text": "Illusions of Grandeur (opponent's upkeep): age counter 1 -- the opponent does not pay; sacrificed" },
+    { "turn": 8, "kind": "lifeloss", "text": "🩸 Illusions of Grandeur left the battlefield: the opponent loses 20 life (20→0)" }
+  ]
+}
