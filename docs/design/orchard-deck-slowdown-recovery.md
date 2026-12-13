@@ -223,3 +223,47 @@ casts no reader is dropped exactly as in main 1. `MTG_HINATA_PAYOFF_ORCHARD_PREP
 logic after the fold's test (with Hinata in play it uses automatic preparations, which the fold does not touch).
 
 (Tier numbers, d8 b0 and the depth-0 classification follow as they are measured.)
+
+## Hinata s2002 d5 g29: root-caused (no executor divergence, no in-window greedy)
+
+Fold arm T7; pre-Coin T6; HEAD f2a3d38f4 T6; d8 b0 on the fold binary T6. T1 hand: Icy Blast, Hinata, Forbidden
+Orchard, Gamble, Reality Spasm, Irencrag Feat, Remand. The fold plays T1 Orchard + Gamble -> Sol Ring, and the
+random discard takes the Sol Ring.
+
+The earlier reading ("the root prefers hold, projects T5, yet Gamble is committed from an untraced layer") was a
+misread of the two root dumps. Backtraces under gdb (`__fprintf_chk` on the `[fs-root] tail` line) show that both
+dumped root searches come from the SAME `FullSearchLineHybrid -> FullSearchLine` call, from two call sites of the
+emulated ladder's `run_pass` lambda. `MTG_TRACE=search` prints `T1 emul pass=1 V done win=5 cost=65 leaves=26
+ch=28568` and no further T1 pass. So:
+
+1. **Block 1 is the value-leaf warm-up pass at depth 1 (V).** Its "hold" tail is T5. The emulated ladder never
+   commits a value warm-up line: "The committed line must be the HEURISTIC's at the depth the heuristic ladder
+   would have committed" (TurnSolver.cpp, the `while (last_done >= 1 && !ran_h[last_done])` fallback).
+2. **The start gate stops the ladder at depth 1.** The budget is 30 virtual ms = 27,000 units
+   (`NODES_PER_VIRTUAL_MS` 900). Pass 1's heuristic-equivalent cost is `ch[1]` = 28,568 units (65 units plus the
+   learned R, about 1,096 units per leaf, times 26 leaves). The pass-2 estimate is `6.0 x 28,568` = 171k units,
+   far past `1.10 x` the remaining budget. So `gate_fits(2)` fails.
+3. **Block 2 is the heuristic replay of depth 1, and it is the committed line.** Its root scores: Gamble (first
+   breakpoint child) T7, "Orchard, cast nothing" (hold) T7, defer-the-land T9. That is a tie on win turn.
+   Root ties go to the incumbent, i.e. the plan scanned first. Plans are scanned in provider order (Gamble, val
+   100, before hold, val 0), so Gamble is committed. That is ordering, which the NO-GREEDY rule allows: both
+   plans were searched to the same win turn.
+4. **Why hold reads T7 with the fold but T6 without it.** Without the fold, hold's tail is a TT hit on the T2
+   state already solved under the bare-tap plan (T6). That subtree's T6 comes from T2 `Gamble + Orchard pre-tap
+   -> Izzet Boilerworks`, Boilerworks bouncing the tapped Orchard, and then the beyond-horizon greedy from T3
+   (`MTG_FS_ROOT_DUMP_SIM=1`). With the fold, the same T3 state (Boilerworks in play, Orchard in hand) plays out
+   T8 instead of T7, because the greedy playout reads the fold too:
+   * NOFOLD greedy: T3 m2 bare Orchard tap, T4 m1 bare tap (the Orchard's mana floats unused, so Hinata waits),
+     T5 Hinata, T6 Ponder (sees Crackle with Power), T7 kill.
+   * FOLD greedy: no bare taps (last-priority taps make the same Spirits), Hinata a turn EARLIER (T4 main 2),
+     Ponder a turn earlier (T5). That Ponder's three-card window misses Crackle, which arrives T8.
+
+   The difference is draw luck in a single beyond-horizon greedy playout (when Ponder is cast decides which
+   window it sees). The fold makes the greedy's mana use strictly better here, but that does not make the luck
+   better. This is the permitted greedy site (beyond the horizon), so it is not a NO-GREEDY defect. It is not a
+   rules defect either: last-priority taps are modelled in the rollout (`PerformOrchardLastPriorityTaps`, lockstep
+   with `GameEngine::UntapStep`), so the Spirit counts match.
+
+**Verdict:** a budget-ordering effect, not a defect. At the row budget the T1 decision is searched to depth 1 only.
+At that depth hold and Gamble tie on a noisy greedy estimate, and the provider order breaks the tie. At d8 b0 the
+search reaches hold's real T6 and the game is T6, so it recovers (class b).
