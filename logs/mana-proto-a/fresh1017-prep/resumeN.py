@@ -29,9 +29,13 @@ def complete_all(jobs, stats, rows):
 
 meta = json.loads((d / 'meta.json').read_text())
 assert meta['status'] == 'FAILED' and meta['engine_own_exit'] == 137
-if not (d / 'batch.1.out').exists():
-    (d / 'batch.out').rename(d / 'batch.1.out')
-    (d / 'batch.err').rename(d / 'batch.1.err')
+# Keep every attempt's streams: batch.1 = first attempt, batch.2 = first resume, ... (read_results reads batch.<k> in
+# order, then batch, so a later attempt supersedes an earlier one per job; analyze reads FDs from every batch*.err).
+k = 1
+while (d / f'batch.{k}.out').exists():
+    k += 1
+(d / 'batch.out').rename(d / f'batch.{k}.out')
+(d / 'batch.err').rename(d / f'batch.{k}.err')
 jobs = json.loads((d / 'manifest.json').read_text())['jobs']
 stats, rows = mi.read_results(str(d))
 done = complete_all(jobs, stats, rows)
@@ -42,7 +46,7 @@ todo = [j for j in jobs if chunk(j['name']) in bad]
 binary = Path(meta['binary'])
 assert hashlib.sha256(binary.read_bytes()).hexdigest() == meta['binary_sha256']
 workers = int(os.environ.get('RESUME_WORKERS', '20'))
-meta.setdefault('attempts', []).append(dict(attempt=1, workers=meta['workers'], rss_cap_gb=meta['rss_cap_gb'], exit=137,
+meta.setdefault('attempts', []).append(dict(attempt=k, workers=meta.get('workers_resume', meta['workers']), rss_cap_gb=meta['rss_cap_gb'], exit=137,
                                             complete_jobs=len(done), note='RSS cap exceeded (%s G) with %d workers' % (meta['rss_cap_gb'], meta['workers'])))
 meta.update(status='RUNNING_RESUME', resume_jobs=len(todo), resume_chunks=len(bad), workers_resume=workers,
             resume_started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(), resume_driver_pid=os.getpid(),
