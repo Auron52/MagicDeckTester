@@ -302,6 +302,30 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   AA 1518835 (6->7) and EDF 1518349 (5->6) BOTH recover at d8/b0 digest-identical across arms, no FD.
   Three fresh populations (fresh1036/1045/1047, 414K games): 0 worse decks in each; only unrecovered game EDF 1517114.
 - **cpupop1043 RUNNING** (task brb1coahb, timer fd1af20b): i135 vs S8/cpu1043/mtg-c2, 20 workers, cap 30.
+- **cpupop1043 COMPLETE** (logs/mana-proto-a/cpupop1043/): i135 vs S8/cpu1043/mtg-c2 (55aa72fff), 34,500 games, **0
+  differing**, CPU ratio 0.975 (sequential arms).
+- **Memory agent DONE** (wip/mana-proto-a-mem-20261213: e8352c96d + docs 62f33da44/2ffa6c1f5): growth is A's caches,
+  capped by ENTRY count (memo 200K x ~1.2 KB ~250 MB; aug boards 400K x ~1.2 KB ~520 MB; aug cands 400K x ~1 KB) ->
+  ~0.75-1 GB/thread. Fix: per-thread BYTE budget (default 128 MB: 1/2 memo, 1/4 boards, 1/4 cands), MTG_MANA_CACHE_MB
+  (measurement), MTG_MANA_MEM_STATS census (off). 1 thread RSS p50 1.02 -> 0.36 GB (original 0.26); identity 3,450/3,450
+  at 128 MB, 8 MB and 2 threads, 500 release-every-100; deterministic extra work ~2 s of 4,300 s. jemalloc (not glibc).
+- **FD agent fd1048 DONE** (wip/mana-proto-a-fd-20261213: 014c89564): EDF 1517114 mechanism -- the search's
+  ApplyPlanDirect certified the A-added plan at bp choice 0 with no records; the executor asked again after the Brushland
+  continuation record was attached; PlanCertificateScript refuses records on a selected child (HasRecordedLandTail
+  needs choice -1), the empty-child fallback bills Emiel's {3} past the script end -> no certificate installed -> legacy
+  payer taps Kitchen for G, Cloud of Faeries unpayable, T5. Fix (Play.cpp AddedPlanPaymentScript): certify the plan with
+  records stripped (the pair the search certified) and install it only if CompletePrefixScript proves the recorded
+  plan's complete apply consumes it (strict + both SAFE). A-added/cert-on only. Unit test rebuilds the real T4 board.
+  Result: 1517114 T4 at play and d8/b0, no FD; identity 1,800 fresh1045 trial games (EDF 1,000, AA 400, Elves/Gods/
+  Snow/FiveColour 100): only 1517114 changes. Open: plans whose main actions carry nested continuation records still
+  use the old fallback.
+- **Integrated on wip/mana-proto-a-20261210 (pushed 2026-12-13 ~20:25 UTC; population checks pending):** 1bf14b45a (CPU, cherry-pick of 55aa72fff),
+  f24fe08eb (byte caps, conflict in AugBuildCand finish() resolved by hand: byte cap + CPU's key path), e0ceb10ff/
+  ac2953c51 (mem docs), c2d7d3ff5 (FD fix). Binaries: S8/mtg-i136-cpumem (CPU+mem, src 80afd8c6; full unit suite
+  4,865 cases / 3,858,715 assertions pass), S8/mtg-i137-fd (+FD fix, src af72a96e, sha 9a0abbc0...; full unit suite 4,866 / 3,858,732 pass).
+- **memcap1046 RUNNING** (task bzl3hfjyl, timer 91cdc328): isolation1042.py on i136, 24 workers, shuffled 34,500 trial
+  jobs vs cpupop1039 wins-cand (AA vs isolation1042-aa-forward via symlink). RSS 5.3 G at 7 min (isolation1042: 16.9 G
+  at 10 min). Next big run: fresh population on i137 (seeds 1519000-1519999) as the integrated quality check.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation
