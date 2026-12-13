@@ -35180,6 +35180,12 @@ struct PutBounceFold
         if (p.combat_landfall_target_choice >= 0) { mix(static_cast<std::uint64_t>(p.combat_landfall_target_choice + 11)); }
         if (p.cast_trigger_target_choice >= 0) { mix(static_cast<std::uint64_t>(p.cast_trigger_target_choice + 13)); }
         mix(std::hash<std::string>{}(p.land_to_play));
+        // Native priority scripts (Triad). Plan::operator== compares them, so folding their content keys
+        // keeps equal plans in one bucket while separating the thousands of preparation variants that
+        // otherwise share one action list (a Triple Triad node: N=444,783 plans, 20,352 in one bucket,
+        // 98.5% of the O(bucket^2) Plan== probes differing only in main_preparation).
+        mix(p.main_preparation ? UpkeepResponseScriptKeyOf(*p.main_preparation) + 1 : 0);
+        mix(p.upkeep_responses ? UpkeepResponseScriptKeyOf(*p.upkeep_responses) + 1 : 0);
         return h;
     }
     // IN-PLAN mode: the base (no in-plan pins) of each single-deviation in-plan variant -- Primeval
@@ -121747,12 +121753,28 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
     const auto priority_key = [&](const GameState& board)
     { MainPreparationContextScope context; return BuildBreakpointKey(board, pre); };
     const auto root_key = priority_key(state);
-    struct Node { GameState state; UpkeepResponseScript script; };
+    // UNSPENT-TAP DOMINANCE (sound fold, default ON; MTG_PREP_UNSPENT_TAP_FOLD=0 disables). A Mana
+    // choice puts a source's mana in the pool and leaves the source tapped. Preparation spells and
+    // activations pay through TapForCostShared, so that tap matters only if (a) a later cost spends
+    // pool mana, (b) the source is untapped again (Arbor Elf banking), or (c) the source leaves the
+    // battlefield (it was used before it went). A completed endpoint still holding such a tap -- the
+    // source tapped, its mana merely floating into the main -- is dominated by the same script
+    // without that choice, which reaches the same board with the source UNTAPPED (it can make that
+    // mana later in this main, or in the next). Each such endpoint used to re-run the whole base
+    // enumeration: a Triple Triad node completed ~12k preparation endpoints, ~460k tail plans, and
+    // one game passed 4 GB. `outstanding` is the path's set of such taps; (a) clears the whole set
+    // (conservative: which unit paid is not tracked). A state reached again by a path with FEWER
+    // outstanding taps is re-explored, so the fold never depends on visit order.
+    static const bool s_unspent_fold = EnvOn("MTG_PREP_UNSPENT_TAP_FOLD", true);
+    const auto pool_total = [](const GameState& board)
+    { return board.floating_mana.Total() + board.floating_creature_mana.Total(); };
+    struct Node { GameState state; UpkeepResponseScript script; std::vector<int> outstanding; };
     UpkeepResponseScript initial;
     initial.root_h1 = root_key.h1; initial.root_h2 = root_key.h2;
-    std::vector<Node> pending{{state, std::move(initial)}};
-    std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> visited, completed;
-    visited.insert(root_key);
+    std::vector<Node> pending{{state, std::move(initial), {}}};
+    std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> completed;
+    std::unordered_map<TranspositionTable::Key, std::size_t, TranspositionTable::KeyHash> visited;
+    visited.emplace(root_key, 0);
     SearchBudget* budget = TurnSolver::DecisionBudget();
     bool has_complete = !plans.empty();
     RevealLogPause pause;
@@ -121776,9 +121798,25 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             { MainPreparationContextScope context; return ApplyUpkeepResponsePrefix(child, game, one); }();
             auto script = node.script; script.choices.push_back(*it);
             if (result == UpkeepResponseResult::Invalid) { continue; }
+            std::vector<int> outstanding = node.outstanding;
+            if (s_unspent_fold)
+            {
+                const int before = pool_total(node.state), after = pool_total(child);
+                if (after < before) { outstanding.clear(); }
+                else if (it->kind == UpkeepResponseChoice::Kind::Mana && after > before && it->mana.num > 0
+                         && !it->mana.sac_crack && !it->mana.sac_fodder)
+                { outstanding.push_back(it->mana.num); }
+                outstanding.erase(std::remove_if(outstanding.begin(), outstanding.end(), [&](int number)
+                {
+                    const auto live = std::find_if(child.battlefield.begin(), child.battlefield.end(),
+                        [&](const Permanent& p) { return p.card.m_number == number; });
+                    return live == child.battlefield.end() || !live->tapped;
+                }), outstanding.end());
+            }
             const auto key = priority_key(child);
             if (result == UpkeepResponseResult::Complete)
             {
+                if (!outstanding.empty() && !SelfHasLost(child) && !OpponentHasLost(child)) { continue; }
                 // The root's lone finish is exactly the no-preparation branch.
                 if (script.choices.size() == 1 && it->kind == UpkeepResponseChoice::Kind::Pass
                     && state.stack.empty()) { continue; }
@@ -121804,8 +121842,15 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 { tail.main_preparation = owned; plans.push_back(std::move(tail)); }
                 has_complete = has_complete || !tails.empty();
             }
-            else if (visited.insert(key).second)
-            { pending.push_back({std::move(child), std::move(script)}); }
+            else
+            {
+                const auto [seen, fresh] = visited.emplace(key, outstanding.size());
+                if (fresh || outstanding.size() < seen->second)
+                {
+                    seen->second = outstanding.size();
+                    pending.push_back({std::move(child), std::move(script), std::move(outstanding)});
+                }
+            }
             if (has_complete && budget && (budget->Exhausted() || budget->Overrun()))
             { ++g_fs_trunc_events; return plans; }
         }
