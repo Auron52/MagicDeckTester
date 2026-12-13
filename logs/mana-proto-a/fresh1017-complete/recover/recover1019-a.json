@@ -1,0 +1,43 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T00:13:24.535034+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i129-pgo",
+  "binary_sha256": "590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480",
+  "targets": [
+    "Goblins:1501153",
+    "Goblins:1501410",
+    "Bruna:1501285"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__Goblins_1501153_d8b0": {
+      "wt": 4,
+      "digest": "d3d9bdd9e7ba85be"
+    },
+    "trial__Goblins_1501153_d8b0": {
+      "wt": 4,
+      "digest": "d3d9bdd9e7ba85be"
+    },
+    "old__Goblins_1501410_d8b0": {
+      "wt": 3,
+      "digest": "152bb13616ed1fbd"
+    },
+    "trial__Goblins_1501410_d8b0": {
+      "wt": 3,
+      "digest": "152bb13616ed1fbd"
+    },
+    "old__Bruna_1501285_d8b0": {
+      "wt": 5,
+      "digest": "320c64ebf306f241"
+    },
+    "trial__Bruna_1501285_d8b0": {
+      "wt": 5,
+      "digest": "320c64ebf306f241"
+    }
+  },
+  "cli_banners": 6,
+  "completed_utc": "2026-12-13T00:15:14.887945+00:00"
+}

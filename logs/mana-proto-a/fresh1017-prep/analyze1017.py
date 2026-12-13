@@ -7,7 +7,8 @@ from pathlib import Path
 import collections, datetime, gzip, hashlib, json, re, subprocess, sys
 
 root = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
-d = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/fresh1017')
+import os
+d = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8') / os.environ.get('FRESH_NAME', 'fresh1017')
 sys.path.insert(0, str(root / 'scripts'))
 import mana_inplay as mi
 import collections as _c

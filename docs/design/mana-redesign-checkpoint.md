@@ -32,23 +32,38 @@ Plan, in order:
    finite-budget boundary) and a clairvoyance check; current-source census of the heavy capped
    families (AA/EDF/Galadriel) if time allows.
 
-**Live state 2026-12-13 00:20 UTC.**
-- fresh1017 attempt 1 (32 workers, cap 40 GB) aborted 137 on the RSS cap after 64 min with 14,541/27,600
-  jobs complete (streams kept as `S8/fresh1017/batch.1.{out,err}`). Resume `resume1018.py` (24 workers,
-  cap 40 GB) re-runs BOTH arms of the 6,530 incomplete chunks (13,060 jobs) via `manifest.2.json`,
-  writing `batch.{out,err}`; meta.json status RUNNING_RESUME -> ENGINE_COMPLETE. Then run
-  `python3 logs/mana-proto-a/fresh1017-prep/analyze1017.py` (writes result.json, main69-table.md, wall/all.txt).
-  `mi.complete_job` is quadratic at this size; the drivers use an indexed `complete_all` instead.
-- Interim (35/69 decks complete in attempt 1, 2000 games/arm): 31 exact ties; Elves 4.1905->4.1730
-  (35 earlier); Bruna 4.8450->4.8440 (3 earlier/1 later); TreasureHunt 1 earlier; Goblins 3.7165->3.7175
-  (2 later, new vs reused seeds). Aggregate 39 earlier / 3 later / 0 lost.
-- recover1019-a (d8/b0, both arms): Goblins1501153 normal 4->5, d8 4/4; Goblins1501410 normal 3->4, d8 3/3;
-  Bruna1501285 normal 5->6, d8 5/5. Both arms play IDENTICAL digests at d8/b0: finite-budget effects only.
-- CPU finding: Goblins1501410 d8/b0 costs 108 s CPU with A vs 45 s original for 58,726 vs 58,724 units:
-  A's overhead is uncharged per-unit CPU, not extra search. Single-game profiling target after the run
-  (`perf` on `recover1019-a/manifest.json` trial job, Profile build if symbols are needed).
-- Next after analysis: recover1019 for every remaining later/lost game; NC (MTG_NC_SEARCH=1) check for any
-  that does not recover; per-deck CPU ratios to locate where A's cost concentrates; push private branch.
+**fresh1017 COMPLETE 2026-12-13 01:44 UTC** (summaries `logs/mana-proto-a/fresh1017-complete/`: result.json,
+main69-table.md, meta.json, recover/, perf/). Attempt 1 (32 workers) died 137 on the 40 GB cap at 14,541/27,600
+jobs; `resume1018.py` (24 workers, recorded exception) re-ran both arms of the 6,530 incomplete chunks, exit 0.
+- **Quality, 69 decks x 2000 fresh games/arm (seeds 1500000-1501999):** deck means 7 better / 61 tie / 1 worse;
+  games 62 earlier / 6 later / **0 lost**, 0 recovered; 876 same-turn digest changes. Better: Elves -0.0175
+  (35 earlier, se 0.0029), AA -0.0075 (16/1), EDF -0.0015 (4/1), Bruna -0.0010 (3/1), MerfolkTurns, Niv (2/1),
+  TreasureHunt. Worse: **Goblins +0.0010** (0 earlier / 2 later; it tied on the reused seeds).
+  whole798's worse decks on reused seeds -- Gods, Cyclone, EDF -- are tie / tie / better here.
+- **All 6 later games recover at d8/b0 with IDENTICAL digests in both arms** (recover1019-a/b/c):
+  Goblins1501153 4/4, Goblins1501410 3/3, Bruna1501285 5/5, AA1501577 4/4, EDF1501864 6/6, Niv1501418 5/5.
+  Finite-budget effects; no NC check needed (nothing failed to recover).
+- FD: 9 forecast/execution divergence pairs, each identical in both arms (Niv 5, Snow 2, BloodSun 1, MazesEnd 1).
+- **CPU:** per-game thread CPU (in-game, excludes mulligan) A/orig 1.120 over all games; whole-job CPU
+  (ab_wall BALANCED, resumed chunks) 1.087; units 1.000. Per deck 1.05-1.71 (AA 1.705, Merfolk 1.53,
+  BreachingDragonstorm 1.47, Slivers 1.41, Goblins 1.39, Bruna 1.38). Largest absolute extra: Gods 2071 s,
+  AA 1259, Cyclone 1150, BloodSun 969, EDF 792, MeliraPod 777, Snow 772 (of 13,396 s total extra).
+- **Where A's CPU goes (perf on the frozen PGO binary, which carries .symtab; `perf1020.py`):**
+  1. *Walk widening, uncounted by the site timers.* `AugmentWalkExtra` (TurnSolver.cpp ~98806, from
+     AppendSubdecisionAxes) calls `ResourceAugmentWalkExtra`, which re-runs `AugBuild` (BoardPart/BuildLineQuery,
+     string keys) and builds EVERY candidate summary per enumeration scope. Gods1501515 at play settings:
+     127k AugBuild rebuilds vs 6.3k gate asks; AugBuild+AugBuildCand ~8% of the A game = ~70% of its +12.5%.
+     This is why Gods/MeliraPod/PreventDamage/Landfall/Kitty show +11-17% with ~0 s in the gate/consider sites.
+  2. *Gate re-proving refusals.* Goblins1501410 d8/b0 (246 s A vs 65 s orig under perf): gate asks 5.59M,
+     99.9% end r=-1 (no override): 3.92M on route 5 (direct route on anchor + rule orders, all fail; 120.8 s)
+     and 1.67M stopped at the order-free bound (21.5 s); only 1,190 pays. Memo hits 1,329: the fast memo
+     returns -2 whenever `P.scaled` (Goblins' scaled-mana sources; scaled=5.59M), so every ask is a full solve.
+  Both are sound-cost targets (byte-identical by construction if done as caching/laziness): (1) build the walk
+  summary lazily / only when the base bound would actually cut a position, or cache by board key without the
+  string build; (2) memoize r=-1 for scaled boards on an exact key, or a cheaper exact pre-test for route 5.
+- fresh1021 (confirmatory re-measure, USER 11-24 noise test): Goblins, Bruna, EDF, AA, Niv on seeds
+  1502000-1505999 (4000 games/arm), 24 workers (AA was in flight at fresh1017's 32-worker RSS abort).
+  Driver `freshN.py` (fresh1017 parameterised); analyse with `FRESH_NAME=fresh1021 analyze1017.py`.
 
 **Parked:** the Cyclone1060419 four-node pre-apply identity investigation (report164). It concerns
 one game, no cheap exact proof is in view, and the handoff itself says not to grow a generic search

@@ -1,0 +1,34 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T01:28:21.367038+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i129-pgo",
+  "binary_sha256": "590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480",
+  "targets": [
+    "AccomplishedAlchemist:1501577",
+    "EldraziDisplacerFlicker:1501864"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__AccomplishedAlchemist_1501577_d8b0": {
+      "wt": 4,
+      "digest": "aaa74dd3c948f256"
+    },
+    "trial__AccomplishedAlchemist_1501577_d8b0": {
+      "wt": 4,
+      "digest": "aaa74dd3c948f256"
+    },
+    "old__EldraziDisplacerFlicker_1501864_d8b0": {
+      "wt": 6,
+      "digest": "96eae954f6ab9249"
+    },
+    "trial__EldraziDisplacerFlicker_1501864_d8b0": {
+      "wt": 6,
+      "digest": "96eae954f6ab9249"
+    }
+  },
+  "cli_banners": 4,
+  "completed_utc": "2026-12-13T01:39:50.205547+00:00"
+}

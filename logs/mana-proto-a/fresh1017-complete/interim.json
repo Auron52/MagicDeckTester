@@ -1,0 +1,540 @@
+{
+ "1DropBurn": {
+  "old": 3.6325,
+  "new": 3.6325,
+  "counts": {},
+  "cpu_ratio": 1.0600814067021553,
+  "worse": []
+ },
+ "AccomplishedAlchemist": {
+  "old": 4.875,
+  "new": 4.8675,
+  "counts": {
+   "earlier": 16,
+   "later": 1
+  },
+  "cpu_ratio": 1.705319038400374,
+  "worse": [
+   [
+    1501577,
+    4,
+    5
+   ]
+  ]
+ },
+ "Angels": {
+  "old": 4.6325,
+  "new": 4.6325,
+  "counts": {},
+  "cpu_ratio": 1.154456371299763,
+  "worse": []
+ },
+ "AntiLifegain": {
+  "old": 4.175,
+  "new": 4.175,
+  "counts": {},
+  "cpu_ratio": 1.1982770544975985,
+  "worse": []
+ },
+ "Auras": {
+  "old": 4.097,
+  "new": 4.097,
+  "counts": {},
+  "cpu_ratio": 1.1646235770903404,
+  "worse": []
+ },
+ "Beasts": {
+  "old": 5.002,
+  "new": 5.002,
+  "counts": {},
+  "cpu_ratio": 1.1121072653456754,
+  "worse": []
+ },
+ "BlackDrain": {
+  "old": 5.441,
+  "new": 5.441,
+  "counts": {},
+  "cpu_ratio": 1.155772754079496,
+  "worse": []
+ },
+ "BloodSun": {
+  "old": 5.2625,
+  "new": 5.2625,
+  "counts": {},
+  "cpu_ratio": 1.0300415746117484,
+  "worse": []
+ },
+ "Boars": {
+  "old": 4.758,
+  "new": 4.758,
+  "counts": {},
+  "cpu_ratio": 1.1248019381958019,
+  "worse": []
+ },
+ "BreachingDragonstorm": {
+  "old": 3.119,
+  "new": 3.119,
+  "counts": {},
+  "cpu_ratio": 1.466333956582001,
+  "worse": []
+ },
+ "Bruna": {
+  "old": 4.845,
+  "new": 4.844,
+  "counts": {
+   "earlier": 3,
+   "later": 1
+  },
+  "cpu_ratio": 1.3767628689559326,
+  "worse": [
+   [
+    1501285,
+    5,
+    6
+   ]
+  ]
+ },
+ "Burn": {
+  "old": 4.278,
+  "new": 4.278,
+  "counts": {},
+  "cpu_ratio": 1.1271071225226823,
+  "worse": []
+ },
+ "Clerics": {
+  "old": 5.1045,
+  "new": 5.1045,
+  "counts": {},
+  "cpu_ratio": 1.1001186465980262,
+  "worse": []
+ },
+ "ColossusHammer": {
+  "old": 3.3165,
+  "new": 3.3165,
+  "counts": {},
+  "cpu_ratio": 1.153833420874108,
+  "worse": []
+ },
+ "CreatureBurn": {
+  "old": 4.736,
+  "new": 4.736,
+  "counts": {},
+  "cpu_ratio": 1.0785628844974973,
+  "worse": []
+ },
+ "CreatureGiving": {
+  "old": 4.608,
+  "new": 4.608,
+  "counts": {},
+  "cpu_ratio": 1.1105154985023264,
+  "worse": []
+ },
+ "CritterLifegain": {
+  "old": 4.3155,
+  "new": 4.3155,
+  "counts": {},
+  "cpu_ratio": 1.1138282616579367,
+  "worse": []
+ },
+ "Dragons": {
+  "old": 5.52,
+  "new": 5.52,
+  "counts": {},
+  "cpu_ratio": 1.1039555330987494,
+  "worse": []
+ },
+ "Dragonstorm": {
+  "old": 4.3575,
+  "new": 4.3575,
+  "counts": {},
+  "cpu_ratio": 1.1787895068728107,
+  "worse": []
+ },
+ "EldraziDisplacerFlicker": {
+  "old": 4.0205,
+  "new": 4.019,
+  "counts": {
+   "earlier": 4,
+   "later": 1
+  },
+  "cpu_ratio": 1.3389189131940489,
+  "worse": [
+   [
+    1501864,
+    6,
+    7
+   ]
+  ]
+ },
+ "Elves": {
+  "old": 4.1905,
+  "new": 4.173,
+  "counts": {
+   "earlier": 35
+  },
+  "cpu_ratio": 1.2606144828840589,
+  "worse": []
+ },
+ "FiveColour": {
+  "old": 4.792,
+  "new": 4.792,
+  "counts": {},
+  "cpu_ratio": 1.1375655882164541,
+  "worse": []
+ },
+ "Fluctuator": {
+  "old": 3.55,
+  "new": 3.55,
+  "counts": {},
+  "cpu_ratio": 1.0916608969646078,
+  "worse": []
+ },
+ "Fungus": {
+  "old": 4.531,
+  "new": 4.531,
+  "counts": {},
+  "cpu_ratio": 1.107811860981184,
+  "worse": []
+ },
+ "Galadriel": {
+  "old": 4.987,
+  "new": 4.987,
+  "counts": {},
+  "cpu_ratio": 1.0731773873350858,
+  "worse": []
+ },
+ "Giants": {
+  "old": 5.6345,
+  "new": 5.6345,
+  "counts": {},
+  "cpu_ratio": 1.1119630416430517,
+  "worse": []
+ },
+ "Goblins": {
+  "old": 3.7165,
+  "new": 3.7175,
+  "counts": {
+   "later": 2
+  },
+  "cpu_ratio": 1.3922669057078065,
+  "worse": [
+   [
+    1501153,
+    4,
+    5
+   ],
+   [
+    1501410,
+    3,
+    4
+   ]
+  ]
+ },
+ "Gods": {
+  "old": 5.5365,
+  "new": 5.5365,
+  "counts": {},
+  "cpu_ratio": 1.1693156259372925,
+  "worse": []
+ },
+ "Hinata": {
+  "old": 5.4695,
+  "new": 5.4695,
+  "counts": {},
+  "cpu_ratio": 1.0198166252822665,
+  "worse": []
+ },
+ "Hydras": {
+  "old": 5.4045,
+  "new": 5.4045,
+  "counts": {},
+  "cpu_ratio": 1.0993835234506681,
+  "worse": []
+ },
+ "JumboCactuar": {
+  "old": 4.11,
+  "new": 4.11,
+  "counts": {},
+  "cpu_ratio": 1.2707388314430028,
+  "worse": []
+ },
+ "Kithkin": {
+  "old": 4.501,
+  "new": 4.501,
+  "counts": {},
+  "cpu_ratio": 1.2794429657507391,
+  "worse": []
+ },
+ "KittyEquipment": {
+  "old": 3.789,
+  "new": 3.789,
+  "counts": {},
+  "cpu_ratio": 1.127079230828796,
+  "worse": []
+ },
+ "Knights": {
+  "old": 4.324,
+  "new": 4.324,
+  "counts": {},
+  "cpu_ratio": 1.2823394288297036,
+  "worse": []
+ },
+ "Landfall": {
+  "old": 5.7,
+  "new": 5.7,
+  "counts": {},
+  "cpu_ratio": 1.1449678774321073,
+  "worse": []
+ },
+ "LandfallElementals": {
+  "old": 4.327,
+  "new": 4.327,
+  "counts": {},
+  "cpu_ratio": 1.1509740736530543,
+  "worse": []
+ },
+ "LifegainHeliodCombo": {
+  "old": 4.6,
+  "new": 4.6,
+  "counts": {},
+  "cpu_ratio": 1.0930997281390762,
+  "worse": []
+ },
+ "MartyrLifegain": {
+  "old": 5.1205,
+  "new": 5.1205,
+  "counts": {},
+  "cpu_ratio": 1.0266797214772767,
+  "worse": []
+ },
+ "MazesEnd": {
+  "old": 5.318,
+  "new": 5.318,
+  "counts": {},
+  "cpu_ratio": 1.0684806635118813,
+  "worse": []
+ },
+ "MeliraPod": {
+  "old": 4.599,
+  "new": 4.599,
+  "counts": {},
+  "cpu_ratio": 1.140934403895509,
+  "worse": []
+ },
+ "Merfolk": {
+  "old": 4.2005,
+  "new": 4.2005,
+  "counts": {},
+  "cpu_ratio": 1.529248981321535,
+  "worse": []
+ },
+ "MerfolkTurns": {
+  "old": 5.445,
+  "new": 5.4445,
+  "counts": {
+   "earlier": 1
+  },
+  "cpu_ratio": 1.057623591470394,
+  "worse": []
+ },
+ "MidrangeBurn": {
+  "old": 4.3315,
+  "new": 4.3315,
+  "counts": {},
+  "cpu_ratio": 1.2910779488864343,
+  "worse": []
+ },
+ "Mill": {
+  "old": 5.025,
+  "new": 5.025,
+  "counts": {},
+  "cpu_ratio": 1.0161819928203994,
+  "worse": []
+ },
+ "Minotaur": {
+  "old": 4.8465,
+  "new": 4.8465,
+  "counts": {},
+  "cpu_ratio": 1.2463125039846197,
+  "worse": []
+ },
+ "MirrorwingDragon": {
+  "old": 4.141,
+  "new": 4.141,
+  "counts": {},
+  "cpu_ratio": 1.325099896239918,
+  "worse": []
+ },
+ "ModernRWBurn": {
+  "old": 3.8025,
+  "new": 3.8025,
+  "counts": {},
+  "cpu_ratio": 1.064275276411344,
+  "worse": []
+ },
+ "Morph": {
+  "old": 4.008,
+  "new": 4.008,
+  "counts": {},
+  "cpu_ratio": 1.2094292814581982,
+  "worse": []
+ },
+ "NivMizzetCombo": {
+  "old": 4.508,
+  "new": 4.5075,
+  "counts": {
+   "earlier": 2,
+   "later": 1
+  },
+  "cpu_ratio": 1.1109881836364675,
+  "worse": [
+   [
+    1501418,
+    5,
+    6
+   ]
+  ]
+ },
+ "Pirates": {
+  "old": 4.3435,
+  "new": 4.3435,
+  "counts": {},
+  "cpu_ratio": 1.312305959619484,
+  "worse": []
+ },
+ "PreventDamage": {
+  "old": 5.497,
+  "new": 5.497,
+  "counts": {},
+  "cpu_ratio": 1.1652931180490511,
+  "worse": []
+ },
+ "RedElementals": {
+  "old": 4.3045,
+  "new": 4.3045,
+  "counts": {},
+  "cpu_ratio": 1.2059013278284805,
+  "worse": []
+ },
+ "SeaCreatures": {
+  "old": 5.734,
+  "new": 5.734,
+  "counts": {},
+  "cpu_ratio": 1.0807572933463911,
+  "worse": []
+ },
+ "SelesnyaLifegain": {
+  "old": 4.5725,
+  "new": 4.5725,
+  "counts": {},
+  "cpu_ratio": 1.138709762677183,
+  "worse": []
+ },
+ "ShadowbornApostle": {
+  "old": 4.8105,
+  "new": 4.8105,
+  "counts": {},
+  "cpu_ratio": 1.0234013606121044,
+  "worse": []
+ },
+ "Slivers": {
+  "old": 4.207,
+  "new": 4.207,
+  "counts": {},
+  "cpu_ratio": 1.4102904837931474,
+  "worse": []
+ },
+ "Snow": {
+  "old": 5.668,
+  "new": 5.668,
+  "counts": {},
+  "cpu_ratio": 1.142673627334016,
+  "worse": []
+ },
+ "Soldiers": {
+  "old": 4.227,
+  "new": 4.227,
+  "counts": {},
+  "cpu_ratio": 1.220250594707592,
+  "worse": []
+ },
+ "Spirits": {
+  "old": 4.5285,
+  "new": 4.5285,
+  "counts": {},
+  "cpu_ratio": 1.2291982788973719,
+  "worse": []
+ },
+ "StompySurprise": {
+  "old": 4.0715,
+  "new": 4.0715,
+  "counts": {},
+  "cpu_ratio": 1.1348122369132838,
+  "worse": []
+ },
+ "StorageLands": {
+  "old": 6.2205,
+  "new": 6.2205,
+  "counts": {},
+  "cpu_ratio": 1.0509241046411957,
+  "worse": []
+ },
+ "StuffyDoll": {
+  "old": 4.526,
+  "new": 4.526,
+  "counts": {},
+  "cpu_ratio": 1.124146082964941,
+  "worse": []
+ },
+ "TreasureHunt": {
+  "old": 4.0505,
+  "new": 4.05,
+  "counts": {
+   "earlier": 1
+  },
+  "cpu_ratio": 1.0999990305698846,
+  "worse": []
+ },
+ "Treefolk": {
+  "old": 5.2395,
+  "new": 5.2395,
+  "counts": {},
+  "cpu_ratio": 1.016617108714268,
+  "worse": []
+ },
+ "UnpredictableCyclone": {
+  "old": 4.7235,
+  "new": 4.7235,
+  "counts": {},
+  "cpu_ratio": 1.256344900291166,
+  "worse": []
+ },
+ "Vampires": {
+  "old": 4.222,
+  "new": 4.222,
+  "counts": {},
+  "cpu_ratio": 1.2726392359182137,
+  "worse": []
+ },
+ "WhiteKnights": {
+  "old": 4.1375,
+  "new": 4.1375,
+  "counts": {},
+  "cpu_ratio": 1.1506679830565096,
+  "worse": []
+ },
+ "Worldfire": {
+  "old": 4.2345,
+  "new": 4.2345,
+  "counts": {},
+  "cpu_ratio": 1.1283005304500529,
+  "worse": []
+ },
+ "Zombies": {
+  "old": 4.2885,
+  "new": 4.2885,
+  "counts": {},
+  "cpu_ratio": 1.0523879565157988,
+  "worse": []
+ }
+}
