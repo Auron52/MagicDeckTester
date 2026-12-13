@@ -554,6 +554,31 @@ g72 g113 (4 -> 8) g146 g149; reg d5 s3003 g58; smoke d3 g4 g19 g22; smoke d5 g4 
 g52 g66; reg d5 s2002 g3 g38 g66; reg d5 s3003 g13 g101 g105 g111 g120. Stuffy slower: reg d3 s2002 g23, reg d5 s3003
 g56 (both T4 -> T5).
 
+**b18 (= b17 play; HeuristicArm slot deleted, 181712228): unit suite 4,905 / 4,905 PASS** (`unit_par`, 8 cores). Stuffy
+VERIFY symmetry 0/0 of 13,415. Census (1 thread; units / searched subsets / greedy subsets / CPU s):
+
+| run | units | searched subsets | greedy subsets | CPU |
+|---|---|---|---|---|
+| Hinata pre-Coin (`hold`) | 1.34M | 0.54M | 1.20M | 100 |
+| Hinata b15 | 1.62M | 1.34M | 3.20M | 137 |
+| Hinata b18 | 2.07M | 1.06M | 3.17M | 203 |
+| Stuffy pre-Coin | 215K | 95K | 117K | 7.4 |
+| Stuffy b15 = b18 | 341K | 132K | 173K | 17.3 |
+
+Hinata b18's extra units are two games: s2002 g13 (one more turn with PROMOTE off, 0.37M -> 0.63M at d5, 0.46M ->
+0.58M at d3) and s2002 d5 g26 (63K -> 133K, same turn); the other 15 games are within 3%. Searched subsets fell 21%
+from b15 (the deleted wild fold never shipped; the PROMOTE-off playout changes which boards the search reaches), but
+they are still ~2x pre-Coin, and greedy subsets ~2.6x. **The USER's no-extra-branches target is NOT met**: the
+remainder is the collected-prefix walk's genuine Orchard pre-tap options (face x Orchard x level, transpositions and
+interchangeable Orchards already folded, both verified 0). Every fold tried beyond those was lossy by its own VERIFY.
+
+**d8 b0 (b16 with `MTG_ORCHARD_WILD_FOLD=0` = b17 play; the 4 games new on b17 run on b17):** every slower searched
+game reaches its pre-Coin turn or better at d8 b0 -- 2HG reg s2002 g45 5 (pre 5), g72 5 (5); 2HG smoke g10 7 (7); reg
+d3/d5 s2002 g13 5 (5), g25 5 (5), g29 6 (6), g36 4 (5), g72 5 (5), g113 4 (4), g146 5 (5), g149 5 (5); reg d5 s3003
+g58 5 (5); smoke g4 5 (5), g19 5 (5), g22 5 (5), smoke d5 g11 7 (8); Stuffy reg d3 g23 4 (4), d5 s3003 g56 4 (4);
+Hinata2HG held-out s7007 gi0 5, gi14 6, gi42 4 (each the better arm's turn). Pending at the time of writing: reg d3
+s2002 g23 (pre 5), smoke d5 g46 (pre 5; b17 tier is T5 there anyway).
+
 **chain_i results (b15, `MTG_SEARCH_ORCHARD_FLAT_FOLD=0`; pooled batch, 145 jobs, 61,542 games, 12:45-14:25 UTC).**
 Held-out A/B (`$S/ho/abcmp.py`; arm = the lever OFF against all levers on; net > 0 = the lever helps; games where the
 arms differ in turn):
