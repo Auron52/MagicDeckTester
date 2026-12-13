@@ -1242,3 +1242,27 @@ S=/workspaces/MagicDeckTester/build/scratch/duel. control-mode = dfff69fa1 (nck 
 - Viewer c14 e2e: the first e2e game (EE vs Giants s11, in-process route) has run 4h40m / 4 CPU-h and is still
   exchanging decisions (138 MB of frames written). Next viewer agent: measure per-decision latency and frame count
   there first -- if live play is this slow the viewer is unusable.
+
+## PRE-COMPACT checkpoint 12-13 ~15:20 UTC (read this first)
+feature/control-mode = e6ef20b6d: EE defence (a9c5ac3e3, CI green) + set3 landing (interim K = 4 default
+`duel::kDefaultNcK`, Silvergill DRAW-log fix + its smoke GT, set3 docs; CI 49113410648 green). **USER told set3 is
+ready** (viewer /duel-replay lists set3 first; EE 46-59 vs set2 45-59-1; 25 flips 13/12; Merfolk 0-5 stands out).
+Running:
+1. K A/B build/scratch/duel/nckK chain2.sh PID 4113170 (K8/K4/K1 over 1199 pairs, nice 10, holds BOX.lock). 15:20:
+   K8 368, K4 260 of 1199 each; ~35 h left. One K8 job (critter e003_g17n) ran > 9 h -- examine the K8 cost tail.
+   At ab/DONE: `python3 build/scratch/duel/nckK/rep.py build/scratch/duel/nckK/ab/batch.err` (arm names K8/K4/K1),
+   report per deck + CPU; 4 vs 8 is the USER's call.
+2. Primary rebuild for the live viewer at K = 4: lane job -> build/scratch/duel/primary/build_set3.DONE (340/517 at
+   15:20). Then tell the USER live duels use K = 4 (replays do not need it).
+3. Telepathy agent -> wip/duel-telepathy-land2 (rebased on e6ef20b6d; its gate chain PID 108758: units, identity vs
+   set3/bin, smoke at K=4 vs set3/bin, split parity, agreement at K=4). Land by cherry-pick if all pass; CI watch.
+4. Viewer agent -> wip/duel-viewer-c15 (~220K tokens: ask for handoff at 250K; next agent from
+   logs/duel/duel-viewer-c15-handoff.md in its worktree). Found: the e2e "8 h game" = infinite mulligan loop (the
+   mulligan frame had no heuristic_default; HandleMulligan unbounded; fix 9feaeb341 local) -- NOT live-play slowness.
+   Remaining: full-game e2e trace, split vs inproc cost, GAP lines on viewer decks -> split default on Linux (USER:
+   "I don't really mind as long as we split them properly..."), EE parity gap burn e083_g14 R4, rebase + gates.
+   The c14 chain was stopped by the parent (own experiment) after its gates passed.
+Next: K-convergence probe agent (re-solve decision points at K = 4/8/16/32 vs K = 32 choice) once the lane frees;
+stack plan M1 + S0 incl. the opponent modelling EE's defence (USER: yes) and the EE-defence gaps (ETB-trigger Wave
+save, activated-ability removal windows, Natural Order puts); Utvara Hellkite / Drogskol Captain card bugs.
+Cron 48af4fa4 (2-hourly :17, session-only) has the current prompt. No open USER questions.
