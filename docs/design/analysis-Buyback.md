@@ -1236,3 +1236,30 @@ the four card prunes only and `c4h` = `c4` + the hold rule (C), to isolate the l
 * **Slower games (d5, `up` vs `pre`):** g0 5->6, g23 5->6, g29 7->8, g48 4->5, g59 5->7, g70 7->8, g91 6->8, g109
   5->6, g114 8->9. Recovery replays at b100 / b200: `perf3/rec/` (below). ab8 g30's mechanism (above) is the
   last-Sprout prune changing a T1 root valuation.
+
+**Recovery of the 9 slower d5 games (`perf3/rec/`, single jobs at b100 and b200, both arms):**
+
+| game | b20 up / pre | b100 up / pre | b200 up / pre | verdict |
+|---|---|---|---|---|
+| g0 | 6 / 5 | 6 / 6 | 5 / 6 | recovers at b200 |
+| g23 | 6 / 5 | 6 / 5 | 5 / 8 | recovers at b200 |
+| g48 | 5 / 4 | 5 / 4 | 4 / 4 | recovers at b200 |
+| g91 | 8 / 6 | 6 / 6 | 6 / 9 | recovers at b100 |
+| g109 | 6 / 5 | 5 / 5 | 5 / 5 | recovers at b100 |
+| g114 | 9 / 8 | 9 / 8 | 8 / 8 | recovers at b200 |
+| **g29** | 8 / 7 | 8 / 7 | 8 / 7 | **does not recover** |
+| **g70** | 8 / 7 | 8 / 7 | 8 / 7 | **does not recover** |
+| **g59** | 7 / 5 | 7 / 5 | 7 / 7 | **does not recover** to T5 |
+
+Six of nine recover (budget order). g29, g70 and g59 lose a turn at every budget tried: a line one of the prunes removes
+(they are lossy by design; the USER's prunes stay ON unless the USER says otherwise). Their mechanisms are NOT yet
+named: the next step is the per-prune isolation used for ab8 g30 (one flag on at a time) and a game-log diff at the
+first divergent turn. ab8 g30 (above) is the one named so far: the last-Sprout prune moving a T1 root valuation.
+
+### State after part 3, and what next
+
+* Shipped default now: **d5 3.18x, d3 2.86x Hinata** on 120 fresh seeds (g1). d5 is still above 3x by ~6%.
+* Next steps, in order: (1) name the mechanisms of g29 / g70 / g59 and bring them to the USER with the prune each
+  traces to; (2) a Profile run of the new default (the interning removed the top Buyback-only hotspot; re-profile before
+  caching KeepKeys per state); (3) the USER proposals above, the convoke one first (18% of rollout units); (4) the
+  full scenario suite and smoke (THREADS=6) for the engine hook `DropsPlainBuybackCast` before landing.
