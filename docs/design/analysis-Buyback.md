@@ -621,3 +621,55 @@ Hinata: 4,963 / 6,665 CPU ms per game at d5 / d3 in this run (the box was more c
 * **d5 seed 8400 gi 0 (4.1M units):** the heaviest root candidate, Brainstorm + Crystal + two Sprawls, cost
   278K units, of which `rollout_step` 116K and `greedy_fallback` 115K: long playouts to the horizon under every
   nested candidate. Three passes were cut at the ceiling (T3 twice in trials, T7 230K).
+
+### Horizon-turn main-2 fold (`MTG_HORIZON_M2_NO_REACH`) and the Buyback vouch: built, DEFAULT ON
+
+Commit `6731d29c6`. New `DecisionProvider::HorizonM2GradeInertOptIn` (default false). On the horizon turn
+(`turn >= max_turns`) a rollout's answer is its this-turn kill test and, without a kill, the graded no-win leaf
+(`leafeval::Quantity`) of the state the turn ends in. For a deck that vouches no post-combat effect can kill
+or move that grade (the `PostCombatCannotKillOptIn` contract, no own-life pricing, no progress term) and with
+the board terms (`MTG_LEAF_TB_*`) off, the grade is opponent life alone and every searched main-2 candidate
+scores exactly what the empty plan scores, so `SolveSecondMainInSearch` returns the empty plan. Gated off for
+extra / free turns sharing the round, the m2 fixpoint and human play. The real game's own horizon main 2 becomes
+the idle pass, which cannot change a result that turn's combat already decided. Only Buyback opts in.
+
+Buyback's vouch (`MTG_BUYBACK_M2_NO_REACH`, now a heurarm slot, DEFAULT ON; `=0` restores): checked card by
+card, nothing in the 16-card pool deals damage, drains, mills, poisons, grants a combat or wins after combat.
+The same vouch arms the existing exact skips `MTG_KO_M2_NO_REACH` and `MTG_FSL_EDGE_NO_REACH`.
+
+First check (`id2/`, seed 8407 gi 7 d5, four concurrent jobs): with both flags off the new binary reproduces
+round 1 exactly (821,396 units; 822,480 with W = 2). With them on: same digest `ac6d1ceaaf221622`, the fold
+fired 900,966 times, units 811,717 (-1.2%) **but CPU 88 s against 62 s** for the off arm run beside it. Units
+barely move because the T7 pass is cut at the 25x ceiling either way: the freed units are re-spent on more of
+that pass's root candidates. Why CPU ROSE is not yet explained (candidates: the re-spend reaching
+wall-heavy candidates, or a lost cache sharing between the old m2 memo and the leaf table). The round-2 A/B
+decides it; if the CPU rise holds, root-cause it before keeping the default (the collapse rule judges work
+removed and soundness, but a fold that adds CPU on the same units removes no work).
+
+### Round 2 (RUNNING at hand-off): `ab3/`, binary `6731d29c6`
+
+Held-out seeds d5 8600+g / d3 8700+g, 30 paired games per cell, Hinata b30 same seeds. Arms: `sc` (round-1
+default: self-counter on, horizon fold and Buyback vouch OFF), `hz` (+ vouch + horizon fold = the committed
+defaults), `hzw2` (`hz` + root put-back wave W = 2). Read with `python3 ana.py ab3/out.txt x sc`.
+
+### State of the gate and what remains
+
+Best measured cell so far (round 1, `sc` + W = 2): **d5 13.2x, d3 9.4x Hinata** (from 21.7x / 12.0x control
+on the same seeds; ab1's control was 32x / 13x against a less contended Hinata). Far from 3x. The
+decomposition says why: Buyback plays to turn 8 in most games (avg turn 8.6-8.8; most games are no-wins), so
+every root candidate's rollout is a long playout under a depth-1 nested solve per turn; 73% of CPU is the
+pre-keep-table bottom trials, which are those same games. Remaining sound work, in order:
+
+1. Finish round 2; root-cause the `hz` CPU rise on seed 8407 gi 7 (single-job, uncontended, `MTG_P17_LEDGER`
+   per pass) and keep or revert the default accordingly.
+2. The final-turn MAIN 1 has the same structure: on the horizon turn only combat damage counts, and no card in
+   this pool adds damage to a turn's own combat (no haste, no pump), so every cast there is weakly dominated
+   by not casting (convoke can only tap attackers). A provider vouch plus an engine fold that scores only the
+   idle plan and the attack would remove the 607-list / 47K-candidate main-1 half of the gi 7 hot spot. It
+   needs its own soundness check (Exploration / Sprawl / land drops add no damage either; the leaf grade is
+   opponent life only) and the same A/B.
+3. The long-playout cost (`rollout_step` + `greedy_fallback`, 63% of units) on no-win games: when the pass has
+   no incumbent, every candidate is played to the horizon only to be graded by opponent life. That grade is
+   USER-adopted (`MTG_LEAF_GRADE_NOWIN`); any cheaper grading of Buyback's no-win rollouts is a USER decision.
+4. W = 2 root put-back wave: play-neutral on 60 games, -4 to -6% units. Worth a larger held-out sample and,
+   being engine-wide, a cross-deck check (Donate, Cyclone, Niv, Worldfire hold Brainstorm) before any default.
