@@ -403,6 +403,8 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         {"Creatureless Burn", "CreaturelessBurn"},
         // Donate's Illusions, Persecutor, and exchange choices use DonateProvider.
         {"Donate", "Donate"},
+        // Buyback (2026-12-13): BuybackProvider; its folder became "profiled" when the Stage 4 profile landed (72836bf1c).
+        {"Buyback", "Buyback"},
         // Coin Flip (2026-12-09): CoinFlipProvider, routed on the coin-flip card params (Krark's Thumb,
         // Tavern Scoundrel, Frenetic Efreet); its folder became "profiled" when the Stage 4 profile landed.
         {"Coin Flip", "CoinFlip"},
