@@ -1252,9 +1252,8 @@ enum Slot : int
     HINATA_PAYOFF_ORCHARD_PREP, // Concrete pre-declaration payoff preparation; DEFAULT OFF (rides MTG_HINATA_ALL_MAIN2).
     FILTER_EXACT_FEED,        // MTG_FILTER_EXACT_FEED  a coloured pip whose payment owes 2+ of that colour feeds a filter land FROM the direct source of that colour (exact fit) when the rest of the payment would feed it from another source. DEFAULT ON; =0 restores the direct tap
     GREEDY_ORCHARD_FLAT_FOLD, // MTG_GREEDY_ORCHARD_FLAT_FOLD  the greedy's ordinary walk drops its flat Orchard odometer groups (the collected-prefix walk offers the same taps on the real post-tap board). DEFAULT ON
-    GREEDY_ORCHARD_PROMOTE,   // MTG_GREEDY_ORCHARD_PROMOTE  greedy: play the all-{R} Orchard prefix of a chosen Soulfire plan when the walk found the same plan after it. DEFAULT ON
+    GREEDY_ORCHARD_PROMOTE,   // MTG_GREEDY_ORCHARD_PROMOTE  greedy: play the all-{R} Orchard prefix of a chosen Soulfire plan when the walk found the same plan after it. DEFAULT OFF (session 8: held-out Hinata d0 31 slower / 18 faster with it on)
     ORCHARD_PREFIX_SYMMETRY_FOLD, // MTG_ORCHARD_PREFIX_SYMMETRY_FOLD  the collected-prefix walk offers each class of interchangeable untapped Orchards once per (face, level). Sound; DEFAULT ON
-    SEARCH_ORCHARD_FLAT_FOLD, // MTG_SEARCH_ORCHARD_FLAT_FOLD  the SEARCHED ordinary walk drops its flat Orchard taps (the collected-prefix walk offers each such plan on the real post-tap board). Sound; DEFAULT ON
     ORCHARD_HOLD_EVAL_GREEDY_ONLY, // MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY  the Orchard hold evals (-1) apply only inside the greedy picker; the searched menu keeps the default tap value. DEFAULT ON
     COUNT
 };
@@ -2454,7 +2453,6 @@ inline const char* Name(int slot)
         "MTG_GREEDY_ORCHARD_FLAT_FOLD",
         "MTG_GREEDY_ORCHARD_PROMOTE",
         "MTG_ORCHARD_PREFIX_SYMMETRY_FOLD",
-        "MTG_SEARCH_ORCHARD_FLAT_FOLD",
         "MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
