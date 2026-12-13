@@ -148,8 +148,12 @@ struct DuelConfig
     std::string trace_dir;
     const char* job = "";
     // OBSERVER (the human duel route's per-half-turn record; null everywhere else): called on the driver's thread after
-    // each half-turn's channel exchange, with both side threads idle. `a_moved` = side A took that half-turn.
-    std::function<void(int round, bool a_moved, const GameState& a, const GameState& b)> on_half_turn;
+    // each half-turn's channel exchange, with both side threads idle. `a_moved` = side A took that half-turn. `a` / `b`
+    // are the sides' states for their PUBLIC zones: over the split the remote side's is a public MIRROR rebuilt from its
+    // export (hidden zones sized, never its real cards), so its hidden zones are read only through `b_digest` /
+    // `a_digest` (HalfTurnDigest of the REAL state, computed in the process that holds it).
+    std::function<void(int round, bool a_moved, const GameState& a, const GameState& b, const std::string& a_digest,
+                       const std::string& b_digest)> on_half_turn;
 };
 
 struct DuelResult
@@ -213,6 +217,9 @@ struct DuelResult
 };
 
 DuelResult RunDuel(const DuelConfig& cfg);
+// A per-half-turn fingerprint of a side's REAL state, hidden zones included (DuelConfig::on_half_turn; the viewer's save
+// audit compares it, it is never shown in a frame). Over the split the process that holds the state computes it.
+std::string HalfTurnDigest(const GameState& s);
 
 // THE TWO-PROCESS DUEL (stage 1b; docs/design/duel-proc-split-plan.md, wire docs/design/duel-protocol-v1.md). Side B
 // lives in an opponent server process (`mtg --duel-opponent-server`) reached through `server`; side A in this one.
