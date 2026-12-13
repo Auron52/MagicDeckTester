@@ -2,6 +2,20 @@
 
 Current ownership is the first checkpoint below. Historical checkpoints retain their original run identifiers and are not live-job instructions. Coin remains parked; Triple Triad remains active.
 
+## Claude checkpoint — 2026-12-13 14:00 UTC (prep-explosion subagent 3)
+
+- REPRO FINISHES (s1 gi3 d5 b20, 4 GB cap, 1 thread): win T8, 2:20.8 wall, 2.95 GB peak RSS, 3,994,752 units
+  (a98897d46, MTG_PREP_EMIT_CUT: pool-dominance survivors stop enumerating once something is listed and the
+  decision budget is spent -- the DFS's own cut; a re-pricing, inert at unlimited budget).
+- Ulamog: the target fan is NOT what builds the big lists. MTG_CTT_DUMP never fired (no board with > 300
+  two-target options); every big REAL list has ctt=0. The remaining 146k-438k REAL lists (15 per game, depth-1
+  nodes, budget already exhausted) are one base board's plain odometer (one preparation script, no axis).
+  The existing re-pricing for that is MTG_ENUM_CHARGE (default OFF, USER-owned lever), measured as information.
+- 2b908f8fc: every real-decision chooser owns its decision budget for ALL decks (the general fix, separate
+  commit after the Triple-only ones). Measurement: smoke identity of the Triple-only binary, then one pooled
+  `--both` run of the general binary, NO accept (logs/triple-prep/handoff3.md has the job ids and paths).
+- Parked exact perf patch: PbLazyOrderFs sorts by runs (build/scratch/claude-triple-fold/runsort.patch).
+
 ## Claude checkpoint — 2026-12-13 07:45 UTC (prep-fold subagent handoff)
 
 - 1bed3160f (wip/triple-triad-codex): preparation DFS folds (mana-run canonical order, runtime-verified postponable
