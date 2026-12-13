@@ -8,7 +8,7 @@ blind samples of the unknown library (main.cpp ClaudePlayHarness::search_default
 recommendations in Donate games don't make sense for Ponder, Preordain or Brainstorm."
 
 For each position below (a frame of a committed reference, found by its type, turn and cards) this walks the
-reference's own recorded picks in one persistent child and checks:
+reference's own recorded picks to it (unflagged), then asks the engine for that frame once per arm and checks:
   * WITH the flag: the frame says default_source "search", its static_default is the provider's rule (the default
     the user was shown when he played it), and its heuristic_default is the expected search answer;
   * WITHOUT the flag: the frame is the old one -- heuristic_default is the static rule, no disclosure;
@@ -22,6 +22,7 @@ measurement, so an engine change that moves the search's valuation may move them
 Usage:  python3 test/search_default_check.py [--print]     (MTG_BIN overrides the binary)
 """
 import os
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,22 +30,31 @@ sys.path.insert(0, os.path.join(ROOT, "test"))
 import viewer_protocol_check as vpc          # noqa: E402
 import combo_off_replay_hunt as hunt         # noqa: E402
 
+MTG = os.environ.get("MTG_BIN", os.path.join(ROOT, "build", "Release", "mtg"))
+
 THREADS = os.environ.get("MTG_SEARCH_DEFAULT_THREADS", "2")
 
 # (reference, frame type, turn, cards that identify the frame, expected search default label, expected static label)
 # `cards` = the looked-at names (scry / reorder) or the sorted hand names (a put-back frame).
 CASES = [
-    # Ponder over Island, Island, Ponder on T2 (s3): the static rule keeps all three on top.
-    ("references/Donate/claude_s3_gi2.json", "reorder", 2, ["Island", "Island", "Ponder"], None,
-     "Top: Island, Island, Ponder"),
-    # Preordain's scry 2 over Toxic Deluge, Gitaxian Probe on T3 (s6): the static rule keeps both on top.
-    ("references/Donate/claude_s6_gi5.json", "scry", 3, ["Toxic Deluge", "Gitaxian Probe"], None,
-     "Top: Toxic Deluge, Gitaxian Probe"),
-    # Brainstorm's first put-back on T3 (s8): the static rule (Donate's PutBackRanking) puts Gitaxian Probe on top
-    # and Illusions of Grandeur second.
-    ("references/Donate/claude_s8_gi7.json", "dig:Brainstorm (put back: top)", 3,
-     sorted(["Gitaxian Probe", "Gitaxian Probe", "Illusions of Grandeur", "Preordain", "Preordain", "Toxic Deluge"]),
-     None, "Gitaxian Probe"),
+    # --- the search OVERRULES the static rule (a convincing paired win) ---
+    # Ponder over Illusions of Grandeur, Thoughtseize, Innocent Blood on T4 (s10; hand Donate, Illusions x2, Treasure
+    # Cruise): the rule keeps all three (Illusions first); shuffling them away is worth ~1.25 turns on the samples.
+    ("references/Donate/claude_s10_gi9.json", "reorder", 4,
+     ["Illusions of Grandeur", "Thoughtseize", "Innocent Blood"], "Shuffle them away",
+     "Top: Illusions of Grandeur, Thoughtseize, Innocent Blood"),
+    # Preordain's scry 2 over Toxic Deluge, Donate on T5 (s10, a second Donate already in hand): the rule keeps both.
+    ("references/Donate/claude_s10_gi9.json", "scry", 5, ["Toxic Deluge", "Donate"], "All to bottom",
+     "Top: Toxic Deluge, Donate"),
+    # Brainstorm's SECOND put-back on T2 (s10) after the user put Thoughtseize on top: the static default is the
+    # resolver's fallback (the first examined card, Flooded Strand); the search completes the pair with Treasure Cruise.
+    ("references/Donate/claude_s10_gi9.json", "dig:Brainstorm (put back: second)", 2,
+     sorted(["Brainstorm", "Flooded Strand", "Innocent Blood", "Ponder", "Thoughtseize", "Treasure Cruise"]),
+     "Treasure Cruise", "Flooded Strand"),
+    # --- the search finds no convincing difference, so the rule's pick stands ---
+    # Preordain's scry over Toxic Deluge, Gitaxian Probe on T3 (s6): every option realises T5 on every sample.
+    ("references/Donate/claude_s6_gi5.json", "scry", 3, ["Toxic Deluge", "Gitaxian Probe"],
+     "Top: Toxic Deluge, Gitaxian Probe", "Top: Toxic Deluge, Gitaxian Probe"),
 ]
 
 
@@ -67,30 +77,45 @@ def matches(d, ftype, turn, cards):
     return d.get("type") == ftype and [x["name"] for x in d.get("looked", [])] == cards
 
 
-def walk(c, flag, want):
-    """Walk the recorded picks; return (the matched frame or None, the final result or None)."""
+def stateless(c, picks, flag):
+    """One stateless engine run over `picks`: ('decision', frame) at the first unanswered frame, or ('result', obj).
+    Recorded picks are CONSUMED (no default is computed for them), so only the emitted frame pays for the search."""
+    argv = [MTG, c["deck"], "--claude-play", "--seed", str(c["seed"]), "--game-index", str(c["gi"]),
+            "--max-turns", str(c["mt"]), "--depth", "0", "--profile", c["prof"],
+            "--choices", ",".join(str(p) for p in picks)]
+    if c["force"] is not None:
+        argv += ["--force-mulligan", c["force"]]
+    argv += list(c["side"] or [])
+    if flag:
+        argv += ["--search-defaults"]
+    env = dict(os.environ)
+    env.update(hunt.REPLAY_ENV)
+    env["MTG_SEARCH_DEFAULT_THREADS"] = THREADS
+    out = subprocess.run(argv, capture_output=True, text=True, cwd=ROOT, env=env).stdout
+    r = hunt.result_of(out)
+    if isinstance(r, dict):
+        return "result", r
+    return "decision", hunt.decision_of(out)
+
+
+def find_prefix(c, want):
+    """Walk the recorded picks (unflagged, one persistent child); the pick prefix that reaches the wanted frame."""
     hunt.DECK, hunt.PROF = c["deck"], c["prof"]
-    extra = list(c["side"] or []) + (["--search-defaults"] if flag else [])
-    s = hunt.Session(c["seed"], c["gi"], c["force"], extra, c["mt"],
-                     env_extra={"MTG_SEARCH_DEFAULT_THREADS": THREADS})
-    found, result = None, None
+    s = hunt.Session(c["seed"], c["gi"], c["force"], list(c["side"] or []), c["mt"])
     res = c["resolved"]
     try:
         for i in range(len(res) + 1):
             kind, obj = s.read()
-            if kind == "result":
-                result = obj
-                break
             if kind != "decision":
-                break
-            if found is None and want(obj):
-                found = obj
+                return None
+            if want(obj):
+                return list(s.picks)
             if i >= len(res):
-                break
+                return None
             s.send(res[i])
     finally:
         s.close()
-    return found, result
+    return None
 
 
 def main():
@@ -104,8 +129,15 @@ def main():
             fails += 1
             continue
         pred = lambda d: matches(d, ftype, turn, cards)   # noqa: E731
-        on, res_on = walk(c, True, pred)
-        off, _ = walk(c, False, pred)
+        prefix = find_prefix(c, pred)
+        on = off = res_on = None
+        if prefix is not None:
+            k_on, on = stateless(c, prefix, True)
+            k_off, off = stateless(c, prefix, False)
+            on = on if k_on == "decision" and isinstance(on, dict) else None
+            off = off if k_off == "decision" and isinstance(off, dict) else None
+            k_res, res_on = stateless(c, c["resolved"], True)
+            res_on = res_on if k_res == "result" else None
         tag = "%s %s T%d %s" % (os.path.basename(ref), ftype, turn, cards)
         if on is None or off is None:
             print("FAIL %s: frame not reached (flag on: %s, off: %s)" % (tag, on is not None, off is not None))
