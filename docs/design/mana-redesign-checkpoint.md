@@ -135,6 +135,11 @@ jobs; `resume1018.py` (24 workers, recorded exception) re-ran both arms of the 6
   With A at ~1.12x the original, that removes about a third of A's overhead. Summary
   logs/mana-proto-a/fresh1017-complete/cpupop1034/. **Cherry-picked onto wip/mana-proto-a-20261210 as 9d3d37a2f 472f6764e aa1933d01**
   (HEAD:src == 29f86ce93:src, the measured tree).
+- **fresh1036 RUNNING (started 2026-12-13 09:13 UTC):** original vs A at HEAD (fixes + CPU cuts; src tree aae181a3,
+  Release binary S8/mtg-i132-c3 = cpu1032/mtg-c3), 69 decks x 1000 games/arm, seeds 1516000-1516999, 24 workers,
+  MTG_RSS_CAP_GB 30. Driver freshN.py (FRESH_BINARY*/FRESH_SRC_* env), then `FRESH_NAME=fresh1036 analyze1017.py`.
+  09:09 UTC the box ran out of memory during my `./build.sh pgo` (stage 3, profile-use -j32 + two parallel LTO links,
+  no RSS guard) -- do NOT build PGO on this box for A/B runs; Release plays identical games.
 - **fd1028 follow-up gap (not root-caused, win turn unaffected):** EDF1504558 T4 -- the solver answers UNPAYABLE for
   the land-step query on the pre-land board and PAYABLE for the identical line on the landed board (land step's
   synthetic source, ResourceSolver.cpp ~1006, avail=64, shifted bill times). Evidence S8/fd1028/e1504558-rt(-on).
