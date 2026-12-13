@@ -354,3 +354,32 @@ Folds being built (CGF6, uncommitted at this checkpoint):
   Spirits before the T4 upkeep that Defense of the Heart needs, so a legal line exists (a search choice, d3 horizon).
   reg d5 s2002 gi57 and s3003 gi30 diverge on turn 2 into different lines; both have legal T4 lines to check at
   10x budget / d8 b0.
+
+### CGF6 results (commit 57b81e3b0; `S/runs/cgf6`, `S/runs/vfed`, census `S/g/cen6`)
+
+Full manifest, holds OFF unless named (comparison of record):
+
+| step | searched slow/fast/sum | d0 slow/fast/sum | b0 slow/fast/sum | b0 abandons | searched units (B/A) | b0 units (B/A) |
+|---|---|---|---|---|---|---|
+| MAIN -> CGF2off | 136 / 27 / +140 | 81 / 13 / +1343 | 2 / 0 / +2 | 0 -> 8 | 3.25 | 3.85 |
+| CGF2off -> CGF3off | 0 / 6 / -8 | 0 / 13 / -105 | 0 / 0 / 0 | 8 -> 8 | 0.99 | 0.96 |
+| CGF3off -> CGF4off | 10 / 59 / -67 | 0 / 0 / 0 | 0 / 0 / 0 | 8 -> 6 | 0.82 | 1.11 |
+| CGF4off -> CGF5 | 0 / 0 / 0 (byte-identical) | 0 / 0 / 0 | 0 / 0 / 0 | 6 -> 6 | 1.00 | 1.00 |
+| CGF5 -> CGF6 | 3 / 64 / -66 | 2 / 8 / -6 | 0 / 0 / 0 | 6 -> 2 | 0.60 | 0.50 |
+| **MAIN -> CGF6** | **35 / 36 / -1** | **62 / 13 / +1232** | 2 / 0 / +2 | 0 -> 2 | **1.58** | 2.06 |
+| MAIN -> CGF6on (holds ON, A/B only) | 35 / 35 / 0 | 6 / 16 / -10 | 2 / 0 / +2 | 0 -> 2 | 1.57 | 2.00 |
+| CGF6 -> CGF6on (holds ON, A/B only) | 3 / 2 / +1 | 9 / 68 / -1242 | 0 / 0 / 0 | 2 -> 2 | 0.99 | 0.97 |
+
+- CGF5 holds-ON == CGF4 holds-ON byte for byte too (the step-5 refactor is play-neutral both ways).
+- `MTG_ORCHARD_ROUTE_DEDUP_VERIFY=1` over the whole manifest: **0 state mismatches**, digests identical to CGF6.
+- Census reg d5 s30001 gi5 b0 T1: MAIN 145,595 units (depth 5); CGF5 2,000,000 (ceiling, depth 4); **CGF6 710,081
+  (depth 5)**, enumerations 742K vs MAIN 65K (x11.4), odometer x10, applies x4.8. Still 4.9x MAIN at this root.
+- **The d0 rows are entirely the playout/d0 hold**: holds OFF the d0 runner still takes the bare tap at eval 2
+  (now any colour) and loses 62 games (+1232, 14 unwon); holds ON they are 6 / 16 / -10 vs MAIN. The hold switch is
+  the USER's call (held-out A/B in `S/runs/holdab`).
+- **Varchild isolation**: MAIN -> VONLY (MAIN + only the DotH beginning-upkeep snapshot, 0987a7a37) is 18 / 0 / +18
+  searched, 6 / 0 / +6 d0, 2 / 0 / +2 b0, units 1.02x. CfedPre -> Cfed (the same snapshot at the end of the chain) is
+  the identical 18 / 0 / +18, 6 / 0 / +6, 2 / 0 / +2 on **exactly the same 24 games**. C5f8 -> CfedPre: 68 / 40 / +31
+  searched, 54 / 789 / -10787 d0, abandons 10 -> 12, units 1.12x.
+- All 18 searched Varchild games are in the MAIN -> CGF6 slower list; the other 17 are the residual (10x budget run
+  queued: `S/runs/r10`, list `S/runs/cgf6/resid17.list`).
