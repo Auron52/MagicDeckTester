@@ -280,6 +280,19 @@ public:
     using ExternalBottomChooser =
         std::function<int(const std::vector<Card>&, int, const std::vector<char>&, int, int)>;
     void SetExternalBottomChooser(ExternalBottomChooser c) { m_external_bottom_chooser = std::move(c); }
+    // A COPY of this engine that plays a probe (the duel's forecasts and window/pitch/boundary scorers copy a side's
+    // REAL engine): drop the external controller, so the copy plays as the engine. A copy of a human side's engine kept
+    // the claude-play choosers, and every probe it played asked the viewer a decision on a determinised forecast state
+    // (2026-12-13: the in-process viewer duel showed the human a resampled hand and consumed answers meant for the real
+    // game; the split route, whose model of the human is built in the opponent's process, never did).
+    void DetachExternalControl()
+    {
+        m_external_chooser = nullptr;
+        m_external_vial_chooser = nullptr;
+        m_external_echo_chooser = nullptr;
+        m_external_mulligan_chooser = nullptr;
+        m_external_bottom_chooser = nullptr;
+    }
 
     // True if a charge counter should be added to `vial` this upkeep (called by GameEngine): the
     // executing plan's searched pin (Plan::vial_charge_choice, when MTG_VIAL_AXIS opts in), else the

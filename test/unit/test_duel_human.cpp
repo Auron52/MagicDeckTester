@@ -259,3 +259,58 @@ TEST_CASE("Mulligan: an external chooser that always mulligans is asked 7 times 
     CHECK(ai.LastMulliganCount() == 7);
     CHECK(s.players[s.active_player_index].hand.empty());
 }
+
+// A PROBE NEVER ASKS THE HUMAN (AIEngine::DetachExternalControl). The duel's forecasts and window / pitch / boundary
+// scorers play a COPY of a side's real engine; a copy of the human side's engine kept the viewer's choosers, so the
+// in-process viewer duel asked the human main-phase decisions on determinised forecast states (a resampled hand) and
+// fed them answers meant for the real game (2026-12-13; the split route never did). Here the human's engine chooser
+// passes every main phase and records which state it was called on: only side A's REAL state may ever be asked.
+namespace
+{
+class EngineChooserHuman final : public duel::HumanSide
+{
+public:
+    void InstallOnThread(AIEngine& ai, GameState& own) override
+    {
+        m_own = &own;
+        ai.SetExternalChooser([this](const GameState& s, std::vector<TurnSolver::Plan>&, bool) -> int
+        {
+            ++calls;
+            if (&s != m_own) { ++foreign; }
+            return -1;   // pass
+        });
+    }
+    void Bind(const GameState*, const GameState*) override {}
+    int Ask(const duel::HumanAsk&) override { ++asks; return 0; }
+    int calls = 0, foreign = 0, asks = 0;
+
+private:
+    const GameState* m_own = nullptr;
+};
+}  // namespace
+
+TEST_CASE("Duel human side: the engine copies the probes play never call the human's choosers")
+{
+    Load();
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    const Decklist opp = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Giants/Giants.cod"));
+    auto prof = std::make_shared<const MulliganProfile>(MulliganProfile::DefaultProfile());
+    int calls = 0;
+    for (std::uint64_t s = 11; s < 14; ++s)
+    {
+        EngineChooserHuman h;
+        duel::DuelConfig c;
+        c.a.name = "A"; c.a.deck = &ee; c.a.profile = prof; c.a.depth = 1; c.a.budget_ms = 5; c.a.seed = s;
+        c.b.name = "B"; c.b.deck = &opp; c.b.profile = prof; c.b.depth = 1; c.b.budget_ms = 5; c.b.seed = s + 100;
+        c.a.human = &h;
+        c.a.develop = false;
+        c.game_index = 0;
+        c.max_turns = 15;
+        c.job = "unit-duel-human-probe";
+        (void)duel::RunDuel(c);
+        INFO("seed " << s);
+        CHECK(h.foreign == 0);
+        calls += h.calls;
+    }
+    CHECK(calls > 0);
+}
