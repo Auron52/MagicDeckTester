@@ -1053,8 +1053,10 @@ public:
     // After X's turn, before its Diff (WP10c): what Y's windows put onto X's battlefield joins X's Given, and the damage
     // they dealt a one-way-life X is booked. Local only (a remote window is a counted gap).
     virtual void AfterXTurn(Side& X) = 0;
-    // Y's real state when Y lives in this process (DuelConfig::on_half_turn), else null.
-    virtual const GameState* LocalState() const = 0;
+    // DuelConfig::on_half_turn's view of Y: Y's real state when Y lives in this process, else a PUBLIC MIRROR rebuilt
+    // from Y's export (its hidden zones sized from the open list, never its cards); `digest` = HalfTurnDigest of Y's REAL
+    // state, computed where it lives. Only the human route calls it (the engine-only split sends no `mirror`).
+    virtual const GameState* Mirror(std::string& digest) = 0;
     int gaps = 0;
 };
 
@@ -1279,7 +1281,7 @@ public:
         X.given.perms.insert(X.given.perms.end(), Y.resp.added_perms.begin(), Y.resp.added_perms.end());
         if (X.cfg->life_taken_only) { X.dmg_in += Y.resp.x_window_dmg; }
     }
-    const GameState* LocalState() const override { return &Y.st; }
+    const GameState* Mirror(std::string& digest) override { digest = HalfTurnDigest(Y.st); return &Y.st; }
     bool AfterTurn(const std::vector<Msg>& msgs, int x_life, std::vector<Msg>& reply,
                    std::vector<std::string>* applied) override
     {
@@ -1955,7 +1957,18 @@ public:
         X.given.perms.insert(X.given.perms.end(), added_.begin(), added_.end());
         if (X.cfg->life_taken_only) { X.dmg_in += x_dmg_; }
     }
-    const GameState* LocalState() const override { return nullptr; }
+    const GameState* Mirror(std::string& digest) override
+    {
+        const json r = s_.Call("mirror", json::object());
+        const wire::PublicExport e = wire::ExportFromJson(r.at("export"));
+        const int sgi = model_.game_index >= 0 ? model_.game_index : cfg_.game_index;
+        const SideConfig& own = (&model_ == &cfg_.b) ? cfg_.a : cfg_.b;   // the importing side's list (ArmCrossSide)
+        mirror_ = proc::ImportScratch(e, *model_.deck, model_.seed, sgi, 0x4D4952524F52ull ^ static_cast<std::uint64_t>(e.turn),
+                                      own.deck->mainboard, nullptr);
+        if (r.at("export").contains("scalars")) { ApplyStatePatch(mirror_, r.at("export")["scalars"]); }
+        digest = r.at("digest").get<std::string>();
+        return &mirror_;
+    }
     std::vector<std::string> EndHalf() override
     {
         const json r = s_.Call("end_half", json::object());
@@ -2076,6 +2089,7 @@ private:
     std::shared_ptr<const GameState> dead_;
     int life_ = 20, view_life_ = 20;
     bool lost_ = false;
+    GameState mirror_;   // Mirror(): the remote side's public mirror (the human route's frames read it; stable address)
 };
 
 // Y's state facts every Y-op reply carries (RemotePeer::Note).
@@ -2125,6 +2139,13 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
     }
     else if (t == "end_half") { out["lines"] = p.EndHalf(); }
     else if (t == "export") { return p.Export(); }
+    else if (t == "mirror")
+    {
+        // The human route's public mirror of Y (RemotePeer::Mirror): the export, and the digest of Y's REAL state.
+        json o = p.Export();
+        p.Y.thread.Run([&] { o["digest"] = HalfTurnDigest(p.Y.st); });
+        return o;
+    }
     else if (t == "blocks") { return p.Blocks(req); }
     else if (t == "combat_response") { return p.CombatResp(req); }
     else if (t == "annihilator") { return p.Annih(req); }
@@ -2154,11 +2175,12 @@ struct HalfOut
     bool abandoned = false;
     int msgs = 0;
     bool extra_next = false;  // X takes an extra turn next
+    bool half_end = false;    // the half reached its DuelConfig::on_half_turn point (the driver calls it for a remote X)
 };
 json HalfToJson(const HalfOut& h)
 {
     return json{ { "over", h.over }, { "draw", h.draw }, { "winner", h.winner }, { "abandoned", h.abandoned },
-                 { "msgs", h.msgs }, { "extra_next", h.extra_next } };
+                 { "msgs", h.msgs }, { "extra_next", h.extra_next }, { "half_end", h.half_end } };
 }
 HalfOut HalfFromJson(const json& j)
 {
@@ -2169,6 +2191,7 @@ HalfOut HalfFromJson(const json& j)
     h.abandoned = j.at("abandoned").get<bool>();
     h.msgs = j.at("msgs").get<int>();
     h.extra_next = j.at("extra_next").get<bool>();
+    h.half_end = j.value("half_end", false);
     return h;
 }
 
@@ -2427,12 +2450,14 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         for (const std::string& n : rlines)
         { std::fprintf(stderr, "[duel-resp] job=%s gi=%d round=%d by=%s %s\n", cfg.job, gi, round, Y.Cfg().name.c_str(), n.c_str()); }
     }
+    out.half_end = true;
     if (cfg.on_half_turn)
     {
         const bool x_is_a = X.cfg == &cfg.a;
-        if (const GameState* ys = Y.LocalState())
-        { cfg.on_half_turn(round, x_is_a, x_is_a ? X.st : *ys, x_is_a ? *ys : X.st); }
-        else { ++Y.gaps; if (cfg.log) { std::fprintf(stderr, "[duel-split] job=%s gi=%d GAP on_half_turn\n", cfg.job, gi); } }
+        std::string yd;
+        const GameState& ys = *Y.Mirror(yd);
+        const std::string xd = HalfTurnDigest(X.st);
+        cfg.on_half_turn(round, x_is_a, x_is_a ? X.st : ys, x_is_a ? ys : X.st, x_is_a ? xd : yd, x_is_a ? yd : xd);
     }
     if (X.abandoned || y_lost || x_won || x_lost)
     {
@@ -2480,7 +2505,7 @@ json SideToJson(const SideConfig& c, const SplitSide& p)
                  { "develop", c.develop }, { "develop_turns", c.develop_turns }, { "develop_alt", c.develop_alt },
                  { "pitch_res", c.pitch_res }, { "fov_turns", c.fov_turns }, { "fov_race_ties", c.fov_race_ties },
                  { "fov_close_opp", c.fov_close_opp }, { "fov_k", c.fov_k }, { "nc", c.nc },
-                 { "nc_k", c.nc_k }, { "nc_known", c.nc_known } };
+                 { "nc_k", c.nc_k }, { "nc_known", c.nc_known }, { "human", c.human != nullptr } };
 }
 void SideScalarsFromJson(const json& j, SideConfig& c)
 {
@@ -2523,9 +2548,48 @@ json DuelSpecToJson(const DuelConfig& c)
                  { "log", c.log }, { "job", std::string(c.job) }, { "trace_dir", c.trace_dir } };
 }
 
+// THE HUMAN ACTIVE SIDE OVER THE SPLIT: in the opponent server, the model of a human side A carries this proxy as its
+// SideConfig::human, so the responder's windows run exactly as in-process with a human X (HumanActive: Y searched blind,
+// USER Q5) and X's answer is ASKED: `human_ask` goes back to the driver, nested in the request that opened the window, and
+// the driver's HumanSide answers it on the thread that made that request (X's own thread, as in-process). Only an Ask
+// with no `active` state crosses (duel_answer: the frame shows the human's own state); anything else is a protocol gap.
+class RemoteHuman final : public HumanSide
+{
+public:
+    explicit RemoteHuman(proc::WireSession& s) : s_(s) {}
+    void InstallOnThread(AIEngine&, GameState&) override {}
+    void Bind(const GameState*, const GameState*) override {}
+    int Ask(const HumanAsk& a) override
+    {
+        if (a.active != nullptr) { throw wire::ProtocolGap(std::string("human_ask: ") + a.type + " carries the active state"); }
+        json opts = json::array();
+        for (const HumanOption& o : a.options) { opts.push_back(json{ { "label", o.label }, { "cards", o.cards } }); }
+        const json r = s_.Call("human_ask", json{ { "type", a.type }, { "prompt", a.prompt }, { "options", opts },
+                                                  { "default_index", a.default_index }, { "extra_json", a.extra_json } });
+        return r.at("pick").get<int>();
+    }
+
+private:
+    proc::WireSession& s_;
+};
+// The driver's side of `human_ask`: the same HumanAsk rebuilt, asked of the local human.
+json AnswerHumanAsk(HumanSide& human, const json& req)
+{
+    const std::string type = req.at("type").get<std::string>();
+    HumanAsk a;
+    a.type = type.c_str();
+    a.prompt = req.at("prompt").get<std::string>();
+    for (const json& o : req.at("options"))
+    { a.options.push_back(HumanOption{ o.at("label").get<std::string>(), o.at("cards").get<std::vector<int>>() }); }
+    a.default_index = req.at("default_index").get<int>();
+    a.extra_json = req.at("extra_json").get<std::string>();
+    return json{ { "pick", human.Ask(a) } };
+}
+
 // One duel's server side: side B, and B's model of A.
 struct ServerDuel
 {
+    std::unique_ptr<RemoteHuman> a_human;   // A is a human side (the viewer): its answers are asked of the driver
     DuelConfig cfg;
     std::string job;
     BuiltSide b, a_model;
@@ -2617,7 +2681,15 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
     const TrickList b_tricks = TricksOf(cfg.b.deck->mainboard);
     // The driver's answers to the server's Y operations (A responds while B is active).
     const XInfo bx{ &cfg.b, &b_tricks, nullptr, ReadsOpponentLibrary(cfg.b.deck->mainboard), cfg.b.name.c_str() };
-    ws.SetHandler([&](const std::string& t, const json& req) { return ServeYOp(pa, bx, cfg, t, req); });
+    ws.SetHandler([&](const std::string& t, const json& req)
+    {
+        if (t == "human_ask")
+        {
+            if (cfg.a.human == nullptr) { throw wire::ProtocolGap("human_ask: side A is not a human side"); }
+            return AnswerHumanAsk(*cfg.a.human, req);
+        }
+        return ServeYOp(pa, bx, cfg, t, req);
+    });
 
     SplitSetup(A, -1, cfg);
     res.a_on_play = A.st.on_the_play;
@@ -2637,14 +2709,20 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
             try { ws.Call("close", json::object()); } catch (...) {}
         }
     } close_on_throw{ ws };
-    // The human route (DuelHuman.h) binds the opponent's REAL state for its frames and DuelConfig::on_half_turn reads it:
-    // over the split that needs a public mirror of B kept from its exports (viewer integration, not wired yet).
-    if (cfg.a.human != nullptr || cfg.b.human != nullptr)
-    { throw wire::ProtocolGap("a human side over the split (the opponent's public mirror for its frames) is not wired yet"); }
+    // THE HUMAN ROUTE (DuelHuman.h; side A only, the viewer's): its frames and DuelConfig::on_half_turn read B through
+    // RemotePeer::Mirror -- B's PUBLIC zones rebuilt from its export, refreshed at the bind and at every half-turn end
+    // (B's real state changes only there: a response is applied after the active side's turn) -- and B's hidden zones
+    // only as the digest B's process computes. X's answers to B's windows come back as `human_ask` (RemoteHuman).
+    if (cfg.b.human != nullptr) { throw wire::ProtocolGap("a human side B over the split is not wired (the viewer's human is A)"); }
     SplitBegin(A, -1, cfg, b_tricks, cfg.b.deck->mainboard);
     ws.Call("begin", json{ { "force_play", b_force } });
 
     RemotePeer pb(ws, cfg.b, cfg);
+    if (cfg.a.human != nullptr)
+    {
+        std::string bd;
+        cfg.a.human->Bind(&A.st, pb.Mirror(bd));
+    }
     const bool a_first = res.a_on_play;
     int round = 0;
     bool over = false;
@@ -2663,6 +2741,12 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
                 const json r = ws.Call("turn", json{ { "round", round }, { "oi", static_cast<int>(oi) }, { "extra_turn", extra_turn } });
                 h = HalfFromJson(r.at("half"));
                 gaps = r.at("gaps").get<int>();
+                if (h.half_end && cfg.on_half_turn)   // B's half reached its on_half_turn point (Half), in B's process
+                {
+                    std::string bd;
+                    const GameState& bm = *pb.Mirror(bd);
+                    cfg.on_half_turn(round, false, A.st, bm, HalfTurnDigest(A.st), bd);
+                }
             }
             res.msgs += h.msgs;
             if (h.over)
@@ -2742,6 +2826,12 @@ void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build)
                     d.a_model.cfg.deck = d.a_model.deck.get();
                     d.cfg.b = d.b.cfg;
                     d.cfg.a = d.a_model.cfg;
+                    if (sj.value("human", false)) { throw wire::ProtocolGap("a human side B over the split is not wired"); }
+                    if (oj.value("human", false))
+                    {
+                        d.a_human = std::make_unique<RemoteHuman>(ws);
+                        d.cfg.a.human = d.a_human.get();
+                    }
                     d.B = std::make_unique<Side>();
                     d.B->cfg = &d.cfg.b;
                     d.a_tricks = TricksOf(d.cfg.a.deck->mainboard);

@@ -1826,6 +1826,7 @@ int BatchRunner::RunDuelOpponentServer(const std::string& provenance_json)
 }
 
 void BatchRunner::SetSplitCardsJson(const std::string& path) { g_split_cards_json = path; }
+duel::proc::FrameChannel& BatchRunner::SplitOpponentServer() { return OpponentServer(); }
 
 std::vector<BatchJobResult> BatchRunner::RunManifest(
     const std::filesystem::path& manifest_path, int num_threads,

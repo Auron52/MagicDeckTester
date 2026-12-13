@@ -3764,6 +3764,26 @@ void Loop(std::vector<Msg>& ms)
 }  // namespace
 
 thread_local bool t_scorer_lib_off = false;
+std::string HalfTurnDigest(const GameState& s)
+{
+    std::uint64_t h = 1469598103934665603ull;
+    auto mix = [&h](long long v) { h ^= static_cast<std::uint64_t>(v); h *= 1099511628211ull; };
+    mix(s.players[0].life); mix(s.players[0].poison_counters); mix(s.players[1].life); mix(s.turn_number);
+    for (const Card& c : s.players[0].hand) { mix(c.m_number); }
+    mix(-1);
+    for (const Card& c : s.players[0].library) { mix(c.m_number); }
+    mix(-2);
+    for (const Card& c : s.players[0].graveyard) { mix(c.m_number); }
+    mix(-3);
+    for (const Card& c : s.exile) { mix(c.m_number); }
+    mix(-4);
+    for (const Permanent& p : s.battlefield)
+    { mix(p.card.m_number); mix(p.controller_index); mix(p.tapped ? 1 : 0); mix(p.damage); mix(p.fade_counters); }
+    char buf[17];
+    std::snprintf(buf, sizeof(buf), "%016llx", static_cast<unsigned long long>(h));
+    return buf;
+}
+
 DuelResult RunDuel(const DuelConfig& cfg)
 {
     DuelResult res;
@@ -4496,7 +4516,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 for (const std::string& n : Y.resp.lines)
                 { std::fprintf(stderr, "[duel-resp] job=%s gi=%d round=%d by=%s %s\n", cfg.job, gi, round, name(Y), n.c_str()); }
             }
-            if (cfg.on_half_turn) { cfg.on_half_turn(round, &X == &A, A.st, B.st); }
+            if (cfg.on_half_turn) { cfg.on_half_turn(round, &X == &A, A.st, B.st, HalfTurnDigest(A.st), HalfTurnDigest(B.st)); }
             if (X.abandoned || y_lost || x_won || x_lost)
             {
                 over = true;

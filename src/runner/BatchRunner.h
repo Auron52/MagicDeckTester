@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+namespace duel::proc { class FrameChannel; }
+
 // Per-job aggregate, in manifest order. Byte-identical to running that job as a
 // standalone `mtg.exe <deck> --games N --seed S ...` invocation.
 struct BatchJobResult
@@ -139,4 +141,7 @@ public:
     static int RunDuelOpponentServer(const std::string& provenance_json);
     // The cards.json the opponent server child is started with (the batch's --cards-json).
     static void SetSplitCardsJson(const std::string& path);
+    // The process's opponent server child (spawned on first use; one per process): the batch's "proc":"split" duels and
+    // the viewer's human duel (main.cpp RunClaudeDuel) both run their side B in it.
+    static duel::proc::FrameChannel& SplitOpponentServer();
 };
