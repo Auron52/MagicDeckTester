@@ -1256,6 +1256,7 @@ enum Slot : int
     ORCHARD_PREFIX_SYMMETRY_FOLD, // MTG_ORCHARD_PREFIX_SYMMETRY_FOLD  the collected-prefix walk offers each class of interchangeable untapped Orchards once per (face, level). Sound; DEFAULT ON
     ORCHARD_HOLD_EVAL_GREEDY_ONLY, // MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY  the Orchard hold evals (-1) apply only inside the greedy picker; the searched menu keeps the default tap value. DEFAULT ON
     UNTAP_RITUAL_COLOR,       // MTG_UNTAP_RITUAL_COLOR  the colour-PRESENCE gate re-asks a subset casting an untap ritual (Reality Spasm) with every own source untapped: the colours its untap returns (a looser necessary condition; Solve::consider + EnumeratePlans). DEFAULT ON (a completeness fix)
+    SOULFIRE_COUNT_SIG,       // MTG_SOULFIRE_COUNT_SIG  the autonomous powerset dedup keys Soulfire Eruption's own-target count (#OT<k>): without it every count collapsed to the first-ranked variant (a pick inside the search window). DEFAULT ON (a completeness fix)
     COUNT
 };
 
@@ -2456,6 +2457,7 @@ inline const char* Name(int slot)
         "MTG_ORCHARD_PREFIX_SYMMETRY_FOLD",
         "MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY",
         "MTG_UNTAP_RITUAL_COLOR",
+        "MTG_SOULFIRE_COUNT_SIG",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
