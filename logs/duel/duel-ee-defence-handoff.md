@@ -206,3 +206,41 @@ So step 1 of section 7 is done except the FULL unit run. The new binary is `ee_d
   giants 23 losses: 39% / 61%, 3 removed; dragons 28 losses: 34% / 66%, 0 removed.
   => against burn EE loses to damage, not to lost board or combo pieces (USER: "The only way the deck is weak against
   burn is in taking face damage"). The burn decks' search almost never aims a burn spell at an EE permanent at all.
+
+## 10. Agent #2: A/B EV vs BS, the Grove regression fix, rebase (2026-12-12 ~21:00 UTC)
+
+* **A/B (EV = b1 = 8bbd40145 src, BS = tip binHX; 599 paired NC duels, same jobs; parent chain, 20 threads each):**
+  `python3 ee_defence/ab/pair.py EV BS`: ALL n=599 34.7% -> 34.7%, d = +0.0 pp, se 0.0, flips 0/0, 598/599 byte-identical,
+  cpu 0.95. Every deck +0.0 (antilife 16.7, burn 21.7, dragons 51.7, giants 61.7, merfolk 25.0, mill 40.0, modernrwburn
+  5.0, onedropburn 5.0, pd 56.7, snow 64.4; 59-60 each). Play-neutral on this sample: the defence is a completeness fix
+  that the opponents' play rarely reaches.
+* **Why so rare (burn split, `lossplit.py`, identical for BS and EV):** EE's losses to burn are damage. Noncombat face
+  damage is 59% (burn) / 75% (modernrwburn) / 75% (onedropburn) of the opponent damage events, the rest combat; the burn
+  decks removed 3 EE permanents in 180 duels (burn: Sterling Grove, Parallax Wave; 0 for the other two). The burn decks'
+  search almost never aims a spell at an EE permanent. New windows the pin read opened in EV: burn e073_g14 (2) and
+  e083_g14 (1), plus antilife e080_g05 -- the search chose pass in each (keys tied).
+* **Regression found and FIXED (9c5790f46):** the creature-only mass-threat list also dropped a threatened Sterling Grove
+  that is no creature (no Opalescence), and with it the Grove's sacrifice-for-tutor answer. EV vs BS: antilife e009_g06
+  (BS sacrificed the Grove in response to Reverent Silence; EV let it die; same result B4) and six more antilife windows
+  (BS offered 2-4 Grove options and passed). Fix: such Groves go to `own_saves` as `extra_groves`; unit test added. b2
+  (pre-rebase fix build): Duel* 184/184, full units 4678/4678; the 3 save-window duels (antilife e009_g06, burn e063_g16,
+  e083_g14) x inproc / peer_fb / split all identical, and e009_g06 is back to BS's digest. Arm E2 = b2 on the 60 antilife
+  duels (lane) checks the rest: `ab/E2/`, `python3 ee_defence/ab/pair.py E2 BS` (antilife rows only).
+* **Split observation (not caused by this change, as far as I can tell):** burn e083_g14 round 4, the after-cast window
+  (pass chosen, one option): its LIFE leaf key is -2 in-process but +1 in peer_fb / split (3 life, one burn spell), for
+  pass and option alike; choice and game identical. The pin is on the wire both ways (DuelWire.cpp 779/825). The window
+  is new (BS never opened it), so this split/in-process leaf difference was not reachable before. Repro: job
+  `G2__burn__e083_g14__{inproc,peer_fb}` in `ee_defence/g2/g2.json`.
+* **Rebased** onto origin/feature/control-mode 0904b0fa6 (the nck landing: Card.h, DuelChannel, DuelSplit, DuelWire ...),
+  no conflicts. Pre-rebase tip kept as local branch backup/2026-12-12/duel-ee-defence-pre-rebase. Pushed
+  wip/duel-ee-defence 9c5790f46. Gate chain b3 on the rebased tree: `ee_defence/gates3/chain.sh` (build1.sh b3 + Duel
+  units, full units, identity 23 + split parity 7 duels x 3 arms); marker `gates3/ALL.DONE`.
+* **b3 is VOID.** The cloned build dir's CMakeCache kept `CMAKE_HOME_DIRECTORY` / `MagicDeckTester_SOURCE_DIR` =
+  `.claude/worktrees/duel-cand11-fx7` (clone_build.py rewrote only `duel-cand11-fx7/` WITH a slash). The rebase changed
+  CMakeLists.txt, ninja re-ran CMake, and b3 was compiled from the cand11-fix7 tree (29f08f679: no EE defence, no nck):
+  its mtg-test lists 0 "EE defence" and 0 "duel NC K" cases, so its gates3 "passes" mean nothing. b1 / b2 / mtg.ev were
+  built BEFORE any CMake re-run, from the rewritten paths, and do contain the change (their mtg-test lists the 8 / 9 EE
+  cases). Fixed: the two cache lines now name duel-ee-defence (bad copy `ee_defence/CMakeCache.bad.txt`); b4 rebuilds
+  with `./build.sh` (MTG_BUILD_JOBS=2, lane) -- `ee_defence/gates4/chain.sh`, markers `b4/DONE`, `gates4/ALL.DONE`.
+  Any other build dir cloned with clone_build.py has the same trap.
+* E2 (b2, antilife 60) vs BS: 60/60 byte-identical, +0.0 pp.
