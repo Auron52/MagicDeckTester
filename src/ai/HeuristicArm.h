@@ -1024,6 +1024,7 @@ enum Slot : int
     STUFFY_ORCHARD_HOLD_EVAL, // Stuffy bare Orchard tap ties the greedy idle sentinel (-1). DEFAULT ON; =0 restores tap value 2.
     STUFFY_ORCHARD_READER_FOLD, // MTG_STUFFY_ORCHARD_READER_FOLD  Stuffy Doll: an Orchard pre-cast tap is offered only in a plan that casts a creature-count sweeper (CollectedActionAllowed / CollectedOrchardTailAllowed / SelectedPrefixActionsAllowed). A SOUND fold (proof at StuffyOrchardTapHasReader). DEFAULT ON; =0 restores the unfolded menu
     STUFFY_ORCHARD_CHAIN_CREDIT, // MTG_STUFFY_ORCHARD_CHAIN_CREDIT  Stuffy Doll greedy only (d0 runner, beyond-horizon playout): a selection casting Chain Reaction is credited 3 per opposing creature its Orchard prefix adds. DEFAULT ON; =0 off
+    HINATA_ORCHARD_READER_FOLD, // MTG_HINATA_ORCHARD_READER_FOLD  Hinata: an Orchard pre-cast tap is kept only in a plan that casts a reader (a spell whose cost or targets count opposing creatures; CollectedOrchardTailAllowed / SelectedPrefixActionsAllowed). A SOUND fold (proof at HinataOrchardReaderFoldOn). DEFAULT ON; =0 keeps every tap's plan
     STUFFY_LETHAL_ORCHARD_LEGACY,// MTG_STUFFY_LETHAL_ORCHARD_LEGACY  MEASUREMENT arm for the Stuffy Doll split-lethal projection: count one extra creature (Chain Reaction's X) and one extra Shaman pull target per UNTAPPED Forbidden Orchard. Spirits now appear on committed mana taps, so this is an upper bound when the spell does not use every Orchard. DEFAULT OFF; =1 restores the old over-count (with MTG_RFX_FAN_CHARGE=0 too: the f53235400 play)
     STUFFY_ESCAPE_SCRY_PRUNE, // MTG_STUFFY_ESCAPE_SCRY_PRUNE  Stuffy Doll arm P (2026-11-19, USER 11-17 ~21:35 "perhaps even not castable. It is essentially a Scry 1" / 11-19 ~06:20 "the purpose of that card in the deck is primarily for indestructible and the combo, not for incidental scry 1"): StuffyDollProvider::CollectedActionAllowed refuses a Loran's Escape cast whose grant cannot matter this turn (StuffyEscapeCastIsScryOnly: not our creature, already indestructible, or no damage source this turn). LOSSY (the scry-only line becomes unfindable), DEFAULT OFF, A/B arm only
     STUFFY_ESCAPE_SCRY_LAST,  // MTG_STUFFY_ESCAPE_SCRY_LAST  Stuffy Doll arm W (2026-11-19): the same scry-only Loran's Escape plans stay on the menu but are MOVE-ORDERED LAST among their wins tier (StuffyDollProvider::PlanMoveOrderBack, MoveOrderLess's provider tier = -1). ORDER only: nothing refused at any budget; a budget reaches real lines first; a scry line wins only when strictly better. Inert at d0 (the runner never move-orders). DEFAULT OFF, A/B arm
@@ -2217,6 +2218,7 @@ inline const char* Name(int slot)
         "MTG_STUFFY_ORCHARD_HOLD_EVAL",
         "MTG_STUFFY_ORCHARD_READER_FOLD",
         "MTG_STUFFY_ORCHARD_CHAIN_CREDIT",
+        "MTG_HINATA_ORCHARD_READER_FOLD",
         "MTG_STUFFY_LETHAL_ORCHARD_LEGACY",
         "MTG_STUFFY_ESCAPE_SCRY_PRUNE",
         "MTG_STUFFY_ESCAPE_SCRY_LAST",

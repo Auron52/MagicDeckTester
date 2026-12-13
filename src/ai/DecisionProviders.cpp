@@ -7407,11 +7407,76 @@ bool HinataProvider::AutomaticOrchardSetupTailAllowed(const GameState& s,
 
 bool HinataProvider::UsesAutomaticOrchardPreparations() const { return HinataPayoffOrchardPrepOn(); }
 
-bool HinataProvider::RestrictsSelectedPrefixActions() const { return HinataPayoffOrchardPrepOn(); }
+// An Orchard READER: a spell whose cost or targets can count one more opposing creature, so a Spirit made BEFORE
+// its cast can change it (CR 601.2c targets, 601.2f cost). Hinata's per-target discount spells with a variable cap
+// (discount_targets_scale_x: Crackle with Power, Reality Spasm) or a cap above the always-present opposing faces
+// (discount_max_targets > OpponentHeads(): Magma Opus 6, Soulfire 8 -- not Remand's single spell target, whose
+// discount is its cap whatever the board), Soulfire Eruption's targets (damage_equals_top_mv:
+// SoulfireTargetCount counts the opposing creatures), and a creature-count cost
+// (cost_less_per_creature_on_battlefield). These are exactly the engine's readers of the opposing creature count at
+// a cast (HinataAvailableTargets, SoulfireTargetCount, EffectiveSpellCost); Distorting Wake and Icy Blast carry no
+// discount parameter, so the engine reads no Spirit for them. Shared by the collection-time READER GATE
+// (CollectedActionAllowed: is a reader in hand?) and the plan-level READER FOLD below (does the plan cast one?).
+static bool HinataOrchardReaderDef(const CardDefinition& d)
+{
+    return d.params.discount_max_targets > gamesetup::OpponentHeads() || d.params.discount_targets_scale_x
+        || d.params.damage_equals_top_mv || d.params.cost_less_per_creature_on_battlefield;
+}
+
+// THE ORCHARD READER FOLD (MTG_HINATA_ORCHARD_READER_FOLD, DEFAULT ON; a sound fold, not a heuristic; 2026-12-13,
+// docs/design/orchard-deck-slowdown-recovery.md). The READER GATE (CollectedActionAllowed) admits an Orchard pre-cast
+// tap per HAND: once a reader is in hand, every collected Orchard prefix (each Orchard, each colour face) was paired
+// with every tail on its board, reader or not -- the Hinata census's 7.18M Orchard candidates over 17 games. This
+// fold judges the PLAN. An explicit Forbidden Orchard pre-cast tap (IsOrchardPreCastTap: it runs before every cast
+// of its plan) differs from leaving that Orchard to the payer only in WHEN its Spirit appears. Let A be a plan that
+// pre-taps an Orchard and casts no reader (HinataOrchardReaderDef), and B the same plan without the tap. A is
+// dominated by B:
+//   * when B's payer needs the Orchard, it taps the same Orchard for the same mana and the same Spirit (fix 1,
+//     OrchardPaymentTriggerScope: a payment tap makes its Spirit) -- the board A reaches; the payer's choice of
+//     source is the standing mana-payment exemption, not a choice inside the search window;
+//   * otherwise B keeps the Orchard untapped. It still taps for any colour, and its Spirit can still come before a
+//     later reader: a pre-cast tap in a later phase's plan or in a breakpoint continuation (a mid-phase draw
+//     re-solves through the same enumeration, with the Orchard still untapped and the reader gate re-reading the
+//     new hand), or at last priority before our next untap (MTG_ORCHARD_LAST_PRIORITY_TAP). A's float, unspent by
+//     any cast that reads the Spirit, empties at the phase end;
+//   * nothing between A's tap and the next reader reads the Spirit: no spell cast in A reads it (that is A's
+//     definition), and the goldfish opponent's Spirits never block or attack.
+// Every Spirit A puts in front of a reader, B can put there too. Hence SelectedPrefixActionsAllowed (the greedy's
+// selected prefix) and CollectedOrchardTailAllowed (the tail collected after ForEachOrchardCollectionPrefix's
+// prefix, early through CollectedOrchardTailSelectionAllowed) drop an Orchard pre-tap whose plan casts no reader.
+// The do-nothing plan is untouched: it carries no tap. A plan that casts a reader keeps every tap and colour, in
+// either main (so the main-2 plans of MTG_HINATA_ALL_MAIN2 that pre-tap for a Soulfire stay). Never consulted under
+// human play (the viewer keeps every tap); lifted with the provider prunes (DecisionUnpruned).
+static bool HinataOrchardReaderFoldOn()
+{
+    static const bool on = EnvOn("MTG_HINATA_ORCHARD_READER_FOLD", true);   // DEFAULT ON; =0 keeps every tap's plan
+    return heurarm::Flag(heurarm::HINATA_ORCHARD_READER_FOLD, on) && !HumanPlayActive() && !DecisionUnpruned();
+}
+static bool HinataCastsOrchardReader(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { return false; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr && HinataOrchardReaderDef(*d);
+}
+
+bool HinataProvider::RestrictsSelectedPrefixActions() const
+{ return HinataPayoffOrchardPrepOn() || HinataOrchardReaderFoldOn(); }
 
 bool HinataProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
     const std::vector<int>& sel, bool) const
 {
+    if (HinataOrchardReaderFoldOn())
+    {
+        // The ORCHARD READER FOLD (above): an Orchard pre-tap in a plan that casts no reader is dominated.
+        bool tap = false, reader = false;
+        for (int j : sel)
+        {
+            const Action& a = cands[static_cast<std::size_t>(j)];
+            tap = tap || TurnSolver::IsOrchardPreCastTap(a);
+            reader = reader || HinataCastsOrchardReader(a);
+        }
+        if (tap && !reader) { return false; }
+    }
     if (!HinataPayoffOrchardPrepOn() || HinataInPlay(prefix)) { return true; }
     bool bank = false, soulfire = false;
     for (int j : sel)
@@ -7430,6 +7495,9 @@ bool HinataProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const
 bool HinataProvider::CollectedOrchardTailAllowed(const GameState& prefix,
     const std::vector<Action>& tail, bool) const
 {
+    // The ORCHARD READER FOLD (above): the collected prefix is all Orchard pre-taps, so a tail without a reader is
+    // dominated by the same tail on the unprefixed board.
+    if (HinataOrchardReaderFoldOn() && std::none_of(tail.begin(), tail.end(), HinataCastsOrchardReader)) { return false; }
     if (!HinataPayoffOrchardPrepOn() || HinataInPlay(prefix)) { return true; }
     for (const Action& a : tail)
     {
@@ -7619,9 +7687,7 @@ bool HinataProvider::CollectedActionAllowed(const GameState& s, const Action& a,
     for (const Card& card : s.ActivePlayer().hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
-        if (d != nullptr && (d->params.discount_max_targets > gamesetup::OpponentHeads() || d->params.discount_targets_scale_x
-                             || d->params.damage_equals_top_mv || d->params.cost_less_per_creature_on_battlefield))
-        { return true; }
+        if (d != nullptr && HinataOrchardReaderDef(*d)) { return true; }
     }
     return false;
 }

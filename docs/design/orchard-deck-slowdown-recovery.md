@@ -111,13 +111,16 @@ the plan needs the Orchard's mana, the payer taps it for the same mana and the s
 Orchard stays untapped, and its last-priority tap makes the same Spirit before our next turn without wasting
 the float. A reader drawn mid-phase is seen by the breakpoint re-solve, which collects again on the new hand.
 
-Measured: the whole Hinata tier is byte-identical with the gate (every Hinata row digest equals fix 1's). The
-admitted pre-taps never won a search in these 2,634 Hinata games (634 searched). An earlier reading had the prune as gi26's
-cause, because `=0` turns gi26 from T7 into T6. That reading was wrong: the `=0` game diverges at T3 on a
-pre-tap with NO reader in hand, which is exactly the dominated kind. The real difference is that game casting
-Ponder on T4 instead of T3, which changes the land sequence (Izzet Boilerworks) and so the T5 mana. Ponder
-timing is open to the gated search too, so gi26 is a search-order question, not a prune hole. The d8 b0
-classification is below.
+**Correction (2026-12-13, handoff 2).** An earlier version of this section said the whole Hinata tier was
+byte-identical with the gate. That was measured on `build/scratch/claude-orchard/mtg-fix3`, which is NOT
+f2a3d38f4: a binary built from exactly f2a3d38f4 (plus an inert print) gives different results and digests on
+gi26, gi45 and gi516. The claim is withdrawn. The gate does admit pre-taps (per HAND: once a reader is in hand,
+every Orchard prefix is paired with every plan), and the Hinata census below shows the cost of that. The HEAD
+numbers are in "Tier after the folds" below.
+
+An earlier reading also had the prune as gi26's cause, because `=0` turns gi26 from T7 into T6. That reading was
+wrong: the `=0` game diverges at T3 on a pre-tap with NO reader in hand, which is exactly the dominated kind.
+On HEAD, gi26 is T6 (= pre-Coin) both at row settings and at d8 b0.
 
 ## The incremental chain (USER: "an incremental change to the original ... then work from there")
 
@@ -131,7 +134,12 @@ its `run_arms.sh` over `hs_tier.json`, all 22 Hinata/Stuffy smoke+regression row
 
 (later steps: as the sibling's arms are built)
 
-## After fixes 1-3: rows and d8 b0 classification (fix3 binary = 2f6686ff4 + fixes 2-3)
+## After fixes 1-3 on `mtg-fix3` -- INVALID (that binary is not f2a3d38f4; kept only as history)
+
+**Everything in this section was measured on `mtg-fix3`, which is not HEAD** (see the correction in the fix 3
+section). The rows, the slower-game counts and the d8 b0 table below do not describe any commit. In particular,
+the two "persists at d8 b0" games recover on HEAD: Hinata s2002 gi26 is T6 at d8 b0 (pre-Coin T6, 49 s) and
+Hinata2HG s2002 gi45 is T5 at d8 b0 (pre-Coin T5, 196 s). The valid numbers are in "Tier after the folds".
 
 Rows vs pre-Coin GT / landed GT / fix3 (full table: `logs/orchard-recover/fix3_rows.txt`): Hinata d3 s2002
 5.6000 / 5.6400 / 5.6267; d5 s2002 5.3933 / 5.4200 / 5.4200; d5 s3003 5.6733 / 5.6733 / 5.6667; smoke d3
@@ -145,7 +153,73 @@ d8 b0 (`ignore_play_profile`, one pooled batch over the 23 distinct slower games
 | (b) recovers at d8 b0 | Stuffy: all 13 (2HG s2002 gi3 at T7 = pre-Coin). Hinata: s2002 gi13, gi19, gi29, gi70, gi86; s3003 gi24; smoke s1001 gi22, gi30, gi39 |
 | persists at d8 b0 | Hinata s2002 gi26 (T6 -> T7), Hinata2HG s2002 gi45 (T5 -> T6) |
 
-The persisting games are under investigation (see `logs/orchard-recover/handoff.md`). Neither is yet shown to
-be class (a), and neither is yet a named hole.
+(On HEAD both "persisting" games recover at d8 b0; see the top of this section.)
 
-(further sections below are filled in as the work proceeds)
+## Hinata2HG s2002 gi45: the T1 tutor target, a budget miss (class b)
+
+The pre-Coin T5 line is legal on the new engine. A claude-play replay (env `MTG_START_LIFE=30
+MTG_OPPONENT_HEADS=2`) wins T5: T1 Gamble -> Forbidden Orchard; tap the Orchard every turn (five Spirits by T5
+main 2); Soulfire Eruption RRR on nine targets; Crackle with Power X=3 at both heads. Bisect at row settings:
+with T1 Gamble -> Orchard forced, `--budget-ms 30` then the engine's own play wins T5. So the one decision the
+row budget misses is T1's tutor target (the search picks Sol Ring). d8 b0 finds it (T5, 196 s on HEAD).
+
+## The Orchard branching censuses (13 slower Stuffy games, 17 Hinata games; 1 thread, `MTG_BF_CENSUS=1`)
+
+Stuffy (`build/scratch/claude-orchard/census/{old,head,b4}`; b4 = the Stuffy reader fold):
+
+| census | units | decisions | candidates | mean width | max width | top action |
+|---|---:|---:|---:|---:|---:|---|
+| OLD | 215,430 | 11,317 | 55,282 | 4.88 | 126 | Loran's Escape 20,636 |
+| HEAD (f2a3d38f4) | 1,640,270 | 27,192 | 628,866 | 23.1 | 1,581 | Forbidden Orchard 702,430 |
+| Stuffy fold (b4) | 278,325 | 13,283 | 66,504 | 5.01 | 156 | Loran's Escape 23,282 (Orchard 3,337) |
+
+On the fold, 12 of the 13 games equal OLD's turn; the exception is stuffy_regression_d3_s2002 gi23 (T5 against
+OLD T4), checked at d8 b0 below. Fixes 1-3 do not touch Stuffy search (HEAD equals fix 1 per game).
+
+Hinata (`census/{hold,hhead}`, the 17 games of `hin_slow.json`):
+
+| census | units | decisions | candidates | mean width | max width | Orchard candidates |
+|---|---:|---:|---:|---:|---:|---:|
+| OLD | 1.34M | 48,804 | 514,625 | 10.5 | 19,042 | none |
+| HEAD (f2a3d38f4) | 7.25M | 86,335 | 5,093,160 | 59.0 | 327,057 | 7,178,458 |
+
+The Hinata reader gate admits per HAND, not per PLAN, so the explosion was still there: with a reader in hand,
+every Orchard prefix (each Orchard, each colour) was paired with every plan on its board, reader or not.
+
+## Stuffy Doll: the Orchard reader fold and the Chain Reaction credit (efd82c039)
+
+* `MTG_STUFFY_ORCHARD_READER_FOLD` (DEFAULT ON, a sound fold; proof at `StuffyOrchardTapHasReader`,
+  DecisionProviders.cpp). USER: *"If we need the mana in main 1 we create the token then. If we don't we create it
+  at the beginning of main 2, since all of our sweepers (that care about opponent creatures) are cast there."* An
+  explicit Orchard pre-cast tap is collected only when a sweeper (Blasphemous Act, Chain Reaction) could be cast
+  this phase, and kept only in a plan that casts one. A plan that taps and casts no sweeper is dominated by the
+  same plan without the tap: the payer can tap the same Orchard for the same mana and Spirit, and otherwise the
+  untapped Orchard still makes that Spirit before the next sweeper or at last priority.
+* `MTG_STUFFY_ORCHARD_CHAIN_CREDIT` (DEFAULT ON, greedy only: the d0 runner and the beyond-horizon playout). A
+  selection casting Chain Reaction is credited 3 per opposing creature its Orchard prefix adds; without it the
+  greedy (bare Orchard tap priced -1) always left the Orchards to the payer and cast a smaller Chain Reaction (d0
+  gi204: X 8 instead of 10, the kill a turn later).
+* Both are per-job manifest levers (`HeuristicArm.h`).
+
+## Hinata: the plan-level Orchard reader fold
+
+`MTG_HINATA_ORCHARD_READER_FOLD` (DEFAULT ON, a sound fold; proof at `HinataOrchardReaderFoldOn`,
+DecisionProviders.cpp). The reader gate (fix 3) decides per hand; this fold decides per plan. An Orchard pre-cast
+tap is kept only in a plan that casts a READER (`HinataOrchardReaderDef`, now shared with the gate: a per-target
+discount spell with a variable cap or a cap above the opposing faces, Soulfire Eruption, a creature-count cost).
+Plan A (pre-tap, no reader) is dominated by plan B (no pre-tap): B's payer can tap the same Orchard for the same
+mana and Spirit (fix 1); otherwise B's untapped Orchard keeps any colour and its Spirit can still come before a
+later reader (a later phase's pre-tap, a breakpoint continuation after a mid-phase draw, or the last-priority tap);
+no spell in A reads the Spirit, and goldfish Spirits never block or attack. It acts through the existing provider
+hooks (`CollectedOrchardTailAllowed`, applied early by `CollectedOrchardTailSelectionAllowed` inside each
+prefix's tail enumeration, and `SelectedPrefixActionsAllowed` for the greedy's selected prefix), so the searched
+menu, the depth-0 runner and the beyond-horizon playout read the same fold. The do-nothing plan carries no tap and
+is untouched.
+
+Interaction with the Hinata main-2 branch (`wip/hinata-main2-claude` d8649e70d: `RockXCredits` and the subset
+credit under `MTG_HINATA_ALL_MAIN2`; not merged here): that branch touches no Orchard tap. Its main-2 plans that
+pre-tap an Orchard for a Soulfire or Crackle cast a reader, so the fold keeps them; a main-2 plan that pre-taps and
+casts no reader is dropped exactly as in main 1. `MTG_HINATA_PAYOFF_ORCHARD_PREP` keeps its own tail/selection
+logic after the fold's test (with Hinata in play it uses automatic preparations, which the fold does not touch).
+
+(Tier numbers, d8 b0 and the depth-0 classification follow as they are measured.)
