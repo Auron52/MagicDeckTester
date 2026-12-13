@@ -52496,12 +52496,22 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
         // KEEP MANA (MTG_BANK_FOLD, USER 2026-12-03 "We don't need to search this"): under the bank fold this
         // per-source menu is gone everywhere (search, human play, claude-play) -- the fold banks every free source
-        // just before each untap. BankManaTapMenuOffered is true only with MTG_BANK_FOLD=0.
-        if (has_kruphix && BankManaTapMenuOffered(state))
+        // just before each untap. BankManaTapMenuOffered is true only with MTG_BANK_FOLD=0. Forbidden Orchard's
+        // tap (Coin Flip) is not a bank: it is offered either way.
+        const bool kruphix_menu = has_kruphix && BankManaTapMenuOffered(state);
+        if (kruphix_menu || std::any_of(state.battlefield.begin(), state.battlefield.end(), [&](const Permanent& q)
+            {
+                if (q.controller_index != state.active_player_index || q.tapped) { return false; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+                return d && d->params.taps_spawn_opp_token;
+            }))
         {
             for (const Permanent& p : state.battlefield)
             {
                 if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+                const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+                const bool orchard = pd && pd->params.taps_spawn_opp_token;
+                if (!kruphix_menu && !orchard) { continue; }
                 const HumanPreTapOffer offer = HumanPreTapOfferFor(state, p);
                 for (const char face : offer.free_faces)
                 {
@@ -52513,7 +52523,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.chosen_float_color = std::string(1, face);
                     const std::size_t face_index = std::string("WUBRGC").find(face);
                     a.sac_victim_id = face_index == std::string::npos ? 0 : static_cast<int>(face_index) + 1;
-                    a.eval = is_pre_combat && p.card.IsCreature() ? -1 : 1;
+                    a.eval = orchard ? 2 : is_pre_combat && p.card.IsCreature() ? -1 : 1;
                     a.is_noncreature = true;
                     actions.push_back(std::move(a));
                 }

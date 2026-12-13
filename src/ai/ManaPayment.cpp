@@ -19885,13 +19885,14 @@ bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d && d->params.kruphix_banks_mana) { kruphix = true; break; }
     }
-    if (!kruphix) { return false; }
     const std::string letters = "WUBRGC";
     const std::size_t pos = letters.find(face);
     if (pos == std::string::npos) { return false; }
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != state.active_player_index || p.card.m_number != source_id) { continue; }
+        const CardDefinition* source = CardDatabase::Instance().LookupCached(p.card);
+        if (!kruphix && !(source && source->params.taps_spawn_opp_token)) { return false; }
         TurnSolver::PreTap tap;
         tap.name = p.card.m_name.str();
         tap.num = source_id;

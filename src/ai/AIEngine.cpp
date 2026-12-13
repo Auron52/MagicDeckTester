@@ -7985,7 +7985,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             if (ApplyKruphixBankTap(state, a.sac_source_id,
                                     a.chosen_float_color.str().empty() ? 'C' : a.chosen_float_color.str()[0])
                 && m_logger)
-            { m_logger->LogAbility(a.sac_source_id, a.card_name.str(), "bank mana with Kruphix"); }
+            { m_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                a.card_name == "Forbidden Orchard" ? "tap for mana; create opponent Spirit" : "bank mana with Kruphix"); }
         }
         else if (a.kind == Action::Kind::Eternalize)
         {
