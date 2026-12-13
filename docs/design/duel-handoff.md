@@ -1226,3 +1226,19 @@ S=/workspaces/MagicDeckTester/build/scratch/duel. control-mode = dfff69fa1 (nck 
     real state and have leaked before, e.g. GenericWindow's DuelCounterMenu on X's real hand). OWED before the default
     flips: measure split vs inproc CPU + wall per decision on the c14 parity duels; zero `[duel-split] GAP` lines on the
     viewer's decks. Windows stays inproc until the child spawn is ported (POSIX only).
+
+## Checkpoint 12-13 ~10:45 UTC
+- EE defence LANDED a9c5ac3e3 (gates: build, units 4687/4687, identity 23/23, split == inproc == peer_fb 7/7, 0 gaps;
+  CI 49066737006 green). The nck test count is 8 (my earlier "7" note was stale; == control-mode).
+- set3: agent on wip/duel-set3 (K = 4 interim default + Silvergill 5fe64189e + its smoke GT 7050acb1f); run
+  build/scratch/duel/replays/set3 (R + N arms), watcher set3_pause.sh SIGSTOPs the K A/B batch while set3 runs and
+  SIGCONTs at set3/R.DONE. If R.DONE never appears, `kill -CONT $(cat build/scratch/duel/replays/set3/paused_pid)`.
+- Telepathy (wip/duel-telepathy-land 7050acb1f): all MUST gates PASS (identity 23/23; smoke K=1 off/on 21/21 vs bin2;
+  AGREE 0 vs 1 18/18; split == inproc 4/4, 0 gaps; units T and S pass). Agreement TP 160/210 (76.2%), hand fully known
+  156/173 (90.2%), no private top 153/166 (92.2%); NO 12/234; oracle 210/210, 233/234. agree .wins differ from the old
+  agreeT3 on 7/18 (agreeT3 predates the nck landing; informational). Silvergill: 26 smoke keys digest-only (avg and all
+  per-game win turns equal), accepted as 7050acb1f. NEXT: after wip/duel-set3 lands, rebase Telepathy onto it (the
+  Silvergill + GT commits drop as duplicates), rebuild in the lane, re-run identity + smoke + split parity, land.
+- Viewer c14 e2e: the first e2e game (EE vs Giants s11, in-process route) has run 4h40m / 4 CPU-h and is still
+  exchanging decisions (138 MB of frames written). Next viewer agent: measure per-decision latency and frame count
+  there first -- if live play is this slow the viewer is unusable.
