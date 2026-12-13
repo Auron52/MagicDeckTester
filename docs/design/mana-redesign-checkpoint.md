@@ -240,6 +240,15 @@ boards where the placement runs); ManaIdealWeatherLateEnabled() moved to EngineF
 keys the Weather arm and the spell count on an Alchemist board". Unaffected runs: fixpop1033, fresh1036, cpupop1039
 (no late-arm jobs; the spell-count gap can only matter on AA boards with ideal order). weather1037 must be re-run on
 the fixed binary (i135) before the variant report. Both arms' 1506053 recover at d8/b0 (5, 73b5b392...).
+- Fix committed 5f8c1cac4 (i135 = S8/mtg-i135-keyfix, sha 777a527e...). Repro after the fix: wlate -> wdef on one
+  thread gives wdef 5 (73b5b392...), = alone. AA 500 forward games i135 == i134 (0 differ).
+- **weather1041 COMPLETE (i135, 16 workers, no cap hit; logs/mana-proto-a/weather1041-complete/):** every game
+  identical to weather1037 (wdef 15,400 / wlate 15,400 / old 440 lines) -> the leak changed no population result.
+  14,000 AA games/arm, old 400/400 same, 0 FD. Means: original 4.8806, A@HEAD 4.8778, wdef 4.8776, wlate 4.8776.
+  vs A@HEAD: wdef 77 fp moved, 2 better (1510089 A 5 -> 4 = original; 1512798 6 -> 5), 0 worse; wlate 81 moved,
+  3 better (+1504094 6 -> 5), 1 worse (1506053 5 -> 6, recovers at d8/b0 in both arms, digest = A@HEAD's).
+  vs original: wdef 74 earlier / 33 later, wlate 75 / 34. VARIANT CHOICE IS THE USER'S (reported 2026-12-13).
+- isolation1042 running (shuffled order of cpupop1039's 34,500 jobs on i135; non-AA must equal cpupop1039 cand).
 
 ## Current source and validation
 
