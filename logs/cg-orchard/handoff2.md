@@ -27,7 +27,8 @@ accept a game only with the Orchard class's standard of proof; list those games 
 - `S/tools/build_arms.sh` (PID see `ps`; started by `S/tools/after_old.sh`): builds the arms in worktree
   `.claude/worktrees/cg-chain` through the lane, in order BANK, LASTPRI, C7fee, C186, C5f8, Cfed, Cc32, FINAL.
   Status: `S/BUILD_STATUS` (ends `BUILDS-DONE`; `FAIL` on error). ~25-40 min per arm (header changes rebuild all).
-- `S/tools/auto_run.sh` runs each arm as soon as it is built (16 threads, NOLOCK because the sibling's 8-thread d8
+- **`S/tools/auto_run.sh` is NOT running any more** (it exited when this agent's turn ended, after TAPONLY). Relaunch it
+  as a harness-tracked background job: `S/tools/auto_run.sh BANK LASTPRI C7fee C186 C5f8 Cfed Cc32 FINAL`. It ran each arm as soon as it is built (16 threads, NOLOCK because the sibling's 8-thread d8
   b0 batch holds `claude_box.lock`), results `S/runs/r1/<arm>/*.wins`, log `S/runs/r1/AUTO` (ends `AUTO-DONE`).
 - FIX2 build (this worktree, diagnostic levers) -> log `S/build-fix2.log`, done at `EXIT <rc>`.
   NOT yet copied to an arm dir; do: `mkdir S/arms/FIX2; cp build/Release/mtg src/cards/data/cards.json S/arms/FIX2/`.
