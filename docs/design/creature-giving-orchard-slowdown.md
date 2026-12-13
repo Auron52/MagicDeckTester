@@ -332,3 +332,25 @@ Folds being built (CGF6, uncommitted at this checkpoint):
 - CROSS-ROUTE DUPLICATE FOLD (EnumeratePlansCore): a collection-route plan equal (every Plan field but value and
   provenance, taps first) to a selected-route plan is dropped. `MTG_ORCHARD_ROUTE_DEDUP_VERIFY=1` applies both copies
   and reports a state mismatch.
+
+### Handoff-5 findings so far
+
+- **CGF5 (step-5 refactor, holds default OFF) == CGF4 with both holds =0, byte for byte on all ten rows** (digests
+  equal): the refactor is play-neutral.
+- **MAIN -> CGF5 (holds OFF, the comparison of record)**: searched 86 slower / 29 faster / +65; d0 69 / 14 / +1238 (9
+  d0 games become unwon at max_turns); b0 rows 2 / 0 / +2 with 6 abandons (d3 and d5 s30001: gi 5, 8, 12). Searched
+  units 2.65x MAIN, b0 units 4.10x. With holds ON the d0 rows were 12 / 8 / +4 (CGF3): the d0 runner's bare tap at
+  eval 2, with its colour pinned to the first face, is what the playout hold was hiding. The any-colour tap removes
+  the pinned colour, so CGF6 measures whether the holds are still needed.
+- **A legal timing the engine missed (fixed, CGF6): the lethal end-step Orchard tap.** d0 s1001 gi336 T4: Crop
+  Rotation fetched a second Orchard; after combat the opponent was at 1 with Suture Priest out. The untapped Orchard
+  was tapped only at the last-priority tap, which runs after the turn counter has advanced, so the drain won on T5
+  (MAIN's illegal entry Spirit drained on T4). Tapping it in our own end step is legal and wins now.
+  `PerformOrchardLethalEndStepTaps` (SpellEffects.h) taps every untapped Orchard of ours in our end step exactly
+  when doing so kills the opponent (probed on a copy; only with a creature-enters drain watcher of ours), at the
+  Zhur-Taa ping's position in both worlds. Sound: a win now dominates; otherwise the last-priority tap stays.
+- **NOENTRY-class samples traced** (`S/g/ne`, MAIN vs CGF5): smoke d3 gi11 -- CGF5 played Stomping Ground on T1 and
+  the Orchard on T2, MAIN the Orchard on T1; the Orchard-first line (tap it for Birds on T1) gives CGF the same three
+  Spirits before the T4 upkeep that Defense of the Heart needs, so a legal line exists (a search choice, d3 horizon).
+  reg d5 s2002 gi57 and s3003 gi30 diverge on turn 2 into different lines; both have legal T4 lines to check at
+  10x budget / d8 b0.
