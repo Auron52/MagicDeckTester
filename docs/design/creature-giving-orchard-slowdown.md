@@ -253,4 +253,24 @@ off the same Orchard (gi4 / gi18 above). The same commit wrecked the d0 rows (+1
 Cfed's commits undid most of that. The reader fold removes those dominated plans; CGFOLD halves MAIN -> landed on
 the searched rows (334 -> 132 slower) but does not reach the USER's bar of zero.
 
+### Lever split and the residual census (2026-12-13 08:00)
+
+Split on the eight non-b0 rows (`S/runs/cgf/{fold,hold}`): MAIN -> fold-only 160 / 22 searched, MAIN -> hold-eval-only
+167 / 18, both 132 / 22; d0 identical across the three (48 / 7, the playout HOLD). Both levers pull their weight.
+The reader fold is a sound fold (default ON by the standing rule). The hold eval is an ORDERING change (a tie-break),
+so its adoption is the USER's call after a held-out A/B.
+
+Residual census, traced single-game repro of every slower game (`S/g/*.class`, classify.py: first divergence kind; the
+Varchild test is "MAIN's Defense resolved at the win upkeep with < 3 opposing creatures at the previous end, Varchild ours"):
+* MAIN -> CGFOLD searched (132): Varchild 18; other 114 = cast choice 63, Orchard-vs-other land choice 23, other land
+  choice 15, bare tap still taken 11 (with Crop Rotation or a Suture Priest in play, i.e. readers; two on turn 1 with
+  only the Orchard out -- 2hg gi7, reg d3 gi51 -- are NOT explained by the fold and need a look), draw 2.
+* MAIN -> CGFOLD d0 (48): 20 with identical action logs (the upkeep differs: d0 traces lack the per-step records
+  upkeep_facts needs, so these are Varchild/intervening-if candidates still unproven), 6 Varchild, 11 draw, 10 cast, 1 land.
+* C5f8 -> Cfed (146 slower): 13 Varchild (9 by the test + the 4 d0 games proven earlier: gi515/611 s2002, gi114/597 s1001);
+  the remaining 133 are cast/land/draw differences from Cfed's other commits, not yet classified.
+
+Not yet done: d8 b0 / 10x recovery on the 114 non-Varchild searched residuals (Codex's d8 b0 probe covers 40 MAIN ->
+landed games: 35 recover, the 5 that do not are 3 Varchild + gi4/gi18, which CGFOLD fixes).
+
 (remaining per-step results follow as they are measured)
