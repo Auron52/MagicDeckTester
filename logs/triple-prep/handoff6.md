@@ -46,7 +46,12 @@ need it.
 - **CI:** run 49158860520 (Windows) for the force-push. It was in progress at 20:45. Check it:
   `gh run view 49158860520`.
 
-## Running (detached, survives the agent): `S/rb/chain6.sh`, PID 3759873 (PID file `S/rb/chain6.pid`)
+## Running (detached, survives the agent): `S/rb/chain6.sh`, PID 3763322 (PID file `S/rb/chain6.pid`)
+
+20:33 UTC: the first identity run died in its `mtg-regression-test` build. The cause was a 9p read ENOMEM on
+SpellEffects.h ("Cannot allocate memory"): transient, not a code error. Its log was saved as
+`S/rb/bothTp1.enomem.log`. I reset the markers and relaunched the chain at 20:34. Its first stage waits for the box
+lock, then reruns the identity.
 
 Its stages write marker lines to `S/rb/bisect.log`. The last marker is `CHAIN6_DONE`. If it died, relaunch it with
 the command below. Done stages are skipped.
