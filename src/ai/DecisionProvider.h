@@ -2955,6 +2955,12 @@ public:
     // alternate win), no own-life leaf pricing (NoWinLeafPricesOwnLife false) and no progress term
     // (NoWinLeafProgress identically 0). The engine adds the board-term check (MTG_LEAF_TB_* off). Default false.
     virtual bool HorizonM2GradeInertOptIn() const { return false; }
+    // HorizonM1GradeInertOptIn -- opt IN to MTG_HORIZON_M1_NO_REACH (TurnSolver.cpp, the rollout turn loop). Everything
+    // HorizonM2GradeInertOptIn vouches, PLUS: nothing the deck can do in a PRE-combat main adds damage or life loss to
+    // that turn (no haste, no pump, no burn / drain / ETB damage, no untap of attackers, no removal of a blocker that
+    // matters against the passive opponent). Then on the horizon turn every main-1 plan scores at most what the idle
+    // plan scores (a cast can only tap a convoking attacker), so a rollout plays that main idle. Default false.
+    virtual bool HorizonM1GradeInertOptIn() const { return false; }
 
     // ---- Vampires A1 (2026-10-18): MADNESS -------------------------------------------------------
     // MadnessCastDefault -- the madness cast-or-decline taken WITHOUT a searched pin. Reached only

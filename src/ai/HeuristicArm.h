@@ -1258,6 +1258,7 @@ enum Slot : int
     BUYBACK_M2_NO_REACH,      // MTG_BUYBACK_M2_NO_REACH  Buyback: the deck's PostCombatCannotKillOptIn / HorizonM2GradeInertOptIn vouch (no post-combat damage, drain, life loss or alternate win in the pool). DEFAULT ON since 2026-12-13 (sound; analysis-Buyback.md PERF part 1); =0 -> no vouch
     BUYBACK_ANVIL_NO_BLANK,   // MTG_BUYBACK_ANVIL_NO_BLANK  Buyback (USER ruling 2026-12-13: "The imprint nothing option should never be used by search. We should either not cast it or imprint something."): autonomous search never offers Semblance Anvil's decline (imprint-nothing) variant; with no eligible card Anvil is not cast. DEFAULT ON (USER-directed); =0 -> the decline is searched
     BUYBACK_BIRDS_OVER_SPRAWL, // MTG_BUYBACK_BIRDS_OVER_SPRAWL  Buyback (USER ruling 2026-12-13: "Birds is a better T1 play, just like Sprawl is a better play later, since it can potentially be cast without losing mana."): with Birds of Paradise in hand, Utopia Sprawl is not offered when no untapped Forest host plus a second {G} payer can exist this turn (the host would pay for it). DEFAULT ON (USER-directed); =0 -> Sprawl always offered
+    HORIZON_M1_NO_REACH,      // MTG_HORIZON_M1_NO_REACH  Buyback perf (2026-12-13): on the HORIZON turn (turn >= max_turns) a ROLLOUT turn of a deck that vouches HorizonM1GradeInertOptIn plays its pre-combat main idle (no land, no cast): no main-1 plan can add that turn's damage or move the life-only no-win grade, so the idle plan scores the maximum. Rollouts only (the real game's own decision is untouched). DEFAULT ON; =0 searches it
     HORIZON_M2_NO_REACH,      // MTG_HORIZON_M2_NO_REACH  Buyback perf part 1 (2026-12-13): on the HORIZON turn (turn >= max_turns) a searched second main of a deck that vouches HorizonM2GradeInertOptIn returns the empty plan: no post-combat plan can kill or move the life-only no-win grade, so every m2 candidate scores what the empty plan scores. An identity on every rollout's answer (win turn and grade). DEFAULT ON; =0 searches it
     COUNT
 };
@@ -2461,6 +2462,7 @@ inline const char* Name(int slot)
         "MTG_BUYBACK_M2_NO_REACH",
         "MTG_BUYBACK_ANVIL_NO_BLANK",
         "MTG_BUYBACK_BIRDS_OVER_SPRAWL",
+        "MTG_HORIZON_M1_NO_REACH",
         "MTG_HORIZON_M2_NO_REACH",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not

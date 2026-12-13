@@ -2213,6 +2213,7 @@ static int RootPutBackWaveW()
 }
 static std::atomic<long long> g_root_pbw_deferred{0}, g_root_pbw_skipped{0};   // MTG_ROOT_PUTBACK_WAVE counters
 static std::atomic<long long> g_horizon_m2_noreach{0};   // MTG_HORIZON_M2_NO_REACH (see HorizonM2NoReachHere)
+static std::atomic<long long> g_horizon_m1_noreach{0};   // MTG_HORIZON_M1_NO_REACH (see HorizonM1NoReachHere)
 namespace slack0diag
 {
 inline std::atomic<long long> g_units[5], g_n[5];
@@ -3143,6 +3144,7 @@ namespace
             std::cerr << "[rollout-stats] root_putback_wave deferred=" << g_root_pbw_deferred.load()
                       << " skipped=" << g_root_pbw_skipped.load() << "\n";
             std::cerr << "[rollout-stats] horizon_m2_noreach=" << g_horizon_m2_noreach.load() << "\n";
+            std::cerr << "[rollout-stats] horizon_m1_noreach=" << g_horizon_m1_noreach.load() << "\n";
             {
                 static const char* kR[5] = { "kill-only ARMED", "off: extra-turn deck", "off: no searched m2", "off: m2 fixpoint", "off: other" };
                 for (int r = 0; r < 5; ++r)
@@ -8731,6 +8733,24 @@ static bool HorizonM2NoReachHere(const GameState& state, int max_turns)
     if (leafeval::TbBoard() || leafeval::TbPerms() || leafeval::TbNonland()) { return false; }
     const DecisionProvider& pv = ResolveProvider(state);
     return pv.HorizonM2GradeInertOptIn() && !pv.NoWinLeafPricesOwnLife();
+}
+
+// MTG_HORIZON_M1_NO_REACH -- DEFAULT ON; =0 searches the horizon turn's FIRST main inside rollouts. The main-2 fold's
+// argument (above) plus the deck's HorizonM1GradeInertOptIn vouch that no pre-combat action adds damage or life loss
+// to that turn: the horizon rollout turn's answer is (a) this turn's combat kill and (b) the opponent-life grade,
+// and a main-1 plan can only leave the attackers as they are or tap some (convoke). The idle plan therefore scores
+// the maximum and the rollout plays it without enumerating. Measured need: Buyback d5 seed 8407 gi 7 T7, 607 main-1
+// lists / 47K candidates on turn 8 under ONE root candidate. Rollout turns only (SimulateToEndImpl); the real game's
+// decision and every search root are untouched. Same gates as the main-2 fold.
+static bool HorizonM1NoReachHere(const GameState& state, int max_turns)
+{
+    if (state.turn_number < max_turns) { return false; }
+    static const bool env = EnvOn("MTG_HORIZON_M1_NO_REACH", true);
+    if (!heurarm::Flag(heurarm::HORIZON_M1_NO_REACH, env)) { return false; }
+    if (HumanPlayActive() || state.deck_has_extra_turn || freeturn::NextTurnMayShareRound(state)) { return false; }
+    if (leafeval::TbBoard() || leafeval::TbPerms() || leafeval::TbNonland()) { return false; }
+    const DecisionProvider& pv = ResolveProvider(state);
+    return pv.HorizonM1GradeInertOptIn() && pv.HorizonM2GradeInertOptIn() && !pv.NoWinLeafPricesOwnLife();
 }
 
 static TurnSolver::Plan SolveSecondMainInSearch(const GameState& state, int depth, int max_turns,
@@ -125913,6 +125933,13 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             ShuffleUnseenFuture(ss, hsalt);   // keep the player's known top/bottom
             pre_plan = TurnSolver::SolveWithLookahead(
                 ss, true, depth, max_turns, budget, false, second_main, nullptr);
+        }
+        else if (!chain_only && HorizonM1NoReachHere(state, max_turns))
+        {
+            // MTG_HORIZON_M1_NO_REACH: the idle plan, land included (a land adds no damage and no grade).
+            if (s_rollout_stats) { g_horizon_m1_noreach.fetch_add(1, std::memory_order_relaxed); }
+            pre_plan = TurnSolver::Plan{};
+            pre_plan.land_decided = true;
         }
         else
         {

@@ -5830,6 +5830,10 @@ public:
     // The same vouch covers the horizon grade: opponent life is the whole Buyback no-win leaf (no own-life pricing,
     // no progress term), and nothing after combat moves it.
     bool HorizonM2GradeInertOptIn() const override { return PostCombatCannotKillOptIn(); }
+    // Checked card by card against Buyback.cod (2026-12-13): no haste or pump, no damage / drain / life loss of any
+    // kind, Sprout Swarm's Saprolings and Birds enter summoning-sick, Capsize bouncing a passive opponent's land changes
+    // no combat, and convoke can only TAP a would-be attacker. So a horizon-turn main 1 cannot raise that turn's damage.
+    bool HorizonM1GradeInertOptIn() const override { return PostCombatCannotKillOptIn(); }
     bool OffersPaidBuyback(const GameState& s, const CardDefinition& def) const override;
     bool FreeBuybackDominatesPlain(const GameState& s, const CardDefinition& def) const override;
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
