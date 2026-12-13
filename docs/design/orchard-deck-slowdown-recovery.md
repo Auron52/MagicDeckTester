@@ -443,3 +443,38 @@ T4 -> T5 (59.6K units), so the lever is now HINATA ONLY (Stuffy's hold eval keep
 d0, b13 vs flags off (2000 games per deck): `MTG_GREEDY_ORCHARD_FLAT_FOLD` Hinata -5 net games, Creature Giving -23,
 Coin Flip -14, Stuffy +1; `MTG_GREEDY_ORCHARD_PROMOTE` Hinata -3, others 0. vs pre-Coin GT: Hinata +19, Stuffy -6,
 Creature Giving +69 (Coin Flip has no pre-Coin GT).
+
+## Session 7 (Claude, 2026-12-13): g56, the filter-land payer, the Orchard folds
+
+**The b13 tier was killed by its own RSS cap** (`MTG_RSS_CAP_GB=18`, rc 137 at 12:17 UTC) with six Hinata games in flight,
+each 25-32 min old (hinata_smoke_d3_s1001 gi24, hinata_smoke_d5_s1001 gi24, hinata2hg_regression_d5_s2002 gi52 and gi23,
+hinata_regression_d5_s3003 gi110 and gi63); the box was 18 GB into swap. 19 of 22 rows finished: Hinata d0 +19
+(36/17), Hinata searched +5 (10/5), Stuffy d0 -6, Stuffy searched +2 (2/0) vs pre-Coin. The b15 tier reruns at cap 20.
+
+**Stuffy s3003 d5 g56 (greedy-only T5, -1 order T4), root-caused.** The two games split at T1. With the search seeing
+the Orchard tap at its default +2 (greedy-only on), the root plays Forbidden Orchard, taps it and casts Loran's Escape
+as a scry (finds Stuffy Doll); the Escape the T4 kill needs is gone, and the kill comes T5. With the -1 order the root
+plays Inspiring Vantage and holds; T4 casts Mind Stone, Guilty Conscience and Loran's Escape around Spiteful Sliver and
+kills. Census: Stuffy units 346K (greedy-only) vs 297K (-1 order), g56 alone 59.6K vs 10.6K; every other Stuffy census
+game is identical. So the move-order effect is deck-dependent, by mechanism: Hinata's strong lines CONTAIN Orchard
+pre-taps (they feed Soulfire / Crackle), so -1 sorts them late (4x units on g70); Stuffy's Orchard taps compete with
+main-2 sweeper mana and the Escape, so -1 sorts its strong holds first. Stuffy's hold eval was adopted on a searched
+measurement (held-out 9,635 games; its 29 searched slower cases recovered at d8). The held-out pooled batch (chain_i)
+carries an `ngo` arm on both decks and g56 at d8 b0 both ways; the lever's scope follows that measurement.
+
+**Filter-land payer fix (`MTG_FILTER_EXACT_FEED`, DEFAULT ON, ManaPayment.cpp + SpellEffects.h).** gi350's payment: a
+coloured pip whose payment owes 2+ of that colour, paid by a one-mana direct source of it, while a filter land that
+makes the colour is untapped and the other direct sources of the colour cannot cover the remaining pips: the old payer
+tapped the direct source, then fed the filter from ANOTHER source for the next pip (three permanents, one unit left
+floating). It now feeds the filter from that direct source (two permanents, nothing floats). Unit test in
+test_mana_payment.cpp. Held-out A/B per filter-land deck (Hinata, Coin Flip, Morph, Niv, Sea Creatures, Treasure
+Hunt, Cyclone) in chain_i, arm `nx`.
+
+**Orchard folds.** `MTG_ORCHARD_PREFIX_SYMMETRY_FOLD` (DEFAULT ON, sound): the collected-prefix walk offers each class
+of interchangeable untapped Orchards (Permanent equal but for the id, no Aura / Equipment / pairing / Islandize link
+naming either) once per (face, level). `MTG_SEARCH_ORCHARD_FLAT_FOLD` (now DEFAULT ON, sound): the searched ordinary
+walk drops its flat Orchard taps. `MTG_ORCH_FOLD_VERIFY=1` checks both at every searched EnumeratePlansCore call with a
+CANONICAL signature (each Orchard id replaced by its class representative, taps sorted): flat plans without a prefix
+twin, and unfolded-walk plans without a folded twin; both counts must be 0. The TEMP orchdiag counters and
+`MTG_GREEDY_CAND_DUMP` are removed. All Orchard levers plus the new ones are heurarm slots, so arms pool in one batch.
+The per-colour fold (one choice per Orchard instead of one per face) needs a deferred-colour float and is not built yet.

@@ -3795,6 +3795,52 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                     if (chosen_feeds && feeders == 1 && !chain_feed) { best_i = ff_i; best_kind = 2; }
                 }
             }
+            // FILTER EXACT FEED (MTG_FILTER_EXACT_FEED; see FilterExactFeedOn in SpellEffects.h). The chosen direct
+            // source s makes `needed`, this payment owes 2+ {needed} (nd_left counts this pip), the best filter
+            // candidate F makes `needed` and nothing floats that could feed it, and the OTHER untapped direct sources
+            // of `needed` cannot cover the rest of those pips -- so F will be fed for them anyway, by some other source.
+            // Feed F from s now: its two {needed} pay this pip and the next. exact_feed_i pins the feeder below.
+            int exact_feed_i = -1;
+            if (best_kind == 1 && ff_i >= 0 && ff_i != best_i && !any && !paying_snow && !feeding
+                && !restricted_in_float && needed != Color::Colorless && static_cast<int>(needed) < 5
+                && nd_left[static_cast<int>(needed)] >= 2 && FilterExactFeedOn())
+            {
+                const Permanent& sp = state.battlefield[best_i];
+                const CardDefinition* fd = CardDatabase::Instance().LookupCached(state.battlefield[ff_i].card);
+                const CardDefinition* sd = sp.def_absent ? nullptr : CardDatabase::Instance().LookupCached(sp.card);
+                bool ok = fd != nullptr && fd->params.is_filter && sd != nullptr && !IsManaConversionSource(sd->params)
+                       && !sd->params.creature_mana_only && !BigSpellOnlySource(sd->params)
+                       && PermanentManaYield(state, sp, *sd) == 1;
+                if (ok)
+                {
+                    bool f_makes = false;
+                    for (Color c : fd->params.produces)
+                    {
+                        if (c == needed) { f_makes = true; }
+                        ManaPool pr = floating;
+                        if (ConsumeFloating(pr, c)) { ok = false; }
+                    }
+                    bool s_makes = false;
+                    for (Color pc : EffectiveProducesFor(state, active, *sd, &sp)) { if (pc == needed) { s_makes = true; } }
+                    ok = ok && f_makes && s_makes;
+                }
+                if (ok)
+                {
+                    int others = 0;
+                    for (int i = 0; i < bn; ++i)
+                    {
+                        if (i == best_i || i == ff_i) { continue; }
+                        const Permanent& q = state.battlefield[i];
+                        if (q.controller_index != active || q.tapped || q.def_absent) { continue; }
+                        if (reserved_mask && i < 64 && (reserved_mask & (1ull << i))) { continue; }
+                        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                        if (qd == nullptr || IsManaConversionSource(qd->params) || !usable(q, *qd)) { continue; }
+                        for (Color pc : pay_produces(*qd, &q)) { if (pc == needed) { ++others; break; } }
+                    }
+                    if (others < nd_left[static_cast<int>(needed)] - 1)
+                    { exact_feed_i = best_i; best_i = ff_i; best_kind = 2; }
+                }
+            }
             // RAMP-FILTER FEED ROUTE (MTG_RAMP_FEED_ROUTE; t_ramp_route is armed only for a payment that
             // RampFeedRouteRepay proved needs it -- see there). The ramp_filter twin of the feed-aware
             // reroute above: this loop never offers a ramp filter (it `continue`s on one), so when the
@@ -3981,7 +4027,8 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
             if (!have_input)
             {
                 int fi = -1, frank = 1 << 30, fdep = -1; Color fcol = Color::Colorless;
-                for (int i = 0; i < bn; ++i)
+                if (exact_feed_i >= 0) { fi = exact_feed_i; fcol = needed; }   // MTG_FILTER_EXACT_FEED's pinned feeder
+                for (int i = 0; i < bn && exact_feed_i < 0; ++i)
                 {
                     Permanent& s = state.battlefield[i];
                     if (s.controller_index != active || s.tapped) { continue; }

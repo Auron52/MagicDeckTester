@@ -40583,6 +40583,21 @@ inline bool FeedFilterFirstOn()
     return heurarm::Flag(heurarm::FEED_FILTER_FIRST, env_on);
 }
 
+// MTG_FILTER_EXACT_FEED (DEFAULT ON; =0 restores the direct tap). A coloured pip of colour c whose payment still owes
+// two or more {c}, paid by a one-mana DIRECT source of c while an untapped filter land F that makes c is in reach, and
+// the board has too few other direct sources of c for the rest of those pips: without this the payer taps the direct
+// source for one {c}, and the next {c} pip then feeds F from ANOTHER source (any of F's colours), three permanents
+// for two pips with one unit left floating. Route the direct source INTO F instead: F's two {c} pay both pips, two
+// permanents, nothing floats, and the third source stays untapped. Hinata d0 smoke gi350 T5: Soulfire's {R}{R} took
+// Mountain AND Island -> Cascade Bluffs, leaving {R} floating and one Island, so Reality Spasm's {U}{U} was unpayable;
+// Mountain -> Bluffs pays it and keeps both Islands. Tap-order preference in the shared greedy payer (executor and
+// rollout lockstep); candidates, legality and the backtracker fallback are unchanged. Mana-cache note as above.
+inline bool FilterExactFeedOn()
+{
+    static const bool env_on = EnvOn("MTG_FILTER_EXACT_FEED", true);
+    return heurarm::Flag(heurarm::FILTER_EXACT_FEED, env_on);
+}
+
 // The literal resolution: untap up to `count` TAPPED mana sources, highest per-tap output first,
 // battlefield order breaking ties -- the float model's selection rule (RitualRefloatPool),
 // restricted to the tapped subset the real card can actually profit from. A summoning-sick dork

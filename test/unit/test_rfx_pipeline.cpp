@@ -3585,6 +3585,27 @@ GameState StuffyOrchardGreedyBoard()
 }
 }
 
+extern bool TurnSolverInGreedySolve();
+// MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY (default ON): the -1 hold eval prices the GREEDY's Orchard pre-tap; outside the
+// greedy picker (the searched menu) the tap keeps the default value, so the search's move order is the one it had
+// before the hold eval. Order only: the same plans are offered either way.
+TEST_CASE("Orchard hold eval is greedy-only: the searched menu keeps the default tap value")
+{
+    const StuffyOrchardEvalArm hold;
+    GameState s = StuffyOrchardGreedyBoard();
+    const Permanent* orchard = nullptr;
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == 18001) { orchard = &p; } }
+    REQUIRE(orchard != nullptr);
+    REQUIRE_FALSE(TurnSolverInGreedySolve());
+    CHECK(StuffyP().BankManaTapEval(s, *orchard, &DefRfx("Forbidden Orchard"), true) != -1);
+    CHECK(StuffyP().BankManaTapEval(s, *orchard, &DefRfx("Forbidden Orchard"), true)
+          == StuffyP().DeckProvider::BankManaTapEval(s, *orchard, &DefRfx("Forbidden Orchard"), true));
+    // The lever off: the hold eval orders the searched menu too (the pre-session-6 behaviour).
+    heurarm::t_arm[heurarm::ORCHARD_HOLD_EVAL_GREEDY_ONLY] = 0;
+    CHECK(StuffyP().BankManaTapEval(s, *orchard, &DefRfx("Forbidden Orchard"), true) == -1);
+    heurarm::t_arm[heurarm::ORCHARD_HOLD_EVAL_GREEDY_ONLY] = -1;
+}
+
 TEST_CASE("Stuffy Orchard greedy: deploy the zero-power combo engine before crossing combat")
 {
     const StuffyOrchardEvalArm hold;
@@ -3877,6 +3898,30 @@ int JointOrchardBanks(const TurnSolver::Plan& p)
 {
     return static_cast<int>(std::count_if(p.actions.begin(), p.actions.end(), TurnSolver::IsOrchardPreCastTap));
 }
+}
+
+// The Hinata twin of "Orchard hold eval is greedy-only" (MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY): Hinata s3003 d5 g70 played
+// the identical game with 4x the units and 16x the searched subsets when the -1 also ordered the searched menu.
+TEST_CASE("Hinata Orchard hold eval is greedy-only: the searched menu keeps the default tap value")
+{
+    const auto saved_joint = heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL];
+    const auto saved_prep = heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP];
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 0;
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    GameState s = HinataOrchardJointBoard();
+    const Permanent* orchard = nullptr;
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == 19002) { orchard = &p; } }
+    REQUIRE(orchard != nullptr);
+    const auto& hp = static_cast<const HinataProvider&>(*s.m_provider);
+    const CardDefinition& od = DefRfx("Forbidden Orchard");
+    REQUIRE_FALSE(TurnSolverInGreedySolve());
+    CHECK(hp.BankManaTapEval(s, *orchard, &od, true) != -1);
+    CHECK(hp.BankManaTapEval(s, *orchard, &od, true) == hp.DeckProvider::BankManaTapEval(s, *orchard, &od, true));
+    heurarm::t_arm[heurarm::ORCHARD_HOLD_EVAL_GREEDY_ONLY] = 0;
+    CHECK(hp.BankManaTapEval(s, *orchard, &od, true) == -1);
+    heurarm::t_arm[heurarm::ORCHARD_HOLD_EVAL_GREEDY_ONLY] = -1;
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = saved_joint;
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = saved_prep;
 }
 
 TEST_CASE("Hinata Orchard joint ranking: actual discounted Soulfire retains two continuation mana")

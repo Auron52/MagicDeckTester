@@ -3689,14 +3689,12 @@ bool StuffyDollProvider::PlanMoveOrderBack(const GameState& s, const std::vector
 // lookahead finds a strong line and how much it can cut: Hinata s3003 d5 g70 plays the identical game (same digest)
 // with 4x the units and 16x the searched subsets under the -1 order (b6 23,707 units vs b7 94,644). Greedy-only keeps
 // the greedy's -1 and gives the search back the default tap value. Order only: no plan is added or removed at any
-// budget, so the change cannot make a line unfindable. HINATA ONLY: Stuffy's hold eval keeps ordering its search too (its
-// Coin-landing measurement covered searched play, and greedy-only moved Stuffy s3003 d5 g56 from T4 to T5 in the
-// 13-game census, 2026-12-13 session 6).
+// budget, so the change cannot make a line unfindable. Both decks (Hinata and Stuffy Doll).
 extern bool TurnSolverInGreedySolve();
 static bool OrchardHoldEvalApplies()
 {
-    static const bool greedy_only = EnvOn("MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY", true);
-    return !greedy_only || TurnSolverInGreedySolve();
+    static const bool greedy_only_env = EnvOn("MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY", true);
+    return !heurarm::Flag(heurarm::ORCHARD_HOLD_EVAL_GREEDY_ONLY, greedy_only_env) || TurnSolverInGreedySolve();
 }
 
 int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& source,
@@ -3709,7 +3707,7 @@ int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& sou
     // cases recover at depth 8 / unlimited. Every tap/cast plan stays offered.
     static const bool hold = EnvOn("MTG_STUFFY_ORCHARD_HOLD_EVAL", true); // DEFAULT ON; =0 restores tap value 2
     if (def != nullptr && def->params.taps_spawn_opp_token
-        && heurarm::Flag(heurarm::STUFFY_ORCHARD_HOLD_EVAL, hold)) { return -1; }   // everywhere: see OrchardHoldEvalApplies
+        && heurarm::Flag(heurarm::STUFFY_ORCHARD_HOLD_EVAL, hold) && OrchardHoldEvalApplies()) { return -1; }
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
 }
 
