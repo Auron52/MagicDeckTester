@@ -111,3 +111,12 @@ the A/B." Keep commits on top of 9919fc478 and c3d4aca2e (rebase only, never mer
   unwon) on the d0 rows; holds ON they are 6/16/-10 vs MAIN; searched is ~neutral either way. Held-out A/B pending.
 - d0/playout greedy policy fixes (A tie-break toward casting more, B creature eval floor, C Wurm-sweep win projection):
   default OFF, held-out A/B, USER's call. The tie defect also exists in MAIN (Phantasm dropped beside Enlightened Tutor).
+
+## Coordinator note (10:58 UTC): sibling greedy changes on wip/orchard-recover-claude
+284c94ae0 MTG_GREEDY_ORCHARD_FLAT_FOLD (greedy no longer scores each Orchard both as a flat tap and in the tap-sequence
+walk) and 7ee7cb764 MTG_GREEDY_ORCHARD_PROMOTE (pre-tap played only where executing both shows it dominates). That agent
+measures them on CG d0 rows. Do NOT cherry-pick; do not build anything conflicting. Checked: `git merge-tree HEAD
+7ee7cb764` is clean (no textual conflict with 57b81e3b0). Semantics: our cross-route duplicate fold is the SEARCHED-host
+analogue (EnumeratePlansCore keeps the selected route and drops collection-route duplicates); FLAT_FOLD is the greedy's.
+PROMOTE should remove the d0 bare-tap trigger of the tie defect (the d0 root cause in the doc), so re-measure the CG d0
+rows after integration before proposing fixes A/B/C.
