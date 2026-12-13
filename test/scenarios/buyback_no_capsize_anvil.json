@@ -1,0 +1,33 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "turn": 3,
+  "resume_at": "main1",
+  "on_the_play": true,
+  "opponent_life": 20,
+  "legacy_passive_opponent_lands": true,
+  "battlefield": [
+    {
+      "name": "Forest",
+      "controller": 1
+    },
+    {
+      "name": "Semblance Anvil"
+    }
+  ],
+  "hand": [
+    "Capsize"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 3,
+  "floating_mana": {
+    "U": 2,
+    "C": 1
+  },
+  "validate_line": "cast=Capsize",
+  "expect_verdict": "legal_not_enumerated",
+  "env": {},
+  "comment": "USER prune 2026-12-13 (MTG_BUYBACK_NO_CAPSIZE, default ON): \"we could drop Capsize and Spell Burst from the cast list\" / \"No, it should not be cast unless it can imprint an instant. Then you don't need that silly bouncing or useless anvils.\" Capsize is not cast even with an own Semblance Anvil to bounce."
+}

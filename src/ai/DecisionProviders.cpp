@@ -30879,6 +30879,11 @@ namespace
     const BuybackProvider        g_buyback;
 }
 
+// Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
+// registry on every call, and KeepKeys / the put-back ranking / the Pool library scan built ~50 of them per call (7.1% of
+// Buyback CPU in a Profile run). A function-local static is the same canonical pointer, so this is byte-identical.
+#define BB_NAME(lit) ([]() -> const InternedName& { static const InternedName bb_interned_name(lit); return bb_interned_name; }())
+
 bool BuybackProvider::PostCombatCannotKillOptIn() const
 {
     // DEFAULT ON since 2026-12-13 (a deck VOUCH, checked card by card against Buyback.cod: Capsize bounces,
@@ -30894,7 +30899,7 @@ bool BuybackProvider::PostCombatCannotKillOptIn() const
 bool BuybackProvider::OffersPaidBuyback(const GameState& s, const CardDefinition& def) const
 {
     if (DecisionUnpruned()) { return true; }
-    if (def.card.m_name != InternedName("Sprout Swarm") || s.Opponent().life <= 0)
+    if (def.card.m_name != BB_NAME("Sprout Swarm") || s.Opponent().life <= 0)
     { return true; }
     // The passive opponent cannot remove or block our creatures. Ignore current taps and
     // summoning sickness when projecting their next attack; both clear at our next untap.
@@ -30929,17 +30934,83 @@ bool BuybackProvider::FreeBuybackDominatesPlain(const GameState&, const CardDefi
     return env && !HumanPlayActive() && !DecisionUnpruned();
 }
 
+static bool BuybackNoCapsizeOn()
+{
+    static const bool env = EnvOn("MTG_BUYBACK_NO_CAPSIZE", true);
+    return heurarm::Flag(heurarm::BUYBACK_NO_CAPSIZE, env);
+}
+
+static bool BuybackNoSpellBurstOn()
+{
+    static const bool env = EnvOn("MTG_BUYBACK_NO_SPELL_BURST", true);
+    return heurarm::Flag(heurarm::BUYBACK_NO_SPELL_BURST, env);
+}
+
+// ANVIL ONLY WITH AN INSTANT TO IMPRINT (MTG_BUYBACK_ANVIL_INSTANT_ONLY, DEFAULT ON). USER 2026-12-13: "No, it should not
+// be cast unless it can imprint an instant. Then you don't need that silly bouncing or useless anvils." Reading (the
+// agent's, for the USER to correct): an imprintable instant is any instant in hand other than the Anvil being cast,
+// EXCEPT the last Sprout Swarm in hand (USER 2026-12-13: "Yes, I wouldn't imprint the last Sprout Swarm. The only case
+// I could see that being a consideration is if we knew we would draw another off the top."). That one exception (a
+// Sprout at a KNOWN library position, e.g. a Brainstorm put-back) is NOT implemented: the Library's known-position mask
+// is folded into no cache key (Library.h, "nothing else in the engine reads these fields"), so a candidate set that
+// read it could be shared across states the key does not tell apart. Recorded in analysis-Buyback.md.
+static bool BuybackAnvilInstantOnlyOn()
+{
+    static const bool env = EnvOn("MTG_BUYBACK_ANVIL_INSTANT_ONLY", true);
+    return heurarm::Flag(heurarm::BUYBACK_ANVIL_INSTANT_ONLY, env);
+}
+
+static bool BuybackImprintableInstant(const Card& c, int sprouts_in_hand)
+{
+    if (c.m_name == BB_NAME("Sprout Swarm") && sprouts_in_hand <= 1) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    return d != nullptr ? (d->card.IsInstant() && !d->card.IsLand()) : c.IsInstant();
+}
+
+static bool BuybackHandHasImprintableInstant(const Player& pl)
+{
+    int sprouts = 0;
+    for (const Card& c : pl.hand) { sprouts += c.m_name == BB_NAME("Sprout Swarm"); }
+    for (const Card& c : pl.hand) { if (BuybackImprintableInstant(c, sprouts)) { return true; } }
+    return false;
+}
+
+bool BuybackProvider::DropsPlainBuybackCast(const GameState& s, const CardDefinition& def) const
+{
+    // NEVER CAST THE LAST SPROUT SWARM WITHOUT BUYBACK (MTG_BUYBACK_LAST_SPROUT_BUYBACK, DEFAULT ON; USER prune
+    // 2026-12-13: "I think we could also drop casting our last sprout swarm for a token without buyback."). "Last" is
+    // read as: no OTHER Sprout Swarm in hand at the time of the cast. A copy still in the library does not count (it
+    // may never be drawn). That reading is the agent's, recorded in analysis-Buyback.md for the USER to correct. The
+    // paid-buyback cast and the free-buyback fold are untouched, and the idle pass stays.
+    static const bool env = EnvOn("MTG_BUYBACK_LAST_SPROUT_BUYBACK", true);
+    if (!heurarm::Flag(heurarm::BUYBACK_LAST_SPROUT_BUYBACK, env) || HumanPlayActive() || DecisionUnpruned()
+        || def.card.m_name != BB_NAME("Sprout Swarm")) { return false; }
+    int in_hand = 0;
+    for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+    { if (c.m_name == BB_NAME("Sprout Swarm")) { ++in_hand; } }
+    return in_hand <= 1;
+}
+
 bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
 {
+    // USER prune 2026-12-13 ("we could drop Capsize and Spell Burst from the cast list"): neither is ever cast by
+    // autonomous search. Both stay Anvil imprint fodder, discard and Brainstorm put-back. DEFAULT ON; =0 restores.
+    if (!HumanPlayActive() && !DecisionUnpruned())
+    {
+        if (def.card.m_name == BB_NAME("Capsize") && BuybackNoCapsizeOn()) { return false; }
+        if (def.card.m_name == BB_NAME("Spell Burst") && BuybackNoSpellBurstOn()) { return false; }
+        if (def.card.m_name == BB_NAME("Semblance Anvil") && BuybackAnvilInstantOnlyOn()
+            && !BuybackHandHasImprintableInstant(s.players[static_cast<std::size_t>(controller)])) { return false; }
+    }
     static const bool prune = EnvOn("MTG_BUYBACK_CAPSIZE_PRUNE", true); // DEFAULT ON; =0 restores full autonomous casts
     if (prune && !HumanPlayActive() && !DecisionUnpruned()
-        && def.card.m_name == InternedName("Capsize"))
+        && def.card.m_name == BB_NAME("Capsize"))
     {
         // Against a passive opponent, bouncing its permanents cannot change our kill.
         // Bouncing our own Anvil can matter by letting us imprint a different card.
         for (const Permanent& q : s.battlefield)
         {
-            if (q.controller_index == controller && q.card.m_name == InternedName("Semblance Anvil"))
+            if (q.controller_index == controller && q.card.m_name == BB_NAME("Semblance Anvil"))
             { return true; }
         }
         return false;
@@ -30952,7 +31023,7 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
     // for two). So with Birds in hand that Sprawl cast is dominated and is not offered. Birds, the empty choice and
     // any neutral Sprawl cast stay; land drops still open are counted, so a drop that makes the cast neutral keeps it.
     static const bool birds_env = EnvOn("MTG_BUYBACK_BIRDS_OVER_SPRAWL", true);
-    if (def.card.m_name == InternedName("Utopia Sprawl") && !HumanPlayActive() && !DecisionUnpruned()
+    if (def.card.m_name == BB_NAME("Utopia Sprawl") && !HumanPlayActive() && !DecisionUnpruned()
         && heurarm::Flag(heurarm::BUYBACK_BIRDS_OVER_SPRAWL, birds_env))
     {
         const Player& pl = s.players[static_cast<std::size_t>(controller)];
@@ -30960,11 +31031,11 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
         int hand_hosts = 0;
         for (const Card& c : pl.hand)
         {
-            if (c.m_name == InternedName("Birds of Paradise")) { birds_in_hand = true; }
+            if (c.m_name == BB_NAME("Birds of Paradise")) { birds_in_hand = true; }
             // A land drop that can put an untapped Forest-type {G} land down this turn: a Forest-type land, or a
             // fetch that finds one (this list's Windswept Heath and Polluted Delta both reach Breeding Pool).
-            else if (c.IsLand() && (CardHasSubtype(c, "Forest") || c.m_name == InternedName("Windswept Heath")
-                                    || c.m_name == InternedName("Polluted Delta")))
+            else if (c.IsLand() && (CardHasSubtype(c, "Forest") || c.m_name == BB_NAME("Windswept Heath")
+                                    || c.m_name == BB_NAME("Polluted Delta")))
             { ++hand_hosts; }
         }
         if (birds_in_hand)
@@ -30981,7 +31052,7 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
                     const std::vector<Color>& colors = EffectiveProducesFor(s, controller, *src, &q);
                     if (std::find(colors.begin(), colors.end(), Color::Green) != colors.end()) { ++other_g; }
                 }
-                else if (q.card.m_name == InternedName("Birds of Paradise") && !q.entered_this_turn) { ++other_g; }
+                else if (q.card.m_name == BB_NAME("Birds of Paradise") && !q.entered_this_turn) { ++other_g; }
             }
             const int drops_left = std::max(0, pl.LandDropsAvailable() - pl.lands_played_this_turn);
             hosts += std::min(drops_left, hand_hosts);
@@ -30993,6 +31064,165 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
     return DeckProvider::OffersCastNow(s, controller, def);
 }
 
+// ---- USER LAND RULINGS 2026-12-13 (DEFAULT ON; human play and MTG_UNPRUNED keep every land and every hold) ----
+// The USER's words: "I would probably heath before delta while we have breeding pools, since extra Islands are
+// typically more useful to fetch. Is play no land actually ever better than playing without the shuffle? I don't
+// think it would be. The only effect that is relevant in most situations is whether we play a fetch or a regular land.
+// Unfortunately, this case is not super simple because of breakpoints. We may benefit from holding the land if it is
+// a different type (fetch or regular or bounce being the primary differences, the colours are relevant as well, but the
+// best decision there could be considered in the heuristic, so really only the 3 types are important to
+// differentiate)". Readings (the agent's, for the USER to correct; analysis-Buyback.md PERF part 3):
+//   A. MTG_BUYBACK_HEATH_FIRST: while a Breeding Pool is in the library, Polluted Delta is not the land drop when
+//      Windswept Heath is in hand (both fetch the Pool; Delta stays for an Island later).
+//   B. MTG_BUYBACK_LAND_TYPES: three types -- FETCH (Heath, Delta), REGULAR (Forest, Island, Breeding Pool), BOUNCE
+//      (Simic Growth Chamber). The drop branches over at most one land per type in hand; the colour pick within a type
+//      is BuybackLandTypePick below (Breeding Pool first; Island only when blue is missing and green is not; the fetch
+//      type follows A, else the same colour rule on what each fetch can find).
+//   C. MTG_BUYBACK_HOLD_NEEDS_DRAW: with a REGULAR land in hand and a drop open, a plan that casts something but plays no
+//      land is kept only when it casts a draw spell (Brainstorm / Whispers: its breakpoint may draw a land of another
+//      type) or Exploration (it changes the drop count the turn can still use). Only fetches in hand: every hold kept.
+//      The pure idle pass (no land, no cast) is never touched.
+static bool BuybackHeathFirstOn()
+{ static const bool env = EnvOn("MTG_BUYBACK_HEATH_FIRST", true); return heurarm::Flag(heurarm::BUYBACK_HEATH_FIRST, env); }
+static bool BuybackLandTypesOn()
+{ static const bool env = EnvOn("MTG_BUYBACK_LAND_TYPES", true); return heurarm::Flag(heurarm::BUYBACK_LAND_TYPES, env); }
+static bool BuybackHoldNeedsDrawOn()
+{ static const bool env = EnvOn("MTG_BUYBACK_HOLD_NEEDS_DRAW", true); return heurarm::Flag(heurarm::BUYBACK_HOLD_NEEDS_DRAW, env); }
+
+enum class BuybackLandType { Fetch, Regular, Bounce };
+static BuybackLandType BuybackLandTypeOf(const CardDefinition& d)
+{
+    if (d.params.land_search_activation_sacrifice_self) { return BuybackLandType::Fetch; }
+    if (d.params.etb_bounce_land) { return BuybackLandType::Bounce; }
+    return BuybackLandType::Regular;
+}
+
+static bool BuybackLibraryHas(const Player& pl, const InternedName& nm)
+{ return std::any_of(pl.library.begin(), pl.library.end(), [&](const Card& c) { return c.m_name == nm; }); }
+
+// The colour need behind the within-type pick: blue is missing (no own blue source) while a blue draw spell waits in
+// hand, and green is not (an own green source exists and no Utopia Sprawl waits for a Forest host).
+static bool BuybackWantsBlueLand(const GameState& s, int controller)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    bool green = false, blue = false, forest = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != controller) { continue; }
+        if (q.card.IsLand() && CardHasSubtype(q.card, "Forest")) { forest = true; }
+        if (q.card.m_name == BB_NAME("Birds of Paradise")) { green = blue = true; continue; }
+        if (!q.card.IsLand()) { continue; }
+        const CardDefinition* src = CardDatabase::Instance().LookupCached(q.card);
+        if (src == nullptr) { continue; }
+        const std::vector<Color>& colors = EffectiveProducesFor(s, controller, *src, &q);
+        green |= std::find(colors.begin(), colors.end(), Color::Green) != colors.end();
+        blue  |= std::find(colors.begin(), colors.end(), Color::Blue) != colors.end();
+    }
+    bool blue_spell = false, sprawl = false;
+    for (const Card& c : pl.hand)
+    {
+        if (c.m_name == BB_NAME("Brainstorm") || c.m_name == BB_NAME("Whispers of the Muse")) { blue_spell = true; }
+        if (c.m_name == BB_NAME("Utopia Sprawl")) { sprawl = true; }
+    }
+    const bool need_blue = !blue && blue_spell;
+    const bool need_green = !green || (sprawl && !forest);
+    return need_blue && !need_green;
+}
+
+// The one land of `type` the drop offers (B), or an empty name when the hand holds none.
+static InternedName BuybackLandTypePick(const GameState& s, int controller, BuybackLandType type)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    auto in_hand = [&](const InternedName& nm)
+    { return std::any_of(pl.hand.begin(), pl.hand.end(), [&](const Card& c) { return c.m_name == nm; }); };
+    if (type == BuybackLandType::Bounce) { return in_hand(BB_NAME("Simic Growth Chamber")) ? BB_NAME("Simic Growth Chamber") : InternedName(); }
+    if (type == BuybackLandType::Regular)
+    {
+        if (in_hand(BB_NAME("Breeding Pool"))) { return BB_NAME("Breeding Pool"); }
+        const bool forest = in_hand(BB_NAME("Forest")), island = in_hand(BB_NAME("Island"));
+        if (forest && island) { return BuybackWantsBlueLand(s, controller) ? BB_NAME("Island") : BB_NAME("Forest"); }
+        if (forest) { return BB_NAME("Forest"); }
+        if (island) { return BB_NAME("Island"); }
+        // Another regular land the list may gain: the first one in hand.
+        for (const Card& c : pl.hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && d->card.IsLand() && BuybackLandTypeOf(*d) == BuybackLandType::Regular) { return c.m_name; }
+        }
+        return InternedName();
+    }
+    const bool heath = in_hand(BB_NAME("Windswept Heath")), delta = in_hand(BB_NAME("Polluted Delta"));
+    if (heath && delta)
+    {
+        const bool pool = BuybackLibraryHas(pl, BB_NAME("Breeding Pool"));
+        if (pool) { return BB_NAME("Windswept Heath"); }   // A: the USER's order while a Pool is left
+        const bool heath_finds = BuybackLibraryHas(pl, BB_NAME("Forest"));
+        const bool delta_finds = BuybackLibraryHas(pl, BB_NAME("Island"));
+        if (heath_finds != delta_finds) { return heath_finds ? BB_NAME("Windswept Heath") : BB_NAME("Polluted Delta"); }
+        return BuybackWantsBlueLand(s, controller) ? BB_NAME("Polluted Delta") : BB_NAME("Windswept Heath");
+    }
+    if (heath) { return BB_NAME("Windswept Heath"); }
+    if (delta) { return BB_NAME("Polluted Delta"); }
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->card.IsLand() && BuybackLandTypeOf(*d) == BuybackLandType::Fetch) { return c.m_name; }
+    }
+    return InternedName();
+}
+
+bool BuybackProvider::LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (HumanPlayActive() || DecisionUnpruned() || !def.card.IsLand()) { return true; }
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    if (BuybackLandTypesOn())
+    {
+        const InternedName pick = BuybackLandTypePick(s, controller, BuybackLandTypeOf(def));
+        if (!pick.empty() && def.card.m_name != pick) { return false; }
+    }
+    else if (BuybackHeathFirstOn() && def.card.m_name == BB_NAME("Polluted Delta")
+             && BuybackLibraryHas(pl, BB_NAME("Breeding Pool"))
+             && std::any_of(pl.hand.begin(), pl.hand.end(), [](const Card& c) { return c.m_name == BB_NAME("Windswept Heath"); }))
+    { return false; }
+    return true;
+}
+
+static bool BuybackRegularLandDropOpen(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    if (pl.LandDropsAvailable() - pl.lands_played_this_turn <= 0) { return false; }
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->card.IsLand() && BuybackLandTypeOf(*d) == BuybackLandType::Regular) { return true; }
+    }
+    return false;
+}
+
+bool BuybackProvider::PlanListFilterLive(const GameState& s) const
+{
+    return BuybackHoldNeedsDrawOn() && !HumanPlayActive() && !DecisionUnpruned() && BuybackRegularLandDropOpen(s);
+}
+
+void BuybackProvider::PlanListAdmit(const GameState&, const std::vector<PlanView>& plans, std::vector<char>& admit) const
+{
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        if (plans[i].land != nullptr && !plans[i].land->empty()) { continue; }
+        if (plans[i].actions == nullptr || plans[i].actions->empty()) { continue; }   // the idle pass stays
+        bool land = false, casts = false, keeps = false;
+        for (const Action& a : *plans[i].actions)
+        {
+            if (a.kind == Action::Kind::PlayLand) { land = true; break; }
+            casts = true;
+            if (a.card_name == BB_NAME("Brainstorm") || a.card_name == BB_NAME("Whispers of the Muse")
+                || a.card_name == BB_NAME("Exploration")) { keeps = true; }
+        }
+        if (!land && casts && !keeps) { admit[i] = 0; }
+    }
+}
+
 bool BuybackProvider::AdmitCounterRiderCard(const GameState& s, int controller,
                                              const CardDefinition& rider) const
 {
@@ -31000,8 +31230,8 @@ bool BuybackProvider::AdmitCounterRiderCard(const GameState& s, int controller,
     // the full autonomous rider. Human play and MTG_UNPRUNED always keep it.
     static const bool prune_env = EnvOn("MTG_BUYBACK_SELF_COUNTER_PRUNE", true);
     const bool prune = heurarm::Flag(heurarm::BUYBACK_SELF_COUNTER_PRUNE, prune_env);
-    if (prune && !HumanPlayActive() && !DecisionUnpruned()
-        && rider.card.m_name == InternedName("Spell Burst"))
+    if ((prune || BuybackNoSpellBurstOn()) && !HumanPlayActive() && !DecisionUnpruned()
+        && rider.card.m_name == BB_NAME("Spell Burst"))
     {
         // DOMINANCE, not a heuristic: the passive opponent casts nothing, and none of this pool's 16 cards has a
         // cast trigger, a graveyard payoff, or a reason to want its own spell gone. "Cast X, counter it with
@@ -31020,13 +31250,13 @@ bool BuybackProvider::OffersPermanentBounceTarget(const GameState& s, const Card
     static const bool prune = EnvOn("MTG_BUYBACK_CAPSIZE_TARGETS"); // DEFAULT OFF; =1 tests Anvil-only targets
     if (!prune || !EnvOn("MTG_BUYBACK_CAPSIZE_PRUNE", true)
         || HumanPlayActive() || DecisionUnpruned()
-        || def.card.m_name != InternedName("Capsize")) { return true; }
+        || def.card.m_name != BB_NAME("Capsize")) { return true; }
 
     // The passive opponent's permanents cannot change our kill. Bouncing a
     // different own permanent costs mana without increasing this deck's mana
     // or combat damage. Anvil is the exception: recasting it can reimprint.
     return target.controller_index == s.active_player_index
-        && target.card.m_name == InternedName("Semblance Anvil");
+        && target.card.m_name == BB_NAME("Semblance Anvil");
 }
 
 static bool BuybackPoolFetchOn()
@@ -31043,7 +31273,7 @@ static bool BuybackPoolInLibrary(const GameState& s, int controller)
 {
     const Player& pl = s.players[static_cast<std::size_t>(controller)];
     return std::any_of(pl.library.begin(), pl.library.end(), [](const Card& c)
-    { return c.m_name == InternedName("Breeding Pool"); });
+    { return c.m_name == BB_NAME("Breeding Pool"); });
 }
 
 void BuybackProvider::LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand,
@@ -31106,7 +31336,7 @@ std::vector<int> BuybackProvider::EtbChoiceCandidates(const GameState& s, int co
     std::vector<int> out = DeckProvider::EtbChoiceCandidates(s, controller, def);
     static const bool prune = EnvOn("MTG_BUYBACK_SPRAWL_COLORS", true); // DEFAULT ON; =0 restores all search colors
     if (!prune || HumanPlayActive() || DecisionUnpruned(UnprunedGate::EtbColor)
-        || def.card.m_name != InternedName("Utopia Sprawl")) { return out; }
+        || def.card.m_name != BB_NAME("Utopia Sprawl")) { return out; }
     const int blue = static_cast<int>(Color::Blue) + 1;
     const int green = static_cast<int>(Color::Green) + 1;
     out.erase(std::remove_if(out.begin(), out.end(), [&](int c) { return c != blue && c != green; }), out.end());
@@ -31117,7 +31347,7 @@ std::vector<int> BuybackProvider::EtbChoiceCandidates(const GameState& s, int co
     for (const Permanent& q : s.battlefield)
     {
         if (q.controller_index != controller) { continue; }
-        if (q.card.m_name == InternedName("Utopia Sprawl"))
+        if (q.card.m_name == BB_NAME("Utopia Sprawl"))
         {
             blue_sources += q.chosen_color == static_cast<int>(Color::Blue);
             green_sources += q.chosen_color == static_cast<int>(Color::Green);
@@ -31233,9 +31463,9 @@ static std::vector<int> KeepKeys(const GameState& s, int controller)
     {
         if (q.controller_index != controller) { continue; }
         const InternedName nm = q.card.m_name;
-        if (nm == InternedName("Memory Crystal")) { ++crystals; }
-        if (nm == InternedName("Exploration")) { exploration_out = true; }
-        if (nm == InternedName("Semblance Anvil") && q.anvil_imprinted_card_number != 0)
+        if (nm == BB_NAME("Memory Crystal")) { ++crystals; }
+        if (nm == BB_NAME("Exploration")) { exploration_out = true; }
+        if (nm == BB_NAME("Semblance Anvil") && q.anvil_imprinted_card_number != 0)
         {
             for (const Card& ex : s.exile)
             { if (ex.m_number == q.anvil_imprinted_card_number) { instant_anvils += DefOf(ex) != nullptr && DefOf(ex)->card.IsInstant(); break; } }
@@ -31247,8 +31477,8 @@ static std::vector<int> KeepKeys(const GameState& s, int controller)
             board_mana += src == nullptr ? 1 : std::max(1, src->params.produces_amount);
             forest_host |= CardHasSubtype(q.card, "Forest");
         }
-        else if (nm == InternedName("Birds of Paradise")) { ++board_mana; }
-        else if (nm == InternedName("Utopia Sprawl") && q.aura_attached_to != 0) { ++board_mana; }
+        else if (nm == BB_NAME("Birds of Paradise")) { ++board_mana; }
+        else if (nm == BB_NAME("Utopia Sprawl") && q.aura_attached_to != 0) { ++board_mana; }
         if (src != nullptr)
         {
             const std::vector<Color>& colors = EffectiveProducesFor(s, controller, *src, &q);
@@ -31257,7 +31487,7 @@ static std::vector<int> KeepKeys(const GameState& s, int controller)
         }
     }
     bool pool_in_library = false;
-    for (const Card& c : pl.library) { if (c.m_name == InternedName("Breeding Pool")) { pool_in_library = true; break; } }
+    for (const Card& c : pl.library) { if (c.m_name == BB_NAME("Breeding Pool")) { pool_in_library = true; break; } }
     // ---- the hand ----
     std::vector<int> sprouts, anvils, crystals_h, draws, inert, lands, sprawls, birds, explorations, other;
     bool forest_soon = false, green_soon = false, regular_land = false;
@@ -31271,19 +31501,19 @@ static std::vector<int> KeepKeys(const GameState& s, int controller)
         {
             lands.push_back(i);
             const bool fetch = d != nullptr && d->params.land_search_activation_sacrifice_self;
-            if (nm != InternedName("Simic Growth Chamber")) { regular_land = true; }
+            if (nm != BB_NAME("Simic Growth Chamber")) { regular_land = true; }
             if (fetch || CardHasSubtype(c, "Forest")) { forest_soon = true; }
-            if (fetch || nm == InternedName("Forest") || nm == InternedName("Breeding Pool")
-                || nm == InternedName("Simic Growth Chamber")) { green_soon = true; }
+            if (fetch || nm == BB_NAME("Forest") || nm == BB_NAME("Breeding Pool")
+                || nm == BB_NAME("Simic Growth Chamber")) { green_soon = true; }
         }
-        else if (nm == InternedName("Sprout Swarm")) { sprouts.push_back(i); }
-        else if (nm == InternedName("Semblance Anvil")) { anvils.push_back(i); }
-        else if (nm == InternedName("Memory Crystal")) { crystals_h.push_back(i); }
-        else if (nm == InternedName("Brainstorm") || nm == InternedName("Whispers of the Muse")) { draws.push_back(i); }
-        else if (nm == InternedName("Spell Burst") || nm == InternedName("Capsize")) { inert.push_back(i); }
-        else if (nm == InternedName("Utopia Sprawl")) { sprawls.push_back(i); }
-        else if (nm == InternedName("Birds of Paradise")) { birds.push_back(i); }
-        else if (nm == InternedName("Exploration")) { explorations.push_back(i); }
+        else if (nm == BB_NAME("Sprout Swarm")) { sprouts.push_back(i); }
+        else if (nm == BB_NAME("Semblance Anvil")) { anvils.push_back(i); }
+        else if (nm == BB_NAME("Memory Crystal")) { crystals_h.push_back(i); }
+        else if (nm == BB_NAME("Brainstorm") || nm == BB_NAME("Whispers of the Muse")) { draws.push_back(i); }
+        else if (nm == BB_NAME("Spell Burst") || nm == BB_NAME("Capsize")) { inert.push_back(i); }
+        else if (nm == BB_NAME("Utopia Sprawl")) { sprawls.push_back(i); }
+        else if (nm == BB_NAME("Birds of Paradise")) { birds.push_back(i); }
+        else if (nm == BB_NAME("Exploration")) { explorations.push_back(i); }
         else { other.push_back(i); }
     }
     auto set = [&](int i, int tier, int sub) { key[static_cast<std::size_t>(i)] = tier * 1000 + sub; };
@@ -31319,7 +31549,7 @@ static std::vector<int> KeepKeys(const GameState& s, int controller)
                          - std::max(0, static_cast<int>(sprouts.size()) - 1);
     const bool missing = sprouts.empty() || !route_completable || fuel_short > 0;
     bool whispers_held = false;
-    for (int i : draws) { whispers_held |= pl.hand[static_cast<std::size_t>(i)].m_name == InternedName("Whispers of the Muse"); }
+    for (int i : draws) { whispers_held |= pl.hand[static_cast<std::size_t>(i)].m_name == BB_NAME("Whispers of the Muse"); }
     // Extra reducers: Crystal marginally above Anvil (USER 2026-12-13), a little higher when stalled with Whispers.
     const int stalled = sprouts.empty() && whispers_held ? 10 : 0;
     for (int i : anvils)
@@ -31331,12 +31561,12 @@ static std::vector<int> KeepKeys(const GameState& s, int controller)
     {
         const Card& c = pl.hand[static_cast<std::size_t>(i)];
         const CardDefinition* d = DefOf(c);
-        if (c.m_name == InternedName("Simic Growth Chamber"))
+        if (c.m_name == BB_NAME("Simic Growth Chamber"))
         { return board_lands > 0 ? 2 : regular_land ? 1 : 0; }   // a lone Karoo bounces itself
         if (d != nullptr && d->params.land_search_activation_sacrifice_self) { return pool_in_library ? 4 : 3; }
-        if (c.m_name == InternedName("Breeding Pool")) { return 4; }
-        if (c.m_name == InternedName("Forest")) { return 2 + (green_now ? 0 : 1); }
-        if (c.m_name == InternedName("Island")) { return 2 + (blue_now ? 0 : 1); }
+        if (c.m_name == BB_NAME("Breeding Pool")) { return 4; }
+        if (c.m_name == BB_NAME("Forest")) { return 2 + (green_now ? 0 : 1); }
+        if (c.m_name == BB_NAME("Island")) { return 2 + (blue_now ? 0 : 1); }
         return 2;
     };
     std::vector<int> mana_pri(static_cast<std::size_t>(n), -1);
@@ -31494,19 +31724,34 @@ std::vector<int> BuybackProvider::AnvilImprintCandidates(const GameState& s, int
     // DEFAULT ON since 2026-12-13 (USER-directed prune); =0 -> every eligible card.
     static const bool prune_env = EnvOn("MTG_BUYBACK_ANVIL_FODDER", true);
     const bool prune = heurarm::Flag(heurarm::BUYBACK_ANVIL_FODDER, prune_env);
-    if (!prune || HumanPlayActive() || DecisionUnpruned() || eligible.empty()) { return eligible; }
+    if (HumanPlayActive() || DecisionUnpruned() || eligible.empty()) { return eligible; }
     const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    // USER 2026-12-13 (MTG_BUYBACK_ANVIL_INSTANT_ONLY, above): the imprint is always an imprintable instant.
+    const bool instant_only = BuybackAnvilInstantOnlyOn();
+    if (!prune)
+    {
+        if (!instant_only) { return eligible; }
+        int sprouts = 0;
+        for (const Card& c : pl.hand) { sprouts += c.m_name == BB_NAME("Sprout Swarm"); }
+        std::vector<int> out;
+        for (int number : eligible)
+        {
+            auto it = std::find_if(pl.hand.begin(), pl.hand.end(), [number](const Card& c) { return c.m_number == number; });
+            if (it != pl.hand.end() && BuybackImprintableInstant(*it, sprouts)) { out.push_back(number); }
+        }
+        return out;
+    }
     const std::vector<int> order = buybackbuckets::ShedOrder(buybackbuckets::KeepKeys(s, controller));
     std::vector<int> inert, other_instant, fallback;
     int sprout_count = 0;
-    for (const Card& c : pl.hand) { sprout_count += c.m_name == InternedName("Sprout Swarm"); }
+    for (const Card& c : pl.hand) { sprout_count += c.m_name == BB_NAME("Sprout Swarm"); }
     for (int i : order)
     {
         const Card& c = pl.hand[static_cast<std::size_t>(i)];
         if (std::find(eligible.begin(), eligible.end(), c.m_number) == eligible.end()) { continue; }
-        if (c.m_name == InternedName("Sprout Swarm") && sprout_count <= 1) { continue; }
+        if (c.m_name == BB_NAME("Sprout Swarm") && sprout_count <= 1) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (c.m_name == InternedName("Spell Burst") || c.m_name == InternedName("Capsize"))
+        if (c.m_name == BB_NAME("Spell Burst") || c.m_name == BB_NAME("Capsize"))
         { inert.push_back(c.m_number); }
         else if (d != nullptr ? d->card.IsInstant() : c.IsInstant()) { other_instant.push_back(c.m_number); }
         else { fallback.push_back(c.m_number); }
@@ -31515,8 +31760,9 @@ std::vector<int> BuybackProvider::AnvilImprintCandidates(const GameState& s, int
     // like the obvious choices"); preserve live draw spells and the last Sprout. If none exists, one candidate per
     // instant name in keep-bucket order (an extra Sprout first: "extras are also a decent option"), then the
     // non-instant fallback in the same order (a surplus Anvil before a Crystal, USER 2026-12-13).
+    static const std::vector<int> kNone;
     const std::vector<int>& ranked = !inert.empty() ? inert
-        : !other_instant.empty() ? other_instant : fallback;
+        : !other_instant.empty() ? other_instant : (instant_only ? kNone : fallback);
     std::vector<int> out;
     std::vector<InternedName> seen;
     for (int number : ranked)

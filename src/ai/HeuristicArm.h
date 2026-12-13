@@ -1260,6 +1260,13 @@ enum Slot : int
     BUYBACK_BIRDS_OVER_SPRAWL, // MTG_BUYBACK_BIRDS_OVER_SPRAWL  Buyback (USER ruling 2026-12-13: "Birds is a better T1 play, just like Sprawl is a better play later, since it can potentially be cast without losing mana."): with Birds of Paradise in hand, Utopia Sprawl is not offered when no untapped Forest host plus a second {G} payer can exist this turn (the host would pay for it). DEFAULT ON (USER-directed); =0 -> Sprawl always offered
     HORIZON_M1_NO_REACH,      // MTG_HORIZON_M1_NO_REACH  Buyback perf (2026-12-13): on the HORIZON turn (turn >= max_turns) a ROLLOUT turn of a deck that vouches HorizonM1GradeInertOptIn plays its pre-combat main idle (no land, no cast): no main-1 plan can add that turn's damage or move the life-only no-win grade, so the idle plan scores the maximum. Rollouts only (the real game's own decision is untouched). DEFAULT ON; =0 searches it
     HORIZON_M2_NO_REACH,      // MTG_HORIZON_M2_NO_REACH  Buyback perf part 1 (2026-12-13): on the HORIZON turn (turn >= max_turns) a searched second main of a deck that vouches HorizonM2GradeInertOptIn returns the empty plan: no post-combat plan can kill or move the life-only no-win grade, so every m2 candidate scores what the empty plan scores. An identity on every rollout's answer (win turn and grade). DEFAULT ON; =0 searches it
+    BUYBACK_NO_CAPSIZE,       // MTG_BUYBACK_NO_CAPSIZE  Buyback (USER prune 2026-12-13: "we could drop Capsize and Spell Burst from the cast list"): autonomous search never casts Capsize, not even to re-imprint an own Semblance Anvil (the old MTG_BUYBACK_CAPSIZE_PRUNE exception). Capsize stays imprint fodder / discard / put-back. DEFAULT ON (USER-directed); =0 -> the MTG_BUYBACK_CAPSIZE_PRUNE rule
+    BUYBACK_NO_SPELL_BURST,   // MTG_BUYBACK_NO_SPELL_BURST  Buyback (USER prune 2026-12-13, same ruling): autonomous search never casts Spell Burst (hand casts and the counter rider alike). Stays imprint fodder / discard / put-back. DEFAULT ON (USER-directed); =0 -> MTG_BUYBACK_SELF_COUNTER_PRUNE decides the rider
+    BUYBACK_LAST_SPROUT_BUYBACK, // MTG_BUYBACK_LAST_SPROUT_BUYBACK  Buyback (USER prune 2026-12-13: "drop casting our last sprout swarm for a token without buyback"): autonomous search never casts Sprout Swarm WITHOUT buyback when no other Sprout Swarm is in hand (a library copy does not count -- agent reading, open to USER correction). Paid buyback and the free-buyback fold are unaffected. DEFAULT ON (USER-directed); =0 -> the plain cast is searched
+    BUYBACK_ANVIL_INSTANT_ONLY, // MTG_BUYBACK_ANVIL_INSTANT_ONLY  Buyback (USER ruling 2026-12-13: "No, it should not be cast unless it can imprint an instant. Then you don't need that silly bouncing or useless anvils."): autonomous search casts Semblance Anvil only while the hand holds an imprintable instant (any instant but the last Sprout Swarm in hand), and the imprint is always such an instant. DEFAULT ON (USER-directed); =0 -> the non-instant fallback imprint is searched
+    BUYBACK_HEATH_FIRST,      // MTG_BUYBACK_HEATH_FIRST  Buyback (USER 2026-12-13: "I would probably heath before delta while we have breeding pools, since extra Islands are typically more useful to fetch."): while a Breeding Pool is in the library, Polluted Delta is not offered as the land drop when Windswept Heath is in hand. DEFAULT ON (USER-directed); =0 -> both fetches searched
+    BUYBACK_LAND_TYPES,       // MTG_BUYBACK_LAND_TYPES  Buyback (USER 2026-12-13: "really only the 3 types are important to differentiate"): the land drop branches over at most one land per type (fetch / regular / bounce); which land within a type is the provider's colour pick. DEFAULT ON (USER-directed); =0 -> every land name searched
+    BUYBACK_HOLD_NEEDS_DRAW,  // MTG_BUYBACK_HOLD_NEEDS_DRAW  Buyback (USER 2026-12-13: "Is play no land actually ever better than playing without the shuffle? I don't think it would be."): with a regular land in hand and a drop open, a plan that casts spells but plays no land is offered only when it casts a draw spell (Brainstorm / Whispers) or Exploration. The idle pass always stays. DEFAULT ON (USER-directed); =0 -> every hold searched
     COUNT
 };
 
@@ -2464,6 +2471,13 @@ inline const char* Name(int slot)
         "MTG_BUYBACK_BIRDS_OVER_SPRAWL",
         "MTG_HORIZON_M1_NO_REACH",
         "MTG_HORIZON_M2_NO_REACH",
+        "MTG_BUYBACK_NO_CAPSIZE",
+        "MTG_BUYBACK_NO_SPELL_BURST",
+        "MTG_BUYBACK_LAST_SPROUT_BUYBACK",
+        "MTG_BUYBACK_ANVIL_INSTANT_ONLY",
+        "MTG_BUYBACK_HEATH_FIRST",
+        "MTG_BUYBACK_LAND_TYPES",
+        "MTG_BUYBACK_HOLD_NEEDS_DRAW",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

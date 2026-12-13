@@ -1,0 +1,29 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "turn": 2,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "active_life": 20,
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 2,
+  "battlefield": [
+    {
+      "name": "Island"
+    }
+  ],
+  "hand": [
+    "Windswept Heath",
+    "Polluted Delta",
+    "Sprout Swarm"
+  ],
+  "library_top": [
+    "Forest",
+    "Breeding Pool"
+  ],
+  "validate_line": "land=Polluted Delta",
+  "expect_verdict": "legal_not_enumerated",
+  "comment": "USER 2026-12-13: \"I would probably heath before delta while we have breeding pools, since extra Islands are typically more useful to fetch.\" (MTG_BUYBACK_HEATH_FIRST + MTG_BUYBACK_LAND_TYPES, default ON): with a Breeding Pool in the library and both fetches in hand, Polluted Delta is not the drop."
+}

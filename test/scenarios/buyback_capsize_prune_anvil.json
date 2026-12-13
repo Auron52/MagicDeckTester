@@ -29,6 +29,8 @@
   "validate_line": "cast=Capsize",
   "expect_verdict": "accept",
   "env": {
-    "MTG_BUYBACK_CAPSIZE_PRUNE": "1"
-  }
+    "MTG_BUYBACK_CAPSIZE_PRUNE": "1",
+    "MTG_BUYBACK_NO_CAPSIZE": "0"
+  },
+  "comment": "The pre-2026-12-13 MTG_BUYBACK_CAPSIZE_PRUNE rule kept Capsize castable while an own Semblance Anvil is out (re-imprint by bounce). Since the USER's 2026-12-13 prune (MTG_BUYBACK_NO_CAPSIZE, default ON) that exception is reached only with MTG_BUYBACK_NO_CAPSIZE=0, which this fixture sets; buyback_no_capsize_anvil pins the default."
 }

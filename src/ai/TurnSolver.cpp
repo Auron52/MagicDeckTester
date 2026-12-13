@@ -2315,6 +2315,66 @@ struct Dumper
 };
 inline Dumper g_dumper;
 }
+// MTG_BB_AXIS_CENSUS=1 (diagnostic, print-only, never read by play; Buyback perf part 3, 2026-12-13): every candidate
+// SolveWithLookahead's loop scores (the la_cand site: the nested per-turn solves inside rollouts) is tagged by its
+// card / land axes and charged the decision units spent from its binding to the end of its iteration (its apply,
+// rollout and nested work). Keyed by rollout nest (0..3+), so a level's tags never double count. Printed at exit.
+namespace bbaxis
+{
+inline bool On() { static const bool on = EnvOn("MTG_BB_AXIS_CENSUS"); return on; }
+using Map = std::map<std::pair<int, std::string>, std::pair<long long, long long>>;
+inline std::mutex g_mu;
+inline Map g_all;
+struct Local { Map m; ~Local() { std::lock_guard<std::mutex> lk(g_mu); for (auto& kv : m) { g_all[kv.first].first += kv.second.first; g_all[kv.first].second += kv.second.second; } } };
+inline thread_local Local t_local;
+inline void Tags(const TurnSolver::Plan& p, std::vector<std::string>& out)
+{
+    out.clear();
+    out.push_back("all");
+    if (p.land_to_play.empty()) { out.push_back("land:none"); }
+    else { out.push_back("land:" + p.land_to_play + (p.fetch_target.empty() ? "" : ">" + p.fetch_target)); }
+    if (p.putback_choice >= 1) { out.push_back("putback_rank>=1"); }
+    if (p.bounce_choice >= 1) { out.push_back("karoo_bounce_variant"); }
+    if (p.actions.empty() && p.land_to_play.empty()) { out.push_back("idle"); }
+    int casts = 0;
+    for (const Action& a : p.actions)
+    {
+        if (a.kind == Action::Kind::PlayLand) { continue; }
+        ++casts;
+        std::string t = "cast:" + a.card_name.str();
+        if (a.tutor_target.str() == "buyback:mana") { t += "/bb"; }
+        out.push_back(t);
+        if (a.convoke_green || a.convoke_other) { out.push_back("convoke_split"); }
+        if (a.chosen_x != 0 && a.card_name.str() == "Utopia Sprawl") { out.push_back("sprawl_x=" + std::to_string(a.chosen_x)); }
+    }
+    out.push_back("ncasts=" + std::to_string(std::min(casts, 4)));
+}
+struct Guard
+{
+    const SearchBudget* b; long long u0; const TurnSolver::Plan* p; int rn;
+    Guard(const SearchBudget* bb, const TurnSolver::Plan* pp, int rnest)
+        : b(On() ? bb : nullptr), u0(b ? b->Used() : 0), p(pp), rn(std::min(rnest, 3)) {}
+    ~Guard()
+    {
+        if (b == nullptr) { return; }
+        const long long d = b->Used() - u0;
+        static thread_local std::vector<std::string> tags;
+        Tags(*p, tags);
+        for (const std::string& t : tags) { auto& e = t_local.m[{rn, t}]; e.first += 1; e.second += d; }
+    }
+};
+struct Dumper
+{
+    ~Dumper()
+    {
+        if (!On()) { return; }
+        std::lock_guard<std::mutex> lk(g_mu);
+        for (const auto& kv : g_all)
+        { std::fprintf(stderr, "[bbaxis] rnest=%d tag=%s n=%lld units=%lld\n", kv.first.first, kv.first.second.c_str(), kv.second.first, kv.second.second); }
+    }
+};
+inline Dumper g_dumper;
+}
 static inline void ConsumeAtN(SearchBudget* budget, unitsite::Site site, long long n, bool bill = true)
 {
     if (budget == nullptr || n <= 0) { if (budget == nullptr && pricedbudget::On()) { pricedbudget::Drop(); } return; }
@@ -62407,6 +62467,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         for (std::size_t i = 0; i < initial; ++i)
         {
             const Action& base = actions[i];
+            // The deck's PLAIN-CAST prune (DropsPlainBuybackCast; Buyback's last Sprout Swarm), asked before the
+            // paid-variant gate so it holds whether or not the paid twin is offered. Default false -> no change.
+            if (base.kind == Action::Kind::CastFromHand && base.def != nullptr
+                && base.def->params.buyback_cost.has_value() && base.tutor_target.empty() && !base.free_cast
+                && !HumanPlayActive() && ResolveProvider(state).DropsPlainBuybackCast(state, *base.def))
+            { plain_dominated.push_back(i); }
             if (base.kind != Action::Kind::CastFromHand || base.def == nullptr
                 || !base.def->params.buyback_cost.has_value() || !base.tutor_target.empty()
                 || base.free_cast
@@ -62428,7 +62494,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const bool free_bb = bought.generic == ordinary.generic && bought.white == ordinary.white
                 && bought.blue == ordinary.blue && bought.black == ordinary.black && bought.red == ordinary.red
                 && bought.green == ordinary.green && bought.colorless == ordinary.colorless;
-            if (free_bb && !HumanPlayActive() && ResolveProvider(state).FreeBuybackDominatesPlain(state, *base.def))
+            if (free_bb && !HumanPlayActive() && ResolveProvider(state).FreeBuybackDominatesPlain(state, *base.def)
+                && (plain_dominated.empty() || plain_dominated.back() != i))
             { plain_dominated.push_back(i); }
             actions.push_back(std::move(v));
         }
@@ -146496,6 +146563,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 }
             }
             const Plan& plan = cands.At(ci, pb_syn);
+            const bbaxis::Guard bbaxis_guard(budget, &plan, g_rollout_nest);   // MTG_BB_AXIS_CENSUS (print-only)
             // MTG_NESTED_EXH_AXIS: a Ponder order variant at rank >= W, once the decision budget is spent.
             if (nested_exh_w > 0 && plan.ponder_choice >= nested_exh_w && budget->Exhausted())
             {

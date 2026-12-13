@@ -27,5 +27,8 @@
       "count": 3
     }
   ],
-  "comment": "Buyback MTG_BUYBACK_BIRDS_OVER_SPRAWL keeps the mana-neutral Sprawl: one Forest out and the land drop still open with Breeding Pool in hand, so the Pool can pay {G} while Sprawl enchants the untapped Forest. Sprawl stays on the menu with Birds in hand."
+  "comment": "Buyback MTG_BUYBACK_BIRDS_OVER_SPRAWL keeps the mana-neutral Sprawl: one Forest out and the land drop still open with Breeding Pool in hand, so the Pool can pay {G} while Sprawl enchants the untapped Forest. Sprawl stays on the menu with Birds in hand. Since 2026-12-13 this fixture sets MTG_BUYBACK_HOLD_NEEDS_DRAW=0 so it pins the Birds/Sprawl rule alone: with the hold prune on, the land-holding Sprawl row is removed (a regular land in hand, no draw spell), leaving 2 Sprawl rows.",
+  "env": {
+    "MTG_BUYBACK_HOLD_NEEDS_DRAW": "0"
+  }
 }

@@ -1,0 +1,48 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "turn": 4,
+  "resume_at": "main1",
+  "on_the_play": true,
+  "opponent_life": 20,
+  "legacy_passive_opponent_lands": true,
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 1,
+  "budget_ms": 50,
+  "max_turns": 4,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Island"
+    },
+    {
+      "name": "Island"
+    },
+    {
+      "name": "Island"
+    },
+    {
+      "name": "Island"
+    },
+    {
+      "name": "Island"
+    }
+  ],
+  "lands_played_this_turn": 1,
+  "hand": [
+    "Sprout Swarm",
+    "Spell Burst"
+  ],
+  "env": {
+    "MTG_BUYBACK_SELF_COUNTER_PRUNE": "0"
+  },
+  "comment": "USER prune 2026-12-13 (MTG_BUYBACK_NO_SPELL_BURST, default ON): Spell Burst is never cast by autonomous search (hand casts and the counter rider, even with MTG_BUYBACK_SELF_COUNTER_PRUNE=0). A weak guard: the menu shows no Spell Burst row (the rider line is not reachable here with both prunes off either, so this pins only the absence).",
+  "expect_menu": [
+    {
+      "summary_contains": "Spell Burst",
+      "count": 0
+    }
+  ]
+}

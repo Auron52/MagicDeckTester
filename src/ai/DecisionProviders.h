@@ -5836,7 +5836,13 @@ public:
     bool HorizonM1GradeInertOptIn() const override { return PostCombatCannotKillOptIn(); }
     bool OffersPaidBuyback(const GameState& s, const CardDefinition& def) const override;
     bool FreeBuybackDominatesPlain(const GameState& s, const CardDefinition& def) const override;
+    // USER prune 2026-12-13: the last Sprout Swarm in hand is never cast without buyback (MTG_BUYBACK_LAST_SPROUT_BUYBACK).
+    bool DropsPlainBuybackCast(const GameState& s, const CardDefinition& def) const override;
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    // USER land rulings 2026-12-13 (MTG_BUYBACK_HEATH_FIRST, MTG_BUYBACK_LAND_TYPES, MTG_BUYBACK_HOLD_NEEDS_DRAW).
+    bool LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool PlanListFilterLive(const GameState& s) const override;
+    void PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
     bool AdmitCounterRiderCard(const GameState& s, int controller,
                                const CardDefinition& rider) const override;
     bool OffersPermanentBounceTarget(const GameState& s, const CardDefinition& def,

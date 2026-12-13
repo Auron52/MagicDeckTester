@@ -1540,6 +1540,10 @@ public:
     // nothing in the pool rewards the card reaching the graveyard (threshold, delve, flashback, a dies/graveyard
     // watcher), which the deck vouches for. True -> the autonomous enumerator drops the plain twin.
     virtual bool FreeBuybackDominatesPlain(const GameState&, const CardDefinition&) const { return false; }
+    // DROP THE PLAIN CAST of a buyback card (a provider PRUNE, default false -> byte-identical): true -> the
+    // autonomous enumerator does not emit `def`'s ordinary (not bought-back) cast in this state, whether or not the
+    // paid variant is offered. Buyback's USER prune: never cast the last Sprout Swarm in hand without buyback.
+    virtual bool DropsPlainBuybackCast(const GameState&, const CardDefinition&) const { return false; }
     virtual bool OffersSuspend(const GameState& /*s*/, int /*controller*/, const CardDefinition& /*def*/) const
     { return true; }
 

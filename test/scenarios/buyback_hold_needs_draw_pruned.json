@@ -1,0 +1,24 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "turn": 2,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "active_life": 20,
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 2,
+  "battlefield": [
+    {
+      "name": "Forest"
+    }
+  ],
+  "hand": [
+    "Forest",
+    "Birds of Paradise"
+  ],
+  "validate_line": "cast=Birds of Paradise",
+  "expect_verdict": "legal_not_enumerated",
+  "comment": "USER 2026-12-13: \"Is play no land actually ever better than playing without the shuffle? I don't think it would be.\" (MTG_BUYBACK_HOLD_NEEDS_DRAW, default ON): with a regular land in hand and no draw spell or Exploration in the plan, a cast-only plan that holds the land is not offered."
+}

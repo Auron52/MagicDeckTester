@@ -1065,3 +1065,70 @@ saving; not pursued.
   3. **The ordering problem itself.** The bottom trials that set the tail exist only until a keep table ships, and
      the keep table is gated behind suite entry. At 3.58x (d5) / 3.07x (d3) the deck is within reach of the gate but
      not under it; `MTG_ALLOW_UNTESTED_DECK` or a d3 suite cell are the USER's levers, not an agent's.
+
+## PERF, part 3 (2026-12-13, Claude perf agent)
+
+Scratch: `build/scratch/buyback/perf3/` (`cen/` axis census, `g1/` the pooled gate A/B, `bbaxis.py` census summary).
+Six threads throughout. USER direction for this part: *"I don't see a justification to stop working on Buyback? Even on
+the other seeds you still have it above 3x."*
+
+### USER prunes of 2026-12-13 (DEFAULT ON; human play and `MTG_UNPRUNED` keep every legal option)
+
+The USER's words: *"Have we pruned everything at this point? Maybe we are allowing to much unnecessary branching? For
+example we could drop Capsize and Spell Burst from the cast list. I think we could also drop casting our last sprout
+swarm for a token without buyback."* and, on the Capsize-bounces-Anvil line: *"No, it should not be cast unless it can
+imprint an instant. Then you don't need that silly bouncing or useless anvils."* and *"Yes, I wouldn't imprint the last
+Sprout Swarm. The only case I could see that being a consideration is if we knew we would draw another off the top.
+(because we have been using cantrips, not because of clairvoyance)"*
+
+| Flag (heurarm slot) | What autonomous search no longer does |
+|---|---|
+| `MTG_BUYBACK_NO_CAPSIZE` | cast Capsize at all (the old `MTG_BUYBACK_CAPSIZE_PRUNE` kept it while an own Anvil was out, for a re-imprint bounce; that exception is gone) |
+| `MTG_BUYBACK_NO_SPELL_BURST` | cast Spell Burst at all: `OffersCastNow` false and the counter rider closed even with `MTG_BUYBACK_SELF_COUNTER_PRUNE=0` |
+| `MTG_BUYBACK_LAST_SPROUT_BUYBACK` | cast Sprout Swarm WITHOUT buyback while no other Sprout Swarm is in hand (new provider hook `DropsPlainBuybackCast`, asked in CollectActions' buyback block whether or not the paid twin is offered) |
+| `MTG_BUYBACK_ANVIL_INSTANT_ONLY` | cast Semblance Anvil unless the hand holds an imprintable instant, or imprint a non-instant (the old fallback imprinted Crystal / a spare Anvil) |
+
+Capsize and Spell Burst stay Anvil imprint fodder, cleanup discards and Brainstorm put-backs.
+
+**Readings the USER may correct:**
+* "Last Sprout Swarm" = no OTHER Sprout Swarm IN HAND at the cast; a copy in the library does not count (it may never be
+  drawn).
+* "An instant it can imprint" = any instant in hand but the Anvil itself, EXCEPT the last Sprout Swarm in hand; Capsize,
+  Spell Burst, Brainstorm, Whispers and a spare Sprout all qualify.
+* The USER's one exception (imprint the last Sprout when another Sprout is KNOWN to be drawn next, e.g. put back by
+  Brainstorm) is **not implemented**: the Library's known-position mask is read only by the blind search and is folded
+  into no cache key (`Library.h`, "nothing else in the engine reads these fields"), so a candidate set that read it could
+  be shared between states the caches do not tell apart (the caches-must-not-change-units rule). It would also need the
+  rollout's clairvoyant order kept out, which that mask does guarantee. If the USER wants it, the route is to fold the
+  known-top mask into the enumeration-context key first.
+
+Fixtures (all default flags unless noted): `buyback_no_capsize_anvil`, `buyback_capsize_prune_anvil` (now pins the old
+exception under `MTG_BUYBACK_NO_CAPSIZE=0`), `buyback_no_spell_burst` (a weak guard: the menu shows no Spell Burst row), `buyback_last_sprout_plain_pruned` /
+`_two_in_hand`, `buyback_anvil_instant_only_none`.
+
+### USER land rulings of 2026-12-13 (DEFAULT ON; human play and `MTG_UNPRUNED` keep every land and every hold)
+
+The USER's words: *"I would probably heath before delta while we have breeding pools, since extra Islands are typically
+more useful to fetch. Is play no land actually ever better than playing without the shuffle? I don't think it would be.
+The only effect that is relevant in most situations is whether we play a fetch or a regular land. Unfortunately, this
+case is not super simple because of breakpoints. We may benefit from holding the land if it is a different type (fetch
+or regular or bounce being the primary differences, the colours are relevant as well, but the best decision there could
+be considered in the heuristic, so really only the 3 types are important to differentiate)"*
+
+| Flag | Reading (the agent's; the USER may correct it) |
+|---|---|
+| `MTG_BUYBACK_HEATH_FIRST` (A) | while a Breeding Pool is in the library, Polluted Delta is not the land drop when Windswept Heath is in hand |
+| `MTG_BUYBACK_LAND_TYPES` (B) | three types: FETCH (Heath, Delta), REGULAR (Forest, Island, Breeding Pool), BOUNCE (Simic Growth Chamber). The drop branches over at most one land per type in hand (`LandPlayOffered`). The colour pick within a type: Breeding Pool first; between Forest and Island, Island only when blue is missing (no own blue source, a Brainstorm / Whispers in hand) and green is not (an own green source, and no Utopia Sprawl waiting for a Forest host); the fetch type takes Heath while a Pool is left (A), else the fetch that can still find a land, else the same colour rule |
+| `MTG_BUYBACK_HOLD_NEEDS_DRAW` (C) | with a REGULAR land in hand and a drop open, a plan that casts something but plays no land is offered only when it casts a draw spell (Brainstorm, Whispers: the breakpoint may draw a land of another type) or Exploration (it changes how many drops the turn can still use; added by the agent, see the g30 check below). With only fetches in hand every hold is kept (the USER compared holding only against "playing without the shuffle"). `PlanListFilterLive` / `PlanListAdmit`, so it applies at every enumeration: roots, breakpoint continuations and rollout turns |
+| (D) | the pure idle pass (no land, no cast) is never touched |
+
+Fixtures: `buyback_heath_first_delta_pruned` / `_heath_kept`, `buyback_land_types_regular_pick` / `_pool_kept`,
+`buyback_hold_needs_draw_pruned` / `_land_kept`.
+
+### Buyback card names interned once (byte-identical speedup)
+
+Lead from the previous perf agent's inclusive profile (Profile build, d5 g16): `buybackbuckets::KeepKeys` 9.2% of CPU and
+`InternedName(const char*)` 7.1%: KeepKeys and the rest of BuybackProvider interned ~50 string literals per call through
+the name registry, one of them once per library card in the Breeding Pool scan. Every literal in the Buyback provider
+code is now `BB_NAME("...")`, a function-local static `InternedName` (the same canonical pointer, so byte-identical).
+Hinata never runs this code, so the saving lowers the ratio directly.

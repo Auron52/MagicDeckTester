@@ -1,0 +1,26 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "turn": 2,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "active_life": 20,
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 2,
+  "battlefield": [
+    {
+      "name": "Island"
+    }
+  ],
+  "hand": [
+    "Forest",
+    "Island",
+    "Breeding Pool",
+    "Sprout Swarm"
+  ],
+  "validate_line": "land=Breeding Pool",
+  "expect_verdict": "accept",
+  "comment": "Control: USER 2026-12-13: \"really only the 3 types are important to differentiate\" (MTG_BUYBACK_LAND_TYPES, default ON): one land per type (fetch / regular / bounce); Breeding Pool is the regular pick."
+}

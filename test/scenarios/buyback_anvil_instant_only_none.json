@@ -1,0 +1,35 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "turn": 4,
+  "resume_at": "main1",
+  "on_the_play": true,
+  "opponent_life": 20,
+  "legacy_passive_opponent_lands": true,
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 4,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Island"
+    },
+    {
+      "name": "Island"
+    }
+  ],
+  "lands_played_this_turn": 1,
+  "hand": [
+    "Semblance Anvil",
+    "Memory Crystal"
+  ],
+  "validate_line": "cast=Semblance Anvil",
+  "expect_verdict": "legal_not_enumerated",
+  "comment": "USER ruling 2026-12-13 (MTG_BUYBACK_ANVIL_INSTANT_ONLY, default ON): \"No, it should not be cast unless it can imprint an instant.\" With only a Memory Crystal (not an instant) to imprint, Anvil is not cast."
+}
