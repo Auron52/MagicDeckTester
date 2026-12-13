@@ -472,8 +472,12 @@ Hunt, Cyclone) in chain_i, arm `nx`.
 
 **Orchard folds.** `MTG_ORCHARD_PREFIX_SYMMETRY_FOLD` (DEFAULT ON, sound): the collected-prefix walk offers each class
 of interchangeable untapped Orchards (Permanent equal but for the id, no Aura / Equipment / pairing / Islandize link
-naming either) once per (face, level). `MTG_SEARCH_ORCHARD_FLAT_FOLD` (now DEFAULT ON, sound): the searched ordinary
-walk drops its flat Orchard taps. `MTG_ORCH_FOLD_VERIFY=1` checks both at every searched EnumeratePlansCore call with a
+naming either) once per (face, level). `MTG_SEARCH_ORCHARD_FLAT_FOLD`: the searched ordinary walk drops its flat
+Orchard taps. **CORRECTION (session 8): it is NOT proven sound and is DEFAULT OFF.** b15 shipped it DEFAULT ON as
+"sound" before its own VERIFY had run; the first VERIFY (two Hinata census games, `$S/san15/hv.err`) found
+**310 of 1,493 flat Orchard plans with no canonical prefix twin**, so the soundness claim was unproven when it was
+written. Every chain_i measurement already ran with it =0. Its misses are root-caused below (session 8).
+`MTG_ORCH_FOLD_VERIFY=1` checks both at every searched EnumeratePlansCore call with a
 CANONICAL signature (each Orchard id replaced by its class representative, taps sorted): flat plans without a prefix
 twin, and unfolded-walk plans without a folded twin; both counts must be 0. The TEMP orchdiag counters and
 `MTG_GREEDY_CAND_DUMP` are removed. All Orchard levers plus the new ones are heurarm slots, so arms pool in one batch.

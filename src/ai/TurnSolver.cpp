@@ -104177,14 +104177,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     }
     {
         AutomaticOrchardScope ordinary(state, nullptr, &replaced);
-        // SEARCHED ORCHARD FLAT FOLD (MTG_SEARCH_ORCHARD_FLAT_FOLD, DEFAULT ON; =0 restores the flat taps). The searched
+        // SEARCHED ORCHARD FLAT FOLD (MTG_SEARCH_ORCHARD_FLAT_FOLD, DEFAULT OFF: NOT proven sound; =1 drops the flat taps). The searched
         // twin of MTG_GREEDY_ORCHARD_FLAT_FOLD: the ordinary walk carried every untapped Orchard as an odometer group
         // (each face a digit, priced on the PRE-tap board) and the collected-prefix walk below then offered the same
         // tap sets again as real prefixes, each tail re-enumerated on the board the taps really make (its Spirit, its
         // pinned float). Every flat plan {taps, casts} is a prefix `taps` + tail `casts` of that walk, up to the
         // interchange of identical Orchards (MTG_ORCH_FOLD_VERIFY counts the exceptions: 0 required), so the flat copy
         // is a duplicate, less faithfully priced. Hinata 17-game census (b12): searched subsets 2.58M -> 1.10M.
-        static const bool s_search_flat_fold_env = EnvOn("MTG_SEARCH_ORCHARD_FLAT_FOLD", true);
+        // That claim was UNPROVEN when b15 shipped it ON: its first VERIFY (two Hinata census games) found 310 of 1,493
+        // flat Orchard plans with no canonical prefix twin, so it stays OFF until VERIFY reads 0 (session 8, doc).
+        static const bool s_search_flat_fold_env = EnvOn("MTG_SEARCH_ORCHARD_FLAT_FOLD", false);
         const bool s_search_flat_fold = heurarm::Flag(heurarm::SEARCH_ORCHARD_FLAT_FOLD, s_search_flat_fold_env);
         auto tails = EnumeratePlansCoreOnBoard(state, is_pre_combat, !s_search_flat_fold);
         plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end()));
