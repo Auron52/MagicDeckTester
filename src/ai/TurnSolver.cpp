@@ -134791,7 +134791,7 @@ int TurnSolver::ChooseRealCrossingFetch(GameState& state, int depth, int max_tur
 {
     if (depth <= 0 || !SuspendTutorUncoveredPending(state)) { return -2; }
     RevealLogPause _rlp;   // a search, not the real game: no reveal logging, no viewer sink
-    DecisionBudgetScope real_budget(state.triad_rules_observable && !TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
+    DecisionBudgetScope real_budget(!TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     TranspositionTable tt;
     int chosen = -2;
     // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
@@ -134842,6 +134842,7 @@ std::pair<int, int> TurnSolver::ChooseRealCrossingReanimate(GameState& state, in
     if (depth <= 0) { return { -2, -2 }; }
     BoundaryFan check(state, /*with_echo=*/false, /*stut_only=*/false, /*reanim_only=*/true);
     if (!check.GraceLive() && !check.EmeriaLive()) { return { -2, -2 }; }
+    DecisionBudgetScope real_budget(!TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     RevealLogPause _rlp;
     TranspositionTable tt;
     std::pair<int, int> chosen{ -2, -2 };
@@ -134891,7 +134892,7 @@ int TurnSolver::ChooseRealCrossingFaceUp(GameState& state, int depth, int max_tu
 {
     if (depth <= 0 || !FaceUpUncoveredPending(state)) { return -2; }
     RevealLogPause _rlp;
-    DecisionBudgetScope real_budget(state.triad_rules_observable && !TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
+    DecisionBudgetScope real_budget(!TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     TranspositionTable tt;
     int chosen = -2;
     // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
@@ -134932,6 +134933,7 @@ std::int64_t TurnSolver::ChooseRealCrossingLands(GameState& state, int depth, in
                                                  SearchBudget* budget, bool second_main)
 {
     if (depth <= 0 || !CrossingLandUncoveredPending(state)) { return -2; }
+    DecisionBudgetScope real_budget(!TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     RevealLogPause _rlp;
     TranspositionTable tt;
     std::int64_t chosen = -2;
@@ -134997,7 +134999,7 @@ int TurnSolver::ChooseRealCrossingLand(GameState& state, int depth, int max_turn
                       /*reanim_only=*/false, /*land_only=*/true);
     if (!check.LandLive()) { return -2; }
     RevealLogPause _rlp;
-    DecisionBudgetScope real_budget(state.triad_rules_observable && !TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
+    DecisionBudgetScope real_budget(!TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     TranspositionTable tt;
     int chosen = -2;
     // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
@@ -135043,6 +135045,7 @@ std::int64_t TurnSolver::ChooseRealCrossingHorn(GameState& state, int depth, int
     if (depth <= 0) { return -2; }
     BoundaryFan check(state, /*with_echo=*/false, false, false, false, false, /*horn_only=*/true);
     if (!check.HornLive()) { return -2; }
+    DecisionBudgetScope real_budget(!TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     RevealLogPause _rlp;
     TranspositionTable tt;
     std::int64_t chosen = -2;
@@ -135110,7 +135113,7 @@ int TurnSolver::ChooseRealCrossingUpkeepLegend(GameState& state, int depth, int 
     BoundaryFan check(state, /*with_echo=*/false, false, false, false, false, false, /*ulk_only=*/true);
     if (!check.UpkeepLegendLive()) { return -2; }
     RevealLogPause _rlp;
-    DecisionBudgetScope real_budget(state.triad_rules_observable && !TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
+    DecisionBudgetScope real_budget(!TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     TranspositionTable tt;
     int chosen = -2;
     // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
@@ -135557,7 +135560,7 @@ int TurnSolver::ChooseRealResolutionFetch(const GameState& state, int controller
     const int width = SuspendTutorPickWidth(state, controller, pp);
     if (width <= 1) { return -1; }
     RevealLogPause _rlp;   // a search, not the real game: no reveal logging, no viewer sink
-    DecisionBudgetScope real_budget(state.triad_rules_observable && !TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
+    DecisionBudgetScope real_budget(!TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     TranspositionTable tt;
     int chosen = -1;
     for (int sub = 0; sub <= depth - 1; ++sub)
@@ -135600,7 +135603,7 @@ int TurnSolver::ChooseRealResolutionLand(const GameState& state, int controller,
                                     kLandSearchPinMask + 1);
     if (width <= 1) { return -1; }
     RevealLogPause _rlp;
-    DecisionBudgetScope real_budget(state.triad_rules_observable && !TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
+    DecisionBudgetScope real_budget(!TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     TranspositionTable tt;
     int chosen = -1;
     for (int sub = 0; sub <= depth - 1; ++sub)
@@ -135631,8 +135634,7 @@ int TurnSolver::ChooseRealAttackLand(const GameState& state, const std::vector<i
                                      const DeclaredAttackTriggers* captured)
 {
     if (depth <= 0 || !state.deck_has_land_search) { return -1; }
-    DecisionBudgetScope attack_land_budget(state.triad_rules_observable
-        && !TurnSolver::DecisionRootOpen(),budget,state);
+    DecisionBudgetScope attack_land_budget(!TurnSolver::DecisionRootOpen(),budget,state); // see ChooseRealUpkeepResponses
     std::vector<int> pins{0};
     int ordinal = 0;
     for (int slot : attackers)
