@@ -2,6 +2,33 @@
 
 Current ownership is the first checkpoint below. Historical checkpoints retain their original run identifiers and are not live-job instructions. Coin remains parked; Triple Triad remains active.
 
+## Claude checkpoint — 2026-12-13 20:40 UTC (agent 6: non-Triple movement attributed and split)
+
+The identity run had shown the Triple squash moving nine non-Triple decks. A bisect over the pre-rebase history
+attributed every move to one commit. One was a Triple-scoped leak, now re-gated. Five were general corrections, now
+split into their own commits BEFORE the Triple commit on `wip/triple-triad-codex`:
+
+| Commit | Change | Decks it moves |
+|---|---|---|
+| `1ad5385c4` | Mandatory cast victims (Walk buyback, sacrifice-land, sac-creature) are validated before mana is paid (CR 601.2h). Old code paid for a phantom cast. | Extra Turns |
+| `651a6de4d` | Every Aura spell's host is checked at cast, land Auras and unset hosts included (CR 303.4a, 601.2c). | Eldrazi Displacer Flicker |
+| `1f7ed019d` | Re-decide when a playable spell appears on the library top (`TopSpellNewlyPlayable`, the Courser twin). | Merfolk Turns |
+| `2ca412308` | Marsh Flats and Verdant Catacombs move to the battlefield fetch model. | none in the d0 rows |
+| `5156a2bd3` | Splice reveals only a hand copy, never a staged (Apex exile) one (CR 702.47a). | Dragonstorm (1 game per d0 row) |
+
+The leak was `FetchEntryCallbacksAllowCollapse`. It held the fetch on any landfall board, which moved Walls, Sea,
+Donate, Five Colour and Mill. It is now gated on `deck_has_static_life_locks`, whose stamp now includes Emperion's
+`controller_life_cant_change`. Only a life lock makes the collapse unsound; without one, the collapse is the legal
+crack in response.
+
+Proof:
+- On the moved d0 rows, origin + the five general commits is identical to the new Triple binary (0 games differ on
+  all 15 rows).
+- Mill gi3, Walls gi111 and Five Colour gi184 are back to their origin turns.
+- Extra Turns gi41 (C1) is slower at b20 and recovers at d8 b0.
+
+Details: `logs/triple-prep/progress6.md`, `logs/triple-prep/handoff6.md`.
+
 ## Claude checkpoint — 2026-12-13 14:00 UTC (prep-explosion subagent 3)
 
 - REPRO FINISHES (s1 gi3 d5 b20, 4 GB cap, 1 thread): win T8, 2:20.8 wall, 2.95 GB peak RSS, 3,994,752 units
