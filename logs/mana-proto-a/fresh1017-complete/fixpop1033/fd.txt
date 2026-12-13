@@ -1,0 +1,12 @@
+[fd-diverge] seed=1506539 job=trial__EldraziDisplacerFlicker_fresh_c1025x53 gi=9 realized_win=5 predicted_win=4 proven_at_turn=2 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1508397 job=trial__EldraziDisplacerFlicker_fresh_c1025x239 gi=7 realized_win=7 predicted_win=6 proven_at_turn=2 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1513101 job=trial__EldraziDisplacerFlicker_fresh_c1025x710 gi=1 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1514918 job=trial__EldraziDisplacerFlicker_fresh_c1025x891 gi=8 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1502033 job=trial__NivMizzetCombo_fresh_c1021x3 gi=3 realized_win=6 predicted_win=5 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1502137 job=trial__NivMizzetCombo_fresh_c1021x13 gi=7 realized_win=5 predicted_win=4 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1502149 job=trial__NivMizzetCombo_fresh_c1021x14 gi=9 realized_win=7 predicted_win=6 proven_at_turn=5 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1502497 job=trial__NivMizzetCombo_fresh_c1021x49 gi=7 realized_win=6 predicted_win=5 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1503112 job=trial__NivMizzetCombo_fresh_c1021x111 gi=2 realized_win=6 predicted_win=5 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1503843 job=trial__NivMizzetCombo_fresh_c1021x184 gi=3 realized_win=5 predicted_win=4 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1504903 job=trial__NivMizzetCombo_fresh_c1021x290 gi=3 realized_win=6 predicted_win=5 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1505689 job=trial__NivMizzetCombo_fresh_c1021x368 gi=9 realized_win=6 predicted_win=5 proven_at_turn=4 leaf_est=none blind_salt=-1

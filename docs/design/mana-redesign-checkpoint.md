@@ -112,6 +112,11 @@ jobs; `resume1018.py` (24 workers, recorded exception) re-ran both arms of the 6
   search committed a 4-phase line (T3 Scalding Tarn->Steam Vents, Brainstorm, Personal Tutor; T4 Worldfire,
   Seething Song x2, Irencrag Feat, Rift Bolt) that the executor replayed after the real fetch shuffle, so Irencrag
   Feat was never in hand; the commit-the-line logic appears to rely on a shuffle outcome it cannot know.
+- **fixpop1033 -- the two fixes at HEAD (1bb6d5635, S8/mtg-i131-head Release) on the fresh1021 + fresh1025 trial arms
+  (AA 14,000, EDF 14,000, Bruna/Goblins/Niv 4,000 games; `fixpop1033.py`): 6 game changes vs pre-fix A, ALL BETTER,
+  0 worse, each to exactly the original arm's turn:** AA1505725 6->4, AA1507339 6->5, EDF1504558 7->5,
+  EDF1512041 5->4, EDF1513410 5->4, EDF1514953 6->5. FD: 12 trial lines = exactly the 12 both-arm FDs; all 5
+  trial-only FDs gone, none new. Deck means: AA old 4.8806 / A 4.8780 / fixed 4.8778; EDF 4.0477 / 4.0449 / 4.0445.
 - **fd1028 follow-up gap (not root-caused, win turn unaffected):** EDF1504558 T4 -- the solver answers UNPAYABLE for
   the land-step query on the pre-land board and PAYABLE for the identical line on the landed board (land step's
   synthetic source, ResourceSolver.cpp ~1006, avail=64, shifted bill times). Evidence S8/fd1028/e1504558-rt(-on).

@@ -1,0 +1,223 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T06:00:20.529887+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i131-head",
+  "binary_sha256": "e6768669fe913bfcf3aae2d68707757c37433dc1e8bf0513c573dca0ec6b4a9c",
+  "src_commit": "15f568a174ecefe83872d67eb5fa78690e91dbcd",
+  "sources": [
+    "fresh1021",
+    "fresh1025"
+  ],
+  "jobs": 4000,
+  "workers": 24,
+  "rss_cap_gb": 40,
+  "driver_pid": 92778,
+  "engine_own_exit": 0,
+  "summary": {
+    "AccomplishedAlchemist": {
+      "n": 14000,
+      "old": 4.880571428571429,
+      "A": 4.878,
+      "fix": 4.877785714285714,
+      "fix_vs_A": {
+        "better": 2
+      },
+      "changes": [
+        [
+          1505725,
+          4,
+          6,
+          4
+        ],
+        [
+          1507339,
+          5,
+          6,
+          5
+        ]
+      ]
+    },
+    "Bruna": {
+      "n": 4000,
+      "old": 4.835,
+      "A": 4.8335,
+      "fix": 4.8335,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "EldraziDisplacerFlicker": {
+      "n": 14000,
+      "old": 4.047714285714286,
+      "A": 4.0448571428571425,
+      "fix": 4.0445,
+      "fix_vs_A": {
+        "better": 4
+      },
+      "changes": [
+        [
+          1504558,
+          5,
+          7,
+          5
+        ],
+        [
+          1512041,
+          4,
+          5,
+          4
+        ],
+        [
+          1513410,
+          4,
+          5,
+          4
+        ],
+        [
+          1514953,
+          5,
+          6,
+          5
+        ]
+      ]
+    },
+    "Goblins": {
+      "n": 4000,
+      "old": 3.7165,
+      "A": 3.71675,
+      "fix": 3.71675,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "NivMizzetCombo": {
+      "n": 4000,
+      "old": 4.5235,
+      "A": 4.52325,
+      "fix": 4.52325,
+      "fix_vs_A": {},
+      "changes": []
+    }
+  },
+  "fd": [
+    {
+      "seed": "1506539",
+      "job": "trial__EldraziDisplacerFlicker_fresh_c1025x53",
+      "gi": "9",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1508397",
+      "job": "trial__EldraziDisplacerFlicker_fresh_c1025x239",
+      "gi": "7",
+      "realized_win": "7",
+      "predicted_win": "6",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1513101",
+      "job": "trial__EldraziDisplacerFlicker_fresh_c1025x710",
+      "gi": "1",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1514918",
+      "job": "trial__EldraziDisplacerFlicker_fresh_c1025x891",
+      "gi": "8",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502033",
+      "job": "trial__NivMizzetCombo_fresh_c1021x3",
+      "gi": "3",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502137",
+      "job": "trial__NivMizzetCombo_fresh_c1021x13",
+      "gi": "7",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "3",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502149",
+      "job": "trial__NivMizzetCombo_fresh_c1021x14",
+      "gi": "9",
+      "realized_win": "7",
+      "predicted_win": "6",
+      "proven_at_turn": "5",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502497",
+      "job": "trial__NivMizzetCombo_fresh_c1021x49",
+      "gi": "7",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1503112",
+      "job": "trial__NivMizzetCombo_fresh_c1021x111",
+      "gi": "2",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1503843",
+      "job": "trial__NivMizzetCombo_fresh_c1021x184",
+      "gi": "3",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "3",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1504903",
+      "job": "trial__NivMizzetCombo_fresh_c1021x290",
+      "gi": "3",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1505689",
+      "job": "trial__NivMizzetCombo_fresh_c1021x368",
+      "gi": "9",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    }
+  ],
+  "analysed_utc": "2026-12-13T07:08:47.393333+00:00"
+}
