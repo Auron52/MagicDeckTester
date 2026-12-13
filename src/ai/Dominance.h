@@ -230,6 +230,7 @@
 // BoardSignature, FungibilityKey, FoldPhysicalCards, the legend interchangeability check and RouteSig.
 // Beasts E perf moved oil_counters into padding as an int16 and packed two activation flags. With
 // Creature Burn's time_counters also present, Permanent is 336 bytes; both counters are folded below.
+// DotH source marker (a bool in existing padding): a transient original-object link, rejected by AtCleanBoundary.
 static_assert(sizeof(Permanent) == 336,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -725,7 +726,7 @@ static_assert(sizeof(Player) == 224,
 // +16 bytes (2026-12-05, Keep Mana): GameState::m2_tail, THIS turn's pending post-combat tail (a shared pointer) --
 // future-determining while set (between a main-1 apply and the combat that consumes it): FOLDED in Build() value-gated
 // through M2TailKeyOf.
-static_assert(sizeof(GameState) == 1816,   // + Keep Mana's post-combat tail pointer (16)
+static_assert(sizeof(GameState) == 1848,   // + Keep Mana tail (16) + DotH pending queue/cursor (32): transient, rejected by AtCleanBoundary
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
