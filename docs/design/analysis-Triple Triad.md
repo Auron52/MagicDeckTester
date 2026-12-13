@@ -2,6 +2,20 @@
 
 Current ownership is the first checkpoint below. Historical checkpoints retain their original run identifiers and are not live-job instructions. Coin remains parked; Triple Triad remains active.
 
+## Claude checkpoint — 2026-12-13 01:45 UTC (before compaction)
+
+- Coin Flip LANDED (511b8c344 on phase-1-2-deck-analyzer). Rebase this branch onto it before Triple lands.
+- Stage 4 blocker after 4d6b72eb0 (token attackers): main-preparation DFS explosion. Census (seed 1 gi 3 d5 b20): ~12k
+  completed preparation endpoints per node (Mana taps x Arbor Elf untaps x Congregation packages x fetches), each
+  re-running the base enumeration (~460k tail plans); one game > 4 GB / > 15 min.
+- Uncommitted in src/ai/TurnSolver.cpp: (1) PutBounceFold::MaskedHash mixes main_preparation / upkeep_responses keys
+  (removes the quadratic Plan== bucket probing); (2) `MTG_PREP_UNSPENT_TAP_FOLD` (default ON, sound dominance):
+  drops a completed endpoint that still holds a Mana tap whose mana only floats (source tapped, not spent, not
+  untapped, not gone); visited map re-explores a state reached with fewer outstanding taps. Building
+  (`bash scripts/box_lane.sh --slots 2 ...`; box_lane.sh is not +x here). Next: rerun the repro game, then the
+  mtg-test Triad/native/preparation cases, commit, rerun Stage 4.
+- Only Triple Triad sets triad_rules_observable, so neither change moves suite GT.
+
 ## V56 attack-response host PASS (Claude owner) — 2026-12-12 23:15 UTC
 
 Claude took ownership. The reviewed attack-host-v1 draft (18 paths) was applied exactly: every before/after SHA256 in
