@@ -120,3 +120,8 @@ measures them on CG d0 rows. Do NOT cherry-pick; do not build anything conflicti
 analogue (EnumeratePlansCore keeps the selected route and drops collection-route duplicates); FLAT_FOLD is the greedy's.
 PROMOTE should remove the d0 bare-tap trigger of the tie defect (the d0 root cause in the doc), so re-measure the CG d0
 rows after integration before proposing fixes A/B/C.
+
+## State at stop (11:05 UTC)
+Box lock still held by the sibling's chain_f.sh (3381860, hs_tier stage), so holdab (3406128) and the chained r10 have
+not started; the lane is full of other sessions' jobs, so the S/g/bpw census is still queued; mtg-test build at 212/410.
+All four continue on their own; check their STATUS files / `rc=` lines. The next agent needs its own waiters on them.
