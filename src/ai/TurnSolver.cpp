@@ -47800,6 +47800,34 @@ static std::vector<Action> CollectBankManaActions(const GameState& state, bool i
                 for (const std::string& c : ChosenFloatColorCandidates(state)) { orchard_colours += c; }
                 orchard_colours_done = true;
             }
+            // ORCHARD ANY-COLOUR TAP (DecisionProvider::OrchardTapFloatsAnyColour; Creature Giving). ONE action per
+            // Orchard, face '*': ApplyKruphixBankTap floats its one unit as `wild`, so the payer spends it as any colour
+            // (or generic), exactly as it spends an untapped Orchard it taps itself -- the colour of a pre-cast tap is a
+            // mana-payment choice, not a searched one. Before this every Orchard was a (1 + demanded colours)-way group
+            // in BOTH routes (the selected subset odometer and the collection-prefix walk, which re-enumerates the whole
+            // tail per face): Creature Giving reg d5 s30001 gi5 spent its 2,000,000-unit budget-0 ceiling on turn 1
+            // (MAIN: 145,595), 105x the enumerations. Exact for the RULES: Forbidden Orchard makes one mana of any of
+            // the five colours, no card reads the colour mana was spent as, and the Spirit does not depend on it.
+            // Requires all five faces offered (no {C} pip: wild never pays one) and one mana per tap.
+            const bool any_colour_tap = orchard && !HumanPlayActive()
+                && ResolveProvider(state).OrchardTapFloatsAnyColour()
+                && offer.free_faces.find_first_of("WUBRG") != std::string::npos
+                && std::string("WUBRG").find_first_not_of(offer.free_faces) == std::string::npos
+                && pd->params.produces_amount <= 1;
+            if (any_colour_tap)
+            {
+                Action a;
+                a.kind = Action::Kind::BankManaTap;
+                a.card_name = p.card.m_name;
+                a.hand_index = -1;
+                a.sac_source_id = p.card.m_number;
+                a.chosen_float_color = std::string(1, '*');
+                a.sac_victim_id = 7;
+                a.eval = ResolveProvider(state).BankManaTapEval(state, p, pd, is_pre_combat);
+                a.is_noncreature = true;
+                actions.push_back(std::move(a));
+                continue;
+            }
             for (const char face : offer.free_faces)
             {
                 if (orchard && s_orchard_fold && face != 'C'
@@ -92575,6 +92603,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // HERE, before the counter advances, so every caller's OpponentHasLost check reports THIS turn (the
     // opponent_decked precedent below). No-op without a ping dork.
     if (PingDorkEndSweep(state, state.active_player_index) > 0 && OpponentHasLost(state)) { return true; }
+    if (PerformOrchardLethalEndStepTaps(state)) { return true; }   // twin of GameEngine::EndStep (SpellEffects.h)
     PerformAthreosCoinEndStep(state, state.active_player_index);
 
     // "Exile those tokens at the beginning of the next end step" (Twinflame token copies,
@@ -104002,6 +104031,82 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // DEFAULT OFF; print-only allocation census for the collected-prefix walk.
     static const bool census = EnvOn("MTG_ORCHARD_PREFIX_CENSUS");
     std::size_t prefixes = 0;
+    // CROSS-ROUTE DUPLICATE FOLD (a sound identity fold, always on). A plan whose Orchard taps run ahead of its
+    // casts reaches this list by TWO routes: the ordinary (selected) route above, whose subset holds the taps as
+    // actions, and the collection-prefix walk below, which taps first and collects the tail on the post-tap
+    // board. When the walk's tail is collected exactly as the selected route collected it (the same actions,
+    // every field: card, hand index, cost, pins, eval), the two plans are the SAME line: both appliers run the
+    // pre-cast taps first (the selected route's shared pre-pass, the collection route's prefix) and then the
+    // same casts in the same order, so they reach the same state and carry the same later pins. The walk's
+    // copy is dropped; its only differences are its ranking value and its provenance record. A tail the walk
+    // collects DIFFERENTLY (Blasphemous Act at the post-Spirit cost, a target only the Spirit supplies) is a
+    // different action list and stays. MTG_ORCHARD_ROUTE_DEDUP_VERIFY=1 (diagnostic) applies both copies and
+    // reports any pair whose states differ.
+    struct RouteKey
+    {
+        static std::uint64_t Of(const TurnSolver::Plan& p)
+        {
+            std::uint64_t h = 1469598103934665603ull;
+            auto mix = [&h](std::uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+            mix(p.actions.size());
+            for (const Action& a : p.actions)
+            {
+                mix(static_cast<std::uint64_t>(a.kind)); mix(reinterpret_cast<std::uintptr_t>(a.card_name.c_str()));
+                mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.hand_index)));
+                mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.sac_source_id)));
+            }
+            return h;
+        }
+    };
+    // The ordinary route's Orchard-tap plans, taps moved first (the order both appliers run them in).
+    auto taps_first = [](const TurnSolver::Plan& p)
+    {
+        TurnSolver::Plan n = p;
+        std::stable_partition(n.actions.begin(), n.actions.end(), TurnSolver::IsOrchardPreCastTap);
+        n.value = 0;
+        return n;
+    };
+    std::unordered_map<std::uint64_t, std::vector<std::size_t>> ordinary_tap_plans;
+    std::vector<TurnSolver::Plan> ordinary_norm;
+    std::vector<std::size_t> ordinary_at;   // index into `plans` (the walk below only appends)
+    if (!HumanPlayActive())
+    {
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            const TurnSolver::Plan& p = plans[i];
+            if (p.orchard_collection_prefix
+                || std::none_of(p.actions.begin(), p.actions.end(), TurnSolver::IsOrchardPreCastTap)) { continue; }
+            ordinary_at.push_back(i);
+            ordinary_norm.push_back(taps_first(p));
+            ordinary_tap_plans[RouteKey::Of(ordinary_norm.back())].push_back(ordinary_norm.size() - 1);
+        }
+    }
+    static const bool s_route_verify = EnvOn("MTG_ORCHARD_ROUTE_DEDUP_VERIFY");
+    auto duplicate_of_ordinary = [&](const TurnSolver::Plan& tail) -> bool
+    {
+        if (ordinary_norm.empty()) { return false; }
+        TurnSolver::Plan n = tail;
+        n.orchard_collection_prefix.value.reset();
+        n.value = 0;
+        auto it = ordinary_tap_plans.find(RouteKey::Of(n));
+        if (it == ordinary_tap_plans.end()) { return false; }
+        for (std::size_t k : it->second)
+        {
+            if (!(ordinary_norm[k] == n)) { continue; }
+            if (s_route_verify)
+            {
+                GameState a = state, b = state;
+                const TurnSolver::Plan original = plans[ordinary_at[k]];
+                ApplyPlanDirect(a, original, is_pre_combat);
+                ApplyPlanDirect(b, tail, is_pre_combat);
+                if (!boardid::BoardsEqual(a, b))
+                { std::fprintf(stderr, "[orchard-route-dedup] STATE MISMATCH turn=%d pre=%d actions=%zu\n",
+                               state.turn_number, int(is_pre_combat), tail.actions.size()); }
+            }
+            return true;
+        }
+        return false;
+    };
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
         {
@@ -104024,6 +104129,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat))
                 { continue; }
                 AttachCollectedOrchardPrefix(tail, owned);
+                if (duplicate_of_ordinary(tail)) { continue; }
                 plans.push_back(std::move(tail));
             }
         });

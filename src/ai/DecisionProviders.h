@@ -2647,6 +2647,8 @@ public:
                                       const std::vector<int>& sel, bool is_pre_combat) const override;
     bool CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
                                      bool is_pre_combat) const override;
+    // ORCHARD ANY-COLOUR TAP (see DecisionProvider.h / TurnSolver CollectBankManaActions): one tap per Orchard, wild float.
+    bool OrchardTapFloatsAnyColour() const override { return true; }
 };
 
 // FiveColour (5-colour domain/goodstuff): eleven fetchlands feeding six shocks, two triomes and

@@ -5042,3 +5042,117 @@ TEST_CASE("DotH upkeep response: a response can repair the resolution-time reche
     }
     CHECK(repaired);
 }
+
+// ---- Creature Giving: the ANY-COLOUR Orchard tap and the cross-route duplicate fold (2026-12-13) ---------------
+// DecisionProvider::OrchardTapFloatsAnyColour (Creature Giving): a searched pre-cast Orchard tap is ONE action per
+// Orchard, face '*', whose mana floats as `wild` (the payer picks its colour when it is spent). And
+// EnumeratePlansCore drops a collection-route plan that is the same line as a selected-route plan.
+namespace
+{
+const CreatureGivingProvider& CgP() { static const CreatureGivingProvider p; return p; }
+GameState CgOrchardBoard()
+{
+    GameState s = ArmedState();
+    s.m_provider = &CgP();
+    s.phase = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 23001);
+    PutRfx(s, "Forest", 23002);
+    PutRfx(s, "Suture Priest", 23003);   // a drain watcher of ours: the reader fold admits every Orchard tap
+    HandRfx(s, "Birds of Paradise", 23010);
+    HandRfx(s, "Soul Warden", 23011);
+    for (int i = 0; i < 10; ++i)
+    { Card m = DefRfx("Forest").card; m.m_number = 23030 + i; s.players[0].library.push_back(m); }
+    return s;
+}
+int OppCreatures(const GameState& s)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == 1 && p.card.IsCreature()) { ++n; } }
+    return n;
+}
+}   // namespace
+
+TEST_CASE("CG Orchard: the any-colour tap floats ONE wild unit and makes the opponent's Spirit")
+{
+    GameState s = CgOrchardBoard();
+    const int wild0 = s.floating_mana.wild;
+    REQUIRE(ApplyKruphixBankTap(s, 23001, '*'));
+    CHECK(s.floating_mana.wild == wild0 + 1);
+    CHECK(s.floating_mana.white == 0);
+    CHECK(OppCreatures(s) == 1);
+    CHECK(Find(s, 23001)->tapped);
+    // '*' is the Orchard's face only: a Forest has no any-colour tap.
+    GameState f = CgOrchardBoard();
+    CHECK_FALSE(ApplyKruphixBankTap(f, 23002, '*'));
+}
+
+TEST_CASE("CG Orchard: one tap action per Orchard (face '*'); {tap, Birds, Soul Warden} offered and lockstep")
+{
+    const GameState initial = CgOrchardBoard();
+    const auto plans = TurnSolver::EnumerateMainPlans(initial, true);
+    int both = 0;
+    for (const auto& p : plans)
+    {
+        for (const Action& a : p.actions)
+        {
+            if (TurnSolver::IsOrchardPreCastTap(a)) { CHECK(a.chosen_float_color.str() == "*"); }
+        }
+        if (!TapsOrchard(p) || !CastsRfx(p, "Birds of Paradise") || !CastsRfx(p, "Soul Warden")) { continue; }
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, true);
+        GameState exec = initial;
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, p, true);
+        eng.TakeTurn(exec, true, ResolveStackRfx);
+        for (const GameState* g : { &roll, &exec })
+        {
+            CHECK(g->players[0].hand.empty());   // Birds ({G}) and Soul Warden ({W}) off Forest + the wild unit
+            CHECK(OppCreatures(*g) == 1);         // exactly one Spirit
+        }
+        ++both;
+    }
+    CHECK(both >= 1);
+}
+
+TEST_CASE("CG Orchard: no collection-route plan duplicates a selected-route plan")
+{
+    const GameState initial = CgOrchardBoard();
+    const auto plans = TurnSolver::EnumerateMainPlans(initial, true);
+    auto norm = [](const TurnSolver::Plan& p)
+    {
+        TurnSolver::Plan n = p;
+        n.orchard_collection_prefix.value.reset();
+        n.value = 0;
+        std::stable_partition(n.actions.begin(), n.actions.end(), TurnSolver::IsOrchardPreCastTap);
+        return n;
+    };
+    int collected = 0, dups = 0;
+    for (const auto& c : plans)
+    {
+        if (!c.orchard_collection_prefix) { continue; }
+        ++collected;
+        const TurnSolver::Plan nc = norm(c);
+        for (const auto& o : plans)
+        {
+            if (o.orchard_collection_prefix || !TapsOrchard(o)) { continue; }
+            if (norm(o) == nc) { ++dups; }
+        }
+    }
+    CHECK(dups == 0);
+    INFO("collection-route plans kept: " << collected);
+}
+
+TEST_CASE("CG Orchard: the lethal end-step tap fires only when the Spirits' drain kills now")
+{
+    GameState s = CgOrchardBoard();   // Orchard (untapped), Forest, Suture Priest
+    s.players[1].life = 1;
+    REQUIRE(PerformOrchardLethalEndStepTaps(s));
+    CHECK(OpponentHasLost(s));
+    CHECK(Find(s, 23001)->tapped);
+    GameState alive = CgOrchardBoard();
+    alive.players[1].life = 5;
+    CHECK_FALSE(PerformOrchardLethalEndStepTaps(alive));
+    CHECK_FALSE(Find(alive, 23001)->tapped);   // left for the last-priority tap (an off-turn instant may want it)
+    CHECK(alive.players[1].life == 5);
+}

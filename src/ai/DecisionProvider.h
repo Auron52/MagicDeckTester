@@ -3818,6 +3818,12 @@ public:
     // prices; it never interprets a colour mask as floated mana. False defers the
     // choice to the ordinary menu. No mutation of the entry board is permitted.
     virtual bool UsesAutomaticOrchardPreparations() const { return false; }
+    // OrchardTapFloatsAnyColour -- a searched pre-cast Forbidden Orchard tap (TurnSolver::IsOrchardPreCastTap) is offered
+    // as ONE action per Orchard whose mana floats as `wild` (any colour, spent by the payer), instead of one action per
+    // demanded colour face. Only for a provider whose Orchard taps carry no colour intent of their own (Creature Giving:
+    // the tap exists for the opponent's Spirit; the colour is a mana-payment choice, the standing exemption). Hinata
+    // keeps literal faces (its AutomaticOrchardPreparations allocates colours). Human play always keeps the faces.
+    virtual bool OrchardTapFloatsAnyColour() const { return false; }
     // Materialized, provider-requested no-reveal setup casts. The host
     // replays each cumulative prefix before recollecting complete payoff tails.
     // first_setup means no earlier setup cast precedes this action. A false

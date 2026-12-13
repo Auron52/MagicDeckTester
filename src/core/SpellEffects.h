@@ -33239,6 +33239,37 @@ inline void PerformOrchardLastPriorityTaps(GameState& state)
     for (int i = 0; i < n; ++i) { SpawnOpponentSpirit(state); }
 }
 
+// FORBIDDEN ORCHARD, LETHAL END-STEP TAP (a sound dominance fold, always on; USER 2026-12-13: "we should still tap
+// orchards before the end of turn when goldfishing with these decks"). PerformOrchardLastPriorityTaps taps every
+// untapped Orchard at the last priority before our untap step -- after the turn counter has moved on, so a Spirit
+// whose drain (Suture Priest) or count would kill the opponent was credited to the NEXT turn. Tapping the same
+// Orchards in OUR end step instead is legal (a mana ability, any time we hold priority) and differs only in giving
+// up that Orchard's mana for an off-turn instant; when the earlier tap kills the opponent now, nothing later can
+// beat it. So: tap them here exactly when doing so wins (checked on a copy, then applied), and otherwise leave the
+// last-priority tap where it is. Creature Giving d0 s1001 gi336 T4: Crop Rotation fetched a second Orchard, the
+// opponent sat at 1 with Suture Priest out, and the win waited for T5. Executor (GameEngine::EndStep) and rollout
+// (TurnSolver::SimulateEndAndStartNextTurn) call it at the same point as the Zhur-Taa ping, lockstep.
+inline bool PerformOrchardLethalEndStepTaps(GameState& state)
+{
+    if (OpponentHasLost(state) || LandNonManaAbilitiesSuppressed(state)) { return false; }
+    // A Spirit entering can end the game only through a creature-enters drain (Suture Priest's
+    // opp_creature_enters_life_loss); without one of ours on the battlefield the probe could never win: no copy.
+    bool any = false, watcher = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!p.tapped && IsForbiddenOrchard(d)) { any = true; }
+        if (d != nullptr && d->params.opp_creature_enters_life_loss > 0) { watcher = true; }
+    }
+    if (!any || !watcher) { return false; }
+    GameState probe = state;
+    PerformOrchardLastPriorityTaps(probe);
+    if (!OpponentHasLost(probe)) { return false; }
+    PerformOrchardLastPriorityTaps(state);
+    return true;
+}
+
 // RAD COUNTERS (Mariposa Military Base). The rule is not printed on the card -- it is inherent to
 // the counter type: "At the beginning of each player's precombat main phase, that player mills a
 // number of cards equal to the number of rad counters they have. For each NONLAND card milled this
