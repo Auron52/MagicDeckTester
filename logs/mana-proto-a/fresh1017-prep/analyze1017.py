@@ -75,7 +75,8 @@ for deck, arms in sorted(games.items()):
                         old_units=sum(v['units'] for v in a.values()), new_units=sum(v['units'] for v in b.values()),
                         counts=dict(c), changes=changed)
 
-fd = [dict(re.findall(r'(\w+)=(\S+)', l)) for l in (d / 'batch.err').open() if '[fd-diverge]' in l]
+# every stderr file: a resumed run splits it (fresh1017: batch.err + batch.1.err; fd1031 found 6 FDs missed)
+fd = [dict(re.findall(r'(\w+)=(\S+)', l)) for e in sorted(d.glob('batch*.err')) for l in e.open() if '[fd-diverge]' in l]
 wall = d / 'wall'
 wall.mkdir(exist_ok=True)
 with (wall / 'all.txt').open('w') as out:

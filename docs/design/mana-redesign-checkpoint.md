@@ -43,7 +43,9 @@ jobs; `resume1018.py` (24 workers, recorded exception) re-ran both arms of the 6
 - **All 6 later games recover at d8/b0 with IDENTICAL digests in both arms** (recover1019-a/b/c):
   Goblins1501153 4/4, Goblins1501410 3/3, Bruna1501285 5/5, AA1501577 4/4, EDF1501864 6/6, Niv1501418 5/5.
   Finite-budget effects; no NC check needed (nothing failed to recover).
-- FD: 9 forecast/execution divergence pairs, each identical in both arms (Niv 5, Snow 2, BloodSun 1, MazesEnd 1).
+- FD: 15 forecast/execution divergence pairs, each identical in both arms (Niv 5, Snow 2, Clerics 2, TreasureHunt 2,
+  BloodSun, MazesEnd, Worldfire, Gods). (First read as 9: the resumed run split stderr into batch.err + batch.1.err;
+  corrected 12-13 by fd1031. result.json's FD list predates the fix in analyze1017.py and holds only the 9.)
 - **CPU:** per-game thread CPU (in-game, excludes mulligan) A/orig 1.120 over all games; whole-job CPU
   (ab_wall BALANCED, resumed chunks) 1.087; units 1.000. Per deck 1.05-1.71 (AA 1.705, Merfolk 1.53,
   BreachingDragonstorm 1.47, Slivers 1.41, Goblins 1.39, Bruna 1.38). Largest absolute extra: Gods 2071 s,
@@ -103,12 +105,16 @@ jobs; `resume1018.py` (24 workers, recorded exception) re-ran both arms of the 6
   complete plan, as ApplyPlanDirect does. All five trial-only FD games: no fd-diverge; EDF1512041 T4 (was T5),
   d8/b0 T4 same digest as both arms (S8/fd1028/five-on, d8-exp-on).
 - **fixpop1029** (trial arm of all of fresh1017 re-run on 8a24bb500, S8/mtg-i130-fd1026, `fixpop1029.py`):
-  **0 game changes in 138,000 games** -- win turns identical to pre-fix A on every deck. BUT 6 NEW trial FD lines
-  (15 vs 9; none removed): Clerics1500024 (pred 7/real 8), Worldfire1500198 (4/unwon), Clerics1500381 (4/5),
-  TreasureHunt1500659 (6/7), TreasureHunt1500824 (4/5), Gods1501156 (5/7). Play there is digest-identical to both
-  pre-fix arms; only the forecast moved. 1bb6d5635 does not change them (S8/fd1028/six-on/off). Lead: other
-  anchors (AddedPlanPaymentScript, PrepareContinuationPins, LineQueryFromPlan) still pair the landed-board order
-  with the pre-drop board. Opus diagnosis agent running, output S8/fd1031/ (handoff S8/fd1031/handoff.md).
+  **0 game changes in 138,000 games** -- win turns identical to pre-fix A on every deck. FD set identical too: the
+  same 15 seeds with the same predicted/realised turns as fresh1017, all in BOTH arms. (I first reported 6 "new"
+  FDs; fd1031 showed they were in fresh1017's second stderr file, batch.1.err, which my comparison skipped.)
+  The 15 both-arm FDs are original-engine defects, not A. fd1031 lead (unverified), Worldfire1500198: the T2
+  search committed a 4-phase line (T3 Scalding Tarn->Steam Vents, Brainstorm, Personal Tutor; T4 Worldfire,
+  Seething Song x2, Irencrag Feat, Rift Bolt) that the executor replayed after the real fetch shuffle, so Irencrag
+  Feat was never in hand; the commit-the-line logic appears to rely on a shuffle outcome it cannot know.
+- **fd1028 follow-up gap (not root-caused, win turn unaffected):** EDF1504558 T4 -- the solver answers UNPAYABLE for
+  the land-step query on the pre-land board and PAYABLE for the identical line on the landed board (land step's
+  synthetic source, ResourceSolver.cpp ~1006, avail=64, shifted bill times). Evidence S8/fd1028/e1504558-rt(-on).
 - **USER-owned question (fd1024 agent):** ideal-order rule D ("life gain before plain/untapper when an Alchemist
   is out", ManaPayment.cpp ~5628) ignores storm and overrides the AA deck's Weather ladder
   (AccomplishedAlchemistProvider::ArrangeCastOrder, DecisionProviders.cpp ~61622). Should the ideal arrangement
