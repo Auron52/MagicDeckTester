@@ -19134,8 +19134,9 @@ static int HinataFullOrderRank(const CardDefinition& def)
 // reasoning, the 2026-08-16 failure this supersedes, and why MTG_MAIN2_DROP is a prerequisite.
 bool HinataProvider::ClassifiesMainPhases() const
 {
-    static const bool s_env = EnvOn("MTG_HINATA_ALL_MAIN2"); // DEFAULT OFF: =1 fails hinata_gi22_t4_* and hinata_remand_draws_the_kill (2026-12-13)
-    return heurarm::Flag(heurarm::HINATA_ALL_MAIN2, s_env);
+    // DEFAULT OFF (the reader, EngineFlags.h). The three scenarios =1 used to fail (hinata_gi22_t4_*,
+    // hinata_remand_draws_the_kill) pass since 2026-12-13: docs/design/hinata-all-main2-rootcause.md.
+    return HinataAllMain2Enabled();
 }
 
 bool HinataProvider::PlaysOnlySecondMain() const

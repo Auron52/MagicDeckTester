@@ -2229,6 +2229,16 @@ inline bool M2ReconsiderEnabled()
     return v;
 }
 
+// MTG_HINATA_ALL_MAIN2 -- "Hinata plays everything in main 2" (USER 2026-12-11). DEFAULT OFF since 2026-12-13
+// (fa578a6cb: three Hinata scenarios regressed; root cause and fix in docs/design/hinata-all-main2-rootcause.md --
+// the default is the USER's call). ONE reader, shared by HinataProvider::ClassifiesMainPhases (DecisionProviders)
+// and HinataSubsetCreditEnabled below, whose default rides it.
+inline bool HinataAllMain2Enabled()
+{
+    static const bool s_env = EnvOn("MTG_HINATA_ALL_MAIN2"); // DEFAULT OFF
+    return heurarm::Flag(heurarm::HINATA_ALL_MAIN2, s_env);
+}
+
 // MTG_HINATA_SUBSET_CREDIT=1 -- measurement lever (DEFAULT OFF): the SAME-SUBSET Hinata discount
 // credit. Root cause it exists for (searched-design-deck-rollout.md §6, 2026-08-30): greedy
 // re-prices SEQUENTIALLY while every searched form prices plans STATICALLY at enumeration, and
@@ -2245,10 +2255,19 @@ inline bool M2ReconsiderEnabled()
 // ONLY, never the d0 leaf (the LeafReducerCreditEnabled law). Read by the provider gate
 // (DecisionProviders: ShouldEmitUntapRitual) and the solver (TurnSolver: sizing + credit) --
 // shared reader per the lockstep rule.
+//
+// ITS DEFAULT FOLLOWS MTG_HINATA_ALL_MAIN2 (2026-12-13, docs/design/hinata-all-main2-rootcause.md). Under the
+// all-main-2 policy there is no main-1/main-2 boundary to re-price a {Hinata, Reality Spasm.., Crackle} chain, so
+// without this credit the one-phase go-off is unfindable at ANY budget (hinata_gi22_t4_nodraws / _onephase: no
+// win instead of T4). It is the completeness half of that policy, not a separate lever: on whenever all-main-2 is
+// (env or a per-job heurarm arm), off otherwise -- so the two-main default is byte-identical. An explicit
+// MTG_HINATA_SUBSET_CREDIT=0/1, or a per-job arm of this slot, still wins.
 inline bool HinataSubsetCreditEnabled()
 {
-    static const bool env_on = EnvOn("MTG_HINATA_SUBSET_CREDIT");
-    return heurarm::Flag(heurarm::HINATA_SUBSET_CREDIT, env_on);
+    static const bool env_set = EnvSet("MTG_HINATA_SUBSET_CREDIT");
+    static const bool env_on  = EnvOn("MTG_HINATA_SUBSET_CREDIT");
+    const bool dflt = env_set ? env_on : HinataAllMain2Enabled();
+    return heurarm::Flag(heurarm::HINATA_SUBSET_CREDIT, dflt);
 }
 
 // MTG_FB_TAP -- firebreathing pumps TAP REAL SOURCES for what they spend (default ON; =0 restores

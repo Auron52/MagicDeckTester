@@ -29884,6 +29884,46 @@ static std::vector<int> LesserRitualCredits(const GameState& state, bool assume_
     return sums;
 }
 
+// ---- The SAME-PLAN MANA ROCK credit for {X} burn sizing (CollectActions' DirectDamage {X} branch) -------------
+//
+// A net-positive mana rock in hand (Sol Ring: {1} for {C}{C}) cast earlier in the SAME plan funds a bigger X:
+// the rock's first tap is same-turn mana (an artifact has no summoning sickness), and every subset gate already
+// credits it through the rock's Action::rock_mana. Only the {X} SIZING ignored it -- it read the board's pool
+// (plus the ritual / sac-crack credits) -- so "cast Sol Ring, then Crackle with Power off its mana" was never an
+// emitted X value and could not be a plan in ONE main phase at any budget. Under two mains the phase boundary
+// hid the hole (Sol Ring in main 1, a fresh enumeration with it on the board in main 2); under
+// MTG_HINATA_ALL_MAIN2 -- or any searched main reached with the rock still in hand, e.g. after a Remand's draw
+// breakpoint -- it is the only route (test/scenarios/hinata_remand_draws_the_kill.json, resume_at main2).
+// docs/design/hinata-all-main2-rootcause.md.
+//
+// Returns the distinct subset sums of the in-hand rocks' NET credits (produced per tap minus the rock's live
+// cost), in DESCENDING order, the empty subset (0) included -- so front() is "every rock first". {0} when no rock
+// nets mana (Mind Stone, Ancient Cornucopia: net <= 0 never grows X) -> the caller's ladder is unchanged. Over-
+// generation only, exactly like the ritual ladder: an X value reachable only with the rock is admitted to a plan
+// by the subset gates (which price the rock's rock_mana) iff the plan really casts it, and both apply worlds pay
+// the cast from the live board. MTG_X_ROCK_CREDIT=0 restores the hole (bisection only; DEFAULT ON).
+static std::vector<int> RockXCredits(const GameState& state)
+{
+    static const bool on = EnvOn("MTG_X_ROCK_CREDIT", true);
+    std::vector<int> sums{ 0 };
+    if (!on) { return sums; }
+    for (const Card& c : state.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !d->params.mana_rock || d->params.enters_tapped || c.IsLand()) { continue; }
+        const int net = ManaProducedPerTap(*d) - EffectiveCost(*d, state).ManaValue();
+        if (net <= 0) { continue; }
+        const std::size_t n = sums.size();
+        for (std::size_t k = 0; k < n; ++k)
+        {
+            const int v = sums[k] + net;
+            if (std::find(sums.begin(), sums.end(), v) == sums.end()) { sums.push_back(v); }
+        }
+    }
+    std::sort(sums.begin(), sums.end(), std::greater<int>());
+    return sums;
+}
+
 // ---- Surplus fill for an {X} PUMP trick (Luxurious Libation) --------------------------------
 //
 // Sibling of FillScaledCastFace above, and the same idea: once a subset is chosen its cost is
@@ -49527,6 +49567,31 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 std::sort(combined.begin(), combined.end(), std::greater<int>());
                 ritual_credit += sac_total;
                 xpool.wild    += sac_total;
+                lesser_credits.swap(combined);
+            }
+            // ...and the SAME-PLAN MANA ROCKS (RockXCredits: Sol Ring cast first funds the X), combined with every
+            // (ritual, crack) sum above in the same way: the full pass sizes with every rock, each other sum gets
+            // its own pass. {0} without a net-positive rock in hand -> byte-identical.
+            const std::vector<int> rock_sums = RockXCredits(state);
+            if (rock_sums.size() > 1)
+            {
+                std::vector<int> rit{ ritual_credit };
+                rit.insert(rit.end(), lesser_credits.begin(), lesser_credits.end());
+                const int rock_total = rock_sums.front();   // descending: the first is every rock
+                std::vector<int> combined;
+                for (int r : rit)
+                {
+                    for (int c : rock_sums)
+                    {
+                        const int v = r + c;
+                        if (v != ritual_credit + rock_total
+                            && std::find(combined.begin(), combined.end(), v) == combined.end())
+                        { combined.push_back(v); }
+                    }
+                }
+                std::sort(combined.begin(), combined.end(), std::greater<int>());
+                ritual_credit += rock_total;
+                xpool.wild    += rock_total;
                 lesser_credits.swap(combined);
             }
             // ASSUMED Hinata must herself be cast by the subset this sizing feeds, so her own mana
