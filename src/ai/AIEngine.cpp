@@ -6229,13 +6229,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                [&](const Card& c) { return c.m_number == cast_num; }));
         if (paid_mana_buyback && BpPutInHandEnabled())
         {
-            rdb_hand.erase(std::remove(rdb_hand.begin(), rdb_hand.end(), cast_num), rdb_hand.end());
+            TurnSolver::ForgetReturningCard(rdb_hand, cast_num);
         }
         if (buyback_rider_num > 0 && state.spells_cast_this_turn > spells_before_buyback
             && BpPutInHandEnabled())
         {
-            rdb_hand.erase(std::remove(rdb_hand.begin(), rdb_hand.end(), buyback_rider_num),
-                           rdb_hand.end());
+            TurnSolver::ForgetReturningCard(rdb_hand, buyback_rider_num);
         }
         // MTG_LINE_PAY_AUDIT: a cast of the audited plan that did not happen BECAUSE ITS OWN COST no longer pays
         // on this board (a probe on a copy) -- a payment shortfall, not a legality refusal.

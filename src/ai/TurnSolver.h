@@ -2699,6 +2699,22 @@ public:
             return true;
         }), snapshot.end());
     }
+    // A CARD THAT RETURNS TO HAND AS ITS OWN CAST RESOLVES (a paid buyback, Remand's X) leaves the
+    // per-cast window so its return reads as new hand material (both worlds: ApplyPlanDirect's
+    // apply_one and AIEngine's cast_by_name -- lockstep). HandGainedACard reads an EMPTY snapshot as
+    // "no snapshot was taken", but this snapshot WAS taken (every caller erases under
+    // BpPutInHandEnabled, which BreakpointHandSnapshotWanted includes), so emptying it must still read
+    // as a real empty hand. THE HOLE (Buyback 2026-12-13): Sprout Swarm as the ONLY card in hand,
+    // bought back -- the erase emptied the snapshot, the hand-entry breakpoint never armed, and the
+    // returned Sprout could not be recast in the same main phase at any budget, so the deck's
+    // Anvil + Crystal + convoke token loop was unfindable (test/scenarios/buyback_sprout_recast_*).
+    // The marker matches no real card number, so every membership consumer reads "nothing was in hand".
+    static constexpr int kEmptyHandSnapshot = -2147483647 - 1;
+    static void ForgetReturningCard(std::vector<int>& snapshot, int number)
+    {
+        snapshot.erase(std::remove(snapshot.begin(), snapshot.end(), number), snapshot.end());
+        if (snapshot.empty()) { snapshot.push_back(kEmptyHandSnapshot); }
+    }
     // THE LIBRARY-TOP TWIN of HandGainedACard (Courser of Kruphix, 2026-10-15): a playable top land
     // exists NOW that was not the playable top at the snapshot (`top_snapshot` = PlayableTopLandNumber
     // taken at the same points as the hand snapshot; 0 = none was playable), and the drop is open and

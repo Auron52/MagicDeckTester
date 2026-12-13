@@ -34215,6 +34215,10 @@ static bool BpPlainCantripSiteEnabled()
 // Both sides read THIS function; there is deliberately no second flag.
 // MTG_BP_NEST_REARM (DEFAULT ON; =0 -> the step-6c one-pass loop, byte-identical): Blood Sun step 6d's nested
 // acquisition re-arm in ApplyPlanDirect's deferred re-solve loop (see deferred_nest_rearm). Kept as the A/B hatch.
+// The termination guarantee for a self-return nested re-arm (deferred_self_return in ApplyPlanDirect): far above any
+// kill a resource-neutral recast loop needs (one Saproling per pass against a 20-life opponent), so it never decides
+// a line; it only bounds a continuation that never chooses its empty plan.
+constexpr int kSelfReturnPassCeiling = 128;
 static bool BpNestRearmOn()
 {
     static const bool on = EnvOn("MTG_BP_NEST_REARM", true);
@@ -82631,6 +82635,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // a sink; an INLINE continuation nested inside it (depth + 2) keeps its old rule. Plain cantrips are NOT in
     // this class: their recorded-world nested resolution is the inline site-0 one (cantrip_breakpoint).
     bool deferred_nest_rearm = false;
+    // ...and whether that nested re-arm is a card back in hand from its OWN resolution (a paid buyback; see the
+    // site-10 arming at the end of apply_one). Such a pass is not bound by the 5-pass cap: each pass is one more
+    // recast the continuation's search CHOSE over its always-offered empty plan, and a resource-neutral loop (Anvil +
+    // Memory Crystal + convoke tokens: every Sprout Swarm pays for the next) needs as many passes as the kill needs
+    // tokens. kSelfReturnPassCeiling only guarantees termination should a continuation never choose to stop.
+    bool deferred_self_return = false;
+    bool cont_self_return     = false;   // the CURRENT pass of the deferred loop was armed by a self-return
     bool in_deferred_cont    = false;   // this loop's continuation is being applied
     int  deferred_cont_base  = 0;       // cont_apply_depth when it started
     int  cont_apply_depth    = 0;       // apply_continuation_{precasts,plan,activations} active
@@ -84132,6 +84143,25 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 canonaudit::RecordWho(site, who, /*hard=*/false, host_tag, g_apply_caller_line);
             }
         }
+        // THE PLAYOUT RECASTS A SELF-RETURNED CARD (Buyback 2026-12-13). Beyond the horizon (a HorizonLeaf plan:
+        // `plan.horizon_leaf`, set only on the depth <= 0 greedy leaf, the permitted playout policy) a rollout's
+        // continuation was always EMPTY, so a bought-back Sprout Swarm was cast once per main in every playout and the
+        // value of an imprinted Semblance Anvil (the token loop a turn later) was invisible to every leaf. The playout
+        // now plays the continuation of a self-return pass with that same permitted greedy (Solve, HorizonLeaf), whose
+        // plans always include the empty one. Scoped to the self-return pass: every other class keeps its EMPTY
+        // playout continuation. Never inside the search window (horizon_leaf is set only at depth <= 0).
+        if (!resolved && cont_self_return && plan.horizon_leaf && g_rollout_nest > 0 && site == 10
+            && !s_human_play && !EquipRouteDfsActive() && !AlchemistComboRouteInProgress())
+        {
+            // The playout turn's frame: SimulateToEnd plays a depth <= 0 rollout turn without pushing a search frame
+            // (see t_echo_rollout_turn_depth), so the innermost frame is still the searcher whose candidate launched
+            // the rollout. `plan.horizon_leaf` is the record that THIS turn is the depth-0 playout, so the frame is
+            // opened at 0 for the playout's own decision -- never inside the window.
+            greedywindow::Frame _playout_turn(0);
+            out = TurnSolver::Solve(state, is_pre_combat, TurnSolver::GreedyPermit(TurnSolver::GreedySite::HorizonLeaf, 0));
+            out.horizon_leaf = true;
+            resolved = true;
+        }
         if (!resolved)
         {
             out              = TurnSolver::Plan{};
@@ -85230,16 +85260,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // return, including when this cast also draws (Whispers of the Muse).
         if (IsManaBuyback(def, tutor_target) && !remand_countered && BpPutInHandEnabled())
         {
-            hand_at_cast.erase(std::remove(hand_at_cast.begin(), hand_at_cast.end(), cast_number),
-                               hand_at_cast.end());
+            TurnSolver::ForgetReturningCard(hand_at_cast, cast_number);
         }
         if (tutor_target == "buyback:counter" && remand_def != nullptr && BpPutInHandEnabled())
         {
             for (const Card& rider : ap.hand)
             {
                 if (rider.m_name != remand_def->card.m_name) { continue; }
-                hand_at_cast.erase(std::remove(hand_at_cast.begin(), hand_at_cast.end(), rider.m_number),
-                                   hand_at_cast.end());
+                TurnSolver::ForgetReturningCard(hand_at_cast, rider.m_number);
                 break;
             }
         }
@@ -88214,7 +88242,17 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // entering) has created a new option just as a card entering hand does -- same site,
         // same window, same shared predicate (TopLandNewlyPlayable; executor twin put_in_hand_armed).
         if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }   // the Niv loop -- see _dtf_cast
-        if (BpPutInHandEnabled() && !s_human_play && semantic_sink_empty()
+        // A CARD BACK IN HAND FROM ITS OWN RESOLUTION (a paid buyback; Buyback 2026-12-13) may arm from the TOP of the
+        // deferred loop's continuation too -- the Blood Sun 6d nested re-arm (acq_arm_ok / note_acq_nest_rearm), so the
+        // returned card is recast in the same main as often as the continuation chooses. Without it the site-10
+        // continuation ran ONE pass, so a bought-back Sprout Swarm was cast at most twice per main in every rollout and
+        // the Anvil + Crystal + convoke token loop was invisible to the search at any budget
+        // (test/scenarios/buyback_sprout_recast_*.json). Scoped to the self-return: every other site-10 class keeps
+        // the main-level-only arming it was measured with.
+        const bool self_back = cast_number > 0
+            && std::any_of(ap.hand.begin(), ap.hand.end(), [&](const Card& hc) { return hc.m_number == cast_number; });
+        const bool self_returned = self_back && BpNestRearmOn() && deferred_cont_top();
+        if (BpPutInHandEnabled() && !s_human_play && (semantic_sink_empty() || self_returned)
             && !deferred_cantrip_resolve
             && !TurnSolver::ParamKeyedDrawClass(state, def)
             && (TurnSolver::HandGainedACard(hand_at_cast, state)
@@ -88230,6 +88268,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         {
             note_passive_deferred(); deferred_cantrip_resolve = true;
             deferred_cantrip_site    = &def;
+            if (self_returned) { note_acq_nest_rearm(); }
+            deferred_self_return = self_back;
             // A PUT-ONLY arming binds the EMPTY hand snapshot (every card reads as new; the snapshot
             // consumers stand down) -- the tutor-to-top precedent above: the cards this continuation
             // exists for are OLD hand cards (the Visionary the Wave's Archdruid now pays for), and a
@@ -91617,9 +91657,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // The pass cap does not bind an extra-drop re-arm under a Fastbond (DropRearmUnbounded: the lands bound it).
     while (deferred_cantrip_resolve
            && (top_first_pass || deferred_top_rearm || deferred_drop_rearm || deferred_nest_rearm || partition_loop)
-           && (top_reset_passes++ <= 4 || (deferred_drop_rearm && TurnSolver::DropRearmUnbounded(state))))
+           && (top_reset_passes++ <= 4 || (deferred_drop_rearm && TurnSolver::DropRearmUnbounded(state))
+               || (deferred_nest_rearm && deferred_self_return && top_reset_passes <= kSelfReturnPassCeiling)))
     {
         top_first_pass    = false;
+        cont_self_return  = deferred_self_return;
+        deferred_self_return = false;
         deferred_top_rearm = false;
         deferred_drop_rearm = false;
         deferred_nest_rearm = false;
@@ -96937,9 +96980,19 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     bool any_reducer = false;
     for (const Action& ra : cands)
     {
+        // Memory Crystal (reduces_buyback_generic) and an imprinting Semblance Anvil (anvil_spell_discount) are
+        // same-turn reducers too: CountSameTurnReducers / SameTurnReducerDiscountFor already price them (and
+        // LineReducerCredit lists them), but this gate left them out, so the credit never ran here and a subset
+        // payable only AFTER its own Anvil/Crystal resolves was refused by the flat pool. THE HOLE (Buyback
+        // 2026-12-13, test/scenarios/buyback_sprout_recast_anvil_combo.json): five lands, Crystal out, hand
+        // Anvil + Spell Burst + Sprout -- "Anvil imprinting Burst + Sprout with buyback" costs {3} + {G} live,
+        // but the flat bill was {3} + {2}{G} = 6, so the deck's combo turn was never enumerated at any budget.
+        // Optimistic like the rest of this credit (it can only ADD subsets; the apply validates).
         if (ra.def && (!ra.def->params.reduces_spell_color.empty()
                        || !ra.def->params.reduces_spell_subtype.empty()
-                       || ra.def->params.chooses_creature_type))
+                       || ra.def->params.chooses_creature_type
+                       || ra.def->params.reduces_buyback_generic > 0
+                       || ra.def->params.anvil_spell_discount > 0))
         { any_reducer = true; break; }
     }
     // ...and Patrician Geist (cast or Vial-put) beside a graveyard cast it would discount.
