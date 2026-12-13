@@ -24,7 +24,8 @@
   "validate_line": "cast=Utopia Sprawl",
   "expect_verdict": "choose",
   "env": {
-    "MTG_BUYBACK_SPRAWL_COLORS": "1"
+    "MTG_BUYBACK_SPRAWL_COLORS": "1",
+    "MTG_BUYBACK_SPRAWL_BLUE_RULE": "0"
   },
   "expect_variants": 2
 }

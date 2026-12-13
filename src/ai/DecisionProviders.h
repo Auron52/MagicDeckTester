@@ -5814,6 +5814,9 @@ public:
 // Buyback's Sprout Swarm may be recast repeatedly in one main phase. Its provider
 // stops offering paid recasts once the existing board can win at the next attack.
 // This is a payoff bound, not a cap on the printed spell or on human play.
+// The USER's prunes (2026-12-12, DEFAULT ON since 2026-12-13): Pool-first fetches, the Sprawl blue rule, Anvil
+// fodder, and the KEEP BUCKETS (buybackbuckets::KeepKeys, DecisionProviders.cpp) that drive the cleanup discard
+// and Brainstorm's put-back fan. Human play and MTG_UNPRUNED keep every legal option.
 class BuybackProvider : public DeckProvider
 {
 public:
@@ -5851,6 +5854,7 @@ public:
         const std::vector<std::string>* required_pieces) const override;
     std::vector<int> CleanupDiscardCandidates(const GameState& s,
         const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
     bool PutBackRankingPerCard(const GameState& s) const override;
     std::vector<int> PutBackRanking(const GameState& s, int controller) const override;
     bool PutBackSingleCandidate(const GameState& s) const override;

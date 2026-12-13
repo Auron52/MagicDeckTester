@@ -60,9 +60,6 @@
   "budget_ms": 3000,
   "max_turns": 5,
   "expect_win_turn": 5,
-  "env": {
-    "MTG_BUYBACK_BRAINSTORM_SINGLE": "1"
-  },
   "expect_log_sequence": [
     "T4 MAIN_1 CAST_SPELL Brainstorm",
     "REVEAL Brainstorm (put back): Forest, Forest",

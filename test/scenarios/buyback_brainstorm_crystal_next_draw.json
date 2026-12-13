@@ -30,9 +30,6 @@
   "budget_ms": 20,
   "max_turns": 1,
   "show_log": true,
-  "env": {
-    "MTG_BUYBACK_BRAINSTORM_TWO_PLANS": "1"
-  },
   "expect_log_sequence": [
     "T1 MAIN_1 CAST_SPELL Brainstorm",
     "REVEAL Brainstorm (put back): Memory Crystal, Spell Burst"

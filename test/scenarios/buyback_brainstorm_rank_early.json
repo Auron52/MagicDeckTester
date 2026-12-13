@@ -10,10 +10,6 @@
   "depth": 0,
   "budget_ms": 20,
   "max_turns": 1,
-  "env": {
-    "MTG_BUYBACK_BRAINSTORM_SINGLE": "1",
-    "MTG_BUYBACK_DISCARD_ORDER": "1"
-  },
   "battlefield": [],
   "lands_played_this_turn": 1,
   "hand": [
@@ -36,6 +32,6 @@
   },
   "expect_log_sequence": [
     "CAST_SPELL Brainstorm",
-    "REVEAL Brainstorm (put back): Exploration, Birds of Paradise"
+    "REVEAL Brainstorm (put back): Island, Exploration"
   ]
 }
