@@ -1,4 +1,5 @@
-"""Useful-line evidence for fresh1017's EARLIER games: replay each at d8/b0 in both arms (one pooled big batch).
+"""(D8_SRC / D8_KINDS / D8_OUT: also used for later/lost backstops; verdict recovers / A-d8-miss.)
+Useful-line evidence for fresh1017's EARLIER games: replay each at d8/b0 in both arms (one pooled big batch).
 
 USER ruling (handoff 12-12): an original-arm d8/b0 miss of a line A finds is what justifies A's cost. For each
 game A won earlier at play settings: if the ORIGINAL at d8/b0 still cannot reach A's play-setting turn, the gain is
@@ -9,17 +10,19 @@ from pathlib import Path
 import copy, datetime, hashlib, json, os, subprocess
 root = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
 s8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
-src = s8 / 'fresh1017'
-d = s8 / 'earlier1022'
+SRCRUN = os.environ.get('D8_SRC', 'fresh1017')
+KINDS = set(os.environ.get('D8_KINDS', 'earlier').split(','))
+src = s8 / SRCRUN
+d = s8 / os.environ.get('D8_OUT', 'earlier1022')
 d.mkdir()
 fm = json.loads((src / 'meta.json').read_text())
 binary = Path(fm['binary'])
 assert hashlib.sha256(binary.read_bytes()).hexdigest() == fm['binary_sha256']
 res = json.loads((src / 'result.json').read_text())
 targets = [(deck, c['gi'], c['old_wt'], c['new_wt']) for deck, r in sorted(res['decks'].items())
-           for c in r['changes'] if c['kind'] == 'earlier']
+           for c in r['changes'] if c['kind'] in KINDS]
 tmpl = {}
-for j in json.loads((src / 'manifest.json').read_text())['jobs']:
+for j in json.loads((s8 / 'fresh1017' / 'manifest.json').read_text())['jobs']:
     arm, rest = j['name'].split('__', 1)
     tmpl.setdefault((rest.rsplit('_fresh_c', 1)[0], arm), j)
 jobs = []
@@ -58,7 +61,8 @@ for deck, gi, po, pn in targets:
         rows.append(dict(deck=deck, gi=gi, missing=True)); continue
     sc = lambda w: w if w > 0 else 9
     rows.append(dict(deck=deck, gi=gi, play_old=po, play_new=pn, d8_old=o['wt'], d8_new=n['wt'], same_digest=o['digest'] == n['digest'],
-                     verdict='original-d8-miss' if sc(o['wt']) > sc(pn) else 'budget-efficiency'))
+                     verdict=('original-d8-miss' if sc(o['wt']) > sc(pn) else 'budget-efficiency') if sc(pn) < sc(po) else
+                     ('recovers' if sc(n['wt']) <= sc(po) else 'A-d8-miss')))
 meta.update(status='COMPLETE' if rc == 0 else 'FAILED', engine_own_exit=rc, rows=rows,
             completed_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
 (d / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n')

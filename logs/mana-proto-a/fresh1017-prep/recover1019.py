@@ -14,22 +14,23 @@ tag, targets = sys.argv[1], [(t.split(':')[0], int(t.split(':')[1])) for t in sy
 d = s8 / ('recover1019-' + tag)
 d.mkdir()
 fm = json.loads((src / 'meta.json').read_text())
-binary = Path(fm['binary'])
-assert hashlib.sha256(binary.read_bytes()).hexdigest() == fm['binary_sha256']
+binary = Path(os.environ.get('RECOVER_BINARY', fm['binary']))   # RECOVER_BINARY: a candidate build (sha recorded)
+bin_sha = hashlib.sha256(binary.read_bytes()).hexdigest()
+assert 'RECOVER_BINARY' in os.environ or bin_sha == fm['binary_sha256']
 tmpl = {}
 for j in json.loads((src / 'manifest.json').read_text())['jobs']:
     arm, rest = j['name'].split('__', 1)
     tmpl.setdefault((rest.rsplit('_fresh_c', 1)[0], arm), j)
 jobs = []
 for deck, gi in targets:
-    for arm in ('old', 'trial'):
+    for arm in os.environ.get('RECOVER_ARMS', 'old,trial').split(','):
         j = copy.deepcopy(tmpl[(deck, arm)])
         j.update(name=f'{arm}__{deck}_{gi}_d8b0', games=1, seed=gi, game_index=gi, depth=8, budget_ms=0,
                  ignore_play_profile=True)
         jobs.append(j)
 (d / 'manifest.json').write_text(json.dumps(dict(same_seed_inflight=0, jobs=jobs), indent=2) + '\n')
 meta = dict(status='RUNNING', started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(), binary=str(binary),
-            binary_sha256=fm['binary_sha256'], targets=[f'{a}:{b}' for a, b in targets], workers=2, rss_cap_gb=16,
+            binary_sha256=bin_sha, targets=[f'{a}:{b}' for a, b in targets], workers=2, rss_cap_gb=16,
             scope='d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.')
 (d / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n')
 env = dict(os.environ, MTG_FD_ORACLE='1', MTG_MANA_SOLVER_PLAY_STATS='1', MTG_DUMP_UNITS='1')

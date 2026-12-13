@@ -445,7 +445,28 @@ bool RealiseAddedManaOrder(const GameState& state, TurnSolver::Plan& plan, bool 
         landed = TurnSolver::BoardWithPlanLandDrop(state, plan);
         board = &landed;
     }
-    const LineQuery q = BuildLineQuery(*board, plan, pre_combat);
+    // A land-first searched drop is judged on the board the apply casts on. The executor realises
+    // this order AFTER its land drop (AIEngine: land_to_play cleared, landed board); the search's
+    // ApplyPlanDirect realises it BEFORE ApplyPlanDirectBody plays the land. Deciding on two boards
+    // made the board-dependent ideal order (Aura hosts, life-gain rule, Weather ladder) differ, so
+    // the search scored one cast order and the executor played another (fd1024: AA1505725 and
+    // EDF1504558 trial-only fd-diverge). Mirror the executor's contract: query the landed board with
+    // the land cleared, and write back only the actions and order -- the plan keeps its land and
+    // land_slot 0, so the apply still plays the land first.
+    TurnSolver::Plan landed_plan;
+    const TurnSolver::Plan* qplan = &plan;
+    if (pre_combat && plan.land_decided && !plan.land_to_play.empty() && plan.land_slot == 0)
+    {
+        landed = TurnSolver::BoardWithPlanLandDrop(state, plan);
+        if (landed.ActivePlayer().lands_played_this_turn > state.ActivePlayer().lands_played_this_turn)
+        {
+            board = &landed;
+            landed_plan = plan;
+            landed_plan.land_to_play.clear();
+            qplan = &landed_plan;
+        }
+    }
+    const LineQuery q = BuildLineQuery(*board, *qplan, pre_combat);
     int conflicts = 0;
     const std::vector<int> order = ResourceIdealOrder(q, &conflicts);
     bool changed = false;
@@ -459,7 +480,7 @@ bool RealiseAddedManaOrder(const GameState& state, TurnSolver::Plan& plan, bool 
     // changed by PlanInOrder; keep every other pin's storage and lifetime intact.
     plan.actions = std::move(realised.actions);
     plan.searched_order = realised.searched_order;
-    plan.land_slot = realised.land_slot;
+    if (qplan == &plan) { plan.land_slot = realised.land_slot; }
     return true;
 }
 
