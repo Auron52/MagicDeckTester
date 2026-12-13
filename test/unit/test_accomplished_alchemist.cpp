@@ -4152,6 +4152,42 @@ TEST_CASE("Weather flex: the exact walk credits the Alchemist late, for the life
     }
 }
 
+// USER 2026-12-13, rule D's Weather the Storm special case in A's ideal order: "It should be cast as late as we
+// can, but before the Alchemist tap or alternatively after one other spell should also work ... Putting it either
+// last or first is not correct." Default = after one spell (when that still precedes the tap); the
+// MTG_MANA_IDEAL_WEATHER_LATE comparison arm = the latest slot before the Alchemist's first tap.
+TEST_CASE("mana ideal order: Weather the Storm after one spell (default) or latest before the Alchemist tap (late arm)")
+{
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    auto arranged = [](const GameState& s, const std::vector<std::string>& names, bool late)
+    {
+        heurarm::t_arm[heurarm::MANA_IDEAL_WEATHER_LATE] = late ? 1 : 0;
+        std::vector<Action> acts;
+        std::vector<int> ord;
+        for (const std::string& n : names) { ord.push_back(static_cast<int>(acts.size())); acts.push_back(PaidCastAa(n)); }
+        int conflicts = 0;
+        ApplyManaIdealCastArrangement(s, acts, ord, &conflicts);
+        CHECK(conflicts == 0);
+        std::vector<std::string> out;
+        for (int i : ord) { out.push_back(acts[static_cast<std::size_t>(i)].card_name.str()); }
+        return out;
+    };
+    using V = std::vector<std::string>;
+    // Six Forests: Sliver, Sliver, Weather (storm 2 -> 9 life) off the Forests; Staff {3} needs the Alchemist.
+    GameState s = FlexBoardAa(6);
+    const V first{ "Weather the Storm", "Muscle Sliver", "Muscle Sliver", "Staff of Domination" };
+    CHECK(arranged(s, first, false) == V{ "Muscle Sliver", "Weather the Storm", "Muscle Sliver", "Staff of Domination" });
+    CHECK(arranged(s, first, true) == V{ "Muscle Sliver", "Muscle Sliver", "Weather the Storm", "Staff of Domination" });
+    // Never last: input with Weather last is moved ahead of the Staff (the Alchemist's tap) in both arms.
+    const V last{ "Muscle Sliver", "Muscle Sliver", "Staff of Domination", "Weather the Storm" };
+    CHECK(arranged(s, last, false) == V{ "Muscle Sliver", "Weather the Storm", "Muscle Sliver", "Staff of Domination" });
+    CHECK(arranged(s, last, true) == V{ "Muscle Sliver", "Muscle Sliver", "Weather the Storm", "Staff of Domination" });
+    // No Alchemist tap at all (ten Forests pay everything): both arms take the after-one-spell slot, never last.
+    GameState rich = FlexBoardAa(10);
+    CHECK(arranged(rich, last, false) == V{ "Muscle Sliver", "Weather the Storm", "Muscle Sliver", "Staff of Domination" });
+    CHECK(arranged(rich, last, true) == V{ "Muscle Sliver", "Weather the Storm", "Muscle Sliver", "Staff of Domination" });
+}
+
 TEST_CASE("Weather flex (DEFAULT OFF): Weather preferred last; an untapper moves behind it only when the mana needs it")
 {
     // Off / gw: the plain ranks. gw puts Crab Umbra ahead of Weather and the Alchemist burns for one blue.

@@ -181,6 +181,24 @@ rewrite around one seed. Re-open only if fresh1017 shows a systematic Cyclone/Go
 - fresh1036 still running (b2h0nloap; cron 9a41a437).
 - Note: scripts/box_lane.sh is not executable on this mount; call it as `bash scripts/box_lane.sh`.
 
+**Session 2026-12-13 11:15 UTC -- update:**
+- Weather build done: S8/mtg-i133-weather (sha 218dfd1e..., src = 1bd7a5834, no memo). Small smoke weather1037s
+  (60 AA games/arm): old arm 60/60 identical, 0 FD, wdef/wlate 0 fingerprints moved (the case is rare in A-added
+  plans; 60 games prove nothing). Unit test added ("mana ideal order: Weather the Storm after one spell (default) or
+  latest before the Alchemist tap (late arm)"): 6 Forests + Alchemist, Sliver/Sliver/Weather/Staff -> default
+  [Sliver, Weather, Sliver, Staff], late [Sliver, Sliver, Weather, Staff]; Weather-last input is moved ahead of the
+  tap; no-tap board -> after one spell in both arms. mtg-test manasolve + accomplished_alchemist + mana_payment
+  files: 277/277 cases, 20,150 assertions pass.
+- Memo agent DONE, KEPT: bff1e0c0f (cpu branch), cherry-picked here as 46e1a0679 (its parent's src tree ==
+  bf60f2365's). 183/183 games identical (wt, digest, units) vs c3 over 11 decks; check mode 3,847,880 hits, 0
+  mismatches; Goblins CPU 0.842 (63 games), 0.745 on the 10 scaled-query games; other decks noise. Scratch
+  S8/memo1038/. Fires only on scaled-land decks (Goblins, MerfolkTurns, Beasts, BlackDrain, MazesEnd).
+- fresh1036 first attempt hit the 30 GB RSS cap at 10:51 UTC (exit 137; RSS grew 20.6 -> 27.1 -> 30 GB over 1.6 h at
+  24 workers), 8,942/13,800 jobs complete. Resumed with the generalised resume script
+  logs/mana-proto-a/fresh1017-prep/resumeN.py (FRESH_NAME=fresh1036 RESUME_WORKERS=20 RESUME_RSS_CAP_GB=30; 4,858
+  jobs = 2,429 paired chunks; worker exception = memory), analyze1017 chained (task b8wxcumr4).
+- Next: weather1037 full on mtg-i133-weather after fresh1036; build i134 (memo + Weather) for later runs.
+
 ## Current source and validation
 
 Published host fix **205074f8a4063001192b2c766c4503ea4a27f102**, parent7589.
