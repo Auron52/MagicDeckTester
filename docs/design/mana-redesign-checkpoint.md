@@ -128,9 +128,13 @@ jobs; `resume1018.py` (24 workers, recorded exception) re-ran both arms of the 6
   units identical; trial CPU 0.849 of base (Gods 0.795, Goblins 0.879, Bruna 0.889, MeliraPod 0.917, Elves 0.924,
   EDF 0.936, AA 0.942). Rejected: scaled refusal memo in Solve (key costs what it saves). Next Goblins lever (not
   built): refusal memo at AskImpl on the fast-probe key (92-98% of scaled solves repeat); a similar memo was
-  reverted before for key-maintenance risk (d9ae2cf26). Population identity + CPU check `cpupop1034.py`
-  (69 decks x 500 trial games, base vs c3, S8/cpupop1034/) queued behind later1027's d8 tail; old-arm sample
-  S8/cpu1032/fin-*-old queued in the small lane. Merge onto the main proto branch after both pass.
+  reverted before for key-maintenance risk (d9ae2cf26). Agent follow-up: 98 more trial games (fresh seeds) and 28
+  OLD-arm games identical. **cpupop1034 (69 decks x 500 fresh1017 trial games, base vs c3, pooled, 32 workers):
+  34,500 games, 0 differing (win turn, digest, units); trial in-game CPU 0.960 of base** (per deck 0.85-0.997:
+  EDF 0.850, Bruna 0.857, Goblins 0.909, Gods 0.915, MeliraPod 0.959, AA 0.976; BloodSun, 37% of base CPU, 0.995).
+  With A at ~1.12x the original, that removes about a third of A's overhead. Summary
+  logs/mana-proto-a/fresh1017-complete/cpupop1034/. **Cherry-picked onto wip/mana-proto-a-20261210 as 9d3d37a2f 472f6764e aa1933d01**
+  (HEAD:src == 29f86ce93:src, the measured tree).
 - **fd1028 follow-up gap (not root-caused, win turn unaffected):** EDF1504558 T4 -- the solver answers UNPAYABLE for
   the land-step query on the pre-land board and PAYABLE for the identical line on the landed board (land step's
   synthetic source, ResourceSolver.cpp ~1006, avail=64, shifted bill times). Evidence S8/fd1028/e1504558-rt(-on).
