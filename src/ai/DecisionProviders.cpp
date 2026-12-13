@@ -3751,16 +3751,13 @@ static bool CgOrchardReaderFoldOn()
 
 bool CreatureGivingProvider::RestrictsSelectedPrefixActions() const { return CgOrchardReaderFoldOn(); }
 
-bool CreatureGivingProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
-    const std::vector<int>& sel, bool) const
+// The reader test shared by both routes that put a bare Orchard tap ahead of a plan's casts. `acts` are the plan's
+// OTHER actions (the casts that follow the tap); `prefix` is the board those casts see.
+static bool CgOrchardTapIsRead(const GameState& prefix, const std::vector<const Action*>& acts)
 {
-    if (!CgOrchardReaderFoldOn()) { return true; }
-    bool bank = false;
-    for (int j : sel)
+    for (const Action* a : acts)
     {
-        const Action& a = cands[static_cast<std::size_t>(j)];
-        if (TurnSolver::IsOrchardPreCastTap(a)) { bank = true; continue; }
-        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        const CardDefinition* d = a->def != nullptr ? a->def : CardDatabase::Instance().LookupInterned(a->card_name);
         if (d == nullptr) { continue; }
         const CardParams& q = d->params;
         if (q.etb_opp_creatures_debuff > 0 || q.sacrifice_land || q.etb_bounce_land
@@ -3768,7 +3765,6 @@ bool CreatureGivingProvider::SelectedPrefixActionsAllowed(const GameState& prefi
             || q.opp_dies_life_loss > 0)
         { return true; }
     }
-    if (!bank) { return true; }
     for (const Permanent& p : prefix.battlefield)
     {
         if (p.controller_index != prefix.active_player_index) { continue; }
@@ -3785,6 +3781,37 @@ bool CreatureGivingProvider::SelectedPrefixActionsAllowed(const GameState& prefi
         if (d != nullptr && d->params.etb_bounce_land) { return true; }
     }
     return false;
+}
+
+bool CreatureGivingProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+    const std::vector<int>& sel, bool) const
+{
+    if (!CgOrchardReaderFoldOn()) { return true; }
+    bool bank = false;
+    std::vector<const Action*> rest;
+    rest.reserve(sel.size());
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (TurnSolver::IsOrchardPreCastTap(a)) { bank = true; } else { rest.push_back(&a); }
+    }
+    return !bank || CgOrchardTapIsRead(prefix, rest);
+}
+
+// The COLLECTION-PREFIX route (TurnSolver ForEachOrchardCollectionPrefix: the searched host's EnumeratePlans and
+// the playout's SolveCrackFirst) applies one or more Orchard taps to the board FIRST and then collects the tail on
+// the post-tap board, so its taps never reach SelectedPrefixActionsAllowed. Without this hook the {taps} + {idle
+// tail} plan stayed on the menu (2HG smoke d5 gi7, reg d3 s2002 gi51: a turn-1 bare tap with only the Orchard
+// out). Same fold, same argument: the tail plays on the post-tap board, so the drain-watcher / bigger-source /
+// bounce-land checks read exactly the board the casts see.
+bool CreatureGivingProvider::CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
+    bool) const
+{
+    if (!CgOrchardReaderFoldOn()) { return true; }
+    std::vector<const Action*> rest;
+    rest.reserve(tail.size());
+    for (const Action& a : tail) { if (!TurnSolver::IsOrchardPreCastTap(a)) { rest.push_back(&a); } }
+    return CgOrchardTapIsRead(prefix, rest);
 }
 
 bool StuffyDollProvider::RestrictsCollectedActions() const { return StuffyMainSplitOn() || StuffyEscapeScryPruneOn(); }

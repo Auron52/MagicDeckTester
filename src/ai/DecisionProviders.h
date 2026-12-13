@@ -2642,6 +2642,8 @@ public:
     bool RestrictsSelectedPrefixActions() const override;
     bool SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
                                       const std::vector<int>& sel, bool is_pre_combat) const override;
+    bool CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
+                                     bool is_pre_combat) const override;
 };
 
 // FiveColour (5-colour domain/goodstuff): eleven fetchlands feeding six shocks, two triomes and
