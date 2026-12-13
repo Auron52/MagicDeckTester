@@ -76077,9 +76077,64 @@ bool TurnSolver::ApplyOrchardPreCastTaps(GameState& scratch, const std::vector<A
     return true;
 }
 
+// FORBIDDEN ORCHARD ON THE WHOLE-TURN PREPAY (a rules fix, 2026-12-13). Forbidden Orchard: "Whenever you tap
+// Forbidden Orchard for mana, target opponent creates a 1/1 colorless Spirit creature token." Every committed mana
+// tap makes the Spirit. The joint prepay below taps through TapForCostBacktrack, which (unlike TapForCostShared's
+// wrapper, ManaPayment.cpp) fires no Orchard trigger, so an Orchard spent by the prepay made NO Spirit -- and,
+// being tapped, it made none at the last priority either. Creature Giving d0 s1001 gi77 T3: {Azorius Chancery,
+// Birds, Birds} prepaid off Temple Garden + Forbidden Orchard, no Spirit, Massacre Wurm a Spirit short on T4,
+// the win a turn late. Both apply worlds (ApplyPlanDirect, AIEngine::TakeTurn) call this function, so they stay
+// in lockstep. The guard routes any trigger fired inside (a nested TapForCostShared) into a private queue it
+// discards, then makes exactly one Spirit per Orchard of ours that the prepay left tapped and found untapped. A
+// failed rung restores the battlefield, so the diff counts only the taps the prepay committed. The recursion through
+// the mana oracle's engine step is one prepay: only the outermost call diffs.
+namespace {
+struct PrepayOrchardTriggers
+{
+    static thread_local int depth;
+    GameState& s;
+    const bool outer;
+    int* const prior_queue;
+    int queued = 0;
+    std::vector<int> untapped;
+    explicit PrepayOrchardTriggers(GameState& st)
+        : s(st), outer(depth++ == 0), prior_queue(g_deferred_orchard_spirits)
+    {
+        if (!outer) { return; }
+        g_deferred_orchard_spirits = &queued;
+        if (LandNonManaAbilitiesSuppressed(s)) { return; }
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != s.active_player_index || p.tapped) { continue; }
+            if (IsForbiddenOrchard(CardDatabase::Instance().LookupCached(p.card))) { untapped.push_back(p.card.m_number); }
+        }
+    }
+    ~PrepayOrchardTriggers()
+    {
+        --depth;
+        if (!outer) { return; }
+        g_deferred_orchard_spirits = prior_queue;
+        int spirits = 0;
+        for (int number : untapped)
+        {
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.card.m_number == number && p.controller_index == s.active_player_index && p.tapped)
+                { ++spirits; break; }
+            }
+        }
+        for (int k = 0; k < spirits; ++k) { SpawnOpponentSpirit(s); }
+    }
+    PrepayOrchardTriggers(const PrepayOrchardTriggers&) = delete;
+    PrepayOrchardTriggers& operator=(const PrepayOrchardTriggers&) = delete;
+};
+thread_local int PrepayOrchardTriggers::depth = 0;
+}   // namespace
+
 bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action>& acts,
                                       bool mint_prefix, bool hand_demand, bool allow_partial)
 {
+    PrepayOrchardTriggers orchard_triggers(state);
     static const bool s_enabled = !EnvOn("MTG_NO_BATCH_PAY");
     static const bool s_oracle_batch_float = EnvOn("MTG_ORACLE_BATCH_FLOAT", true); // DEFAULT ON; =0 disables
     static const bool s_oracle_wf_storage_batch = EnvOn("MTG_ORACLE_WF_STORAGE_BATCH_FLOAT", true);
