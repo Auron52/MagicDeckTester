@@ -7769,18 +7769,18 @@ struct ClaudePlayHarness
     // (sd_samples blind samples, common to every answer), then valued by the game the deck's shipped engine
     // PLAYS on from there (AIEngine::ValueHumanResolutionSample; sd_depth / sd_budget_ms = the deck's play settings). The human's whole
     // menu is valued (no resolution prune): a prune restricts what the SEARCH explores, not what a human may pick.
-    // Ties keep the static rule's pick. Each (answer, sample) runs on a FRESH thread with a fresh engine (at most
+    // The static rule's pick stands unless an answer beats it CONVINCINGLY (paired t >= 2 over the samples; SdBeats). Each (answer, sample) runs on a FRESH thread with a fresh engine (at most
     // sd_threads at once), so the result is independent of the thread count and the real game's thread is untouched.
     // Off by default: autonomous play, every tier and every reference replay without the flag are byte-identical.
     bool search_defaults = false;
     int  sd_depth        = 5;
     int  sd_budget_ms    = 20;
     int  sd_max_turns    = 20;
-    int  sd_samples      = 4;
+    int  sd_samples      = 8;
     int  sd_threads      = 1;   // resolved from MTG_SEARCH_DEFAULT_THREADS (0 / unset = every usable CPU)
     // Per-resolution memo (keyed by the snapshot serial and the answer): a Brainstorm's second put-back frame and an
     // interactive child's re-test of a frame reuse the first frame's work.
-    std::map<std::pair<std::uint64_t, std::string>, std::pair<double, double>> sd_memo;
+    std::map<std::pair<std::uint64_t, std::string>, std::vector<int>> sd_memo;
     struct SdAnswer
     {
         std::string    key;            // the answer's identity (option signature / put-back pair classes)
@@ -7788,8 +7788,9 @@ struct ClaudePlayHarness
         int            pb_top    = -1; // a put-back pair: the card numbers put on top / second
         int            pb_second = -1;
     };
-    // (mean win turn, mean tie-break) per answer, or an empty vector when the snapshot does not apply.
-    std::vector<std::pair<double, double>> SearchDefaultValues(const HumanDrawSpellSnapshot& snap, int known_top,
+    // Per answer, the realised win turn on each blind sample (sample order common to every answer), or an empty vector
+    // when the snapshot does not apply.
+    std::vector<std::vector<int>> SearchDefaultValues(const HumanDrawSpellSnapshot& snap, int known_top,
                                                                bool is_pre, const std::vector<SdAnswer>& answers);
     // The look frames (scry / Ponder reorder): fills `out` and returns the default option index, or `static_def`
     // when the search does not apply to this look.
@@ -8319,10 +8320,10 @@ static std::uint64_t SdMix(std::uint64_t h, std::uint64_t v)
     return h ^ (h >> 29);
 }
 
-std::vector<std::pair<double, double>> ClaudePlayHarness::SearchDefaultValues(
+std::vector<std::vector<int>> ClaudePlayHarness::SearchDefaultValues(
     const HumanDrawSpellSnapshot& snap, int known_top, bool is_pre, const std::vector<SdAnswer>& answers)
 {
-    std::vector<std::pair<double, double>> out(answers.size(), { 0.0, 0.0 });
+    std::vector<std::vector<int>> out(answers.size());
     if (profile == nullptr || snap.def == nullptr || answers.empty()) { return {}; }
     const int samples = std::max(1, sd_samples);
     // ONE blind sample per sample index, COMMON to every answer (the keyed refill keeps the unknown cards' relative
@@ -8393,25 +8394,56 @@ std::vector<std::pair<double, double>> ClaudePlayHarness::SearchDefaultValues(
     for (std::thread& t : lane_threads) { t.join(); }
     for (std::size_t i = 0; i < todo.size(); ++i)
     {
-        double w = 0.0, tb = 0.0;
+        std::vector<int> w(static_cast<std::size_t>(samples));
         for (int j = 0; j < samples; ++j)
-        {
-            const std::size_t job = i * static_cast<std::size_t>(samples) + static_cast<std::size_t>(j);
-            w  += static_cast<double>(win[job]);
-            tb += tie[job] == std::numeric_limits<long long>::max() ? 1e12 : static_cast<double>(tie[job]);
-        }
-        out[todo[i]] = { w / samples, tb / samples };
-        sd_memo[{ snap.serial, answers[todo[i]].key }] = out[todo[i]];
+        { w[static_cast<std::size_t>(j)] = win[i * static_cast<std::size_t>(samples) + static_cast<std::size_t>(j)]; }
+        out[todo[i]] = w;
+        sd_memo[{ snap.serial, answers[todo[i]].key }] = std::move(w);
     }
     return out;
 }
 
-// Better = an earlier mean win turn, then the lower mean tie-break. Exact float ties keep the incumbent.
-static bool SdBetter(const std::pair<double, double>& a, const std::pair<double, double>& b)
+static double SdMean(const std::vector<int>& v)
 {
-    if (a.first < b.first - 1e-9) { return true; }
-    if (a.first > b.first + 1e-9) { return false; }
-    return a.second < b.second - 1e-9;
+    if (v.empty()) { return std::numeric_limits<double>::infinity(); }
+    double t = 0.0;
+    for (int x : v) { t += x; }
+    return t / static_cast<double>(v.size());
+}
+
+// Does `a` CONVINCINGLY beat the static rule's answer `inc`? The samples are paired (common random numbers), so the
+// test is on the per-sample differences: a lower mean AND a paired t >= 2 (differences all equal and positive count).
+// A handful of samples is noisy; without this guard a single lucky sample would overrule the deck's rule.
+static bool SdBeats(const std::vector<int>& a, const std::vector<int>& inc)
+{
+    const std::size_t n = std::min(a.size(), inc.size());
+    if (n == 0) { return false; }
+    double m = 0.0;
+    for (std::size_t j = 0; j < n; ++j) { m += static_cast<double>(inc[j] - a[j]); }
+    m /= static_cast<double>(n);
+    if (m <= 1e-9) { return false; }
+    if (n == 1) { return true; }
+    double var = 0.0;
+    for (std::size_t j = 0; j < n; ++j) { const double d = static_cast<double>(inc[j] - a[j]) - m; var += d * d; }
+    var /= static_cast<double>(n - 1);
+    if (var <= 1e-12) { return true; }
+    return m / std::sqrt(var / static_cast<double>(n)) >= 2.0;
+}
+
+// The default among `vals` (one sample vector per displayed option): the static rule's pick unless some option
+// convincingly beats it (SdBeats); then the lowest mean among those that do (ties to the lowest index).
+static int SdPick(const std::vector<std::vector<int>>& vals, int static_def)
+{
+    if (static_def < 0 || static_def >= static_cast<int>(vals.size())) { return static_def; }
+    int best = static_def;
+    double best_mean = std::numeric_limits<double>::infinity();
+    for (std::size_t k = 0; k < vals.size(); ++k)
+    {
+        if (static_cast<int>(k) == static_def || !SdBeats(vals[k], vals[static_cast<std::size_t>(static_def)])) { continue; }
+        const double mk = SdMean(vals[k]);
+        if (mk < best_mean - 1e-9) { best_mean = mk; best = static_cast<int>(k); }
+    }
+    return best;
 }
 
 int ClaudePlayHarness::SearchTopDefault(const GameState& s, const std::vector<Card>& looked, LookKind kind,
@@ -8458,17 +8490,17 @@ int ClaudePlayHarness::SearchTopDefault(const GameState& s, const std::vector<Ca
         answers.push_back(std::move(a));
     }
     if (answers.size() < 2) { return static_def; }
-    const std::vector<std::pair<double, double>> vals =
+    const std::vector<std::vector<int>> vals =
         SearchDefaultValues(*snap, m, s.phase == Phase::PreCombatMain, answers);
     if (vals.size() != answers.size()) { return static_def; }
-    int best = (static_def >= 0 && static_def < static_cast<int>(opts.size())) ? static_def : 0;
-    for (std::size_t k = 0; k < opts.size(); ++k)
-    { if (SdBetter(vals[static_cast<std::size_t>(answer_of[k])], vals[static_cast<std::size_t>(answer_of[static_cast<std::size_t>(best)])])) { best = static_cast<int>(k); } }
+    std::vector<std::vector<int>> per(opts.size());
+    for (std::size_t k = 0; k < opts.size(); ++k) { per[k] = vals[static_cast<std::size_t>(answer_of[k])]; }
+    const int best = SdPick(per, static_def);
     out.on = true;
     out.static_default = static_def;
     out.depth = sd_depth; out.budget_ms = sd_budget_ms; out.samples = std::max(1, sd_samples);
     out.values.assign(opts.size(), std::numeric_limits<double>::quiet_NaN());
-    for (std::size_t k = 0; k < opts.size(); ++k) { out.values[k] = vals[static_cast<std::size_t>(answer_of[k])].first; }
+    for (std::size_t k = 0; k < opts.size(); ++k) { out.values[k] = SdMean(per[k]); }
     return best;
 }
 
@@ -8540,29 +8572,26 @@ int ClaudePlayHarness::SearchPutBackDefault(const GameState& s, int controller, 
         for (const Cls& cb : classes) { add(top_key, top_num, cb.key, cb.nums[0]); }
     }
     if (answers.size() < 2) { return static_def; }
-    const std::vector<std::pair<double, double>> vals =
+    const std::vector<std::vector<int>> vals =
         SearchDefaultValues(*snap, SpellDrawCount(snap->pre, snap->def->params), s.phase == Phase::PreCombatMain, answers);
     if (vals.size() != answers.size()) { return static_def; }
-    // Each examined card's value: the best pair it heads (top slot), or the pair it completes (second slot).
-    const double inf = std::numeric_limits<double>::infinity();
-    std::vector<std::pair<double, double>> per(examined.size(), { inf, inf });
+    // Each examined card's samples: the best pair (lowest mean) it heads (top slot), or the pair it completes (second).
+    std::vector<std::vector<int>> per(examined.size());
     for (std::size_t e = 0; e < examined.size(); ++e)
     {
         const std::uint64_t k = class_of(examined[e]);
         for (std::size_t a = 0; a < answers.size(); ++a)
         {
             const bool mine = top_slot ? answer_cls[a].first == k : answer_cls[a].second == k;
-            if (mine && SdBetter(vals[a], per[e])) { per[e] = vals[a]; }
+            if (mine && SdMean(vals[a]) < SdMean(per[e]) - 1e-9) { per[e] = vals[a]; }
         }
     }
-    int best = (static_def >= 0 && static_def < static_cast<int>(examined.size())) ? static_def : 0;
-    for (std::size_t e = 0; e < examined.size(); ++e)
-    { if (SdBetter(per[e], per[static_cast<std::size_t>(best)])) { best = static_cast<int>(e); } }
+    const int best = SdPick(per, static_def);
     out.on = true;
     out.static_default = static_def;
     out.depth = sd_depth; out.budget_ms = sd_budget_ms; out.samples = std::max(1, sd_samples);
     out.values.assign(examined.size(), std::numeric_limits<double>::quiet_NaN());
-    for (std::size_t e = 0; e < examined.size(); ++e) { if (per[e].first != inf) { out.values[e] = per[e].first; } }
+    for (std::size_t e = 0; e < examined.size(); ++e) { if (!per[e].empty()) { out.values[e] = SdMean(per[e]); } }
     return best;
 }
 
@@ -10941,7 +10970,7 @@ static int RunClaudePlay(const Decklist& deck, const MulliganProfile& profile,
         h.sd_depth        = ps.depth;
         h.sd_budget_ms    = ps.budget_ms;
         h.sd_max_turns    = max_turns;
-        h.sd_samples      = std::max(1, EnvInt("MTG_SEARCH_DEFAULT_SAMPLES", 4));
+        h.sd_samples      = std::max(1, EnvInt("MTG_SEARCH_DEFAULT_SAMPLES", 8));
         h.sd_threads      = concurrency_util::ResolveWorkerThreads(EnvInt("MTG_SEARCH_DEFAULT_THREADS", 0));   // 0 = every usable CPU
         g_human_draw_spell_snapshots = true;
     }
