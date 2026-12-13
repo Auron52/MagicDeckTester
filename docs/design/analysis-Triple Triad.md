@@ -2,6 +2,17 @@
 
 Current ownership is the first checkpoint below. Historical checkpoints retain their original run identifiers and are not live-job instructions. Coin remains parked; Triple Triad remains active.
 
+## Claude checkpoint — 2026-12-13 07:45 UTC (prep-fold subagent handoff)
+
+- 1bed3160f (wip/triple-triad-codex): preparation DFS folds (mana-run canonical order, runtime-verified postponable
+  taps, in-run tutor-resolution fold, tightened unspent fold), parent-linked scripts, lazy fan layouts through
+  preparation (PbLazyAppend), MTG_PREP_CENSUS diagnostics. The giant T8 beyond-horizon call went from 14.9M to
+  ~0.46M children; the repro now dies at 4 GB in 1m45s (was 20m) inside a BASE enumeration
+  (FSLineWin -> prep endpoint -> EnumeratePlansWithLandBase -> AppendSubdecisionAxes), not the prep DFS.
+- RED: 'native main continuation: recorded preparation precedes continuation land...' fails with the unspent fold on.
+- Full handoff, measurements and ordered next steps: logs/triple-prep/handoff.md in this worktree (gitignored; on
+  the host drive).
+
 ## Claude checkpoint — 2026-12-13 01:45 UTC (before compaction)
 
 - Coin Flip LANDED (511b8c344 on phase-1-2-deck-analyzer). Rebase this branch onto it before Triple lands.
