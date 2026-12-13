@@ -58,4 +58,29 @@ evals the searched host orders by. Adoption bar: held-out A/B per deck that move
 
 ## Measurements
 
-(pending: CG d0 rows pooled with the next measurement batch; then a held-out cross-deck d0 A/B.)
+### Creature Giving d0, one pooled batch (2026-12-13, `build/scratch/claude-cg-orchard/g/lv`, arm CGF7d = 3d54dce98)
+
+Levers per job (manifest `flags`), holds OFF. The levers-off rows are byte-identical to CGF6 (57b81e3b0) on every
+row run (smoke d0 / d3 / d5 / 2HG d5, regression d0, held-out d0), so the build is inert when off.
+Rows: smoke d0 s1001 (1000 games), regression d0 s2002 (1000), HELD-OUT d0 s7007 (1000). slower / faster / summed
+turns (unwon = 99), unwon counts:
+
+| arm vs levers-off | smoke d0 | regression d0 | held-out d0 s7007 |
+|---|---|---|---|
+| A `TIE_CASTS_MORE` | 1 / 9 / -552, 23 -> 17 | 0 / 13 / -739, 22 -> 14 | **0 / 13 / -376, 18 -> 14** |
+| B `CREATURE_ATTACK_FLOOR` | 3 / 10 / -642, 23 -> 16 | 1 / 21 / -748, 22 -> 14 | 4 / 19 / -378, 18 -> 14 |
+| C `SWEEP_DRAIN_PROJ` | 0 / 3 / -187, 23 -> 21 | 0 / 11 / -197, 22 -> 20 | 0 / 6 / -8, 18 -> 18 |
+| H `HORIZON_FLOOR` | 3 / 10 / -642, 23 -> 16 | 1 / 20 / -747, 22 -> 14 | 4 / 19 / -378, 18 -> 14 |
+| A+B+C | 4 / 11 / -642 | 1 / 21 / -748 | 4 / 19 / -378 |
+| H+A+C | 4 / 11 / -642 | 1 / 20 / -747 | 4 / 19 / -378 |
+
+Against MAIN (b1fec9f78, which has the same tie defect but no Orchard bare tap): levers off +474 / +758 / +392
+(unwon 18->23, 14->22, 14->18); A -78 / +19 / +16 (unwon back to MAIN's); B and H -168 / +10 / +14. About 20 slower
+games per 1000 remain against MAIN with every lever: that residue is the d0 bare Orchard tap itself, which the
+sibling's MTG_GREEDY_ORCHARD_PROMOTE (wip/orchard-recover-claude) and the hold switches address.
+
+Reading: A is the cleanest (no slower game on the held-out row); B and H are equivalent here (every CG creature is
+non-haste, so the creature floor and the horizon floor coincide) and gain a little more but cost 4 slower held-out
+games; C alone is small (it fires only on Massacre Wurm turns) and adds nothing on top of A or B. These are CG
+results only. Every lever moves every deck's d0 play, so adoption needs a held-out cross-deck d0 A/B (not yet run)
+and the USER's decision.
