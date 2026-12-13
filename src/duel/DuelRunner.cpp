@@ -14,6 +14,7 @@
 #include "../core/GameSetup.h"
 #include "../core/DuelHooks.h"
 #include "../core/DuelResponseHooks.h"
+#include "DuelCensus.h"   // WP-S0: the priority-point census (logging only; MTG_DUEL_CENSUS=1)
 #include "../ai/duel/DuelResponse.h"   // the generalised windows' menus (WP10a)
 #include "../ai/duel/OpponentResponses.h"   // WP10d: the mana helpers of the tax counters
 #include "../core/SpellEffects.h"
@@ -1967,6 +1968,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     std::vector<Option> menu;
     GameState own;
     BuildWindowMenu(r, s, site, own, menu);
+    duelcensus::OnWindow(static_cast<int>(site.window), !menu.empty());   // WP-S0 census (logging only; null when off)
     if (menu.empty()) { return false; }
     if (!r.wave_all.empty()) { SyncWaveProjections(s, r); }   // WP10b: exact Wave counters for the closures below
     // X's answers to each option, asked on `base` (X's state) with that option cast.
@@ -2501,6 +2503,8 @@ struct Side
     // their forecast CPU (also inside fov_cpu_us); printed on the [duel-gw] diagnostic line only.
     int gw_windows = 0, gw_taken = 0;
     long long gw_scored = 0, gw_cpu_us = 0;
+    // WP-S0: the priority-point census of THIS side's real turns (MTG_DUEL_CENSUS=1; the [duel-census] line only).
+    duelcensus::Tally census;
     long long fov_scored = 0, fov_cpu_us = 0;
     long long fov_cpu_x_us = 0, fov_cpu_y_us = 0, fov_cpu_pitch_us = 0;   // the scorer's CPU by part (instrumentation)
     int pitch_n = 0;               // searched Force of Vigor pitches (SearchPitch)
@@ -4300,7 +4304,23 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 nck::t_k = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
                 nck::t_sample = &InstallNcKSample;
                 nck::t_sample_ctx = &nck_ctx;
+                // WP-S0 PRIORITY-POINT CENSUS (duel/DuelCensus.h; MTG_DUEL_CENSUS=1, default off). LOGGING ONLY: it
+                // reads X's real state and Y's own (idle) state at each engine event of this turn and changes nothing.
+                static const bool s_census = EnvOn("MTG_DUEL_CENSUS");
+                duelcensus::Ctx census_ctx{ &X.st, &Y.st, &X.census };
+                if (s_census)
+                {
+                    X.census.BeginTurn();
+                    duelcensus::t_ctx = &census_ctx;
+                    duelcensus::t_census = &duelcensus::OnEvent;
+                }
                 X.engine->RunDuelTurn(X.st);
+                if (s_census)
+                {
+                    duelcensus::t_census = nullptr;
+                    duelcensus::t_ctx = nullptr;
+                    X.census.EndTurn();
+                }
                 nck::t_k = 1;
                 nck::t_sample = nullptr;
                 nck::t_sample_ctx = nullptr;
@@ -4609,6 +4629,17 @@ DuelResult RunDuel(const DuelConfig& cfg)
         if (x.gw_windows == 0) { continue; }
         std::fprintf(stderr, "[duel-gw] job=%s gi=%d side=%s windows=%d taken=%d scored=%lld cpu_ms=%lld\n", cfg.job, gi,
                      x.cfg->name.c_str(), x.gw_windows, x.gw_taken, x.gw_scored, x.gw_cpu_us / 1000);
+    }
+    // WP-S0 census (stderr only; MTG_DUEL_CENSUS=1): each side's real turns as the ACTIVE side, the other as holder.
+    if (EnvOn("MTG_DUEL_CENSUS"))
+    {
+        for (Side* xp : { &A, &B })
+        {
+            const Side& x = *xp;
+            const Side& y = xp == &A ? B : A;
+            std::fprintf(stderr, "[duel-census] job=%s gi=%d active=%s holder=%s %s\n", cfg.job, gi, x.cfg->name.c_str(),
+                         y.cfg->name.c_str(), x.census.Format().c_str());
+        }
     }
     // The engines and states are torn down on their own threads (thread-affine caches in their destructors).
     for (Side* xp : { &A, &B })

@@ -10,6 +10,7 @@
 #include "../ai/Blocking.h"   // DuelForceScope (duel mode only; inert elsewhere)
 #include "DuelHooks.h"         // the duel's race-aware lookahead (null outside a duel side thread)
 #include "DuelResponseHooks.h" // the duel response window (null outside a duel side thread)
+#include "DuelCensus.h"        // WP-S0: the duel priority-point census (logging only; null outside a duel turn)
 #include "../ai/EngineFlags.h"   // M2FixpointEnabled (the second-main fixpoint re-entry loop)
 #include "../ai/DecisionProviders.h"   // M2FixModeFor -- the per-deck fixpoint resolver
 #include "../ai/ManaPayment.h"  // upkeep instant tutor affordability
@@ -500,6 +501,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         sched_sync();
         // DUEL WINDOW, DRAW STEP (core/DuelResponseHooks.h, WP10d; null outside a duel side's real turn): after the draw,
         // before the first main phase (CR 504.2), where the other side acts before any sorcery-speed spell of ours.
+        duelcensus::Note(state, duelcensus::Ev::Draw);   // WP-S0 census (logging only)
         if (duelhook::t_window != nullptr)
         {
             duelhook::WindowSite site;
@@ -569,6 +571,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         if (duelhook::t_end_step_response != nullptr && duelhook::t_end_step_response(state))
         { m_ai.DropCommittedLineForCtrlInject(); }
         // DUEL WINDOW, END STEP (core/DuelResponseHooks.h, WP10a): the generalised window, after the Force window.
+        duelcensus::Note(state, duelcensus::Ev::EndStep);   // WP-S0 census (logging only)
         if (duelhook::t_window != nullptr)
         {
             duelhook::WindowSite site;
@@ -1144,6 +1147,7 @@ void GameEngine::UpkeepTail(GameState& state)
     state.scripted_upkeep_tutor = -1;
 
     ResolveStack(state);
+    duelcensus::Note(state, duelcensus::Ev::Upkeep);   // WP-S0 census (logging only): the upkeep's priority point
     // The upkeep is over: its searched legend keep (Boars LK3, opened at the untap) stops deciding. Lockstep twin just
     // before the rollout's draw in SimulateEndAndStartNextTurn.
     LegendKeepCloseUpkeep(state);
@@ -1408,6 +1412,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     FireXenagosCombat(state, state.active_player_index);
     // DUEL WINDOW, BEGINNING OF COMBAT (core/DuelResponseHooks.h, WP10a; null outside a duel side's real turn): after
     // the step's triggers, before attackers are declared (CR 507). The queued plan is stale if the other side acted.
+    duelcensus::Note(state, duelcensus::Ev::BeginCombat);   // WP-S0 census (logging only)
     if (duelhook::t_window != nullptr)
     {
         duelhook::WindowSite site;
@@ -1577,6 +1582,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // AIEngine (it owns BuildAvailableMana/TapForCost); the shared ApplyFirebreathing reads a pool
     // byte-identical to the rollout's BuildPool -> lockstep. Inert without a firebreathing param.
     m_ai.Firebreathe(state, atk_idx);
+    if (duelcensus::On())   // WP-S0 census (logging only): each firebreathing pump is an activated ability
+    { duelcensus::Note(state, duelcensus::Ev::Activated, duelcensus::EvArgs{ nullptr, 0, g_fb_activations_this_turn, nullptr }); }
 
     // Exalted (Ignoble Hierarch): +1/+1 per Exalted ability to the creature DECLARED alone (CR 506.5; an
     // undeclared token / put body joining it does not cancel it). Shared with SimulateOneCombatAfterTitan.
@@ -1666,6 +1673,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // attackers at instant speed (Parallax Wave) before it blocks. The attacker's queued plan is stale if it did.
     // DUEL WINDOW, AFTER ATTACKERS (core/DuelResponseHooks.h, WP10a): the generalised window first, then the existing
     // Wave / Force window on the board it leaves. After a change the attackers are re-found by card number.
+    if (duelcensus::On() && !atk_idx.empty())   // WP-S0 census (logging only)
+    { duelcensus::Note(state, duelcensus::Ev::Attackers, duelcensus::EvArgs{ nullptr, 0, 1, &atk_idx }); }
     if (duelhook::t_window != nullptr && !atk_idx.empty())
     {
         duelhook::WindowSite site;
@@ -1970,6 +1979,11 @@ void GameEngine::ResolveStack(GameState& state)
         // side's spell, its cast triggers resolved, about to resolve (CR 117.4). The other side may respond; a counter
         // moves the card (the window does) and the spell never resolves. The plan that cast it is stale if anything
         // changed.
+        // WP-S0 census (logging only): the point after the active side's spell is put on the stack, and -- below, once
+        // it was not countered -- the enters-trigger point of a creature spell with its own enters trigger.
+        const bool census_spell = duelcensus::On() && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
+                               && entry.controller_index == state.active_player_index;
+        if (census_spell) { duelcensus::Note(state, duelcensus::Ev::Cast, duelcensus::EvArgs{ &entry.source, 0, 1, nullptr }); }
         if (duelhook::t_window != nullptr && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
             && entry.controller_index == state.active_player_index)
         {
@@ -1992,6 +2006,8 @@ void GameEngine::ResolveStack(GameState& state)
                 if (et.after_resolve) { duelhook::t_after_resolve = { entry.source.m_number, std::move(et.after_resolve) }; }
             }
         }
+        if (census_spell && def != nullptr && def->self_etb_trigger && def->card.IsCreature())
+        { duelcensus::Note(state, duelcensus::Ev::EtbSpell, duelcensus::EvArgs{ &entry.source, 0, 1, nullptr }); }
         // CONTROL-EFFECT INJECTION: an opponent's counterspell (core/ControlInject.h), REAL game only. The spell's
         // cast triggers have already fired (CR 603.2: they trigger on the cast) and its mana stays spent; the
         // counter moves it to the zone it names and the spell never resolves. The plan that cast it is stale.

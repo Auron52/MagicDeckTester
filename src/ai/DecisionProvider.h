@@ -5728,14 +5728,8 @@ public:
     // OffersPutSubset (WP17, ruling 6): "put any number" (Ghalta, Stampede Tyrant) searched over held-back subsets
     // (identity-folded by name) instead of put-all. Default false = USER RULING 2026-09-17 "Put all" (goldfish).
     virtual bool OffersPutSubset(const GameState&, int /*controller*/, const CardDefinition&) const { return false; }
-    // The duel's response WINDOWS (WP10, E2): the non-active side's instant-speed menu at each window. `cands` =
-    // hand indices / battlefield indices (sources), appended by the provider; "pass" is always the engine's own first
-    // candidate and can never be removed. Default: append nothing = today's two hard-wired windows only (Wave in
-    // combat, Force of Vigor on a cycle; DuelResponseHooks.h).
-    enum class DuelWindow : std::uint8_t { BeginCombat, AfterAttackers, AfterBlockers, EndStep, AfterCast };
-    virtual void DuelResponseMenu(const GameState&, int /*responder*/, DuelWindow, std::vector<int>& /*cands*/) const {}
-    // The counter-response of the ACTIVE side to a response (WP10a). Default: append nothing.
-    virtual void DuelCounterResponseMenu(const GameState&, int /*active*/, DuelWindow, std::vector<int>& /*cands*/) const {}
+    // (The duel's response windows are not here: a duel provider's menus are duelresp::Responder, ai/duel/DuelResponse.h.
+    // The dead DuelWindow / DuelResponseMenu / DuelCounterResponseMenu interface was deleted in WP-S0.)
 };
 
 // ---------------------------------------------------------------------------------------------------

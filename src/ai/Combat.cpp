@@ -9,6 +9,7 @@
 #include "ManaPayment.h"           // AvailableManaPool
 #include "Blocking.h"              // control-mode replays only (GameState::ctrl_block)
 #include "../core/DuelResponseHooks.h"   // the duel after-blockers window (WP10a; null outside a duel side's real turn)
+#include "../core/DuelCensus.h"          // WP-S0: the duel priority-point census (logging only)
 #include <atomic>
 #include <cstdio>
 #include <limits>
@@ -752,6 +753,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // DUEL WINDOW, AFTER BLOCKERS (AfterBlockersWindow; one thread-local compare everywhere else): the rest of the
     // combat reads the attackers it re-found when the other side's action changed the board.
     std::vector<int> atk_after;
+    if (duelcensus::On() && !atk_idx_in.empty()) { duelcensus::Note(state, duelcensus::Ev::Blockers); }   // WP-S0 census
     const bool atk_refound = duelhook::t_window != nullptr && !atk_idx_in.empty()
                           && AfterBlockersWindow(state, atk_idx_in, declared_n, exalted_bonus, bc, atk_after);
     // ...and a response that ended the game (CR 704.5a: duelhook::TurnOver) leaves no combat damage to deal.
@@ -798,6 +800,11 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     }
     // A first or double striking BLOCKER makes the first-strike step too (CR 510.4).
     for (std::size_t j = 0; j < bc.blk_num.size(); ++j) { if (bc.blk_fs[j] || bc.blk_ds[j]) { any_first_step = true; } }
+    if (duelcensus::On() && !atk_idx.empty())   // WP-S0 census (logging only): one point per combat damage step
+    {
+        duelcensus::Note(state, duelcensus::Ev::Damage,
+                         duelcensus::EvArgs{ nullptr, 0, (any_first_step && CombatDamageStepsOn()) ? 2 : 1, nullptr });
+    }
     if (any_first_step && CombatDamageStepsOn())   // =false only when replaying a pre-rule reference
     { return ResolveCombatDamageTwoStep(state, atk_idx, exalted_bonus, collect_descs, declared_n, bs, fs_of, ds_of,
                                         bc.on ? &bc : nullptr); }

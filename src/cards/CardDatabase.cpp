@@ -7,6 +7,8 @@
 #include <cstring>
 #include <functional>
 #include <unordered_set>
+#include <regex>
+#include <cctype>
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
@@ -277,6 +279,15 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 for (const char* n : kSelfToo) { if (k == n) { trig = true; break; } }
                 def.self_etb_trigger = trig;
             }
+        }
+        // WP-S0: the duel census's oracle traits (CardDefinition::census; read by the census only, never by play).
+        {
+            std::vector<std::string> kws;
+            if (entry.contains("keywords") && entry["keywords"].is_array())
+            { for (const json& kw : entry["keywords"]) { if (kw.is_string()) { kws.push_back(kw.get<std::string>()); } } }
+            const std::string oracle = entry.contains("oracle_text") && entry["oracle_text"].is_string()
+                                     ? entry["oracle_text"].get<std::string>() : std::string();
+            def.census = ClassifyCensusOracle(def.card.m_name.str(), oracle, kws);
         }
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.
         if (def.params.all_nonbasic_land_types) { def.card.m_subtypes.SetAllNonbasicLandTypes(true); }
@@ -3309,4 +3320,195 @@ bool IsBlockingOnlyParamKey(const std::string& k)
         "cant_block", "aura_grants_cant_block" };
     for (const char* a : kKeys) { if (k == a) { return true; } }
     return false;
+}
+
+// ---- THE DUEL CENSUS's ORACLE CLASSIFIER (CardDefinition::census; WP-S0, src/duel/DuelCensus.h) -------------------
+// LOGGING ONLY: the census reads these bits to count the priority points a duel would open (triggers) and whether a
+// player may act at one (instant-speed spells and abilities). No decision reads them. Approximate by design (a regex
+// over modern templating), stated in docs/design/duel-stack-priority.md section 3.9's measured table.
+namespace
+{
+// Drops every [bracketed modelling note] (balanced) and every (parenthesised reminder text).
+std::string CensusStripNotes(const std::string& in)
+{
+    std::string out;
+    int sq = 0, par = 0;
+    for (char ch : in)
+    {
+        if (ch == '[') { ++sq; continue; }
+        if (ch == ']' && sq > 0) { --sq; continue; }
+        if (sq > 0) { continue; }
+        if (ch == '(') { ++par; continue; }
+        if (ch == ')' && par > 0) { --par; continue; }
+        if (par > 0) { continue; }
+        out.push_back(ch);
+    }
+    return out;
+}
+void CensusReplaceAll(std::string& s, const std::string& from, const std::string& to)
+{
+    if (from.empty()) { return; }
+    for (std::size_t p = s.find(from); p != std::string::npos; p = s.find(from, p + to.size())) { s.replace(p, from.size(), to); }
+}
+// The mana symbols of `cost` ({T}, {Q}, {E} dropped): "{1}{R}, {T}, Sacrifice ..." -> {1}{R}.
+ManaCost CensusManaPart(const std::string& cost)
+{
+    std::string syms;
+    for (std::size_t p = cost.find('{'); p != std::string::npos; p = cost.find('{', p + 1))
+    {
+        const std::size_t e = cost.find('}', p);
+        if (e == std::string::npos) { break; }
+        const std::string sym = cost.substr(p, e - p + 1);
+        if (sym == "{T}" || sym == "{Q}" || sym == "{E}") { continue; }
+        syms += sym;
+    }
+    return ManaCostFromString(syms);
+}
+int CensusTotal(const ManaCost& c)
+{ return c.generic + c.white + c.blue + c.black + c.red + c.green + c.colorless; }
+bool CensusHasKw(const std::vector<std::string>& kws, std::initializer_list<const char*> names)
+{
+    for (const std::string& k : kws)
+    {
+        for (const char* n : names)
+        {
+            std::string a = k, b = n;
+            for (char& c : a) { c = static_cast<char>(std::tolower(static_cast<unsigned char>(c))); }
+            for (char& c : b) { c = static_cast<char>(std::tolower(static_cast<unsigned char>(c))); }
+            if (a == b) { return true; }
+        }
+    }
+    return false;
+}
+}  // namespace
+
+CardDefinition::CensusTraits ClassifyCensusOracle(const std::string& name, const std::string& oracle,
+                                                  const std::vector<std::string>& keywords)
+{
+    using T = CardDefinition::CensusTraits;
+    T t;
+    std::string text = CensusStripNotes(oracle);
+    // An older template names the card itself ("Ragavan deals ..."): read that as the modern self-reference.
+    CensusReplaceAll(text, name, "this creature");
+    if (const std::size_t comma = name.find(','); comma != std::string::npos && comma > 2)
+    { CensusReplaceAll(text, name.substr(0, comma), "this creature"); }
+    const auto icase = std::regex::ECMAScript | std::regex::icase;
+    // Keyword abilities printed at a line's start ("Fading 5", "Flying, prowess") count as keywords too: the
+    // keywords array is not filled for every card (Parallax Wave's fading is only in its text).
+    std::vector<std::string> kws = keywords;
+    {
+        static const std::regex r_kw("^\\s*([A-Za-z][A-Za-z ]*?)\\s*(\\d+|X|\\{.*)?\\s*$");
+        std::size_t b = 0;
+        while (b <= text.size())
+        {
+            std::size_t e = text.find('\n', b);
+            if (e == std::string::npos) { e = text.size(); }
+            const std::string line = text.substr(b, e - b);
+            b = e + 1;
+            std::size_t pb = 0;
+            while (pb <= line.size())
+            {
+                std::size_t pe = line.find(',', pb);
+                if (pe == std::string::npos) { pe = line.size(); }
+                std::smatch km;
+                const std::string piece = line.substr(pb, pe - pb);
+                if (piece.size() < 40 && std::regex_match(piece, km, r_kw)) { kws.push_back(km[1].str()); }
+                pb = pe + 1;
+            }
+        }
+    }
+    static const std::string kSelf = "this (creature|enchantment|artifact|land|permanent|planeswalker|equipment|vehicle|saga)";
+    static const std::regex r_etb_watch("whenever (another|a|an|one or more)\\b[^.]*?\\benters?\\b", icase);
+    static const std::regex r_dies_self("(when(ever)? " + kSelf + " dies)|(" + kSelf + " is put into a graveyard from the battlefield)", icase);
+    static const std::regex r_dies_watch("whenever (another|a|an|one or more)\\b[^.]*?\\b(dies|die)\\b", icase);
+    static const std::regex r_upkeep_own("at the beginning of your upkeep", icase);
+    static const std::regex r_upkeep_each("at the beginning of (each|each player's|each opponent's|the upkeep)", icase);
+    static const std::regex r_attack_self("whenever " + kSelf + " (attacks|blocks or attacks|enters or attacks|enters the battlefield or attacks)", icase);
+    static const std::regex r_attack_watch("whenever (you attack|(a|another|one or more)\\b[^.]*?\\battacks?\\b)", icase);
+    static const std::regex r_cast_watch("(whenever you cast)|(whenever a player casts)|(magecraft)", icase);
+    static const std::regex r_cast_opp("(whenever an opponent casts)|(whenever a player casts)", icase);
+    static const std::regex r_cast_self("when you cast this spell", icase);
+    static const std::regex r_alt("(rather than pay (this spell's|its|the) mana cost)|(you may cast this spell without paying its mana cost)", icase);
+    static const std::regex r_hand("^((basic )?\\w*cycling|channel|ninjutsu|forecast)\\b", icase);
+    static const std::regex r_flash("^flash\\s*$", icase);
+    static const std::regex r_word("^[A-Za-z' ]+ \xE2\x80\x94 ");   // an ability word ("Landfall — ")
+    static const std::regex r_act("^([^:\"]{1,160}):\\s*(.+)$");
+    static const std::regex r_act_cost_start("^(\\{|sacrifice|remove|pay|discard|exile|tap|untap|return|put|reveal|collect|forage)", icase);
+    static const std::regex r_loyalty("^[+\\-\xE2\x88\x92]?(\\d+|X)$");
+    static const std::regex r_mana_ab("^add\\b", icase);
+    static const std::regex r_sorcery("(activate only as a sorcery)|(activate only during your turn)|(^equip\\b)|(^reconfigure\\b)|(^level up\\b)", icase);
+    // Whole-text triggers.
+    for (std::sregex_iterator it(text.begin(), text.end(), r_etb_watch), end; it != end; ++it)
+    {
+        const std::string m = it->str();
+        // a land watcher is landfall, counted at FireLandfallTriggers itself
+        if (std::regex_search(m, std::regex("\\bland", icase)) && !std::regex_search(m, std::regex("creature", icase))) { continue; }
+        t.mask |= T::EtbWatch;
+        break;
+    }
+    if (std::regex_search(text, r_dies_self)) { t.mask |= T::DiesSelf; }
+    if (std::regex_search(text, r_dies_watch)) { t.mask |= T::DiesWatch; }
+    if (std::regex_search(text, r_upkeep_own)
+        || CensusHasKw(kws, { "Fading", "Vanishing", "Echo", "Cumulative upkeep" }))
+    { t.mask |= T::UpkeepOwn; }
+    if (std::regex_search(text, r_upkeep_each)) { t.mask |= T::UpkeepEach; }
+    if (std::regex_search(text, r_attack_self)
+        || CensusHasKw(kws, { "Annihilator", "Battle cry", "Melee", "Myriad", "Afflict", "Mentor", "Training", "Dethrone" }))
+    { t.mask |= T::AttackSelf; }
+    if (std::regex_search(text, r_attack_watch) || CensusHasKw(kws, { "Exalted" })) { t.mask |= T::AttackWatch; }
+    if (std::regex_search(text, r_cast_watch) || CensusHasKw(kws, { "Prowess" })) { t.mask |= T::CastWatch; }
+    if (std::regex_search(text, r_cast_opp)) { t.mask |= T::CastWatchOpp; }
+    if (std::regex_search(text, r_cast_self)
+        || CensusHasKw(kws, { "Cascade", "Storm", "Ripple", "Demonstrate", "Casualty", "Replicate" }))
+    { t.mask |= T::CastSelf; }
+    if (std::regex_search(text, r_alt)) { t.mask |= T::AltCost; }
+    if (CensusHasKw(kws, { "Flash" })) { t.mask |= T::Flash; }
+    // Line by line: flash, the hand abilities and the activated abilities.
+    int best_ab = -1, best_hand = -1;
+    std::size_t start = 0;
+    while (start <= text.size())
+    {
+        std::size_t nl = text.find('\n', start);
+        if (nl == std::string::npos) { nl = text.size(); }
+        std::string line = text.substr(start, nl - start);
+        start = nl + 1;
+        while (!line.empty() && (line.back() == ' ' || line.back() == '\r' || line.back() == '.')) { line.pop_back(); }
+        while (!line.empty() && line.front() == ' ') { line.erase(line.begin()); }
+        if (line.empty()) { continue; }
+        line = std::regex_replace(line, r_word, "");
+        if (std::regex_search(line, r_flash)) { t.mask |= T::Flash; continue; }
+        std::smatch m;
+        if (std::regex_search(line, r_hand))
+        {
+            const std::size_t colon = line.find(':');
+            const ManaCost c = CensusManaPart(colon == std::string::npos ? line : line.substr(0, colon));
+            if (best_hand < 0 || CensusTotal(c) < best_hand) { best_hand = CensusTotal(c); t.hand_cost = c; }
+            t.mask |= T::HandAbility;
+            continue;
+        }
+        if (!std::regex_match(line, m, r_act)) { continue; }
+        std::string cost = m[1].str();
+        const std::string eff = m[2].str();
+        // a line holding two sentences ("At the beginning of your upkeep, ... . {T}: ...", Aether Vial): the cost is the
+        // last sentence before the colon
+        if (const std::size_t dot = cost.rfind(". "); dot != std::string::npos) { cost = cost.substr(dot + 2); }
+        if (cost.find('.') != std::string::npos || !std::regex_search(cost, r_act_cost_start)) { continue; }
+        if (std::regex_match(cost, r_loyalty)) { continue; }   // a loyalty ability (sorcery speed; counted apart)
+        if (std::regex_search(eff, r_mana_ab)) { continue; }    // a mana ability: no stack, no priority (CR 605.3a)
+        if (std::regex_search(line, r_sorcery)) { continue; }
+        if (cost.find("Discard this card") != std::string::npos || cost.find("discard this card") != std::string::npos)
+        {
+            const ManaCost c = CensusManaPart(cost);
+            if (best_hand < 0 || CensusTotal(c) < best_hand) { best_hand = CensusTotal(c); t.hand_cost = c; }
+            t.mask |= T::HandAbility;
+            continue;
+        }
+        const ManaCost c = CensusManaPart(cost);
+        const bool taps = cost.find("{T}") != std::string::npos;
+        // the cheapest; among equals one WITHOUT {T} (usable more often)
+        if (best_ab < 0 || CensusTotal(c) < best_ab || (CensusTotal(c) == best_ab && t.ability_taps && !taps))
+        { best_ab = CensusTotal(c); t.ability_cost = c; t.ability_taps = taps; }
+        t.mask |= T::Ability;
+    }
+    return t;
 }

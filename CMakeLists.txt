@@ -161,6 +161,7 @@ add_library(mtg-core STATIC
     src/runner/BatchPartial.cpp
     src/duel/DuelChannel.cpp
     src/duel/DuelRunner.cpp
+    src/duel/DuelCensus.cpp
     src/duel/DuelWire.cpp
     src/duel/DuelProc.cpp
     # Duel providers (docs/design/duel-provider.md B.1): the shared DuelBase + one class per deck
@@ -455,6 +456,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp10c.cpp
     test/unit/test_duel_wp10d.cpp
     test/unit/test_duel_wp10e.cpp
+    test/unit/test_duel_census.cpp
     test/unit/test_dup_action_fold.cpp
     test/unit/test_kitty_discard.cpp
     test/unit/test_bucket_policy.cpp

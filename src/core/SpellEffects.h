@@ -30,6 +30,7 @@
 #include "ControlInject.h"             // ctrl_inject's zero_toughness lock (GameState::ctrl_zt; inert when 0)
 #include "CtrlPerms.h"                 // control-mode v5 Q5: our permanents as objects (inert at ctrl_perms == 0)
 #include "DuelHooks.h"                 // duel-side switches (t_land_life, t_vexing_defender); false outside a duel
+#include "DuelCensus.h"                // WP-S0: the duel priority-point census (logging only; null outside a duel turn)
 #include "../ai/Blocking.h"           // ctrlblock::BlockerPossibleThisTurn (CtrlBlockerPossible; blocking replays only)
 #include <algorithm>
 #include <climits>   // INT_MIN -- the refloat need model's argmax seed (demand can go negative)
@@ -13417,6 +13418,11 @@ inline void FireLandfallTriggers(GameState& state, int controller, int land_numb
         if (gd != nullptr && gd->gy_landfall_watcher) { gy_watchers.push_back(gc.m_number); }
     }
     if (watchers.empty() && gy_watchers.empty()) { return; }
+    if (duelcensus::On())   // WP-S0 census (logging only): one landfall trigger per watcher
+    {
+        duelcensus::Note(state, duelcensus::Ev::Landfall,
+                         duelcensus::EvArgs{ nullptr, controller, static_cast<int>(watchers.size() + gy_watchers.size()), nullptr });
+    }
     const bool log = (g_play_event_sink != nullptr) && !g_tap_speculating;
     std::string land_name = "a land";
     if (log)
@@ -13981,6 +13987,11 @@ inline int ApplyCounterHarvestAsEnters(GameState& state, int controller, int ent
 inline void FireEtbWatchers(GameState& state, int controller, int entered_index, bool fire_landfall)
 {
     if (entered_index < 0 || entered_index >= static_cast<int>(state.battlefield.size())) { return; }
+    if (duelcensus::On())   // WP-S0 census (logging only): the entrant's own enters trigger and its watchers
+    {
+        const Permanent& ce = state.battlefield[static_cast<std::size_t>(entered_index)];
+        duelcensus::Note(state, duelcensus::Ev::Enters, duelcensus::EvArgs{ &ce.card, ce.controller_index, 1, nullptr });
+    }
     // DAYBOUND (Brutal Cathar): FIRST, before anything can observe the entrant. "If it's neither day
     // nor night, it becomes day"; and a daybound permanent entering at NIGHT enters with its BACK
     // face up (it does not enter as the front and transform -- no enter trigger, and it never enters
@@ -18372,6 +18383,8 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
                            const std::vector<int>* dwatch,
                            int dead_total_counters, int dead_owner = -1)
 {
+    if (duelcensus::On() && dead_card.IsCreature())   // WP-S0 census (logging only): its dies trigger and dies watchers
+    { duelcensus::Note(state, duelcensus::Ev::Dies, duelcensus::EvArgs{ &dead_card, dead_controller, 1, nullptr }); }
     const int gy_owner = dead_owner >= 0 ? dead_owner : dead_controller;
     if (dead_controller == state.active_player_index)
     { state.permanent_left_under_control_this_turn = true; }
@@ -18878,6 +18891,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
                                 int elk_target = 0, const std::string& cast_option = std::string(), bool cast_take = false,
                                 int count = -1)
 {
+    duelcensus::Note(state, duelcensus::Ev::Loyalty, duelcensus::EvArgs{ nullptr, controller, 1, nullptr });   // WP-S0 census
     NoncombatTriggerScope noncombat_triggers(state);
     DrawTriggerFlushScope _dtf(state);   // the Niv loop: this effect's draws ping AFTER it resolves
     int wi = -1;
@@ -58688,6 +58702,7 @@ inline void PerformSagaSteal(GameState& state, int controller, const CardDefinit
 // AdvanceSagas, the rollout creature cast's cast_number re-find); no caller holds a battlefield index across it.
 inline void FireSagaChapter(GameState& state, int controller, const CardDefinition& def, int chapter)
 {
+    duelcensus::Note(state, duelcensus::Ev::Chapter, duelcensus::EvArgs{ nullptr, controller, 1, nullptr });   // WP-S0 census
     const CardParams& pp = def.params;
 
     if (chapter == 1)
@@ -60505,6 +60520,8 @@ inline void PerformFetch(GameState& state, int controller_index,
                          const CardParams& fetch_pp, const std::string& target_name = "",
                          LandEntryTap fetched_entry = LandEntryTap::Natural)
 {
+    // WP-S0 census (logging only): a fetchland's search is an activated ability (it uses the stack, CR 602.2).
+    duelcensus::Note(state, duelcensus::Ev::Activated, duelcensus::EvArgs{ nullptr, controller_index, 1, nullptr });
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
     Player& ap = state.players[controller_index];

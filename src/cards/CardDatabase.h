@@ -6167,6 +6167,37 @@ struct CardDefinition
     // for a replacement ("enters tapped", "enters with counters", "as it enters, choose": CR 614.1c / 614.12 -- no
     // trigger, no priority) and for a watcher of OTHER permanents' enters.
     bool self_etb_trigger = false;
+    // DUEL PRIORITY CENSUS (WP-S0, src/duel/DuelCensus.h; docs/design/duel-stack-priority.md section 4). LOGGING ONLY:
+    // read by nothing but the census, which counts the priority points a duel WOULD open and whether their holder may
+    // act there. DERIVED at load from the card's ORACLE TEXT (ClassifyCensusOracle in CardDatabase.cpp) -- the one
+    // reader of oracle text in the engine, and deliberately outside play: no decision ever reads these bits, so a
+    // classification error moves a census count, never a game. A Register-built definition has none (all zero).
+    struct CensusTraits
+    {
+        enum Bit : std::uint32_t
+        {
+            Flash        = 1u << 0,    // castable at instant speed (an Instant is read off its type)
+            AltCost      = 1u << 1,    // "... rather than pay this spell's mana cost" (Force of Vigor, Fireblast, Daze)
+            HandAbility  = 1u << 2,    // an ability activated from the hand (cycling, landcycling, channel, ninjutsu)
+            Ability      = 1u << 3,    // a non-mana activated ability not limited to sorcery speed / its own turn
+            EtbWatch     = 1u << 4,    // "Whenever another / a / one or more <...> enters"
+            DiesSelf     = 1u << 5,    // "When this creature dies"
+            DiesWatch    = 1u << 6,    // "Whenever another / a <...> dies"
+            UpkeepOwn    = 1u << 7,    // "At the beginning of your upkeep" (fading, vanishing, echo, cumulative upkeep)
+            UpkeepEach   = 1u << 8,    // "At the beginning of each [player's / opponent's] upkeep"
+            AttackSelf   = 1u << 9,    // "Whenever this creature attacks" (annihilator, battle cry, melee, ...)
+            AttackWatch  = 1u << 10,   // "Whenever you attack" / "Whenever a creature you control attacks" / exalted
+            CastWatch    = 1u << 11,   // "Whenever you cast" / prowess / magecraft / "Whenever a player casts"
+            CastWatchOpp = 1u << 12,   // "Whenever an opponent casts" (a trigger of the NON-active side)
+            CastSelf     = 1u << 13,   // "When you cast this spell" / cascade / storm / ripple / demonstrate
+        };
+        std::uint32_t mask = 0;
+        ManaCost ability_cost;        // the cheapest Ability's mana part ({T} / {Q} / {E} and non-mana costs dropped)
+        bool ability_taps = false;    // ...and whether that ability has {T} in its cost
+        ManaCost hand_cost;           // the cheapest HandAbility's mana part
+        bool Has(std::uint32_t b) const { return (mask & b) != 0; }
+    };
+    CensusTraits census;
     // BLOOD SUN (core/LandAbilityLoss.h; docs/design/blood-sun-pipeline.md 2.3-2.4), all three DERIVED at load from
     // the raw `parameters` keys through the classification of cards/LandAbilityClasses.h:
     //   land_ability_loss_twin -- the MANA-ONLY PROJECTION of a land: a copy of this definition whose params drop
@@ -6189,6 +6220,12 @@ struct CardDefinition
     std::shared_ptr<const CardParams> activated_tutor;
     CardParams params;
 };
+
+// THE DUEL CENSUS's oracle classifier (CardDefinition::census; WP-S0). `name` is the card's name (an older template
+// says "Ragavan" for "this creature"), `oracle` its oracle_text as cards.json stores it (bracketed modelling notes and
+// parenthesised reminder text are stripped here), `keywords` its keywords array. Public for the unit tests.
+CardDefinition::CensusTraits ClassifyCensusOracle(const std::string& name, const std::string& oracle,
+                                                  const std::vector<std::string>& keywords);
 
 // The lockstep disjunction for CardDefinition::enter_watcher: TRUE iff FireCreatureEnterWatchers
 // (core/SpellEffects.h) has a clause that could fire for this definition. Six terms, one per `if`
