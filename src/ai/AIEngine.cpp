@@ -4650,6 +4650,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
 
     TurnSolver::Plan plan;  // empty plan == do nothing this phase
     bool plan_drop_applied = false;
+    // A's whole-plan certificate for a land-first drop, taken on the PRE-DROP board with the complete plan --
+    // the (board, plan) pair ApplyPlanDirect certifies -- and live across the drop, as it is there. Certifying
+    // the land-cleared remainder on the landed board instead loses the land's own breakpoint: site 9 (post-entry
+    // activation) opens for a land that entered THIS turn but not one already on the start board, so every later
+    // bp_at shifts down by one, the recorded continuation is never derived, and CompletePrefixScript refuses the
+    // records the search committed (fd1028, EDF gi1512041 T3: Mariposa Military Base's draw; the refused
+    // certificate left the engine to spend Aether Hub's energy on {G}, and Peregrine Drake's {U} dropped).
+    std::optional<manaoracle::RealPayScope> a_predrop_pay;
+    bool a_predrop_tried = false;
     std::vector<int> pb_keep_exec;
     bool pb_keep_captured = false;
     bool fd_plan_committed = false;  // full-depth: plan came from the committed line
@@ -5436,11 +5445,24 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // Binding the same three values over the drop makes the drop -- and every payment it makes
                     // (Gateway Plaza's {1}, a shock) -- the rollout's. Scoped to the drop only: the function-scope
                     // twins below take over for the casts exactly as before.
+                    // Lockstep with ApplyPlanDirect: realise the added order, then certify, both before the drop.
+                    if (plan.mana_solver_added && manasolve::play::PlanCertificateOn()
+                        && (!is_pre_combat_main || !ResolveProvider(state).MayDeferToPostCombat()))
+                    {
+                        a_predrop_tried = true;
+                        TurnSolver::Plan cert_plan = plan;
+                        (void)manasolve::RealiseAddedManaOrder(state, cert_plan, is_pre_combat_main);
+                        std::vector<manaoracle::PayOption> pre_script;
+                        if (manasolve::play::AddedPlanPaymentScript(state, cert_plan, is_pre_combat_main, pre_script))
+                        { a_predrop_pay.emplace(state, std::move(pre_script)); }
+                    }
                     LineUnpaidCostScope  _luc_drop(LineCastCostTotal(plan.actions));
                     LineOpensUnseenScope _lou_drop(LineOpensUnseenCasts(state, plan.actions));
                     PlanPaymentPinScope  _pay_drop(plan);
                     plan_drop_applied = TryPlaySpecificLand(state, plan.land_to_play, plan.fetch_target, plan.land_face,
                                                            plan.rad_mode, plan.land_from_top);
+                    // A failed drop keeps the original plan contract: certify below on the unchanged board.
+                    if (!plan_drop_applied) { a_predrop_pay.reset(); a_predrop_tried = false; }
                 }
             }
         }
@@ -5624,9 +5646,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // uses the same helper and guard. Draw plans must pass the complete strict replay too; continuations
     // with unlisted bills cannot supply a certificate. Post-combat tails remain outside this slice.
     std::vector<manaoracle::PayOption> a_plan_script;
-    const bool a_plan_cert = plan.mana_solver_added && manasolve::play::PlanCertificateOn()
-        && (!is_pre_combat_main || !ResolveProvider(state).MayDeferToPostCombat())
-        && manasolve::play::AddedPlanPaymentScript(state, payment_plan, is_pre_combat_main, a_plan_script);
+    // A land-first drop was certified before it (a_predrop_pay); never re-certify its remainder here.
+    const bool a_plan_cert = a_predrop_tried ? a_predrop_pay.has_value()
+        : (plan.mana_solver_added && manasolve::play::PlanCertificateOn()
+           && (!is_pre_combat_main || !ResolveProvider(state).MayDeferToPostCombat())
+           && manasolve::play::AddedPlanPaymentScript(state, payment_plan, is_pre_combat_main, a_plan_script));
     if (BpTraceEnabled() && !m_in_rollout)
     { std::fprintf(stderr, "[bp-cert] exec T%d added=%d installed=%d bp=%d records=%zu\n", state.turn_number,
                    plan.mana_solver_added ? 1 : 0, a_plan_cert ? 1 : 0, plan.bp_choice, plan.breakpoint_actions.size()); }
@@ -5647,7 +5671,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // is the one asked for, its taps and float-only payment succeed); the first that does not puts the board back
     // and the engine pays that one and every later one itself.
     std::optional<manaoracle::RealPayScope> _real_pay;
-    if (a_plan_cert) { _real_pay.emplace(state, std::move(a_plan_script)); }
+    if (a_plan_cert && !a_predrop_tried) { _real_pay.emplace(state, std::move(a_plan_script)); }
     if (!a_plan_cert && g_real_resolution && RealPayScriptOn() && !plan.actions.empty())
     {
         std::vector<manaoracle::PayOption> script;
