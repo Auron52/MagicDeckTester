@@ -64392,7 +64392,7 @@ inline void PerformLandTutorToBattlefield(GameState& state, int controller_index
                 { ResolveLotusFieldSacrifice(state, controller_index, *def, li, put_pin); break; }
             }
         }
-        if (IsForbiddenOrchard(EffectiveLandDef(state, def))) { SpawnOpponentSpirit(state); }   // G6 (Blood Sun)
+        // CG-ORCHARD DIAGNOSTIC ARM NOENTRY: no Spirit on Orchard entry.
     }
     else
     {

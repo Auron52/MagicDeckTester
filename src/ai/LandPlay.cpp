@@ -317,7 +317,7 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     }
     // Forbidden Orchard played this turn: it is tapped for mana this turn too, so spawn the
     // opponent's Spirit now (the turn-start spawn only covers copies already in play).
-    if (opts.spawn_orchard_spirit && IsForbiddenOrchard(&fdef)) { SpawnOpponentSpirit(state); }
+    // CG-ORCHARD DIAGNOSTIC ARM NOENTRY: no Spirit on Orchard entry.
     // Snow-enter scry watcher (Marit Lage's Slumber): land drops do NOT route through
     // FireEtbWatchers, and most of the Snow deck's snow permanents are lands -- so the narrow,
     // param-gated watcher is hooked here too. Deliberately NOT a blanket FireEtbWatchers call
