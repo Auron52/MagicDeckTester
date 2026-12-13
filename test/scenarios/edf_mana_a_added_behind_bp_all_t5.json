@@ -1,0 +1,87 @@
+{
+  "_comment": [
+    "PROTOTYPE A (augment) must keep the original engine's rank-addressed lines: MTG_MANA_AUGMENT_ADDED_BEHIND.",
+    "EldraziDisplacerFlicker seed 1519700 T5 (fresh1049, edf1053). The original kills this turn: Shivan Gorge,",
+    "Mariposa Military Base draws Living Wish, Living Wish fetches Cloud of Faeries, Cloud's untaps run the",
+    "Eldrazi Displacer loop into Shivan Gorge. The search builds it as the rank-1-at-every-breakpoint variant",
+    "(bp_all): rank 1 is [Living Wish] after the draw and [Cloud of Faeries] after the fetch.",
+    "Under augment, A admits [Emiel the Blessed + Cloud of Faeries] at the second breakpoint (payable only off",
+    "Cloud's own untap). By value it took rank 1 there and pushed [Cloud] to rank 2, so the rank-1 variant cast",
+    "Emiel, the loop had no mana, and A's search found nothing better than turn 6 even at depth 8 budget 0.",
+    "With A's additions ordered behind every old-admitted plan of their wins tier, the old ranks are unchanged",
+    "and the kill is found again. The env block is the fresh1049 trial arm (augment + its levers)."
+  ],
+  "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+  "turn": 5,
+  "on_the_play": true,
+  "active_life": 16,
+  "opponent_life": 20,
+  "library_top": [
+    "Shivan Gorge",
+    "Forest",
+    "Forest",
+    "Living Wish"
+  ],
+  "library_filler": "Forest",
+  "library_size": 40,
+  "depth": 8,
+  "budget_ms": 0,
+  "max_turns": 8,
+  "battlefield": [
+    {
+      "name": "Adarkar Wastes",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Yavimaya Coast",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Fertile Ground",
+      "controller": 0,
+      "tapped": false,
+      "equips": "Adarkar Wastes"
+    },
+    {
+      "name": "Mariposa Military Base",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Brushland",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Overgrowth",
+      "controller": 0,
+      "tapped": false,
+      "equips": "Adarkar Wastes"
+    },
+    {
+      "name": "Eldrazi Displacer",
+      "controller": 0,
+      "tapped": false,
+      "sick": false
+    }
+  ],
+  "hand": [
+    "Emiel the Blessed",
+    "Brushland"
+  ],
+  "expect_win_turn": 5,
+  "env": {
+    "MTG_MANA_SOLVER_PLAY": "0",
+    "MTG_MANA_SOLVER_AUGMENT": "1",
+    "MTG_MANA_SOLVER_AUGMENT_EXT": "0",
+    "MTG_MANA_PLAN_CERT": "1",
+    "MTG_MANA_IDEAL_ORDER": "1",
+    "MTG_MANA_NATIVE_TAIL": "1",
+    "MTG_AUGMENT_NONBINDING_BOUND": "1",
+    "MTG_AUGMENT_NO_PLAN_PRICE": "1",
+    "MTG_AUGMENT_LAZY_CAND_RESET": "1"
+  },
+  "rad_counters": 2
+}

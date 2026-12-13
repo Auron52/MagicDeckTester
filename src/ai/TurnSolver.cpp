@@ -3619,11 +3619,34 @@ static void StableSortPlans(std::vector<TurnSolver::Plan>& plans, Less less)
     }
 }
 
+// MTG_MANA_AUGMENT_ADDED_BEHIND (prototype A only; DEFAULT ON, =0 restores the value-interleaved order). A plan the
+// old mana chain refused and A's solver admitted (Plan::mana_solver_added) is ordered after EVERY old-admitted plan of
+// its wins tier, in each plan sort (MoveOrderLess, the enumeration's plan_rank_less and its dedup representative, the
+// land-folded list's sort). Ordering only: every A-added plan stays on its menu and in its continuation list, and the
+// search branches over it exactly as before. What it buys is that A's additions never MOVE an old entry: the old
+// entries keep the very ranks the original engine gives them, so every rank-addressed line the original can build is
+// built the same way under A, and A's additions sit behind it.
+//
+// Why rank stability is a completeness question and not a cosmetic one (EldraziDisplacerFlicker 1519700, edf1053): a
+// breakpoint plan's rank-k-everywhere variant (bp_all) applies the SAME rank at each nested breakpoint. The original's
+// T5 kill is rank 1 at both: Mariposa's draw -> [Living Wish] (fetching Cloud of Faeries), then [Cloud of Faeries],
+// whose untaps run the Displacer loop into Shivan Gorge. A admitted [Emiel + Cloud of Faeries] at the second
+// breakpoint (payable only off Cloud's own untap), value 500 > 200, so it took rank 1 there and [Cloud] fell to rank 2:
+// the rank-1 variant now cast Emiel, spent the loop's mana, and nothing built the original's (rank 1, rank 2)
+// composite at that node, at any budget. Inert with augment off (mana_solver_added is never set).
+static bool AugAddedBehindOn()
+{
+    static const bool v = EnvOn("MTG_MANA_AUGMENT_ADDED_BEHIND", true);
+    return v;
+}
+
 // The move-ordering key, shared by MoveOrderPlans and the lazy put-back view's index sort (FSLineWin,
 // MTG_PB_LAZY_CANDS): it reads only fields a put-back clone shares with its fan's prototype.
 static bool MoveOrderLess(const TurnSolver::Plan& a, const TurnSolver::Plan& b)
 {
     if (a.wins_this_turn != b.wins_this_turn) { return a.wins_this_turn; }
+    // MTG_MANA_AUGMENT_ADDED_BEHIND: A's additions behind every old-admitted plan of the tier (see the flag).
+    if (a.mana_solver_added != b.mana_solver_added && AugAddedBehindOn()) { return b.mana_solver_added; }
     // MTG_SAC_FODDER_MENU: a plan payable only by eating bodies (Plan::sacfod_admit) is scanned after every
     // board-payable plan of its wins tier. Its value still counts the bodies its apply eats (Skirk Prospector +
     // Goblin Lackey off one Mountain scored 800, two bodies, for a turn that ends with the Lackey alone), so by
@@ -82380,6 +82403,27 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         if (!resolved && !EquipRouteDfsActive() && !AlchemistComboRouteInProgress()
             && TurnSolver::BpUnbranchedCanon(state, is_pre_combat, plan, seen_before, class_on, out))
         { resolved = true; canon_used = true; }
+        // DIG INSTRUMENT (MTG_BP_CANON_TRACE=<turn>, print-only): the canon default handed to an untargeted
+        // occurrence, and the full ranked list it was the front of (edf1053).
+        {
+            static const int s_canon_turn = EnvInt("MTG_BP_CANON_TRACE", 0);
+            if (canon_used && s_canon_turn > 0 && state.turn_number == s_canon_turn && g_rollout_nest == 0)
+            {
+                std::string hs;
+                for (const Card& hc : state.ActivePlayer().hand) { hs += hc.m_name.str(); hs += ","; }
+                std::fprintf(stderr, "[bp-canon] T%d seen=%d plan_bp=%d@%d site=%d hand=[%s] front=%s win=%d val=%d added=%d\n",
+                             state.turn_number, seen_before, plan.bp_choice, plan.bp_at, site, hs.c_str(),
+                             FsPlanText(out).c_str(), out.wins_this_turn ? 1 : 0, static_cast<int>(out.value),
+                             out.mana_solver_added ? 1 : 0);
+                const CandSeq cl = BpEnumEntryFor(state, is_pre_combat)->View();
+                for (std::size_t ci = 0; ci < cl.size(); ++ci)
+                {
+                    const TurnSolver::Plan& cp = cl[ci];
+                    std::fprintf(stderr, "[bp-canon]   #%zu %s win=%d val=%d added=%d\n", ci, FsPlanText(cp).c_str(),
+                                 cp.wins_this_turn ? 1 : 0, static_cast<int>(cp.value), cp.mana_solver_added ? 1 : 0);
+                }
+            }
+        }
         // MTG_BP_DEV_SEQ: an untargeted occurrence whose canon withheld the front's board activations is LATENT (see
         // g_bp_canon_drop_mask). Recorded, never counted, so the numbering stays the executor's. seen_before >= 0 only
         // for a plan carrying a choice at a class-on occurrence, which is the walker's domain.
@@ -99424,6 +99468,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         const TurnSolver::Plan& c = plans[i];
         const TurnSolver::Plan& b = plans[j];
         if (c.wins_this_turn != b.wins_this_turn) { return c.wins_this_turn; }
+        // plan_rank_less's A tier (MTG_MANA_AUGMENT_ADDED_BEHIND): a class keeps its old-admitted member
+        if (c.mana_solver_added != b.mana_solver_added && AugAddedBehindOn()) { return b.mana_solver_added; }
         if (c.sacfod_admit != b.sacfod_admit) { return b.sacfod_admit; }   // plan_rank_less's fodder tier
         return c.value > b.value;
     };
@@ -99992,6 +100038,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     auto plan_rank_less = [](const TurnSolver::Plan& a, const TurnSolver::Plan& b)
     {
         if (a.wins_this_turn != b.wins_this_turn) { return a.wins_this_turn > b.wins_this_turn; }
+        // MTG_MANA_AUGMENT_ADDED_BEHIND: A's additions behind every old-admitted plan of the tier (see the flag);
+        // also the dedup's representative rule, so a class keeps its old-admitted member.
+        if (a.mana_solver_added != b.mana_solver_added && AugAddedBehindOn()) { return b.mana_solver_added; }
         // MTG_SAC_FODDER_MENU: body-eating plans after the board-payable ones (see MoveOrderLess). Also the
         // dedup's representative rule: a class keeps a board-payable member over a body-eating one.
         if (a.sacfod_admit != b.sacfod_admit) { return b.sacfod_admit; }
@@ -118359,6 +118408,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         [&](const TurnSolver::Plan& a, const TurnSolver::Plan& b)
         {
             if (a.wins_this_turn != b.wins_this_turn) { return a.wins_this_turn > b.wins_this_turn; }
+            // MTG_MANA_AUGMENT_ADDED_BEHIND: A's additions behind every old-admitted plan (see MoveOrderLess).
+            if (a.mana_solver_added != b.mana_solver_added && AugAddedBehindOn()) { return b.mana_solver_added; }
             // MTG_SAC_FODDER_MENU: body-eating plans after the board-payable ones (see MoveOrderLess).
             if (a.sacfod_admit != b.sacfod_admit) { return b.sacfod_admit; }
             // While the combo is live every card is AMMUNITION: cycling is 1-for-1 (draws a
@@ -134365,6 +134416,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         }
         if (OpponentHasLost(s))  // win this turn -> floor
         {
+            // DIG INSTRUMENT (MTG_FSW_TRACE / MTG_FSW_TURN, print-only): a main-loop plan that kills this
+            // turn returns before its [fsw] line, so without this the winning plan is the one line the
+            // trace cannot show (EDF 1519700: the original's T5 kill was invisible, A's miss was not).
+            FswDeclinedTrace(state, depth, p, "KILL", bp, s, state.turn_number, best.win_turn);
             // RESIDUAL OUTCOME (see g_res_win): the enumeration found a this-turn kill the seeds
             // could not construct. Report WHAT won, because that is the seed set's shopping list.
             if (residual_node)
