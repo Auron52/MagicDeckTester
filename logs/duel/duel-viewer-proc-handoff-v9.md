@@ -45,7 +45,7 @@ gate build reuses its build dir. S = `build/scratch/duel/viewer_proc`.
 - fsck PID 4061606 (above).
 
 ## Remaining, in order
-0. Restore the dropped stash (above) as soon as the fsck prints the hash.
+0. DONE 2026-12-13: the dropped stash was restored as stash@{0} from dafbc5497 (`git stash store`; show --stat: test/ref_bench.json only). Nothing lost.
 1. At S/c14/DONE: read result.txt. Every comparison must be identical (the changes are inert for engine duels), split ==
    inproc on parity, cmp_gate 5/5, e2e PASS on all three. If e2e passes, flip kDuelViewerSplitDefault to true (POSIX) --
    the duel-references.md 3.2 bootstrap rule says the viewer records through the split from day one -- and tell the parent.
