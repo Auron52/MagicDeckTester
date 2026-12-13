@@ -1,0 +1,25 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T11:25:25.549559+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i132-c3",
+  "binary_sha256": "b1d449e4e96ece7d1c304ce3ca2aa40be1b93854f942aa87cace926066d6aa9a",
+  "targets": [
+    "AccomplishedAlchemist:1516500"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__AccomplishedAlchemist_1516500_d8b0": {
+      "wt": 5,
+      "digest": "c078b89a893651be"
+    },
+    "trial__AccomplishedAlchemist_1516500_d8b0": {
+      "wt": 5,
+      "digest": "c078b89a893651be"
+    }
+  },
+  "cli_banners": 2,
+  "completed_utc": "2026-12-13T11:25:28.358101+00:00"
+}

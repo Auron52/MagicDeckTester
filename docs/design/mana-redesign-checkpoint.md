@@ -199,6 +199,21 @@ rewrite around one seed. Re-open only if fresh1017 shows a systematic Cyclone/Go
   jobs = 2,429 paired chunks; worker exception = memory), analyze1017 chained (task b8wxcumr4).
 - Next: weather1037 full on mtg-i133-weather after fresh1036; build i134 (memo + Weather) for later runs.
 
+**fresh1036 COMPLETE (2026-12-13 11:24 UTC; published logs/mana-proto-a/fresh1036-complete/):** HEAD 2b59bd0ab
+(src aae181a3) Release i132-c3, fresh seeds 1516000-1516999, 1,000 games/arm/deck, 69 decks, 138,000 games.
+- Deck means: **5 better, 64 tie, 0 worse.** Games: 30 earlier, 1 later, 0 lost/recovered; 451 same-turn digest
+  changes. Better: Elves -0.0190 (se 0.0043, 19 earlier), EldraziDisplacerFlicker -0.0060 (6), Bruna -0.0020 (2),
+  AccomplishedAlchemist -0.0010 (2 earlier, 1 later), TreasureHunt -0.0010 (1).
+- The one later game (AA 1516500, 5 -> 6) recovers at d8/b0: both arms turn 5, identical digest c078b89a893651be.
+- FD: 13 games, every one in BOTH arms (original-engine FDs: NivMizzetCombo 4, Clerics 3, AntiLifegain, Auras,
+  Bruna, Gods, MazesEnd, TreasureHunt); A adds none.
+- Per-game thread CPU A/original 1.071 (wall on the resumed 2,429 paired chunks: balanced 1.074). Top ratios
+  BreachingDragonstorm 1.448, Merfolk 1.357, AA 1.307, Slivers 1.297, Pirates 1.267; Goblins 1.195 (before the
+  memo).
+- Running now (task b7dh2ga8z, log S8/chain1039.log): weather1037 full (i133-weather, 24 workers, cap 30) then
+  cpupop1039 (`logs/mana-proto-a/fresh1017-prep/cpupopN.py`, base i132-c3 vs cand i134-memo-weather, 34,500
+  fresh1017 trial games each; every non-AA game must be identical; AA differences = Weather).
+
 ## Current source and validation
 
 Published host fix **205074f8a4063001192b2c766c4503ea4a27f102**, parent7589.
