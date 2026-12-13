@@ -5095,8 +5095,20 @@ TEST_CASE("CG Orchard: the any-colour tap floats ONE wild unit and makes the opp
     CHECK_FALSE(ApplyKruphixBankTap(f, 23002, '*'));
 }
 
+namespace {
+struct SameStateArm   // pins MTG_ORCHARD_TAP_SAME_STATE for one scope
+{
+    std::int8_t saved;
+    explicit SameStateArm(int v) : saved(heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE])
+    { heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = static_cast<std::int8_t>(v); }
+    ~SameStateArm() { heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = saved; }
+};
+}   // namespace
+
 TEST_CASE("CG Orchard: one tap action per Orchard (face '*'); {tap, Birds, Soul Warden} offered and lockstep")
 {
+    // The same-state fold (below) drops this explicit-tap plan for its bare twin; pinned off to test the tap's lockstep.
+    SameStateArm off(0);
     const GameState initial = CgOrchardBoard();
     const auto plans = TurnSolver::EnumerateMainPlans(initial, true);
     int both = 0;
@@ -5121,6 +5133,43 @@ TEST_CASE("CG Orchard: one tap action per Orchard (face '*'); {tap, Birds, Soul 
         ++both;
     }
     CHECK(both >= 1);
+}
+
+TEST_CASE("CG Orchard: an explicit tap the payer would make anyway is folded into the bare plan (same board)")
+{
+    // {tap Orchard, Birds, Soul Warden} and {Birds, Soul Warden}: Soul Warden's {W} can come only from the Orchard, so
+    // the bare plan's payer taps it and its Spirit enters while the Warden is on the stack, exactly as the pre-tap's
+    // Spirit enters before it. Fold OFF: both are offered and reach equal boards. Fold ON: only the bare plan remains.
+    const GameState initial = CgOrchardBoard();
+    auto find = [](const std::vector<TurnSolver::Plan>& ps, bool tap) -> const TurnSolver::Plan*
+    {
+        for (const auto& p : ps)
+        {
+            if (TapsOrchard(p) != tap || p.actions.size() != (tap ? 3u : 2u)) { continue; }
+            if (CastsRfx(p, "Birds of Paradise") && CastsRfx(p, "Soul Warden")) { return &p; }
+        }
+        return nullptr;
+    };
+    std::vector<TurnSolver::Plan> unfolded, folded;
+    { SameStateArm off(0); unfolded = TurnSolver::EnumerateMainPlans(initial, true); }
+    { SameStateArm on(1);  folded   = TurnSolver::EnumerateMainPlans(initial, true); }
+    const TurnSolver::Plan* tap_u = find(unfolded, true);
+    const TurnSolver::Plan* bare_u = find(unfolded, false);
+    REQUIRE(tap_u != nullptr);
+    REQUIRE(bare_u != nullptr);
+    GameState a = initial, b = initial;
+    TurnSolver::ApplyPlan(a, *tap_u, true);
+    TurnSolver::ApplyPlan(b, *bare_u, true);
+    CHECK(OppCreatures(a) == 1);
+    CHECK(OppCreatures(b) == 1);
+    CHECK(a.players[0].hand.empty());
+    CHECK(b.players[0].hand.empty());
+    CHECK(find(folded, true) == nullptr);
+    CHECK(find(folded, false) != nullptr);
+    CHECK(folded.size() < unfolded.size());
+    // The idle plan ("do nothing") survives the fold.
+    CHECK(std::any_of(folded.begin(), folded.end(), [](const TurnSolver::Plan& p)
+                      { return p.actions.empty() && p.land_to_play.empty(); }));
 }
 
 TEST_CASE("CG Orchard: no collection-route plan duplicates a selected-route plan")

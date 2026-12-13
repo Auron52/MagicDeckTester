@@ -1253,6 +1253,7 @@ enum Slot : int
     GREEDY_HORIZON_FLOOR,     // MTG_GREEDY_HORIZON_FLOOR  ExpectedAttacks never ends the game THIS turn: the horizon is at least the next turn (floor 2 attacks incl. this one), so every creature, dork and eaten body keeps a next-turn value past turn 6. The principled form of the turn-6 horizon fix. DEFAULT OFF (USER after a held-out A/B)
     ORCHARD_TWIN_FOLD,        // MTG_ORCHARD_TWIN_FOLD  interchangeable untapped Orchards' taps share one act-source fold tag, so every route taps the oldest twin only (TurnSolver.cpp OrchardTwinTag). A sound identity fold, DEFAULT ON; =0 offers every physical Orchard
     ORCHARD_TAP_DEP,          // MTG_ORCHARD_TAP_DEP  the odometer requires a tap-reading action beside every Orchard-tap digit when the capacity's board term is 0, so the subsets the capacity test would refuse are never generated (TurnSolver.cpp AppendOrchardTapReaderDeps). Cost only, DEFAULT ON; =0 leaves the refusal to the per-subset test
+    ORCHARD_TAP_SAME_STATE,   // MTG_ORCHARD_TAP_SAME_STATE  a plan with Orchard pre-cast taps whose actions, taps removed, are exactly another enumerated plan and whose applied board EQUALS that plan's is dropped (the payer tapped the same Orchard for the casts). A sound state-identity fold, DEFAULT ON (TurnSolver.cpp DropOrchardTapSameStatePlans)
     COUNT
 };
 
@@ -2450,6 +2451,7 @@ inline const char* Name(int slot)
         "MTG_GREEDY_HORIZON_FLOOR",
         "MTG_ORCHARD_TWIN_FOLD",
         "MTG_ORCHARD_TAP_DEP",
+        "MTG_ORCHARD_TAP_SAME_STATE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
