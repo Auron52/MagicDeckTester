@@ -32,6 +32,24 @@ Plan, in order:
    finite-budget boundary) and a clairvoyance check; current-source census of the heavy capped
    families (AA/EDF/Galadriel) if time allows.
 
+**Live state 2026-12-13 00:20 UTC.**
+- fresh1017 attempt 1 (32 workers, cap 40 GB) aborted 137 on the RSS cap after 64 min with 14,541/27,600
+  jobs complete (streams kept as `S8/fresh1017/batch.1.{out,err}`). Resume `resume1018.py` (24 workers,
+  cap 40 GB) re-runs BOTH arms of the 6,530 incomplete chunks (13,060 jobs) via `manifest.2.json`,
+  writing `batch.{out,err}`; meta.json status RUNNING_RESUME -> ENGINE_COMPLETE. Then run
+  `python3 logs/mana-proto-a/fresh1017-prep/analyze1017.py` (writes result.json, main69-table.md, wall/all.txt).
+  `mi.complete_job` is quadratic at this size; the drivers use an indexed `complete_all` instead.
+- Interim (35/69 decks complete in attempt 1, 2000 games/arm): 31 exact ties; Elves 4.1905->4.1730
+  (35 earlier); Bruna 4.8450->4.8440 (3 earlier/1 later); TreasureHunt 1 earlier; Goblins 3.7165->3.7175
+  (2 later, new vs reused seeds). Aggregate 39 earlier / 3 later / 0 lost.
+- recover1019-a (d8/b0, both arms): Goblins1501153 normal 4->5, d8 4/4; Goblins1501410 normal 3->4, d8 3/3;
+  Bruna1501285 normal 5->6, d8 5/5. Both arms play IDENTICAL digests at d8/b0: finite-budget effects only.
+- CPU finding: Goblins1501410 d8/b0 costs 108 s CPU with A vs 45 s original for 58,726 vs 58,724 units:
+  A's overhead is uncharged per-unit CPU, not extra search. Single-game profiling target after the run
+  (`perf` on `recover1019-a/manifest.json` trial job, Profile build if symbols are needed).
+- Next after analysis: recover1019 for every remaining later/lost game; NC (MTG_NC_SEARCH=1) check for any
+  that does not recover; per-deck CPU ratios to locate where A's cost concentrates; push private branch.
+
 **Parked:** the Cyclone1060419 four-node pre-apply identity investigation (report164). It concerns
 one game, no cheap exact proof is in view, and the handoff itself says not to grow a generic search
 rewrite around one seed. Re-open only if fresh1017 shows a systematic Cyclone/Gods deficit.
