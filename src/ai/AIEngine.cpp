@@ -5796,6 +5796,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     {
         const CardDefinition* copt = CardDatabase::Instance().Lookup(name);
         if (!copt || !copt->card.IsCreature()) { return; }
+        duelcensus::Note(state, duelcensus::Ev::Activated);   // WP-S0 census (logging only): Aether Vial's put ability
         int mv = copt->card.m_mana_cost.ManaValue();
         Player& ap_v = state.ActivePlayer();
         // Never a STAGED copy (impulse-exiled / on an adventure) -- lockstep with TurnSolver's apply_vial.
@@ -7834,6 +7835,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     int _storied_waived = TurnSolver::StoriedWaivedEquipId(state, trailing_acts);
     for (const Action& a : trailing_acts)
     {
+        // WP-S0 census (logging only): every trailing activation but a mana ability (SacForMana, BankManaTap: no stack,
+        // CR 605.3a), a special action (Suspend) and a loyalty ability (ApplyLoyaltyAbility counts it).
+        if (duelcensus::On() && a.kind != Action::Kind::SacForMana && a.kind != Action::Kind::BankManaTap
+            && a.kind != Action::Kind::Suspend && a.kind != Action::Kind::ActivateLoyalty)
+        { duelcensus::Note(state, duelcensus::Ev::Activated); }
         if (a.kind == Action::Kind::SacCreatureOutlet)
         {
             // Falkenrath Pit Fighter (Vampires A2) -- executor twin of the rollout's sequence:
@@ -10958,6 +10964,7 @@ AIEngine::DigOutcome AIEngine::PerformDigFull(GameState& state, const std::strin
         // DUEL RESPONSE WINDOW (core/DuelHooks.h; null outside a duel side thread's real turn): with a replacer out,
         // the other side may respond to the cycling ability before it resolves (Force of Vigor on Unpredictable
         // Cyclone): the replacer is then gone and the cycle simply draws. The queued plan is stale if it did.
+        duelcensus::Note(state, duelcensus::Ev::Activated);   // WP-S0 census (logging only): the cycling ability
         if (duelhook::t_cycle_response != nullptr
             && CycleDrawReplacer(state, state.active_player_index, *sd) != nullptr
             && duelhook::t_cycle_response(state, *sd))
