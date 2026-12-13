@@ -29,6 +29,10 @@ aborted; **no job finished** (out.txt has 0 `played=` lines). In flight were the
 arms, many past 300 s (the `__BASE` arm carries HEAD's branching explosion, e.g. hinata_smoke_d5 BASE gi2 at 376 s).
 The box had ~3 GB free (Codex PID 2688203 plus other sessions' compiles beside it). The chained `mtg-test` build
 (`$S/val/build_test.sh`, PID 3267013) therefore goes next: it takes the lock now and builds.
+**The chained mtg-test build did NOT run either:** `$S/val/build_test.sh` (PID 3267013) exited with code 1 before taking the
+lock and wrote no `$S/val/build_test.log` (cause not found). Nothing of mine is running now; the lock is held by the
+Creature Giving chain (`claude-cg-orchard/tools/next_chain.sh`). Rerun the build under the lock when it is free
+(`bash $S/val/build_test.sh` after removing its `while kill -0 3258683` line, or run its last lines by hand).
 **Step 0 for the next agent:** rerun the tier under the lock with a smaller worker count, recording the reason (rss cap)
 and the count, e.g. `bash $S/run_tier.sh $S/mtg-b6 $S/tier_b6r 16 $S/hs_tier_ab.json` (it reads `MTG_RSS_CAP_GB` /
 `MTG_MEM_BUDGET_MB` from the env; defaults 12 / 8000). Check `free -g` first. Optionally split the BASE arm off only if
