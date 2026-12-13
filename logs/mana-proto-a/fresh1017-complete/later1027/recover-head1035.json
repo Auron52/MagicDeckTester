@@ -1,0 +1,34 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T07:57:37.456451+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i131-head",
+  "binary_sha256": "e6768669fe913bfcf3aae2d68707757c37433dc1e8bf0513c573dca0ec6b4a9c",
+  "targets": [
+    "AccomplishedAlchemist:1507339",
+    "EldraziDisplacerFlicker:1513410"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__AccomplishedAlchemist_1507339_d8b0": {
+      "wt": 5,
+      "digest": "3d95addf44a2491d"
+    },
+    "trial__AccomplishedAlchemist_1507339_d8b0": {
+      "wt": 5,
+      "digest": "3d95addf44a2491d"
+    },
+    "old__EldraziDisplacerFlicker_1513410_d8b0": {
+      "wt": 4,
+      "digest": "dfaf1a260cba40f1"
+    },
+    "trial__EldraziDisplacerFlicker_1513410_d8b0": {
+      "wt": 4,
+      "digest": "dfaf1a260cba40f1"
+    }
+  },
+  "cli_banners": 4,
+  "completed_utc": "2026-12-13T08:00:45.014488+00:00"
+}
