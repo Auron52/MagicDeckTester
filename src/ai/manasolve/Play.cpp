@@ -83,6 +83,10 @@ struct Acc
     long long pf_unsound = 0;   // MTG_AUGMENT_PREFILTER_CHECK: prefilter refusals the full route pays
     long long unscoped = 0;     // augment asks outside any AugScope (no fast path)
     long long key_mismatch = 0; // MTG_AUGMENT_KEY_CHECK: fast-probe key or verdict != the full route's
+    long long sr_hits = 0;      // scaled refusal memo hits (each answered -1 without a query)
+    long long sr_checked = 0;   // MTG_AUGMENT_REFUSAL_MEMO_CHECK: hits recomputed by the full route
+    long long sr_mismatch = 0;  // ...whose recomputation was not the same model refusal
+    long long sr_ns = 0;        // time of the hits
 };
 constexpr int kSites = static_cast<int>(shadow::Site::kCount);
 thread_local Acc t_acc[kSites];
@@ -185,10 +189,15 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     // verdict that differs is counted (kcx=) and printed. The answer is the full route's.
     static const bool s_key_check = EnvOn("MTG_AUGMENT_KEY_CHECK");
     int fast = -2;
+    // The scaled refusal memo's board and scope (see below): the gate's board under the prefilter's tag, or the cached
+    // consider board under its landed tag.
+    const GameState* sr_board = nullptr;
+    std::uint64_t sr_tag = 0;
+    bool sr_landed = false;
+    const bool pre_c = st.phase != Phase::PostCombatMain;
     if (augment && t_scope == 0) { ++t_acc[static_cast<int>(s)].unscoped; }   // no scope: no fast path
     if (augment && t_scope != 0)
     {
-        const bool pre_c = st.phase != Phase::PostCombatMain;
         // The scope's id (and the board / phase bits) is the prefilter's tag: exact within the scope (Play.h).
         const std::uint64_t tag = (t_scope * 4 + (plan_land ? 2 : 0) + (pre_c ? 1 : 0)) * 0x9E3779B97F4A7C15ULL;
         Acc& a = t_acc[static_cast<int>(s)];
@@ -217,8 +226,13 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
                                          ^ (static_cast<std::uint64_t>(static_cast<std::int64_t>(hold)) * 0xC2B2AE3D27D4EB4FULL + 1);
                 landed_c = LandedBoard(ltag, st, hold);
                 fast = ResourceAugmentMemoProbeOn(*landed_c, acts, sel, ltag, pre_c, AugmentExtOn());
+                sr_board = landed_c; sr_tag = ltag; sr_landed = true;
             }
-            else { fast = ResourceAugmentMemoProbe(st, acts, sel, plan_land, tag, AugmentExtOn()); }
+            else
+            {
+                fast = ResourceAugmentMemoProbe(st, acts, sel, plan_land, tag, AugmentExtOn());
+                if (!plan_land) { sr_board = &st; sr_tag = tag; }
+            }
             if (fast == 1)
             {
                 // The resource memo answers legal payment, while this gate also
@@ -238,6 +252,30 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
                 return fast;
             }
         }
+    }
+    // AUGMENT'S SCALED REFUSAL MEMO (ResourceScaledRefusalProbe; exact, default ON within augment): a subset the resource
+    // model has already refused on this scaled board is answered -1 -- what the full route returns for it -- without
+    // building its query. Only model refusals are stored; a payable line always takes the full route below. The memo
+    // charges no budget: a scaled gate query carries none (LineQuery::budget is never set here), so skipping it leaves the
+    // search's units unchanged. MTG_AUGMENT_REFUSAL_MEMO_CHECK=1 (diagnostic, default off): every hit is also recomputed
+    // by the full route, and a recomputation that is not the same model refusal is counted (srm mismatch) and printed;
+    // the answer is the recomputed one.
+    static const bool s_sr_check = EnvOn("MTG_AUGMENT_REFUSAL_MEMO_CHECK");
+    std::string sr_key;
+    bool sr_hit = false;
+    if (sr_board != nullptr && fast == -2 && !pf_refused && !AuditOn()
+        && ResourceScaledRefusalProbe(*sr_board, acts, sel, sr_tag, sr_landed, pre_c, AugmentExtOn(), sr_key))
+    {
+        Acc& a = t_acc[static_cast<int>(s)];
+        if (!s_sr_check)
+        {
+            ++a.asks; ++a.nover; ++a.sr_hits;
+            const long long dt = now() - c0;
+            a.ns += dt; a.sr_ns += dt;
+            return -1;
+        }
+        sr_hit = true;
+        ++a.sr_checked;
     }
     ++t_depth;
     RevealLogPause pause;
@@ -290,6 +328,20 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     int r = -1;
     if (v.kind == Verdict::Payable) { r = 1; }
     else if (v.kind == Verdict::Unpayable) { r = 0; }
+    if (!sr_key.empty())
+    {
+        const bool model_refused = ResourceScaledLastModelRefusal();
+        if (sr_hit && (!model_refused || r != -1))
+        {
+            ++t_acc[static_cast<int>(s)].sr_mismatch;
+            std::string acts_s;
+            for (const Action& x : p.actions) { acts_s += (acts_s.empty() ? "" : ", ") + x.card_name.str(); }
+            std::fprintf(stderr, "[augment-refusal-memo-mismatch] site=%s gi=%d T%d r=%d model_refused=%d kind=%s [%s]\n",
+                         shadow::SiteName(s), escstats::t_gi, st.turn_number, r, model_refused ? 1 : 0, KindName(v.kind),
+                         acts_s.c_str());
+        }
+        else if (!sr_hit && model_refused && r == -1) { ResourceScaledRefusalStore(std::move(sr_key)); }
+    }
     if (policy_proof && r == 1)
     {
         const long long start = NowNs();
@@ -651,6 +703,7 @@ void GameBegin()
     t_walk_check = WalkCheckAcc{};
     t_walk_price = WalkPriceAcc{};
     t_game0 = shadow::ThreadCpuNs();
+    ResourceScaledRefusalClear();
     t_binds0 = budgetbind::t_binds; t_reads0 = budgetbind::t_reads;
     ResourceAugmentPrefilterStats(t_pf_asks0, t_pf_ref0, t_pf_rb0, t_pf_cb0);
     ResourceConditionalBillStats(t_bill0);
@@ -720,6 +773,14 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
         long long pfu = 0, uns = 0, kcx = 0;
         for (const Acc& x : t_acc) { pfu += x.pf_unsound; uns += x.unscoped; kcx += x.key_mismatch; }
         line += " pfu=" + std::to_string(pfu) + " unscoped=" + std::to_string(uns) + " kcx=" + std::to_string(kcx);
+        // srm= the scaled refusal memo: hits / checked hits / check mismatches / hit ns / stores / scope builds /
+        // fragment builds (the last three are this thread's running totals)
+        long long srh = 0, src = 0, srx = 0, srn = 0;
+        for (const Acc& x : t_acc) { srh += x.sr_hits; src += x.sr_checked; srx += x.sr_mismatch; srn += x.sr_ns; }
+        std::array<long long, 4> srs{};
+        ResourceScaledRefusalStats(srs);
+        line += " srm=" + std::to_string(srh) + "/" + std::to_string(src) + "/" + std::to_string(srx) + "/" + std::to_string(srn)
+              + "/" + std::to_string(srs[1]) + "/" + std::to_string(srs[2]) + "/" + std::to_string(srs[3]);
         line += " pf=" + std::to_string(pa - t_pf_asks0) + "/" + std::to_string(pr - t_pf_ref0) + "/" + std::to_string(pb - t_pf_rb0)
               + "/" + std::to_string(pc - t_pf_cb0);
         line += " pc=" + std::to_string(t_plan_cert.asks) + "/" + std::to_string(t_plan_cert.payable) + "/"

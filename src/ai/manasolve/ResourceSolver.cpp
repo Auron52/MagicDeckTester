@@ -3454,6 +3454,7 @@ thread_local int t_bill_proof_depth = 0;
 thread_local std::array<long long, 6> t_bill_work{}; // calls, relaxed calls, proofs, relaxed passes, proof ns, relaxed ns
 thread_local std::array<long long, 4> t_scaled_work{}; // queries, accepted, extra complete proofs, proof elapsed ns
 thread_local int t_scaled_proof_depth = 0;
+thread_local bool t_scaled_model_refusal = false;   // the last top-level Solve was a scaled line's MODEL refusal
 thread_local int t_life_proof_depth = 0;
 // Physical work only: checks, repairs, additional flows, repairs proved, check ns, repair ns.
 thread_local std::array<long long, 6> t_life_work{};
@@ -3575,12 +3576,12 @@ public:
 
     Verdict Solve(const LineQuery& q) override
     {
-        if (!ScaledLine(q) || q.steps.empty()) { return SolveBills(q); }
+        if (!ScaledLine(q) || q.steps.empty()) { Verdict v = SolveBills(q); t_scaled_model_refusal = false; return v; }
         ++t_scaled_work[0];
         if (t_scaled_proof_depth > 0)
         {
             Verdict v; v.kind = Verdict::Unmodeled;
-            v.unmodeled_reason = "nested scaled-source proof"; return v;
+            v.unmodeled_reason = "nested scaled-source proof"; t_scaled_model_refusal = false; return v;
         }
         struct Guard { Guard() { ++t_scaled_proof_depth; } ~Guard() { --t_scaled_proof_depth; } } guard;
         LineQuery witness = q;
@@ -3588,6 +3589,14 @@ public:
         // Complete replay reads beyond the model key. Neither the candidate nor
         // its proof may populate a model-only memo, including the fast probe.
         Verdict result = SolveBills(witness, false);
+        // THE SCALED REFUSAL MEMO's store condition (ResourceScaledRefusalProbe): the resource MODEL refused this line
+        // and nothing read the engine board on the way -- a coupled cost line's SolveBills runs an engine proof, and
+        // RepairLifeWitness can turn a model Payable into a refusal after its engine check ("life-check"; it runs only
+        // on a Payable). A Payable's scaled proof below never stores. No budget cut it short (Capped).
+        const bool model_refused = result.kind != Verdict::Payable && result.kind != Verdict::Capped
+                                && !CoupledDamageCostLine(q)
+                                && std::none_of(result.stats.uses.begin(), result.stats.uses.end(),
+                                                [](const ChoiceUse& u) { return u.kind == "life-check"; });
         if (result.kind == Verdict::Payable)
         {
             std::string why;
@@ -3609,7 +3618,7 @@ public:
                 t_scaled_work[3] += ns;
                 result.stats.uses.push_back({ "scaled-proof", 1, complete ? 1 : 0, ns });
             }
-            if (complete) { ++t_scaled_work[1]; return result; }
+            if (complete) { ++t_scaled_work[1]; t_scaled_model_refusal = false; return result; }
             result.cert = Certificate{};
             result.kind = Verdict::Unmodeled;
             result.unmodeled_reason = "scaled-source witness: " + why;
@@ -3619,6 +3628,7 @@ public:
             result.kind = Verdict::Unmodeled;
             result.unmodeled_reason = "scaled-source prefix witness unavailable (enter/death effects not exhausted)";
         }
+        t_scaled_model_refusal = model_refused;
         return result;
     }
 
@@ -5234,7 +5244,147 @@ int ResourceAugmentMemoProbeOn(const GameState& board, const std::vector<Action>
     { AugBuild(board, acts, /*plan_land=*/false, pre_combat, P); P.tag = tag; }
     return AugProbeWith(P, board, acts, sel, ext);
 }
-void ResourceAugmentLandedClear() { t_augpre_landed.clear(); }
+void ResourceAugmentLandedClear() { t_augpre_landed.clear(); ResourceScaledRefusalLandedClear(); }
+
+// AUGMENT'S SCALED REFUSAL MEMO (ResourceSolver.h). A scaled line is never answered by the model memo or the fast probe:
+// its prefix counters (AdvanceScaledPrefix) re-count the board's permanents after each declared arrival / sacrifice,
+// reads that lie outside the model key. Yet the same refused line recurs constantly on one board (Goblins: most of a
+// game's scaled gate asks repeat), and each costs a full query build and model solve.
+// WHY THE KEY COVERS EVERYTHING A REFUSAL DEPENDS ON. A stored refusal is a MODEL refusal (Solve's
+// t_scaled_model_refusal: no engine proof, no life repair, no coupled bill, no budget), so it is a function of the query
+// the model reads, and the query is LineQueryFromPlan(board, the subset, pre) -- no land, no continuation, no reserve,
+// no keeps, the active player as controller, searched order. Its parts:
+//  * the BOARD id: BoardFingerprint (exactly what the board-part cache keys the model's sources on, including every
+//    scaled land's live profile) + per permanent what the prefix counters read beyond it (ScaledManaCreatureCount /
+//    DevotionAllColors / CountOtherControlledWithSubtype: number, controller, creature / land / animation bits, the
+//    subtypes, the mana cost) -- c4's key, computed ONCE per (scope, board) and interned to a number;
+//  * the STEPS: each candidate's StepKey fragment on that board (what the model memo keys a step on; it carries every
+//    step field AdvanceScaledPrefix reads: kind, card, alt cost, Remand, hand number, the SacForMana source), interned,
+//    in LineQueryFromPlan's section order -- the fast probe's assembly (MTG_AUGMENT_KEY_CHECK validates it);
+//  * pre-combat and the extension flag. Per-job flags (heurarm) are fixed within a game: the memo is cleared per game.
+// It stands aside where the model reads more: an armed entrant credit (PendingScaledEntrants), a land step (an entering
+// scaled land's type is the provider's choice), a coupled cost step (an engine proof). Only refusals are stored, and a
+// hit answers exactly what the solve would (-1, AskImpl's "no verdict"); a payable line always takes the full route.
+// MTG_AUGMENT_REFUSAL_MEMO_CHECK=1 (Play.cpp, diagnostic): every hit is recomputed and compared.
+namespace
+{
+constexpr std::uint32_t kSrNone = 0, kSrBad = 0xFFFFFFFFu;
+struct SrScope
+{
+    const GameState* board = nullptr;
+    const Action* acts = nullptr;
+    std::size_t n = 0;
+    std::uint32_t board_id = kSrNone;
+    std::vector<std::uint32_t> id;   // per candidate: kSrNone = not built, kSrBad = ineligible, else its fragment's id
+    std::vector<signed char> cat;
+};
+thread_local std::unordered_map<std::uint64_t, SrScope> t_sr_gate, t_sr_landed;
+thread_local std::unordered_map<std::string, std::uint32_t> t_sr_boards, t_sr_frags;
+thread_local std::unordered_set<std::string> t_sr_refused;
+thread_local std::array<long long, 4> t_sr_stats{};   // hits, stores, scope (re)builds, fragment builds
+constexpr std::size_t kSrMax = 200000;
+std::uint32_t SrIntern(std::unordered_map<std::string, std::uint32_t>& m, std::string&& k)
+{
+    auto it = m.find(k);
+    if (it != m.end()) { return it->second; }
+    const auto id = static_cast<std::uint32_t>(m.size() + 1);
+    m.emplace(std::move(k), id);
+    return id;
+}
+std::uint32_t SrBoardId(const GameState& b)
+{
+    LineQuery q0;
+    q0.board = &b;
+    q0.controller = b.active_player_index;
+    std::string k = BoardFingerprint(q0);
+    KeyInt(k, static_cast<long long>(b.battlefield.size()));
+    for (const Permanent& pm : b.battlefield)
+    {
+        const Card& c = pm.card;
+        KeyInt(k, c.m_number);
+        KeyInt(k, pm.controller_index | (c.IsCreature() << 8) | (c.IsLand() << 9) | (pm.is_animated << 10)
+                  | (pm.animated_printed_types << 11) | (static_cast<long long>(pm.islandize_target) << 16));
+        KeyInt(k, static_cast<long long>(c.m_subtypes.size()));
+        for (std::size_t i = 0; i < c.m_subtypes.size(); ++i) { KeyInt(k, c.m_subtypes.IdAt(i)); }
+        const ManaCost& mc = c.m_mana_cost;
+        KeyInt(k, mc.white | (mc.blue << 8) | (mc.black << 16) | (mc.red << 24) | (static_cast<long long>(mc.green) << 32)
+                  | (static_cast<long long>(mc.hybrid_count) << 40));
+        for (int i = 0; i < mc.hybrid_count; ++i) { KeyInt(k, mc.hybrid_pair[i]); }
+    }
+    return SrIntern(t_sr_boards, std::move(k));
+}
+}  // namespace
+
+bool ResourceScaledRefusalProbe(const GameState& board, const std::vector<Action>& acts, const std::vector<int>& sel,
+                                std::uint64_t tag, bool landed, bool pre_combat, bool ext, std::string& key)
+{
+    key.clear();
+    if (sel.empty() || ScaledEntrantCreditArmed()) { return false; }
+    // Only a scaled board's scope: every other board is the model memo's and the fast probe's.
+    const AugPre* P = nullptr;
+    if (!landed) { if (t_augpre.tag == tag && t_augpre.c.size() == acts.size()) { P = &t_augpre; } }
+    else
+    {
+        auto pit = t_augpre_landed.find(tag);
+        if (pit != t_augpre_landed.end() && pit->second.tag == tag && pit->second.c.size() == acts.size()) { P = &pit->second; }
+    }
+    if (P == nullptr || !P->scaled || P->pre != pre_combat) { return false; }
+    if (t_sr_refused.size() >= kSrMax || t_sr_frags.size() >= kSrMax || t_sr_boards.size() >= kSrMax)
+    { ResourceScaledRefusalClear(); }
+    auto& scopes = landed ? t_sr_landed : t_sr_gate;
+    if (scopes.size() >= 64) { scopes.clear(); }
+    SrScope& S = scopes[tag];
+    if (S.board != &board || S.acts != acts.data() || S.n != acts.size())
+    {
+        ++t_sr_stats[2];
+        S.board = &board; S.acts = acts.data(); S.n = acts.size();
+        S.board_id = SrBoardId(board);
+        S.id.assign(acts.size(), kSrNone);
+        S.cat.assign(acts.size(), 0);
+    }
+    for (int j : sel)
+    {
+        const std::size_t u = static_cast<std::size_t>(j);
+        if (u >= S.n) { return false; }
+        if (S.id[u] == kSrNone)
+        {
+            ++t_sr_stats[3];
+            const Step s1 = SingleActionStep(board, acts[u]);
+            if (s1.kind == StepKind::Land || NoncombatCostDef(s1.def)) { S.id[u] = kSrBad; }
+            else
+            {
+                std::string frag;
+                StepKey(board, s1, StepEntersTapped(board, s1), frag);
+                S.id[u] = SrIntern(t_sr_frags, std::move(frag));
+                S.cat[u] = SearchedSection(acts[u]);
+            }
+        }
+        if (S.id[u] == kSrBad) { return false; }
+    }
+    key.reserve(8 + 4 * sel.size());
+    auto put = [&key](std::uint32_t v) { key.append(reinterpret_cast<const char*>(&v), sizeof v); };
+    put(S.board_id);
+    put((pre_combat ? 1u : 0u) | (ext ? 2u : 0u));
+    for (signed char cat = 0; cat <= 7; ++cat)
+    {
+        for (int j : sel) { if (S.cat[static_cast<std::size_t>(j)] == cat) { put(S.id[static_cast<std::size_t>(j)]); } }
+    }
+    if (t_sr_refused.find(key) == t_sr_refused.end()) { return false; }
+    ++t_sr_stats[0];
+    return true;
+}
+bool ResourceScaledLastModelRefusal() { return t_scaled_model_refusal; }
+void ResourceScaledRefusalStore(std::string&& key)
+{
+    if (key.empty()) { return; }
+    if (t_sr_refused.insert(std::move(key)).second) { ++t_sr_stats[1]; }
+}
+void ResourceScaledRefusalClear()
+{
+    t_sr_gate.clear(); t_sr_landed.clear(); t_sr_boards.clear(); t_sr_frags.clear(); t_sr_refused.clear();
+}
+void ResourceScaledRefusalLandedClear() { t_sr_landed.clear(); }
+void ResourceScaledRefusalStats(std::array<long long, 4>& out) { out = t_sr_stats; }
 void ResourceOrderStatsDump(const char* job, int gi)
 {
     if (!OrderSearchDiagOn()) { return; }

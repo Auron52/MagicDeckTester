@@ -85,6 +85,18 @@ const std::string& ResourceAugmentFastKey();
 int ResourceAugmentMemoProbeOn(const GameState& board, const std::vector<Action>& acts, const std::vector<int>& sel,
                                std::uint64_t tag, bool pre_combat, bool ext);
 void ResourceAugmentLandedClear();
+// AUGMENT'S SCALED REFUSAL MEMO (Play.cpp AskImpl; exact, see ResourceSolver.cpp for why the key covers everything a
+// refusal depends on). On a SCALED board's scope (the prefilter's `tag` on `board`, or the consider board's landed `tag`),
+// true = this subset is a remembered model refusal (AskImpl answers -1, as the solve would). `key` is left non-empty when
+// the subset is eligible: after a full solve, pass it to ResourceScaledRefusalStore iff ResourceScaledLastModelRefusal().
+// Call after ResourceAugmentMayPay / ResourceAugmentMemoProbeOn for the same tag.
+bool ResourceScaledRefusalProbe(const GameState& board, const std::vector<Action>& acts, const std::vector<int>& sel,
+                                std::uint64_t tag, bool landed, bool pre_combat, bool ext, std::string& key);
+bool ResourceScaledLastModelRefusal();   // the last top-level Solve on this thread was a scaled line's model refusal
+void ResourceScaledRefusalStore(std::string&& key);
+void ResourceScaledRefusalClear();        // per game (Play.cpp GameBegin)
+void ResourceScaledRefusalLandedClear();
+void ResourceScaledRefusalStats(std::array<long long, 4>& out);   // hits / stores / scope builds / fragment builds
 // PURE CONSUMER (augment's subset dominance, Play.cpp; session 8): candidate j of the prefilter's current (board, cands)
 // slot -- built, and its one-step model adds no supply (no new source, no growth), untaps / re-taps nothing, grants no
 // haste and is no hasteable dork. Call after ResourceAugmentMayPay for the subset holding j.
