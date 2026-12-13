@@ -267,3 +267,39 @@ ch=28568` and no further T1 pass. So:
 **Verdict:** a budget-ordering effect, not a defect. At the row budget the T1 decision is searched to depth 1 only.
 At that depth hold and Gamble tie on a noisy greedy estimate, and the provider order breaks the tie. At d8 b0 the
 search reaches hold's real T6 and the game is T6, so it recovers (class b).
+
+## Hinata depth 0: the greedy's Orchard collection prefix (MTG_HINATA_ORCHARD_HOLD_EVAL)
+
+d0 rows on the fold binary (`mtg-b6`, 78a6eb890), vs pre-Coin GT (a92f296d1~1); a non-win counts 21:
+
+| arm | smoke d0 s1001 | regression d0 s2002 | slower | faster | net games | turn sum |
+|---|---:|---:|---:|---:|---:|---:|
+| pre-Coin GT | 6.7380 | 6.7870 | | | | |
+| landed GT (a92f296d1) | 6.7610 | 6.8080 | | | | |
+| f2a3d38f4 behaviour (folds off) | 6.9070 | 6.9510 | 313 | 38 | +275 | +1101 |
+| fold (78a6eb890) | 6.8050 | 6.8510 | 150 | 28 | +122 | +287 |
+| fold + `MTG_HINATA_ORCHARD_READER_GATE=0` (old blanket prune) | 6.7590 | 6.8070 | 48 | 11 | +37 | +101 |
+
+Stuffy d0 on the fold binary: net -7 games, turn sum -61 (better than pre-Coin).
+
+**Mechanism.** In the 57 traced slower games (all 17 non-wins plus 40 one-turn losses), the first divergence from
+pre-Coin is the same every time: the new game taps Forbidden Orchard (`ABILITY`) in a main phase where pre-Coin
+cast its reader straight away. The greedy's `SolveCrackFirst` scores every collected Orchard prefix (each Orchard,
+each colour face) with `SolveUncachedBody` on the post-tap board, and adds the prefix's bank value (+2 per Orchard,
+the default `BankManaTapEval`) to the tail's value (`AttachCollectedOrchardPrefix`). When the plain tail and the
+prefix tail tie on `wins_this_turn`, the +2 per tap decides, so the greedy pre-taps whenever any tail is admitted.
+Two failure shapes follow:
+
+* **Unpayable colour face (the non-wins).** d0 smoke gi81 T6: both Orchards are tapped for W (the first colour face
+  of the tie), then Reality Spasm `{U}{U}` is COLOUR-short (`MTG_AFFORD_AUDIT=2`: pool W2 R1 + Izzet Boilerworks +
+  Mountain), Irencrag Feat and Crackle follow it down, and the same thing repeats every turn until turn 20. The
+  colour-blind projection (`supply=17 >= mv 16`) scored the tail as a win on the W board.
+* **Stranded flexible source (the one-turn losses).** d0 regression gi176 T4: Orchard tapped for R before Soulfire
+  Eruption (a legal reader: one more exile target). That R pays Soulfire. After Soulfire's reveal, the Reality
+  Spasm chain that pre-Coin ran in the same main phase is no longer payable, because the Orchard was the second
+  blue source. T5 instead of T4.
+
+**Fix (greedy heuristic site, permitted; search only re-ordered).** `MTG_HINATA_ORCHARD_HOLD_EVAL` (DEFAULT ON) prices
+a Hinata Orchard pre-cast tap at -1, the twin of Stuffy's `MTG_STUFFY_ORCHARD_HOLD_EVAL`. A collected prefix then
+wins the greedy only when its tail is worth more than the plain tail. In search the pre-tap plans are all still
+enumerated and scored; only their order moves.

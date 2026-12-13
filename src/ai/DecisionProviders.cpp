@@ -7602,6 +7602,17 @@ int HinataProvider::BankManaTapEval(const GameState& s, const Permanent& source,
     if ((HinataOrchardJointEvalOn() || HinataPayoffOrchardPrepOn())
         && def != nullptr && def->params.taps_spawn_opp_token)
     { return -1; }
+    // MTG_HINATA_ORCHARD_HOLD_EVAL (DEFAULT ON; =0 restores the default tap value 2; Stuffy's
+    // MTG_STUFFY_ORCHARD_HOLD_EVAL twin; docs/design/orchard-deck-slowdown-recovery.md, "Hinata depth 0"). The tap's
+    // value belongs to the reader it feeds, which the tail already prices; a flat +2 per tap let the greedy rank a
+    // collected Orchard prefix (SolveCrackFirst) above the same tail without it on the tap bonus alone -- including a
+    // prefix of colour faces the tail cannot then pay (d0 smoke gi81: two Orchards tapped for W, Reality Spasm
+    // colour-short every turn, the game never won) and an R face that strands the blue a post-breakpoint Reality
+    // Spasm chain needs (d0 regression gi176). At -1 a prefix wins only when its tail is worth more. In search this
+    // only ORDERS plans (the pre-tap plans still exist and are scored); the greedy is the permitted heuristic site.
+    static const bool hold = EnvOn("MTG_HINATA_ORCHARD_HOLD_EVAL", true);
+    if (def != nullptr && def->params.taps_spawn_opp_token
+        && heurarm::Flag(heurarm::HINATA_ORCHARD_HOLD_EVAL, hold)) { return -1; }
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
 }
 
