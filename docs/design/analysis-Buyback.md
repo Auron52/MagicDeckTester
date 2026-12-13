@@ -936,3 +936,85 @@ yardstick, Buyback with its Stage 4 profile. Arms: base (M1 and M2 folds off), m
 - Cost gate: the max over depths is d5 at 5.10x Hinata, still above 3x. Buyback stays OUT of the suite; perf work toward
   3x continues.
 - Discard analysis (Stage 4, analyzer seed 61200): STATUS_QUO_OK.
+
+## PERF, part 2: where the d5 cost goes, and why search folds alone cannot reach 3x (2026-12-13, Claude perf agent)
+
+Scratch: `build/scratch/buyback/perf1/` (`tr1/` pass traces of the heaviest ab7 games, `pr1/` breakpoint probe,
+`pr2/` wave probe, `cen1/` per-decision census, `wv/` waves-off diagnostic, `ab8/` the A/B below, `seg.py` trial
+segmentation). Six threads throughout. Binary for the diagnostics: HEAD `8d8000f2f` (reproduces every ab7 digest and
+unit count it was checked against).
+
+### Decomposition
+
+1. **The tail is the pre-keep-table bottom trials, and the tail is the mean.** In ab7 the ten heaviest of 60 d5 games
+   hold 62% of the cell's CPU. Re-traced (`tr1/`, `MTG_ROLLOUT_STATS`): ab7 d5 g1 / g9 / g36 and seed 9801 at d3 spent
+   1,098 s in `BottomCards` against 1,073 s of job CPU (69 trial games; a mulligan to five plays C(7,2) = 21 trials,
+   each a full game at play settings). Three mid-cost games (`pr1/`, d5 g16 / g22 / g41) spent 199 of 247 s (81%)
+   there. Trial-only levers are out (USER 2026-12-05), so every lever below is judged on the play search, which the
+   trials then inherit.
+2. **Per-unit cost is not the problem.** ab7 m12: Buyback 90 us per unit (d5 and d3) against Hinata's 110-115 us. The
+   gap is units: 466K per d5 game against Hinata's 72K (6.4x).
+3. **No per-node hotspot.** `perf` (Profile build, d5 g16, 64 s): the top self-time symbol is `BuildSimKeyBase` at
+   3.9%; string interning + hashing ~5%; `GameState` copy 2.8%; `CollectActions` 2.8%. Per-node work is engine-wide,
+   so a speedup there moves Hinata by the same factor and leaves the ratio where it is.
+4. **Units by site** (`cen1/`: 30 games, d5 b20, seeds 30000-30029, 781 decisions, 0 contended): `la_cand` 27.5%,
+   `rollout_step` 25.2%, `la_bp_wave` 24.4%, `greedy_fallback` 13.1%, `enum_charge` 6.9%; the search window itself
+   (`fs_*`) under 3%.
+5. **The nested breakpoint waves are 92% duplicates, but cheap in wall.** `MTG_BP_WAVE_PROBE` on d5 g16 + g22: 640,707
+   lookahead wave candidates, 19,087 rolled, 590,417 post-apply duplicates (526,977 of them reached from a DIFFERENT
+   base plan with the same breakpoint prefix; 18,477 of 22,651 prefix snapshots were duplicate states), 164 improved.
+   `MTG_BP_WAVES=0` (diagnostic only; a completeness loss, never a lever) on g22 kept the digest and removed 149K units
+   but only 2.3 of 85 s (~15 us per wave unit against ~200 us for the rest). A pre-apply dedup would save at most a few
+   percent of wall, so it was not built. Across six games the waves-off arm was 17% DEARER: the freed budget was
+   re-spent on rollouts.
+6. **The budget regime.** 57% of decision wall (400 of 703 s) sits in the 105 of 781 decisions that ran past 20K units
+   (budget 18K). In the traced heavy games those decisions split into the forced first pass (33% of traced units) and
+   later passes that each alone exceeded the whole budget (36%: admitted after a cheap, memo-assisted shallower pass);
+   `units_after_budget_spent` = 28% of all units. Every other decision spends about its budget by design (the anytime
+   ladder deepens until the next pass does not fit), so a sound fold there buys depth, not wall.
+7. **So the arithmetic of the gate:** even deleting every unit spent after a decision's budget ran out would remove
+   ~28% of units, about 5.10x -> 3.7x on ab7. Reaching 3x at d5 b20 needs fewer decisions (the trials) or decisions
+   that finish under budget (a cheaper leaf: Hinata's per-decision use is low because its value leaf and keep table
+   shorten and remove exactly this work). Neither is a search fold.
+
+### Root-candidate axes in the heavy traces (`tr1/`, 6.87M root-candidate units)
+
+No-land plans while a land drop was available and no Brainstorm was cast in the plan: 18.4% (987 candidates); the
+same with Brainstorm (fodder, a real choice): 7.3%; Brainstorm put-back variants rank >= 1: 9.0%; paid buyback 4.6%;
+convoke splits 4.3%; pure cast-order twins 0.5%. A first-pass deferral of the no-land and put-back-rank>=2 classes
+would cut ~9% of traced root units (only the part past the budget is cut).
+
+### ab8: held-land restriction and root put-back wave (fresh seeds 12000+g, d5 AND d3 on the SAME seeds)
+
+Binary `4c37e13e3` (lever default OFF). One six-worker batch, 600 jobs: four Buyback arms x 60 games x two depths, plus
+Hinata (b30, profile) on the same seeds. `base` = shipped defaults; `nh` = `MTG_BUYBACK_NO_HOLD_LAND` (first version:
+no Brainstorm in hand); `pw` = `MTG_ROOT_PUTBACK_WAVE` (W = 2); `nhpw` = both.
+
+| Cell | Arm | Avg turn | Wins by T8 | Net vs base | Better / worse | CPU/game | x Hinata | Units/game |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| d5 b20 | base | 7.300 | 39 | -- | -- | 27.1 s | **3.87x** | 346,303 |
+| d5 b20 | nh | 7.367 | 40 | +4 | 2 / 5 | 25.0 s | 3.56x | 306,691 |
+| d5 b20 | pw | 7.300 | 39 | 0 | 60/60 same digest | 28.5 s | 4.07x | 345,108 |
+| d5 b20 | nhpw | 7.367 | 40 | +4 | 2 / 5 | 24.7 s | 3.53x | 305,562 |
+| d3 b20 | base | 7.300 | 39 | -- | -- | 25.8 s | **3.36x** | 318,818 |
+| d3 b20 | nh | 7.367 | 40 | +4 | 2 / 5 | 24.1 s | 3.15x | 288,404 |
+| d3 b20 | pw | 7.300 | 39 | 0 | 60/60 same digest | 25.8 s | 3.36x | 317,632 |
+| d3 b20 | nhpw | 7.367 | 40 | +4 | 2 / 5 | 24.3 s | 3.17x | 286,985 |
+
+Hinata 7.0 s (d5) / 7.7 s (d3) per game.
+
+* **d3 and d5 play the SAME games.** On the same seeds every Buyback arm is digest-identical between d3 and d5 in
+  60/60 games (Hinata 59/60); d5 costs 5% more CPU (8% more units) for no move changed. ab7's d5 5.10x against d3
+  3.47x was a seed effect (different seed blocks per depth, a mulligan-driven heavy tail), not a depth effect. On these
+  fresh seeds the shipped default is **3.87x (d5) / 3.36x (d3)**. The memory rule "identical depth digests =
+  starvation" applies: at b20 the ladder rarely completes a pass deeper than 2, so the d5 setting buys nothing here.
+  Whether Buyback's suite cells should be d3 is a settings question for the USER, not a search lever.
+* **Root put-back wave (pw) is a play identity here** (120/120 digests) and saves no CPU: the decisions it would cut
+  are not the over-budget ones on these seeds. Stays OFF.
+* **Held-land restriction v1 (nh): cheaper (-8% CPU, -11% units) and WORSE, net +4 at each depth** (the same seven games
+  move at both depths). Mechanisms, from paired single-game replays (`perf1/div/`, all reproduce the batch): g30
+  (6 -> unwon) is a lost line: T1 "Forest, Exploration, Forest (the extra drop), Birds" is reached only through the
+  no-land family, and v1 dropped it. g23 (5 -> 8), g2 (6 -> 7) and g46 (7 -> 8) diverge at T1 for reasons the fold
+  does not touch directly (g2 has Brainstorm in hand, so the fold is off there; g46's bottomed card differs): the
+  restriction moves the trial and rollout valuations that choose those T1 plays. **v2 (amended): the family is kept
+  while an Exploration (static extra land drop) is in hand.** Measured in ab9 below.

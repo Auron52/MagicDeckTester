@@ -30894,7 +30894,7 @@ bool BuybackProvider::PostCombatCannotKillOptIn() const
 // THE HELD-LAND RESTRICTION (MTG_BUYBACK_NO_HOLD_LAND, DEFAULT OFF; Buyback perf part 2, analysis-Buyback.md). On the
 // turn's first drop, with a land in hand that is not a bounce land (Simic Growth Chamber must return a land, so holding
 // it can pay), the pre-combat "play no land" plan family (alone and with casts) is dropped from autonomous search unless
-// a Brainstorm is in hand. Card by card against Buyback.cod, a land held instead of played pays only as Brainstorm
+// a Brainstorm or an Exploration is in hand. Card by card against Buyback.cod, a land held instead of played pays only as Brainstorm
 // put-back fodder: nothing has landfall or counts lands in hand, Exploration's extra drops are fed sooner by a land
 // played now, a fetchland's shuffle can only matter after a Brainstorm, Anvil imprints nonland cards, and a held land
 // can only add a cleanup discard. It is NOT a dominance (a Brainstorm drawn on a later turn could use the held land, and
@@ -30914,6 +30914,9 @@ bool BuybackProvider::NoLandPlanDominated(const GameState& s) const
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d == nullptr) { continue; }
         if (d->params.put_back_from_hand > 0) { return false; }   // Brainstorm: a held land is its fodder
+        // Exploration: "land, Exploration, second land" on one turn is reached only through the no-land family
+        // (ab8 g30: T1 Forest + Exploration + Forest + Birds won T6; with the family dropped, T1 Forest + Birds, unwon).
+        if (d->params.static_extra_land_drops > 0) { return false; }
         if (c.m_impulse_no_land || c.m_is_staged) { continue; }
         if (d->card.IsLand() && !d->params.etb_bounce_land) { land = true; }
     }
