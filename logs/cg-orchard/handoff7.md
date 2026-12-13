@@ -122,3 +122,6 @@ forces a full recompile; ~80/410 at 15:45 on 2 slots). The chained census/unit w
 appears after mtg-test links, so they idle until then. You need not wait: `build/Release/mtg` already matches
 6e377158e. Snapshot it into `S/arms/CGF11` and run `bash S/tools/cen11.sh` now (if the old waiter survives, it would
 re-copy and rerun the census; stop it first: the sleep-15 loops under parents 3571219 / 3571341 / 3571253).
+
+## Addendum 2
+The build FINISHED with `EXIT 0` (mtg + mtg-test, both matching 6e377158e). The chained waiters were killed at the handoff before starting, so nothing ran and `S/unit12.log` does not exist. Run the snapshot, `S/tools/cen11.sh`, and the unit suite directly (commands above).
