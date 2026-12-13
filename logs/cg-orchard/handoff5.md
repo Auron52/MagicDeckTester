@@ -125,3 +125,11 @@ rows after integration before proposing fixes A/B/C.
 Box lock still held by the sibling's chain_f.sh (3381860, hs_tier stage), so holdab (3406128) and the chained r10 have
 not started; the lane is full of other sessions' jobs, so the S/g/bpw census is still queued; mtg-test build at 212/410.
 All four continue on their own; check their STATUS files / `rc=` lines. The next agent needs its own waiters on them.
+
+## mtg-test build (11:10 UTC)
+First lane build failed at 322/410 in test/unit/test_passive_bp_records.cpp only: `#pragma once` HeuristicArm.h
+"multiple definition" against the PCH (cmake_pch.hxx) -- a PCH/header-identity problem in a file this branch did not
+touch (last changed 5321741fb), not a compile error in our code. Retried incrementally in the lane (log
+S/build-mtgtest2.log, `rc=` at end). If it fails the same way, touch nothing in src: rebuild the PCH (delete
+build/Release's CMakeFiles/mtg-test.dir/Release/cmake_pch.hxx.gch) and build again, then run
+`build/Release/mtg-test -tc="*Orchard*,*orchard*,*lethal end-step*"` and the full unit run.
