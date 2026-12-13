@@ -7,6 +7,35 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+
+## Claude session 2026-12-12 23:00 UTC — evidence plan (LIVE)
+
+User goal for the next few days: *collect evidence that this approach is going to work*.
+Verified at pickup: branch clean, src tree05d13aa2, i129/i127/i128 SHAs exact, CI985/1000
+watchers live (985 in progress, 1000 pending).
+
+Plan, in order:
+1. **fresh1017** -- first FRESH held-out, current-source, all-69-deck paired original-vs-A run.
+   Every population result through whole798 reuses seeds 1060000-1060999 (and 1199xxx), which
+   development has diagnosed for weeks; the three "failing" decks are each ONE game in 1000.
+   USER 2026-11-24: a deck worse only on specific seeds is noise, and the evidence is a re-measure
+   on fresh seeds. Seeds 1500000-1501999 (never used here), 2000 games/arm/deck, 276k games,
+   canonical i129 PGO, fixed default policies both arms (no AA/EDF hold, no Hollow-first), trial =
+   A core + the three augment levers as in whole798/EDF957, balanced arm order, 32 workers, RSS cap
+   40 GB. Driver `logs/mana-proto-a/fresh1017-prep/fresh1017.py`; output `S8/fresh1017/`
+   (meta.json status, batch.out/err, wins/). Analysis (per-deck paired means, earlier/later/lost,
+   FD reports, ab_wall CPU) owed after the engine completes; adapt analyze798.py.
+2. **Convergence ledger** -- regressions per fix / rework share were last tabulated at session 7
+   (0/8). A read-only Opus agent is extending it over reports ~20-164 into
+   `logs/mana-proto-a/convergence-ledger-1017.md`.
+3. Then: every later/lost game in fresh1017 gets a d8/b0 recovery check (useful-miss vs
+   finite-budget boundary) and a clairvoyance check; current-source census of the heavy capped
+   families (AA/EDF/Galadriel) if time allows.
+
+**Parked:** the Cyclone1060419 four-node pre-apply identity investigation (report164). It concerns
+one game, no cheap exact proof is in view, and the handoff itself says not to grow a generic search
+rewrite around one seed. Re-open only if fresh1017 shows a systematic Cyclone/Gods deficit.
+
 ## Current source and validation
 
 Published host fix **205074f8a4063001192b2c766c4503ea4a27f102**, parent7589.
