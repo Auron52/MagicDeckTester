@@ -5192,9 +5192,9 @@ TEST_CASE("CG Orchard: tap read capacity admits one tap per land-leaving reader,
         if (taps == 1 && CastsRfx(p, "Crop Rotation")) { ++one_tap_cr; }
     }
     CHECK(one_tap_cr >= 1);
-    // (MTG_ORCHARD_TWIN_FOLD folds the collection route only; the search's selected route still offers both twins --
-    // see "CG Orchard: twin Orchards" below and the handoff-8 section of creature-giving-orchard-slowdown.md.)
+    // (MTG_ORCHARD_TWIN_FOLD folds both routes; 23101 is the oldest twin -- see "CG Orchard: twin Orchards" below.)
     CHECK(tapped_ids.count(23101) == 1);
+    CHECK(tapped_ids.count(23102) == 0);
 
     // A drain watcher of ours reads every Spirit: capacity is unbounded and both taps are admitted.
     GameState w = s;
@@ -5208,27 +5208,29 @@ TEST_CASE("CG Orchard: tap read capacity admits one tap per land-leaving reader,
     CHECK(base.OrchardTapReadCapacityAny(s) == std::numeric_limits<int>::max());
 }
 
-TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in the collection route; non-twins keep both")
+TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in both routes; non-twins keep both")
 {
     // TWIN ORCHARD FOLD (MTG_ORCHARD_TWIN_FOLD, TurnSolver.cpp OrchardTwinTag; a sound identity fold, DEFAULT ON).
     // Under a drain watcher every Spirit is read, so one- and two-tap plans are all admitted: with twin Orchards the
     // menu holds {23101} and {23101, 23102} but never {23102} alone (its mirror). Make the two Orchards differ and
     // both single-tap lines come back.
-    auto tap_sets = [](const GameState& b)
+    // Both routes, each on its own: the collection walk (taps first, tail collected after) and the search's selected
+    // odometer (SelectedOrchardTwinNonCanonical: the canonical-prefix rule for twin taps, which the odometer otherwise
+    // applies only under MTG_FOLD_SEARCH_ODO / a deck opt-in).
+    auto tap_sets_route = [](const GameState& b, bool walk)
     {
         std::set<std::set<int>> out;
         for (const auto& p : TurnSolver::EnumerateMainPlans(b, true))
         {
-            // The collection route only: the search's selected odometer applies the canonical-prefix rule only under
-            // MTG_FOLD_SEARCH_ODO / a deck opt-in, so it still offers both twins (an Orchard-only selected-route check
-            // was tried 2026-12-13 and failed MTG_ORCHARD_TWIN_FOLD_VERIFY; handoff-8 section of the design doc).
-            if (!p.orchard_collection_prefix) { continue; }
+            if (static_cast<bool>(p.orchard_collection_prefix) != walk) { continue; }
             std::set<int> ids;
             for (const Action& a : p.actions) { if (TurnSolver::IsOrchardPreCastTap(a)) { ids.insert(a.sac_source_id); } }
             if (!ids.empty()) { out.insert(ids); }
         }
         return out;
     };
+    auto tap_sets = [&tap_sets_route](const GameState& b) { return tap_sets_route(b, true); };
+    auto sel_sets = [&tap_sets_route](const GameState& b) { return tap_sets_route(b, false); };
     GameState s = ArmedState();
     s.m_provider = &CgP();
     s.phase = Phase::PreCombatMain;
@@ -5244,6 +5246,9 @@ TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in the collection r
     CHECK(twins.count(std::set<int>{23101}) == 1);
     CHECK(twins.count(std::set<int>{23101, 23102}) == 1);
     CHECK(twins.count(std::set<int>{23102}) == 0);
+    const auto twins_sel = sel_sets(s);
+    CHECK(twins_sel.count(std::set<int>{23101}) == 1);
+    CHECK(twins_sel.count(std::set<int>{23102}) == 0);
 
     GameState d = s;
     for (Permanent& q : d.battlefield) { if (q.card.m_number == 23102) { q.entered_this_turn = true; } }
@@ -5251,6 +5256,9 @@ TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in the collection r
     CHECK(distinct.count(std::set<int>{23101}) == 1);
     CHECK(distinct.count(std::set<int>{23102}) == 1);
     CHECK(distinct.count(std::set<int>{23101, 23102}) == 1);
+    const auto distinct_sel = sel_sets(d);
+    CHECK(distinct_sel.count(std::set<int>{23101}) == 1);
+    CHECK(distinct_sel.count(std::set<int>{23102}) == 1);
 }
 
 TEST_CASE("CG Orchard: the lethal end-step tap fires only when the Spirits' drain kills now")

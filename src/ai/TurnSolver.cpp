@@ -1842,7 +1842,23 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     }
     g_n.fetch_add(1, std::memory_order_relaxed);
     std::lock_guard<std::mutex> lk(g_mu);
-    ++g_cls[cls];
+    const long long seen_n = ++g_cls[cls];
+    // MTG_DUP_DIFF_EX=<n> (print-only): the first n pairs of each class, with ids and the Orchard route.
+    static const int s_ex = EnvInt("MTG_DUP_DIFF_EX", 0);
+    if (seen_n <= s_ex)
+    {
+        auto show = [](const TurnSolver::Plan& p)
+        {
+            std::string o = p.orchard_collection_prefix ? "[walk] " : "[sel] ";
+            for (const Action& x : p.actions)
+            { o += x.card_name.str() + "#s" + std::to_string(x.sac_source_id) + "h" + std::to_string(x.hand_index) + "k"
+                 + std::to_string(static_cast<int>(x.kind)) + "; "; }
+            o += " bp=" + std::to_string(p.bp_choice);
+            return o;
+        };
+        std::fprintf(stderr, "[dup-ex] t%d %s\n   FIRST %s\n   DUP   %s\n", s.turn_number, cls.c_str(),
+                     show(first).c_str(), show(dup).c_str());
+    }
 }
 // Pre-apply shape of a combat-pinned variant, split by whether its post-combat state was a duplicate.
 inline std::map<std::string, std::array<long long, 2>> g_pin_cls;
@@ -13638,6 +13654,11 @@ struct SeqChainTrace
             names += (*cands)[j].card_name.str();
             if ((*cands)[j].chosen_x > 0)
             { names += "(x" + std::to_string((*cands)[j].chosen_x) + ")"; }
+            if ((*cands)[j].kind == Action::Kind::BankManaTap)
+            {
+                names += "#" + std::to_string((*cands)[j].sac_source_id) + "/t" + std::to_string((*cands)[j].equiv_tag != 0)
+                       + "o" + std::to_string((*cands)[j].equiv_ord);
+            }
         }
         std::fprintf(stderr, "[chain] t%d pool=%d hand=%zu %s: %s\n", st->turn_number, pool_total,
                      st->ActivePlayer().hand.size(), label, names.c_str());
@@ -47975,6 +47996,7 @@ static bool AutomaticOrchardSelectionAllowed(const GameState& s, const std::vect
 // MTG_ORCHARD_TWIN_FOLD_VERIFY=1 re-enumerates every searched menu that holds a twin class with the fold off and
 // checks that each unfolded plan reaches, up to the twins' identity swap, the board of some folded plan.
 static thread_local int t_orchard_twin_unfold = 0;
+static thread_local int t_orchard_twin_trace = 0;   // VERIFY diagnostic: [chain] every Orchard-tap subset
 static bool OrchardTwinFoldOn()
 {
     static const bool env = EnvOn("MTG_ORCHARD_TWIN_FOLD", true);
@@ -47995,6 +48017,25 @@ static bool OrchardsInterchangeable(const GameState& board, const Permanent& a, 
     Permanent c = a;
     c.card.m_number = b.card.m_number;
     return c == b && !OrchardIdReferenced(board, a.card.m_number) && !OrchardIdReferenced(board, b.card.m_number);
+}
+// The canonical-prefix rule of the act-source fold, for twin Orchard taps only, in the SEARCH's enumeration (whose
+// odometer applies DupEquivReject only under MTG_FOLD_SEARCH_ODO / a deck opt-in). A tap of ord k > 0 needs the tap
+// of ord k - 1 of its class in the same subset. The tags are stamped only while MTG_ORCHARD_TWIN_FOLD is on.
+static bool SelectedOrchardTwinNonCanonical(const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.equiv_tag == 0 || a.equiv_ord <= 0 || !TurnSolver::IsOrchardPreCastTap(a)) { continue; }
+        bool pred = false;
+        for (int k : sel)
+        {
+            const Action& b = cands[static_cast<std::size_t>(k)];
+            if (b.equiv_tag == a.equiv_tag && b.equiv_ord == a.equiv_ord - 1) { pred = true; break; }
+        }
+        if (!pred) { return true; }
+    }
+    return false;
 }
 static bool IsOwnUntappedOrchard(const GameState& board, const Permanent& q)
 {
@@ -97893,6 +97934,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             if (has_untap && (has_reducer || HinataInPlay(state)))
             { _ct.armed = true; _ct.st = &state; _ct.cands = &cands; _ct.sel = &sel; }
         }
+        // MTG_ORCHARD_TWIN_FOLD_VERIFY's re-enumeration of an UNMATCHED menu: name the gate of every Orchard-tap subset.
+        if (t_orchard_twin_trace != 0 && !_ct.armed)
+        {
+            for (int j : sel)
+            {
+                if (TurnSolver::IsOrchardPreCastTap(cands[j]))
+                { _ct.armed = true; _ct.st = &state; _ct.cands = &cands; _ct.sel = &sel; break; }
+            }
+        }
         // MTG_EDF_HAND_GOFF_DEBUG: arm the same tracer for every subset carrying a HAND go-off
         // (Action::needs_cast_mask != 0), so the first gate that rejects it is named.
         {
@@ -100001,6 +100051,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         }
         if (selected_prefix_rule)
         {
+            if (any_orchard_precast && SelectedOrchardTwinNonCanonical(cands, sel))
+            { _ct.label = "selected-orchard-twin"; return; }
             const bool over_cap = any_orchard_precast && SelectedOrchardTapsOverCapacity(state, cands, sel);
             if (over_cap && !OrchardTapCapVerify()) { _ct.label = "selected-prefix-cap"; return; }
             if (!over_cap && any_orchard_precast && OrchardTapCapVerify() && OrchardTapDepWouldSkip(state, cands, sel))
@@ -104421,6 +104473,7 @@ static bool CrackFirstCompose(TurnSolver::Plan& q, const Action& crack, int r)
 }
 
 static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& state, bool is_pre_combat);
+#include "OrchardTwinDiffFields.inc"
 
 // MTG_ORCHARD_TWIN_FOLD_VERIFY=1 (a check, never a play change): every searched menu whose root holds a twin Orchard
 // class is enumerated a second time with the fold off. Each unfolded plan is applied, and its board, with every twin
@@ -104436,7 +104489,15 @@ inline Printer printer;
 inline GameState Canon(GameState b, const std::unordered_map<int, int>& rep)
 {
     auto rn = [&rep](Card& c) { auto it = rep.find(c.m_number); if (it != rep.end()) { c.m_number = it->second; } };
-    for (Permanent& q : b.battlefield) { rn(q.card); }
+    // A token's provenance names the twin that made it (the Orchard's Spirit): renamed with the twin. No reader
+    // consults an Orchard's provenance (fade-exhaust, doomed creators and linked-token cards only), and the
+    // oracle's own interchangeability canon (ManaOracle) re-maps created_by_number the same way.
+    for (Permanent& q : b.battlefield)
+    {
+        rn(q.card);
+        auto it = rep.find(q.created_by_number);
+        if (it != rep.end()) { q.created_by_number = it->second; }
+    }
     for (Player& pl : b.players)
     {
         for (Card& c : pl.graveyard) { rn(c); }
@@ -104486,7 +104547,80 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         if (it != seen.end())
         { for (const GameState& g : it->second) { if (boardid::BoardsEqual(g, c)) { hit = true; break; } } }
         if (hit) { continue; }
-        if (orchtwinverify::unmatched.fetch_add(1, std::memory_order_relaxed) < 40)
+        const long long um = orchtwinverify::unmatched.fetch_add(1, std::memory_order_relaxed);
+        static const int s_twin_trace = EnvInt("MTG_ORCHARD_TWIN_VERIFY_TRACE", 0);
+        if (um < s_twin_trace)
+        {
+            std::string cl;
+            for (const auto& kv : rep) { cl += std::to_string(kv.first) + "->" + std::to_string(kv.second) + " "; }
+            std::fprintf(stderr, "[orchard-twin-trace] BEGIN turn=%d pre=%d reps=%s\n", state.turn_number,
+                         int(is_pre_combat), cl.c_str());
+            ++t_orchard_twin_trace;
+            std::fprintf(stderr, "[orchard-twin-trace] FOLDED\n");
+            (void)EnumeratePlansCoreBody(state, is_pre_combat);
+            ++t_orchard_twin_unfold;
+            std::fprintf(stderr, "[orchard-twin-trace] UNFOLDED\n");
+            (void)EnumeratePlansCoreBody(state, is_pre_combat);
+            --t_orchard_twin_unfold;
+            --t_orchard_twin_trace;
+            std::fprintf(stderr, "[orchard-twin-trace] END\n");
+        }
+        if (um < s_twin_trace)
+        {
+            // The folded plan with the same actions, the tapped twin renamed to its representative: diff the boards.
+            auto sig_of = [&rep](const TurnSolver::Plan& x, bool map)
+            {
+                std::string g;
+                for (const Action& a : x.actions)
+                {
+                    int src = a.sac_source_id;
+                    if (map && TurnSolver::IsOrchardPreCastTap(a)) { auto r = rep.find(src); if (r != rep.end()) { src = r->second; } }
+                    g += a.card_name.str() + "#" + std::to_string(src) + "/" + std::to_string(a.hand_index) + ";";
+                }
+                return g;
+            };
+            const std::string want = sig_of(p, true);
+            for (const TurnSolver::Plan& f : plans)
+            {
+                if (sig_of(f, false) != want) { continue; }
+                GameState ba = state, bb = state;
+                ApplyPlanDirect(ba, f, is_pre_combat);
+                ApplyPlanDirect(bb, p, is_pre_combat);
+                auto dump = [](const char* tag, const GameState& g)
+                {
+                    std::string o;
+                    for (const Permanent& q : g.battlefield)
+                    { o += q.card.m_name.str() + "#" + std::to_string(q.card.m_number) + (q.tapped ? "T" : "U") + "c" + std::to_string(q.controller_index) + " "; }
+                    std::fprintf(stderr, "[orchard-twin-diff] %s life=%d/%d pool=%d bf=%s\n", tag, g.players[0].life,
+                                 g.players[1].life, g.floating_mana.Total(), o.c_str());
+                };
+                dump("FOLDED  ", ba);
+                dump("UNFOLDED", bb);
+                {
+                    const GameState ca = orchtwinverify::Canon(ba, rep), cb = orchtwinverify::Canon(bb, rep);
+                    std::string fd;
+#define ORCH_GS_CMP(x) if (!(ca.x == cb.x)) { fd += #x " "; }
+                    ORCH_GS_FIELDS(ORCH_GS_CMP)
+#undef ORCH_GS_CMP
+                    if (ca.battlefield.size() == cb.battlefield.size())
+                    {
+                        for (std::size_t i = 0; i < ca.battlefield.size(); ++i)
+                        {
+                            const Permanent& x = ca.battlefield[i];
+                            const Permanent& y = cb.battlefield[i];
+                            if (x == y) { continue; }
+                            fd += "| bf[" + std::to_string(i) + "]" + x.card.m_name.str() + "#" + std::to_string(x.card.m_number) + ":";
+#define ORCH_P_CMP(f) if (!(x.f == y.f)) { fd += #f " "; }
+                            ORCH_PERM_FIELDS(ORCH_P_CMP)
+#undef ORCH_P_CMP
+                        }
+                    }
+                    std::fprintf(stderr, "[orchard-twin-diff] FIELDS %s\n", fd.c_str());
+                }
+                break;
+            }
+        }
+        if (um < 40)
         {
             std::string sig;
             for (const Action& a : p.actions)
@@ -104631,7 +104765,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& sta
                     if (z == x) { diff += "eval(" + std::to_string(x.eval) + "/" + std::to_string(y.eval) + "):" + y.card_name.str() + ";"; continue; }
                     z.cost = x.cost;
                     if (z == x) { diff += "cost+eval:" + y.card_name.str() + ";"; continue; }
-                    diff += "other:" + y.card_name.str() + ";";
+                    diff += "other:" + y.card_name.str() + "(";
+#define ORCH_A_CMP(f) if (!(x.f == y.f)) { diff += #f " "; }
+                    ORCH_ACTION_FIELDS(ORCH_A_CMP)
+#undef ORCH_A_CMP
+                    diff += ");";
                 }
                 TurnSolver::Plan m = n;
                 m.actions = o.actions;
