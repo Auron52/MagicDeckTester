@@ -5913,12 +5913,12 @@ public:
 
     // Candidate value of a committed mana tap. The default preserves the
     // existing bank/Orchard ranking; archetypes may price the phase's spent tap.
+    // ORCHARD GREEDY HOLD (MTG_ORCHARD_GREEDY_HOLD, playout policy only; DecisionProviders.cpp): beyond the
+    // horizon and in the depth-0 runner a Forbidden Orchard's bare tap ranks -1, so the greedy pass never
+    // takes it ahead of the casts (it fixed the float's colour blind -- WUBRG order picks W -- and steered
+    // the casts to white spells). Every searched node keeps the ranking below.
     virtual int BankManaTapEval(const GameState&, const Permanent& source,
-                               const CardDefinition* def, bool is_pre_combat) const
-    {
-        return def != nullptr && def->params.taps_spawn_opp_token ? 2
-             : is_pre_combat && source.card.IsCreature() ? -1 : 1;
-    }
+                               const CardDefinition* def, bool is_pre_combat) const;
 
 };
 

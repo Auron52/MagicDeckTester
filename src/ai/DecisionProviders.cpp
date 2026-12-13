@@ -3680,6 +3680,33 @@ bool StuffyDollProvider::PlanMoveOrderBack(const GameState& s, const std::vector
     return false;
 }
 
+// ORCHARD GREEDY HOLD (MTG_ORCHARD_GREEDY_HOLD; the PLAYOUT POLICY only -- TurnSolver::InRolloutPlayout /
+// InD0Runner, the doctrine's two permitted greedy sites; every searched node keeps the old ranking).
+// The greedy pass takes actions best-eval first, and a bare Orchard tap ranked 2 -- above every cast -- so the
+// d0 runner and every horizon playout tapped each untapped Orchard at the head of main 1 with the FIRST
+// colour face the colour fold admits (W in WUBRG order). That float then decided the casts: Creature Giving
+// d0, MAIN -> landed GT, 68 slower games, 62 of them diverging first at an Orchard bare tap; 14 of those cast Soul
+// Warden off the white float where the pre-tap engine cast Birds of Paradise. Ranked -1 (the Stuffy hold
+// shape) the greedy never takes the bare tap: an Orchard the casts need pays through the payment, whose tap
+// makes the Spirit (CR 601.2g; OrchardPaymentTriggerScope / TapForCostShared), and one left untapped makes
+// its Spirit at the last priority before our untap step (PerformOrchardLastPriorityTaps) -- before the next
+// upkeep's Defense of the Heart check, after any Suture Priest cast this turn. =0 restores the old ranking.
+static bool OrchardGreedyHoldOn()
+{
+    static const bool on = EnvOn("MTG_ORCHARD_GREEDY_HOLD", true);
+    return on;
+}
+int DecisionProvider::BankManaTapEval(const GameState&, const Permanent& source,
+                                      const CardDefinition* def, bool is_pre_combat) const
+{
+    if (def != nullptr && def->params.taps_spawn_opp_token)
+    {
+        if (OrchardGreedyHoldOn() && (TurnSolver::InRolloutPlayout() || TurnSolver::InD0Runner())) { return -1; }
+        return 2;
+    }
+    return is_pre_combat && source.card.IsCreature() ? -1 : 1;
+}
+
 int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& source,
                                       const CardDefinition* def, bool is_pre_combat) const
 {
