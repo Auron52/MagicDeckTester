@@ -422,6 +422,35 @@ TEST_CASE("Scepter cannot cast an imprinted Searing Blaze without a legal creatu
     CHECK(s.exile.size() == 1);
 }
 
+TEST_CASE("Scepter's copy cast and Ascension's quest counter are always taken, never prompted")
+{
+    // USER 2026-12-13: neither optional is offered to a human; even a chooser that would decline
+    // everything is never asked, and both effects happen.
+    BurnHeads heads;
+    BurnFreeCastHook restore;
+    GameState s = BurnState();
+    BurnPut(s, "Pyromancer Ascension", 610);
+    const int scepter_number = BurnPut(s, "Isochron Scepter", 611).card.m_number;
+    s.players[0].hand.push_back(BurnCard("Lightning Bolt", 612));
+    s.players[0].graveyard.push_back(BurnCard("Lightning Bolt", 613));
+    FireOwnEtbTriggers(s, 0, 1, "", 612);
+    REQUIRE(s.battlefield[1].scepter_imprinted_card_number == 612);
+    int asked = 0;
+    FreeCastChooser chooser = [&](const GameState&, int, const std::string& src,
+                                  const std::vector<Card>&, int,
+                                  const std::vector<std::string>&)
+    {
+        if (src == "Isochron Scepter (cast copy)" || src == "Pyromancer Ascension (add quest counter)") { ++asked; }
+        return -1;
+    };
+    g_play_free_cast_chooser = &chooser;
+    ApplyPermAbility(s, 0, scepter_number, PermAbilityMode::ScepterCast);
+    CHECK(asked == 0);
+    CHECK(s.spells_cast_this_turn == 1);
+    CHECK(s.players[1].life == 17);
+    CHECK(s.battlefield[0].quest_counters == 1);
+}
+
 TEST_CASE("Scepter with no eligible instant resolves imprint without an empty viewer prompt")
 {
     BurnHeads heads;

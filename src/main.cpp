@@ -132,7 +132,8 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
     struct Row { std::string name; bool is_land; bool is_le; std::vector<Cnt> counters; int idx; bool tapped;
                  int num; bool is_aura; bool is_equip; int attached_to;
                  std::string imprinted_land; // Lens's exiled land name, displayed under that Lens
-                 std::string imprinted_card; // Anvil's linked nonland card, displayed under that Anvil
+                 std::string imprinted_card; // Anvil's linked nonland card / ISOCHRON SCEPTER's imprinted instant
+                                             // (USER 2026-12-13), each drawn attached under its host
                  std::string printed;      // copy-entrant's PRINTED card name ("" = not a copy)
                  std::string taps;         // MANUAL TAP/PAY faces ("GU"); "" = none needing no feed
                  // ...and the rest of HumanPreTapOfferFor's answer, for the sources the first version
@@ -301,6 +302,8 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
                          p.copy_printed_name.str(),
                          std::move(taps), std::move(tap_fed), std::move(tap_feed), tap_sac,
                          std::move(tap_note), std::move(tap_auras), tap_energy, yield, has_pt, pw, tf, sick });
+        if (const std::optional<Card> imp = ScepterImprintedCard(s, p))
+        { rows.back().imprinted_card = imp->m_name.str(); }
         if (const CardDefinition* real = FaceDownRealDef(p))
         {
             Row& r = rows.back();
@@ -5646,12 +5649,9 @@ static void WriteFreeCastDecisionJson(std::ostream& os, const GameState& s,
      .HeuristicDefault(source == "Maelstrom Archangel" ? -1 : heuristic_default);
     if (source == "Isochron Scepter (imprint)") { d.Word("operation", "scepter_imprint"); }
     else if (source == "Semblance Anvil (imprint)") { d.Word("operation", "anvil_imprint"); }
-    else if (source == "Isochron Scepter (cast copy)") { d.Word("operation", "scepter_cast_copy"); }
-    else if (source == "Pyromancer Ascension (add quest counter)") { d.Word("operation", "ascension_counter"); }
     else if (source == "Pyromancer Ascension (copy spell)") { d.Word("operation", "ascension_copy"); }
     else if (source == "Chain Lightning (pay {R}{R})") { d.Word("operation", "pay_rr"); }
     else if (source == "Chain Lightning (copy spell)") { d.Word("operation", "copy"); }
-    else if (source.find("(suspend)") != std::string::npos) { d.Word("operation", "suspend_cast"); }
     else if (source.find("(kinship look)") != std::string::npos)
     { d.Word("operation", "kinship_look"); }
     d.Int("ai_pick", heuristic_default);

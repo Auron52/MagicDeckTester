@@ -8794,18 +8794,11 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
             bool matched = false;
             for (const Card& gy : state.players[active].graveyard)
             { if (gy.m_name == cast_def.card.m_name) { matched = true; break; } }
-            if (matched)
-            {
-                bool take = true;
-                if (g_play_free_cast_chooser)
-                {
-                    const std::vector<Card> offered{cast_def.card};
-                    const std::vector<std::string> walked;
-                    take = (*g_play_free_cast_chooser)(state, active,
-                        "Pyromancer Ascension (add quest counter)", offered, 0, walked) >= 0;
-                }
-                if (take) { PutQuestCounters(state, state.battlefield[i], 1); }
-            }
+            // The "may put a quest counter" is always taken and NOT offered to a human (USER 2026-12-13:
+            // "Pyromancer ascension should also skip the counter question. It is default yes."), as the
+            // autonomous engine always did. References that recorded the old answer replay through
+            // viewer_protocol_check's deletion skip.
+            if (matched) { PutQuestCounters(state, state.battlefield[i], 1); }
         }
 
         // Aria of Flame verse engine: casting an instant or sorcery puts a verse counter on
@@ -32699,14 +32692,12 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
     FixedBurnPin suspended_burn_pin;
     if (def->tmpl == CardTemplate::DirectDamage)
     {
-        bool take = ResolveProvider(state).TakeFreeCast(state, controller, *def);
-        if (g_play_free_cast_chooser)
-        {
-            const std::vector<Card> offered = {card};
-            const std::vector<std::string> walked;
-            take = (*g_play_free_cast_chooser)(state, controller, card.m_name.str() + " (suspend)",
-                                              offered, take ? 0 : -1, walked) >= 0;
-        }
+        // The "may cast it" off the last time counter is NOT offered to a human (USER 2026-12-13: "skipping the
+        // question of whether to cast rift bolt or other cards from suspend. That is a yes in essentially every
+        // situation I can think of, particularly in goldfish."). Human play takes the provider default, exactly
+        // as autonomous play always did (Generic: cast unless its on-cast self-damage would kill us). References
+        // that recorded the old "<card> (suspend)" take replay through viewer_protocol_check's deletion skip.
+        const bool take = ResolveProvider(state).TakeFreeCast(state, controller, *def);
         if (!take)
         {
             strand();

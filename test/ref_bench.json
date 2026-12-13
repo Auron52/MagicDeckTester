@@ -10,7 +10,7 @@
    "search": 4.9,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "angels_v1_thune4_chancery": {
    "hand_mismatch": 0,
@@ -22,7 +22,7 @@
    "search": 5.0,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "anti_lifegain": {
    "hand_mismatch": 0,
@@ -34,7 +34,7 @@
    "search": 4.1667,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "auras": {
    "hand_mismatch": 0,
@@ -46,7 +46,7 @@
    "search": 4.2333,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "beasts": {
    "hand_mismatch": 0,
@@ -58,7 +58,7 @@
    "search": 5.1,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "bruna": {
    "hand_mismatch": 0,
@@ -72,7 +72,7 @@
    "shortfalls": [
     "claude_s12_gi11.json"
    ],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "burn": {
    "hand_mismatch": 0,
@@ -84,7 +84,7 @@
    "search": 4.375,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "clerics": {
    "hand_mismatch": 0,
@@ -96,7 +96,7 @@
    "search": 5.1,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "colossus_hammer": {
    "hand_mismatch": 0,
@@ -108,7 +108,7 @@
    "search": 3.2,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "creature_giving": {
    "hand_mismatch": 0,
@@ -117,10 +117,25 @@
    "max_turns": 8,
    "n": 10,
    "policy": "committed value_play",
-   "search": 4.9,
+   "search": 5.6,
+   "short": 2,
+   "shortfalls": [
+    "claude_s11_gi10.json",
+    "claude_s12_gi11.json"
+   ],
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
+  },
+  "creatureless_burn": {
+   "hand_mismatch": 0,
+   "hand_mismatch_games": [],
+   "human": 5.3333,
+   "max_turns": 8,
+   "n": 9,
+   "policy": "committed value_play",
+   "search": 5.0,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "dragons": {
    "hand_mismatch": 0,
@@ -132,7 +147,7 @@
    "search": 6.0,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "dragonstorm": {
    "hand_mismatch": 0,
@@ -144,7 +159,7 @@
    "search": 4.4103,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "extra_turns": {
    "hand_mismatch": 0,
@@ -156,7 +171,7 @@
    "search": 4.6,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "fluctuator": {
    "hand_mismatch": 0,
@@ -168,7 +183,7 @@
    "search": 3.5,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "fungus": {
    "hand_mismatch": 0,
@@ -180,7 +195,7 @@
    "search": 4.5,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "fungus_candidate_b_2026_09": {
    "hand_mismatch": 0,
@@ -192,7 +207,7 @@
    "search": 5.375,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "fungus_v1_sporesower_shelldweller": {
    "hand_mismatch": 0,
@@ -204,7 +219,7 @@
    "search": 5.7,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "galadriel": {
    "hand_mismatch": 0,
@@ -216,7 +231,7 @@
    "search": 5.6,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "giants": {
    "hand_mismatch": 0,
@@ -228,7 +243,7 @@
    "search": 5.9,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "goblins": {
    "hand_mismatch": 0,
@@ -240,7 +255,7 @@
    "search": 3.7742,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "kithkin": {
    "hand_mismatch": 0,
@@ -252,7 +267,7 @@
    "search": 4.3,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "knights": {
    "hand_mismatch": 0,
@@ -264,7 +279,7 @@
    "search": 4.3548,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "landfall": {
    "hand_mismatch": 0,
@@ -276,7 +291,7 @@
    "search": 5.6,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "melira_pod": {
    "hand_mismatch": 0,
@@ -288,7 +303,7 @@
    "search": 4.4,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "minotaur": {
    "hand_mismatch": 0,
@@ -300,7 +315,7 @@
    "search": 5.3,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "mirrorwing_dragon": {
    "hand_mismatch": 0,
@@ -312,7 +327,7 @@
    "search": 4.4,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "mirrorwing_dragon_v1_twinflame_anger": {
    "hand_mismatch": 0,
@@ -324,7 +339,7 @@
    "search": 4.8333,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "mirrorwing_dragon_v2_instigator_entrance": {
    "hand_mismatch": 0,
@@ -336,7 +351,7 @@
    "search": 5.0,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "pirates": {
    "hand_mismatch": 0,
@@ -348,7 +363,7 @@
    "search": 4.3,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "prevent_damage": {
    "hand_mismatch": 0,
@@ -360,7 +375,7 @@
    "search": 5.2727,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "snow": {
    "hand_mismatch": 0,
@@ -372,7 +387,7 @@
    "search": 5.9,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "soldiers": {
    "hand_mismatch": 0,
@@ -384,7 +399,7 @@
    "search": 4.1333,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "treasure_hunt": {
    "hand_mismatch": 0,
@@ -396,7 +411,7 @@
    "search": 3.9091,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "treefolk": {
    "hand_mismatch": 0,
@@ -408,7 +423,7 @@
    "search": 5.4,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "vampires": {
    "hand_mismatch": 0,
@@ -420,7 +435,7 @@
    "search": 4.1,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "walls": {
    "hand_mismatch": 0,
@@ -432,7 +447,7 @@
    "search": 4.6,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   },
   "zombies": {
    "hand_mismatch": 0,
@@ -444,7 +459,7 @@
    "search": 4.4,
    "short": 0,
    "shortfalls": [],
-   "src": "769183de1409b1446a0773819a05bfadc9ef49a3"
+   "src": "543567f9b9f391e79dea1bdf53db765a99c88eea"
   }
  }
 }

@@ -77,6 +77,15 @@ STRICT = "--strict" in sys.argv[1:]
 # on by default, so every treasure-naming reference gapped (Mirrorwing s9_gi8, 2026-08-26).
 _tps = os.environ.get("MTG_TREASURE_PAY_SOURCE")
 TREASURE_PAY_COMPAT = _tps != "0"
+# Optional free_cast prompts the engine no longer offers a human because it always takes them
+# (USER 2026-12-13). A recorded TAKE of one replays losslessly by skipping the dead frame.
+ALWAYS_TAKEN_FREE_CAST = {"Isochron Scepter (cast copy)", "Pyromancer Ascension (add quest counter)"}
+
+
+def always_taken_free_cast(source):
+    """A free_cast prompt the engine no longer shows a human (USER 2026-12-13): the Scepter copy, the Ascension
+    counter, and any "<card> (suspend)" cast off the last time counter (provider default, Rift Bolt et al.)."""
+    return source in ALWAYS_TAKEN_FREE_CAST or str(source or "").endswith(" (suspend)")
 PAY_SAC_NAMES = {"Treasure Token"}
 # ON-DEMAND sac-for-mana sources (engine IsOnDemandSacDef; docs/design/sac-for-mana-on-demand.md, USER 2026-11-04:
 # "it should be on-demand and only done that way"). Lotus Bloom and Lake of the Dead are cracked by the PAYER when a
@@ -2069,14 +2078,24 @@ def _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap=False):
                 rd_ = rec["decision"]
                 if rd_.get("type") == "replicate":
                     return (_tkey(rd_), rd_.get("source"), rec.get("chosen")) in honoured
+                # Isochron Scepter's "cast the copy?" is no longer offered (USER 2026-12-13): the engine
+                # always casts it (EffectHandler.cpp ResolveScepterCastCopy). A recorded CAST answer is
+                # therefore exactly what now happens, so the dead frame drops nothing. A recorded
+                # DECLINE is a line the engine can no longer play and stays loud.
+                # Same for Pyromancer Ascension's "add a quest counter?" (USER 2026-12-13, always taken).
+                if (rd_.get("type") == "free_cast" and always_taken_free_cast(rd_.get("source"))
+                        and rec.get("chosen") != -1):
+                    return True
                 return False
             j = next((k for k in range(ri + 1, len(kept))
                       if frame_ident(kept[k]["decision"]) == frame_ident(dec)
                       and not legacy_blaze_player_stage(dec, kept[k]["decision"])), None)
             if j is not None and all(_declined(kept[k]) for k in range(ri, j)):
                 for k in range(ri, j):
-                    why = ("count moved into the plan"
-                           if kept[k]["decision"].get("type") == "replicate" else "declined")
+                    rk = kept[k]["decision"]
+                    why = ("count moved into the plan" if rk.get("type") == "replicate"
+                           else "now always taken" if always_taken_free_cast(rk.get("source"))
+                           else "declined")
                     vanished.append(f"{frame_ident(kept[k]['decision'])}({why})")
                 ri = j
                 aligned = True

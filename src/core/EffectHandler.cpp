@@ -1760,14 +1760,12 @@ bool ResolveScepterCastCopy(GameState& state, int controller, const Card& imprin
     const CardDefinition* imprinted_def = CardDatabase::Instance().LookupCached(imprinted);
     if (imprinted_def == nullptr || !FreeCastHasLegalTargets(state, controller, *imprinted_def)
         || state.casts_remaining_this_turn == 0) { return true; }
-    if (g_play_free_cast_chooser)
-    {
-        const std::vector<Card> offered{imprinted};
-        const std::vector<std::string> walked;
-        if ((*g_play_free_cast_chooser)(state, controller,
-                "Isochron Scepter (cast copy)", offered, 0, walked) < 0)
-        { return true; }  // the activation resolved; the optional cast was declined
-    }
+    // The copy's "you may cast" is NOT offered to a human (USER 2026-12-13: "the decision whether to
+    // cast the spell should be disabled for the time being. The only case I can imagine wanting to
+    // do that is if the board changed in between the activation and the cast. None is relevant to
+    // goldfishing."). Nothing can change between activating and resolving here, and a legal cast was
+    // just checked above, so the copy is always cast -- as the autonomous engine always did. References
+    // that recorded the old "cast copy" answer replay through viewer_protocol_check's deletion skip.
     const std::size_t prior_stack = state.stack.size();
     if (!EffectHandler::PushFreeCast(state, imprinted, controller,
                                      /*push_triggers=*/true, /*sac_victim_id=*/0,
