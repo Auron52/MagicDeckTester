@@ -754,3 +754,114 @@ Also landed: **free buyback dominates the plain cast** (`MTG_BUYBACK_FREE_FOLD`,
 `FreeBuybackDominatesPlain`, Buyback only). When the bought-back bill equals the plain bill (two Crystals, or Anvil
 + Crystal), the plain twin was emitted first and the greedy playout and d0 runner took it, so beyond the horizon a
 Sprout was never even bought back. Fixture `buyback_free_buyback_dominates_plain.json` (fails with the fold off).
+
+## Same-main recast fix, smoke, A/B `ab5/` and turn-8 classification (2026-12-13, Claude)
+
+### The recast fix (commit `4f28fda34`)
+
+Three defects kept a bought-back Sprout Swarm from being recast in the same main phase. All three are fixed.
+1. **Empty-snapshot sentinel.** A paid buyback erases the card from the per-cast hand snapshot. With Sprout as the
+   only card in hand, the snapshot became empty, and `HandGainedACard` read "empty" as "no snapshot", so the
+   hand-entry breakpoint never armed. `TurnSolver::ForgetReturningCard` now leaves the marker `kEmptyHandSnapshot`,
+   at all four erase sites.
+2. **The site-10 continuation ran only one pass.** A self-return (the cast card back in hand after it resolves) now
+   re-arms from the top of the deferred continuation (Blood Sun 6d nested re-arm). Those passes are exempt from the
+   5-pass cap up to `kSelfReturnPassCeiling` = 128; that ceiling only guarantees termination. Beyond the horizon, a
+   self-return pass on a `plan.horizon_leaf` plan plays its continuation with the permitted
+   `Solve(HorizonLeaf, 0)`. Every other class keeps its empty playout continuation.
+3. **Enumeration refused the combo subset.** The `any_reducer` gate in EnumeratePlans now includes
+   `reduces_buyback_generic` and `anvil_spell_discount`, so the same-turn Anvil/Crystal credit applies.
+
+Fixtures: `buyback_sprout_recast_last_card`, `buyback_sprout_recast_anvil_combo` (21 Sprouts on T6),
+`buyback_sprout_recast_convoke_loop`. Two older fixtures (`buyback_sprout_free_buyback`, `_paid_recast`) now expect
+the recast in MAIN_1. **Full scenario suite re-run on the committed tree: 755/755 PASS.**
+
+**How the playout's `greedywindow::Frame _playout_turn(0)` fits the guard (review for the USER, who owns that
+rule).** The existing playout turns pass the guard through their host. `SimulateToEnd` opens no frame of its own.
+Each playout turn's decision goes through SolveWithLookahead, which opens `Frame _gw(depth)` with its own remaining
+depth (<= 0 in a playout) before the `depth <= 0` HorizonLeaf `Solve`. The searched/greedy second main does the same
+(`Frame _gw(depth)`), and the FS-line rollouts open `Frame _gw(0)` around `SimulateToEnd`. The new block sits in the
+plan applier, after that host frame has closed, so it opens the same `Frame(0)` itself. It follows the established
+pattern: it is not a new GreedySite and it does not bypass the guard. The one difference is how it knows it is at
+depth 0. Every other host reads its own `depth` parameter; this block reads the plan's `horizon_leaf` label, together
+with `g_rollout_nest > 0`. That label is set only on the depth <= 0 leaf (and on the greedy m2 that runs at
+depth <= 0), so the claim holds as the code stands today. It would become wrong if `horizon_leaf` were ever set on a
+plan that was searched with depth remaining. Not changed.
+
+### Smoke (play-change check)
+
+`MTG_PGO=0 THREADS=6 test/regression.sh --smoke` on the worktree Release build of `4f28fda34`, under the box lock,
+no `--accept`: **295 passed, 0 failed. The per-game audit shows 0 configs changed, 0 slower, 0 faster and 0 play
+changes, searched and d0 alike.** No suite deck moved. That is expected: Buyback is not in the suite, and no suite
+deck holds a self-returning spell or the two reducer params, so neither the re-arm nor the reducer gate is reached
+there. Batch makespan 65.5 min at 6 threads.
+
+### Pooled A/B `ab5/` (binary `4f28fda34`; user prunes off = `ctl` vs on = `up`; 40 paired games per cell; d5 b20 seeds 9100+g, d3 b20 seeds 9200+g, game index g; max turn 8; Hinata d5/d3 b30 with its profile on the same seeds; ONE batch, 240 jobs, 6 threads)
+
+Arm flags: `MTG_BUYBACK_POOL_FETCH`, `_SPRAWL_BLUE_RULE`, `_ANVIL_FODDER`, `_DISCARD_ORDER`, `_BRAINSTORM_BUCKETS`
+(all five off in `ctl`, all on in `up`; the other defaults are identical). Avg turn counts an unwon game as 9.
+
+| Cell | Arm | Avg turn | Win turns 4/5/6/7/8/none | Net turns vs off | CPU/game | x Hinata | Worst game |
+|---|---|---:|---|---:|---:|---:|---|
+| d5 b20 | prunes off | 7.675 | 1/7/3/0/11/18 | -- | 71.1 s | 5.90x | g5 302 s |
+| d5 b20 | prunes ON | **7.325** | 1/10/2/2/12/13 | **-14** (9 better, 1 worse) | 44.5 s | **3.69x** | g5 334 s |
+| d3 b20 | prunes off | 7.550 | 1/3/5/8/10/13 | -- | 70.1 s | 16.49x | g39 339 s |
+| d3 b20 | prunes ON | 7.525 | 0/5/4/8/11/12 | -1 (7 better, 4 worse) | 42.4 s | 9.97x | g2 293 s |
+| Hinata d5 b30 | | 5.450 | 1/24/11/4/0/0 | | 12.1 s | | g27 111 s |
+| Hinata d3 b30 | | 5.525 | 1/19/18/2/0/0 | | 4.3 s | | g3 13 s |
+
+Against `up1/` (the same arms before the recast fix, avg 8.6+), the recast fix is worth about a full turn: the
+combo now fires (21 Sprouts in a main is routine). The prunes are better at d5 by 0.35 turns and net neutral at d3,
+and they cut CPU by 37-40%. The cost gate is still far off at d3 (10x Hinata).
+
+### Slower games under the prunes (each replayed single-game at b20, b100 and b200, both arms; every b20 replay reproduced its batch result)
+
+| Game | off b20/b100/b200 | ON b20/b100/b200 | Verdict |
+|---|---|---|---|
+| d3 g36 | 4/4/4 | 7/4/4 | Budget-bound at b20; recovers. T1 diverges: ON casts Utopia Sprawl on Breeding Pool, off casts Birds. With both in hand, Birds on T1 dominates (Birds is sick until T2 either way, while Sprawl's mana is immediate whenever it is cast), so the Sprawl-first line loses a mana on T2. The blue rule shrinks Sprawl's menu to one candidate, which changes the walk order at b20. |
+| d3 g20 | 8/8/8 | 9/8/8 | Budget-bound; recovers. T1: Sprawl vs Birds first, the same shape as g36. |
+| d3 g25 | 8/8/8 | 9/8/8 | Budget-bound; recovers. Under POOL_FETCH the fetch took a second Breeding Pool instead of an Island. Then on T4 ON held Sprout with 4 lands + Anvil and never cast it; the b20 search did not find the cast. |
+| d5 g24 | 6/8/8 | 8/8/8 | **Not a prune loss.** Off reaches 6 only at b20, and is 8 at b100/b200, the same as ON. |
+| d3 g2 | 5/5/5 | 7/7/7 | **Real, budget-independent.** The first divergence is the **mulligan bottom** (two mulligans, 7 -> 5). Buyback has no keep table, so the lookahead bottomer plays out each candidate bottom. Off bottoms Whispers + Heath and keeps Forest, Birds, Brainstorm, Sprout, Whispers. ON bottoms **Birds** + Heath and keeps one land, no accelerator and two Whispers, at every budget. The prunes change the bottomer's rollout scores. This is not a prune choice in the game itself. |
+
+**Proposed amendments (src NOT changed, per the parent's stop; each is for the USER):**
+- d3 g2: the USER's buckets say *"Early we should keep at least one acceleration source"* and *"keep a couple of
+  lands early"*. Under those buckets (`KeepKeys`) this hand keeps Heath/Forest/Birds and bottoms two draws, yet the
+  bottomer does not read the buckets. The amendment would be to admit only bottoms that keep the buckets' mana slots
+  (an ordering or restriction applied in the provider). **However, the bottom is mulligan policy**, which the USER
+  owns (and the 2026-12-05 ruling forbids mulligan changes made for the gate). So this is a question for the USER, not
+  a fix. Default: leave the bottomer alone. A root cause inside the rollouts (why the Birds-less 5-card keep scores
+  better there) would need a bottomer trace; not run.
+- d3 g36/g20 (Birds vs Sprawl on T1): an **ordering** hint (Birds before Sprawl when both are castable, since Birds'
+  summoning sickness is paid earlier) would make the b20 search find the right line first, and it restricts nothing.
+  This is a cast-order question, which is USER-owned. Default: not applied.
+
+### Turn-8 classification (prunes-ON arm: 48 games at turn 8 or unwon; b20 logs plus a b200 single-game replay of each)
+
+Every one of the 48 b20 replays matched the batch.
+- **(a) mulligan to <= 6: 11** -- d3 g12, g13, g17, g20, g37, g39; d5 g0, g5, g14, g21, g24. Mana screw (< 3 mana
+  sources on T4): **0**.
+- **(b) combo assembled but not executed: 0.** The one candidate, d5 g15, is CORRECT play. It drew the last piece
+  (Sprout) on T7, cast 21 Sprouts in T7 main 1, and won T8 because **Saproling tokens are summoning-sick**.
+  **The combo always wins the turn AFTER it is assembled**, so a turn-7 win needs every piece by T6 and the mana
+  to cast them.
+- **(c) found faster at b200 single-game, missed at b20: 8** -- d3 g6 (9->7), g14 (9->6), g25 (9->8), g29 (8->6);
+  d5 g25 (9->6), g26 (8->7), g31 (8->5), g34 (9->8). These are budget-bound at the play budget. (d5 g17 went the
+  other way: 8 at b20, unwon at b200.)
+- **(d) no combo win available by T7: 29.** In 20 of them the hand never held Sprout + (Anvil + Crystal or two
+  Anvils) at any point. In 8 the pieces arrived only on T7 (d3 g19, g22; d5 g13, g15) or T8 (d5 g11, g17, g27, g33).
+  **One suspect, d5 g1** (unwon at b20 and b200), had the pieces by T6 but misplayed twice:
+  (i) the T3 Semblance Anvil was cast **without an imprint while Spell Burst was in hand**, so that Anvil was dead for
+  the whole game;
+  (ii) on T6 main 2 the **last Sprout was cast without buyback** for one token, leaving no Sprout when the Crystal
+  arrived on T7.
+  Proposed amendment (USER question; default: not applied): under `MTG_BUYBACK_ANVIL_FODDER`, when Burst or Capsize
+  is held, drop the Anvil's decline from the menu. The USER called them *"the obvious choices to imprint on Anvil if
+  we have them, since they do nothing in goldfishing"*, and an Anvil's imprint happens only when it enters, so
+  declining makes that Anvil dead. This is a USER-directed prune, a restriction made in the provider. (ii) is a
+  search judgement at the horizon (the value of keeping the last Sprout is invisible until a reducer is in hand) and
+  needs a trace before anyone names a mechanism.
+
+Not done (parent stop, box handed over for landing): the b100/b200 recovery of a fresh-seed amendment check, the
+bottomer trace for d3 g2, and traces of d5 g1 and the (c) games. Logs: `build/scratch/buyback/ab5/` (`out.txt`,
+`rep/<arm>_d<d>_g<g>_b<b>/`, `rep/summary.txt`, `t8c_b20.txt`, `gdiff.py`).
