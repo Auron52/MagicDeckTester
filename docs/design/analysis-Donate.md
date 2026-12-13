@@ -2603,3 +2603,28 @@ covered 2,600 games. The regression audit found no changed win turn and 16
 Donate same-turn line changes; the per-game report records each alternate
 land, fetch, cantrip, or Dig path. Only Donate regression ground truth was
 accepted from this run.
+
+## Viewer cantrip recommendations (2026-12-13, Claude)
+
+USER: *"A lot of the recommendations in Donate games don't make sense for Ponder, Preordain or Brainstorm. You can
+see a number of weird recommendations in my references so far."*
+
+- **Cause.** The viewer's default for a Ponder order, a Preordain scry and a Brainstorm put-back was the static
+  `DefaultTopDisposition` / `PutBackCandidates[0]`, not a searched answer (the resolution happens inside the spell,
+  where the search never values the choice). The Brainstorm second put-back also fell back to the first card in hand
+  when the human's first pick took the rule's second card (s6 Donate, s8 Illusions, s10 Flooded Strand).
+- **Change** (viewer only, `--search-defaults`, passed by `server.js`; `PLAY_SEARCH_DEFAULTS=0` turns it off): each
+  answer is resolved on 8 paired blind samples (seen cards fixed, rest of the library and any shuffle re-randomised)
+  and played on by the shipped executor (`RolloutWinTurnFrom`); the static pick stands unless another answer wins by
+  paired t >= 2. The frame shows each answer's mean win turn. Autonomous play pays one thread-local bool test per
+  draw-spell resolution.
+- **Result on the 10 references** (`scripts/cantrip_rec_diag.py`): 47 frames, 5 overridden (s10 T2 Brainstorm second
+  = Treasure Cruise; s10 T3 / T5 scry bottom both; s10 T4 Ponder shuffle; s1 T3 scry keep Brainstorm only). The USER's
+  pick agrees with the old default in 15 frames, with the new one in 19. 42 frames are ties, where the static rule
+  still shows (e.g. "keep Toxic Deluge on top").
+- **Validation.** Smoke full on the hooked build ALL PASS 303/303 unchanged; VPC on Hinata/Niv/Cyclone/Worldfire/Donate
+  (50 refs) identical per reference on the base and the new binary (20 ok, 30 repaired, both); Donate 10/10 with the
+  flag on; `test/search_default_check.py` PASS.
+- **OPEN, USER decision:** the tie fallback in the viewer -- the generic rule (current) or the Donate keep buckets
+  (recommended). For autonomous play the same buckets would be an ordering-only option-0 change
+  (`MTG_DONATE_KEEP_BUCKETS=1`, `MTG_DONATE_BUCKET_RESTRICT=0`), adopted only after an A/B.
