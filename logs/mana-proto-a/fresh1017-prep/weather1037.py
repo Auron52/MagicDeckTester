@@ -62,6 +62,45 @@ if not (d / 'meta.json').exists():
     if rc != 0:
         sys.exit(rc)
 meta = json.loads((d / 'meta.json').read_text())
+# WX_RESUME=1 after an RSS-cap kill (exit 137; weather1037 at 24 workers / 30 GB, 2026-12-13 11:50 UTC): a job's .wins
+# is written whole when the job ends, so a job with a .wins of `games` rows is complete. Re-run EVERY arm of a chunk
+# with any incomplete arm (the arms of one chunk stay in one pool); earlier streams are kept as batch.<k>.out/.err.
+if meta['status'] == 'FAILED' and os.environ.get('WX_RESUME') == '1':
+    assert meta['engine_own_exit'] == 137 and sha == meta['binary_sha256'], meta
+    k = 1
+    while (d / f'batch.{k}.err').exists():
+        k += 1
+    (d / 'batch.out').rename(d / f'batch.{k}.out')
+    (d / 'batch.err').rename(d / f'batch.{k}.err')
+    jobs = json.loads((d / 'manifest.json').read_text())['jobs']
+    def complete(j):
+        p = d / 'wins' / (j['name'] + '.wins')
+        return p.exists() and sum(1 for l in p.read_text().splitlines() if len(l.split()) == 3) == j['games']
+    bad = {j['name'].split('__', 1)[1] for j in jobs if not complete(j)}
+    todo = [j for j in jobs if j['name'].split('__', 1)[1] in bad]
+    man = d / f'manifest.r{k}.json'
+    man.write_text(json.dumps(dict(same_seed_inflight=0, jobs=todo), indent=2) + '\n')
+    workers = int(os.environ.get('WX_WORKERS', meta['workers']))
+    meta.setdefault('attempts', []).append(dict(workers=meta['workers'], exit=137, complete_jobs=len(jobs) - len(todo)))
+    meta.update(status='RUNNING_RESUME', workers=workers, resume_jobs=len(todo), resume_chunks=len(bad),
+                worker_exception='AA-only pool exceeded the 30 GB cap at 24 workers in 25 min; resumed with fewer workers')
+    (d / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n')
+    print('resume jobs', len(todo), 'chunks', len(bad), 'workers', workers, flush=True)
+    env = dict(os.environ, MTG_RSS_CAP_GB='30', MTG_FD_ORACLE='1', MTG_MANA_SOLVER_PLAY_STATS='1', MTG_DUMP_UNITS='1')
+    for key in list(env):
+        if key.startswith(('MTG_P16', 'MTG_P17', 'MTG_MANA_', 'MTG_AUGMENT_', 'MTG_AA_HOLD', 'MTG_EDF_HOLD', 'MTG_FLUCT')) and key != 'MTG_MANA_SOLVER_PLAY_STATS':
+            env.pop(key)
+    for key in ['MTG_RESOURCE_BOARD_CHECK', 'MTG_TRACE', 'MTG_PGO']:
+        env.pop(key, None)
+    with (d / 'batch.out').open('w') as out, (d / 'batch.err').open('w') as err:
+        rc = subprocess.call(['bash', str(root / 'scripts/heavy_run.sh'), str(binary), '--batch', str(man),
+                              '--threads', str(workers), '--game-log-dir', str(d / 'wins')], env=env, stdout=out, stderr=err)
+    meta.update(engine_own_exit=rc, status='ENGINE_COMPLETE' if rc == 0 else 'FAILED')
+    (d / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n')
+    if rc != 0:
+        sys.exit(rc)
+    assert all(complete(j) for j in jobs)
+assert meta['status'] in ('ENGINE_COMPLETE', 'COMPLETE'), meta['status']
 base = {src: json.loads(gzip.decompress((s8 / src / 'all-games.json.gz').read_bytes()))[DECK] for src in SRCS}
 fix = s8 / 'fixpop1033' / 'wins'
 sc = lambda w: w if w > 0 else 9
@@ -96,10 +135,15 @@ for j in json.loads((d / 'manifest.json').read_text())['jobs']:
             r['vs_old']['earlier' if sc(wt) < sc(o) else 'later'] += 1
 fd = collections.Counter()
 fd_lines = []
+fd_seen = set()   # a resumed chunk re-plays its games: count each (job, seed) once across batch*.err
 for e in sorted(d.glob('batch*.err')):
     for l in e.open():
         if '[fd-diverge]' in l:
-            f = dict(re.findall(r'(\w+)=(\S+)', l)); fd[f['job'].split('__')[0]] += 1; fd_lines.append(f)
+            f = dict(re.findall(r'(\w+)=(\S+)', l))
+            if (f.get('job'), f.get('seed')) in fd_seen:
+                continue
+            fd_seen.add((f.get('job'), f.get('seed')))
+            fd[f['job'].split('__')[0]] += 1; fd_lines.append(f)
 summary = {k: dict(n=v['n'], old=v['s_old'] / v['n'], A=v['s_A'] / v['n'], arm=v['s_arm'] / v['n'],
                    fingerprint_moved=v['order_moved'], vs_A=dict(v['vs_A']), vs_old=dict(v['vs_old']),
                    changes=v['changes']) for k, v in sorted(out.items())}

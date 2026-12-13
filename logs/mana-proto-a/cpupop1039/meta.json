@@ -1,0 +1,688 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T11:50:54.075705+00:00",
+  "binaries": {
+    "base": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i132-c3",
+    "cand": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i134-memo-weather"
+  },
+  "sha256": {
+    "base": "b1d449e4e96ece7d1c304ce3ca2aa40be1b93854f942aa87cace926066d6aa9a",
+    "cand": "884f8911a40945a9c63ac1c65db82ef298131d42f58812b69c85561bff634ed9"
+  },
+  "jobs": 3450,
+  "chunks": 50,
+  "workers": 24,
+  "rss_cap_gb": 30.0,
+  "exit_base": 0,
+  "exit_cand": 0,
+  "result": {
+    "games": 34500,
+    "differing": 24,
+    "differing_per_deck": {
+      "AccomplishedAlchemist": 24
+    },
+    "differing_list": [
+      [
+        "AccomplishedAlchemist",
+        "1500001",
+        4,
+        "4da1fbdfd11ab36e",
+        2267,
+        4,
+        "4da1fbdfd11ab36e",
+        2243
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500005",
+        4,
+        "f8e04ddd32cd2b1d",
+        3807,
+        4,
+        "f8e04ddd32cd2b1d",
+        3804
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500051",
+        5,
+        "f944c4bbd2e85a60",
+        87677,
+        5,
+        "f944c4bbd2e85a60",
+        87253
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500079",
+        5,
+        "7cd161fc412fd07b",
+        11964,
+        5,
+        "7cd161fc412fd07b",
+        11993
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500082",
+        6,
+        "cc5617b813fe9c1d",
+        54400,
+        6,
+        "cc5617b813fe9c1d",
+        54398
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500088",
+        4,
+        "68afb8b12c07a5aa",
+        2193,
+        4,
+        "68afb8b12c07a5aa",
+        2198
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500100",
+        5,
+        "62c8448ef4359a7c",
+        2449,
+        5,
+        "62c8448ef4359a7c",
+        2428
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500124",
+        6,
+        "55ab3481d8666e49",
+        40367,
+        6,
+        "081113babe681369",
+        40214
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500146",
+        4,
+        "9e4c54d5ff15424e",
+        11197,
+        4,
+        "9e4c54d5ff15424e",
+        11890
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500148",
+        -1,
+        "d56e4f03d26ea388",
+        163925,
+        -1,
+        "d56e4f03d26ea388",
+        163882
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500149",
+        4,
+        "da2c158403d3047e",
+        2325,
+        4,
+        "da2c158403d3047e",
+        2338
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500150",
+        6,
+        "dd3750cc5f991eab",
+        47350,
+        6,
+        "dd3750cc5f991eab",
+        47263
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500180",
+        4,
+        "8f8663d71e417423",
+        5976,
+        4,
+        "8f8663d71e417423",
+        5574
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500182",
+        6,
+        "0d91f937c13f2a63",
+        119543,
+        6,
+        "8970913f352855aa",
+        119229
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500192",
+        4,
+        "ab5f162936ce6b12",
+        1662,
+        4,
+        "ab5f162936ce6b12",
+        1647
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500212",
+        4,
+        "c30920dbaa8ec61f",
+        1383,
+        4,
+        "c30920dbaa8ec61f",
+        1380
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500295",
+        4,
+        "feb4b511d3c5f14b",
+        12250,
+        4,
+        "567c1290213a80b2",
+        12281
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500300",
+        5,
+        "dabc0886c7d9c67a",
+        8313,
+        5,
+        "dabc0886c7d9c67a",
+        8039
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500306",
+        4,
+        "bf77f7d4a3e1485b",
+        8280,
+        4,
+        "bf77f7d4a3e1485b",
+        8263
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500315",
+        7,
+        "565b076d06f5f300",
+        79248,
+        7,
+        "565b076d06f5f300",
+        79251
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500326",
+        5,
+        "8a26dc871e620d02",
+        39850,
+        5,
+        "8a26dc871e620d02",
+        39845
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500372",
+        5,
+        "5f53fa2945df75d7",
+        32613,
+        5,
+        "5f53fa2945df75d7",
+        32596
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500381",
+        4,
+        "c05dfdff52fe4484",
+        918,
+        4,
+        "c05dfdff52fe4484",
+        901
+      ],
+      [
+        "AccomplishedAlchemist",
+        "1500408",
+        6,
+        "fbb09aedd7f55363",
+        57283,
+        6,
+        "fbb09aedd7f55363",
+        57275
+      ]
+    ],
+    "games_missing_game_ns": 0,
+    "cpu_ratio_all": 1.0162371372703536,
+    "base_cpu_s": 39557.956599699,
+    "cand_cpu_s": 40200.264571143,
+    "per_deck": {
+      "1DropBurn": {
+        "games": 500,
+        "base_s": 54.82646338,
+        "cand_s": 60.309954042,
+        "ratio": 1.1000153999355047
+      },
+      "AccomplishedAlchemist": {
+        "games": 500,
+        "base_s": 717.169402917,
+        "cand_s": 765.062812367,
+        "ratio": 1.066781166702315
+      },
+      "Angels": {
+        "games": 500,
+        "base_s": 28.417126467,
+        "cand_s": 27.744158855,
+        "ratio": 0.9763182384826454
+      },
+      "AntiLifegain": {
+        "games": 500,
+        "base_s": 75.417963625,
+        "cand_s": 77.893648554,
+        "ratio": 1.0328261969695949
+      },
+      "Auras": {
+        "games": 500,
+        "base_s": 48.22038824,
+        "cand_s": 51.250335099,
+        "ratio": 1.062835389128754
+      },
+      "Beasts": {
+        "games": 500,
+        "base_s": 677.349615155,
+        "cand_s": 720.137080884,
+        "ratio": 1.0631689525935715
+      },
+      "BlackDrain": {
+        "games": 500,
+        "base_s": 70.031952361,
+        "cand_s": 70.498722806,
+        "ratio": 1.0066651068442858
+      },
+      "BloodSun": {
+        "games": 500,
+        "base_s": 10986.229219188,
+        "cand_s": 11190.082748888,
+        "ratio": 1.018555368328194
+      },
+      "Boars": {
+        "games": 500,
+        "base_s": 172.052091984,
+        "cand_s": 172.263952126,
+        "ratio": 1.0012313720778223
+      },
+      "BreachingDragonstorm": {
+        "games": 500,
+        "base_s": 1.801909616,
+        "cand_s": 1.59907163,
+        "ratio": 0.8874316535086408
+      },
+      "Bruna": {
+        "games": 500,
+        "base_s": 449.130908254,
+        "cand_s": 448.520614679,
+        "ratio": 0.9986411677224074
+      },
+      "Burn": {
+        "games": 500,
+        "base_s": 38.139724735,
+        "cand_s": 39.762913267,
+        "ratio": 1.0425589996592302
+      },
+      "Clerics": {
+        "games": 500,
+        "base_s": 97.825117329,
+        "cand_s": 95.391027767,
+        "ratio": 0.9751179489638249
+      },
+      "ColossusHammer": {
+        "games": 500,
+        "base_s": 24.983811138,
+        "cand_s": 25.516295119,
+        "ratio": 1.0213131606726766
+      },
+      "CreatureBurn": {
+        "games": 500,
+        "base_s": 167.09033543,
+        "cand_s": 171.894783714,
+        "ratio": 1.0287535976969342
+      },
+      "CreatureGiving": {
+        "games": 500,
+        "base_s": 372.409838358,
+        "cand_s": 395.500938319,
+        "ratio": 1.0620045379649783
+      },
+      "CritterLifegain": {
+        "games": 500,
+        "base_s": 21.400700306,
+        "cand_s": 22.842690456,
+        "ratio": 1.0673805122907924
+      },
+      "Dragons": {
+        "games": 500,
+        "base_s": 45.235625473,
+        "cand_s": 45.137444405,
+        "ratio": 0.9978295631601557
+      },
+      "Dragonstorm": {
+        "games": 500,
+        "base_s": 94.140037525,
+        "cand_s": 95.121865911,
+        "ratio": 1.0104294454497031
+      },
+      "EldraziDisplacerFlicker": {
+        "games": 500,
+        "base_s": 1155.418210789,
+        "cand_s": 1145.184291509,
+        "ratio": 0.9911426709528738
+      },
+      "Elves": {
+        "games": 500,
+        "base_s": 55.610027162,
+        "cand_s": 55.918055734,
+        "ratio": 1.005539083286233
+      },
+      "FiveColour": {
+        "games": 500,
+        "base_s": 981.570173263,
+        "cand_s": 977.203175955,
+        "ratio": 0.99555100855043
+      },
+      "Fluctuator": {
+        "games": 500,
+        "base_s": 96.363491902,
+        "cand_s": 97.559776298,
+        "ratio": 1.0124142906446
+      },
+      "Fungus": {
+        "games": 500,
+        "base_s": 124.856086513,
+        "cand_s": 127.553789169,
+        "ratio": 1.0216064969785763
+      },
+      "Galadriel": {
+        "games": 500,
+        "base_s": 87.58902073,
+        "cand_s": 86.019734628,
+        "ratio": 0.9820835295460438
+      },
+      "Giants": {
+        "games": 500,
+        "base_s": 53.644091505,
+        "cand_s": 53.548605676,
+        "ratio": 0.9982200121892063
+      },
+      "Goblins": {
+        "games": 500,
+        "base_s": 206.057990038,
+        "cand_s": 199.339271583,
+        "ratio": 0.9673940406107961
+      },
+      "Gods": {
+        "games": 500,
+        "base_s": 3744.422232033,
+        "cand_s": 3798.158097135,
+        "ratio": 1.0143509096389551
+      },
+      "Hinata": {
+        "games": 500,
+        "base_s": 1601.110628657,
+        "cand_s": 1715.36822392,
+        "ratio": 1.0713614619864453
+      },
+      "Hydras": {
+        "games": 500,
+        "base_s": 561.223551301,
+        "cand_s": 572.63705119,
+        "ratio": 1.0203368156281785
+      },
+      "JumboCactuar": {
+        "games": 500,
+        "base_s": 160.520705405,
+        "cand_s": 161.734648747,
+        "ratio": 1.0075625343094348
+      },
+      "Kithkin": {
+        "games": 500,
+        "base_s": 43.68907812,
+        "cand_s": 43.040722221,
+        "ratio": 0.9851597715745072
+      },
+      "KittyEquipment": {
+        "games": 500,
+        "base_s": 275.845367532,
+        "cand_s": 281.719516927,
+        "ratio": 1.02129508081849
+      },
+      "Knights": {
+        "games": 500,
+        "base_s": 24.401621764,
+        "cand_s": 24.506724296,
+        "ratio": 1.0043071945388096
+      },
+      "Landfall": {
+        "games": 500,
+        "base_s": 1169.997232409,
+        "cand_s": 1174.947668342,
+        "ratio": 1.0042311518317075
+      },
+      "LandfallElementals": {
+        "games": 500,
+        "base_s": 847.569171888,
+        "cand_s": 840.784390069,
+        "ratio": 0.9919950110928568
+      },
+      "LifegainHeliodCombo": {
+        "games": 500,
+        "base_s": 61.607534724,
+        "cand_s": 59.472188042,
+        "ratio": 0.9653395207004096
+      },
+      "MartyrLifegain": {
+        "games": 500,
+        "base_s": 423.420136058,
+        "cand_s": 430.377003456,
+        "ratio": 1.0164301760959404
+      },
+      "MazesEnd": {
+        "games": 500,
+        "base_s": 860.225191064,
+        "cand_s": 862.863287496,
+        "ratio": 1.0030667509617301
+      },
+      "MeliraPod": {
+        "games": 500,
+        "base_s": 1821.789947376,
+        "cand_s": 1834.803020193,
+        "ratio": 1.0071430149429375
+      },
+      "Merfolk": {
+        "games": 500,
+        "base_s": 95.940165587,
+        "cand_s": 98.510514519,
+        "ratio": 1.0267911663094762
+      },
+      "MerfolkTurns": {
+        "games": 500,
+        "base_s": 631.32885771,
+        "cand_s": 631.371849224,
+        "ratio": 1.0000680968618414
+      },
+      "MidrangeBurn": {
+        "games": 500,
+        "base_s": 243.768762626,
+        "cand_s": 246.347747292,
+        "ratio": 1.0105796355456618
+      },
+      "Mill": {
+        "games": 500,
+        "base_s": 385.391159146,
+        "cand_s": 387.746287869,
+        "ratio": 1.006111008691063
+      },
+      "Minotaur": {
+        "games": 500,
+        "base_s": 70.948527078,
+        "cand_s": 64.368547246,
+        "ratio": 0.9072569917516956
+      },
+      "MirrorwingDragon": {
+        "games": 500,
+        "base_s": 120.963893666,
+        "cand_s": 120.934169061,
+        "ratio": 0.9997542687813764
+      },
+      "ModernRWBurn": {
+        "games": 500,
+        "base_s": 138.711033628,
+        "cand_s": 139.297219601,
+        "ratio": 1.004225950579909
+      },
+      "Morph": {
+        "games": 500,
+        "base_s": 94.817866745,
+        "cand_s": 96.793334995,
+        "ratio": 1.0208343460764917
+      },
+      "NivMizzetCombo": {
+        "games": 500,
+        "base_s": 931.311408163,
+        "cand_s": 941.441179128,
+        "ratio": 1.010876889165334
+      },
+      "Pirates": {
+        "games": 500,
+        "base_s": 123.856599208,
+        "cand_s": 121.132368712,
+        "ratio": 0.9780049628891794
+      },
+      "PreventDamage": {
+        "games": 500,
+        "base_s": 842.711551143,
+        "cand_s": 849.218281204,
+        "ratio": 1.0077211829506487
+      },
+      "RedElementals": {
+        "games": 500,
+        "base_s": 61.373465956,
+        "cand_s": 62.981640137,
+        "ratio": 1.0262030855834823
+      },
+      "SeaCreatures": {
+        "games": 500,
+        "base_s": 462.929839676,
+        "cand_s": 463.197902319,
+        "ratio": 1.000579056738247
+      },
+      "SelesnyaLifegain": {
+        "games": 500,
+        "base_s": 104.263828032,
+        "cand_s": 107.671070827,
+        "ratio": 1.0326790494777756
+      },
+      "ShadowbornApostle": {
+        "games": 500,
+        "base_s": 708.669404004,
+        "cand_s": 719.956716275,
+        "ratio": 1.015927472256071
+      },
+      "Slivers": {
+        "games": 500,
+        "base_s": 30.349171576,
+        "cand_s": 30.213046345,
+        "ratio": 0.9955146969775067
+      },
+      "Snow": {
+        "games": 500,
+        "base_s": 2668.675666065,
+        "cand_s": 2665.03433842,
+        "ratio": 0.9986355300903353
+      },
+      "Soldiers": {
+        "games": 500,
+        "base_s": 47.116234616,
+        "cand_s": 46.181150217,
+        "ratio": 0.9801536687593779
+      },
+      "Spirits": {
+        "games": 500,
+        "base_s": 157.462734507,
+        "cand_s": 162.82193562,
+        "ratio": 1.0340347265642194
+      },
+      "StompySurprise": {
+        "games": 500,
+        "base_s": 91.119092889,
+        "cand_s": 91.712895138,
+        "ratio": 1.006516770856393
+      },
+      "StorageLands": {
+        "games": 500,
+        "base_s": 280.887531664,
+        "cand_s": 315.298951965,
+        "ratio": 1.1225096041007732
+      },
+      "StuffyDoll": {
+        "games": 500,
+        "base_s": 225.968793482,
+        "cand_s": 228.154265978,
+        "ratio": 1.009671567752005
+      },
+      "TreasureHunt": {
+        "games": 500,
+        "base_s": 114.310971348,
+        "cand_s": 123.913360395,
+        "ratio": 1.084002339703397
+      },
+      "Treefolk": {
+        "games": 500,
+        "base_s": 171.64532799,
+        "cand_s": 177.482455106,
+        "ratio": 1.0340069093889934
+      },
+      "UnpredictableCyclone": {
+        "games": 500,
+        "base_s": 1461.490307607,
+        "cand_s": 1483.313158629,
+        "ratio": 1.0149319163516946
+      },
+      "Vampires": {
+        "games": 500,
+        "base_s": 138.220435279,
+        "cand_s": 144.370775162,
+        "ratio": 1.0444966033465706
+      },
+      "WhiteKnights": {
+        "games": 500,
+        "base_s": 8.490478537,
+        "cand_s": 7.989311117,
+        "ratio": 0.940973006666703
+      },
+      "Worldfire": {
+        "games": 500,
+        "base_s": 615.041727586,
+        "cand_s": 622.508218345,
+        "ratio": 1.0121398116975013
+      },
+      "Zombies": {
+        "games": 500,
+        "base_s": 31.388042471,
+        "cand_s": 31.031578823,
+        "ratio": 0.9886433297543374
+      }
+    }
+  },
+  "analysed_utc": "2026-12-13T12:48:53.196578+00:00"
+}

@@ -214,6 +214,19 @@ rewrite around one seed. Re-open only if fresh1017 shows a systematic Cyclone/Go
   cpupop1039 (`logs/mana-proto-a/fresh1017-prep/cpupopN.py`, base i132-c3 vs cand i134-memo-weather, 34,500
   fresh1017 trial games each; every non-AA game must be identical; AA differences = Weather).
 
+**cpupop1039 COMPLETE (12:5x UTC; logs/mana-proto-a/cpupop1039/):** base i132-c3 vs cand i134 (memo 46e1a0679 +
+Weather 1bd7a5834), 34,500 fresh1017 trial games (500/deck), 24 workers each arm, run one after the other.
+- **68 non-AA decks: every game identical (win turn, digest, units)** -> the refusal memo is byte-identical on the
+  population. AA: 24 of 500 games differ, ALL same win turn (digest only) = the Weather placement firing (~5% of AA
+  games), score delta 0.
+- CPU cand/base 1.016 overall (sequential arms; noise level). Goblins 0.967 (206 s base over 500 games) -- the
+  memo's population saving is ~3%, much smaller than the agent's 0.842 on its 63 heavier games.
+- weather1037 first attempt: RSS cap 30 GB at 11:50 UTC (24 workers, AA-only pool, 25 min, 2,159/2,840 jobs).
+  weather1037.py now has WX_RESUME=1 (re-run every arm of a chunk with a missing .wins; FD deduped per (job,
+  seed)). Resumed 13:0x UTC at 16 workers: 684 jobs / 342 chunks (task blikt60je, log S8/weather1037.log).
+- Note: weather1037 meta 'src_commit' records the worktree HEAD at launch (d67419697), not the binary's source;
+  the binary is i133 = 1bd7a5834 src (sha 218dfd1e...).
+
 ## Current source and validation
 
 Published host fix **205074f8a4063001192b2c766c4503ea4a27f102**, parent7589.
