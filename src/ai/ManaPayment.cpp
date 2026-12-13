@@ -15,6 +15,7 @@
 #include "../core/GameLogger.h"   // g_real_resolution (TEMP MTG_TAPDBG diagnostic)
 
 #include <algorithm>
+#include <exception>
 #include <memory>
 #include <array>
 #include <chrono>
@@ -17516,41 +17517,52 @@ static bool TapForCostSharedBody(GameState& state, const ManaCost& cost_in, bool
     return paid;
 }
 
+OrchardPaymentTriggerScope::OrchardPaymentTriggerScope(GameState& state) : m_state(state)
+{
+    for (const OrchardPayScopeEntry& e : g_orchard_pay_scopes) { if (e.state == &state) { return; } }   // nested
+    static const InternedName orchard_name("Forbidden Orchard");
+    if (LandNonManaAbilitiesSuppressed(state)) { return; }   // Blood Sun: no trigger to resolve
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == state.active_player_index && !p.tapped && p.card.m_name == orchard_name)
+        { m_untapped.push_back(p.card.m_number); }
+    }
+    if (m_untapped.empty()) { return; }
+    m_outer = true;
+    g_orchard_pay_scopes.push_back(OrchardPayScopeEntry{&state, &m_triggered});
+}
+
+OrchardPaymentTriggerScope::~OrchardPaymentTriggerScope()
+{
+    if (!m_outer) { return; }
+    for (std::size_t i = g_orchard_pay_scopes.size(); i-- > 0;)
+    {
+        if (g_orchard_pay_scopes[i].state == &m_state)
+        { g_orchard_pay_scopes.erase(g_orchard_pay_scopes.begin() + static_cast<std::ptrdiff_t>(i)); break; }
+    }
+    if (m_dismissed || std::uncaught_exceptions() > 0) { return; }
+    for (int number : m_untapped)
+    {
+        auto seen = std::find(m_triggered.begin(), m_triggered.end(), number);
+        if (seen != m_triggered.end()) { m_triggered.erase(seen); continue; }   // its site resolved it already
+        for (const Permanent& p : m_state.battlefield)
+        {
+            if (p.card.m_number == number && p.controller_index == m_state.active_player_index && p.tapped)
+            { SpawnOpponentSpirit(m_state); break; }
+        }
+    }
+}
+
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
 {
     // A mana payment may try and roll back several source assignments. Resolve Orchard's
     // trigger only for the committed taps, after the payer releases battlefield references.
-    // The outer call also covers payment refinements that call this payer recursively.
-    static thread_local int payment_depth = 0;
-    const bool outer = payment_depth++ == 0;
-    std::vector<int> untapped_orchards;
-    if (outer)
-    {
-        static const InternedName orchard_name("Forbidden Orchard");
-        for (const Permanent& p : state.battlefield)
-        {
-            if (p.controller_index != state.active_player_index || p.tapped
-                || p.card.m_name != orchard_name) { continue; }
-            if (!LandNonManaAbilitiesSuppressed(state))
-            { untapped_orchards.push_back(p.card.m_number); }
-        }
-    }
+    // The outer scope also covers payment refinements that call this payer recursively.
+    OrchardPaymentTriggerScope orchard_trigger(state);
     const bool paid = TapForCostSharedBody(state, cost_in, for_creature,
                                            available, honor_legacy_cco);
-    --payment_depth;
-    if (paid && outer)
-    {
-        for (int number : untapped_orchards)
-        {
-            for (const Permanent& p : state.battlefield)
-            {
-                if (p.card.m_number == number && p.controller_index == state.active_player_index
-                    && p.tapped)
-                { SpawnOpponentSpirit(state); break; }
-            }
-        }
-    }
+    if (!paid) { orchard_trigger.Dismiss(); }
     return paid;
 }
 
@@ -19686,7 +19698,7 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
         TapSourceIntoFloat(state, active, *found, *def, static_cast<Color>(t.color),
                            state.floating_mana, /*available=*/nullptr, /*for_creature=*/false, aura_pick);
     }
-    if (orchard_trigger) { SpawnOpponentSpirit(state); }
+    if (orchard_trigger) { OrchardTapTrigger(state, found_num); }
     // A manual mana activation is a complete, separate tap event. Its trigger
     // resolves now, after the selected ability has finished making its mana.
     if (pilgrimage_source && t_pilgrimage_pay_depth == 0)
