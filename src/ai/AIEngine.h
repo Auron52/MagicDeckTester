@@ -598,10 +598,11 @@ public:
     // rest by `sample_key` (Library::BlindUnknownOrder, the known-respecting blind search), its shuffles salted
     // apart from the real ones -- so a shuffle's result and every undrawn card stay unknown. The spell then resolves
     // with the answer scripted through `top` / `dig` (installed as this thread's play choosers for the resolution
-    // only), and the SHIPPED search (this engine's depth and budget, the executor's menu: human-play widening and
-    // MTG_UNPRUNED closed) values the state it leaves. Returns the win turn (m_max_turns + 1 = none in the horizon);
-    // `tie_out` gets the search's graded no-win tie-break (LOWER = better; leafeval kInvalid when ungraded). Run it
-    // on a thread of its own: it leaves this thread's search state (memos, searched-play flag) as the search left it.
+    // only), and the SHIPPED engine (this engine's depth and budget, the executor's menu: human-play widening and
+    // MTG_UNPRUNED closed) PLAYS the game on from the state it leaves (RolloutWinTurnFrom, resuming this main phase).
+    // Returns the realised win turn (m_max_turns + 1 = none in the horizon); `tie_out` is reserved (always the
+    // "ungraded" max). Run it on a thread of its own: it leaves this thread's search state (memos, searched-play
+    // flag) as the play left it.
     int ValueHumanResolutionSample(const GameState& pre, const StackEntry& entry, const CardDefinition& def,
                                    int known_top, bool is_pre_combat, std::uint64_t sample_key,
                                    TopChooser* top, DigChooser* dig, long long* tie_out);

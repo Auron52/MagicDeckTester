@@ -2276,11 +2276,12 @@ int AIEngine::ValueHumanResolutionSample(const GameState& pre, const StackEntry&
         g_play_dig_chooser = nullptr;
     }
     if (OpponentHasLost(c)) { return c.turn_number; }
-    SearchBudget b = DecisionBudget();
-    int win = m_max_turns + 1, sub = 0;
-    (void)TurnSolver::SolveWithLookahead(c, is_pre_combat, m_lookahead_depth, m_max_turns, &b, true,
-                                         m_search_post_combat, nullptr, &win, &sub);
-    if (tie_out != nullptr) { *tie_out = TurnSolver::LastCommittedTieBreak(); }
+    // The value is what the shipped executor REALISES from here on this sample: the rest of this main phase and every
+    // later turn played by this engine (full search at its depth / budget each decision), to the horizon. A single
+    // SolveWithLookahead's committed win turn is not enough: at the play depth it rarely reaches a win from an early
+    // turn, so every answer tied at "no win" (measured on the Donate references, 2026-12-13).
+    const int win = RolloutWinTurnFrom(std::move(c), m_max_turns,
+                                       is_pre_combat ? GameEngine::ResumeAt::Main1 : GameEngine::ResumeAt::Main2);
     return win > 0 ? win : m_max_turns + 1;
 }
 

@@ -7766,8 +7766,8 @@ struct ClaudePlayHarness
     // SEARCHES those answers. Under this flag the frame's default is instead the answer the SHIPPED search values best
     // from the state each answer leaves, valued WITHOUT clairvoyance: every answer is resolved on copies of the state
     // the spell began resolving from (HumanDrawSpellSnapshot) whose unknown library positions are re-randomised
-    // (sd_samples blind samples, common to every answer), then valued by the deck's shipped play search
-    // (AIEngine::ValueHumanResolutionSample; sd_depth / sd_budget_ms = the deck's play settings). The human's whole
+    // (sd_samples blind samples, common to every answer), then valued by the game the deck's shipped engine
+    // PLAYS on from there (AIEngine::ValueHumanResolutionSample; sd_depth / sd_budget_ms = the deck's play settings). The human's whole
     // menu is valued (no resolution prune): a prune restricts what the SEARCH explores, not what a human may pick.
     // Ties keep the static rule's pick. Each (answer, sample) runs on a FRESH thread with a fresh engine (at most
     // sd_threads at once), so the result is independent of the thread count and the real game's thread is untouched.
