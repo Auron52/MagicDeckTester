@@ -1182,3 +1182,26 @@ S=/workspaces/MagicDeckTester/build/scratch/duel. control-mode = 707b6c85b (CI w
   the play digest (GT) for merfolk, snow, beasts, stompy, kittyv3, martyr, mazesend (+2HG); default = fix, accept GT.
 - **Then**: set3 (105 seed pairs, identity-checked) after EE defence lands -> tell the USER; then stack plan M1 + S0
   (docs/design/duel-stack-priority.md; USER Qs Q1-Q4 there, defaults stated).
+
+## Checkpoint 12-13 ~00:45 UTC (parent session 9343bb0f, before compaction)
+S=/workspaces/MagicDeckTester/build/scratch/duel. control-mode = dfff69fa1 (nck + no-win fix 64eca3393; CI green).
+- **K A/B running** S/nckK (chain PID 4002274, BOX.lock since 23:45, 24/24 busy, ~20 h): K1 / K4 (both) / KE (EE-only K=4),
+  3597 jobs. At ab/DONE: `python3 S/nckK/rep.py S/nckK/ab/batch.err` -> USER Q K default 1 vs 4 (+ per-sample budget).
+- **EE defence** wip/duel-ee-defence c9d0615e8 (rebased on dfff69fa1 by the parent; backup branch
+  backup/2026-12-13/duel-ee-defence-pre-rebase2). A/B EV vs BS 599 pairs: +0.0 pp, 598/599 identical (the 1 = Grove
+  regression, fixed 20bb46e7b). Burn losses are face damage (59-75% noncombat), burn removed 3 EE permanents in 180 duels.
+  Gate chain S/ee_defence/gates4/chain.sh PID 4069930 -> gates4/ALL.DONE; land if b4/status.txt rc=0 + "EE tests listed: 9
+  nck: 7", units SUCCESS, identity 23/23, split identical. TRAP: build dirs cloned with ee_defence/clone_build.py can keep
+  the source worktree path without trailing slash in CMakeCache (b3 was void). USER Q: opponent modelling EE's defence
+  (rec: yes, low priority, inside the stack work). Parity gap for the viewer owner: burn e083_g14 R4 after-cast life leaf
+  key -2 inproc vs +1 peer_fb/split (ee_defence/g2/g2.json). Stack-plan gaps: ETB-trigger Wave save (Fury, Massacre Wurm,
+  Shriekmaw, ...), no window for activated-ability removal (Grim Lavamancer, Pyrohemia), Natural Order puts.
+- **Telepathy** wip/duel-telepathy-land 74a6965cc; S/tpland/chain.sh PID 4031651 (chain.DONE) -- its Silvergill DRAW
+  commit is LOCAL in .claude/worktrees/duel-telepathy-land until pushed; handoff logs/duel/duel-telepathy-land-handoff.md.
+  USER Q: Silvergill fix moves GT (merfolk, snow, beasts, stompy, kittyv3, martyr, mazesend + 2HG); default fix + accept.
+- **Viewer** wip/duel-wp10-c14 2c73654ab; c12 stamps 382/382 identical; c13 decking A/B 48 pairs +2.1 pp (se 2.1), CPU
+  x1.24. Gate chain S/viewer_proc/c14/chain2.sh PID 4061671 -> c14/DONE, result.txt; handoff
+  .claude/worktrees/duel-viewer-proc-c14/logs/duel/duel-viewer-proc-handoff-v9.md. USER Q: split viewer default on Linux
+  after e2e passes (default yes). Note: a viewer agent dropped the primary's stash by mistake; restored as stash@{0}
+  (dafbc5497) -- stashes are repo-wide, never `git stash drop` by index from a worktree.
+- **Then**: set3 (105 seed pairs, identity-checked) after EE defence lands -> tell the USER; stack plan M1 + S0.
