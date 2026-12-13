@@ -137,6 +137,46 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
 }
 
 enum class UpkeepResponseResult { NeedChoice, Complete, Invalid };
+// One already-validated choice. `last`: no further choice follows in this segment, so an
+// empty-stack pass (or a lost game) completes it; otherwise either is Invalid. NeedChoice means
+// the step applied and the window is still open. The caller owns rank/payload validation: the
+// prefix runner below validates against a freshly collected menu; the main-preparation search
+// applies a choice drawn from the menu of an identical board.
+inline UpkeepResponseResult ApplyUpkeepResponseStep(GameState& state, GameEngine& game,
+    const UpkeepResponseChoice& choice, bool last)
+{
+    using Kind = UpkeepResponseChoice::Kind;
+    bool ok = false;
+    switch (choice.kind)
+    {
+        case Kind::AttackTrigger:
+            if (choice.waiting_trigger_index < 0
+                || static_cast<std::size_t>(choice.waiting_trigger_index) >= state.waiting_declared_attack_triggers.size()
+                || state.waiting_declared_attack_triggers[static_cast<std::size_t>(choice.waiting_trigger_index)] != choice.attack_trigger)
+            { return UpkeepResponseResult::Invalid; }
+            state.stack.push_back(choice.attack_trigger);
+            state.waiting_declared_attack_triggers.erase(state.waiting_declared_attack_triggers.begin()
+                + choice.waiting_trigger_index);
+            ok = true; break;
+        case Kind::Pass:
+            if (state.stack.empty())
+            { return last ? UpkeepResponseResult::Complete : UpkeepResponseResult::Invalid; }
+            ok = game.PassUpkeepPriority(state); break;
+        case Kind::Spell: ok = game.AnnounceUpkeepSpell(state, choice.action); break;
+        case Kind::Activation: ok = game.ActivateUpkeepResponse(state, choice.action); break;
+        case Kind::Mana: ok = ApplyEnginePreTap(state, choice.mana).empty(); break;
+        case Kind::MiracleAccept: ok = game.AnnounceUpkeepMiracle(state, choice.card_number); break;
+        case Kind::MiracleDecline: ok = game.ChooseUpkeepMiracle(state, choice.card_number, false); break;
+        case Kind::TutorResolve: ok = game.ResolveUpkeepTutor(state, choice.card_number, choice.action.tutor_target.str()); break;
+        case Kind::LandSearch: ok = game.ResolveUpkeepLandSearch(state, choice.search_pin, choice.entry_pin, choice.shock_choice); break;
+    }
+    if (!ok) { return UpkeepResponseResult::Invalid; }
+    if (!state.declared_attack_priority_numbers.empty())
+    { RefreshDeclaredAttackMembership(state, state.active_player_index); }
+    if (SelfHasLost(state) || OpponentHasLost(state))
+    { return last ? UpkeepResponseResult::Complete : UpkeepResponseResult::Invalid; }
+    return UpkeepResponseResult::NeedChoice;
+}
 // A prefix runner for the shared host. NeedChoice is an uncovered decision,
 // never a scored state. The search can branch lazily on the returned owned menu;
 // the viewer can return it to the human. There is no depth/width/sequence cap.
@@ -144,7 +184,6 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
     const UpkeepResponseScript& script, std::vector<UpkeepResponseChoice>* next = nullptr,
     std::size_t* cursor = nullptr, bool segment_complete = false)
 {
-    using Kind = UpkeepResponseChoice::Kind;
     if (!GameEngine::OwnedResponseWindow(state))
     { return UpkeepResponseResult::Invalid; }
     if (cursor && *cursor > script.choices.size()) { return UpkeepResponseResult::Invalid; }
@@ -156,37 +195,13 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
             || menu[static_cast<std::size_t>(choice.menu_rank)] != choice)
         { return UpkeepResponseResult::Invalid; }
         if (cursor) { *cursor = i + 1; } // nested observers see the exact remaining prefix
-        bool ok = false;
-        switch (choice.kind)
-        {
-            case Kind::AttackTrigger:
-                if (choice.waiting_trigger_index < 0
-                    || static_cast<std::size_t>(choice.waiting_trigger_index) >= state.waiting_declared_attack_triggers.size()
-                    || state.waiting_declared_attack_triggers[static_cast<std::size_t>(choice.waiting_trigger_index)] != choice.attack_trigger)
-                { return UpkeepResponseResult::Invalid; }
-                state.stack.push_back(choice.attack_trigger);
-                state.waiting_declared_attack_triggers.erase(state.waiting_declared_attack_triggers.begin()
-                    + choice.waiting_trigger_index);
-                ok = true; break;
-            case Kind::Pass:
-                if (state.stack.empty())
-                { return segment_complete || i + 1 == script.choices.size()
-                    ? UpkeepResponseResult::Complete : UpkeepResponseResult::Invalid; }
-                ok = game.PassUpkeepPriority(state); break;
-            case Kind::Spell: ok = game.AnnounceUpkeepSpell(state, choice.action); break;
-            case Kind::Activation: ok = game.ActivateUpkeepResponse(state, choice.action); break;
-            case Kind::Mana: ok = ApplyEnginePreTap(state, choice.mana).empty(); break;
-            case Kind::MiracleAccept: ok = game.AnnounceUpkeepMiracle(state, choice.card_number); break;
-            case Kind::MiracleDecline: ok = game.ChooseUpkeepMiracle(state, choice.card_number, false); break;
-            case Kind::TutorResolve: ok = game.ResolveUpkeepTutor(state, choice.card_number, choice.action.tutor_target.str()); break;
-            case Kind::LandSearch: ok = game.ResolveUpkeepLandSearch(state, choice.search_pin, choice.entry_pin, choice.shock_choice); break;
-        }
-        if (!ok) { return UpkeepResponseResult::Invalid; }
-        if (!state.declared_attack_priority_numbers.empty())
-        { RefreshDeclaredAttackMembership(state, state.active_player_index); }
-        if (SelfHasLost(state) || OpponentHasLost(state))
-        { return i + 1 == script.choices.size() ? UpkeepResponseResult::Complete
-                                               : UpkeepResponseResult::Invalid; }
+        const bool last = i + 1 == script.choices.size();
+        // segment_complete lets an empty-stack pass close a segment mid-script; a lost game still
+        // requires the last choice.
+        const bool pass_closes = segment_complete && choice.kind == UpkeepResponseChoice::Kind::Pass
+            && state.stack.empty();
+        const auto step = ApplyUpkeepResponseStep(state, game, choice, last || pass_closes);
+        if (step != UpkeepResponseResult::NeedChoice) { return step; }
     }
     if (next) { *next = CollectUpkeepResponses(state); }
     return UpkeepResponseResult::NeedChoice;

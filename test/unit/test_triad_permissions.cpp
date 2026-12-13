@@ -3,6 +3,10 @@
 #include "core/SpellEffects.h"
 #include <doctest/doctest.h>
 #include <stdexcept>
+#include <set>
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include "core/TriadPermissions.h"
 #include "core/CardOrigins.h"
 #include "core/EffectHandler.h"
@@ -1370,6 +1374,61 @@ TEST_CASE("native main preparation: a lethal response above a pending untap is a
     CHECK(found);
 }
 
+void SetMainPreparationFoldsForTest(int unspent, int run); // TurnSolver.cpp test seam
+
+namespace
+{
+// Every distinct completed preparation board an enumeration offers (the root's own board for a plan
+// with no preparation), keyed exactly as the search keys them.
+std::set<std::pair<std::uint64_t, std::uint64_t>> PreparationEndpoints(const GameState& state, bool pre,
+                                                                       int unspent, int run)
+{
+    SetMainPreparationFoldsForTest(unspent, run);
+    const auto plans = TurnSolver::EnumerateMainPreparationForTest(state, pre, nullptr);
+    SetMainPreparationFoldsForTest(-1, -1);
+    std::set<std::pair<std::uint64_t, std::uint64_t>> out;
+    for (const auto& plan : plans)
+    {
+        GameState replay = state;
+        if (plan.main_preparation) { REQUIRE(TurnSolver::ApplyMainPreparation(replay, plan, pre)); }
+        out.insert(TurnSolver::MainPreparationStateKey(replay, pre));
+    }
+    return out;
+}
+}
+
+TEST_CASE("native main preparation: the mana-run fold keeps every completed board it does not dominate")
+{
+    HumanPlaySuppress autonomous;
+    for (const bool pre : {true, false})
+    {
+        INFO("pre=" << pre);
+        GameState state; state.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        state.turn_number = 3; state.triad_rules_observable = true;
+        state.battlefield.push_back(UpkeepPermanent("Arbor Elf", 1));
+        state.battlefield.push_back(UpkeepPermanent("Voyaging Satyr", 2));
+        state.battlefield.push_back(UpkeepPermanent("Forest", 3));
+        state.battlefield.push_back(UpkeepPermanent("Forest", 4));
+        state.battlefield.push_back(UpkeepPermanent("Temple Garden", 5));
+        state.players[0].hand.push_back(TriadCard("Worldly Tutor", 10));
+        state.players[0].library.push_back(TriadCard("Terastodon", 20));
+        state.players[0].library.push_back(TriadCard("Arbor Elf", 21));
+        state.players[0].library.push_back(TriadCard("Forest", 22));
+        // Without the unspent-tap dominance the run fold is a pure reordering: the same boards.
+        const auto all = PreparationEndpoints(state, pre, 0, 0);
+        CHECK(all.size() > 1);
+        CHECK(PreparationEndpoints(state, pre, 0, 1) == all);
+        // With it, both folds only remove boards (dominated ones); neither invents one, and the
+        // run fold removes nothing the unspent fold alone keeps except a postponed tap's twin.
+        const auto unspent = PreparationEndpoints(state, pre, 1, 0);
+        const auto both = PreparationEndpoints(state, pre, 1, 1);
+        CHECK(unspent.size() < all.size());
+        CHECK(std::includes(all.begin(), all.end(), unspent.begin(), unspent.end()));
+        CHECK(std::includes(unspent.begin(), unspent.end(), both.begin(), both.end()));
+        CHECK(both.count(TurnSolver::MainPreparationStateKey(state, pre)) == 1);
+    }
+}
+
 TEST_CASE("native main preparation: finite cuts return only completed replayable prefixes and bind the budget")
 {
     HumanPlaySuppress autonomous;
@@ -1656,8 +1715,35 @@ TEST_CASE("native main continuation: recorded preparation precedes continuation 
     // deliberately re-derived without records. Leave it untargeted and select
     // the following deferred draw site, whose owned tail is actually recorded.
     base.bp_at = 1; base.bp_choice = static_cast<int>(winner-continuations.begin());
+    if (std::getenv("MTG_TEST_DEBUG_CONT"))
+    {
+        for (std::size_t i = 0; i != continuations.size(); ++i)
+        {
+            GameState copy = reached; TurnSolver::ApplyPlan(copy, continuations[i], true);
+            std::fprintf(stderr, "[cont] %zu prep=%d land=%s actions=%zu wins=%d\n", i,
+                continuations[i].main_preparation ? (int)continuations[i].main_preparation->choices.size() : -1,
+                continuations[i].land_to_play.c_str(), continuations[i].actions.size(), OpponentHasLost(copy) ? 1 : 0);
+        }
+        std::fprintf(stderr, "[cont] chosen %d\n", base.bp_choice);
+    }
     GameState forecast = initial;
     TurnSolver::ApplyPlanWithRecordsForTest(forecast,base,true);
+    if (std::getenv("MTG_TEST_DEBUG_CONT"))
+    {
+        std::function<void(const std::vector<Action>&, int)> dump = [&](const std::vector<Action>& records, int depth) {
+            for (const Action& record : records)
+            {
+                std::fprintf(stderr, "[rec] %*s kind=%d name=%s prep=%d\n", depth * 2, "", static_cast<int>(record.kind),
+                    record.card_name.str().c_str(), record.rec_main_preparation ? 1 : 0);
+                dump(record.breakpoint_casts, depth + 1);
+            }
+        };
+        dump(base.breakpoint_actions, 0);
+        std::string bf;
+        for (const Permanent& p : forecast.battlefield) { bf += p.card.m_name.str() + (p.tapped ? "(T) " : " "); }
+        std::fprintf(stderr, "[rec] forecast life=%d bf=%s hand=%zu R=%d\n", forecast.players[1].life, bf.c_str(),
+            forecast.players[0].hand.size(), forecast.floating_mana.red);
+    }
     REQUIRE(OpponentHasLost(forecast));
     std::function<bool(const std::vector<Action>&)> contains = [&](const auto& records) {
         for (const Action& record : records)

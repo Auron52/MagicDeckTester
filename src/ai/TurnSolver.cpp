@@ -32847,7 +32847,8 @@ static void RunNativeMainContinuation(const GameState& state, bool pre,
 
 static bool MainPreparationLive(const GameState& state);
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
-    const std::function<std::vector<TurnSolver::Plan>(const GameState&)>& base);
+    const std::function<std::vector<TurnSolver::Plan>(const GameState&, PbLazyLayout*)>& base,
+    PbLazyLayout* lazy = nullptr);
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
                                                             bool is_pre_combat,
                                                             PbLazyLayout* pb_lazy = nullptr);
@@ -68621,7 +68622,7 @@ TurnSolver::Plan TurnSolver::Solve(const GameState& state, bool is_pre_combat, c
     routetape::Suspend _rts;   // a nested solve does not record the enclosing route's resolution
     if (MainPreparationLive(state))
     {
-        auto candidates = MainPreparationPlans(state, is_pre_combat, [&](const GameState& copy)
+        auto candidates = MainPreparationPlans(state, is_pre_combat, [&](const GameState& copy, PbLazyLayout*)
         { return std::vector<Plan>{ SolveUncached(copy, is_pre_combat, permit) }; });
         if (candidates.empty()) { throw std::logic_error("uncovered native main priority"); }
         Plan best = std::move(candidates.front());
@@ -121739,16 +121740,121 @@ static bool MainPreparationLive(const GameState& state)
     }
     return false;
 }
+// Test-only overrides of the two main-preparation folds (-1 = the env default).
+static thread_local int t_prep_unspent_fold_override = -1;
+static thread_local int t_prep_run_fold_override = -1;
+// Declared at its use site (test_triad_permissions.cpp), not in TurnSolver.h.
+void SetMainPreparationFoldsForTest(int unspent, int run);
+void SetMainPreparationFoldsForTest(int unspent, int run)
+{ t_prep_unspent_fold_override = unspent; t_prep_run_fold_override = run; }
+// MTG_PREP_CENSUS=1 (default OFF, diagnostic only): per-kind counts of the main-preparation DFS,
+// printed at exit; =2 also prints every call with more than 200 children.
+namespace prepcensus
+{
+constexpr int kKinds = 9;
+inline const char* KindName(int k)
+{
+    static const char* n[kKinds] = {"Pass","Spell","Activation","Mana","MiracleAccept","MiracleDecline",
+                                    "LandSearch","TutorResolve","AttackTrigger"};
+    return k >= 0 && k < kKinds ? n[k] : "?";
+}
+struct Counts
+{
+    std::uint64_t calls = 0, calls_budgeted = 0, calls_trunc = 0, nodes = 0, children = 0, invalid = 0;
+    std::uint64_t pushed = 0, visited_dup = 0, complete = 0, complete_dup = 0, unspent_drop = 0;
+    std::uint64_t root_pass = 0, base_calls = 0, tails = 0, run_skip = 0, postpone_skip = 0, max_len = 0, max_children = 0, max_endpoints = 0;
+    std::uint64_t by_kind[kKinds] = {}, pushed_by_kind[kKinds] = {}, end_by_kind[kKinds] = {};
+};
+inline int Level() { static const int v = EnvInt("MTG_PREP_CENSUS", 0); return v; }
+inline Counts& Total() { static Counts c; return c; }
+inline std::mutex& Mu() { static std::mutex m; return m; }
+inline void Print(const char* tag, const Counts& c)
+{
+    std::fprintf(stderr, "[prep-census] %s calls=%llu budgeted=%llu trunc=%llu nodes=%llu children=%llu invalid=%llu "
+        "pushed=%llu visited_dup=%llu complete=%llu complete_dup=%llu unspent_drop=%llu root_pass=%llu base_calls=%llu "
+        "tails=%llu run_skip=%llu postpone_skip=%llu max_len=%llu max_children=%llu max_endpoints=%llu\n", tag,
+        (unsigned long long)c.calls, (unsigned long long)c.calls_budgeted, (unsigned long long)c.calls_trunc,
+        (unsigned long long)c.nodes, (unsigned long long)c.children, (unsigned long long)c.invalid,
+        (unsigned long long)c.pushed, (unsigned long long)c.visited_dup, (unsigned long long)c.complete,
+        (unsigned long long)c.complete_dup, (unsigned long long)c.unspent_drop, (unsigned long long)c.root_pass,
+        (unsigned long long)c.base_calls, (unsigned long long)c.tails, (unsigned long long)c.run_skip,
+        (unsigned long long)c.postpone_skip,
+        (unsigned long long)c.max_len,
+        (unsigned long long)c.max_children, (unsigned long long)c.max_endpoints);
+    std::fprintf(stderr, "[prep-census] %s   kind: children/pushed/endpoints-ending-with", tag);
+    for (int k = 0; k != kKinds; ++k)
+    {
+        if (c.by_kind[k] == 0) { continue; }
+        std::fprintf(stderr, " %s=%llu/%llu/%llu", KindName(k), (unsigned long long)c.by_kind[k],
+                     (unsigned long long)c.pushed_by_kind[k], (unsigned long long)c.end_by_kind[k]);
+    }
+    std::fprintf(stderr, "\n");
+}
+struct Reporter { ~Reporter() { if (Level() > 0) { Print("TOTAL", Total()); } } };
+inline void Merge(const Counts& c)
+{
+    static Reporter reporter;
+    std::lock_guard<std::mutex> lock(Mu());
+    Counts& t = Total();
+    std::uint64_t* a = &t.calls; const std::uint64_t* b = &c.calls;
+    for (std::size_t i = 0; i != offsetof(Counts, max_len) / sizeof(std::uint64_t); ++i) { a[i] += b[i]; }
+    t.max_len = std::max(t.max_len, c.max_len);
+    t.max_children = std::max(t.max_children, c.children);
+    t.max_endpoints = std::max(t.max_endpoints, c.complete);
+    for (int k = 0; k != kKinds; ++k)
+    { t.by_kind[k] += c.by_kind[k]; t.pushed_by_kind[k] += c.pushed_by_kind[k]; t.end_by_kind[k] += c.end_by_kind[k]; }
+    if (Level() >= 2 && c.children > 200)
+    {
+        Print("CALL", c);
+#ifdef __linux__
+        if (Level() >= 3)
+        {
+            long pages = 0, resident = 0;
+            if (FILE* f = std::fopen("/proc/self/statm", "r"))
+            { if (std::fscanf(f, "%ld %ld", &pages, &resident) != 2) { resident = 0; } std::fclose(f); }
+            std::fprintf(stderr, "[prep-census] CALL rss_mb=%ld\n", resident * 4096 / (1024 * 1024));
+        }
+#endif
+    }
+}
+} // namespace prepcensus
+// Append list (L2, lz2) after (L, lz) so the full list of the result is full(L, lz) followed by full(L2, lz2).
+// lz2's blocks and fans are re-based onto L's length, lz's fan count and lz's pin rows; only a look-top fan's
+// fan_pin_off is a pin_flat row (the pay-draw / Prophets kinds pack other data there).
+static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
+                         std::vector<TurnSolver::Plan>&& L2, PbLazyLayout&& lz2)
+{
+    const std::size_t off = L.size();
+    if (lz2.P > 0)
+    {
+        const std::size_t f0 = lz.fan_n.size(), pin0 = lz.pin_flat.size();
+        for (std::size_t b = 0; b != lz2.blk_at.size(); ++b)
+        { lz.blk_at.push_back(lz2.blk_at[b] + off); lz.blk_f0.push_back(lz2.blk_f0[b] + f0); }
+        for (std::size_t f = 0; f != lz2.fan_n.size(); ++f)
+        {
+            const bool rows = lz2.fan_kind[f] == kFanLookTop;
+            lz.AddFan(std::move(lz2.protos[f]), lz2.fan_n[f], lz2.fan_kind[f], lz2.fan_base[f] + off,
+                      rows ? lz2.fan_pin_off[f] + pin0 : lz2.fan_pin_off[f], lz2.fan_pin_w[f]);
+        }
+        lz.pin_flat.insert(lz.pin_flat.end(), lz2.pin_flat.begin(), lz2.pin_flat.end());
+        lz.active = lz.P > 0;
+    }
+    L.insert(L.end(), std::make_move_iterator(L2.begin()), std::make_move_iterator(L2.end()));
+}
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
-    const std::function<std::vector<TurnSolver::Plan>(const GameState&)>& base)
+    const std::function<std::vector<TurnSolver::Plan>(const GameState&, PbLazyLayout*)>& base,
+    PbLazyLayout* lazy)
 {
     std::vector<TurnSolver::Plan> plans;
+    if (lazy) { *lazy = {}; }
+    const auto lazy_entries = [&] { return lazy ? lazy->P : std::size_t{0}; };
     if (state.stack.empty() && GameEngine::UpkeepMiracleCard(state) == 0)
     {
-        plans = base(state);
+        plans = base(state, lazy);
         // Finishing this priority window without preparation remains legal even
         // when the ordinary M2 enumerator has no casts to append.
-        if (plans.empty()) { TurnSolver::Plan idle; idle.land_decided = true; plans.push_back(std::move(idle)); }
+        if (plans.empty() && lazy_entries() == 0)
+        { TurnSolver::Plan idle; idle.land_decided = true; plans.push_back(std::move(idle)); }
     }
     const auto priority_key = [&](const GameState& board)
     { MainPreparationContextScope context; return BuildBreakpointKey(board, pre); };
@@ -121762,50 +121868,333 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
     // without that choice, which reaches the same board with the source UNTAPPED (it can make that
     // mana later in this main, or in the next). Each such endpoint used to re-run the whole base
     // enumeration: a Triple Triad node completed ~12k preparation endpoints, ~460k tail plans, and
-    // one game passed 4 GB. `outstanding` is the path's set of such taps; (a) clears the whole set
-    // (conservative: which unit paid is not tracked). A state reached again by a path with FEWER
-    // outstanding taps is re-explored, so the fold never depends on visit order.
-    static const bool s_unspent_fold = EnvOn("MTG_PREP_UNSPENT_TAP_FOLD", true);
+    // one game passed 4 GB. `outstanding` is the path's set of such taps (sorted source numbers).
+    // (a) clears the whole set (conservative: which unit paid is not tracked); a spend is ANY step
+    // that lowers any pool bucket (a fed filter tap that eats one unit and adds two lowers one
+    // bucket while the total rises) and every Spell/Activation step with a mana cost, whatever the
+    // payer drew on. Outstanding is monotone along a suffix (clear, add, remove), so a path whose set
+    // is a SUPERSET of one already explored from the same board can complete nothing that path
+    // cannot: `visited` keeps the explored sets per board and skips exactly those supersets, so the
+    // fold never depends on visit order. (Before 2026-12-13 it compared set sizes, which could skip
+    // {F2} after exploring {F1} from one board.)
+    static const bool s_unspent_fold_env = EnvOn("MTG_PREP_UNSPENT_TAP_FOLD", true);
+    const bool s_unspent_fold = t_prep_unspent_fold_override >= 0 ? t_prep_unspent_fold_override != 0
+                                                                   : s_unspent_fold_env;
+    const auto pool_spent = [](const GameState& before, const GameState& after)
+    {
+        const auto lower = [](const ManaPool& a, const ManaPool& b)
+        {
+            return b.white < a.white || b.blue < a.blue || b.black < a.black || b.red < a.red
+                || b.green < a.green || b.colorless < a.colorless || b.wild < a.wild || b.Total() < a.Total();
+        };
+        return lower(before.floating_mana, after.floating_mana)
+            || lower(before.floating_creature_mana, after.floating_creature_mana);
+    };
     const auto pool_total = [](const GameState& board)
     { return board.floating_mana.Total() + board.floating_creature_mana.Total(); };
-    struct Node { GameState state; UpkeepResponseScript script; std::vector<int> outstanding; };
-    UpkeepResponseScript initial;
-    initial.root_h1 = root_key.h1; initial.root_h2 = root_key.h2;
-    std::vector<Node> pending{{state, std::move(initial), {}}};
+    // A node's script is a shared parent-linked prefix: each child adds one link instead of copying
+    // the whole choice vector (that copy was ~45% of a Triple Triad game's profile). The owned
+    // UpkeepResponseScript is materialised only at a completed endpoint.
+    struct ScriptLink
+    {
+        UpkeepResponseChoice choice;
+        std::shared_ptr<const ScriptLink> parent;
+        std::size_t length = 0;
+    };
+    const auto materialise = [&](const std::shared_ptr<const ScriptLink>& tail)
+    {
+        UpkeepResponseScript out;
+        out.root_h1 = root_key.h1; out.root_h2 = root_key.h2;
+        out.choices.resize(tail ? tail->length : 0);
+        for (const ScriptLink* link = tail.get(); link; link = link->parent.get())
+        { out.choices[link->length - 1] = link->choice; }
+        return out;
+    };
+    // MANA-RUN CANONICAL ORDER (sound fold, default ON; MTG_PREP_MANA_RUN_FOLD=0 disables). A plain
+    // Mana choice (a source with no fed face: it reads nothing from the pool) only taps its source
+    // and adds mana. It commutes with every other plain tap, with an untap ACTIVATION or a land-search
+    // ACTIVATION that costs no mana (their legality and effect read neither the pool nor another
+    // permanent's tapped flag), and with the resolution of an untap whose target is not one of the
+    // taps -- each order reaches the identical board, pool and stack. So a maximal run of plain taps
+    // is explored only (i) in increasing source number and (ii) immediately before something that can
+    // CONSUME it: a cast, a costed activation, a fed tap, a tutor/search resolution, a miracle or
+    // attack-trigger placement, a pass resolving anything but an untap, or the BANKING pass -- the
+    // resolution of an untap of T right after a run that is exactly {T} (other taps in the run commute
+    // past that pass, so they are explored after it). Every other script is a reordering of one of
+    // these with the same end state, so nothing becomes unfindable.
+    // (iii) With the unspent-tap fold on, a plain tap is offered only where something could consume it:
+    // the menu holds a multi-tap consumer above, or (outside a run) the stack top is an untap of that
+    // very source. A plain tap adds no option of those kinds (pre-tapped mana is no more castable than
+    // the untapped source), and inside a run nothing else changes the stack, so a run begun or extended
+    // anywhere else can only reach endpoints still holding its taps, which that fold drops anyway.
+    // (iv) POSTPONABLE TAP (runtime-verified): when a run R meets the choice X that ends it, and for
+    // some tap S of R the script (R minus S), X, S reaches the IDENTICAL state key, then R,X is that
+    // script with S moved before X, and the search explores that script in its canonical form (or
+    // drops it as an unspent tap, by the dominance above). The payer is not assumed to behave any
+    // particular way: the alternative is replayed from the run's first board and compared, so a tap
+    // the payment really used is never moved. What remains before a cast is the taps that steer it.
+    // (v) TUTOR RESOLUTION INSIDE A RUN. A tutor resolution (TutorResolve: the top spell resolves with an
+    // explicit pin) pays nothing -- its cost was paid at the cast -- and its effect is fixed by the pin
+    // (library/hand order; it reads no pool and no tapped flag). So inside a run it commutes with the
+    // run's taps: R, X reaches the board of X, R, and X is offered at the run's first board whenever
+    // that board's tutor menu equals this one (checked, per node, against a memo of the run start's
+    // menu). When X completes the window, the run's taps are all still outstanding and the unspent
+    // drop removes the endpoint anyway. Rule (iv) used to establish exactly this by replay, one
+    // alternative per run tap per pin: 14.4M replays, every one identical, in a single Triple Triad
+    // call. MTG_PREP_TUTOR_FOLD_VERIFY=1 keeps the replay and aborts on any counterexample.
+    // The run context is part of what a node may do next, so `visited` skips a revisit only when an
+    // explored entry allows a superset of its children.
+    static const bool s_run_fold_env = EnvOn("MTG_PREP_MANA_RUN_FOLD", true);
+    const bool s_run_fold = t_prep_run_fold_override >= 0 ? t_prep_run_fold_override != 0 : s_run_fold_env;
+    struct Node
+    {
+        GameState state; std::shared_ptr<const ScriptLink> tail; std::vector<int> outstanding;
+        int run_last = -1;                // source of the run's last plain tap; -1 = not in a run
+        std::vector<int> run_sources;     // sorted sources tapped in the current run
+        std::shared_ptr<const GameState> run_start;   // the board before the run's first tap
+        std::vector<UpkeepResponseChoice> run_taps;   // the run's taps, in order
+    };
+    struct Explored { std::vector<int> outstanding; int run_last; std::vector<int> run_sources; };
+    // Does an explored entry `a` allow every child (and complete every endpoint) a new arrival `b` would?
+    const auto covers = [](const Explored& a, const Explored& b)
+    {
+        if (!std::includes(b.outstanding.begin(), b.outstanding.end(), a.outstanding.begin(), a.outstanding.end()))
+        { return false; }
+        if (a.run_last < 0) { return true; }
+        return b.run_last >= 0 && a.run_last <= b.run_last && a.run_sources == b.run_sources;
+    };
+    const auto plain_mana_source = [](const GameState& board, int number)
+    {
+        const auto source = std::find_if(board.battlefield.begin(), board.battlefield.end(),
+            [&](const Permanent& p) { return p.card.m_number == number; });
+        if (source == board.battlefield.end()) { return false; }
+        const auto offer = HumanPreTapOfferFor(board, *source);
+        return offer.route == HumanPreTapOffer::Route::Plain && offer.fed_faces.empty();
+    };
+    // run start board -> its sorted (source, pin) tutor menu. The weak pointer detects a dead board whose
+    // address was reused, so an entry is only ever read for the board it was computed from.
+    struct TutorStart
+    { std::weak_ptr<const GameState> board; std::vector<std::pair<int, std::string>> slice; };
+    std::unordered_map<const GameState*, TutorStart> tutor_start_memo;
+    // MTG_PREP_TUTOR_FOLD_VERIFY=1: do not skip an in-run tutor resolution; apply it and abort unless the
+    // postponement replay (iv) or the unspent drop proves it redundant (a check on (v), off by default).
+    static const bool s_tutor_verify = EnvOn("MTG_PREP_TUTOR_FOLD_VERIFY");
+    std::map<std::vector<int>, bool> all_plain_memo;   // active permanent numbers -> every source plain
+    const auto all_plain = [&](const GameState& board)
+    {
+        std::vector<int> numbers;
+        for (const Permanent& p : board.battlefield)
+        { if (p.controller_index == board.active_player_index) { numbers.push_back(p.card.m_number); } }
+        std::sort(numbers.begin(), numbers.end());
+        const auto found = all_plain_memo.find(numbers);
+        if (found != all_plain_memo.end()) { return found->second; }
+        bool plain_board = true;
+        for (const Permanent& p : board.battlefield)
+        {
+            if (p.controller_index != board.active_player_index) { continue; }
+            Permanent ready = p; ready.tapped = false;
+            const auto offer = HumanPreTapOfferFor(board, ready);
+            if ((offer.route != HumanPreTapOffer::Route::None && offer.route != HumanPreTapOffer::Route::Plain)
+                || !offer.fed_faces.empty()) { plain_board = false; break; }
+        }
+        all_plain_memo.emplace(std::move(numbers), plain_board);
+        return plain_board;
+    };
+    std::vector<Node> pending{{state, nullptr, {}, -1, {}, nullptr, {}}};
     std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> completed;
-    std::unordered_map<TranspositionTable::Key, std::size_t, TranspositionTable::KeyHash> visited;
-    visited.emplace(root_key, 0);
+    std::unordered_map<TranspositionTable::Key, std::vector<Explored>, TranspositionTable::KeyHash> visited;
+    visited[root_key].push_back({{}, -1, {}});
     SearchBudget* budget = TurnSolver::DecisionBudget();
-    bool has_complete = !plans.empty();
+    bool has_complete = !plans.empty() || lazy_entries() > 0;
     RevealLogPause pause;
+    prepcensus::Counts census;
+    const bool censusing = prepcensus::Level() > 0;
+    struct CensusFlush
+    {
+        const bool on; prepcensus::Counts& c;
+        ~CensusFlush() { if (on) { prepcensus::Merge(c); } }
+    } census_flush{censusing, census};
+    if (censusing) { ++census.calls; census.calls_budgeted += budget != nullptr ? 1 : 0; }
+    if (censusing && prepcensus::Level() >= 5)
+    {
+        std::string tapped;
+        for (const Permanent& p : state.battlefield)
+        { if (p.tapped) { tapped += p.card.m_name.str() + " "; } }
+        std::fprintf(stderr, "[prep-census] BEGIN base_plans=%zu pool=%d U%d R%d life=%d/%d tapped %s\n", plans.size(),
+            pool_total(state), state.floating_mana.blue, state.floating_mana.red, state.players[0].life,
+            state.players[1].life, tapped.c_str());
+    }
     while (!pending.empty())
     {
         if (has_complete && budget && (budget->Exhausted() || budget->Overrun()))
-        { ++g_fs_trunc_events; break; }
+        { ++g_fs_trunc_events; ++census.calls_trunc; break; }
         Node node = std::move(pending.back()); pending.pop_back();
+        ++census.nodes;
         const auto menu = [&]
         { MainPreparationContextScope context; return CollectUpkeepResponses(node.state); }();
         // Put the deterministic pass/decline/fail-find path first. A finite
         // budget can cut the frontier, never fabricate a completed candidate.
+        std::vector<int> plain_sources;   // memo of plain_mana_source on this node's board
+        std::vector<int> fed_sources;
+        const auto plain = [&](int number)
+        {
+            if (std::find(plain_sources.begin(), plain_sources.end(), number) != plain_sources.end()) { return true; }
+            if (std::find(fed_sources.begin(), fed_sources.end(), number) != fed_sources.end()) { return false; }
+            const bool is_plain = plain_mana_source(node.state, number);
+            (is_plain ? plain_sources : fed_sources).push_back(number);
+            return is_plain;
+        };
+        using RKind = UpkeepResponseChoice::Kind;
+        const auto tutor_slice = [](const std::vector<UpkeepResponseChoice>& choices)
+        {
+            std::vector<std::pair<int, std::string>> out;
+            for (const auto& c : choices)
+            { if (c.kind == RKind::TutorResolve) { out.emplace_back(c.card_number, c.action.tutor_target.str()); } }
+            std::sort(out.begin(), out.end());
+            return out;
+        };
+        int tutor_match = -1;   // this node's tutor menu == its run start's (memoised per node)
+        const auto tutor_menu_matches_run_start = [&]
+        {
+            if (tutor_match < 0)
+            {
+                auto& entry = tutor_start_memo[node.run_start.get()];
+                if (entry.board.lock() != node.run_start)
+                {
+                    const auto start_menu = [&]
+                    { MainPreparationContextScope context; return CollectUpkeepResponses(*node.run_start); }();
+                    entry = {node.run_start, tutor_slice(start_menu)};
+                }
+                tutor_match = entry.slice == tutor_slice(menu) ? 1 : 0;
+            }
+            return tutor_match == 1;
+        };
+        bool tutor_verify_pending = false;
+        const StackEntry* top = node.state.stack.empty() ? nullptr : &node.state.stack.back();
+        const bool top_untap = top && top->type == StackEntry::EntryType::Activated
+            && top->activation_kind == StackEntry::ActivationKind::UntapLand;
+        // (iii): does this menu hold anything that can consume a run of plain taps? A board holding any
+        // non-plain mana source (a filter whose fed face may appear once the pool fills, a sacrifice
+        // source) keeps every tap: the claim that a plain tap adds no consumer is made only without them.
+        const bool run_consumer = !s_run_fold || !s_unspent_fold || !all_plain(node.state)
+            || std::any_of(menu.begin(), menu.end(), [&](const UpkeepResponseChoice& c)
+            {
+                switch (c.kind)
+                {
+                    case RKind::Pass: return top && !top_untap;
+                    case RKind::Activation: return !(c.action.cost == ManaCost{});
+                    case RKind::Mana: return c.mana.num <= 0 || c.mana.sac_crack || c.mana.sac_fodder || !plain(c.mana.num);
+                    default: return true;   // Spell, TutorResolve, LandSearch, Miracle*, AttackTrigger
+                }
+            });
         for (auto it = menu.rbegin(); it != menu.rend(); ++it)
         {
+            const bool plain_tap = s_run_fold && it->kind == RKind::Mana && it->mana.num > 0
+                && !it->mana.sac_crack && !it->mana.sac_fodder && plain(it->mana.num);
+            if (plain_tap && !run_consumer
+                && !(node.run_last < 0 && top_untap && top->activation_target_number == it->mana.num))
+            { ++census.run_skip; continue; }
+            if (s_run_fold && node.run_last >= 0)
+            {
+                const auto in_run = [&](int number)
+                { return std::binary_search(node.run_sources.begin(), node.run_sources.end(), number); };
+                bool reorderable = false;
+                if (plain_tap) { reorderable = it->mana.num <= node.run_last; }
+                else if (it->kind == RKind::Activation)
+                {
+                    reorderable = it->action.cost == ManaCost{} && !in_run(it->action.sac_source_id)
+                        && (it->action.ability_mode == Action::AbilityMode::UntapLand
+                            || TurnSolver::IsLandSearchActivation(it->action));
+                }
+                else if (it->kind == RKind::Pass && top_untap)
+                {
+                    reorderable = !(node.run_sources.size() == 1
+                                    && node.run_sources.front() == top->activation_target_number);
+                }
+                else if (it->kind == RKind::TutorResolve && s_unspent_fold && node.run_start)
+                {
+                    reorderable = tutor_menu_matches_run_start();
+                    if (reorderable && s_tutor_verify) { tutor_verify_pending = true; reorderable = false; }
+                }
+                if (reorderable) { ++census.run_skip; continue; }
+            }
             ConsumeAt(budget, unitsite::kDeadCross);
             GameState child = node.state;
             AIEngine response_ai(MulliganProfile::DefaultProfile(), 1);
             GameEngine game(response_ai);
-            const UpkeepResponseScript one{{*it}};
+            // *it comes from the menu of node.state and child is an exact copy, so the prefix runner's
+            // re-collect-and-compare validation is the same menu; apply the step directly.
             const auto result = [&]
-            { MainPreparationContextScope context; return ApplyUpkeepResponsePrefix(child, game, one); }();
-            auto script = node.script; script.choices.push_back(*it);
-            if (result == UpkeepResponseResult::Invalid) { continue; }
+            { MainPreparationContextScope context; return ApplyUpkeepResponseStep(child, game, *it, true); }();
+            const std::size_t length = (node.tail ? node.tail->length : 0) + 1;
+            const int census_kind = static_cast<int>(it->kind);
+            ++census.children; ++census.by_kind[census_kind];
+            if (censusing && prepcensus::Level() >= 3 && (census.children & 0xFFFF) == 0)
+            {
+                prepcensus::Print("PROGRESS", census);
+                std::string board;
+                for (const Permanent& p : state.battlefield)
+                {
+                    if (p.controller_index != state.active_player_index) { continue; }
+                    board += p.card.m_name.str() + (p.tapped ? "(T)" : "") + ", ";
+                }
+                std::string hand;
+                for (const Card& c : state.ActivePlayer().hand) { hand += c.m_name.str() + ", "; }
+                std::fprintf(stderr, "[prep-census] PROGRESS root turn=%d pre=%d stack=%zu pool=%d budget=%d "
+                    "visited=%zu completed=%zu pending=%zu node_len=%zu node_stack=%zu\n  board: %s\n  hand: %s\n",
+                    state.turn_number, pre ? 1 : 0, state.stack.size(), pool_total(state), budget != nullptr ? 1 : 0,
+                    visited.size(), completed.size(), pending.size(), node.tail ? node.tail->length : 0,
+                    node.state.stack.size(), board.c_str(), hand.c_str());
+            }
+            census.max_len = std::max<std::uint64_t>(census.max_len, length);
+            if (result == UpkeepResponseResult::Invalid) { ++census.invalid; continue; }
+            const auto link = [&]
+            { return std::make_shared<const ScriptLink>(ScriptLink{*it, node.tail, length}); };
+            if (s_run_fold && s_unspent_fold && node.run_last >= 0 && !plain_tap && node.run_start
+                && result == UpkeepResponseResult::NeedChoice)
+            {
+                const auto target = priority_key(child);
+                bool postponable = false;
+                for (std::size_t skip = 0; skip != node.run_taps.size() && !postponable; ++skip)
+                {
+                    GameState alt = *node.run_start;
+                    AIEngine alt_ai(MulliganProfile::DefaultProfile(), 1);
+                    GameEngine alt_game(alt_ai);
+                    MainPreparationContextScope context;
+                    bool ok = true;
+                    for (std::size_t j = 0; j != node.run_taps.size() && ok; ++j)
+                    {
+                        if (j == skip) { continue; }
+                        ok = ApplyUpkeepResponseStep(alt, alt_game, node.run_taps[j], false)
+                            == UpkeepResponseResult::NeedChoice;
+                    }
+                    if (!ok || ApplyUpkeepResponseStep(alt, alt_game, *it, false) != UpkeepResponseResult::NeedChoice
+                        || ApplyUpkeepResponseStep(alt, alt_game, node.run_taps[skip], false)
+                            != UpkeepResponseResult::NeedChoice)
+                    { continue; }
+                    postponable = priority_key(alt) == target;
+                }
+                if (postponable) { ++census.postpone_skip; continue; }
+            }
+            if (tutor_verify_pending && it->kind == RKind::TutorResolve && result == UpkeepResponseResult::NeedChoice)
+            {
+                std::fprintf(stderr, "[prep] MTG_PREP_TUTOR_FOLD_VERIFY: an in-run tutor resolution (%s) is not postponable\n",
+                    it->action.tutor_target.str().c_str());
+                std::abort();
+            }
             std::vector<int> outstanding = node.outstanding;
             if (s_unspent_fold)
             {
-                const int before = pool_total(node.state), after = pool_total(child);
-                if (after < before) { outstanding.clear(); }
-                else if (it->kind == UpkeepResponseChoice::Kind::Mana && after > before && it->mana.num > 0
+                // Every cast and every activation with a mana cost counts as a spend (conservative:
+                // clearing keeps more endpoints, never fewer).
+                const bool paid = it->kind == UpkeepResponseChoice::Kind::Spell
+                    || (it->kind == UpkeepResponseChoice::Kind::Activation && !(it->action.cost == ManaCost{}));
+                if (paid || pool_spent(node.state, child)) { outstanding.clear(); }
+                else if (it->kind == UpkeepResponseChoice::Kind::Mana
+                         && pool_total(child) > pool_total(node.state) && it->mana.num > 0
                          && !it->mana.sac_crack && !it->mana.sac_fodder)
-                { outstanding.push_back(it->mana.num); }
+                { outstanding.insert(std::lower_bound(outstanding.begin(), outstanding.end(), it->mana.num),
+                                     it->mana.num); }
                 outstanding.erase(std::remove_if(outstanding.begin(), outstanding.end(), [&](int number)
                 {
                     const auto live = std::find_if(child.battlefield.begin(), child.battlefield.end(),
@@ -121816,12 +122205,45 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             const auto key = priority_key(child);
             if (result == UpkeepResponseResult::Complete)
             {
-                if (!outstanding.empty() && !SelfHasLost(child) && !OpponentHasLost(child)) { continue; }
+                if (tutor_verify_pending && it->kind == RKind::TutorResolve && outstanding.empty())
+                {
+                    std::fprintf(stderr, "[prep] MTG_PREP_TUTOR_FOLD_VERIFY: an in-run tutor resolution completes with no unspent tap\n");
+                    std::abort();
+                }
+                if (!outstanding.empty() && !SelfHasLost(child) && !OpponentHasLost(child)) { ++census.unspent_drop; continue; }
                 // The root's lone finish is exactly the no-preparation branch.
-                if (script.choices.size() == 1 && it->kind == UpkeepResponseChoice::Kind::Pass
-                    && state.stack.empty()) { continue; }
-                if (!completed.insert(key).second) { continue; }
+                if (length == 1 && it->kind == UpkeepResponseChoice::Kind::Pass
+                    && state.stack.empty()) { ++census.root_pass; continue; }
+                if (!completed.insert(key).second) { ++census.complete_dup; continue; }
+                ++census.complete;
+                if (node.tail) { ++census.end_by_kind[static_cast<int>(node.tail->choice.kind)]; }
+                if (censusing && prepcensus::Level() >= 4 && (prepcensus::Level() >= 5 || census.complete % 97 == 1))
+                {
+                    // Sampled endpoint dump: the script and the board it completes.
+                    std::string line;
+                    for (const auto& c : materialise(link()).choices)
+                    {
+                        line += std::to_string(static_cast<int>(c.kind));
+                        if (c.kind == RKind::Mana)
+                        { line += ":" + c.mana.name + "#" + std::to_string(c.mana.num) + "/c" + std::to_string(c.mana.color)
+                                  + "/a" + std::to_string(c.mana.aura_colors.size()); }
+                        else if (c.kind == RKind::Activation)
+                        { line += ":m" + std::to_string(static_cast<int>(c.action.ability_mode)) + "#"
+                                  + std::to_string(c.action.sac_source_id); }
+                        else if (c.kind == RKind::TutorResolve || c.kind == RKind::LandSearch)
+                        { line += ":" + std::to_string(c.card_number) + "/" + std::to_string(c.search_pin); }
+                        line += " ";
+                    }
+                    const ManaPool& f = child.floating_mana;
+                    std::string tapped;
+                    for (const Permanent& p : child.battlefield)
+                    { if (p.controller_index == child.active_player_index && p.tapped) { tapped += p.card.m_name.str() + "#" + std::to_string(p.card.m_number) + " "; } }
+                    std::fprintf(stderr, "[prep-census] END at=%zu %s| pool W%d U%d B%d R%d G%d C%d w%d cr%d | tapped %s\n",
+                        plans.size(), line.c_str(), f.white, f.blue, f.black, f.red, f.green, f.colorless, f.wild,
+                        child.floating_creature_mana.Total(), tapped.c_str());
+                }
                 std::vector<TurnSolver::Plan> tails;
+                PbLazyLayout part;
                 if (SelfHasLost(child) || OpponentHasLost(child))
                 {
                     TurnSolver::Plan terminal; terminal.land_decided = true;
@@ -121833,26 +122255,65 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 else
                 {
                     if (!child.stack.empty()) { throw std::logic_error("incomplete main preparation"); }
-                    tails = base(child);
+                    if (censusing && prepcensus::Level() >= 6)
+                    {
+                        std::string bf, hand, top;
+                        for (const Permanent& p : child.battlefield)
+                        { if (p.controller_index == child.active_player_index) { bf += p.card.m_name.str() + (p.tapped ? "(T)," : ","); } }
+                        for (const Card& c : child.ActivePlayer().hand) { hand += c.m_name.str() + ","; }
+                        const auto& lib = child.ActivePlayer().library;
+                        for (std::size_t i = 0; i != lib.size() && i != 4; ++i) { top += lib[i].m_name.str() + ","; }
+                        std::fprintf(stderr, "[prep-census] BASE T%d pool=%d lands=%d bf=%s hand=%s top=%s\n", child.turn_number,
+                            pool_total(child), child.ActivePlayer().lands_played_this_turn, bf.c_str(), hand.c_str(), top.c_str());
+                    }
+                    tails = base(child, lazy ? &part : nullptr); ++census.base_calls;
                     // Completed priority-only work is still a complete plan.
-                    if (tails.empty()) { TurnSolver::Plan idle; idle.land_decided = true; tails.push_back(std::move(idle)); }
+                    if (tails.empty() && part.P == 0)
+                    { TurnSolver::Plan idle; idle.land_decided = true; tails.push_back(std::move(idle)); }
                 }
-                auto owned = std::make_shared<const UpkeepResponseScript>(std::move(script));
-                for (auto& tail : tails)
-                { tail.main_preparation = owned; plans.push_back(std::move(tail)); }
-                has_complete = has_complete || !tails.empty();
+                auto owned = std::make_shared<const UpkeepResponseScript>(materialise(link()));
+                census.tails += tails.size() + part.P;
+                for (auto& tail : tails) { tail.main_preparation = owned; }
+                for (auto& proto : part.protos) { proto.main_preparation = owned; }
+                has_complete = has_complete || !tails.empty() || part.P > 0;
+                if (lazy) { PbLazyAppend(plans, *lazy, std::move(tails), std::move(part)); }
+                else { plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end())); }
             }
             else
             {
-                const auto [seen, fresh] = visited.emplace(key, outstanding.size());
-                if (fresh || outstanding.size() < seen->second)
+                Explored arrival{std::move(outstanding), -1, {}};
+                if (plain_tap && !pool_spent(node.state, child) && child.stack.size() == node.state.stack.size())
                 {
-                    seen->second = outstanding.size();
-                    pending.push_back({std::move(child), std::move(script), std::move(outstanding)});
+                    arrival.run_last = it->mana.num;
+                    arrival.run_sources = node.run_sources;
+                    arrival.run_sources.insert(std::lower_bound(arrival.run_sources.begin(), arrival.run_sources.end(),
+                                                                it->mana.num), it->mana.num);
                 }
+                auto& explored = visited[key];
+                const bool covered = std::any_of(explored.begin(), explored.end(), [&](const Explored& seen)
+                { return covers(seen, arrival); });
+                if (!covered)
+                {
+                    ++census.pushed; ++census.pushed_by_kind[census_kind];
+                    explored.erase(std::remove_if(explored.begin(), explored.end(), [&](const Explored& seen)
+                    { return covers(arrival, seen); }), explored.end());
+                    explored.push_back(arrival);
+                    std::shared_ptr<const GameState> run_start;
+                    std::vector<UpkeepResponseChoice> run_taps;
+                    if (arrival.run_last >= 0)
+                    {
+                        run_start = node.run_last >= 0 ? node.run_start
+                                                       : std::make_shared<const GameState>(node.state);
+                        run_taps = node.run_taps; run_taps.push_back(*it);
+                    }
+                    pending.push_back({std::move(child), link(), std::move(arrival.outstanding),
+                                       arrival.run_last, std::move(arrival.run_sources),
+                                       std::move(run_start), std::move(run_taps)});
+                }
+                else { ++census.visited_dup; }
             }
             if (has_complete && budget && (budget->Exhausted() || budget->Overrun()))
-            { ++g_fs_trunc_events; return plans; }
+            { ++g_fs_trunc_events; ++census.calls_trunc; return plans; }
         }
     }
     return plans;
@@ -121863,14 +122324,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& sta
     if (!MainPreparationLive(state))
     { return EnumeratePlansWithLandBase(state, is_pre_combat, pb_lazy); }
     if (pb_lazy) { *pb_lazy = {}; }
-    return MainPreparationPlans(state, is_pre_combat, [&](const GameState& copy)
-    { return EnumeratePlansWithLandBase(copy, is_pre_combat, nullptr); });
+    // Each completed preparation board's list keeps its fans lazy, and the lists are concatenated with
+    // their layouts (PbLazyAppend): the same full list, field for field, as materialising every one.
+    return MainPreparationPlans(state, is_pre_combat, [&](const GameState& copy, PbLazyLayout* lz)
+    { return EnumeratePlansWithLandBase(copy, is_pre_combat, lz); }, pb_lazy && PbLazyCandsOn() ? pb_lazy : nullptr);
 }
 static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& state)
 {
     if (!MainPreparationLive(state))
     { return EnumeratePlansM2MemoizedBase(state); }
-    return MainPreparationPlans(state, false, [&](const GameState& copy)
+    return MainPreparationPlans(state, false, [&](const GameState& copy, PbLazyLayout*)
     { return EnumeratePlansM2MemoizedBase(copy); });
 }
 
