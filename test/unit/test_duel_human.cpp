@@ -5,12 +5,14 @@
 // main.cpp's harness and are exercised by the end-to-end check, not here).
 #include <doctest/doctest.h>
 
+#include "ai/AIEngine.h"
 #include "ai/MulliganProfile.h"
 #include "cards/CardDatabase.h"
 #include "core/HeuristicDefaults.h"
 #include "deck/DeckLoader.h"
 #include "duel/DuelHuman.h"
 #include "duel/DuelRunner.h"
+#include "runner/GoldFishRunner.h"
 
 #include <memory>
 #include <set>
@@ -116,4 +118,26 @@ TEST_CASE("Duel human side: an all-pass human is asked the same first question a
     // The games may part after the first answer, but the first question is the same one.
     if (!act.asked.empty() && !pass.asked.empty()) { CHECK(act.asked[0] == pass.asked[0]); }
     for (const std::string& t : pass.asked) { CHECK(t != "duel_fov_second"); }   // a second target follows only a cast
+}
+
+// THE LONDON PROCEDURE ENDS AT AN EMPTY HAND (AIEngine::HandleMulligan). A viewer-protocol driver whose answer to every
+// mulligan frame was "mulligan again" ran one game 8 h (2026-12-13, mulligan_count past 12,000): after 7 mulligans the
+// kept hand is empty and another mulligan deals the same nothing, so the chooser is not asked again and the hand is kept.
+TEST_CASE("Mulligan: an external chooser that always mulligans is asked 7 times and keeps the empty hand")
+{
+    Load();
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    GameState s = GoldFishRunner::SetupGame(ee, 11, 0);
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    int asked = 0;
+    ai.SetExternalMulliganChooser([&asked](const std::vector<Card>&, int count, bool, bool)
+    {
+        CHECK(count == asked);
+        ++asked;
+        return false;
+    });
+    ai.HandleMulligan(s, 15);
+    CHECK(asked == 7);
+    CHECK(ai.LastMulliganCount() == 7);
+    CHECK(s.players[s.active_player_index].hand.empty());
 }

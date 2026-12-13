@@ -1224,10 +1224,19 @@ void AIEngine::HandleMulligan(GameState& state, int max_turns)
                     || KeepHand(ap.hand, mulligan_count, state.on_the_play));
         }
 
+        // THE LONDON PROCEDURE ENDS AT AN EMPTY HAND. Keeping after 7 mulligans bottoms all 7 cards; one more
+        // mulligan deals the same 0-card hand, so there is no decision left: keep. Without this a chooser that
+        // answers "mulligan" every time looped for ever (2026-12-13: the viewer e2e driver, whose fallback answer
+        // to a mulligan frame was 0, ran 8 h on one game and ~270K mulligan frames, mulligan_count past 12,000).
+        // The engine's own keep rule never mulligans that deep, so autonomous play is unchanged.
+        const bool must_keep = mulligan_count >= 7;
+        if (must_keep) { keep = true; }
+
         // External controller (claude-play / human-play) may keep/mulligan differently. It sees the
         // engine's own decision (`keep`) as the AI hint and returns its own keep/mulligan. Never
-        // consulted during forced replay. Inert (engine decision unchanged) when no chooser is set.
-        if (m_external_mulligan_chooser && !m_forced_mull_active)
+        // consulted during forced replay, nor when there is nothing left to decide (must_keep).
+        // Inert (engine decision unchanged) when no chooser is set.
+        if (m_external_mulligan_chooser && !m_forced_mull_active && !must_keep)
         {
             keep = m_external_mulligan_chooser(ap.hand, mulligan_count, state.on_the_play, keep);
         }

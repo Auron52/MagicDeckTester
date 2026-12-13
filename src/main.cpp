@@ -4176,6 +4176,10 @@ static void WriteMulliganDecisionJson(std::ostream& os, const std::vector<Card>&
         os << " }";
     });
     d.Int("ai_choice", ai_keep ? 1 : 0);
+    // The engine's keep decision as the protocol's common default key too: a driver answering every frame with its
+    // heuristic_default (viewer_e2e.py, the sweep tools) found none here, fell back to 0 = "mulligan again" and
+    // mulliganed for ever (2026-12-13). `ai_choice` stays for the viewer's existing reader.
+    d.HeuristicDefault(ai_keep ? 1 : 0);
     d.Note("reply 1 to KEEP this hand (then bottom " + std::to_string(mulligan_count)
            + " card(s)), or 0 to mulligan again");
 }
