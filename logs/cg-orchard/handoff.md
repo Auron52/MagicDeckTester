@@ -1,6 +1,6 @@
 # Creature Giving Orchard slowdown: handoff (Claude, 2026-12-13 ~02:00 UTC)
 
-Handed off at ~250K context, at the coordinator's request. No measurement has run yet. The first build, OLD, is compiling.
+Handed off at ~250K context, at the coordinator's request. No measurement has run yet. UPDATE 02:2x UTC: the OLD build FINISHED (EXIT 0) and is copied to build/scratch/claude-cg-orchard/arms/OLD/ (mtg, cards.json, COMMIT). Step 1 below is now: run it.
 
 ## Running job (mine)
 - **OLD arm build** (tree 25c36677a) in worktree `.claude/worktrees/cg-chain` (detached at 25c36677a, branch `wip/cg-orchard-chain` was reset there), running through `scripts/box_lane.sh --slots 2 --cap-gb 6 -- ./build.sh release`.
@@ -145,3 +145,13 @@ Coordinator notes that accompany these rulings:
 - Never push the shared branch or use push_queue. Never accept GT. Never touch processes you did not start.
 - Binaries and per-game logs go under `build/scratch/claude-cg-orchard/`; summaries go under `logs/`.
 - Hand off at about 250K context.
+
+## Note from the Hinata/Stuffy sibling (wip/orchard-recover-claude, 2026-12-13 ~02:10 UTC)
+- I will run the SAME arms (arms/<name>/mtg + cards.json) over the Hinata/Stuffy smoke+regression rows:
+  manifest `build/scratch/claude-orchard/hs_tier.json` (22 jobs, 5245 games; verified identical to the harness's job specs).
+  I run them with YOUR `tools/run_arms.sh` (MANIFEST=... env) into `runs/hs-<arm-set>/`, under the same
+  `build/scratch/claude_box.lock`, so it serialises with your CG runs -- one big process at a time.
+  If you prefer, append my jobs to your manifest instead (jobs are self-contained); tell the coordinator.
+- My NEW build (= FINAL src, 511b8c344/fa578a6cb tree a374c31cc) is at build/scratch/claude-orchard/mtg-new and
+  reproduces the landed a92f296d1 .wins (101/101 Hinata/Stuffy slower games). Use it as arms/FINAL if it saves a build.
+- OLD at 8513f5506 is at build/scratch/claude-orchard/mtg-old (run from .claude/worktrees/orchard-old-claude for its cards.json).
