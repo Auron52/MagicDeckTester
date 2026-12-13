@@ -614,6 +614,34 @@ bool AddedPlanPaymentScript(const GameState& st, const TurnSolver::Plan& plan, b
     }
     if (complete) { ++t_plan_repair.complete; return false; }
     if (PlanCertificateScript(st, plan, pre_combat, script)) { return true; }
+    // THE SEARCH'S OWN PAIR (fd1048; EldraziDisplacerFlicker 1517114 T4). A search node certifies its plan BEFORE
+    // that apply records the continuation: ApplyPlanDirect asks this helper with the node's bp_choice and NO
+    // records, and the records it derives are attached to the committed phase only afterwards. The executor and
+    // every replay then ask with the records attached, which PlanCertificateScript refuses for a selected child,
+    // and the empty-child prefix below is a different apply (the trailing passes run where the child ran: EDF's
+    // Emiel blinks bill {3} past its end). So a line the search paid with A's certificate executed on the old
+    // payer, which tapped the Trace host for {G} where the certificate tapped it for {U}, and Cloud of Faeries was
+    // never cast. Certify the record-free plan -- exactly the (board, plan) pair the search certified -- and install
+    // it only when the recorded plan's complete apply consumes it (CompletePrefixScript: same records, no drops,
+    // the strict replay and both SAFE modes). No order, rank or strategic choice changes.
+    if (!plan.breakpoint_actions.empty()
+        && std::none_of(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+           { return !a.breakpoint_casts.empty(); }))
+    {
+        TurnSolver::Plan searched = plan;
+        searched.breakpoint_actions.clear();
+        script.clear();
+        const bool cert = PlanCertificateScript(st, searched, pre_combat, script);
+        const bool whole = cert && CompletePrefixScript(st, plan, pre_combat, script);
+        if (probe_trace_limit > 0 && probe_traced < probe_trace_limit)
+        {
+            std::fprintf(stderr, "[mana-plan-proof] T%d searched-pair cert=%d complete=%d bp=%d records=%zu entries=%zu\n",
+                         st.turn_number, cert ? 1 : 0, whole ? 1 : 0, plan.bp_choice,
+                         plan.breakpoint_actions.size(), whole ? script.size() : std::size_t{0});
+        }
+        if (whole) { return true; }
+        script.clear();
+    }
     // A recorded child may contain cards drawn after the repaired main prefix.
     // Re-solve that prefix with its child empty, then certify the actual whole
     // line using the ordinary suffix. No child rank or strategic choice changes.
