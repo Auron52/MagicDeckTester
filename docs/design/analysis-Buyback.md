@@ -1018,3 +1018,50 @@ Hinata 7.0 s (d5) / 7.7 s (d3) per game.
   does not touch directly (g2 has Brainstorm in hand, so the fold is off there; g46's bottomed card differs): the
   restriction moves the trial and rollout valuations that choose those T1 plays. **v2 (amended): the family is kept
   while an Exploration (static extra land drop) is in hand.** Measured in ab9 below.
+
+### ab9: held-land restriction v2 (fresh seeds 13000+g, d5 and d3 on the same seeds)
+
+Binary `49fda11c2`. 360 jobs, one batch, six workers. `base` = shipped defaults; `nh` = `MTG_BUYBACK_NO_HOLD_LAND` v2.
+
+| Cell | Arm | Avg turn | Wins by T8 | Net vs base | Better / worse | CPU/game | x Hinata | Units/game |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| d5 b20 | base | 7.183 | 40 | -- | -- | 20.2 s | **3.25x** | 238,462 |
+| d5 b20 | nh v2 | 7.217 | 41 | +2 | 5 / 4 | 18.1 s | 2.90x | 210,966 |
+| d3 b20 | base | 7.183 | 40 | -- | -- | 18.0 s | **2.74x** | 195,518 |
+| d3 b20 | nh v2 | 7.217 | 41 | +2 | 5 / 4 | 16.5 s | 2.50x | 180,179 |
+
+Hinata 6.2 s (d5) / 6.6 s (d3). d5 and d3 again play the same games (58/60 digests).
+
+**Pooled over ab8 + ab9 (120 fresh seeds per cell, the shipped default): d5 3.58x, d3 3.07x Hinata.** With the
+held-land restriction (v1 on ab8, v2 on ab9, both net-worse): d5 3.25x, d3 2.85x.
+
+**The held-land restriction stays DEFAULT OFF: it is cheaper (-11% CPU at d5 on ab9, -8% on ab8) and net-worse in
+both A/Bs (+4, then +2 after the Exploration amendment).** The worst ab9 movers show why holding a land is a real
+choice here, not a dominated one: g28 (7 -> unwon) wins by casting Memory Crystal on T3 while HOLDING Polluted Delta
+(the fetch's later shuffle, or the land as later Brainstorm fodder, pays); g1 (5 -> 8) has Brainstorm in hand on T1,
+so the fold is off at that root, yet the lever moves the T1 choice from "Heath, Brainstorm" to the idle pass through
+the rollouts' later turns. A further amendment would have to keep fetchlands holdable and would leave little of the
+saving; not pursued.
+
+### State of the gate after part 2
+
+* **Shipped default, fresh seeds:** d5 **3.58x**, d3 **3.07x** (120 seeds per cell, ab8 + ab9). ab7's 5.10x / 3.47x was
+  one 60-seed block per depth on different seeds; a 60-game read of this deck swings 3.25x - 5.10x at d5 because the
+  cell mean is set by a few mulligan-to-five games (21 bottom trials each).
+* **Nothing changed play in part 2.** The only commits are a default-OFF lever (`4c37e13e3`, `49fda11c2`) and this
+  ledger; full scenario suite 765/765 on `49fda11c2`.
+* **What remains to 3x at d5: ~16% of CPU** (3.58x -> 3x). Sound folds have nowhere left to take it: the root and
+  nested candidate sets are distinct states (cast-order twins 0.5%, nested wave duplicates cheap in wall), the
+  within-budget decisions spend their budget by design, and the over-budget work (the forced first pass and the
+  later passes admitted after a cheap shallower pass; 28% of units) is the ladder's admission and overrun policy,
+  which is engine-wide budget economics measured on other decks (`kOverrunBudgetMult` calibration), not a Buyback
+  fold.
+* **Questions this leaves for the USER** (data in hand; none blocks the analysis):
+  1. **Buyback's suite depth.** At b20 d3 and d5 play the same games (118/120 digests) and d5 costs 5-12% more. The
+     gate takes the max cell. Should Buyback's suite rows be d3 (3.07x pooled) rather than d5 (3.58x)? Depth is a
+     USER setting; default here: no change.
+  2. **The held-land restriction** (`MTG_BUYBACK_NO_HOLD_LAND`): -8 to -11% CPU, net +4 / +2 worse. Default here: OFF,
+     and the lever deleted at the next cleanup unless the USER wants it kept.
+  3. **The ordering problem itself.** The bottom trials that set the tail exist only until a keep table ships, and
+     the keep table is gated behind suite entry. At 3.58x (d5) / 3.07x (d3) the deck is within reach of the gate but
+     not under it; `MTG_ALLOW_UNTESTED_DECK` or a d3 suite cell are the USER's levers, not an agent's.
