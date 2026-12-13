@@ -99576,6 +99576,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             if (!prefix.Prepare()
                 || !prefix_provider.SelectedPrefixActionsAllowed(prefix.Board(), cands, sel, is_pre_combat))
             { _ct.label = "selected-prefix-rule"; return; }
+            // PAYABLE AS EXECUTED (a sound dedupe; the searched twin of Solve's check at the argmax). A selected
+            // Orchard tap runs BEFORE the casts with its pinned face, and every gate above priced the subset on the
+            // PRE-tap board, where the Orchard still pays any colour. So {tap W, Crop Rotation} passed although the
+            // W float cannot pay Crop Rotation's {G}: both appliers then drop the cast, and the plan plays exactly
+            // as its sub-plan {tap W}, which is enumerated too. Worse, the dropped cast is what the provider's tail
+            // rule saw (Crop Rotation reads the Orchard), so a bare tap rode in under a reader's name: Creature
+            // Giving reg d3 s2002 gi51 / 2HG gi7, turn-1 bare taps. Dropping the unpayable form loses no line.
+            if (prefix.HasTaps() && !SubsetPayableAsExecuted(state, cands, sel))
+            { _ct.label = "selected-prefix-unpayable"; return; }
         }
         _ct.label = "OFFERED";
         {
