@@ -322,3 +322,36 @@ Two failure shapes follow:
 a Hinata Orchard pre-cast tap at -1, the twin of Stuffy's `MTG_STUFFY_ORCHARD_HOLD_EVAL`. A collected prefix then
 wins the greedy only when its tail is worth more than the plain tail. In search the pre-tap plans are all still
 enumerated and scored; only their order moves.
+
+**The residual: all 49 games slower than pre-Coin on `mtg-b7` (hold eval) are pre-Coin illegal Spirits.** Traced
+old vs new (`build/scratch/claude-orchard/d0b7/tr`, `etbclass.py`). Two classes:
+
+* **46 games: the free turn-start Spirit.** Pre-Coin made each Orchard's Spirit at the start of the turn in which the
+  Orchard would be tapped. Its main-phase payment tap then made none (e.g. regression gi171: old has 2 Spirits at the
+  T2 draw, new has 1 until the T2 main-1 payment tap). Every Spirit therefore existed before any main-phase reader, at
+  no cost. Legally, a Spirit that early needs an explicit pre-cast tap, which commits a colour face and a float that
+  empties at the phase end. Whether these are "justified losses" is the USER's call (open question).
+* **3 games (smoke gi64, gi331; regression gi826): Soulfire Eruption targeting the Spirit its own payment tap
+  creates.** That is illegal: targets are chosen before costs are paid (CR 601.2c/h). Example, gi64 T5: old cast
+  Soulfire with 4 targets for {2}{R}{R}{R}, including that Spirit, then Reality Spasm, untap, and Crackle for the
+  kill. New made 3 targets for {3}{R}{R}{R} and could not pay the follow-ups. Here a legal twin gives the same board:
+  pre-tap the Orchard, then cast Soulfire with 4 targets. The greedy had that prefix and declined it (hold eval -1,
+  and the tail cannot see the extra target). **Fix (greedy only, 2672383cf):** under `MTG_HINATA_ORCHARD_HOLD_EVAL`,
+  `GreedyPrefixValueAdjustment` credits 2 per generic mana a selected Orchard prefix saves a selected Soulfire under
+  Hinata (the JOINT_EVAL arm's formula; JOINT_EVAL's lossy collection prune stays off). Measurement on `mtg-b9`:
+  pending (see handoff4).
+
+**Last-priority taps (USER 2026-12-13: "we should still tap orchards before the end of turn when goldfishing with
+these decks").** `PerformOrchardLastPriorityTaps` (default ON) taps every untapped Orchard of the active player just
+before our untap step. It is called at the same point by the executor (`GameEngine` UntapStep, the d0 path) and by
+the rollout's turn transition (TurnSolver, for searched lines and the playout). So the reader folds are
+timing-identity folds: a Spirit that is not made pre-cast is made at end of turn, and the next turn's board is the
+same. Checked on the 49 traced b7 d0 games: in 70 turn-ends with an untapped Orchard, every one gave its Spirit at
+last priority, and none was missed. An extra opposing creature is never worse in these goldfish decks. The
+opponent's creatures never block or attack. Every reader only gains: Chain Reaction X, Blasphemous Act's cost,
+Soulfire's targets (optional, any number), Crackle and Reality Spasm discounts. The Spirit-targeting non-readers
+(Distorting Wake, Icy Blast) are goldfish-inert.
+
+**Unit tests and scenarios on `mtg-b8` (ba933fafa):** all 4902 unit cases pass. `unit_par` exits 3 because one
+case ("An attempted draw from an empty library is unsatisfied", test_gods_dredge.cpp) ran and passed but a stderr
+diagnostic split its duration line. That is a counting artifact, unrelated to Orchard. Scenarios: 726/726 pass.
