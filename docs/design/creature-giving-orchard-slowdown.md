@@ -87,6 +87,11 @@ OLD -> FINAL residual below.
 | MAIN -> NOENTRY | 314 | 0 | +319 | 173 |
 | NOENTRY -> TAPONLY | 194 | 146 | +2600 | 174 |
 | MAIN -> TAPONLY (net) | 329 | 2 | +2919 | 268 |
+| TAPONLY -> BANK | 248 | 176 | +276 | 208 |
+| **MAIN -> BANK** (USER check) | **273** | 9 | +3193 | 118 |
+| BANK -> LASTPRI | 2 | 38 | -37 | 0 |
+| **MAIN -> LASTPRI** (USER check) | **240** | 11 | +3156 | 93 |
+| LASTPRI -> landed GT (rest of the Coin branch) | 280 | 100 | -138 | |
 
 NOENTRY and TAPONLY are intermediate models with no bank tap, so they are expected to be slower; the USER's check
 ("beginning of main -> on tap" shows no slowdown) is MAIN -> BANK / LASTPRI, pending.
@@ -101,5 +106,67 @@ resolution-time recheck repair (CR 603.4). Measured against the landed GT: budge
 one an S-nonlethal game from the OLD -> MAIN table (2HG gi8, d5 s2002 gi198/251/255, s3003 gi191) -- but ~6x the
 budgeted wall and the s30001 budget-0 backstop rows abandon at 2M units. Not adoptable as is; the cost split is
 being measured (diagnostic levers, FIX2).
+
+**Correction (FIX2 measurement, `S/runs/f2` and `S/runs/h1`, 2026-12-13): FIX1 has no measurable cost.** The
+"~6x wall" and "the backstop abandons" were measured against the wrong baseline (an early chain arm, ~90 s). The
+same binary with both levers off reproduces the landed GT byte for byte on all ten rows. Against it, FIX1 costs:
+
+| row | units, FIX1 off (= landed) | units, FIX1 on | budget-0 abandons, off / on |
+|---|---:|---:|---|
+| reg d5 s2002 | 35,002,965 | 34,923,298 | |
+| reg d5 s3003 | 33,287,436 | 33,262,862 | |
+| smoke d5 | 11,698,816 | 11,698,834 | |
+| 2HG smoke d5 | 5,049,055 | 5,015,780 | |
+| reg d3 s2002 | 5,377,861 | 5,377,901 | |
+| smoke d3 | 2,536,368 | 2,536,368 | |
+| reg d5 s30001 (b0) | 6,742,687 | 5,266,800 | gi 5 7 8 12 13 / same |
+| reg d3 s30001 (b0) | 3,550,595 | 3,550,595 | gi 5 6 7 8 11 12 13 / same |
+
+Wall: 679 s off, 713 s on (24 threads, contended box). The landed GT itself carries those budget-0 abandons
+(`a92f296d1` records 15 / 13 games on the two s30001 rows); the chain shows them arriving with the Coin engine
+(MAIN plays all 20 on both rows; C186 already abandons 4 and 5). So the abandons are a landed-engine cost
+regression, not FIX1's. FIX1 results vs landed GT: 0 slower, 5 faster (2HG gi8, d5 s2002 gi198/251/255, s3003
+gi191).
+
+The gate is as narrow as asked: `DothResponseOrchards` lists only the active player's untapped
+`taps_spawn_opp_token` lands, the host is the upkeep sac-tutor trigger, and Defense of the Heart is the only card in
+`cards.json` with `upkeep_sac_tutor_creatures`. Beyond the horizon (rank 0, no probe) the provider's default
+stays, so the playout is unchanged. The diagnostic levers are removed (they were for this measurement only).
+
+## The depth-0 rows: a blind Orchard float in the greedy (found 2026-12-13, handoff 3 session)
+
+MAIN -> landed GT on the two d0 rows: 68 slower games, 14 faster. Every slower game was traced on MAIN, the
+landed engine (FIX1 binary; it equals the landed GT byte for byte on both d0 rows) and OLD
+(`S/g/d0-{MAIN,FIX1,OLD}`). The d0 runner DOES tap the Orchard -- the opposite of the working hypothesis:
+
+* 62 of the 68 first diverge at a bare Orchard tap (`ABILITY: Forbidden Orchard`) that the landed d0 runner takes
+  at the head of main 1, before any cast. The greedy pass takes actions best-eval first and the default
+  `BankManaTapEval` ranks an Orchard tap 2, above every cast. The tap's colour is the FIRST face the colour fold
+  admits -- W in WUBRG order -- so the float then decides the casts: in 14 games the landed engine casts Soul
+  Warden off the white float on turn 1 where MAIN cast Birds of Paradise off the same Orchard (MAIN had no bare
+  tap; the Orchard paid for Birds). The other 48 make the same casts that turn, so the divergence comes later.
+  The Spirit count does not explain these games. Both engines make one Spirit per Orchard per turn.
+* 6 are the Varchild class (below): MAIN's Defense of the Heart triggered with fewer than three opposing
+  creatures at the start of upkeep, counting the Survivors Varchild's upkeep gifts made first (gi515, gi611 s2002;
+  gi114, gi251, gi317, gi597 s1001). Five of them have no Orchard on the battlefield at all.
+
+Candidate fix (commit f7032ec10, `MTG_ORCHARD_GREEDY_HOLD`, playout policy only): beyond the horizon and in the
+d0 runner the bare Orchard tap ranks -1 (the Stuffy hold shape), so the greedy never takes it ahead of the casts.
+An Orchard the casts need pays through the payment, and that tap makes the Spirit. An untapped one makes its
+Spirit at the last priority before our untap step, which is before the next Defense check and after any Suture
+Priest cast this turn. Searched nodes keep the old ranking. Measurement pending.
+
+Measured (HOLD binary = landed + FIX1 + HOLD, FIX1 switched off with its two diagnostic levers; `S/runs/h1`):
+the baseline arm (HOLD off) reproduces the landed GT on all ten rows. With HOLD on, the EIGHT SEARCHED ROWS ARE
+BYTE-IDENTICAL, so the bare tap's greedy rank never reaches a searched row's leaves. It moves the two d0 rows
+only: 75 games faster, 72 slower, summed -2354 (unwon = 99; most of it is games that go from unwon to won).
+MAIN -> HOLD on the d0 rows is 48 slower / 7 faster, against 68 / 14 for MAIN -> landed. So HOLD is a real
+improvement for the greedy but NOT a clean fix: a greedy policy change perturbs every later d0 choice, and 72
+games got slower. Not adoptable as is; the residual d0 games still need classifying.
+
+The searched rows' slowdown is therefore NOT the playout. TAPONLY -> BANK alone is 135 slower / 40 faster on the
+eight searched rows. Adding the searched bank tap made play WORSE than having no bank tap at all. With the playout
+ruled out, the working hypothesis is search cost: the bare Orchard tap (with its colour faces) widens every
+main-phase plan enumeration, and at the shipped budgets that costs depth.
 
 (remaining per-step results follow as they are measured)
