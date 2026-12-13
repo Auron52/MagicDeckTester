@@ -3972,6 +3972,8 @@ TEST_CASE("Hinata Orchard joint ranking: no redundant prefix after the discount 
     const auto p = TurnSolver::SolveUncached(s, true,
         TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
     REQUIRE(CastsRfx(p, "Soulfire Eruption"));
+    // MTG_GREEDY_ORCHARD_PROMOTE (DEFAULT OFF since session 8: held-out Hinata d0 worse) would play the all-{R} prefix
+    // here for one more Soulfire target; the shipped greedy takes no saturated-discount prefix.
     CHECK(JointOrchardBanks(p) == 0);
 }
 
@@ -4188,7 +4190,11 @@ TEST_CASE("Orchard prefix state fold preserves every physical outcome and prefix
     initial.phase = Phase::PostCombatMain;
     initial.players[0].lands_played_this_turn = 1;
     PutRfx(initial, "Forbidden Orchard", 24001);
-    PutRfx(initial, "Forbidden Orchard", 24002);
+    // Two Orchards that are NOT interchangeable (one entered this turn), so MTG_ORCHARD_PREFIX_SYMMETRY_FOLD (default ON)
+    // offers both at every level and the two tap orders (24001 then 24002, 24002 then 24001) reach one board: the
+    // transposition this state fold exists to collapse. With two identical Orchards the symmetry fold already offers
+    // only one order, leaving the state fold nothing to do under the shipped defaults (b15's unit15 failure).
+    PutRfx(initial, "Forbidden Orchard", 24002).entered_this_turn = true;
     // A real post-prefix target and cost dependency, besides the bank-only plans.
     HandRfx(initial, "Loran's Escape", 24003);
     for (int i = 0; i < 6; ++i)
