@@ -914,3 +914,25 @@ gate, default land window). The play viewer needs a profile to offer the deck. T
 diagnostic is UN-RUN (it plays unbounded d3 games, hours on this deck) and is still owed. The
 discard analysis was still running at landing; it is report-only, and the user's ruling (keep
 buckets) stands regardless.
+
+### ab7: horizon folds with the profile attached (2026-12-13, Claude)
+
+60 paired games per depth at b20, max_turns 8, fresh seeds (d5 9800+, d3 9900+), Hinata on the same seeds as the cost
+yardstick, Buyback with its Stage 4 profile. Arms: base (M1 and M2 folds off), m2 (M2 only, the previous default), m12
+(both, the shipped default).
+
+| depth | arm | avg | wins | net vs base | cpu/game | x Hinata |
+|---|---|---|---|---|---|---|
+| d3 | base | 7.633 | 37 | 0 | 32.3 s | 4.16 |
+| d3 | m2 | 7.650 | 37 | +1 (g24 5->6) | 31.1 s | 4.00 |
+| d3 | m12 | 7.650 | 37 | +1 (g24 5->6) | 27.0 s | 3.47 |
+| d5 | base | 7.383 | 36 | 0 | 60.7 s | 7.33 |
+| d5 | m2 | 7.383 | 36 | 0 | 53.7 s | 6.49 |
+| d5 | m12 | 7.367 | 36 | -1 (g1 6->5) | 42.2 s | 5.10 |
+
+- Shipped (m12) vs base: net 0 over both depths; cost -17% at d3 and -30% at d5.
+- d3 g24 at b0: base, m2 and m12 play the SAME game (digest cefea2bdf0d96f4a, T6). The fold is an identity at unlimited
+  budget, and the b20 T5 under base is budget luck, not a line the folds removed.
+- Cost gate: the max over depths is d5 at 5.10x Hinata, still above 3x. Buyback stays OUT of the suite; perf work toward
+  3x continues.
+- Discard analysis (Stage 4, analyzer seed 61200): STATUS_QUO_OK.
