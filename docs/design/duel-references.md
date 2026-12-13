@@ -938,5 +938,23 @@ So the user's per-step feedback on engine-vs-engine duels comes BEFORE recording
   Surprise 1-4 -> 0-5, Unpredictable Cyclone 4-1 -> 4-1. **Total 56-49 -> 45-59 (+1 draw).** A viewing sample (5 per
   deck), not a measurement: the NC A/B (docs/design/duel-nc.md) is where EE's NC cost is measured; the drop here is in
   line with NC removing EE's knowledge of its own draws.
+* **set3 = the same 105 picks at the INTERIM DEFAULT K = 4 (2026-12-13; the viewer's default set since then).**
+  Engine = feature/control-mode a9c5ac3e3 (NC, the EE-defence landing) + the triggered-draw DRAW log (5fe64189e: the
+  replays now show Silvergill Adept / Ice-Fang Coatl draws) + `duel::kDefaultNcK = 4` (duel-nc.md 7.7; USER 2026-12-13:
+  *"if it means the number of unknown card samples we take it has to be higher than 1"*, and *"I want to get much
+  closer to true play with these changes before I evaluate anything."*). Binary `build/scratch/duel/replays/set3/bin/mtg`
+  (src tree 8413c095b, branch wip/duel-set3). Manifest = set2's with `nc` on, `nc_known` on and explicit
+  `a_nc_k` / `b_nc_k` = 4, so the seed pairs are identical and only the engine differs. Two arms on one binary: R (trace +
+  log, the replays) and N (plain) -- `ident.py` R vs N: 105/105, **differences=0**; `duel_replay_check.py` 105/105
+  consistent. Indexed `--order 0`; set2 moved to order 1, set1 to 2 (both still listed). Replay keys `set3__<job>_gi<n>`.
+  EE W-L of 5 per opponent, **set2 -> set3**: 1 Drop Burn 0-5 -> 0-5, Anti-Lifegain 2-3 -> 1-4, Boars 2-3 -> 3-2, Burn
+  2-3 -> 1-4, Creature Giving 3-2 -> 3-2, Critter Lifegain 1-4 -> 2-3, Dragons 3-2 -> 4-1, Galadriel 1-4 -> 1-4, Giants
+  4-1 -> 5-0, Hydras 2-3 -> 1-4, Landfall 3-1-1 -> 5-0, Landfall Elementals 3-2 -> 2-3, Merfolk 3-2 -> 0-5, Merfolk
+  Turns 2-3 -> 3-2, Mill 2-3 -> 2-3, Modern RW Burn 0-5 -> 0-5, Prevent Damage 3-2 -> 3-2, Snow 4-1 -> 4-1, Spirits 1-4
+  -> 1-4, Stompy Surprise 0-5 -> 2-3, Unpredictable Cyclone 4-1 -> 3-2. **Total 45-59-1 -> 46-59** (25 outcome flips,
+  13 to EE / 12 to the opponent; 20 of 105 games byte-identical to set2). A viewing sample, not a measurement (the K
+  A/B in `build/scratch/duel/nckK/` is). CPU: 14.7 core-h per arm (set2 6.6). The arms ran at MTG_RSS_CAP_GB=8 each
+  and hit the cap twice at 12 and 6 threads (plan cache 2.4 GB + the K = 4 workers); `--resume` retries finished
+  them at 3 threads, which made the tail long (08:59-13:05 UTC). A 12-thread K = 4 batch needs a cap of ~12 GB.
 * **Checks.** `test/duel_replay_check.py <trace dir>` (per-side action streams reproduced exactly, mulligans, card
   conservation, card moves, life deltas, turn order) and `--syntax` (page + server module).

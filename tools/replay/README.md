@@ -128,7 +128,8 @@ http://localhost:8080/duel-replay
 
 - **Picker**: set → opponent deck → duel (`s<EE seed>-<opp seed> · EE win/loss · R<rounds>`, `✎n` = feedback
   entries). The set picker lists each set's label, size and EE W-L; the set with the lowest `--order` opens first
-  (set2 = the non-clairvoyant engine, then set1 = clairvoyant cand11; both replay the same 105 seed pairs, as
+  (set3 = the non-clairvoyant engine at the interim K = 4, then set2 = non-clairvoyant K = 1, then set1 = clairvoyant
+  cand11; all three replay the same 105 seed pairs, as
   different games, so each set's replays have their own feedback keys). `?file=<set>/<path>` opens one directly. A `_duel.json` can also be dropped on the page (feedback then needs the
   server).
 - **Board**: the opponent (B) on top, Enchanted Evening (A) below, both hands visible; **hide opponent's hand** shows
