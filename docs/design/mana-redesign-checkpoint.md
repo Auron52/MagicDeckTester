@@ -253,7 +253,7 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   500 AA games identical to i135 forward and to i134. No A game depends on what ran before it on its thread.
 
 **Session 2026-12-13 15:25 UTC -- state at compaction:**
-- **USER decision pending:** Weather variant (default "after one spell" = shipped in A now; late = MTG_MANA_IDEAL_WEATHER_LATE
+- **(SETTLED 2026-12-13 by USER: default)** Weather variant (default "after one spell" = shipped in A now; late = MTG_MANA_IDEAL_WEATHER_LATE
   comparison arm). Recommendation: default (2 better / 0 worse vs A@HEAD; late 3 better / 1 recoverable worse; same mean).
 - **fresh1045 RUNNING** (task bfggfgrno, timer cron 55abfb3a every 2 h at :23): freshN.py on S8/mtg-i135-keyfix (src
   47a85ca6 = 5f8c1cac4), seeds 1517000-1517999, 69 decks x 1,000/arm, 20 workers, cap 30; auto-resume (resumeN.py, 16
@@ -331,6 +331,10 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   **6.5 -> 7.8 G** (isolation1042 uncapped, same jobs/workers: 16.9 -> 22.4 -> 24.8 G).
 - **fresh1049 RUNNING** (task b9gul3di6, timer b8c94a14): freshN.py on S8/mtg-i137-fd (src af72a96e = c2d7d3ff5),
   seeds 1519000-1519999, **28 workers** (memory no longer binds), cap 30. Integrated quality check of all three fixes.
+- **USER RULING 2026-12-13 ~21:15 UTC -- Weather variant SETTLED:** *"Sure, if the after one spell results are looking
+  good then we could use that positioning."* So prototype A keeps the default "after one spell" placement (already the
+  active default; MTG_MANA_IDEAL_WEATHER_LATE stays a comparison arm only). Standing bar: "cast it before tapping
+  alchemist". No code change needed. fresh1049 heartbeat 21:19 UTC: 28/28 busy, RSS 8.7 G.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation
