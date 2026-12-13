@@ -1,0 +1,1156 @@
+{
+  "status": "COMPLETE",
+  "analysed_utc": "2026-12-13T03:03:24.782208+00:00",
+  "source_commit": "adb758cff117e2cec0286e27b4b67bc3f47f13b0",
+  "source_tree": "05d13aa249401592b75f83181f08d1891bbc930e",
+  "binary_sha256": "590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480",
+  "seed_base": 1506000,
+  "games_per_arm": 10000,
+  "deck_mean_counts": {
+    "better": 2
+  },
+  "game_change_counts": {
+    "same_turn_digest_changed": 1880,
+    "later": 35,
+    "earlier": 85,
+    "lost": 2,
+    "recovered": 1
+  },
+  "per_game_thread_cpu_ratio": 1.4404199965543425,
+  "decks": {
+    "AccomplishedAlchemist": {
+      "games": 10000,
+      "old_mean": 4.8712,
+      "new_mean": 4.8687,
+      "paired_delta_mean": -0.0025,
+      "paired_delta_se": 0.00091074581843376,
+      "old_cpu_s": 8900.364792214,
+      "new_cpu_s": 12672.116908459,
+      "old_units": 189092728,
+      "new_units": 189821004,
+      "counts": {
+        "same_turn_digest_changed": 905,
+        "later": 27,
+        "earlier": 54,
+        "lost": 2
+      },
+      "changes": [
+        {
+          "gi": 1506023,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 48391,
+          "new_units": 99237
+        },
+        {
+          "gi": 1506032,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 31009,
+          "new_units": 1392
+        },
+        {
+          "gi": 1506107,
+          "kind": "later",
+          "old_wt": 6,
+          "new_wt": 7,
+          "old_units": 77190,
+          "new_units": 103596
+        },
+        {
+          "gi": 1506164,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 37344,
+          "new_units": 2771
+        },
+        {
+          "gi": 1506429,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 3631,
+          "new_units": 8559
+        },
+        {
+          "gi": 1506557,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 37964,
+          "new_units": 647
+        },
+        {
+          "gi": 1506651,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 87138,
+          "new_units": 60377
+        },
+        {
+          "gi": 1506787,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 4637,
+          "new_units": 5020
+        },
+        {
+          "gi": 1507001,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 43365,
+          "new_units": 1522
+        },
+        {
+          "gi": 1507296,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 43622,
+          "new_units": 4138
+        },
+        {
+          "gi": 1507323,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 65276,
+          "new_units": 44028
+        },
+        {
+          "gi": 1507339,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 2774,
+          "new_units": 2744
+        },
+        {
+          "gi": 1507606,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 45859,
+          "new_units": 48245
+        },
+        {
+          "gi": 1507665,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 6654,
+          "new_units": 11689
+        },
+        {
+          "gi": 1507833,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 18029,
+          "new_units": 11666
+        },
+        {
+          "gi": 1507839,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 56352,
+          "new_units": 35574
+        },
+        {
+          "gi": 1507841,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 2606,
+          "new_units": 38338
+        },
+        {
+          "gi": 1507984,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 7743,
+          "new_units": 570
+        },
+        {
+          "gi": 1508115,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 43027,
+          "new_units": 72482
+        },
+        {
+          "gi": 1508231,
+          "kind": "later",
+          "old_wt": 7,
+          "new_wt": 8,
+          "old_units": 92867,
+          "new_units": 80763
+        },
+        {
+          "gi": 1508459,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 18040,
+          "new_units": 1005
+        },
+        {
+          "gi": 1508633,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 10498,
+          "new_units": 107
+        },
+        {
+          "gi": 1508660,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 15477,
+          "new_units": 175
+        },
+        {
+          "gi": 1508766,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 78333,
+          "new_units": 60656
+        },
+        {
+          "gi": 1508786,
+          "kind": "later",
+          "old_wt": 6,
+          "new_wt": 7,
+          "old_units": 47016,
+          "new_units": 67575
+        },
+        {
+          "gi": 1508837,
+          "kind": "lost",
+          "old_wt": 8,
+          "new_wt": -1,
+          "old_units": 77989,
+          "new_units": 159964
+        },
+        {
+          "gi": 1508934,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 59316,
+          "new_units": 29932
+        },
+        {
+          "gi": 1509146,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 52260,
+          "new_units": 94416
+        },
+        {
+          "gi": 1509192,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 16437,
+          "new_units": 19621
+        },
+        {
+          "gi": 1509231,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 38764,
+          "new_units": 269
+        },
+        {
+          "gi": 1509330,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 37296,
+          "new_units": 38239
+        },
+        {
+          "gi": 1509447,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 92383,
+          "new_units": 27691
+        },
+        {
+          "gi": 1509516,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 26681,
+          "new_units": 20102
+        },
+        {
+          "gi": 1509655,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 37248,
+          "new_units": 41244
+        },
+        {
+          "gi": 1509715,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 37604,
+          "new_units": 45640
+        },
+        {
+          "gi": 1509811,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 12703,
+          "new_units": 112
+        },
+        {
+          "gi": 1509978,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 208057,
+          "new_units": 177040
+        },
+        {
+          "gi": 1510032,
+          "kind": "lost",
+          "old_wt": 8,
+          "new_wt": -1,
+          "old_units": 343825,
+          "new_units": 350488
+        },
+        {
+          "gi": 1510089,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 49956,
+          "new_units": 87947
+        },
+        {
+          "gi": 1510179,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 39538,
+          "new_units": 1590
+        },
+        {
+          "gi": 1510503,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 41409,
+          "new_units": 32944
+        },
+        {
+          "gi": 1510539,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 31512,
+          "new_units": 75529
+        },
+        {
+          "gi": 1510637,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 124737,
+          "new_units": 33321
+        },
+        {
+          "gi": 1510681,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 78257,
+          "new_units": 27461
+        },
+        {
+          "gi": 1510761,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 18000,
+          "new_units": 1567
+        },
+        {
+          "gi": 1510792,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 38489,
+          "new_units": 788
+        },
+        {
+          "gi": 1511122,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 36950,
+          "new_units": 579
+        },
+        {
+          "gi": 1511132,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 37426,
+          "new_units": 59184
+        },
+        {
+          "gi": 1511188,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 14156,
+          "new_units": 18109
+        },
+        {
+          "gi": 1511364,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 44219,
+          "new_units": 2853
+        },
+        {
+          "gi": 1511365,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 58641,
+          "new_units": 56984
+        },
+        {
+          "gi": 1511379,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 52880,
+          "new_units": 87897
+        },
+        {
+          "gi": 1511385,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 58772,
+          "new_units": 43799
+        },
+        {
+          "gi": 1511421,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 86385,
+          "new_units": 73434
+        },
+        {
+          "gi": 1511521,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 62180,
+          "new_units": 73264
+        },
+        {
+          "gi": 1511607,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 14548,
+          "new_units": 15604
+        },
+        {
+          "gi": 1512121,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 14460,
+          "new_units": 10919
+        },
+        {
+          "gi": 1512304,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 6773,
+          "new_units": 25867
+        },
+        {
+          "gi": 1512473,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 38772,
+          "new_units": 29773
+        },
+        {
+          "gi": 1512496,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 43735,
+          "new_units": 66505
+        },
+        {
+          "gi": 1512511,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 13632,
+          "new_units": 12686
+        },
+        {
+          "gi": 1512837,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 51454,
+          "new_units": 40105
+        },
+        {
+          "gi": 1512912,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 18023,
+          "new_units": 202
+        },
+        {
+          "gi": 1512927,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 116682,
+          "new_units": 39130
+        },
+        {
+          "gi": 1513228,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 31650,
+          "new_units": 38018
+        },
+        {
+          "gi": 1513372,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 5032,
+          "new_units": 778
+        },
+        {
+          "gi": 1513414,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 1885,
+          "new_units": 236
+        },
+        {
+          "gi": 1513806,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 10813,
+          "new_units": 476
+        },
+        {
+          "gi": 1513816,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 123685,
+          "new_units": 91096
+        },
+        {
+          "gi": 1513826,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 58810,
+          "new_units": 43255
+        },
+        {
+          "gi": 1513904,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 43071,
+          "new_units": 38210
+        },
+        {
+          "gi": 1513939,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 61117,
+          "new_units": 58724
+        },
+        {
+          "gi": 1513975,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 39638,
+          "new_units": 59688
+        },
+        {
+          "gi": 1514160,
+          "kind": "later",
+          "old_wt": 6,
+          "new_wt": 7,
+          "old_units": 113570,
+          "new_units": 151553
+        },
+        {
+          "gi": 1514203,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 21009,
+          "new_units": 1100
+        },
+        {
+          "gi": 1514250,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 9672,
+          "new_units": 7974
+        },
+        {
+          "gi": 1514304,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 5178,
+          "new_units": 259
+        },
+        {
+          "gi": 1514350,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 18010,
+          "new_units": 211
+        },
+        {
+          "gi": 1514720,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 32344,
+          "new_units": 9462
+        },
+        {
+          "gi": 1514804,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 3655,
+          "new_units": 5239
+        },
+        {
+          "gi": 1515730,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 13039,
+          "new_units": 366
+        },
+        {
+          "gi": 1515824,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 38803,
+          "new_units": 1423
+        },
+        {
+          "gi": 1515899,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 32237,
+          "new_units": 36932
+        }
+      ]
+    },
+    "EldraziDisplacerFlicker": {
+      "games": 10000,
+      "old_mean": 4.0442,
+      "new_mean": 4.0418,
+      "paired_delta_mean": -0.0024,
+      "paired_delta_se": 0.0006320316023701975,
+      "old_cpu_s": 13682.55352645,
+      "new_cpu_s": 19856.770218298,
+      "old_units": 105054442,
+      "new_units": 107196696,
+      "counts": {
+        "same_turn_digest_changed": 975,
+        "earlier": 31,
+        "later": 8,
+        "recovered": 1
+      },
+      "changes": [
+        {
+          "gi": 1506214,
+          "kind": "earlier",
+          "old_wt": 8,
+          "new_wt": 7,
+          "old_units": 83067,
+          "new_units": 79058
+        },
+        {
+          "gi": 1506341,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 6613,
+          "new_units": 1636
+        },
+        {
+          "gi": 1506647,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 885,
+          "new_units": 380
+        },
+        {
+          "gi": 1506940,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 23952,
+          "new_units": 8906
+        },
+        {
+          "gi": 1507166,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 5865,
+          "new_units": 697
+        },
+        {
+          "gi": 1507473,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 4035,
+          "new_units": 250
+        },
+        {
+          "gi": 1507481,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 5695,
+          "new_units": 354
+        },
+        {
+          "gi": 1507764,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 75273,
+          "new_units": 67218
+        },
+        {
+          "gi": 1508269,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 22197,
+          "new_units": 376
+        },
+        {
+          "gi": 1508271,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 7478,
+          "new_units": 493
+        },
+        {
+          "gi": 1508316,
+          "kind": "later",
+          "old_wt": 6,
+          "new_wt": 7,
+          "old_units": 39627,
+          "new_units": 47459
+        },
+        {
+          "gi": 1508396,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 19111,
+          "new_units": 2739
+        },
+        {
+          "gi": 1508556,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 2087,
+          "new_units": 712
+        },
+        {
+          "gi": 1508661,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 3516,
+          "new_units": 66
+        },
+        {
+          "gi": 1508683,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 39223,
+          "new_units": 17698
+        },
+        {
+          "gi": 1508836,
+          "kind": "later",
+          "old_wt": 7,
+          "new_wt": 8,
+          "old_units": 93222,
+          "new_units": 136840
+        },
+        {
+          "gi": 1508855,
+          "kind": "recovered",
+          "old_wt": -1,
+          "new_wt": 8,
+          "old_units": 192740,
+          "new_units": 151174
+        },
+        {
+          "gi": 1509595,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 42495,
+          "new_units": 3619
+        },
+        {
+          "gi": 1509730,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 23611,
+          "new_units": 7832
+        },
+        {
+          "gi": 1509758,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 3928,
+          "new_units": 2364
+        },
+        {
+          "gi": 1509836,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 35536,
+          "new_units": 5006
+        },
+        {
+          "gi": 1509842,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 4359,
+          "new_units": 1152
+        },
+        {
+          "gi": 1509902,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 41424,
+          "new_units": 4994
+        },
+        {
+          "gi": 1510901,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 157230,
+          "new_units": 366997
+        },
+        {
+          "gi": 1511362,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 18054,
+          "new_units": 161
+        },
+        {
+          "gi": 1512041,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 18003,
+          "new_units": 30731
+        },
+        {
+          "gi": 1512219,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 17401,
+          "new_units": 6966
+        },
+        {
+          "gi": 1512764,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 16616,
+          "new_units": 38502
+        },
+        {
+          "gi": 1513142,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 588,
+          "new_units": 116
+        },
+        {
+          "gi": 1513410,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 25061,
+          "new_units": 25045
+        },
+        {
+          "gi": 1513701,
+          "kind": "later",
+          "old_wt": 3,
+          "new_wt": 4,
+          "old_units": 31130,
+          "new_units": 32594
+        },
+        {
+          "gi": 1513875,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 19937,
+          "new_units": 446
+        },
+        {
+          "gi": 1514364,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 1941,
+          "new_units": 274
+        },
+        {
+          "gi": 1514651,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 37065,
+          "new_units": 3020
+        },
+        {
+          "gi": 1514720,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 61191,
+          "new_units": 32911
+        },
+        {
+          "gi": 1514804,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 46341,
+          "new_units": 26881
+        },
+        {
+          "gi": 1514872,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 30492,
+          "new_units": 8541
+        },
+        {
+          "gi": 1514953,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 40027,
+          "new_units": 41590
+        },
+        {
+          "gi": 1515367,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 29057,
+          "new_units": 921
+        },
+        {
+          "gi": 1515456,
+          "kind": "earlier",
+          "old_wt": 8,
+          "new_wt": 7,
+          "old_units": 301780,
+          "new_units": 276507
+        }
+      ]
+    }
+  },
+  "forecast_execution_divergences": [
+    {
+      "seed": "1507339",
+      "job": "trial__AccomplishedAlchemist_fresh_c133",
+      "gi": "9",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1506539",
+      "job": "old__EldraziDisplacerFlicker_fresh_c53",
+      "gi": "9",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1506539",
+      "job": "trial__EldraziDisplacerFlicker_fresh_c53",
+      "gi": "9",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1508397",
+      "job": "old__EldraziDisplacerFlicker_fresh_c239",
+      "gi": "7",
+      "realized_win": "7",
+      "predicted_win": "6",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1508397",
+      "job": "trial__EldraziDisplacerFlicker_fresh_c239",
+      "gi": "7",
+      "realized_win": "7",
+      "predicted_win": "6",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1512041",
+      "job": "trial__EldraziDisplacerFlicker_fresh_c604",
+      "gi": "1",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1513101",
+      "job": "old__EldraziDisplacerFlicker_fresh_c710",
+      "gi": "1",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1513101",
+      "job": "trial__EldraziDisplacerFlicker_fresh_c710",
+      "gi": "1",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1513410",
+      "job": "trial__EldraziDisplacerFlicker_fresh_c741",
+      "gi": "0",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1514918",
+      "job": "old__EldraziDisplacerFlicker_fresh_c891",
+      "gi": "8",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1514918",
+      "job": "trial__EldraziDisplacerFlicker_fresh_c891",
+      "gi": "8",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    }
+  ]
+}

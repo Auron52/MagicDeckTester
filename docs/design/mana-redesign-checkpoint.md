@@ -87,6 +87,35 @@ jobs; `resume1018.py` (24 workers, recorded exception) re-ran both arms of the 6
   both arms). Census fresh1025: AA+EDF seeds 1506000-1515999 (10k games/arm), 24 workers.
 - 12 other fresh1021 later games recover at d8/b0 (recover1019-d).
 
+**Session 2026-12-13 03:00-06:30 UTC results:**
+- **fresh1025 (AA + EDF, seeds 1506000-1515999, 10,000 games/arm, i129):** AA -0.0025 (se 0.0009; 54 earlier /
+  27 later / 2 lost), EDF -0.0024 (se 0.0006; 31 earlier / 8 later / 1 recovered). Both net better. Per-game
+  thread CPU 1.42 / 1.45. 11 FD lines; three more trial-only FD games (AA1507339, EDF1512041, EDF1513410).
+  **later1027** (d8/b0 both arms for the 37 later/lost games, i129, heavy_run, `S8/later1027/`) is in its tail.
+- **Trial-only FD root cause (fd1024 agent):** the search realised an A-added plan's ideal order on the PRE-drop
+  board (ApplyPlanDirect realises before the apply plays the land) while the executor realises it on the LANDED
+  board, so board-dependent order rules (Aura hosts, life-gain rule D, Weather ladder) ranked differently.
+  **Fix 8a24bb500** (`RealiseAddedManaOrder` queries the landed board with the land cleared, keeps the land at
+  slot 0): cures AA1505725, AA1507339, EDF1504558, EDF1513410 at play settings (all match the original's turn).
+- **Fix 1bb6d5635** (fd1028 agent; EDF1512041): the executor certified the land-cleared remainder on the landed
+  board, which shifts every breakpoint index by one (site 9 opens for a land that entered this turn), so
+  CompletePrefixScript refused the committed records. The certificate is now taken on the pre-drop board with the
+  complete plan, as ApplyPlanDirect does. All five trial-only FD games: no fd-diverge; EDF1512041 T4 (was T5),
+  d8/b0 T4 same digest as both arms (S8/fd1028/five-on, d8-exp-on).
+- **fixpop1029** (trial arm of all of fresh1017 re-run on 8a24bb500, S8/mtg-i130-fd1026, `fixpop1029.py`):
+  **0 game changes in 138,000 games** -- win turns identical to pre-fix A on every deck. BUT 6 NEW trial FD lines
+  (15 vs 9; none removed): Clerics1500024 (pred 7/real 8), Worldfire1500198 (4/unwon), Clerics1500381 (4/5),
+  TreasureHunt1500659 (6/7), TreasureHunt1500824 (4/5), Gods1501156 (5/7). Play there is digest-identical to both
+  pre-fix arms; only the forecast moved. 1bb6d5635 does not change them (S8/fd1028/six-on/off). Lead: other
+  anchors (AddedPlanPaymentScript, PrepareContinuationPins, LineQueryFromPlan) still pair the landed-board order
+  with the pre-drop board. Opus diagnosis agent running, output S8/fd1031/ (handoff S8/fd1031/handoff.md).
+- **USER-owned question (fd1024 agent):** ideal-order rule D ("life gain before plain/untapper when an Alchemist
+  is out", ManaPayment.cpp ~5628) ignores storm and overrides the AA deck's Weather ladder
+  (AccomplishedAlchemistProvider::ArrangeCastOrder, DecisionProviders.cpp ~61622). Should the ideal arrangement
+  defer to the deck's ladder, or exempt storm life-gain? Default: change neither.
+- Next after fd1031: a fix population check at the final HEAD (trial arm of fresh1017 + fresh1021 + fresh1025
+  populations), then the CPU work (walk-widening laziness, scaled-board r=-1 memo), byte-identical by construction.
+
 **Parked:** the Cyclone1060419 four-node pre-apply identity investigation (report164). It concerns
 one game, no cheap exact proof is in view, and the handoff itself says not to grow a generic search
 rewrite around one seed. Re-open only if fresh1017 shows a systematic Cyclone/Gods deficit.

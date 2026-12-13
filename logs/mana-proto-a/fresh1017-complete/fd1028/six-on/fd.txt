@@ -1,0 +1,6 @@
+[fd-diverge] seed=1500381 job=trial__Clerics_1500381_play gi=0 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=5 blind_salt=-1
+[fd-diverge] seed=1500024 job=trial__Clerics_1500024_play gi=0 realized_win=8 predicted_win=7 proven_at_turn=2 leaf_est=6 blind_salt=-1
+[fd-diverge] seed=1501156 job=trial__Gods_1501156_play gi=0 realized_win=7 predicted_win=5 proven_at_turn=1 leaf_est=5 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1500659 job=trial__TreasureHunt_1500659_play gi=0 realized_win=7 predicted_win=6 proven_at_turn=2 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1500824 job=trial__TreasureHunt_1500824_play gi=0 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1500198 job=trial__Worldfire_1500198_play gi=0 realized_win=9 predicted_win=4 proven_at_turn=2 leaf_est=none blind_salt=-1

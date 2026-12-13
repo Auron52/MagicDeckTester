@@ -1,0 +1,15 @@
+[fd-diverge] seed=1500024 job=trial__Clerics_fresh_c2 gi=4 realized_win=8 predicted_win=7 proven_at_turn=2 leaf_est=6 blind_salt=-1
+[fd-diverge] seed=1500381 job=trial__Clerics_fresh_c38 gi=1 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=5 blind_salt=-1
+[fd-diverge] seed=1501156 job=trial__Gods_fresh_c115 gi=6 realized_win=7 predicted_win=5 proven_at_turn=1 leaf_est=5 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1500198 job=trial__Worldfire_fresh_c19 gi=8 realized_win=9 predicted_win=4 proven_at_turn=2 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1500659 job=trial__TreasureHunt_fresh_c65 gi=9 realized_win=7 predicted_win=6 proven_at_turn=2 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1500824 job=trial__TreasureHunt_fresh_c82 gi=4 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1500117 job=trial__BloodSun_fresh_c11 gi=7 realized_win=9 predicted_win=8 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1500195 job=trial__MazesEnd_fresh_c19 gi=5 realized_win=7 predicted_win=6 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1500251 job=trial__NivMizzetCombo_fresh_c25 gi=1 realized_win=6 predicted_win=5 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1500289 job=trial__NivMizzetCombo_fresh_c28 gi=9 realized_win=5 predicted_win=4 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1500572 job=trial__NivMizzetCombo_fresh_c57 gi=2 realized_win=6 predicted_win=5 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1500711 job=trial__NivMizzetCombo_fresh_c71 gi=1 realized_win=5 predicted_win=4 proven_at_turn=2 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1501247 job=trial__NivMizzetCombo_fresh_c124 gi=7 realized_win=7 predicted_win=6 proven_at_turn=6 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1500441 job=trial__Snow_fresh_c44 gi=1 realized_win=6 predicted_win=5 proven_at_turn=2 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1501873 job=trial__Snow_fresh_c187 gi=3 realized_win=9 predicted_win=8 proven_at_turn=5 leaf_est=none blind_salt=-1

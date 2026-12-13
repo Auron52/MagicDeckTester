@@ -1,0 +1,110 @@
+diff --git a/src/ai/AIEngine.cpp b/src/ai/AIEngine.cpp
+index d3682db1c..5c7eba4a6 100644
+--- a/src/ai/AIEngine.cpp
++++ b/src/ai/AIEngine.cpp
+@@ -4650,6 +4650,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
+ 
+     TurnSolver::Plan plan;  // empty plan == do nothing this phase
+     bool plan_drop_applied = false;
++    // FD1028-EXPERIMENT (temporary, revert): A's whole-plan certificate taken on the PRE-DROP board with the
++    // complete plan -- the (board, plan) pair ApplyPlanDirect certifies -- and live across the drop, as there.
++    std::optional<manaoracle::RealPayScope> a_predrop_pay;
++    bool a_predrop_tried = false;
+     std::vector<int> pb_keep_exec;
+     bool pb_keep_captured = false;
+     bool fd_plan_committed = false;  // full-depth: plan came from the committed line
+@@ -5436,11 +5440,23 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
+                     // Binding the same three values over the drop makes the drop -- and every payment it makes
+                     // (Gateway Plaza's {1}, a shock) -- the rollout's. Scoped to the drop only: the function-scope
+                     // twins below take over for the casts exactly as before.
++                    static const bool s_fd1028_predrop = EnvOn("MTG_FD1028_PREDROP_CERT");   // FD1028-EXPERIMENT
++                    if (s_fd1028_predrop && plan.mana_solver_added && manasolve::play::PlanCertificateOn()
++                        && (!is_pre_combat_main || !ResolveProvider(state).MayDeferToPostCombat()))
++                    {
++                        a_predrop_tried = true;
++                        TurnSolver::Plan cert_plan = plan;
++                        (void)manasolve::RealiseAddedManaOrder(state, cert_plan, is_pre_combat_main);
++                        std::vector<manaoracle::PayOption> pre_script;
++                        if (manasolve::play::AddedPlanPaymentScript(state, cert_plan, is_pre_combat_main, pre_script))
++                        { a_predrop_pay.emplace(state, std::move(pre_script)); }
++                    }
+                     LineUnpaidCostScope  _luc_drop(LineCastCostTotal(plan.actions));
+                     LineOpensUnseenScope _lou_drop(LineOpensUnseenCasts(state, plan.actions));
+                     PlanPaymentPinScope  _pay_drop(plan);
+                     plan_drop_applied = TryPlaySpecificLand(state, plan.land_to_play, plan.fetch_target, plan.land_face,
+                                                            plan.rad_mode, plan.land_from_top);
++                    if (!plan_drop_applied) { a_predrop_pay.reset(); a_predrop_tried = false; }   // FD1028-EXPERIMENT
+                 }
+             }
+         }
+@@ -5624,9 +5640,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
+     // uses the same helper and guard. Draw plans must pass the complete strict replay too; continuations
+     // with unlisted bills cannot supply a certificate. Post-combat tails remain outside this slice.
+     std::vector<manaoracle::PayOption> a_plan_script;
+-    const bool a_plan_cert = plan.mana_solver_added && manasolve::play::PlanCertificateOn()
++    const bool a_plan_cert = a_predrop_tried ? a_predrop_pay.has_value()   // FD1028-EXPERIMENT
++        : (plan.mana_solver_added && manasolve::play::PlanCertificateOn()
+         && (!is_pre_combat_main || !ResolveProvider(state).MayDeferToPostCombat())
+-        && manasolve::play::AddedPlanPaymentScript(state, payment_plan, is_pre_combat_main, a_plan_script);
++        && manasolve::play::AddedPlanPaymentScript(state, payment_plan, is_pre_combat_main, a_plan_script));
+     if (BpTraceEnabled() && !m_in_rollout)
+     { std::fprintf(stderr, "[bp-cert] exec T%d added=%d installed=%d bp=%d records=%zu\n", state.turn_number,
+                    plan.mana_solver_added ? 1 : 0, a_plan_cert ? 1 : 0, plan.bp_choice, plan.breakpoint_actions.size()); }
+@@ -5647,7 +5664,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
+     // is the one asked for, its taps and float-only payment succeed); the first that does not puts the board back
+     // and the engine pays that one and every later one itself.
+     std::optional<manaoracle::RealPayScope> _real_pay;
+-    if (a_plan_cert) { _real_pay.emplace(state, std::move(a_plan_script)); }
++    if (a_plan_cert && !a_predrop_tried) { _real_pay.emplace(state, std::move(a_plan_script)); }
+     if (!a_plan_cert && g_real_resolution && RealPayScriptOn() && !plan.actions.empty())
+     {
+         std::vector<manaoracle::PayOption> script;
+diff --git a/src/ai/manasolve/Certificate.cpp b/src/ai/manasolve/Certificate.cpp
+index 6bdf105ae..aee499a54 100644
+--- a/src/ai/manasolve/Certificate.cpp
++++ b/src/ai/manasolve/Certificate.cpp
+@@ -4,6 +4,7 @@
+ 
+ #include "../../core/GameLogger.h"   // g_play_dropped_cast_sink, g_act_drop_sink, RevealLogPause
+ #include "../../core/SpellEffects.h"  // kUntapLoopToNeed
++#include "../../core/EnvFlags.h"   // FD1028-DIAG (temporary, revert)
+ 
+ #include <algorithm>
+ #include <chrono>
+@@ -336,6 +337,20 @@ bool CompletePrefixScript(const GameState& st, const TurnSolver::Plan& plan, boo
+     }
+     g_play_dropped_cast_sink = saved_cast;
+     g_act_drop_sink = saved_act;
++    static const int s_fd1028 = EnvInt("MTG_FD1028_DIAG_TURN", 0);   // FD1028-DIAG (temporary, revert)
++    if (s_fd1028 > 0 && st.turn_number == s_fd1028)
++    {
++        std::string ex, ac;
++        for (const Action& a : plan.breakpoint_actions) { ex += a.card_name.str() + "/k" + std::to_string(static_cast<int>(a.kind)) + "/tr" + std::to_string(a.rec_payment_traits.has_value()) + "/lh" + std::to_string(static_cast<bool>(a.rec_line_hold)) + "/bc" + std::to_string(a.breakpoint_casts.size()) + ","; }
++        for (const Action& a : records) { ac += a.card_name.str() + "/k" + std::to_string(static_cast<int>(a.kind)) + "/tr" + std::to_string(a.rec_payment_traits.has_value()) + "/lh" + std::to_string(static_cast<bool>(a.rec_line_hold)) + "/bc" + std::to_string(a.breakpoint_casts.size()) + ","; }
++        std::string drops;
++        for (const auto& d : cast_drops) { drops += "cast:" + d + ";"; }
++        for (const auto& d : act_drops) { drops += "act:" + d + ";"; }
++        std::fprintf(stderr, "[fd1028-cps] T%d prefix_ok=%d abandoned=%d first_fail=%d served=%zu/%zu drops=[%s] life=%d same=%d expected=[%s] actual=[%s]\n",
++                     st.turn_number, prefix_ok ? 1 : 0, 0, 0, served, script.size(), drops.c_str(),
++                     copy.players[static_cast<std::size_t>(copy.active_player_index)].life,
++                     SameRecordedActions(plan.breakpoint_actions, records) ? 1 : 0, ex.c_str(), ac.c_str());
++    }
+     if (!prefix_ok || !cast_drops.empty() || !act_drops.empty()
+         || copy.players[static_cast<std::size_t>(copy.active_player_index)].life <= 0
+         || !SameRecordedActions(plan.breakpoint_actions, records)) { return false; }
+@@ -345,6 +360,15 @@ bool CompletePrefixScript(const GameState& st, const TurnSolver::Plan& plan, boo
+     for (std::size_t i = script.size(); i < complete.size(); ++i) { complete[i].engine = true; }
+     // The observed suffix is only a candidate. Keep the existing complete-proof
+     // contract: no frontier, no drops and exactly every entry in BOTH SAFE modes.
++    if (s_fd1028 > 0 && st.turn_number == s_fd1028)
++    {
++        const CertCheck c1 = CheckScript(st, plan, pre_combat, complete);
++        std::string w2, w3;
++        const bool s2 = CheckSafeScript(st, plan, pre_combat, complete, &w2);
++        const bool s3 = CheckSafeScript(st, plan, pre_combat, complete, &w3, true);
++        std::fprintf(stderr, "[fd1028-cps2] T%d complete=%zu strict=%d why=%s safe=%d why=%s safe_rec=%d why=%s\n", st.turn_number,
++                     complete.size(), c1.ok() ? 1 : 0, c1.why.c_str(), s2 ? 1 : 0, w2.c_str(), s3 ? 1 : 0, w3.c_str());
++    }
+     if (!CheckScript(st, plan, pre_combat, complete).ok()
+         || !CheckSafeScript(st, plan, pre_combat, complete)
+         || !CheckSafeScript(st, plan, pre_combat, complete, nullptr, true)) { return false; }

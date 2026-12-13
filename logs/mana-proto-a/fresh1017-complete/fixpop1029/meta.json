@@ -1,0 +1,719 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T03:18:19.948497+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i130-fd1026",
+  "binary_sha256": "55b7d0ead5752f04d31e8342979894bb864ab014c4cab795aad913a590ad51aa",
+  "src_commit": "8a24bb500267569cd71a5a11cf987a0464241304",
+  "jobs": 13800,
+  "workers": 20,
+  "rss_cap_gb": 40,
+  "driver_pid": 59949,
+  "engine_own_exit": 0,
+  "summary": {
+    "1DropBurn": {
+      "n": 2000,
+      "old": 3.6325,
+      "A": 3.6325,
+      "fix": 3.6325,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "AccomplishedAlchemist": {
+      "n": 2000,
+      "old": 4.875,
+      "A": 4.8675,
+      "fix": 4.8675,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Angels": {
+      "n": 2000,
+      "old": 4.6325,
+      "A": 4.6325,
+      "fix": 4.6325,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "AntiLifegain": {
+      "n": 2000,
+      "old": 4.175,
+      "A": 4.175,
+      "fix": 4.175,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Auras": {
+      "n": 2000,
+      "old": 4.097,
+      "A": 4.097,
+      "fix": 4.097,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Beasts": {
+      "n": 2000,
+      "old": 5.002,
+      "A": 5.002,
+      "fix": 5.002,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "BlackDrain": {
+      "n": 2000,
+      "old": 5.441,
+      "A": 5.441,
+      "fix": 5.441,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "BloodSun": {
+      "n": 2000,
+      "old": 5.2625,
+      "A": 5.2625,
+      "fix": 5.2625,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Boars": {
+      "n": 2000,
+      "old": 4.758,
+      "A": 4.758,
+      "fix": 4.758,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "BreachingDragonstorm": {
+      "n": 2000,
+      "old": 3.119,
+      "A": 3.119,
+      "fix": 3.119,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Bruna": {
+      "n": 2000,
+      "old": 4.845,
+      "A": 4.844,
+      "fix": 4.844,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Burn": {
+      "n": 2000,
+      "old": 4.278,
+      "A": 4.278,
+      "fix": 4.278,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Clerics": {
+      "n": 2000,
+      "old": 5.1045,
+      "A": 5.1045,
+      "fix": 5.1045,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "ColossusHammer": {
+      "n": 2000,
+      "old": 3.3165,
+      "A": 3.3165,
+      "fix": 3.3165,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "CreatureBurn": {
+      "n": 2000,
+      "old": 4.736,
+      "A": 4.736,
+      "fix": 4.736,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "CreatureGiving": {
+      "n": 2000,
+      "old": 4.608,
+      "A": 4.608,
+      "fix": 4.608,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "CritterLifegain": {
+      "n": 2000,
+      "old": 4.3155,
+      "A": 4.3155,
+      "fix": 4.3155,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Dragons": {
+      "n": 2000,
+      "old": 5.52,
+      "A": 5.52,
+      "fix": 5.52,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Dragonstorm": {
+      "n": 2000,
+      "old": 4.3575,
+      "A": 4.3575,
+      "fix": 4.3575,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "EldraziDisplacerFlicker": {
+      "n": 2000,
+      "old": 4.0205,
+      "A": 4.019,
+      "fix": 4.019,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Elves": {
+      "n": 2000,
+      "old": 4.1905,
+      "A": 4.173,
+      "fix": 4.173,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "FiveColour": {
+      "n": 2000,
+      "old": 4.792,
+      "A": 4.792,
+      "fix": 4.792,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Fluctuator": {
+      "n": 2000,
+      "old": 3.55,
+      "A": 3.55,
+      "fix": 3.55,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Fungus": {
+      "n": 2000,
+      "old": 4.531,
+      "A": 4.531,
+      "fix": 4.531,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Galadriel": {
+      "n": 2000,
+      "old": 4.987,
+      "A": 4.987,
+      "fix": 4.987,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Giants": {
+      "n": 2000,
+      "old": 5.6345,
+      "A": 5.6345,
+      "fix": 5.6345,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Goblins": {
+      "n": 2000,
+      "old": 3.7165,
+      "A": 3.7175,
+      "fix": 3.7175,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Gods": {
+      "n": 2000,
+      "old": 5.5365,
+      "A": 5.5365,
+      "fix": 5.5365,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Hinata": {
+      "n": 2000,
+      "old": 5.4695,
+      "A": 5.4695,
+      "fix": 5.4695,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Hydras": {
+      "n": 2000,
+      "old": 5.4045,
+      "A": 5.4045,
+      "fix": 5.4045,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "JumboCactuar": {
+      "n": 2000,
+      "old": 4.11,
+      "A": 4.11,
+      "fix": 4.11,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Kithkin": {
+      "n": 2000,
+      "old": 4.501,
+      "A": 4.501,
+      "fix": 4.501,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "KittyEquipment": {
+      "n": 2000,
+      "old": 3.789,
+      "A": 3.789,
+      "fix": 3.789,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Knights": {
+      "n": 2000,
+      "old": 4.324,
+      "A": 4.324,
+      "fix": 4.324,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Landfall": {
+      "n": 2000,
+      "old": 5.7,
+      "A": 5.7,
+      "fix": 5.7,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "LandfallElementals": {
+      "n": 2000,
+      "old": 4.327,
+      "A": 4.327,
+      "fix": 4.327,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "LifegainHeliodCombo": {
+      "n": 2000,
+      "old": 4.6,
+      "A": 4.6,
+      "fix": 4.6,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "MartyrLifegain": {
+      "n": 2000,
+      "old": 5.1205,
+      "A": 5.1205,
+      "fix": 5.1205,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "MazesEnd": {
+      "n": 2000,
+      "old": 5.318,
+      "A": 5.318,
+      "fix": 5.318,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "MeliraPod": {
+      "n": 2000,
+      "old": 4.599,
+      "A": 4.599,
+      "fix": 4.599,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Merfolk": {
+      "n": 2000,
+      "old": 4.2005,
+      "A": 4.2005,
+      "fix": 4.2005,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "MerfolkTurns": {
+      "n": 2000,
+      "old": 5.445,
+      "A": 5.4445,
+      "fix": 5.4445,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "MidrangeBurn": {
+      "n": 2000,
+      "old": 4.3315,
+      "A": 4.3315,
+      "fix": 4.3315,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Mill": {
+      "n": 2000,
+      "old": 5.025,
+      "A": 5.025,
+      "fix": 5.025,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Minotaur": {
+      "n": 2000,
+      "old": 4.8465,
+      "A": 4.8465,
+      "fix": 4.8465,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "MirrorwingDragon": {
+      "n": 2000,
+      "old": 4.141,
+      "A": 4.141,
+      "fix": 4.141,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "ModernRWBurn": {
+      "n": 2000,
+      "old": 3.8025,
+      "A": 3.8025,
+      "fix": 3.8025,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Morph": {
+      "n": 2000,
+      "old": 4.008,
+      "A": 4.008,
+      "fix": 4.008,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "NivMizzetCombo": {
+      "n": 2000,
+      "old": 4.508,
+      "A": 4.5075,
+      "fix": 4.5075,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Pirates": {
+      "n": 2000,
+      "old": 4.3435,
+      "A": 4.3435,
+      "fix": 4.3435,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "PreventDamage": {
+      "n": 2000,
+      "old": 5.497,
+      "A": 5.497,
+      "fix": 5.497,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "RedElementals": {
+      "n": 2000,
+      "old": 4.3045,
+      "A": 4.3045,
+      "fix": 4.3045,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "SeaCreatures": {
+      "n": 2000,
+      "old": 5.734,
+      "A": 5.734,
+      "fix": 5.734,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "SelesnyaLifegain": {
+      "n": 2000,
+      "old": 4.5725,
+      "A": 4.5725,
+      "fix": 4.5725,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "ShadowbornApostle": {
+      "n": 2000,
+      "old": 4.8105,
+      "A": 4.8105,
+      "fix": 4.8105,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Slivers": {
+      "n": 2000,
+      "old": 4.207,
+      "A": 4.207,
+      "fix": 4.207,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Snow": {
+      "n": 2000,
+      "old": 5.668,
+      "A": 5.668,
+      "fix": 5.668,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Soldiers": {
+      "n": 2000,
+      "old": 4.227,
+      "A": 4.227,
+      "fix": 4.227,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Spirits": {
+      "n": 2000,
+      "old": 4.5285,
+      "A": 4.5285,
+      "fix": 4.5285,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "StompySurprise": {
+      "n": 2000,
+      "old": 4.0715,
+      "A": 4.0715,
+      "fix": 4.0715,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "StorageLands": {
+      "n": 2000,
+      "old": 6.2205,
+      "A": 6.2205,
+      "fix": 6.2205,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "StuffyDoll": {
+      "n": 2000,
+      "old": 4.526,
+      "A": 4.526,
+      "fix": 4.526,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "TreasureHunt": {
+      "n": 2000,
+      "old": 4.0505,
+      "A": 4.05,
+      "fix": 4.05,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Treefolk": {
+      "n": 2000,
+      "old": 5.2395,
+      "A": 5.2395,
+      "fix": 5.2395,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "UnpredictableCyclone": {
+      "n": 2000,
+      "old": 4.7235,
+      "A": 4.7235,
+      "fix": 4.7235,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Vampires": {
+      "n": 2000,
+      "old": 4.222,
+      "A": 4.222,
+      "fix": 4.222,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "WhiteKnights": {
+      "n": 2000,
+      "old": 4.1375,
+      "A": 4.1375,
+      "fix": 4.1375,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Worldfire": {
+      "n": 2000,
+      "old": 4.2345,
+      "A": 4.2345,
+      "fix": 4.2345,
+      "fix_vs_A": {},
+      "changes": []
+    },
+    "Zombies": {
+      "n": 2000,
+      "old": 4.2885,
+      "A": 4.2885,
+      "fix": 4.2885,
+      "fix_vs_A": {},
+      "changes": []
+    }
+  },
+  "fd": [
+    {
+      "seed": "1500024",
+      "job": "trial__Clerics_fresh_c2",
+      "gi": "4",
+      "realized_win": "8",
+      "predicted_win": "7",
+      "proven_at_turn": "2",
+      "leaf_est": "6",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1500381",
+      "job": "trial__Clerics_fresh_c38",
+      "gi": "1",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "1",
+      "leaf_est": "5",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1501156",
+      "job": "trial__Gods_fresh_c115",
+      "gi": "6",
+      "realized_win": "7",
+      "predicted_win": "5",
+      "proven_at_turn": "1",
+      "leaf_est": "5",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1500198",
+      "job": "trial__Worldfire_fresh_c19",
+      "gi": "8",
+      "realized_win": "9",
+      "predicted_win": "4",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1500659",
+      "job": "trial__TreasureHunt_fresh_c65",
+      "gi": "9",
+      "realized_win": "7",
+      "predicted_win": "6",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1500824",
+      "job": "trial__TreasureHunt_fresh_c82",
+      "gi": "4",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1500117",
+      "job": "trial__BloodSun_fresh_c11",
+      "gi": "7",
+      "realized_win": "9",
+      "predicted_win": "8",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1500195",
+      "job": "trial__MazesEnd_fresh_c19",
+      "gi": "5",
+      "realized_win": "7",
+      "predicted_win": "6",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1500251",
+      "job": "trial__NivMizzetCombo_fresh_c25",
+      "gi": "1",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1500289",
+      "job": "trial__NivMizzetCombo_fresh_c28",
+      "gi": "9",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "3",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1500572",
+      "job": "trial__NivMizzetCombo_fresh_c57",
+      "gi": "2",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1500711",
+      "job": "trial__NivMizzetCombo_fresh_c71",
+      "gi": "1",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1501247",
+      "job": "trial__NivMizzetCombo_fresh_c124",
+      "gi": "7",
+      "realized_win": "7",
+      "predicted_win": "6",
+      "proven_at_turn": "6",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1500441",
+      "job": "trial__Snow_fresh_c44",
+      "gi": "1",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1501873",
+      "job": "trial__Snow_fresh_c187",
+      "gi": "3",
+      "realized_win": "9",
+      "predicted_win": "8",
+      "proven_at_turn": "5",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    }
+  ],
+  "analysed_utc": "2026-12-13T05:48:48.448637+00:00"
+}
