@@ -2939,6 +2939,13 @@ public:
     // becomes 0", poison, opponent mill or alternate win; no extra combat). With the opt-in that m2 is not
     // searched there at all (an empty plan, which kills nobody either). Default false -> never engages.
     virtual bool PostCombatCannotKillOptIn() const { return false; }
+    // HorizonM2GradeInertOptIn -- opt IN to MTG_HORIZON_M2_NO_REACH (TurnSolver.cpp, SolveSecondMainInSearch). On the
+    // HORIZON turn (turn == max_turns) a rollout's answer is its this-turn kill test plus, with no kill, the graded
+    // no-win leaf (leafeval::Quantity) of the state it ends in. The DECK vouches that nothing it can do after combat
+    // changes either: the PostCombatCannotKillOptIn vouch (no post-combat damage, drain, life loss, poison, mill or
+    // alternate win), no own-life leaf pricing (NoWinLeafPricesOwnLife false) and no progress term
+    // (NoWinLeafProgress identically 0). The engine adds the board-term check (MTG_LEAF_TB_* off). Default false.
+    virtual bool HorizonM2GradeInertOptIn() const { return false; }
 
     // ---- Vampires A1 (2026-10-18): MADNESS -------------------------------------------------------
     // MadnessCastDefault -- the madness cast-or-decline taken WITHOUT a searched pin. Reached only

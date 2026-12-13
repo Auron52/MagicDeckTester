@@ -5824,6 +5824,9 @@ public:
     // tokens made after combat lack haste; Capsize, Spell Burst and Whispers
     // have no post-combat kill effect. Revisit if the deck list gains one.
     bool PostCombatCannotKillOptIn() const override;
+    // The same vouch covers the horizon grade: opponent life is the whole Buyback no-win leaf (no own-life pricing,
+    // no progress term), and nothing after combat moves it.
+    bool HorizonM2GradeInertOptIn() const override { return PostCombatCannotKillOptIn(); }
     bool OffersPaidBuyback(const GameState& s, const CardDefinition& def) const override;
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
     bool AdmitCounterRiderCard(const GameState& s, int controller,

@@ -30881,7 +30881,13 @@ namespace
 
 bool BuybackProvider::PostCombatCannotKillOptIn() const
 {
-    static const bool on = EnvOn("MTG_BUYBACK_M2_NO_REACH"); // DEFAULT OFF; =1 tests cutoff-only main-2 skip
+    // DEFAULT ON since 2026-12-13 (a deck VOUCH, checked card by card against Buyback.cod: Capsize bounces,
+    // Spell Burst counters, Whispers / Brainstorm draw, Sprout makes a haste-less token, Crystal / Anvil / Sprawl /
+    // Exploration / Birds / lands make mana or discounts; nothing after combat deals damage, drains, mills, poisons,
+    // grants an extra combat or wins). It arms the exact skips of MTG_KO_M2_NO_REACH, MTG_FSL_EDGE_NO_REACH and
+    // MTG_HORIZON_M2_NO_REACH (analysis-Buyback.md PERF part 1). =0 restores the searched second main there.
+    static const bool env = EnvOn("MTG_BUYBACK_M2_NO_REACH", true);
+    const bool on = heurarm::Flag(heurarm::BUYBACK_M2_NO_REACH, env);
     return on && !HumanPlayActive() && !DecisionUnpruned();
 }
 

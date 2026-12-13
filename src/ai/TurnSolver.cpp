@@ -2212,6 +2212,7 @@ static int RootPutBackWaveW()
     return w;
 }
 static std::atomic<long long> g_root_pbw_deferred{0}, g_root_pbw_skipped{0};   // MTG_ROOT_PUTBACK_WAVE counters
+static std::atomic<long long> g_horizon_m2_noreach{0};   // MTG_HORIZON_M2_NO_REACH (see HorizonM2NoReachHere)
 namespace slack0diag
 {
 inline std::atomic<long long> g_units[5], g_n[5];
@@ -3141,6 +3142,7 @@ namespace
                       << " putback_skipped=" << g_nested_exh_pb_skipped.load() << "\n";
             std::cerr << "[rollout-stats] root_putback_wave deferred=" << g_root_pbw_deferred.load()
                       << " skipped=" << g_root_pbw_skipped.load() << "\n";
+            std::cerr << "[rollout-stats] horizon_m2_noreach=" << g_horizon_m2_noreach.load() << "\n";
             {
                 static const char* kR[5] = { "kill-only ARMED", "off: extra-turn deck", "off: no searched m2", "off: m2 fixpoint", "off: other" };
                 for (int r = 0; r < 5; ++r)
@@ -8707,6 +8709,29 @@ inline long long Quantity(const GameState& state)
 inline bool KillOnlyHere(const GameState& s);
 static bool KoM2NoReachOn();
 static std::atomic<long long> g_ko_m2_noreach{0};
+// MTG_HORIZON_M2_NO_REACH -- DEFAULT ON; =0 searches the horizon turn's second main (Buyback perf part 1, 2026-12-13).
+// WHY IT IS AN IDENTITY. The kill-only identity (MTG_LEAF_KILL_ONLY) stands down on the horizon turn itself
+// (cutoff_turn == max_turns) because "the natural horizon exit grades the final state": with no kill, the rollout
+// returns max_turns + 1 and publishes leafeval::Quantity of the state its last turn ends in. A searched second main on
+// that turn therefore matters only through (a) a post-combat kill and (b) a change to that grade. A deck that vouches
+// HorizonM2GradeInertOptIn has neither: no post-combat damage / drain / life loss / alternate win (the
+// PostCombatCannotKillOptIn contract), no own-life pricing and no progress term, so the grade is opponent life alone
+// -- and the engine requires the board terms (MTG_LEAF_TB_BOARD / _PERMS / _NONLAND) off. Every m2 candidate then
+// scores exactly what the empty plan scores, so the search returns it without enumerating. Measured need: Buyback
+// d5 seed 8407 gi 7 T7, ONE pass-root candidate cost 195K units, 165K of them main-2 candidates on turn 8.
+// Gated off for an extra / free turn that may share the round, the m2 fixpoint, and human play. The real game's own
+// horizon-turn main 2 is then the idle pass, which cannot change a result the turn's combat already decided.
+static bool HorizonM2NoReachHere(const GameState& state, int max_turns)
+{
+    if (state.turn_number < max_turns) { return false; }
+    static const bool env = EnvOn("MTG_HORIZON_M2_NO_REACH", true);
+    if (!heurarm::Flag(heurarm::HORIZON_M2_NO_REACH, env)) { return false; }
+    if (HumanPlayActive() || state.deck_has_extra_turn || freeturn::NextTurnMayShareRound(state)) { return false; }
+    if (M2FixModeFor(state) != 0) { return false; }
+    if (leafeval::TbBoard() || leafeval::TbPerms() || leafeval::TbNonland()) { return false; }
+    const DecisionProvider& pv = ResolveProvider(state);
+    return pv.HorizonM2GradeInertOptIn() && !pv.NoWinLeafPricesOwnLife();
+}
 
 static TurnSolver::Plan SolveSecondMainInSearch(const GameState& state, int depth, int max_turns,
                                                 SearchBudget* budget, bool second_main,
@@ -8726,6 +8751,13 @@ static TurnSolver::Plan SolveSecondMainInSearch(const GameState& state, int dept
     if (KillOnlyHere(state) && KoM2NoReachOn() && ResolveProvider(state).PostCombatCannotKillOptIn())
     {
         if (s_rollout_stats) { g_ko_m2_noreach.fetch_add(1, std::memory_order_relaxed); }
+        return TurnSolver::Plan{};
+    }
+    // MTG_HORIZON_M2_NO_REACH (see HorizonM2NoReachHere): on the horizon turn the deck vouches no post-combat plan
+    // can kill or move the graded no-win leaf, so every m2 candidate scores what the empty plan scores.
+    if (HorizonM2NoReachHere(state, max_turns))
+    {
+        if (s_rollout_stats) { g_horizon_m2_noreach.fetch_add(1, std::memory_order_relaxed); }
         return TurnSolver::Plan{};
     }
     // The BRANCH site (a DECISION the search is making) is SEARCHED, always, for every deck --

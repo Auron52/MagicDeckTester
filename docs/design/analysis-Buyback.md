@@ -545,3 +545,79 @@ cards left in hand. Convoke split: tapping one more summoning-sick body instead 
 the land it frees can pay what the body could (a green pip); with Islands it is not, and the engine payer is a
 heuristic, so it is not a provable fold, and it is 2% of the units. Paid buyback: real. **The one sound
 dominance fold available is the Spell Burst self-counter rider** (below).
+
+### Spell Burst self-counter rider: DEFAULT ON (sound dominance fold)
+
+`MTG_BUYBACK_SELF_COUNTER_PRUNE` (commit `82bfb73bb`; `=0` restores the full autonomous rider; human play and
+`MTG_UNPRUNED` always keep it). Soundness: against the passive Goldfish opponent the rider's only legal target is
+our own spell, and none of the pool's 16 cards has a cast trigger, a graveyard payoff, or any use for its own
+spell leaving the stack. "Cast X, counter it with Spell Burst" ends with X in the graveyard and X's bill plus
+Burst's `{X}{U}` (plus buyback) spent; the sibling that casts neither keeps X and Burst in hand and every source
+untapped, a superset of resources (cleanup can still discard X over seven cards). The rider's cost was wall,
+not units: tens of millions of `kDupRemand` odometer rejections per game (Codex's census above).
+
+Evidence. ab1 (seeds 8200/8300, 30 paired games per cell): d3 net 0, 29/30 digest-identical, CPU -18%; d5 net
++1 from g7 alone (8 -> 9), CPU -9%. The g7 recovery check (`t4/`, ab1 snapshot):
+
+| seed 8207 gi 7, d5 | b20 | b100 | b200 |
+|---|---|---|---|
+| rider kept (control) | T8, 151K units, 8.7 s | T8, 594K, 82.7 s | T8, 901K, 149.0 s |
+| rider pruned | T9, 332K, 12.6 s | **T8**, 721K, 55.4 s | **T8**, 952K, 52.8 s |
+
+The pruned arm recovers T8 at b100 and b200, equal to the control at every budget, so the b20 loss is budget
+order, not a lost line. The new binary reproduces ab1 exactly (control g11 `0e737214006702ab` / 790,227 units;
+pruned g7 `aace140f4b113ebc` / 332,148; the no-flags default run equals the pruned arm). All 26
+`buyback_*` scenarios pass (the human self-counter fixture keeps its rider).
+
+### Root put-back rank wave (`MTG_ROOT_PUTBACK_WAVE`, B1): built, DEFAULT OFF
+
+The design's B1 (`cantrip-search-optimization.md` section 3.4), the search-window twin of the adopted
+`MTG_NESTED_EXH_PUTBACK`. In FullSearchLine's pre-combat loop, under a FINITE budget, every candidate that is not
+a Brainstorm put-back variant of rank >= W runs first (the wave), then the deferred ranks in list order, each
+only while the decision budget is not exhausted (a skipped rank books a truncation, so no memo stores the cut
+node). W = `MTG_ROOT_PUTBACK_WAVE_W` (default 2, never below 2: the provider's default pair and the next rank
+always branch); `MTG_ROOT_PUTBACK_WAVE6` is a second per-job slot with W = 6. Shape: a budget-staged
+admission order, inert at an unlimited budget (no reorder), reaching proportionally more of the tranche as the
+budget grows; lossy at a finite budget, so it is judged by the held-out A/B. Human play and `MTG_UNPRUNED` keep
+the plain order. With the lever on, all 26 `buyback_*` scenarios still pass; off, it is byte-identical.
+
+### Round 1 pooled A/B (`ab2/`, binary `82bfb73bb`, held-out seeds d5 8400+g / d3 8500+g, game index g)
+
+One six-worker batch, 30 paired games per arm per cell, max turn 8, `ignore_play_profile`, Hinata with its
+profile at b30 on the same seeds. Arms set every lever explicitly: `ctl` = self-counter rider kept (the old
+default), `sc` = rider pruned (the new default), `scw2` / `scw6` = `sc` + the root put-back wave at W = 2 / 6.
+Hinata: 4,963 / 6,665 CPU ms per game at d5 / d3 in this run (the box was more contended than ab1's).
+
+| Cell | Arm | Avg turn | Net vs ctl | Better / worse | CPU/game | x Hinata | Units/game | Max game |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| d5 b20 | ctl | 8.767 | — | — | 107.9 s | 21.7x | 737,772 | 1,411 s |
+| d5 b20 | sc | 8.767 | 0 | 0 / 0 | 70.5 s | 14.2x | 687,636 | 420 s |
+| d5 b20 | scw2 | 8.767 | 0 | 0 / 0 | 65.7 s | 13.2x | 660,418 | 390 s |
+| d5 b20 | scw6 | 8.767 | 0 | 0 / 0 | 73.7 s | 14.8x | 667,895 | 466 s |
+| d3 b20 | ctl | 8.667 | — | — | 80.2 s | 12.0x | 784,208 | 380 s |
+| d3 b20 | sc | 8.633 | -1 | 1 / 0 (g9 9 -> 8) | 68.5 s | 10.3x | 728,713 | 328 s |
+| d3 b20 | scw2 | 8.633 | -1 | 1 / 0 | 62.9 s | 9.4x | 687,701 | 342 s |
+| d3 b20 | scw6 | 8.633 | -1 | 1 / 0 | 68.3 s | 10.2x | 696,061 | 324 s |
+
+* **Self-counter prune confirmed:** d5 net 0 (25/30 same digest), d3 net -1 (one game faster, none slower);
+  units -7% in both cells, CPU -35% at d5 (control g4 took 1,411 s, pruned 420 s: the rider's odometer
+  rejections) and -15% at d3.
+* **The root put-back wave is play-neutral here and small:** both widths are digest-identical to `sc` in all 60
+  games; W = 2 saves 4.0% (d5) / 5.6% (d3) units and 7-8% CPU against `sc`; W = 6 saves less. Its counters on
+  two traced games: 2,429 ranks deferred, 2,409 never admitted. The deferred ranks are mostly the cheap ones:
+  the heavy root candidates of these games are not put-back variants (below). It stays DEFAULT OFF; W = 2 is a
+  candidate for a wider sample, but at 4-6% it does not move the gate.
+
+### Where the residual cost is: the horizon turn (traces `tr3/`, `tr4/`, `sc` + W = 2)
+
+* **d5 seed 8407 gi 7, real-game T7 (450K units, cut at the ceiling):** one candidate, `Sprout Swarm` with paid
+  buyback, cost **195,302 units**; two more paid-Sprout rows 116K and 48K. Its nested lists (`[idproj-hist]`):
+  on turn 8 (the max_turns horizon) **19,263 main-2 lists holding 164,932 candidates** under 607 main-1 lists
+  (47,164 candidates). The second main of the LAST turn is searched under every main-1 candidate of every
+  rollout, and the kill-only identity that would skip it stands down exactly there (`cutoff_turn < max_turns`:
+  "the natural horizon exit grades the final state"). `slack0_turns kill-only ARMED: n=0` in this game: with no
+  win found the cutoff IS the horizon, so kill-only never arms, and `MTG_BUYBACK_M2_NO_REACH` (which only
+  extends kill-only and the FSL edge) changes nothing (same digest and units on this game).
+* **d5 seed 8400 gi 0 (4.1M units):** the heaviest root candidate, Brainstorm + Crystal + two Sprawls, cost
+  278K units, of which `rollout_step` 116K and `greedy_fallback` 115K: long playouts to the horizon under every
+  nested candidate. Three passes were cut at the ceiling (T3 twice in trials, T7 230K).
