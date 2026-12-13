@@ -383,3 +383,20 @@ Full manifest, holds OFF unless named (comparison of record):
   searched, 54 / 789 / -10787 d0, abandons 10 -> 12, units 1.12x.
 - All 18 searched Varchild games are in the MAIN -> CGF6 slower list; the other 17 are the residual (10x budget run
   queued: `S/runs/r10`, list `S/runs/cgf6/resid17.list`).
+
+### Why the d0 rows lose games with the holds OFF (root-caused 2026-12-13, `S/g/d0why`, `MTG_SOLVE_PROJ_TRACE`)
+
+Not the float or the payment. The d0 greedy scores a subset as the SUM of its actions' evals and breaks ties toward the
+SMALLER mask (TurnSolver.cpp ~72484-72492). From turn 6 `ExpectedAttacks` (~19193, horizon hard-coded to turn 6)
+returns 1, the summoning-sick attack is subtracted (`EvalCard` ~19498), so every non-haste creature -- Massacre Wurm,
+Hunted Phantasm -- scores 0; no eval credits `etb_opp_creatures_debuff` or `etb_opp_creates_tokens`. A 0-eval cast
+therefore wins only against "do nothing" (-1). With a bare Orchard tap (eval 2) on the menu, `{tap}` = 2 ties
+`{tap, Wurm}` = 2 and the smaller mask wins: the cast is dropped (gi53 T6: `{Forbidden Orchard} rank=2` chosen over
+`{Massacre Wurm; Forbidden Orchard} rank=2`; gi730, gi913 the same with Phantasm). Creature Giving does not use a d0
+main 2, so the cast is lost for the turn. The same tie drops Phantasm beside Enlightened Tutor with no Orchard at all
+(gi53 T7), and the win projection ignores Wurm's sweep drain (gi53 T8: Wurm is lethal, `{Defense of the Heart}` wins
+at 100). Horizon playouts use the same Solve, so searched play gets a leaf-value bias, not a root mis-pick.
+Fix candidates (all d0/playout POLICY, default OFF, USER's call after a held-out A/B): (A) at equal rank prefer the
+subset that casts more before the smaller mask; (B) an eval floor for castable creatures; (C) credit Wurm-style ETB
+sweep x `opp_dies_life_loss` in the win projection (`ExtraLethalDamage`). `MTG_ORCHARD_GREEDY_HOLD=1` removes the
+Orchard trigger only.
