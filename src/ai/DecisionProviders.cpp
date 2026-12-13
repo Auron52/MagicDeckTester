@@ -7464,7 +7464,31 @@ bool HinataProvider::CollectedActionAllowed(const GameState& s, const Action& a,
         }
         return false;
     }
-    return a.kind != Action::Kind::BankManaTap || a.card_name != "Forbidden Orchard";
+    if (a.kind != Action::Kind::BankManaTap || a.card_name != "Forbidden Orchard") { return true; }
+    // READER GATE (2026-12-13, replaces the blanket "no Orchard pre-tap" prune, which made legal lines
+    // unfindable: the pre-cast tap is the only way a Spirit can be one more Soulfire Eruption / Crackle target or
+    // lower a creature-count cost; docs/design/orchard-deck-slowdown-recovery.md). An Orchard tapped BEFORE the
+    // plan's casts differs from the same
+    // Orchard tapped by the payer only in that its Spirit exists while a later spell of the phase is priced and
+    // targeted (CR 601.2c/f). With no spell in hand whose cost or targets can read an extra opposing creature,
+    // the pre-tap is dominated: the payer taps the Orchard for the same mana and the same Spirit when the plan
+    // needs the mana, and otherwise the Orchard stays untapped and its last-priority tap
+    // (MTG_ORCHARD_LAST_PRIORITY_TAP) makes the same Spirit before our next turn without wasting the float. A
+    // reader drawn mid-phase is seen by the breakpoint re-solve, which collects again on the new hand. So the
+    // gate is a sound fold: it admits every Orchard pre-tap that can matter. Readers: Hinata's per-target
+    // discount spells (discount_targets_scale_x, or a discount_max_targets cap above the always-present
+    // opposing faces -- so not Remand's single spell target), Soulfire Eruption's targets
+    // (damage_equals_top_mv), a creature-count cost (cost_less_per_creature_on_battlefield).
+    static const bool s_reader_gate = EnvOn("MTG_HINATA_ORCHARD_READER_GATE", true);   // =0: the old blanket prune
+    if (!s_reader_gate) { return false; }
+    for (const Card& card : s.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+        if (d != nullptr && (d->params.discount_max_targets > gamesetup::OpponentHeads() || d->params.discount_targets_scale_x
+                             || d->params.damage_equals_top_mv || d->params.cost_less_per_creature_on_battlefield))
+        { return true; }
+    }
+    return false;
 }
 
 bool HinataProvider::BounceUserRuleActive() const
