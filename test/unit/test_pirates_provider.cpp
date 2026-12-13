@@ -406,6 +406,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Coin Flip (2026-12-09): CoinFlipProvider, routed on the coin-flip card params (Krark's Thumb,
         // Tavern Scoundrel, Frenetic Efreet); its folder became "profiled" when the Stage 4 profile landed.
         {"Coin Flip", "CoinFlip"},
+        // Modern Auras (2026-12-12): ModernAurasProvider, routed on Silhana Ledgewalker plus Keen Sense or
+        // Dryad Arbor, ahead of the Niv signature that Keen Sense's damage-draw would otherwise set.
+        {"Modern Auras", "ModernAuras"},
     };
 
     namespace fs = std::filesystem;
