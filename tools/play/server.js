@@ -79,6 +79,7 @@ const PORT = parseInt(process.env.PORT || '8080', 10);
 const HOST = process.env.PLAY_HOST || '127.0.0.1';
 const STEP_TIMEOUT_MS = 120000;   // generous: late-turn replays + opponent AI
 const HINT_DEPTH = parseInt(process.env.HINT_DEPTH || '5', 10);   // deep-search depth for async AI hints
+const SEARCH_DEFAULTS = process.env.PLAY_SEARCH_DEFAULTS !== '0';   // see buildArgs (--search-defaults)
 
 // ---- helpers ---------------------------------------------------------------------
 
@@ -341,6 +342,13 @@ function buildArgs(p, logDir, validateLine, exhaustiveKeep) {
   }
   args.push('--storage-hold-prompt');
   if (p.magusUpkeepPrompt) args.push('--magus-upkeep-prompt');
+  // SEARCH-BACKED RESOLUTION DEFAULTS (USER 2026-12-13, Donate references: "A lot of the recommendations in Donate
+  // games don't make sense for Ponder, Preordain or Brainstorm"). A Ponder order / shuffle, a Preordain scry and a
+  // Brainstorm put-back frame's AI pick is the shipped search's best-valued answer, found without clairvoyance
+  // (main.cpp ClaudePlayHarness::search_defaults; the frame carries default_source / static_default /
+  // search_values). A recorded pick never reads it, so references replay identically with or without the flag.
+  // PLAY_SEARCH_DEFAULTS=0 restores the provider's static rule.
+  if (SEARCH_DEFAULTS) args.push('--search-defaults');
   if (validateLine != null) args.push('--validate-line', validateLine);
   return args;
 }

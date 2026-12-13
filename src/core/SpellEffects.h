@@ -59918,6 +59918,48 @@ struct BlindDrawSpellChooser
 };
 inline thread_local BlindDrawSpellChooser* g_blind_draw_chooser = nullptr;
 
+// THE HUMAN-PLAY DRAW-SPELL SNAPSHOT (the viewer's SEARCH-BACKED resolution default, `--search-defaults`;
+// main.cpp ClaudePlayHarness::SearchDefault*). A Preordain scry, a Ponder order and a Brainstorm put-back are
+// asked of a human from INSIDE the spell's resolution, where nothing can be valued; the default the viewer shows
+// is instead found by resolving COPIES of the state the spell began resolving from, once per answer, and handing
+// each result to the shipped search (AIEngine::ValueHumanResolutionSample). This is that state. It is taken by
+// the two lockstep draw-spell resolvers (TurnSolver apply_one's DrawSpell branch, EffectHandler::ResolveDrawSpell)
+// ONLY when the harness armed it on this thread (g_human_draw_spell_snapshots, the claude-play main thread under
+// --search-defaults) AND a human resolution chooser is installed -- i.e. at a real human-play resolution, since
+// RevealLogPause nulls the choosers in every search, rollout and trial apply. Autonomous play, every tier and
+// every replay without the flag never take one: one thread-local bool test per draw-spell resolution.
+struct HumanDrawSpellSnapshot
+{
+    GameState             pre;              // the state the spell began resolving from (paid, off the hand)
+    StackEntry            entry;            // the resolving spell (the card, its controller, ponder_keep)
+    const CardDefinition* def    = nullptr;
+    std::uint64_t         serial = 0;       // per-thread resolution counter: keys the harness's per-resolution cache
+};
+inline thread_local bool                          g_human_draw_spell_snapshots = false;
+inline thread_local const HumanDrawSpellSnapshot* g_human_draw_spell           = nullptr;
+inline thread_local std::uint64_t                 g_human_draw_spell_serial    = 0;
+struct HumanDrawSpellScope
+{
+    std::optional<HumanDrawSpellSnapshot> snap;
+    const HumanDrawSpellSnapshot*         saved;
+    HumanDrawSpellScope(const GameState& state, const StackEntry& entry, const CardDefinition& def)
+        : saved(g_human_draw_spell)
+    {
+        if (!g_human_draw_spell_snapshots) { return; }
+        if (g_play_top_chooser == nullptr && g_play_dig_chooser == nullptr) { return; }
+        if (def.params.cast_scry <= 0 && def.params.cast_reorder <= 0 && def.params.put_back_from_hand <= 0) { return; }
+        snap.emplace();
+        snap->pre    = state;
+        snap->entry  = entry;
+        snap->def    = &def;
+        snap->serial = ++g_human_draw_spell_serial;
+        g_human_draw_spell = &*snap;
+    }
+    ~HumanDrawSpellScope() { g_human_draw_spell = saved; }
+    HumanDrawSpellScope(const HumanDrawSpellScope&) = delete;
+    HumanDrawSpellScope& operator=(const HumanDrawSpellScope&) = delete;
+};
+
 struct ScriptedPutBack
 {
     explicit ScriptedPutBack(int k) : saved(g_scripted_putback_choice) { g_scripted_putback_choice = k; }

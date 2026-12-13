@@ -11,6 +11,8 @@
 #include <charconv>
 #include <vector>
 #include <thread>
+#include <atomic>
+#include <cmath>
 #include <tuple>
 #include <sstream>
 #include <cstdlib>
@@ -4361,10 +4363,39 @@ static void WriteBottomDecisionJson(std::ostream& os, const std::vector<Card>& h
 // player replies an option INDEX into `opts` (the legal dispositions). Mirrors the vial decision:
 // shares the one --choices stream, consumed in resolution order. The GUI renders `looked`
 // face-up and `options` (each with its resulting top order + away pile) for the pick.
+// THE SEARCH-BACKED RESOLUTION DEFAULT's disclosure (--search-defaults; ClaudePlayHarness::SearchDefault*). When the
+// frame's `heuristic_default` came from the search, the frame also says so, keeps the provider's static rule as
+// `static_default`, and lists the search's value of each option (mean win turn over the blind samples; null = not
+// valued, e.g. a fold twin, which shares its twin's value) -- so the viewer and a reader of a saved reference can see
+// why. Absent on every other frame, which therefore stays byte-identical.
+struct SearchDefaultInfo
+{
+    bool                on             = false;
+    int                 static_default = -1;
+    int                 depth          = 0;
+    int                 budget_ms      = 0;
+    int                 samples        = 0;
+    std::vector<double> values;          // per option / examined index; NaN = not valued
+};
+static void WriteSearchDefaultJson(DecisionJson& d, std::ostream& os, const SearchDefaultInfo* sdi)
+{
+    if (sdi == nullptr || !sdi->on) { return; }
+    d.Word("default_source", "search").Int("static_default", sdi->static_default)
+     .Int("search_depth", sdi->depth).Int("search_budget_ms", sdi->budget_ms).Int("search_samples", sdi->samples);
+    d.Array("search_values", sdi->values.size(), [&](std::size_t i)
+    {
+        const double v = sdi->values[i];
+        if (std::isnan(v)) { os << "null"; return; }
+        char buf[32];
+        std::snprintf(buf, sizeof(buf), "%.3f", v);
+        os << buf;
+    });
+}
+
 static void WriteTopDecisionJson(std::ostream& os, const GameState& s, const std::string& source,
                                  const std::vector<Card>& looked, LookKind kind,
                                  const std::vector<TopOption>& opts, int heuristic_default,
-                                 int decision_index)
+                                 int decision_index, const SearchDefaultInfo* sdi = nullptr)
 {
     const char* kindstr   = kind == LookKind::BottomPick ? "bottom_order" : kind == LookKind::Scry ? "scry" : kind == LookKind::Surveil ? "surveil"
                           : kind == LookKind::ExileThenReorder ? "exile_reorder" : "reorder";
@@ -4381,6 +4412,7 @@ static void WriteTopDecisionJson(std::ostream& os, const GameState& s, const std
         os << ", \"is_land\": " << ((cd && cd->card.IsLand()) ? "true" : "false") << " }";
     });
     dj.HeuristicDefault(heuristic_default);
+    WriteSearchDefaultJson(dj, os, sdi);
     os << "  \"options\": [";
     for (size_t oi = 0; oi < opts.size(); ++oi)
     {
@@ -5081,12 +5113,14 @@ static void WarnDivideFallback(const std::string& card, int sum, int total)
 // are takeable); the reply is the examined index to take, or -1 to take nothing.
 static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std::string& source,
                                  const std::vector<Card>& examined, const std::vector<int>& legal,
-                                 int heuristic_default, int decision_index)
+                                 int heuristic_default, int decision_index,
+                                 const SearchDefaultInfo* sdi = nullptr)
 {
     std::vector<bool> is_legal(examined.size(), false);
     for (int li : legal) { if (li >= 0 && li < static_cast<int>(examined.size())) { is_legal[li] = true; } }
     DecisionJson d(os, decision_index);
     d.Type("dig").Source(source).Turn(s).Board(s).HeuristicDefault(heuristic_default);
+    WriteSearchDefaultJson(d, os, sdi);
     const bool convoke_body = source.find("Sprout Swarm (convoke ") == 0;
     // The ROLE of a bare-name site (DigRoleScope, core/GameLogger.h): what the frame asks when the source alone
     // cannot say. Absent for every tagged source, so those frames are byte-identical to before.
@@ -7725,6 +7759,46 @@ struct ClaudePlayHarness
               "carried it. This is recorded as an enumeration gap, not a clean play.");
     }
 
+    // ---- THE SEARCH-BACKED RESOLUTION DEFAULT (--search-defaults; the play viewer passes it) ----------------------
+    // USER 2026-12-13 (Donate references): "A lot of the recommendations in Donate games don't make sense for Ponder,
+    // Preordain or Brainstorm." A Ponder order / shuffle, a Preordain scry and a Brainstorm put-back used to default to
+    // the provider's static rule (HeuristicTopDisposition / PutBackCandidates' candidate 0), while autonomous play
+    // SEARCHES those answers. Under this flag the frame's default is instead the answer the SHIPPED search values best
+    // from the state each answer leaves, valued WITHOUT clairvoyance: every answer is resolved on copies of the state
+    // the spell began resolving from (HumanDrawSpellSnapshot) whose unknown library positions are re-randomised
+    // (sd_samples blind samples, common to every answer), then valued by the deck's shipped play search
+    // (AIEngine::ValueHumanResolutionSample; sd_depth / sd_budget_ms = the deck's play settings). The human's whole
+    // menu is valued (no resolution prune): a prune restricts what the SEARCH explores, not what a human may pick.
+    // Ties keep the static rule's pick. Each (answer, sample) runs on a FRESH thread with a fresh engine (at most
+    // sd_threads at once), so the result is independent of the thread count and the real game's thread is untouched.
+    // Off by default: autonomous play, every tier and every reference replay without the flag are byte-identical.
+    bool search_defaults = false;
+    int  sd_depth        = 5;
+    int  sd_budget_ms    = 20;
+    int  sd_max_turns    = 20;
+    int  sd_samples      = 4;
+    int  sd_threads      = 1;   // resolved from MTG_SEARCH_DEFAULT_THREADS (0 / unset = every usable CPU)
+    // Per-resolution memo (keyed by the snapshot serial and the answer): a Brainstorm's second put-back frame and an
+    // interactive child's re-test of a frame reuse the first frame's work.
+    std::map<std::pair<std::uint64_t, std::string>, std::pair<double, double>> sd_memo;
+    struct SdAnswer
+    {
+        std::string    key;            // the answer's identity (option signature / put-back pair classes)
+        TopDisposition disp;           // a look's disposition
+        int            pb_top    = -1; // a put-back pair: the card numbers put on top / second
+        int            pb_second = -1;
+    };
+    // (mean win turn, mean tie-break) per answer, or an empty vector when the snapshot does not apply.
+    std::vector<std::pair<double, double>> SearchDefaultValues(const HumanDrawSpellSnapshot& snap, int known_top,
+                                                               bool is_pre, const std::vector<SdAnswer>& answers);
+    // The look frames (scry / Ponder reorder): fills `out` and returns the default option index, or `static_def`
+    // when the search does not apply to this look.
+    int SearchTopDefault(const GameState& s, const std::vector<Card>& looked, LookKind kind,
+                         const std::vector<TopOption>& opts, int static_def, SearchDefaultInfo& out);
+    // The put-back frames ("(put back: top)" / "(put back: second)"): the examined index to default to.
+    int SearchPutBackDefault(const GameState& s, int controller, const std::string& source,
+                             const std::vector<Card>& examined, int static_def, SearchDefaultInfo& out);
+
   private:
     // Install() in five parts, grouped by how a chooser gets its answer. Member functions, so
     // each chooser still captures only `this`.
@@ -8237,6 +8311,261 @@ void ClaudePlayHarness::InstallEngineChoosers(AIEngine& ai)
 
 // Resolution-time choosers that share the positional --choices stream: look-at-top dispositions
 // (scry / surveil / reorder) and board-click targeting.
+// ---- THE SEARCH-BACKED RESOLUTION DEFAULT (see the members) -------------------------------------------------------
+static std::uint64_t SdMix(std::uint64_t h, std::uint64_t v)
+{
+    h ^= v + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2);
+    h *= 0x100000001b3ull;
+    return h ^ (h >> 29);
+}
+
+std::vector<std::pair<double, double>> ClaudePlayHarness::SearchDefaultValues(
+    const HumanDrawSpellSnapshot& snap, int known_top, bool is_pre, const std::vector<SdAnswer>& answers)
+{
+    std::vector<std::pair<double, double>> out(answers.size(), { 0.0, 0.0 });
+    if (profile == nullptr || snap.def == nullptr || answers.empty()) { return {}; }
+    const int samples = std::max(1, sd_samples);
+    // ONE blind sample per sample index, COMMON to every answer (the keyed refill keeps the unknown cards' relative
+    // order), so answers differ by what they do, not by sample noise. Keyed off the visible state only.
+    const int me = snap.entry.controller_index;
+    std::uint64_t base = SdMix(0x5EA4C4DEF0ull, snap.pre.game_seed);
+    base = SdMix(base, static_cast<std::uint64_t>(snap.pre.TurnSeq()));
+    base = SdMix(base, static_cast<std::uint64_t>(snap.entry.source.m_number));
+    base = SdMix(base, static_cast<std::uint64_t>(snap.pre.players[static_cast<std::size_t>(me)].library.size()));
+    for (const Card& c : snap.pre.players[static_cast<std::size_t>(me)].hand)
+    { base = SdMix(base, static_cast<std::uint64_t>(c.m_number)); }
+    std::vector<std::size_t> todo;
+    for (std::size_t a = 0; a < answers.size(); ++a)
+    {
+        const auto it = sd_memo.find({ snap.serial, answers[a].key });
+        if (it != sd_memo.end()) { out[a] = it->second; } else { todo.push_back(a); }
+    }
+    const std::size_t njobs = todo.size() * static_cast<std::size_t>(samples);
+    std::vector<int>       win(njobs, 0);
+    std::vector<long long> tie(njobs, std::numeric_limits<long long>::max());
+    std::atomic<std::size_t> next{ 0 };
+    auto run_job = [&](std::size_t job)
+    {
+        const SdAnswer& ans = answers[todo[job / static_cast<std::size_t>(samples)]];
+        const int j = static_cast<int>(job % static_cast<std::size_t>(samples));
+        AIEngine eng(*profile, sd_depth, sd_budget_ms);
+        eng.SetMaxTurns(sd_max_turns);
+        eng.SetSearchPostCombat(auto_second_main);
+        bool served = false;
+        TopChooser tc = [&ans, &served](const GameState& st, const std::string&, const std::vector<Card>& lk,
+                                        LookKind k) -> TopDisposition
+        {
+            if (!served) { served = true; return ans.disp; }
+            return HeuristicTopDisposition(st, lk, k);
+        };
+        int calls = 0;
+        DigChooser dc = [&ans, &calls](const GameState&, int, const std::string&, const std::vector<Card>& ex,
+                                       const std::vector<int>&, int hp) -> int
+        {
+            const int want = (calls++ == 0) ? ans.pb_top : ans.pb_second;
+            for (std::size_t e = 0; e < ex.size(); ++e) { if (ex[e].m_number == want) { return static_cast<int>(e); } }
+            return hp;
+        };
+        const bool pb = ans.pb_top >= 0;
+        try
+        {
+            win[job] = eng.ValueHumanResolutionSample(snap.pre, snap.entry, *snap.def, known_top, is_pre,
+                                                      SdMix(base, static_cast<std::uint64_t>(j) + 1),
+                                                      pb ? nullptr : &tc, pb ? &dc : nullptr, &tie[job]);
+        }
+        catch (const std::exception&) { win[job] = sd_max_turns + 1; }
+    };
+    // Every job on a FRESH thread (fresh thread-local search state => the value does not depend on which jobs shared
+    // a thread, so neither does the default), at most sd_threads at once.
+    const int lanes = std::max(1, std::min<int>(sd_threads, static_cast<int>(njobs)));
+    std::vector<std::thread> lane_threads;
+    for (int l = 0; l < lanes; ++l)
+    {
+        lane_threads.emplace_back([&]()
+        {
+            for (std::size_t job = next++; job < njobs; job = next++)
+            {
+                std::thread t(run_job, job);
+                t.join();
+            }
+        });
+    }
+    for (std::thread& t : lane_threads) { t.join(); }
+    for (std::size_t i = 0; i < todo.size(); ++i)
+    {
+        double w = 0.0, tb = 0.0;
+        for (int j = 0; j < samples; ++j)
+        {
+            const std::size_t job = i * static_cast<std::size_t>(samples) + static_cast<std::size_t>(j);
+            w  += static_cast<double>(win[job]);
+            tb += tie[job] == std::numeric_limits<long long>::max() ? 1e12 : static_cast<double>(tie[job]);
+        }
+        out[todo[i]] = { w / samples, tb / samples };
+        sd_memo[{ snap.serial, answers[todo[i]].key }] = out[todo[i]];
+    }
+    return out;
+}
+
+// Better = an earlier mean win turn, then the lower mean tie-break. Exact float ties keep the incumbent.
+static bool SdBetter(const std::pair<double, double>& a, const std::pair<double, double>& b)
+{
+    if (a.first < b.first - 1e-9) { return true; }
+    if (a.first > b.first + 1e-9) { return false; }
+    return a.second < b.second - 1e-9;
+}
+
+int ClaudePlayHarness::SearchTopDefault(const GameState& s, const std::vector<Card>& looked, LookKind kind,
+                                        const std::vector<TopOption>& opts, int static_def, SearchDefaultInfo& out)
+{
+    out = SearchDefaultInfo{};
+    const HumanDrawSpellSnapshot* snap = g_human_draw_spell;
+    if (!search_defaults || snap == nullptr || snap->def == nullptr || opts.size() < 2 || looked.empty()) { return static_def; }
+    // Only the spell's OWN look (Ponder's reorder, Preordain's scry), and only its first: the snapshot's library top
+    // must be exactly what is being looked at. A scry land's ETB look, a watcher's chained look, anything else keeps
+    // the static rule.
+    const bool own_look = (kind == LookKind::Reorder && snap->def->params.cast_reorder > 0)
+                       || (kind == LookKind::Scry    && snap->def->params.cast_scry    > 0);
+    if (!own_look) { return static_def; }
+    if (s.phase != Phase::PreCombatMain && s.phase != Phase::PostCombatMain) { return static_def; }
+    const Library& lib = snap->pre.players[static_cast<std::size_t>(snap->entry.controller_index)].library;
+    if (lib.size() < looked.size()) { return static_def; }
+    for (std::size_t i = 0; i < looked.size(); ++i)
+    { if (lib.RawAt(i).m_number != looked[i].m_number) { return static_def; } }
+    // Fold the options by WHAT THEY DO (identical copies in the look make identical options).
+    const int m = static_cast<int>(looked.size());
+    std::vector<SdAnswer> answers;
+    std::vector<int> answer_of(opts.size(), -1);
+    std::map<std::string, int> by_key;
+    for (std::size_t k = 0; k < opts.size(); ++k)
+    {
+        const TopDisposition& d = opts[k].disp;
+        std::string key = d.shuffle ? "shuffle" : "top:";
+        if (!d.shuffle)
+        {
+            std::vector<char> on(static_cast<std::size_t>(m), 0);
+            for (int idx : d.top_order)
+            { if (idx >= 0 && idx < m && !on[static_cast<std::size_t>(idx)]) { on[static_cast<std::size_t>(idx)] = 1; key += looked[static_cast<std::size_t>(idx)].m_name.str() + ","; } }
+            key += "|away:";
+            for (int i = 0; i < m; ++i) { if (!on[static_cast<std::size_t>(i)]) { key += looked[static_cast<std::size_t>(i)].m_name.str() + ","; } }
+        }
+        const auto it = by_key.find(key);
+        if (it != by_key.end()) { answer_of[k] = it->second; continue; }
+        answer_of[k] = static_cast<int>(answers.size());
+        by_key[key] = answer_of[k];
+        SdAnswer a;
+        a.key  = key;
+        a.disp = d;
+        answers.push_back(std::move(a));
+    }
+    if (answers.size() < 2) { return static_def; }
+    const std::vector<std::pair<double, double>> vals =
+        SearchDefaultValues(*snap, m, s.phase == Phase::PreCombatMain, answers);
+    if (vals.size() != answers.size()) { return static_def; }
+    int best = (static_def >= 0 && static_def < static_cast<int>(opts.size())) ? static_def : 0;
+    for (std::size_t k = 0; k < opts.size(); ++k)
+    { if (SdBetter(vals[static_cast<std::size_t>(answer_of[k])], vals[static_cast<std::size_t>(answer_of[static_cast<std::size_t>(best)])])) { best = static_cast<int>(k); } }
+    out.on = true;
+    out.static_default = static_def;
+    out.depth = sd_depth; out.budget_ms = sd_budget_ms; out.samples = std::max(1, sd_samples);
+    out.values.assign(opts.size(), std::numeric_limits<double>::quiet_NaN());
+    for (std::size_t k = 0; k < opts.size(); ++k) { out.values[k] = vals[static_cast<std::size_t>(answer_of[k])].first; }
+    return best;
+}
+
+int ClaudePlayHarness::SearchPutBackDefault(const GameState& s, int controller, const std::string& source,
+                                            const std::vector<Card>& examined, int static_def,
+                                            SearchDefaultInfo& out)
+{
+    out = SearchDefaultInfo{};
+    const HumanDrawSpellSnapshot* snap = g_human_draw_spell;
+    if (!search_defaults || snap == nullptr || snap->def == nullptr || examined.empty()) { return static_def; }
+    const bool top_slot    = source.find("(put back: top)")    != std::string::npos;
+    const bool second_slot = source.find("(put back: second)") != std::string::npos;
+    if (!top_slot && !second_slot) { return static_def; }
+    // Brainstorm's shape (draw, then put back TWO, top first); a put-back-as-discard (Careful Study) is not this.
+    if (snap->def->params.put_back_from_hand != 2 || snap->def->params.post_draw_discard > 0) { return static_def; }
+    if (snap->entry.controller_index != controller) { return static_def; }
+    if (s.phase != Phase::PreCombatMain && s.phase != Phase::PostCombatMain) { return static_def; }
+    const Player& hp = s.players[static_cast<std::size_t>(controller)];
+    // The eligible hand; at the second slot, the one eligible card no longer examined is the one put on top.
+    std::vector<const Card*> elig;
+    for (const Card& c : hp.hand) { if (PutBackEligible(c)) { elig.push_back(&c); } }
+    auto examined_has = [&](int num)
+    { for (const Card& c : examined) { if (c.m_number == num) { return true; } } return false; };
+    int top_num = -1;
+    if (second_slot)
+    {
+        for (const Card* c : elig)
+        {
+            if (examined_has(c->m_number)) { continue; }
+            if (top_num >= 0) { return static_def; }   // more than one missing: not the shape we know
+            top_num = c->m_number;
+        }
+        if (top_num < 0) { return static_def; }
+    }
+    // Identity classes (PutBackClassKey: the put-back fold's own), members in hand order.
+    struct Cls { std::uint64_t key; std::vector<int> nums; };
+    std::vector<Cls> classes;
+    auto class_of = [&](const Card& c) -> std::uint64_t { return PutBackClassKey(s, c); };
+    for (const Card* c : elig)
+    {
+        if (second_slot && c->m_number == top_num) { continue; }
+        const std::uint64_t k = class_of(*c);
+        auto it = std::find_if(classes.begin(), classes.end(), [&](const Cls& x) { return x.key == k; });
+        if (it == classes.end()) { classes.push_back({ k, { c->m_number } }); } else { it->nums.push_back(c->m_number); }
+    }
+    std::uint64_t top_key = 0;
+    if (second_slot) { for (const Card* c : elig) { if (c->m_number == top_num) { top_key = class_of(*c); } } }
+    std::vector<SdAnswer> answers;
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> answer_cls;   // (top class, second class)
+    auto add = [&](std::uint64_t ka, int a, std::uint64_t kb, int b)
+    {
+        SdAnswer x;
+        x.key = "pb:" + std::to_string(ka) + ">" + std::to_string(kb);
+        x.pb_top = a; x.pb_second = b;
+        answers.push_back(std::move(x));
+        answer_cls.push_back({ ka, kb });
+    };
+    if (top_slot)
+    {
+        for (const Cls& ca : classes)
+            for (const Cls& cb : classes)
+            {
+                if (&ca == &cb) { if (ca.nums.size() >= 2) { add(ca.key, ca.nums[0], cb.key, ca.nums[1]); } continue; }
+                add(ca.key, ca.nums[0], cb.key, cb.nums[0]);
+            }
+    }
+    else
+    {
+        for (const Cls& cb : classes) { add(top_key, top_num, cb.key, cb.nums[0]); }
+    }
+    if (answers.size() < 2) { return static_def; }
+    const std::vector<std::pair<double, double>> vals =
+        SearchDefaultValues(*snap, SpellDrawCount(snap->pre, snap->def->params), s.phase == Phase::PreCombatMain, answers);
+    if (vals.size() != answers.size()) { return static_def; }
+    // Each examined card's value: the best pair it heads (top slot), or the pair it completes (second slot).
+    const double inf = std::numeric_limits<double>::infinity();
+    std::vector<std::pair<double, double>> per(examined.size(), { inf, inf });
+    for (std::size_t e = 0; e < examined.size(); ++e)
+    {
+        const std::uint64_t k = class_of(examined[e]);
+        for (std::size_t a = 0; a < answers.size(); ++a)
+        {
+            const bool mine = top_slot ? answer_cls[a].first == k : answer_cls[a].second == k;
+            if (mine && SdBetter(vals[a], per[e])) { per[e] = vals[a]; }
+        }
+    }
+    int best = (static_def >= 0 && static_def < static_cast<int>(examined.size())) ? static_def : 0;
+    for (std::size_t e = 0; e < examined.size(); ++e)
+    { if (SdBetter(per[e], per[static_cast<std::size_t>(best)])) { best = static_cast<int>(e); } }
+    out.on = true;
+    out.static_default = static_def;
+    out.depth = sd_depth; out.budget_ms = sd_budget_ms; out.samples = std::max(1, sd_samples);
+    out.values.assign(examined.size(), std::numeric_limits<double>::quiet_NaN());
+    for (std::size_t e = 0; e < examined.size(); ++e) { if (per[e].first != inf) { out.values[e] = per[e].first; } }
+    return best;
+}
+
 void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
 {
     (void)ai;
@@ -8255,25 +8584,35 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             {
                 if (opts[i].disp.shuffle == hd.shuffle && opts[i].disp.top_order == hd.top_order) { def = static_cast<int>(i); break; }
             }
+            // --search-defaults: the search-backed default, computed only where it is read -- the emitted frame,
+            // a reply that takes the default, and the saved trace -- never for a recorded pick replayed silently.
+            const int static_def = def;
+            SearchDefaultInfo sdi;
+            bool sd_done = false;
+            auto search_def = [&]()
+            {
+                if (!sd_done) { sd_done = true; def = SearchTopDefault(s, looked, kind, opts, static_def, sdi); }
+                return def;
+            };
             int di = static_cast<int>(cursor);
         claude_retry_6:  // --interactive: new picks arrived on stdin; re-test the consume branch
             if (cursor < choices.size())
             {
                 int chosen = choices[cursor++];
                 ++decisions_made;
-                if (chosen < 0 || chosen >= static_cast<int>(opts.size())) { chosen = def; }
+                if (chosen < 0 || chosen >= static_cast<int>(opts.size())) { chosen = search_def(); }
                 if (!log_dir.empty())
                 {
                     std::ostringstream ss;
                     ss << "{ \"chosen\": " << chosen << ", \"decision\": ";
-                    WriteTopDecisionJson(ss, s, source, looked, kind, opts, def, di);
+                    WriteTopDecisionJson(ss, s, source, looked, kind, opts, search_def(), di, &sdi);
                     ss << "}";
                     trace.push_back(ss.str());
                 }
                 return opts[chosen].disp;
             }
             std::cout << "<<<CLAUDE_DECISION>>>\n";
-            WriteTopDecisionJson(std::cout, s, source, looked, kind, opts, def, di);
+            WriteTopDecisionJson(std::cout, s, source, looked, kind, opts, search_def(), di, &sdi);
             std::cout << "<<<END_DECISION>>>\n";
             std::cout.flush();
             if (AwaitMoreChoices()) { goto claude_retry_6; }
@@ -9017,7 +9356,22 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
         [this](const GameState& s, int controller, const std::string& source,
             const std::vector<Card>& examined, const std::vector<int>& legal, int heuristic_pick) -> int
         {
-            (void)controller;
+            // --search-defaults: a Brainstorm put-back frame's default is the search's (SearchPutBackDefault),
+            // computed only where it is read (the emitted frame, a -1 reply, the saved trace). Every other dig frame,
+            // and every frame without the flag, keeps the engine's pick untouched.
+            const bool putback_frame = search_defaults && source.find("(put back: ") != std::string::npos;
+            SearchDefaultInfo sdi;
+            bool sd_done = false;
+            int  sd_pick = heuristic_pick;
+            auto search_def = [&]()
+            {
+                if (putback_frame && !sd_done)
+                {
+                    sd_done = true;
+                    sd_pick = SearchPutBackDefault(s, controller, source, examined, heuristic_pick, sdi);
+                }
+                return sd_pick;
+            };
             int di = static_cast<int>(cursor);
         claude_retry_11:  // --interactive: new picks arrived on stdin; re-test the consume branch
             if (cursor < choices.size())
@@ -9027,18 +9381,21 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
                 bool ok = (chosen == -1);
                 for (int li : legal) { if (li == chosen) { ok = true; break; } }
                 if (!ok) { chosen = heuristic_pick; }
+                // "Take the AI's pick" (-1) takes the default the frame SHOWED. Without the flag -1 passes through and
+                // the resolver applies its own default, exactly as before.
+                if (chosen == -1 && putback_frame) { chosen = search_def(); }
                 if (!log_dir.empty())
                 {
                     std::ostringstream ss;
                     ss << "{ \"chosen\": " << chosen << ", \"decision\": ";
-                    WriteDigDecisionJson(ss, s, source, examined, legal, heuristic_pick, di);
+                    WriteDigDecisionJson(ss, s, source, examined, legal, search_def(), di, &sdi);
                     ss << "}";
                     trace.push_back(ss.str());
                 }
                 return chosen;
             }
             std::cout << "<<<CLAUDE_DECISION>>>\n";
-            WriteDigDecisionJson(std::cout, s, source, examined, legal, heuristic_pick, di);
+            WriteDigDecisionJson(std::cout, s, source, examined, legal, search_def(), di, &sdi);
             std::cout << "<<<END_DECISION>>>\n";
             std::cout.flush();
             if (AwaitMoreChoices()) { goto claude_retry_11; }
@@ -10485,7 +10842,8 @@ static int RunClaudePlay(const Decklist& deck, const MulliganProfile& profile,
                          const std::string& full_enum_spec = "",
                          int auto_depth = -1, int auto_budget_ms = -1,
                          bool legacy_passive_opponent_lands = false,
-                         bool legacy_shared_shuffle_ordinal = false)
+                         bool legacy_shared_shuffle_ordinal = false,
+                         bool search_defaults = false)
 {
     g_play_magus_upkeep_prompt = magus_upkeep_prompt;
     GameState state = GoldFishRunner::SetupGame(deck, seed, game_index,
@@ -10574,6 +10932,19 @@ static int RunClaudePlay(const Decklist& deck, const MulliganProfile& profile,
     h.auto_depth           = auto_depth;
     h.auto_budget_ms       = auto_budget_ms;
     h.auto_second_main     = GoldFishRunner::DeckUsesSecondMain(deck);
+    // --search-defaults (see ClaudePlayHarness::search_defaults): valued at the deck's SHIPPED play settings, never the
+    // viewer's --depth (0), over this game's horizon. MTG_SEARCH_DEFAULT_SAMPLES / _THREADS tune the cost.
+    if (search_defaults)
+    {
+        const PlaySettings ps = ResolvePlaySettings(profile, -1, -1, false);
+        h.search_defaults = true;
+        h.sd_depth        = ps.depth;
+        h.sd_budget_ms    = ps.budget_ms;
+        h.sd_max_turns    = max_turns;
+        h.sd_samples      = std::max(1, EnvInt("MTG_SEARCH_DEFAULT_SAMPLES", 4));
+        h.sd_threads      = concurrency_util::ResolveWorkerThreads(EnvInt("MTG_SEARCH_DEFAULT_THREADS", 0));   // 0 = every usable CPU
+        g_human_draw_spell_snapshots = true;
+    }
     // Belt-and-braces (see g_play_hooks_installed): this process drives human choosers, so it must
     // never take the pause fast path even if a future chooser is installed outside Install().
     g_play_hooks_installed = true;
@@ -10587,6 +10958,7 @@ static int RunClaudePlay(const Decklist& deck, const MulliganProfile& profile,
     if (const int st = EnvInt("MTG_CLAUDE_STOP_AFTER_TURN", 0); st > 0) { engine.SetStopAfterTurn(st); }
     int win_turn = engine.RunGame(state, max_turns);
     ClearClaudePlayChoosers(/*keep_sinks=*/false);
+    g_human_draw_spell_snapshots = false;
     if (log_then_auto)
     {
         then_auto_logger.EndGame(win_turn);
@@ -12727,6 +13099,7 @@ int main(int argc, char* argv[])
     std::string choices_str;          // comma-separated plan indices for --claude-play
     bool        play_interactive = false;   // --interactive: viewer persistent-child mode
     bool        choices_then_auto = false;  // --choices-then-auto: search plays on after the prefix
+    bool        search_defaults   = false;  // --search-defaults: search-backed resolution defaults (the play viewer)
     bool        legacy_passive_opponent_lands = false; // replay references recorded before opponent land play
     bool        legacy_shared_shuffle_ordinal = false; // replay references recorded before the opponent's own shuffle ordinal
     std::string firebreathe_str;      // #4: "turn:count,..." firebreathe-amount side-channel (turn-keyed)
@@ -12771,6 +13144,7 @@ int main(int argc, char* argv[])
         if (flag == "--claude-play")         { claude_play = true; continue; }
         if (flag == "--interactive")         { play_interactive = true; continue; }   // viewer persistent-child mode (value-less; see ClaudePlayHarness::AwaitMoreChoices)
         if (flag == "--choices-then-auto")   { choices_then_auto = true; continue; } // reference prefix, then the shipped search (see ClaudePlayHarness::then_auto)
+        if (flag == "--search-defaults")     { search_defaults = true; continue; }   // Ponder / Preordain / Brainstorm frames default to the search's answer (see ClaudePlayHarness::search_defaults)
         if (flag == "--exhaustive-keep")     { force_exhaustive_keep = true; continue; }
         if (flag == "--ignore-play-profile") { ignore_play_profile = true; continue; }
         if (flag == "--eval-draw")           { eval_on_play = false; continue; }
@@ -13088,7 +13462,7 @@ int main(int argc, char* argv[])
                                  jitte_str, jitte_prompt, force_attackers_str, tap_pref_str,
                                  play_interactive, choices_then_auto, full_enum_str,
                                  auto_depth, auto_budget_ms, legacy_passive_opponent_lands,
-                                 legacy_shared_shuffle_ordinal);
+                                 legacy_shared_shuffle_ordinal, search_defaults);
         }
 
         // Forced-mulligan replay (isolates play from mulligan/bottoming): reconstruct a recorded

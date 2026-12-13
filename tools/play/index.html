@@ -5003,6 +5003,20 @@ function cardMini(name, extraCls, ver){ return `<span class="cardmini ${extraCls
 // Look-at-top panel (#4/#5): IMAGE-based. Each disposition option is a row of card art — the cards
 // kept on top (left, numbered in their final order) then a divider and the cards binned to the
 // bottom/graveyard (right, dimmed). The AI's pick is tagged. Reveal-then-decide; no blind shuffle gate.
+// SEARCH-BACKED DEFAULTS (--search-defaults; main.cpp ClaudePlayHarness::search_defaults). When a Ponder / Preordain /
+// Brainstorm put-back frame's AI pick came from the search, say so and show each option's mean win turn (the search's
+// value over its blind samples; lower is better). Frames without the disclosure render exactly as before.
+function searchDefaultSub(d){
+  if (d.default_source!=='search') return '';
+  const sv=d.search_values||[], st=d.static_default;
+  const rule=(st!=null && st!==d.heuristic_default && sv[st]!=null)?` The deck rule's pick would be ≈T${Number(sv[st]).toFixed(2)}.`:'';
+  return `<div class="sub">AI pick = the search's best answer (depth ${d.search_depth}, ${d.search_samples} blind samples of the unknown library; ≈T = mean win turn, lower is better).${rule}</div>`;
+}
+function searchValueTag(d, i){
+  if (d.default_source!=='search') return '';
+  const v=(d.search_values||[])[i];
+  return v==null?'':`<span class="lbl" title="the search's mean win turn after this answer">≈T${Number(v).toFixed(2)}</span>`;
+}
 function lookPanelHtml(d, dec){
   if (dec==='bottom_order') {
     let h=`<h3>Order Kaboom! reveals — ${esc(d.source||'')}</h3>`+
@@ -5023,11 +5037,12 @@ function lookPanelHtml(d, dec){
      :dec==='surveil'?'Kept cards (left) stay on top; the rest (right) go to the graveyard.'
      :dec==='exile_reorder'?'Kept cards (left) go back on top in that order; the rest (right) are exiled.'
      :'Choose the order to put them back on top (left→right), or shuffle them away.'}</div>`;
+  h+=searchDefaultSub(d);
   h+=`<div class="optgrid">`;
   (d.options||[]).forEach(o=>{
     const def=o.index===d.heuristic_default;
     if (o.shuffle){
-      h+=`<button class="optcard shuffle${def?' def':''}" data-opt="${o.index}">⤮ Shuffle them away${def?'  ·  AI default':''}</button>`;
+      h+=`<button class="optcard shuffle${def?' def':''}" data-opt="${o.index}">⤮ Shuffle them away${def?'  ·  AI default':''}${searchValueTag(d,o.index)}</button>`;
       return;
     }
     const tops=(o.top||[]).map((n,i)=>`<span class="cardmini" data-name="${esc(n)}"><span class="gi">${i+1}</span>`+
@@ -5036,6 +5051,7 @@ function lookPanelHtml(d, dec){
     h+=`<button class="optcard${def?' def':''}" data-opt="${o.index}">`+
        `<span class="lbl">top</span><span class="grp top">${tops||'<span class="lbl">— none —</span>'}</span>`+
        (aways?`<span class="div">▸ ${esc(awayWord)}</span><span class="grp away">${aways}</span>`:'')+
+       searchValueTag(d,o.index)+
        (def?`<span class="deftag">AI pick</span>`:'')+`</button>`;
   });
   return h+`</div>`;
@@ -5179,11 +5195,13 @@ function digPanelHtml(d){
     h+=`<div class="sub">${top
       ?'Choose the card to put on <b>top</b> of your library — it is the next card you draw. You then choose the card to go beneath it.'
       :'Choose the card to go <b>beneath</b> the one you just put back — it is the second card you draw.'}</div>`;
+    h+=searchDefaultSub(d);
     h+=`<div class="tutgrid">`;
     (d.examined||[]).forEach(c=>{
       const def=c.index===d.heuristic_default;
       h+=`<span class="cardmini tdig${def?' def':''}" data-opt="${c.index}" data-name="${esc(c.name)}" title="${esc(c.name)} — put it back">`+
          `<img loading="lazy" src="${scryImg(c.name,'small')}" onerror="this.style.opacity=.15"/><em>${esc(c.name)}</em>`+
+         searchValueTag(d,c.index)+
          (def?`<span class="deftag">AI pick</span>`:'')+`</span>`;
     });
     h+=`</div><div class="pbtns" style="margin-top:10px"><span class="spacer"></span>`+

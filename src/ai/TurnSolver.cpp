@@ -86892,6 +86892,19 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // class. The only differences are the count (chosen_x, not params.draw) and the resolver
             // (PerformDrawX: an over-draw is a loss, CR 104.3c) -- see `is_drawx` below.
             const bool is_drawx = (def.tmpl == CardTemplate::DrawX);
+            // The viewer's search-backed resolution default (HumanDrawSpellScope, SpellEffects.h): the state this
+            // spell starts resolving from, kept only at a real human-play resolution under --search-defaults.
+            // Executor twin: EffectHandler::ResolveDrawSpell.
+            std::optional<HumanDrawSpellScope> human_draw_snap;
+            if (g_human_draw_spell_snapshots)
+            {
+                StackEntry se;
+                se.type             = StackEntry::EntryType::Spell;
+                se.source           = krark_cast_card;
+                se.controller_index = state.active_player_index;
+                if (ponder_keep >= 0) { se.ponder_keep = ponder_keep; }
+                human_draw_snap.emplace(state, se, def);
+            }
             // Expressive Iteration: look 3 -> 1 hand / 1 exiled-staged-this-turn / 1 bottom (its own
             // model). Mirrors EffectHandler::ResolveDrawSpell (lockstep). The breakpoint re-solve
             // below then plays the staged (this-turn-only) card.

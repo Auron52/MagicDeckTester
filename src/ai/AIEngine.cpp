@@ -2245,6 +2245,45 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
     return best_r;
 }
 
+// THE VIEWER'S SEARCH-BACKED RESOLUTION DEFAULT -- one (answer, blind sample) evaluation. See the declaration; the
+// harness (main.cpp ClaudePlayHarness::SearchDefault*) runs each on a fresh thread with a fresh engine, so nothing
+// here touches the real game's thread (its choosers, sinks, memos and searched-play flag are that thread's own).
+int AIEngine::ValueHumanResolutionSample(const GameState& pre, const StackEntry& entry, const CardDefinition& def,
+                                         int known_top, bool is_pre_combat, std::uint64_t sample_key,
+                                         TopChooser* top, DigChooser* dig, long long* tie_out)
+{
+    if (tie_out != nullptr) { *tie_out = std::numeric_limits<long long>::max(); }
+    GameState c = pre;
+    // What the player has SEEN when he answers is known: the look / the draws (the top `known_top` positions of the
+    // library the spell resolves from). Everything else he does not know is re-randomised, once per sample.
+    {
+        Library& lib = c.players[static_cast<std::size_t>(entry.controller_index)].library;
+        const int known = std::min(known_top, static_cast<int>(lib.size()));
+        for (int i = 0; i < known; ++i) { lib.NoteKnownAt(static_cast<std::size_t>(i)); }
+    }
+    blindsearch::BlindInPlace(c, sample_key);
+    // The SHIPPED engine from here on: the resolution with the scripted answer, then the search.
+    ExecutorMenuScope _shipped;
+    {
+        RevealLogPause _rlp;            // no log / sink / chooser of any real game on this thread
+        ScriptedTopChoice _stc(-1);     // the answer comes from the scripted choosers, never a pin
+        ScriptedReorder   _sro(-1);
+        ScriptedPutBack   _spb(-1);
+        g_play_top_chooser = top;
+        g_play_dig_chooser = dig;
+        EffectHandler::Resolve(c, entry, def);
+        g_play_top_chooser = nullptr;
+        g_play_dig_chooser = nullptr;
+    }
+    if (OpponentHasLost(c)) { return c.turn_number; }
+    SearchBudget b = DecisionBudget();
+    int win = m_max_turns + 1, sub = 0;
+    (void)TurnSolver::SolveWithLookahead(c, is_pre_combat, m_lookahead_depth, m_max_turns, &b, true,
+                                         m_search_post_combat, nullptr, &win, &sub);
+    if (tie_out != nullptr) { *tie_out = TurnSolver::LastCommittedTieBreak(); }
+    return win > 0 ? win : m_max_turns + 1;
+}
+
 int AIEngine::RolloutWinTurn(GameState trial, int max_turns, int* lands_out)
 {
     return RolloutWinTurnFrom(std::move(trial), max_turns, GameEngine::ResumeAt::NewTurn, lands_out);

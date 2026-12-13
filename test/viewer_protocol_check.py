@@ -827,6 +827,11 @@ def _replay_argv_env(deck, prof, seed, gi, choices, force, extra, max_turns, val
         args += ["--force-mulligan", force]
     if extra:
         args += extra
+    # VPC_SEARCH_DEFAULTS=1 (diagnostic, default off): replay with the play viewer's --search-defaults, so the
+    # sweep can show that the viewer's search-backed Ponder / Preordain / Brainstorm defaults move no reference
+    # (a recorded pick never reads a default; only an unrecorded frame answered by engine_default could).
+    if os.environ.get("VPC_SEARCH_DEFAULTS", "0") == "1":
+        args += ["--search-defaults"]
     env = dict(os.environ, MTG_PLAY_PLANS_CAP="0")
     if valve:
         env["MTG_VIEWER_PLAN_CAP_POSITIONS"] = str(valve)

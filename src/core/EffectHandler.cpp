@@ -1346,6 +1346,10 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
                                       const CardDefinition& def)
 {
     Player& controller = state.players[entry.controller_index];
+    // The viewer's search-backed resolution default (HumanDrawSpellScope, SpellEffects.h): real human-play
+    // resolutions under --search-defaults only. Rollout twin: apply_one's DrawSpell branch.
+    std::optional<HumanDrawSpellScope> human_draw_snap;
+    if (g_human_draw_spell_snapshots) { human_draw_snap.emplace(state, entry, def); }
     int n = SpellDrawCount(state, def.params);
     if (def.params.wheel_discard_hands_then_draw)
     { PerformWheelDiscardHands(state, entry.controller_index); }

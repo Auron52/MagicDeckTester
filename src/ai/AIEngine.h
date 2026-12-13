@@ -590,6 +590,21 @@ public:
     // candidate's resulting state values best (ties to the lower rank), or -1 to keep the plan's pin.
     int BlindChooseDrawSpell(const GameState& state, const StackEntry& entry, const CardDefinition& def,
                              bool is_pre_combat);
+    // THE VIEWER'S SEARCH-BACKED RESOLUTION DEFAULT (claude-play --search-defaults; never called by autonomous play).
+    // Values ONE answer to a human resolution decision of a draw spell -- a Ponder order or shuffle, a Preordain
+    // scry, a Brainstorm put-back pair -- on ONE blind sample: `pre` is the state the spell began resolving from
+    // (HumanDrawSpellSnapshot), `known_top` the library positions the player has SEEN when he answers (the look, or
+    // the draws). The copy's library keeps those (and every position the player already knew) and re-randomises the
+    // rest by `sample_key` (Library::BlindUnknownOrder, the known-respecting blind search), its shuffles salted
+    // apart from the real ones -- so a shuffle's result and every undrawn card stay unknown. The spell then resolves
+    // with the answer scripted through `top` / `dig` (installed as this thread's play choosers for the resolution
+    // only), and the SHIPPED search (this engine's depth and budget, the executor's menu: human-play widening and
+    // MTG_UNPRUNED closed) values the state it leaves. Returns the win turn (m_max_turns + 1 = none in the horizon);
+    // `tie_out` gets the search's graded no-win tie-break (LOWER = better; leafeval kInvalid when ungraded). Run it
+    // on a thread of its own: it leaves this thread's search state (memos, searched-play flag) as the search left it.
+    int ValueHumanResolutionSample(const GameState& pre, const StackEntry& entry, const CardDefinition& def,
+                                   int known_top, bool is_pre_combat, std::uint64_t sample_key,
+                                   TopChooser* top, DigChooser* dig, long long* tie_out);
 private:
 
     // Discards up to `count` lands from hand to Land's Edge at `rate` damage each.
