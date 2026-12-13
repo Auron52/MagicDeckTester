@@ -9,6 +9,7 @@
 #include "../ai/EscStats.h"
 #include "../ai/manasolve/Play.h"     // the mana-solver spike: prototype A in play (per-game line)
 #include "../ai/manasolve/Shadow.h"   // H5: the mana-solver spike's per-game site timers
+#include "../ai/manasolve/ResourceSolver.h"   // MTG_MANA_MEM_STATS cache census
 #include "../core/GameLogger.h"
 #include "../core/SpellEffects.h"   // MTG_PREPAY_WILD_AUDIT per-game counts (t_pwt_game_*)
 #include "../core/EnvFlags.h"
@@ -784,6 +785,89 @@ struct WorkItem
     int job;
     int game;
 };
+
+#if defined(__linux__)
+// jemalloc's control interface (the Linux build links jemalloc, CMakeLists MTG_USE_FAST_ALLOC). Weak: absent (another
+// allocator) = null, and the census prints zeros.
+extern "C" int mallctl(const char*, void*, std::size_t*, void*, std::size_t) __attribute__((weak));
+#endif
+namespace {
+// MTG_MANA_MEM_STATS=1 (diagnostic, default off): every MTG_MANA_MEM_EVERY games (default 200) a worker prints the entry
+// counts of prototype A's per-thread cross-game caches beside the process RSS, jemalloc's process totals and THIS
+// thread's net bytes (allocated - deallocated by the thread: what it holds, exact per thread at any worker count); after
+// its last game it releases each cache in turn and prints the bytes the thread freed doing it (exact per thread). Linux
+// + jemalloc only (elsewhere the byte figures are 0). Never changes play (MTG_MANA_MEM_RELEASE: see the census call).
+std::uint64_t JeU64(const char* name)
+{
+#if defined(__linux__)
+    if (mallctl == nullptr) { return 0; }
+    std::uint64_t v = 0; std::size_t sz = sizeof v;
+    if (mallctl(name, &v, &sz, nullptr, 0) != 0) { return 0; }
+    return v;
+#else
+    (void)name; return 0;
+#endif
+}
+std::size_t JeSz(const char* name)
+{
+#if defined(__linux__)
+    if (mallctl == nullptr) { return 0; }
+    std::size_t v = 0, sz = sizeof v;
+    if (mallctl(name, &v, &sz, nullptr, 0) != 0) { return 0; }
+    return v;
+#else
+    (void)name; return 0;
+#endif
+}
+void JeEpoch()
+{
+#if defined(__linux__)
+    if (mallctl == nullptr) { return; }
+    std::uint64_t e = 1; std::size_t sz = sizeof e;
+    mallctl("epoch", &e, &sz, &e, sz);
+#endif
+}
+long long ThreadNet() { return static_cast<long long>(JeU64("thread.allocated")) - static_cast<long long>(JeU64("thread.deallocated")); }
+long long ThreadFreed() { return static_cast<long long>(JeU64("thread.deallocated")); }
+void ManaMemCensus(std::size_t slot, long long games)
+{
+    JeEpoch();
+    std::string line = "[mana-mem] slot=" + std::to_string(slot) + " games=" + std::to_string(games)
+                     + " rss=" + std::to_string(membudget::CurrentRssBytes() >> 20) + "M alloc="
+                     + std::to_string(JeSz("stats.allocated") >> 20) + "M active=" + std::to_string(JeSz("stats.active") >> 20)
+                     + "M resident=" + std::to_string(JeSz("stats.resident") >> 20) + "M thread_net="
+                     + std::to_string(ThreadNet() >> 20) + "M";
+    for (int k = 0; k < manasolve::ResourceCacheKinds(); ++k)
+    { line += " " + std::string(manasolve::ResourceCacheName(k)) + "=" + std::to_string(manasolve::ResourceCacheEntries(k)); }
+    line += " landed=" + std::to_string(manasolve::play::LandedBoardsHeld()) + " est_memo="
+          + std::to_string(manasolve::ResourceCacheEstBytes(0) >> 10) + "K est_parts="
+          + std::to_string(manasolve::ResourceCacheEstBytes(2) >> 10) + "K est_cands="
+          + std::to_string(manasolve::ResourceCacheEstBytes(3) >> 10) + "K\n";
+    std::fputs(line.c_str(), stderr);
+}
+void ManaMemRelease(std::size_t slot, long long games)
+{
+    ManaMemCensus(slot, games);
+    std::string line = "[mana-mem-bytes] slot=" + std::to_string(slot) + " games=" + std::to_string(games);
+    // Candidates (3) before their parts (2): releasing a part releases its candidates with it.
+    static const int order[] = { 0, 1, 3, 2, 4, 5, 6, 7 };
+    for (int k : order)
+    {
+        const std::size_t n = manasolve::ResourceCacheEntries(k);
+        const long long f0 = ThreadFreed();
+        manasolve::ResourceCacheRelease(k);
+        const long long freed = ThreadFreed() - f0;
+        line += " " + std::string(manasolve::ResourceCacheName(k)) + "=" + std::to_string(freed >> 10) + "K/"
+              + std::to_string(n) + "(" + std::to_string(n > 0 ? freed / static_cast<long long>(n) : 0) + "B/e)";
+    }
+    const std::size_t nl = manasolve::play::LandedBoardsHeld();
+    const long long f0 = ThreadFreed();
+    manasolve::play::LandedBoardsRelease();
+    line += " landed=" + std::to_string((ThreadFreed() - f0) >> 10) + "K/" + std::to_string(nl)
+          + " thread_net_after=" + std::to_string(ThreadNet() >> 20) + "M\n";
+    std::fputs(line.c_str(), stderr);
+}
+}  // namespace
 
 // Report any game at or over this many ms (see the SLOW-GAME emission in the worker). A MILLISECOND
 // value, not a boolean, so it is getenv+parse rather than EnvOn -- same convention and same variable
@@ -2433,6 +2517,11 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
             int                        cached_job = -1;
             std::optional<AIEngine>    ai;
             std::optional<GameEngine>  engine;
+            static const bool s_mana_mem = EnvOn("MTG_MANA_MEM_STATS");
+            static const long long s_mana_mem_every = [] { const char* e = std::getenv("MTG_MANA_MEM_EVERY");
+                                                           const long long v = e != nullptr ? std::atoll(e) : 0;
+                                                           return v > 0 ? v : 200LL; }();
+            long long mana_mem_games = 0;
 
             for (;;)
             {
@@ -2674,6 +2763,14 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 int wt = engine->RunGame(state, job.max_turns);
                 manasolve::play::NoteResult(state, wt, global_gi);   // MTG_MANA_SOLVER_PLAY(_STATS) only
                 manasolve::shadow::GameEnd(job.name.c_str(), wi.game, static_cast<unsigned long long>(state.game_seed));
+                if (s_mana_mem && ++mana_mem_games % s_mana_mem_every == 0)
+                {
+                    // MTG_MANA_MEM_RELEASE=1 (diagnostic): release and measure every cache at each census instead of
+                    // only after the last game -- per-cache bytes at any point of the run, and (since the caches are
+                    // exact) an identity probe: the games must not change.
+                    static const bool s_mana_mem_release = EnvOn("MTG_MANA_MEM_RELEASE");
+                    if (s_mana_mem_release) { ManaMemRelease(slot, mana_mem_games); } else { ManaMemCensus(slot, mana_mem_games); }
+                }
                 escstats::t_job = nullptr; escstats::t_gi = -1;
                 // FREE TURNS (MTG_FREE_TURNS): one line per game that took any, so a measurement can report the
                 // credited win turn (wt) beside the RAW round (wt + free). Never printed with the flag off.
@@ -3156,6 +3253,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
             // every game runs on a worker, an unflushed batch reports all-zero counters rather than
             // no counters, which looks like a measured result. No-op unless MTG_PROFILE is defined.
             PROF_FLUSH_THREAD();
+            if (s_mana_mem) { ManaMemRelease(slot, mana_mem_games); }
         });
     }
     for (std::thread& th : threads) { th.join(); }

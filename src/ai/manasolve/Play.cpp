@@ -693,6 +693,9 @@ void NoteWalkPrice(bool credited, long long visits)
     if (credited) { ++t_walk_price.credits; t_walk_price.visits += visits; }
 }
 
+std::size_t LandedBoardsHeld() { return t_landed.size(); }
+void LandedBoardsRelease() { std::unordered_map<std::uint64_t, std::unique_ptr<GameState>>().swap(t_landed); }
+
 void GameBegin()
 {
     if (!On() && !AugmentOn() && !StatsOn()) { return; }
