@@ -45,7 +45,9 @@ do NOT join the push queue). Ledger: `docs/design/analysis-Buyback.md`, section 
   default ON; sound folds default ON with b0 byte-identity proof; delete an agent lever that measures worse.
 
 ## Remaining, in order
-1. Read perf3/rec (recovery of the 9 slower games) into the ledger if not done; name mechanisms for a sample.
+1. perf3/rec is in the ledger: 6 of 9 slower games recover; g29, g70, g59 (seeds 14029/14070/14059, gi = g, d5 b20)
+   do not. Name each one's prune (one flag on at a time, as for ab8 g30 in perf3/g30) and the first divergent turn
+   (--log-dir game logs), and bring them to the USER.
 2. If d5 is still > 3x: profile the `up` arm (`./build.sh profile`, perf to /tmp) to see what replaced KeepKeys/
    InternedName at the top; consider a per-state KeepKeys memo only if still hot.
 3. USER proposals in the ledger (convoke free bodies first = 18% of rollout units; third reducer; Exploration with no
