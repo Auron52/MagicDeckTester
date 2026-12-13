@@ -82976,6 +82976,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // the plan's own land block, so a top play that leaves another top behind for an extra drop arms
     // too. 0 (one bool test) for every deck without a play-from-top card.
     int top_at_section = PlayableTopLandNumber(state);
+    int spell_top_at_section = PlayableTopMerfolkNumber(state);
     // ...and the EXTRA-DROP half (Exploration; LandDropNewlyOpen), reset with the others. 0 for every other deck.
     int drops_at_section = TurnSolver::LandDropSnapshot(state);
     // ...and the GRAVEYARD-EQUIPMENT half (Forge Anew; EquipmentReturnedFromGraveyard), reset with
@@ -83828,6 +83829,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             seq_at_section  = g_hand_entry_seq;
         }
         top_at_section = PlayableTopLandNumber(state);   // ...and its library-top half (Courser)
+        spell_top_at_section = PlayableTopMerfolkNumber(state);
         drops_at_section = TurnSolver::LandDropSnapshot(state);   // ...and the extra-drop half (Exploration)
         gyeq_at_section = TurnSolver::GraveyardEquipmentNumbers(state);   // ...and Forge Anew's
         const bool class_on    = (BpSiteMask() & (1 << site)) != 0;
@@ -84731,6 +84733,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // ...and the LIBRARY-TOP twin (Courser of Kruphix): the playable top before this cast, for
         // TopLandNewlyPlayable at the arming site below. 0 (one bool test) without a play-from-top card.
         const int top_at_cast = PlayableTopLandNumber(state);
+        const int spell_top_at_cast = PlayableTopMerfolkNumber(state);
         // ...and the GRAVEYARD-EQUIPMENT twin (Forge Anew): the graveyard's Equipment before this
         // cast, for EquipmentReturnedFromGraveyard at the same arming site. Empty (no allocation)
         // for every deck without a graveyard-Equipment return.
@@ -88520,6 +88523,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             && !TurnSolver::ParamKeyedDrawClass(state, def)
             && (TurnSolver::HandGainedACard(hand_at_cast, state)
                 || TurnSolver::TopLandNewlyPlayable(top_at_cast, state, karoo_deferred)
+                || TopSpellNewlyPlayable(spell_top_at_cast, state)
                 // A graveyard Equipment returned to the battlefield (Forge Anew's ETB) is the same
                 // rule: a new equip option the plan's own Equip candidates could not see.
                 || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state)
@@ -88542,6 +88546,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             static const std::vector<int> kNoHand;
             const bool hand_gained = TurnSolver::HandGainedACard(hand_at_cast, state);
             const bool other_half  = hand_gained || TurnSolver::TopLandNewlyPlayable(top_at_cast, state, karoo_deferred)
+                || TopSpellNewlyPlayable(spell_top_at_cast, state)
                                   || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state);
             deferred_hand_before     = deferred_snapshot(other_half ? hand_at_cast : kNoHand);
             deferred_put_armed       = true;   // site 10, its own bit (see deferred_site_index)
@@ -91894,6 +91899,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         && ((g_hand_entry_seq != seq_at_section
              && TurnSolver::SectionHandGainedACard(hand_at_section, state))
             || TurnSolver::TopLandNewlyPlayable(top_at_section, state, karoo_deferred)
+            || TopSpellNewlyPlayable(spell_top_at_section, state)
             // the graveyard-Equipment half (Forge Anew), likewise outside the sequence pre-filter
             || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_section, state)
             // the extra-drop half (Exploration): a land played, another drop open, a land in hand
