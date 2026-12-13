@@ -4395,3 +4395,91 @@ TEST_CASE("resource solver: a recorded child keeps its repaired main payment")
     REQUIRE(OpponentHasLost(live));
     gamework::End();
 }
+
+TEST_CASE("resource solver: a selected child's recorded plan keeps the certificate the search paid it with")
+{
+    // fd1048, EldraziDisplacerFlicker 1517114 T4. The search certifies a node's plan BEFORE its apply records the
+    // continuation (bp_choice 0, no records) and scores a T4 kill: Overgrowth and Trace of Abundance on Kitchen,
+    // Kitchen tapped for {U} so Cloud of Faeries untaps it, then Emiel. The committed phase carries the recorded
+    // Brushland drop, which PlanCertificateScript refuses for a selected child, and the empty-child prefix bills
+    // Emiel's {3} blink past its script. The executor used to fall back to the old payer, tap Kitchen for {G},
+    // strand Cloud of Faeries and win on T5. It must install the search's own certificate and win this turn.
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(
+        "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod"));
+    const auto path = ResolveHeuristicDefaultsPath(
+        "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json");
+    MulliganProfile profile = LoadDeckProfile(path);
+    AttachExhaustiveSidecar(profile, path);
+    AttachEvalSidecar(profile, path);
+    AttachValueSidecar(profile, path);
+    for (auto flag : { heurarm::MANA_SOLVER_PLAY, heurarm::EDF_HOLD_EARLY_UNTAPPERS,
+                       heurarm::AA_HOLD_EARLY_LIFE }) { heurarm::t_arm[flag] = 0; }
+    for (auto flag : { heurarm::MANA_SOLVER_AUGMENT, heurarm::MANA_PLAN_CERT,
+                       heurarm::MANA_IDEAL_ORDER, heurarm::MANA_NATIVE_TAIL,
+                       heurarm::AUGMENT_NONBINDING_BOUND, heurarm::AUGMENT_NO_PLAN_PRICE,
+                       heurarm::AUGMENT_LAZY_CAND_RESET }) { heurarm::t_arm[flag] = 1; }
+    GameState state = GoldFishRunner::SetupGame(deck, 1517114, 1517114);
+    GoldFishRunner::PopulateOpponentSpawns(state, 1517114);
+    GoldFishRunner::AssignCardNumbers(state, GoldFishRunner::BuildCardNumbering(deck));
+    AIEngine ai(profile, 8, 0);
+    ai.SetSearchPostCombat(GoldFishRunner::DeckUsesSecondMain(deck));
+    GameEngine engine(ai);
+    engine.SetStopAfterTurn(3);
+    gamework::Begin(0);
+    REQUIRE(engine.RunGame(state, 8) == -1);
+    REQUIRE(state.turn_number == 3);
+    state.AdvanceTurnCounter();
+    MtgTestSeam::GeUntapStep(engine, state);
+    MtgTestSeam::GeUpkeepStep(engine, state);
+    MtgTestSeam::GeDrawStep(engine, state);
+    MtgTestSeam::GeBeginMainPhase(engine, state);
+    REQUIRE(state.turn_number == 4);
+    std::vector<int> hand;
+    for (const Card& c : state.players[0].hand) { hand.push_back(c.m_number); }
+    REQUIRE(hand == std::vector<int>{11, 23, 39, 47});   // Cloud of Faeries, Emiel, Overgrowth, Trace of Abundance
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget unlimited(0);
+    const auto line = TurnSolver::FullSearchLine(state, 8, 8, false, nullptr, &unlimited);
+    REQUIRE(line.win_turn == 4);
+    REQUIRE_FALSE(line.phases.empty());
+    const TurnSolver::Plan& plan = line.phases.front().plan;
+    REQUIRE(plan.mana_solver_added);
+    REQUIRE(plan.bp_choice == 0);
+    REQUIRE(plan.breakpoint_actions.size() == 1);
+    REQUIRE(plan.breakpoint_actions[0].kind == Action::Kind::PlayLand);
+    TurnSolver::Plan payment = plan;
+    (void)manasolve::RealiseAddedManaOrder(state, payment, true);
+    // The pair the search certified: same child, no records.
+    TurnSolver::Plan searched = payment;
+    searched.breakpoint_actions.clear();
+    std::vector<manaoracle::PayOption> searched_script;
+    REQUIRE(manasolve::play::PlanCertificateScript(state, searched, true, searched_script));
+    // The recorded plan installs exactly that certificate.
+    std::vector<manaoracle::PayOption> installed;
+    REQUIRE(manasolve::play::AddedPlanPaymentScript(state, payment, true, installed));
+    CHECK(installed.size() == searched_script.size());
+    // A different recorded child cannot borrow it.
+    TurnSolver::Plan changed = payment;
+    changed.breakpoint_actions[0].card_name = "Forest";
+    std::vector<manaoracle::PayOption> rejected;
+    CHECK_FALSE(manasolve::play::AddedPlanPaymentScript(state, changed, true, rejected));
+    AIEngine executor(profile, 8, 0);
+    MtgTestSeam::CommitPhasePlan(executor, plan, true);
+    GameState live = state;
+    executor.TakeTurn(live, true, [](GameState& st)
+    {
+        while (!st.stack.empty())
+        {
+            const StackEntry entry = st.stack.back(); st.stack.pop_back();
+            const CardDefinition* def = CardDatabase::Instance().LookupCached(entry.source);
+            if (def != nullptr) { EffectHandler::Resolve(st, entry, *def); }
+        }
+    });
+    CHECK(std::none_of(live.players[0].hand.begin(), live.players[0].hand.end(),
+                       [](const Card& c) { return c.m_number == 11 || c.m_number == 23; }));
+    REQUIRE(OpponentHasLost(live));
+    gamework::End();
+}
