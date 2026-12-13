@@ -1488,3 +1488,55 @@ TEST_CASE("Filter exact feed: {R}{R} feeds Cascade Bluffs from the Mountain and 
     CHECK(two.ok);
     CHECK(two.tapped == std::vector<bool>{true, true, false, false});
 }
+
+std::vector<Action> OrchardPrefixOffersForTest(const GameState& state, bool is_pre_combat, bool wild_fold);   // TurnSolver.cpp
+
+TEST_CASE("Orchard wild fold: one tap per Orchard; its unit floats wild and pays any one colour")
+{
+    EnsureCards();
+    GameState s = MakeBoard({"Forbidden Orchard", "Forbidden Orchard"});
+    s.battlefield[0].card.m_number = 41;
+    s.battlefield[1].card.m_number = 42;
+    // Three demanded colours (W, U, R), so the face menu offers three taps per Orchard.
+    int num = 60;
+    for (const char* n : {"Swords to Plowshares", "Ponder", "Lightning Bolt"})
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+        REQUIRE(d != nullptr);
+        Card c = d->card;
+        c.m_number = num++;
+        s.players[0].hand.push_back(c);
+    }
+    const std::vector<Action> faced = OrchardPrefixOffersForTest(s, true, false);
+    const std::vector<Action> wild = OrchardPrefixOffersForTest(s, true, true);
+    CHECK(faced.size() == 6);
+    REQUIRE(wild.size() == 2);
+    CHECK(wild[0].sac_source_id != wild[1].sac_source_id);
+    for (const Action& a : wild) { CHECK(a.chosen_float_color == "*"); }
+
+    auto spirits = [](const GameState& g)
+    {
+        int n = 0;
+        for (const Permanent& p : g.battlefield) { if (p.controller_index == 1 && p.card.IsCreature()) { ++n; } }
+        return n;
+    };
+    // The wild tap: the Spirit, one wild unit, no fixed colour.
+    for (int pip = 0; pip < 3; ++pip)
+    {
+        GameState t = MakeBoard({"Forbidden Orchard"});
+        t.battlefield[0].card.m_number = 41;
+        REQUIRE(ApplyKruphixBankTap(t, 41, '*'));
+        CHECK(t.battlefield[0].tapped);
+        CHECK(spirits(t) == 1);
+        CHECK(t.floating_mana.wild == 1);
+        CHECK(t.floating_mana.Total() == 1);
+        // ...which pays a {W}, a {U} or an {R} pip with nothing else untapped.
+        const ManaCost bill = pip == 0 ? Cost(0, 1) : pip == 1 ? Cost(0, 0, 1) : Cost(0, 0, 0, 0, 1);
+        CHECK(TapForCostDirect(t, bill, false));
+        CHECK(t.floating_mana.Total() == 0);
+    }
+    // A source that is not an any-colour Orchard refuses the wild face.
+    GameState m = MakeBoard({"Mountain"});
+    m.battlefield[0].card.m_number = 43;
+    CHECK_FALSE(ApplyKruphixBankTap(m, 43, '*'));
+}

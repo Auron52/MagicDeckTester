@@ -482,3 +482,36 @@ CANONICAL signature (each Orchard id replaced by its class representative, taps 
 twin, and unfolded-walk plans without a folded twin; both counts must be 0. The TEMP orchdiag counters and
 `MTG_GREEDY_CAND_DUMP` are removed. All Orchard levers plus the new ones are heurarm slots, so arms pool in one batch.
 The per-colour fold (one choice per Orchard instead of one per face) needs a deferred-colour float and is not built yet.
+
+## Session 8 (Claude, 2026-12-13): the flat fold's VERIFY misses, the per-colour (wild) fold
+
+**`MTG_SEARCH_ORCHARD_FLAT_FOLD` is DEFAULT OFF again** (7cc8eced6): b15 shipped it ON as sound before its own VERIFY
+ran, and that VERIFY counted 310 of 1,493 flat plans without a prefix twin. Every chain_i run already pinned it =0.
+
+**The 310 misses, by shape** (`$S/san15/hv.err`): 91 are two-Orchard plans whose faces are a transposition the prefix
+walk's STATE fold keeps once (taps `11W,13U` and `13U,11W` -- and `11U,13W` -- float the same W+U and tap the same two
+Orchards, so the boards are equal and the walk keeps its first DFS order; when Orchard 13 precedes 11 on the
+battlefield, the kept order is `13W,11U`, and the id-canonical signature calls the flat `11W,13U` unmatched). Those are
+an encoding artefact of the check, not a lost line (if every one of them has an equal-board twin: see below). The other 219 are single-Orchard plans (`13R` 179, `13U` 40)
+ahead of Soulfire Eruption / Crackle / Reality Spasm; the state fold cannot explain them (one tap, one board). VERIFY
+now matches a flat plan on the POST-TAP BOARD as well (its taps applied to the root, full GameState equality, same
+land and same non-tap actions) and prints, per remaining miss, whether an equal board was reached at all and the
+nearest tails the prefix walk offered there (`MTG_ORCH_FOLD_VERIFY_SHOW=1`). Result: (pending).
+
+**Per-colour Orchard fold (`MTG_ORCHARD_WILD_FOLD`, DEFAULT ON, ruling 4b).** The collected-prefix walk offered one tap
+per (Orchard, demanded face): with W, U and R demanded (Hinata), each Orchard tripled the prefix space. The fold offers
+ONE tap per Orchard, face `*`: `ApplyKruphixBankTap(state, id, '*')` taps it as its first face (so the Spirit trigger and
+any Aura bonus ride the ordinary tap) and turns that unit into `ManaPool::wild` -- the lock pre-float's mechanism
+(`deck_float_wild_exact`). Where it is spent, `SpendFloatingTowardCost` pays exact colours first, then colour pips with
+wild, then generic, so the wild unit takes a pip no exact colour covers before it ever pays a generic one.
+Soundness: Forbidden Orchard's colour has no effect but the colour of its one unit (the Spirit goes to the opponent
+whatever the face). Under the clairvoyant search every spend of a wild unit is one pip of one colour, so the same game
+has a face fixed at the tap (that pip's colour); conversely each face's unit is a wild unit spent that way. The pool
+empties at every phase boundary, so no wild unit outlives the plan that made it. Exact only for a source whose free
+faces are all five colours (the tap refuses `*` otherwise; never {C}), and folded only where the walk offered 2+ faces
+for that Orchard (a single demanded face stays itself). Not under human play (the walk is not used there). A blind
+search arm (`blind_salt`) sees a re-randomised library, so there the deferred colour is a small information gain; the
+blind arms are measurement only. The greedy's own walk (SolveCrackFirst) folds the same way; its Soulfire promotion
+reads `*` as R-capable. VERIFY (3): the walk re-run with the fold off; every faced plan's face-less canonical signature
+must be a folded plan's (`wild_lost=0`) and every folded plan's a faced plan's (`wild_extra=0`). Unit test "Orchard wild
+fold: one tap per Orchard; its unit floats wild and pays any one colour" (test_mana_payment.cpp). Census: (pending).
