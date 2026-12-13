@@ -227,6 +227,20 @@ Weather 1bd7a5834), 34,500 fresh1017 trial games (500/deck), 24 workers each arm
 - Note: weather1037 meta 'src_commit' records the worktree HEAD at launch (d67419697), not the binary's source;
   the binary is i133 = 1bd7a5834 src (sha 218dfd1e...).
 
+**weather1037 COMPLETE but CONTAMINATED -- memo key bug found (2026-12-13 13:0x UTC):** results (14,000 AA games/arm,
+old arm 400/400 identical, 0 FD): wdef 4.8776 (77 fp moved vs A@HEAD, 2 better 0 worse), wlate 4.8776 (81 moved, 3
+better 1 worse: 1506053 5 -> 6), A@HEAD 4.8778, original 4.8806. Replaying wlate's worse game exposed a leak: on ONE
+thread, a wlate game followed by the wdef game of 1506053 gives wdef 6 (6a9407b3...) where wdef alone (and in the
+population) gives 5 (73b5b392...); d8b0 -> play on one thread does not leak. Cause (mine, 1bd7a5834): the resource
+memo t_memo is thread_local and outlives games/jobs; its line key had ManaIdealOrderEnabled() but NOT the new
+MTG_MANA_IDEAL_WEATHER_LATE arm, nor state.spells_cast_this_turn, both read by PlaceStormGain (storm count + its
+life-scaled walk) -> a memo hit returns a certificate ordered for another arm / spell count. Fix: LineKeyHead keys
+(late arm, spells_cast_this_turn) when the ideal order is on AND a pay-per-life source is on the board (the only
+boards where the placement runs); ManaIdealWeatherLateEnabled() moved to EngineFlags.h; unit test "the solver memo
+keys the Weather arm and the spell count on an Alchemist board". Unaffected runs: fixpop1033, fresh1036, cpupop1039
+(no late-arm jobs; the spell-count gap can only matter on AA boards with ideal order). weather1037 must be re-run on
+the fixed binary (i135) before the variant report. Both arms' 1506053 recover at d8/b0 (5, 73b5b392...).
+
 ## Current source and validation
 
 Published host fix **205074f8a4063001192b2c766c4503ea4a27f102**, parent7589.

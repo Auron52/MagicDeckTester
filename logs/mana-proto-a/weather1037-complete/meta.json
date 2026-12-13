@@ -1,0 +1,103 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T11:25:02.223162+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i133-weather",
+  "binary_sha256": "218dfd1e6a5a2729ba4e1a454dd6d3a75e890c22885fa9fc51ba222fb4e6ddfa",
+  "src_commit": "d6741969728fce1db21ceeedfa3fc80c5456f28d",
+  "sources": [
+    "fresh1021",
+    "fresh1025"
+  ],
+  "jobs": 2840,
+  "workers": 16,
+  "rss_cap_gb": 30,
+  "driver_pid": 177988,
+  "engine_own_exit": 0,
+  "attempts": [
+    {
+      "workers": 24,
+      "exit": 137,
+      "complete_jobs": 2156
+    }
+  ],
+  "resume_jobs": 684,
+  "resume_chunks": 342,
+  "worker_exception": "AA-only pool exceeded the 30 GB cap at 24 workers in 25 min; resumed with fewer workers",
+  "summary": {
+    "wdef": {
+      "n": 14000,
+      "old": 4.880571428571429,
+      "A": 4.877785714285714,
+      "arm": 4.877642857142857,
+      "fingerprint_moved": 77,
+      "vs_A": {
+        "better": 2
+      },
+      "vs_old": {
+        "later": 33,
+        "earlier": 74
+      },
+      "changes": [
+        [
+          1510089,
+          4,
+          5,
+          4
+        ],
+        [
+          1512798,
+          6,
+          6,
+          5
+        ]
+      ]
+    },
+    "wlate": {
+      "n": 14000,
+      "old": 4.880571428571429,
+      "A": 4.877785714285714,
+      "arm": 4.877642857142857,
+      "fingerprint_moved": 81,
+      "vs_A": {
+        "better": 3,
+        "worse": 1
+      },
+      "vs_old": {
+        "later": 34,
+        "earlier": 75
+      },
+      "changes": [
+        [
+          1504094,
+          6,
+          6,
+          5
+        ],
+        [
+          1506053,
+          5,
+          5,
+          6
+        ],
+        [
+          1510089,
+          4,
+          5,
+          4
+        ],
+        [
+          1512798,
+          6,
+          6,
+          5
+        ]
+      ]
+    }
+  },
+  "old_check": {
+    "same": 400
+  },
+  "fd": {},
+  "fd_lines": [],
+  "analysed_utc": "2026-12-13T12:58:09.162173+00:00"
+}

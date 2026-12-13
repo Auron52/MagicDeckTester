@@ -2398,6 +2398,36 @@ TEST_CASE("mana ideal order: approved Aura rock untapper and life-gain constrain
           == std::vector<std::string>{ "Utopia Sprawl", "", "Wild Growth" });
 }
 
+// 2026-12-13: the ideal order's Weather placement reads the late arm and this turn's spell count; the memo (which
+// outlives the game and is shared by pooled arms) must key both where the placement can run (a pay-per-life source).
+TEST_CASE("mana ideal order: the solver memo keys the Weather arm and the spell count on an Alchemist board")
+{
+    EnsureCards();
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    auto key = [](GameState s, int spells, bool late)
+    {
+        heurarm::t_arm[heurarm::MANA_IDEAL_WEATHER_LATE] = late ? 1 : 0;
+        s.spells_cast_this_turn = spells;
+        TurnSolver::Plan plan;
+        plan.land_decided = true;
+        plan.actions = { Cast(s, "Weather the Storm"), Cast(s, "Muscle Sliver") };
+        const auto q = manasolve::LineQueryFromPlan(s, plan, true);
+        auto solver = manasolve::MakeSolver("resource");
+        manasolve::ResourceMemoClear();
+        (void)manasolve::SolveChecked(*solver, q);
+        return manasolve::ResourceLastModelKey();
+    };
+    GameState aa = Board({ "Forest", "Forest", "Forest", "Forest", "Accomplished Alchemist" },
+                         { "Weather the Storm", "Muscle Sliver" });
+    CHECK(key(aa, 0, false) != key(aa, 1, false));
+    CHECK(key(aa, 1, false) != key(aa, 1, true));
+    CHECK(key(aa, 1, false) == key(aa, 1, false));
+    // No pay-per-life source: the placement cannot run, so neither fact splits the memo.
+    GameState plain = Board({ "Forest", "Forest", "Forest", "Forest" }, { "Weather the Storm", "Muscle Sliver" });
+    CHECK(key(plain, 0, false) == key(plain, 1, true));
+}
+
 TEST_CASE("mana ideal order: shared apply order and per-arm solver memo")
 {
     EnsureCards();

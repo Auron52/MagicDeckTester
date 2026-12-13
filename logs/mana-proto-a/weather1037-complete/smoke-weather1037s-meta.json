@@ -1,0 +1,48 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T09:55:28.053873+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i133-weather",
+  "binary_sha256": "218dfd1e6a5a2729ba4e1a454dd6d3a75e890c22885fa9fc51ba222fb4e6ddfa",
+  "src_commit": "1bd7a5834de62cc0d674171ea4eedd271af63a0c",
+  "sources": [
+    "fresh1021",
+    "fresh1025"
+  ],
+  "jobs": 18,
+  "workers": 2,
+  "rss_cap_gb": 30,
+  "driver_pid": 158107,
+  "engine_own_exit": 0,
+  "summary": {
+    "wdef": {
+      "n": 60,
+      "old": 4.766666666666667,
+      "A": 4.783333333333333,
+      "arm": 4.783333333333333,
+      "fingerprint_moved": 0,
+      "vs_A": {},
+      "vs_old": {
+        "later": 1
+      },
+      "changes": []
+    },
+    "wlate": {
+      "n": 60,
+      "old": 4.766666666666667,
+      "A": 4.783333333333333,
+      "arm": 4.783333333333333,
+      "fingerprint_moved": 0,
+      "vs_A": {},
+      "vs_old": {
+        "later": 1
+      },
+      "changes": []
+    }
+  },
+  "old_check": {
+    "same": 60
+  },
+  "fd": {},
+  "fd_lines": [],
+  "analysed_utc": "2026-12-13T09:58:21.032666+00:00"
+}

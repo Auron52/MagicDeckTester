@@ -1,0 +1,6 @@
+resume jobs 684 chunks 342 workers 16
+old arm {'same': 400} FD per arm {}
+wdef   n 14000 old 4.8806 A@HEAD 4.8778 arm 4.8776 fp-moved 77 vs A {'better': 2} vs old {'later': 33, 'earlier': 74}
+   changes (gi, old, A, arm): [(1510089, 4, 5, 4), (1512798, 6, 6, 5)]
+wlate  n 14000 old 4.8806 A@HEAD 4.8778 arm 4.8776 fp-moved 81 vs A {'better': 3, 'worse': 1} vs old {'later': 34, 'earlier': 75}
+   changes (gi, old, A, arm): [(1504094, 6, 6, 5), (1506053, 5, 5, 6), (1510089, 4, 5, 4), (1512798, 6, 6, 5)]

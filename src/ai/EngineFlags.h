@@ -23,6 +23,15 @@ inline bool ManaIdealOrderEnabled()
     return heurarm::Flag(heurarm::MANA_IDEAL_ORDER, on);
 }
 
+// The ideal order's Weather the Storm slot (PlaceStormGain, ManaPayment.cpp): as late as it can go before the
+// Alchemist's first tap instead of after one other spell. Comparison arm, DEFAULT OFF (USER 2026-12-13). Read by the
+// placement AND by the resource memo's line key (manasolve LineKeyHead): pooled arms share a thread's memo.
+inline bool ManaIdealWeatherLateEnabled()
+{
+    static const bool on = EnvOn("MTG_MANA_IDEAL_WEATHER_LATE");
+    return heurarm::Flag(heurarm::MANA_IDEAL_WEATHER_LATE, on);
+}
+
 // Worldfire's three red suspend costs plus a blue cantrip on Bloom and two
 // Steam Vents have one payable colour allocation: Bloom red, Vents blue.
 // DEFAULT ON after the 5,000-game A/B removed five misses without moving play; =0 restores the old payment.

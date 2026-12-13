@@ -1874,11 +1874,29 @@ void LineFacts(const LineQuery& q, std::vector<char>& let)
 // The line half of the key, in three parts so augment's fast probe (ResourceAugmentMemoProbe) can assemble the same
 // bytes from per-candidate step fragments: the head, one fragment per step (a function of the board and that step
 // alone), the tail (the reserve).
-void LineKeyHead(const LineQuery& q, std::string& k)
+// A pay-per-life mana source (Accomplished Alchemist) the active player controls: the ideal order's rule D and its
+// Weather the Storm placement run only then (ApplyManaIdealCastArrangement's life_source, the same test).
+static bool LifeManaSourceOnBoard(const GameState& s)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.mana_per_life_gained) { return true; }
+    }
+    return false;
+}
+void LineKeyHead(const LineQuery& q, const GameState* s, std::string& k)
 {
     KeyInt(k, -1);
     KeyInt(k, static_cast<int>(q.order)); KeyInt(k, q.has_continuation);
     KeyInt(k, ManaIdealOrderEnabled()); // pooled arms may share this thread's memo
+    // The ideal order's Weather the Storm slot (PlaceStormGain) reads the late arm and this turn's spell count (its
+    // storm count, also its life-scaled walk's), so the anchor -- and the certificate order a memo hit returns -- does
+    // too. The memo outlives the game and pooled arms share it, so both are key, on the boards where the placement can
+    // run. Found 2026-12-13: a wlate game left entries a later wdef game on the same thread replayed (AA 1506053).
+    if (ManaIdealOrderEnabled() && s != nullptr && LifeManaSourceOnBoard(*s))
+    { KeyInt(k, -6); KeyInt(k, ManaIdealWeatherLateEnabled()); KeyInt(k, s->spells_cast_this_turn); }
 }
 // Ordinary nonpermanent flashback has one canonical bill and consumes one graveyard copy.
 // Retrace costs, permission casts and permanent arrivals stay separate.
@@ -1983,7 +2001,7 @@ void LineKeyTail(const LineQuery& q, std::string& k)
 }
 void AppendLineKey(const LineQuery& q, const std::vector<char>& let, std::string& k)
 {
-    LineKeyHead(q, k);
+    LineKeyHead(q, q.board, k);
     for (std::size_t i = 0; i < q.steps.size(); ++i) { StepKey(*q.board, q.steps[i], let[i], k); }
     LineKeyTail(q, k);
 }
@@ -5210,7 +5228,7 @@ static int AugProbeWith(AugPre& P, const GameState& st, const std::vector<Action
     LineQuery head;
     head.order = OrderPolicy::NearestPayable;
     head.has_continuation = false;
-    LineKeyHead(head, k);
+    LineKeyHead(head, &st, k);
     for (signed char cat = 0; cat <= 7; ++cat)
     {
         for (int j : sel)

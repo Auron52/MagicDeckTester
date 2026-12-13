@@ -5545,11 +5545,6 @@ bool ScaledLandGrowerOrder(const GameState& state, const std::vector<Action>& ac
 // Neither shape ever puts it first (storm 0); the late arm never puts it after the Alchemist's tap, so never last in
 // a line that taps the Alchemist. Moves stay inside the cast section (barriers are never crossed). Returns true when
 // the order changed.
-static bool MtgManaIdealWeatherLate()
-{
-    static const bool on = EnvOn("MTG_MANA_IDEAL_WEATHER_LATE");   // DEFAULT OFF (comparison arm)
-    return heurarm::Flag(heurarm::MANA_IDEAL_WEATHER_LATE, on);
-}
 static bool PlaceStormGain(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order,
                            std::size_t start, std::size_t end, int id)
 {
@@ -5578,7 +5573,7 @@ static bool PlaceStormGain(const GameState& state, const std::vector<Action>& ac
     bool found = false;
     std::size_t first_storm = end;   // the after-one-spell slot
     for (std::size_t q = start; q <= end - 1; ++q) { if (storm_before(q) >= 1) { first_storm = q; break; } }
-    const bool late = MtgManaIdealWeatherLate();
+    const bool late = ManaIdealWeatherLateEnabled();   // EngineFlags.h (also keyed by the resource memo)
     if (!late && first_storm != end)
     {
         int tap = -1;
