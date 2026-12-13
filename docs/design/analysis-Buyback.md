@@ -1060,8 +1060,8 @@ saving; not pursued.
   1. **Buyback's suite depth.** At b20 d3 and d5 play the same games (118/120 digests) and d5 costs 5-12% more. The
      gate takes the max cell. Should Buyback's suite rows be d3 (3.07x pooled) rather than d5 (3.58x)? Depth is a
      USER setting; default here: no change.
-  2. **The held-land restriction** (`MTG_BUYBACK_NO_HOLD_LAND`): -8 to -11% CPU, net +4 / +2 worse. Default here: OFF,
-     and the lever deleted at the next cleanup unless the USER wants it kept.
+  2. ~~The held-land restriction~~ -- not a question: an agent's own net-worse lever is deleted (CLAUDE.md "delete,
+     don't lever"). Deleted in 523bc2459 (parent session, 2026-12-13); the record above stays.
   3. **The ordering problem itself.** The bottom trials that set the tail exist only until a keep table ships, and
      the keep table is gated behind suite entry. At 3.58x (d5) / 3.07x (d3) the deck is within reach of the gate but
      not under it; `MTG_ALLOW_UNTESTED_DECK` or a d3 suite cell are the USER's levers, not an agent's.
