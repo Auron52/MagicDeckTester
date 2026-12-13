@@ -115,3 +115,10 @@ enumerations x9.23 (461K refused at selected-prefix-cap).
 - Hold switches MTG_ORCHARD_GREEDY_HOLD / MTG_CG_ORCHARD_HOLD_EVAL (held-out: d0 -395 summed turns, searched ~neutral).
 - Greedy levers A/B/C/H adoption (CG: A cleanest; cross-deck A/B is step 5 above, not yet run).
 - Varchild acceptance standard (the 18 searched Varchild games).
+
+## Addendum (~15:45 UTC)
+`./build.sh` (mtg + mtg-analyze) FINISHED; the lane job is now compiling mtg-test (410 TUs, the HeuristicArm.h slot
+forces a full recompile; ~80/410 at 15:45 on 2 slots). The chained census/unit waiters key on `^EXIT 0`, which only
+appears after mtg-test links, so they idle until then. You need not wait: `build/Release/mtg` already matches
+6e377158e. Snapshot it into `S/arms/CGF11` and run `bash S/tools/cen11.sh` now (if the old waiter survives, it would
+re-copy and rerun the census; stop it first: the sleep-15 loops under parents 3571219 / 3571341 / 3571253).
