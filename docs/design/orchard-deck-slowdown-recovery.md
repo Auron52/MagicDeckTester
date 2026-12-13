@@ -515,3 +515,49 @@ blind arms are measurement only. The greedy's own walk (SolveCrackFirst) folds t
 reads `*` as R-capable. VERIFY (3): the walk re-run with the fold off; every faced plan's face-less canonical signature
 must be a folded plan's (`wild_lost=0`) and every folded plan's a faced plan's (`wild_extra=0`). Unit test "Orchard wild
 fold: one tap per Orchard; its unit floats wild and pays any one colour" (test_mana_payment.cpp). Census: (pending).
+
+**chain_i results (b15, `MTG_SEARCH_ORCHARD_FLAT_FOLD=0`; pooled batch, 145 jobs, 61,542 games, 12:45-14:25 UTC).**
+Held-out A/B (`$S/ho/abcmp.py`; arm = the lever OFF against all levers on; net > 0 = the lever helps; games where the
+arms differ in turn):
+
+| lever | deck | d0 (2,000) | searched |
+|---|---|---|---|
+| GREEDY_ORCHARD_FLAT_FOLD | Coin Flip | +17 (27/10) | 0 (75), 2HG 0 (30) |
+| | Creature Giving | +26 (26/0) | +1 (3/2 of 525) |
+| | Hinata | +1 (2/1) | 0 (225), 2HG 0 (75) |
+| | Stuffy | 0 | 0 (200), 2HG 0 (75) |
+| GREEDY_ORCHARD_PROMOTE | Hinata | **-13 (18/31)** | +2 (225), 2HG **-1** (75) |
+| | Coin Flip, Creature Giving, Stuffy | 0 | 0 |
+| FILTER_EXACT_FEED | Hinata | +1 | 0, 2HG 0 |
+| | Morph | +1 | 0, 2HG 0 |
+| | Treasure Hunt | +1 | 0 (775) |
+| | Coin Flip, Niv, Sea Creatures, Cyclone | 0 | 0 |
+| ORCHARD_HOLD_EVAL_GREEDY_ONLY | Hinata | - | +3 (3/0 of 225), 2HG **-3** (0/3 of 75) |
+| | Stuffy | - | 0 (200), 2HG 0 (75) |
+
+So the greedy flat fold and the filter-feed fix are net <= 0 on every deck that moves (clean: kept ON). PROMOTE is not:
+held-out Hinata d0 has 31 games slower with it on against 18 faster, so it is now DEFAULT OFF (27234afee); the
+regression seeds' -3 did not hold out. Stuffy s3003 d5 g56 at d8 b0: **T4 both ways** (greedy-only on and off), and
+the held-out `ngo` arm is 0/0 on 275 Stuffy searched games. So the greedy-only lever is NOT invalid for Stuffy's deck
+structure: g56's T5 at d5 is a horizon miss of the move order (the default tap value sorts the T1 Orchard + Escape-scry
+line first; the deeper search finds the T4 hold line either way). Greedy-only stays GENERAL (as in b15). Its three
+Hinata2HG held-out losses go to d8 b0 with the other slower games.
+
+b15 tier vs pre-Coin GT: Hinata d0 +19 (36 slower / 17 faster), Hinata searched +5 (16/11), Stuffy d0 -6 (2/8), Stuffy
+searched +2 (2/0: reg d3 s2002 g23, reg d5 s3003 g56). Searched Hinata slower: 2HG reg d5 s2002 g45, 2HG smoke d5 g10,
+reg d3 s2002 g72, reg d5 s2002 g25 g29 g36 g72 g113 (4 -> 8) g146 g149, reg d5 s3003 g58, smoke d3 g4 g19, smoke d5 g4
+g11 (8 -> no win) g46.
+
+Census (17 slow Hinata games, 1 thread each; units / searched subsets / greedy subsets / CPU s): pre-Coin 1.34M / 0.54M
+/ 1.20M / 100; b13 1.63M / 1.40M / 3.49M / 132; b15 1.62M / 1.34M / 3.20M / 137; b15 symmetry fold off 1.62M / 1.40M /
+3.49M / 137; b15 + search flat fold 1.58M / 1.42M / 3.28M / 117. Stuffy (13 games): pre-Coin 215K units / 95K / 117K /
+7.4 s; b15 341K / 132K / 173K / 17.3 s (g56 alone 59.6K vs 10.6K). VERIFY on b15: Hinata census flat_unmatched 14,247
+of 118,675, symmetry 0 of 243,131; Stuffy flat 439 of 14,414, symmetry 0 of 13,393.
+
+**gi350 d0 on b15 re-traced: the premise was wrong.** b15 DOES pre-tap the Orchard on T5 (`ABILITY Forbidden Orchard`
+before Soulfire, seven targets, the same seven exiles as pre-Coin), and the filter fix keeps both Islands (float trace:
+the {R}{R} left after the Orchard's {R} is paid by the Mountain feeding Cascade Bluffs). T6 now comes later in the same
+main phase: after Soulfire and the first Reality Spasm (untap), the d0 greedy casts Preordain and Ornithopter from exile
+where pre-Coin cast the second Spasm and Crackle with Power for the kill; in main 2 it casts Spasm, the second Soulfire
+and Remand, and Crackle never. None of eleven Orchard levers turned off one at a time changes the turn (all T6). The
+pre-Coin line is legal on the b15 board, so gi350 is NOT a justified loss; it is a d0 greedy choice still to explain.
