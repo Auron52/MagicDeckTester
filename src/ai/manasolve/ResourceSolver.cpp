@@ -1792,19 +1792,38 @@ std::string BoardFingerprint(const LineQuery& q)
     KeyInt(k, s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters);         // energy faces
     return k;
 }
-thread_local std::string t_board_fp;
-thread_local BoardModel t_board_part;
+// Several boards, each under its own fingerprint: the walk widening and the gate alternate between a scope's board and
+// its nested scopes' boards, and a single slot rebuilt the outer board on every return (Gods: three in four of the
+// widening's board-part rebuilds were a fingerprint already built this game). Same key, same exactness argument as one
+// slot; a returned reference stays valid until the next BoardPart call, as before.
+thread_local std::string t_board_fp;                         // the current part's fingerprint
+thread_local const BoardModel* t_board_cur = nullptr;        // the current part (an entry of t_board_parts)
+thread_local std::unordered_map<std::string, BoardModel> t_board_parts;
+constexpr std::size_t kBoardPartsMax = 1024;
 thread_local long long t_board_hits = 0, t_board_misses = 0;
 
 // The board part (cached, see above): every source, the soft / hard notes and the board half of the key.
 const BoardModel& BoardPart(const LineQuery& q)
 {
     static const bool check = EnvOn("MTG_RESOURCE_BOARD_CHECK");
-    const std::string fp = BoardFingerprint(q);
-    if (fp == t_board_fp)
+    std::string fp = BoardFingerprint(q);
+    bool hit = true;
+    if (t_board_cur == nullptr || fp != t_board_fp)
+    {
+        auto it = t_board_parts.find(fp);
+        if (it == t_board_parts.end())
+        {
+            hit = false;
+            if (t_board_parts.size() >= kBoardPartsMax) { t_board_parts.clear(); }
+            it = t_board_parts.emplace(fp, BuildBoardPart(q)).first;
+        }
+        t_board_cur = &it->second;
+        t_board_fp = std::move(fp);
+    }
+    if (hit)
     {
         ++t_board_hits;
-        const BoardModel& bm = t_board_part;
+        const BoardModel& bm = *t_board_cur;
         if (check)
         {
             const BoardModel fresh = BuildBoardPart(q);
@@ -1828,13 +1847,8 @@ const BoardModel& BoardPart(const LineQuery& q)
             }
         }
     }
-    else
-    {
-        ++t_board_misses;
-        t_board_part = BuildBoardPart(q);
-        t_board_fp = fp;
-    }
-    return t_board_part;
+    else { ++t_board_misses; }
+    return *t_board_cur;
 }
 
 // One step's fact (LineFacts, below): 1 = a land step that enters tapped.
