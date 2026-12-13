@@ -10,12 +10,17 @@
 
 #include "cards/CardDatabase.h"
 #include "core/DuelCensus.h"
+#include "core/DuelResponseHooks.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "duel/DuelCensus.h"
 #include "duel/DuelChannel.h"
 
+#include <filesystem>
+#include <fstream>
+#include <regex>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -91,6 +96,56 @@ TEST_CASE("census oracle classifier: abilities, flash, alternative costs")
     CHECK_FALSE(cyc.Has(CT::Ability));
     CHECK_FALSE(D("Lightning Bolt").census.Has(CT::Ability));
     CHECK_FALSE(D("Mountain").census.Has(CT::Ability));   // a mana ability (and only reminder text) is no point
+}
+
+TEST_CASE("census traits: the structured params win over the oracle text where they encode the trait")
+{
+    // Cycling {2}: the hand ability's cost comes from cycling_cost.
+    const CardDefinition& cyc = D("Unpredictable Cyclone");
+    REQUIRE(cyc.params.cycling_cost.has_value());
+    CHECK(cyc.census.hand_cost.generic == cyc.params.cycling_cost->generic);
+    // An overlay on an empty trait set: flash from the parsed keyword, cycling and firebreathing from the params.
+    CardDefinition def;
+    def.params.cycling_cost = ManaCost{};
+    def.params.cycling_cost->generic = 1;
+    def.params.firebreathing_cost = ManaCost{};
+    def.params.firebreathing_cost->red = 1;
+    CT t;
+    ApplyCensusParams(t, def);
+    CHECK(t.Has(CT::HandAbility));
+    CHECK(t.hand_cost.generic == 1);
+    CHECK(t.Has(CT::Ability));
+    CHECK(t.ability_cost.red == 1);
+    CHECK_FALSE(t.ability_taps);
+    CHECK_FALSE(t.Has(CT::Flash));
+}
+
+// The oracle classifier is CENSUS-ONLY: no play path may read CardDefinition::census. Pinned statically -- the only
+// source files that touch a `.census` / `->census` member are the census itself and the card database that fills it.
+TEST_CASE("census traits: no play path reads CardDefinition::census")
+{
+    const std::filesystem::path src = ResolveHeuristicDefaultsPath("src");
+    REQUIRE(std::filesystem::is_directory(src));
+    const std::regex r_read("(\\.|->)census\\b");
+    const std::vector<std::string> allowed = { "duel/DuelCensus.cpp", "cards/CardDatabase.cpp", "cards/CardDatabase.h" };
+    int scanned = 0;
+    for (const auto& e : std::filesystem::recursive_directory_iterator(src))
+    {
+        if (!e.is_regular_file()) { continue; }
+        const std::string ext = e.path().extension().string();
+        if (ext != ".cpp" && ext != ".h" && ext != ".inc" && ext != ".hpp") { continue; }
+        ++scanned;
+        const std::string rel = std::filesystem::relative(e.path(), src).generic_string();
+        bool ok = false;
+        for (const std::string& a : allowed) { ok = ok || rel == a; }
+        if (ok) { continue; }
+        std::ifstream in(e.path(), std::ios::binary);
+        std::stringstream ss;
+        ss << in.rdbuf();
+        const std::string body = ss.str();
+        CHECK_MESSAGE(!std::regex_search(body, r_read), "CardDefinition::census read outside the census: ", rel);
+    }
+    CHECK(scanned > 50);
 }
 
 TEST_CASE("census oracle classifier: trigger families")
