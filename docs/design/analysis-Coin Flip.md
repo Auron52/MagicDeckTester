@@ -1,5 +1,20 @@
 # Coin Flip analysis ledger
 
+## Landed on the shared branch — 2026-12-13 (Claude)
+
+- Squash of `wip/coin-final-defaults` (bf614134c) onto origin 8513f5506 as `wip/coin-land-claude`:
+  5321741fb (engine + deck), fa578a6cb (Hinata defaults back OFF), a92f296d1 (GT accept).
+- **`MTG_HINATA_ALL_MAIN2` and `MTG_HINATA_PAYOFF_ORCHARD_PREP` ship OFF.** ALL_MAIN2=1 fails three Hinata
+  scenarios on the rebased tree (`hinata_gi22_t4_*` lose the T4 win; `hinata_remand_draws_the_kill` T3 -> T4);
+  PREP alone does not. The USER asked for them ON; a root cause and amended rule are owed (see the open question
+  in the session report), and the levers remain for that work.
+- Validation (one pooled `--both`, Release): unit 344/344 (3,360,439 assertions), 725/725 scenarios, 1073
+  references (461 ok, 611 repaired, 0 drift / enum-gap / shuffle-dead), require-beat 2/2. Per-config moves:
+  Creature Giving d5 ~+0.4-0.55 turn/game, CG 2HG +0.48, Hinata +0.16 and Stuffy +0.11 summed over their rows --
+  the Orchard rules correction attributed at 2026-12-10 11:10 below; every non-Orchard deck neutral or better
+  (Clerics, Maze's End, Worldfire, Keep Mana improve). Accepted with that note; `check_gt_logs` 1744/1744.
+- Overnight GT for the coinflip rows (and the Orchard decks' overnight moves) is left to the periodic overnight run.
+
 ## Admission checkpoint — 2026-12-11 13:31 UTC
 
 The engine is not landed yet. User wants proper shared landing before PRIMARY viewer testing; Coin mulligan/value-leaf artifacts remain excluded. Source3297fa305 includes clean Soulfire fallback continuation4f669dc17, exact prefix fold defaultON689919516 and measured Stuffy bank valuation defaultON3297fa305. Fresh Soulfire production scenario recovers WIN4 from oldWIN5; old legacyWIN4 and all6 exact development replays pass. Regression target289cases/2,712,001assertions and18,262 signatures0mismatch pass on the fix source. Stuffy heldout9,635 improves409 summed turns, training2,610 improves98; main play-depth1,205 worsens5 turns, disclosed. ALL29 searched slower pairs genuinely recover atd8/b0, no unlimited arm loss, strict58physical outcomes/provenancePASS.
