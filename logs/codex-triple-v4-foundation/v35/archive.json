@@ -1,0 +1,93 @@
+{
+  "outcome": "focused runtime failure; no later gates ran",
+  "original_actual": "1557/9423b6/exit1",
+  "saver_actual": "b18520/0",
+  "after": "3790 source/input +1837 external unchanged",
+  "members": {
+    "actual-tool-result.json": {
+      "sha256": "16fdf79609009d7f057a2af41747b816a93c2887a2aa99357dd63d81f2f5d8da",
+      "bytes": 104,
+      "archive": "actual-tool-result.json"
+    },
+    "after.exit": {
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "archive": "after.exit"
+    },
+    "after.json": {
+      "sha256": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430",
+      "bytes": 55,
+      "archive": "after.json"
+    },
+    "before.json": {
+      "sha256": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430",
+      "bytes": 55,
+      "archive": "before.json"
+    },
+    "body.exit": {
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2,
+      "archive": "body.exit"
+    },
+    "build.exit": {
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "archive": "build.exit"
+    },
+    "build.log": {
+      "sha256": "7dd9094e5a4c6aa4846d3a454b9c7c2170240aa53710be01f6088431f86fc2af",
+      "bytes": 5067,
+      "archive": "build.log"
+    },
+    "check-registration.py": {
+      "sha256": "e734c671fd050e9bbff5fee0f7e65b942173ac1b5b0135071011c74e31219286",
+      "bytes": 205,
+      "archive": "check-registration.py"
+    },
+    "exit": {
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2,
+      "archive": "exit"
+    },
+    "focused.log": {
+      "sha256": "40e708ce349ca7d06b7201751f33a19213dc6abd25a6b17122ded19f8381692a",
+      "bytes": 5373,
+      "archive": "focused.log"
+    },
+    "frozen.json": {
+      "sha256": "51dcfcf6636c66ec353ca317b0654a953c39dd50d87c9e49ad0acf7f654ff607",
+      "bytes": 828314,
+      "archive": "frozen.json.gz"
+    },
+    "pid": {
+      "sha256": "041483060f2904a6ea0e2b81651ade34f4f321f60728fce726129a46b091bd19",
+      "bytes": 8,
+      "archive": "pid"
+    },
+    "registration.log": {
+      "sha256": "37960adc2b5112dd2e46fed1cd253a209fd0a2a0cfbd9ae31b8acc4cb101fa7e",
+      "bytes": 302,
+      "archive": "registration.log"
+    },
+    "run.sh": {
+      "sha256": "66d567a738a6ba0eefd7dffd8bb842d8bfc7451711e3052db7a25fd60e0c85cc",
+      "bytes": 4067,
+      "archive": "run.sh"
+    },
+    "setup-changed.json": {
+      "sha256": "f90d319b1a27fc0d75b636d253409f78b112c38936bf430531fae1faf309b26a",
+      "bytes": 1371,
+      "archive": "setup-changed.json"
+    },
+    "verified-launch.json": {
+      "sha256": "4b6642887581fee6620d999582c6ef6b0312adf60959ca9ef54e605d9b21550e",
+      "bytes": 406,
+      "archive": "verified-launch.json"
+    },
+    "verify.py": {
+      "sha256": "8e350bfdd1a620e8ba962e0738e79a8e9424cea1c7e891160c525af03e680d27",
+      "bytes": 565,
+      "archive": "verify.py"
+    }
+  }
+}

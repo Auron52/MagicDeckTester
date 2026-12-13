@@ -1,0 +1,17 @@
+{
+  "utc": "2026-12-12T11:31:24.041417+00:00",
+  "wrapper": {
+    "pid": 2848945,
+    "state": "S",
+    "start": "52579228"
+  },
+  "completion_cell": 609,
+  "source": "d3e4840a900428cd660780169083002880600a9c",
+  "frozen_paths": 3787,
+  "lane": {
+    "slots": 2,
+    "per_slot_GiB": 4,
+    "reason": "quick development build beside preserved user-parked Coin engines; one big lane occupied"
+  },
+  "MemAvailable": "MemAvailable:   15555980 kB"
+}

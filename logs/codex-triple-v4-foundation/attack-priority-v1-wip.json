@@ -1,0 +1,24 @@
+{
+  "source": "0ab7772798c2f3bc899b476951ba159f0b20de7f",
+  "scope": "Owned attack-trigger queue/resolve primitive; not bound to combat host/search/viewer",
+  "status": "WIP primitive only, unadopted/unbuilt; host/search/viewer not implemented",
+  "files": {
+    "src/core/GameState.h": {
+      "before": "4b6481c0b125926fc916cd85b5aa2b2882fc25a4ab24dbbb4ce1de0563e25808",
+      "after": "17f6e6c309a561c75090a77a6f0e336518d4f0cd526440da2528da134983cc9f"
+    },
+    "src/core/SpellEffects.h": {
+      "before": "62627f5ba1580d57e003995c020aaeedfd7e117ede6da7c791a8907228cd5fec",
+      "after": "be6f717ff7d302b7ef26773389f829b7717b94bbc69865f4cdfcfcab87998187"
+    },
+    "src/core/EffectHandler.cpp": {
+      "before": "a25173ad3669634c6c7dda27d9aa6af272f03bc47c2433edcb9b106426e8172d",
+      "after": "ca94dbc2e965547076bc9f0d7a39c421c6ad5f5aa0a3bb05c0b957905cf5baac"
+    },
+    "test/unit/test_extra_turns_permanents.cpp": {
+      "before": "127980cc628240646a099a3e28aa3a0c54ec65c4ebaa6c527d4aeb458000c000",
+      "after": "c9b6d0aa2de83d75d969b251b9547612125622a2493a38eeaec53a238625c400"
+    }
+  },
+  "families": 2
+}

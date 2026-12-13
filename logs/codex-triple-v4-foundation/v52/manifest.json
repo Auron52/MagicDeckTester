@@ -1,0 +1,59 @@
+{
+  "source": "fb0478dd05e0cf416085d10cd5b61a17ad4ae591",
+  "original": "affe39",
+  "exit": 1,
+  "body": 1,
+  "after": 0,
+  "outer": 1,
+  "source_paths": 3791,
+  "external_paths": 1837,
+  "changed": [],
+  "result": "runtime RED: default isolated cleanup actual chooser null and missing Ancestral Recall fixture definition; no production diagnosis yet",
+  "passed": [
+    "fresh build",
+    "registration53",
+    "isolated registration39",
+    "hook audit"
+  ],
+  "isolated_default": {
+    "cases": 39,
+    "passed": 37,
+    "failed": 2,
+    "assertions": 3038,
+    "assertions_passed": 3036,
+    "signature_comparisons": 118,
+    "signature_mismatch": 0
+  },
+  "unrun": [
+    "isolated-Human",
+    "continuation",
+    "focused",
+    "Human",
+    "prune",
+    "routine",
+    "protocol",
+    "DOM"
+  ],
+  "sha256": {
+    "actual-tool-result.json": "9f151773ad848130dfbc1ca1142111e2fcb8773d3385a7175939a9ea71acc56e",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after.json": "756c0e0f798ae289f70d4d6651bf6596e720458d1725ebd9933a4f041546b4f8",
+    "before.json": "756c0e0f798ae289f70d4d6651bf6596e720458d1725ebd9933a4f041546b4f8",
+    "body.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "build.log": "c99080d4e5a6cdfc86b307f18a5183f7ebd6550d143139c831bf647ce6008e32",
+    "changed-paths.json": "cd97b3af82ad401587c938579e98b0b171832745fa0eca24eed6f626d8e8e03c",
+    "check-registration.py": "372365c07f830d234beaee4dea0cc89c74c2c1912377cc83b1df8f3afa8179f5",
+    "exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "frozen.json": "0244c1a119526ecfeb3aee4d27d4b7bdb4b4e2be2c3501326412520092083ea6",
+    "hook-audit.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "hook-audit.log": "95ad4c97c0156b3a8e06e2da3c7cab9468fafa9898f05f9404ad8c609d01574b",
+    "isolated-registration.log": "99955ab36ad5bcefa1dc621f88646b94e289d86188ab88d6c26d22147f337d00",
+    "new.log": "b01bedd2f804a416ffb2f42739090947921445e6119369a530ca16918f06e8a5",
+    "pid": "12c5102e0573cc95f9ef06e9fc8ef5c1ce9933b53d3eb555dba8c96d19347d91",
+    "registration.log": "2aee6532c10f19cf6fee4c05f6cc209b48d429e72204e84c845829e65e091578",
+    "run.sh": "0c53f57f712554f36b63cd04d0ec055f37316422d0170c493f9a356de320fc56",
+    "verify.py": "37fd939565869a8d59aaa778b4c0948853d6b3b205733f718e94c47c40e3804a",
+    "wrapper-identity.json": "52e4307e4b01959d313fab137d652f5255927f56fd6cc4098551039f439bd55a"
+  }
+}

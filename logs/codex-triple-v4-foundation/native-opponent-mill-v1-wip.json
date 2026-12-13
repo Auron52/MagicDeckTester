@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-12T20:53:57.408896+00:00",
+  "status": "UNADOPTED/UNBUILT; waits for true V49 closure",
+  "source": "e1ad349e639506e186c5dd1336feac5a2acfc914",
+  "review": "root2375da/0 bounded STATIC/API/setup PASS after origin2 slot correction; earlier8c51b9/831cae/1a6f77/459e9e",
+  "families": 2,
+  "scope": "native opponent mill owner-entry only; legacy inline body preserved",
+  "files": [
+    {
+      "path": "src/core/OpponentDeck.h",
+      "before_sha256": "4d4b81e4413684079ddb520c2d7f5b0af3ab3603b1c6062b2dc8bbccd5e22694",
+      "after_sha256": "1dce9bc1badbdf5cc044087daefe73c7cac825648bbd6cd03e0ca92000b6fd95"
+    },
+    {
+      "path": "src/core/SpellEffects.cpp",
+      "before_sha256": "4c2ec92b6bb9b40b174eec84ca7d6de4a5e645ec3fa3ef83776ba2fa6f5f9766",
+      "after_sha256": "b348dd72fc50a80d99d3d19c6416b4dd9b11abc0a86ef722e0995a05d2d964d0"
+    },
+    {
+      "path": "test/unit/test_triad_permissions.cpp",
+      "before_sha256": "28a2d1ef54b2d63a2607cbbdadb3c9204a9a06f1973f6b2af63345ebb4293192",
+      "after_sha256": "c98f58c383121bcb9a27a274a4322f2cad52b1ae39538633182cedda9e3aa371"
+    }
+  ]
+}

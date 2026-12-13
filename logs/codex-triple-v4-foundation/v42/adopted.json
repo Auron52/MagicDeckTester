@@ -1,0 +1,30 @@
+[
+  {
+    "path": "src/ai/TurnSolver.cpp",
+    "sha256": "1b582749174fae9febdb0abc027e683ab1bf8c891ce2a5ec6013e29262545485"
+  },
+  {
+    "path": "test/unit/test_free_cast_sources.cpp",
+    "sha256": "1c8bdfc902cb0342cc828d91626510185947946949171dcff084eaa3f634b91c"
+  },
+  {
+    "path": "CMakeLists.txt",
+    "sha256": "50e743d901624680fe3a534fd30efac5653a48a06f5795b7fe7f34d2ff5b9558"
+  },
+  {
+    "path": "src/core/OpponentDeck.h",
+    "sha256": "e04807e20437428f8a4469fad0d2b947a98b2160e2ef9acc183800aae19d41a6"
+  },
+  {
+    "path": "src/core/SpellEffects.h",
+    "sha256": "68c53f73f50b32e9b60f6d6253c5d247f4e39cdf6df725813eecb016ba1ae74c"
+  },
+  {
+    "path": "test/unit/test_extra_turns_permanents.cpp",
+    "sha256": "904a8f6cd38fc5c68f26d35f9de65dad840cbb999097d277f148f29d80f9edd5"
+  },
+  {
+    "path": "test/unit/test_triad_permissions.cpp",
+    "sha256": "ee15478fc0f011d97cae9114527c635cac90d83971e707b54c6581712855d2e1"
+  }
+]

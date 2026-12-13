@@ -1,0 +1,161 @@
+file,line_at_00f1a2e06,classification,required_handling,original_match
+src/main.cpp,10987,INITIALIZATION,Keep raw initialization; not an in-game life change.,"state.players[0].life       = j.value(""active_life"", 20);"
+src/main.cpp,11029,INITIALIZATION,Keep raw initialization; not an in-game life change.,"state.players[1].life       = j.value(""opponent_life"", 20);"
+src/runner/GoldFishRunner.cpp,2633,INITIALIZATION,Keep raw initialization; not an in-game life change.,state.players[0].life = start_life;
+src/runner/GoldFishRunner.cpp,2634,INITIALIZATION,Keep raw initialization; not an in-game life change.,state.players[1].life = start_life;
+src/ai/Combat.cpp,414,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp_idx].life -= power;
+src/ai/Combat.cpp,462,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,state.players[opp_idx].life -= out.trigger_life_loss;
+src/ai/Combat.cpp,668,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp_idx].life -= power;
+src/ai/Combat.cpp,728,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,state.players[opp_idx].life -= out.trigger_life_loss;
+src/ai/AIEngine.cpp,7687,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.",state.players[state.active_player_index].life -= a.phyrexian_life;
+src/ai/AIEngine.cpp,11956,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.",{ state.players[state.active_player_index].life -= phyrexian_life; }
+src/ai/AIEngine.cpp,12602,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,opp.life -= rate;
+src/core/DamageReflection.h,249,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,s.players[player].life -= n;
+src/core/HandEntry.h,543,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,--p.life;
+src/ai/ManaPayment.cpp,754,MANA_TAP,Mixed damage-vs-payment sink: tap_is_life_payment uses preflight CanPayLife; damage remains legal and dealt with zero life loss while locked.,"state.players[active].life -= dmgev::PainForTap(def, col, has_c_mode);"
+src/ai/ManaPayment.cpp,4799,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life = life_pre;
+src/ai/ManaPayment.cpp,4801,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = opp_pre;
+src/ai/ManaPayment.cpp,4879,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life         = life_pre;
+src/ai/ManaPayment.cpp,4881,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = opp_pre;
+src/ai/ManaPayment.cpp,4907,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life         = best_life;
+src/ai/ManaPayment.cpp,4908,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = best_opp;
+src/ai/ManaPayment.cpp,4931,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life  = life_pre;
+src/ai/ManaPayment.cpp,4933,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = opp_pre;   // same drip rollback as above
+src/ai/ManaPayment.cpp,4956,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life         = life_pre;
+src/ai/ManaPayment.cpp,4958,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = opp_pre;
+src/ai/ManaPayment.cpp,11656,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,s.players[a].life = life; s.players[1 - a].life = opp_life; s.players[a].energy_counters = energy;
+src/ai/ManaPayment.cpp,18542,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[a].life              = la;
+src/ai/ManaPayment.cpp,18543,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - a].life          = lo;
+src/ai/ManaPayment.cpp,18654,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[a].life              = la;
+src/ai/ManaPayment.cpp,18655,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - a].life          = lo;
+src/ai/ManaPayment.cpp,18753,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[a].life              = la;
+src/ai/ManaPayment.cpp,18754,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - a].life          = lo;
+src/core/DamageEvents.h,173,DEATH_SENTINEL,Keep internal sticky-loss sentinel write; lock does not erase a game already lost at nonpositive life.,me.life = kLostLife;
+src/core/DamageEvents.h,200,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.",s.players[ctrl].life -= pain;
+src/core/DamageEvents.h,207,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,else                         { s.players[ctrl].life -= pain; }
+src/core/DamageEvents.h,306,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,s.players[src_ctrl].life -= to_self;
+src/core/DamageEvents.h,315,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,s.players[opp].life -= to_opp;
+src/core/DamageEvents.h,395,SEMANTIC_UNDO,Undo only the ACTUAL previously applied life delta; no gain event. Damage amount and life delta must have separate bookkeeping under lock.,s.players[ctrl].life += undo;
+src/core/DamageEvents.h,410,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,s.players[ctrl].life -= e.pain;
+src/core/DamageEvents.h,781,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,s.players[a].life = life_a; s.players[1 - a].life = life_o;
+src/core/DamageEvents.h,1081,PROJECTION,Not a live event; update legality/value model to mirror locked actual outcomes without firing event helpers.,"if (c.purity) { v.life = g; v.opp = c.vito * g + c.dina; }               // prevented, gained once"
+src/core/DamageEvents.h,1084,PROJECTION,Not a live event; update legality/value model to mirror locked actual outcomes without firing event helpers.,v.life = c.tam * g - a;
+src/core/DamageEvents.h,1090,PROJECTION,Not a live event; update legality/value model to mirror locked actual outcomes without firing event helpers.,if (c.blood > 0 && v.opp > 0) { v.opp = 1 << 24; v.life += 1 << 24; }
+src/core/LandSearch.h,1367,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.",state.players[static_cast<std::size_t>(controller)].life -= p.land_search_activation_life_cost;
+src/core/EffectHandler.cpp,836,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - entry.controller_index].life -= dmg;
+src/core/EffectHandler.cpp,1025,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[entry.controller_index].life -= sr.self_damage;
+src/core/EffectHandler.cpp,1106,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[t.player_index].life -= damage;
+src/core/EffectHandler.cpp,1144,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - entry.controller_index].life -= total;
+src/ai/DecisionProviders.cpp,52834,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,s.players[cx.me].life             = m_life;
+src/ai/DecisionProviders.cpp,54034,NOT_A_MUTATION,"False positive: comparison, comment, or event invocation; leave arithmetic alone, but downstream event may need actual-loss input.",return a.f == b.f && a.hand == b.hand && a.bf == b.bf && a.life == b.life && a.lib == b.lib
+src/ai/ManaOracle.cpp,815,KEY_NORMALIZATION,Keep raw scratch-key normalization; separately audit life-lock membership in key/eligibility.,n.players[a].life            = 0;
+src/ai/ManaOracle.cpp,6910,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,for (int i = 0; i < 2 && i < static_cast<int>(u.players.size()); ++i) { u.players[i].life = life[i]; }
+src/core/SpellEffects.cpp,5540,MANA_TAP,Mixed damage-vs-payment sink: tap_is_life_payment uses preflight CanPayLife; damage remains legal and dealt with zero life loss while locked.,{ state.players[active].life -= def->params.tap_self_damage; }
+src/core/SpellEffects.cpp,5664,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life = life_snap;
+src/core/SpellEffects.cpp,5666,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life      = opp_life_snap;
+src/core/SpellEffects.cpp,7665,REPLAY,"Committed mana-cache replay, not rollback. Preserve actual delta and live cost eligibility; key must distinguish lock state.",if (e.self_life > 0) { state.players[hit_active].life -= e.self_life; }
+src/core/SpellEffects.h,2436,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,state.players[opp].life -= amount;
+src/core/SpellEffects.h,2442,GAIN,Check live recipient lock BEFORE replacements; gain counters/watchers use actual gain.,state.players[opp].life += amount;
+src/core/SpellEffects.h,2476,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp].life -= dmg;
+src/core/SpellEffects.h,2511,GAIN,Check live recipient lock BEFORE replacements; gain counters/watchers use actual gain.,state.players[controller].life += amount;   // the partner's gain -> our shared team pool
+src/core/SpellEffects.h,2634,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,else if (self_dmg > 0) { state.players[controller_index].life -= self_dmg; }
+src/core/SpellEffects.h,3361,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,pl.life -= dmg;
+src/core/SpellEffects.h,3384,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,pl.life -= n;
+src/core/SpellEffects.h,3776,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.",opp.life -= life_cost;
+src/core/SpellEffects.h,3841,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.",opp.life -= life_cost;
+src/core/SpellEffects.h,6592,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[ctrl].life -= target.pending_death_trigger;
+src/core/SpellEffects.h,6881,SET,"Resolve ordered earlier clauses first, then re-read live lock; set becomes actual gain/loss, not a raw assignment.",pl.life = n;
+src/core/SpellEffects.h,8722,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[active].life -= def->params.on_cast_trigger_damage;
+src/core/SpellEffects.h,8735,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - active].life -= dmg;
+src/core/SpellEffects.h,8771,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - active].life -= dmg;
+src/core/SpellEffects.h,11120,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,state.players[opp].life -= wp.own_creature_enters_opp_life_loss * gamesetup::OpponentHeads();
+src/core/SpellEffects.h,11135,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp].life -= damage;
+src/core/SpellEffects.h,11164,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,state.players[entered_controller].life -= wp.opp_creature_enters_life_loss;
+src/core/SpellEffects.h,11320,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,state.players[dead_controller].life -= wd->params.opp_dies_life_loss;
+src/core/SpellEffects.h,11458,GAIN,Check live recipient lock BEFORE replacements; gain counters/watchers use actual gain.,pl.life                  += amount;
+src/core/SpellEffects.h,12261,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,state.players[1 - player].life -= amount;
+src/core/SpellEffects.h,12271,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,state.players[1 - player].life -= loss;
+src/core/SpellEffects.h,12276,NOT_A_MUTATION,"False positive: comparison, comment, or event invocation; leave arithmetic alone, but downstream event may need actual-loss input.","for (int h = 0; h < heads; ++h) { FireOppLifeLossWatchers(state, 1 - player, wp.lifegain_each_opp_loses); }"
+src/core/SpellEffects.h,15084,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp].life -= dragon_count;
+src/core/SpellEffects.h,16904,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,state.players[opp].life -= lost;
+src/core/SpellEffects.h,16930,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,state.players[opp].life -= p.etb_target_opp_loses_life;
+src/core/SpellEffects.h,16952,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp].life -= face_dmg;
+src/core/SpellEffects.h,16991,NOT_A_MUTATION,"False positive: comparison, comment, or event invocation; leave arithmetic alone, but downstream event may need actual-loss input.","+ "": damage per nonbasic land -- you "" + std::to_string(me_before - state.players[controller].life)"
+src/core/SpellEffects.h,18366,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.",state.players[opponent].life -= 3;
+src/core/SpellEffects.h,18849,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,"state.players[opp].life -= dmg;                      // ""1 damage to any target"" -> face"
+src/core/SpellEffects.h,19877,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - controller].life -= ab.amount;
+src/core/SpellEffects.h,20991,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,s.players[self ? controller : 1 - controller].life -= amount;
+src/core/SpellEffects.h,21692,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,state.players[1 - controller].life -=
+src/core/SpellEffects.h,25679,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[controller].life     -= amt;
+src/core/SpellEffects.h,25680,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - controller].life -= opp_hit;
+src/core/SpellEffects.h,25859,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - controller].life -= dmg;
+src/core/SpellEffects.h,28181,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,"if (dmg > 0) { state.players[1 - controller].life -= dmg; state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg); }"
+src/core/SpellEffects.h,29653,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - controller].life -= damage;
+src/core/SpellEffects.h,30301,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[controller].life -= 2;
+src/core/SpellEffects.h,30684,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp].life -= dmg;
+src/core/SpellEffects.h,30903,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - controller].life -= dmg * heads;
+src/core/SpellEffects.h,31202,NOT_A_MUTATION,"False positive: comparison, comment, or event invocation; leave arithmetic alone, but downstream event may need actual-loss input.","? ResolveAttackModalModeAt(state, *d, k++, state.players[1 - controller].life - total)"
+src/core/SpellEffects.h,31993,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp].life -= d->params.firebreathing_threshold_damage;
+src/core/SpellEffects.h,32103,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[who].life -= amount;
+src/core/SpellEffects.h,33118,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,p.life -= 1;
+src/core/SpellEffects.h,33619,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,ap.life -= loss;
+src/core/SpellEffects.h,36780,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,"state.players[opp].life -= d->params.draw_trigger_damage;   // ""any target"" -> face (fold)"
+src/core/SpellEffects.h,37406,NOT_A_MUTATION,"False positive: comparison, comment, or event invocation; leave arithmetic alone, but downstream event may need actual-loss input.",bool plain = s.battlefield.size() == bf0 && s.players[static_cast<std::size_t>(me)].life == life0;
+src/core/SpellEffects.h,41093,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - controller].life -= dmg;
+src/core/SpellEffects.h,43466,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.",pl.life -= n;
+src/core/SpellEffects.h,43563,NOT_A_MUTATION,"False positive: comparison, comment, or event invocation; leave arithmetic alone, but downstream event may need actual-loss input.",// every X returned -- nothing here picks one). Legal X is 0..life-1 (see AllCreaturesMinusXLifePayable).
+src/core/SpellEffects.h,43603,PROJECTION,Not a live event; update legality/value model to mirror locked actual outcomes without firing event helpers.,scratch.players[static_cast<std::size_t>(controller)].life = life - x;
+src/core/SpellEffects.h,44615,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[t_player].life -= dmg;
+src/core/SpellEffects.h,45172,SEMANTIC_UNDO,Undo only the ACTUAL previously applied life delta; no gain event. Damage amount and life delta must have separate bookkeeping under lock.,state.players[opp].life += need;
+src/core/SpellEffects.h,45488,EXCHANGE,"Preflight entire exchange at resolution; if required life change is impossible, change neither life nor other exchanged value.","state.players[static_cast<std::size_t>(controller)].life = T;   // a life LOSS, not damage"
+src/core/SpellEffects.h,46359,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - controller].life -= dmg;
+src/core/SpellEffects.h,46505,LOSS,Apply actual loss through shared lock-aware delta; flags and loss watchers use actual loss.,state.players[1 - controller].life -= amt;
+src/core/SpellEffects.h,51728,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - controller].life -= per_target_dmg;
+src/core/SpellEffects.h,51733,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,if (bi < 0) { state.players[controller].life -= per_target_dmg; continue; }   // self
+src/core/SpellEffects.h,51782,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[1 - controller].life -= per_target_dmg; hit_opp = true;
+src/core/SpellEffects.h,51785,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,else if (t == CRACKLE_SELF_FACE) { state.players[controller].life -= per_target_dmg; }
+src/core/SpellEffects.h,53303,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.",if (td.params.tap_token_life_cost > 0) { state.players[controller].life -= td.params.tap_token_life_cost; }
+src/core/SpellEffects.h,57791,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.",pl.life -= n;
+src/core/SpellEffects.h,57867,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp].life -= dmg;
+src/core/SpellEffects.h,60793,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[controller].life -= pain_paid;
+src/core/SpellEffects.h,63098,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.","ap.life -= 1;   // pay 1 life (irrelevant vs a passive opponent, but faithful)"
+src/core/SpellEffects.h,68027,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp].life -= damage;
+src/ai/TurnSolver.cpp,76563,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life         = la;
+src/ai/TurnSolver.cpp,76564,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = lo;
+src/ai/TurnSolver.cpp,76687,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life         = la;
+src/ai/TurnSolver.cpp,76688,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = lo;
+src/ai/TurnSolver.cpp,76758,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life         = la;
+src/ai/TurnSolver.cpp,76759,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = lo;
+src/ai/TurnSolver.cpp,76975,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life         = la;
+src/ai/TurnSolver.cpp,76976,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = lo;
+src/ai/TurnSolver.cpp,77062,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life            = la1;
+src/ai/TurnSolver.cpp,77063,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life        = lo1;
+src/ai/TurnSolver.cpp,77095,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life            = lar;
+src/ai/TurnSolver.cpp,77096,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life        = lor;
+src/ai/TurnSolver.cpp,77172,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life            = b_la;
+src/ai/TurnSolver.cpp,77173,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life        = b_lo;
+src/ai/TurnSolver.cpp,77207,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life            = la1;
+src/ai/TurnSolver.cpp,77208,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life        = lo1;
+src/ai/TurnSolver.cpp,77230,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life         = la;
+src/ai/TurnSolver.cpp,77231,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = lo;
+src/ai/TurnSolver.cpp,77390,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life         = la;
+src/ai/TurnSolver.cpp,77391,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = lo;
+src/ai/TurnSolver.cpp,77430,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life         = best_la;
+src/ai/TurnSolver.cpp,77431,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = best_lo;
+src/ai/TurnSolver.cpp,77514,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life         = la;
+src/ai/TurnSolver.cpp,77515,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = lo;
+src/ai/TurnSolver.cpp,77578,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life = la; state.players[1 - active].life = lo;
+src/ai/TurnSolver.cpp,77646,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[active].life         = la_solved;
+src/ai/TurnSolver.cpp,77647,RESTORE,Keep exact raw restoration; do not route through gain/loss/lock or fire events.,state.players[1 - active].life     = lo_solved;
+src/ai/TurnSolver.cpp,83519,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.",{ state.players[state.active_player_index].life -= phyrexian_life; }
+src/ai/TurnSolver.cpp,84430,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[state.active_player_index].life -= sr.self_damage;
+src/ai/TurnSolver.cpp,84482,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp_idx].life -= total;
+src/ai/TurnSolver.cpp,84555,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp_idx].life -= dmg;              // face = 5X (the win)
+src/ai/TurnSolver.cpp,84587,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[c.index].life -= amt;
+src/ai/TurnSolver.cpp,84627,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp_idx].life -= face;
+src/ai/TurnSolver.cpp,84712,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[tgt_ctrl].life -= dmg;
+src/ai/TurnSolver.cpp,85601,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp_idx].life -= dmg;
+src/ai/TurnSolver.cpp,87111,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp_idx].life -= le_rate;
+src/ai/TurnSolver.cpp,88096,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed.",state.players[state.active_player_index].life -= a.phyrexian_life;
+src/ai/TurnSolver.cpp,90497,DAMAGE,Apply life-loss result only when unlocked; still count damage dealt/poison/lifelink/damage triggers; loss watchers receive actual loss only.,state.players[opp_idx].life -= rate;
+src/core/SpellEffects.h,57583,PAYMENT,"Preflight all life costs BEFORE any mana/tap/sac/discard/counter/cast mutation; positive payment forbidden while locked, zero allowed. MISSED BY ORIGINAL SINGLE-LINE SCAN: shock/MDFC untap payment continues on line57584.",state.players[LandEntryController(...)].life [newline] -= def.params.etb_pay_life_to_untap;

@@ -1,0 +1,63 @@
+{
+  "status": "ACTUAL EXECUTION COMPLETE; Hinata quality FAIL, Coin entry quality PASS; no adoption or queue resume",
+  "confirmed_utc": "2026-12-12T12:48:22.299878+00:00",
+  "actual_original_session": 32091,
+  "actual_terminal_result": {
+    "chunk_id": "8c89f1",
+    "wall_time_seconds": 1.276108373,
+    "exit_code": 0,
+    "original_token_count": 0,
+    "output": ""
+  },
+  "original_cell_unavailable": 1267,
+  "reattached_receipt_waiter": 1625,
+  "verbatim_capture_command_result": "fef17b exit0",
+  "child": {
+    "exit_code": 0,
+    "forced_stop": false,
+    "captured": true
+  },
+  "markers": {
+    "global": {
+      "exit": "0",
+      "engine.exit": "0",
+      "score.exit": "0",
+      "proof.exit": "0"
+    },
+    "hinata": {
+      "exit": "0",
+      "engine.exit": "0",
+      "score.exit": "0",
+      "proof.exit": "0"
+    },
+    "coin": {
+      "exit": "0",
+      "engine.exit": "0",
+      "score.exit": "0"
+    }
+  },
+  "quality": {
+    "hinata": 2,
+    "coin_entry": 0
+  },
+  "jobs": 43,
+  "physical_games": 29699,
+  "global_signature_comparisons": 1515565482,
+  "signature_mismatch": 0,
+  "nonconv": 0,
+  "fd_diverge": 0,
+  "counterlist_overflow": 0,
+  "files": {
+    "build/scratch/codex-coin/coin-hinata-final-pool-v1/actual-tool-result.json": "a716e23b07f0f2d58ea31837fd68c392d7a3a42ef5517e04dafb0ed49f50cd6a",
+    "build/scratch/codex-coin/coin-hinata-final-pool-v1/child-exit.json": "0eff6f1cd597fe87cd16bd5bcf665f2313be67c6daeb871e5726dd6ee89c0a6a",
+    "build/scratch/codex-coin/coin-hinata-final-pool-v1/actual-engine.json": "06bd19aa86de145dd2e610ee2ba50da0d4dc6dd7e7dff1c63b655dd72a1a6234",
+    "build/scratch/codex-coin/coin-hinata-final-pool-v1/manifest.json": "be02b30f3d756e9480f4218d9adb361a1444a76d7cacb821056191ea9f34f127",
+    "build/scratch/codex-coin/coin-hinata-final-pool-v1/run.log": "dfa87cb7b099ff78fa85df72a077e13bcfd88bd1876a19b20b382ee13c79bc27",
+    "build/scratch/codex-coin/coin-hinata-final-pool-v1/run.err": "f1e9f1e3c2693a2cf78fd86d1b53bbeabcecc16dd0b6c53ab29ab6b41196f97f",
+    "build/scratch/codex-coin/coin-hinata-final-pool-v1/provenance-after.log": "6743c75c28298980045f09f09e971db38b14330f3313a41aaa9e507937ef5824",
+    "build/scratch/codex-coin/hinata-main2-prep-final-heldout-v1/provenance-after.log": "e0488eaee17c7995bff7e1187c63cbc7486eca66db420b3c17b8c4e6332cb106",
+    "build/scratch/codex-coin/hinata-main2-prep-final-heldout-v1/score.json": "ee1426f7d26d4f4594beaefc37a649e8c8c751a56e5df4228643b7063106297b",
+    "build/scratch/codex-coin/coin-final-entry-490276f9/score.json": "82197aeb7e59e8c1e2f47e74cdb0394d358c7ee2b7941ed76d98214f0e0480bb"
+  },
+  "limits": "Receipt/proof harvest only. No scoped attribution created, parked launchers not resumed, no engine/source/ledger changes, no quality waiver."
+}

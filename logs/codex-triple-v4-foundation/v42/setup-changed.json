@@ -1,0 +1,13 @@
+{
+  "from": "5f6a7d2259daeedb55709018bd60a0022fc3f6be",
+  "to": "51ab2a76985abf0d285df08758ee44e57b0efbc2",
+  "changed": [
+    "CMakeLists.txt",
+    "src/ai/TurnSolver.cpp",
+    "src/core/OpponentDeck.h",
+    "src/core/SpellEffects.h",
+    "test/unit/test_extra_turns_permanents.cpp",
+    "test/unit/test_free_cast_sources.cpp",
+    "test/unit/test_triad_permissions.cpp"
+  ]
+}

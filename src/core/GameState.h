@@ -10,7 +10,9 @@
 #include <vector>
 #include <optional>
 #include <memory>
+#include <utility>
 #include <cstdint>
+#include <stdexcept>
 
 // Shuffle-variance instrument: fold an independent `salt` into a base shuffle seed. salt==0 is the
 // IDENTITY (returns base unchanged) so every default (un-instrumented) shuffle is byte-identical;
@@ -152,8 +154,15 @@ struct Target
 struct StackEntry
 {
     enum class EntryType { Spell, Triggered, Activated };
-    EntryType           type;
+    EntryType           type = EntryType::Spell;
     Card                source;
+    bool                casting_announcement = false; // owned spell entry during CR 601.2a-h
+    enum class ActivationKind : std::uint8_t { None, UntapLand, LandSearch };
+    ActivationKind      activation_kind = ActivationKind::None;
+    int                 activation_target_number = 0;
+    int                 activation_search_pin = -1; // chosen at resolution, never provider-front implicitly
+    int                 activation_entry_pin = -1;
+    int                 activation_shock_choice = -1; // -1 no choice; 0 decline; 1 pay
     int                 controller_index = 0;
     bool                cast_with_flashback = false; // exile if this cast leaves the stack
     std::vector<Target> targets;
@@ -189,6 +198,7 @@ struct StackEntry
                                                // matching the cost CastSpellFromHand already scaled by
                                                // (k+1) and the rollout's apply_one (lockstep). Unset
                                                // (== 0 splices) for every non-splice spell.
+    bool                tutor_resolution_selected = false; // owned current resolution choice; suppress a second viewer pick
     std::string         tutor_target;   // for a tutor spell: the specific library card to fetch
                                         // (searched choice). Empty -> PerformTutor uses the
                                         // heuristic's top pick.
@@ -290,7 +300,11 @@ struct StackEntry
         CastDraw,          // Kozilek, Butcher of Truth's "when you cast this spell, draw four cards"
                            // (cast_trigger_draw, re-read off the source's definition); ResolveCastTriggerDraw.
         AscensionCopy,     // Pyromancer Ascension: optional uncast copy of this spell
-        KrarkCoin          // Krark's instant/sorcery cast trigger; source = that spell, enchant_target = Krark id.
+        KrarkCoin,         // Krark's instant/sorcery cast trigger; source = that spell, enchant_target = Krark id.
+        UpkeepTriad,      // Exile each player's current top; per-card free-play permission until EOT.
+        GraveyardShuffle, // E/K graveyard-entry trigger; player_target owns exact head (0/1/2).
+        DeclaredAnnihilator, // owned declaration source; player_target=head, chosen_x=effect count
+        DeclaredExileTop    // same declaration receipt for defending-player library exile
     };
     TriggerKind         trigger_kind = TriggerKind::None;  // meaningful on EntryType::Triggered
     bool                is_copy     = false;  // demonstrate copy: resolves its payload but was
@@ -376,10 +390,38 @@ constexpr int kAttackPutTuckBit = 0x2000;
 // Both explicit; the search fans the keep-new twin only where the put makes a same-name group. Still < INT16_MAX.
 constexpr int kAttackPutKeepNewBit = 0x4000;
 
-// THE POST-COMBAT TAIL of this turn's main-1 plan (TurnSolver.h, struct M2DeferredTail; KeepManaProvider's main-2
-// deferral). Opaque here: core never reads it.
+struct UpkeepResponseScript;
+bool UpkeepResponseScriptsEqual(const UpkeepResponseScript&, const UpkeepResponseScript&);
+std::uint64_t UpkeepResponseScriptKeyOf(const UpkeepResponseScript&);
+// Immutable owned script, with semantic equality even across independent copies.
+// Null (no pin) is distinct from an explicitly empty, uncovered prefix.
+struct UpkeepResponseScriptRef
+{
+    std::shared_ptr<const UpkeepResponseScript> value;
+    UpkeepResponseScriptRef() = default;
+    UpkeepResponseScriptRef(std::shared_ptr<const UpkeepResponseScript> script) : value(std::move(script)) {}
+    explicit operator bool() const { return static_cast<bool>(value); }
+    const UpkeepResponseScript& operator*() const { return *value; }
+    const UpkeepResponseScript* operator->() const { return value.get(); }
+    bool operator==(const UpkeepResponseScriptRef& other) const
+    {
+        if (value == other.value) { return true; }
+        return value && other.value && UpkeepResponseScriptsEqual(*value, *other.value);
+    }
+};
+// THE POST-COMBAT TAIL of this turn's main-1 plan (TurnSolver.h,
+// KeepManaProvider's main-2 deferral). Opaque here: core never reads it.
 struct M2DeferredTail;
 std::uint64_t M2TailKeyOf(const M2DeferredTail& t);   // its key (TurnSolver.cpp): the sim / dominance keys fold it
+
+struct DelayedDeathNode
+{
+    DelayedDeathHead next = 0;
+    Card source_lki;
+    int source_controller = 0;
+    int amount = 0;
+    bool operator==(const DelayedDeathNode&) const = default;
+};
 
 struct GameState
 {
@@ -414,7 +456,17 @@ struct GameState
     bool deck_has_opp_discard_watcher = true;
     std::array<int, 2> noncombat_damage_received_this_turn{};
     std::vector<IncineratorDamageTrigger> pending_incinerator_damage;
+    // One declare-attackers priority segment. Physical declaration numbers keep
+    // the window open even after the last stack object/source has left. Waiting
+    // triggered abilities are owned event-time receipts, placed before priority.
+    std::vector<int> declared_attack_priority_numbers;
+    std::vector<StackEntry> waiting_declared_attack_triggers;
     int noncombat_trigger_depth = 0;
+    // Sticky rules observability, in the following alignment padding. Setup arms
+    // it for Triad decks; entering/triggering Triad also arms it for stolen sources.
+    bool triad_rules_observable = false;
+    std::uint8_t casting_library_mask = 0;
+
 
     std::array<Player, 2>    players;
     // 2HG's SECOND opponent head (USER 2026-11-17: "there should technically be two and they should
@@ -425,6 +477,7 @@ struct GameState
     // opponent2_slot != kNoOpponentSlot (core/OpponentDeck.h). Nothing else reads these zones.
     std::vector<Card>        opponent2_hand;
     Library                  opponent2_library;
+    std::vector<Card>        opponent2_graveyard;
     PayRollbackLedger        pay_ledger;
     int                      active_player_index   = 0;
     int                      priority_player_index = 0;
@@ -435,7 +488,20 @@ struct GameState
     // Phased-out Frenetic Efreets retain their object identity and state, but are absent
     // from the battlefield until their controller's next untap step.
     std::vector<Permanent>   phased_out_permanents;
+    // Append-only during a turn. Saved heads remain valid through callbacks and partial
+    // same-state rollbacks. Whole-state copy/assignment owns an independent vector.
+    std::vector<DelayedDeathNode> delayed_death_nodes;
     std::vector<Card>        exile;
+    struct ExilePlayPermission
+    {
+        int card_number = 0;
+        int caster_index = 0;
+        int expiry_turn_seq = 0;
+        bool mana_cost_waived = true;
+        bool operator==(const ExilePlayPermission&) const = default;
+    };
+    std::vector<ExilePlayPermission> exile_play_permissions;
+
     // Per-copy id for TOKENS (Stage 6 directive, analysis-Mirrorwing Dragon.md): deck cards carry
     // 1..60 from deck setup; tokens draw unique ids from this counter (base 1000 keeps provenance
     // obvious) at every shared creation helper. Identity is what lets a token be a trick TARGET
@@ -449,7 +515,7 @@ struct GameState
     // because tokens DO reach the graveyard vector at the unguarded sacrifice sites -- see the note
     // on that function. Exact in both directions by construction: every creation helper draws from
     // this counter, and deck cards are numbered 1..N (N ~= 75 with a sideboard).
-    static constexpr int     kFirstTokenNumber     = 1000;
+    static constexpr int     kFirstTokenNumber     = Card::kFirstTokenNumber;
     int                      next_token_number     = kFirstTokenNumber;
     // Per-copy id for the passive opponent's SCHEDULED SPAWNS (the "1/1 Creature" bodies made at
     // GameEngine's turn start and by the rollout's twin), from this base up (2026-09-16). They used
@@ -888,7 +954,7 @@ struct GameState
     // triggers are put on the stack after the event). Open-batch depth + per-owner pending count. Both 0
     // at every point a key is built (a batch never spans a decision), so never folded.
     std::uint8_t             gy_shuffle_batch             = 0;
-    std::uint8_t             pending_gy_shuffles[2]       = { 0, 0 };
+    std::uint8_t             pending_gy_shuffles[3]       = { 0, 0, 0 };
     // TURNS TAKEN (regular + extra). The SAME-TURN identity reads ("is this stamp from THIS turn?":
     // m1_hand_turn, m2_stage_turn, combat_hand_turn, staged expiries, suspend arrivals, pay ledger,
     // search pins, shuffle salts, the T1 draw skip) use this, never turn_number, so a stamp written in
@@ -1769,6 +1835,8 @@ struct GameState
     // Index into GameEngine::UpkeepTutorOptions at the NEXT upkeep: 0 holds, positive
     // choices pay for an instant tutor-to-top before the draw. Cleared at that upkeep.
     std::int16_t             scripted_upkeep_tutor = -1;
+    UpkeepResponseScriptRef   scripted_upkeep_responses;
+    std::size_t               upkeep_response_cursor = 0;
     // HERALD'S HORN's searched upkeep "may" (Boars I1; Plan::upkeep_horn_choice, a BoundaryFan digit): bit k = 1
     // means LEAVE the k-th RESIDUAL take/leave decision of the NEXT upkeep (one whose take is not provably
     // dominant, HornTakeFoldHolds), 0 = take; -1 = unpinned (every residual takes -- the playout default).
@@ -2474,6 +2542,102 @@ struct GameState
     }
     bool operator==(const GameState&) const = default;
 };
+
+namespace delayeddeath
+{
+inline const DelayedDeathNode& At(const GameState& s, DelayedDeathHead head)
+{
+    if (head == 0 || head > s.delayed_death_nodes.size())
+    { throw std::logic_error("invalid delayed-death head/arena pair"); }
+    const DelayedDeathNode& n = s.delayed_death_nodes[head - 1];
+    if (n.next >= head) { throw std::logic_error("non-append-only delayed-death chain"); }
+    return n;
+}
+inline DelayedDeathHead Append(GameState& s, DelayedDeathHead next, const Card& source,
+                              int source_controller, int amount)
+{
+    if (amount <= 0) { return next; }
+    if (next != 0) { (void)At(s, next); }
+    s.delayed_death_nodes.push_back({next, source, source_controller, amount});
+    return s.delayed_death_nodes.size();
+}
+inline void Register(GameState& s, Permanent& target, const Card& source, int controller, int amount)
+{ target.delayed_death_head = Append(s, target.delayed_death_head, source, controller, amount); }
+inline long long Amount(const GameState& s, DelayedDeathHead head)
+{
+    long long amount = 0;
+    for (; head != 0; head = At(s, head).next) { amount += At(s, head).amount; }
+    return amount;
+}
+// Semantic content, never arena coordinates/capacity/unreachable history. The chain preserves
+// instance boundaries even for equal source snapshots and amounts. Full source LKI is retained;
+// its derived definition pointer is deliberately excluded from this logical key.
+template<class Emit> inline void FoldContent(const GameState& s, DelayedDeathHead head, Emit emit)
+{
+    for (; head != 0; head = At(s, head).next)
+    {
+        const DelayedDeathNode& n = At(s, head);
+        const Card& c = n.source_lki;
+        emit(0x5EA21B100Dull);
+        emit(static_cast<std::uint64_t>(n.source_controller)); emit(static_cast<std::uint64_t>(n.amount));
+        emit(c.m_name_hash); emit(static_cast<std::uint64_t>(c.m_number));
+        emit(c.m_type_mask); emit(c.m_supertype_mask); emit(c.m_color_mask); emit(c.m_keyword_mask);
+        emit(c.m_power.has_value()); if (c.m_power) { emit(static_cast<std::uint64_t>(*c.m_power)); }
+        emit(c.m_toughness.has_value()); if (c.m_toughness) { emit(static_cast<std::uint64_t>(*c.m_toughness)); }
+        emit(c.m_subtypes.size()); emit(c.m_subtypes.AllNonbasicLandTypes());
+        for (std::size_t i = 0; i < c.m_subtypes.size(); ++i) { emit(c.m_subtypes.IdAt(i)); }
+        const ManaCost& m = c.m_mana_cost;
+        for (int v : {m.generic,m.white,m.blue,m.black,m.red,m.green,m.colorless,m.x_pips})
+        { emit(static_cast<std::uint64_t>(v)); }
+        emit(m.has_x); emit(m.hybrid_count); for (int i=0;i<m.hybrid_count;++i) { emit(m.hybrid_pair[i]); }
+        emit(m.phyrexian_count); for (int i=0;i<m.phyrexian_count;++i) { emit(m.phyrexian_color[i]); }
+        emit(m.twobrid_count); for (int i=0;i<m.twobrid_count;++i) { emit(m.twobrid_color[i]); }
+        emit(m.snow_pips); emit(c.m_is_staged); emit(c.m_impulse_no_land); emit(c.m_staged_expiry);
+        emit(c.m_ts_mask); emit(static_cast<std::uint64_t>(c.m_ts_saved_power));
+        emit(static_cast<std::uint64_t>(c.m_ts_saved_tough));
+        if (c.m_origin_head != Card::OriginHead::Legacy)
+        { emit(0x4F524947494Eull); emit(static_cast<std::uint64_t>(c.m_origin_head)); }
+
+    }
+    emit(0x5EA21E0Full);
+}
+inline std::string Key(const GameState& s, DelayedDeathHead head)
+{
+    std::string key;
+    FoldContent(s, head, [&](std::uint64_t v) { key += std::to_string(v); key += ','; });
+    return key;
+}
+inline void Expire(GameState& s)
+{
+    for (Permanent& p : s.battlefield) { p.delayed_death_head = 0; }
+    for (Permanent& p : s.phased_out_permanents) { p.delayed_death_head = 0; }
+    s.delayed_death_nodes.clear(); // quiescent cleanup only; never while a transient death record is live
+}
+// Cross-state grafts must import/rebase, even when indices happen to be in range.
+inline DelayedDeathHead Import(GameState& dst, const GameState& src, DelayedDeathHead head)
+{
+    if (&dst == &src) { return head; }
+    std::vector<DelayedDeathNode> chain;
+    for (; head != 0; head = At(src, head).next) { chain.push_back(At(src, head)); }
+    DelayedDeathHead result = 0;
+    for (auto i = chain.rbegin(); i != chain.rend(); ++i)
+    { result = Append(dst, result, i->source_lki, i->source_controller, i->amount); }
+    return result;
+}
+inline Permanent ImportPermanent(GameState& dst, const GameState& src, const Permanent& p)
+{
+    Permanent result = p;
+    result.delayed_death_head = Import(dst, src, p.delayed_death_head);
+    return result;
+}
+inline void ImportBattlefield(GameState& dst, const GameState& src)
+{
+    if (&dst == &src) { return; }
+    dst.battlefield = src.battlefield;
+    for (Permanent& p : dst.battlefield) { p.delayed_death_head = Import(dst, src, p.delayed_death_head); }
+}
+} // namespace delayeddeath
+
 
 // Can WHERE in a plan the land drop happens change the outcome? When a cast can put a permanent
 // that watches the land's entry (landfall), its play (Horn of Greed), or a scry watcher whose

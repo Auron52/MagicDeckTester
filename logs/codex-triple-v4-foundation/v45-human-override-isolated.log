@@ -1,0 +1,18 @@
+box_lane: 19:46 running on 1 slot(s), MTG_RSS_CAP_GB=4: env MTG_HUMAN_PLAY=1 MTG_UNPRUNED=1 MTG_EXEC_TAP_TRACE=1 build/Release/mtg-regression-test --test-case=free cast source: a Human live sacrifice*
+[exec-tap] T0 entry pre=1 float{w0 u0 b1 r1 g0 c0 *0} own: Emrakul, the Aeons Torn Arbor Elf
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:975:
+TEST CASE:  free cast source: a Human live sacrifice override opens priority before the parent effect
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:1043: ERROR: CHECK( main_prompts == 1 ) is NOT correct!
+  values: CHECK( 0 == 1 )
+
+===============================================================================
+[doctest] test cases:  1 |  0 passed | 1 failed | 753 skipped
+[doctest] assertions: 24 | 23 passed | 1 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[solve-memo] hits=0 misses=0 clears=0

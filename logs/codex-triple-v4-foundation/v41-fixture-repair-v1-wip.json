@@ -1,0 +1,10 @@
+{
+  "stage": "Adopted for fresh verification after V41 true closure; UNBUILT/UNRUN",
+  "files": [
+    {
+      "path": "test/unit/test_triad_permissions.cpp",
+      "before": "2349a6c417556e2de874f15a4b445ab346e5cd21ccca2e1a7bd0815eccdcd6ab",
+      "after": "115ac70bcb814ff166a1ea3e887560ddac1964c2141cb6bd845d67b950ea0b69"
+    }
+  ]
+}

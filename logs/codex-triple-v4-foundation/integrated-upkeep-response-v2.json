@@ -1,0 +1,13 @@
+{
+  "state": "APPLIED/UNBUILT; freshv14required; missingcardentriesabsent",
+  "archive_sha256": "f3c55c8ed6eb35243c39b7578f2d01acbb84c0563539e896906d052cad80a476",
+  "files": {
+    "test/unit/test_triad_permissions.cpp": "0780a1af46804bdcf7f1179ac440f608c13221a2d1ae277bbbeb68b5a0d6acea",
+    "src/core/GameEngine.cpp": "ca1b5fc2adfd27bef4dbdf41b23a79e32b2e57de189adea6e5b046c1af1de37b",
+    "src/core/GameEngine.h": "4e80974d2a973dd71f230283fa7986cf0f7d2d22e8b626706afa947817dcfc47",
+    "src/ai/TurnSolver.h": "af636eee69e721a1db196c0e0ee0d07b99f276b5a2dcbf37d10035a1ac2c2cd4",
+    "src/ai/TurnSolver.cpp": "367f76e5acf7af14f6fb331522333b66a0e4d12972e931d1f28c5a1748384cf2",
+    "src/ai/AIEngine.h": "3d17495b0b2aab4b730077d53295b357e93dfe859a5badcc21bd70f3ac9eb2a9",
+    "src/ai/AIEngine.cpp": "8a98752a7337ebd33da59aefdeaba5c4e184100c7f1e69c626623fcbf1cd61c6"
+  }
+}

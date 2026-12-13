@@ -1,0 +1,10 @@
+{
+  "base": "c292abc9e",
+  "source": "05bb77103716cc23e4320623ae526ee02001d933",
+  "changed": [
+    "src/ai/AIEngine.cpp",
+    "src/ai/TurnSolver.cpp",
+    "src/ai/TurnSolver.h",
+    "test/unit/test_triad_permissions.cpp"
+  ]
+}

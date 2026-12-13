@@ -1,0 +1,35 @@
+{
+  "stage": "ADOPTED for fresh V48 verification; UNBUILT",
+  "scope": "Owned declaration and effect primitives only. No real/forecast host, full node search, viewer, simultaneous sacrifice or APNAP closure.",
+  "files": [
+    {
+      "path": "src/core/AttackDefenders.h",
+      "before": null,
+      "after": "7bd5d72061713e0a92e34d0c3a798f98d9c132b38e79c2096c1519058752943a"
+    },
+    {
+      "path": "src/core/OpponentDeck.h",
+      "before": "e04807e20437428f8a4469fad0d2b947a98b2160e2ef9acc183800aae19d41a6",
+      "after": "4d4b81e4413684079ddb520c2d7f5b0af3ab3603b1c6062b2dc8bbccd5e22694"
+    },
+    {
+      "path": "src/core/SpellEffects.h",
+      "before": "116d861656349be0fa2995a0342ffc1fcce3c4a518cfc8d6961a3307d9230691",
+      "after": "62627f5ba1580d57e003995c020aaeedfd7e117ede6da7c791a8907228cd5fec"
+    },
+    {
+      "path": "test/unit/test_extra_turns_permanents.cpp",
+      "before": "1335b15d572d804496363dbbe291d6f700a11e19f86e5e2d8d1e03cc2cf25a5e",
+      "after": "74018a4a7d52822e127f978a24704c146d88a37819dbf1825b2b13a4af202267"
+    }
+  ],
+  "root_static_review": "21797e/b67cf7 bounded primitive static/API/setup PASS; all current-before existing bytes exact bec63e",
+  "utc": "2026-12-12T20:14:09.580152+00:00",
+  "status": "ADOPTED; V48 genuine combined PASS",
+  "validation": {
+    "source": "0045ea2182ffd8fd11fb22af038ba474522ff6ef",
+    "original": "2105/787fac/0",
+    "archive": "logs/codex-triple-v4-foundation/v48",
+    "scope": "primitive APIs only; full host/search/viewer unadopted"
+  }
+}

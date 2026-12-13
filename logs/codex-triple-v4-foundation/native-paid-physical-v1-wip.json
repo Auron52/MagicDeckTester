@@ -1,0 +1,15 @@
+{
+  "stage": "Adopted for fresh verification after V41 true closure; UNBUILT/UNRUN",
+  "files": [
+    {
+      "path": "src/ai/TurnSolver.cpp",
+      "before": "9d07c2602e5cf38f708ee94cccfce40ca03e65eef3c7ee8dfa19e977e53344a7",
+      "after": "1b582749174fae9febdb0abc027e683ab1bf8c891ce2a5ec6013e29262545485"
+    },
+    {
+      "path": "test/unit/test_free_cast_sources.cpp",
+      "before": "b16ba916195b5f363bc5bcc96018ceb8a37546f54dd246bc5381edeb34d2bd52",
+      "after": "1c8bdfc902cb0342cc828d91626510185947946949171dcff084eaa3f634b91c"
+    }
+  ]
+}

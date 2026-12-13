@@ -1,0 +1,15 @@
+{
+  "utc": "2026-12-12T17:23:03.449409+00:00",
+  "pid": 2926414,
+  "start": 54691180,
+  "state": "S",
+  "session": 45680,
+  "cell": 1620,
+  "source": "ee75e1076",
+  "setup_actual": "477cfc/0",
+  "push_actual": "f13665/0",
+  "paths": 3790,
+  "external_paths": 1837,
+  "slots": 2,
+  "cap_gib_per_slot": 4
+}

@@ -1,0 +1,20 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:708:
+TEST CASE:  free cast source: actual Triple Triad upkeep grants legal main phase Emrakul in both worlds
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:708: ERROR: test case THREW exception: uncovered or invalid upkeep response sequence
+
+===============================================================================
+[doctest] test cases:  176 |  175 passed | 1 failed | 598 skipped
+[doctest] assertions: 9986 | 9986 passed | 0 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=1 cur_hits=1 prev_hits=0
+[rollout-game-cache] lookups=116 hits=59 win_hits=10 stores=64 full_refusals=0
+[enum-memo] hits=1 misses=100 clears=0
+[plan-sig-fast] verified=208 MISMATCH=0
+[solve-memo] hits=0 misses=34 clears=0
+[m2-search-memo] hits=4 misses=13 clears=0
+[leaf-eval] published=197 ties=6 flips=0 life-equal-ties=6

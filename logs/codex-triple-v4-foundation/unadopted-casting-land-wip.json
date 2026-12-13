@@ -1,0 +1,81 @@
+{
+  "utc": "2026-12-12T10:40:05.867505+00:00",
+  "status": "INCOMPLETE UNBUILT UNADOPTED; no card entry; do not apply as a completed implementation",
+  "base_head": "65f67a8e497238f1d2c66099ef1bb8492ef2652f",
+  "archive_sha256": "325e1138046977d5fe483b0dcc1a7dde568b466e4d2016dd570e7607aaccb738",
+  "patch_sha256": "988e4a1d4d9dea4038846c105bb2f23dd6457db2666f8f865f0db5a9c6ee7d23",
+  "files": {
+    "CMakeLists.txt": {
+      "before_sha256": "3d1b3a3139b43bd3f6d0139aa290657a5158674ce34783af0295ce5909b55fb3",
+      "after_sha256": "314ce535aa2223d2607686cbf67dc273b66387d0f769c3809c28b7042bab1032"
+    },
+    "src/ai/AIEngine.cpp": {
+      "before_sha256": "2d4e984156e6c955c484d0c2a52b9f38422d883a68d94a2ab1a5f06407696db3",
+      "after_sha256": "f234f4516d806b03eb1ae5dd89d482ab76f6c98d7f399b1b63faa70effd854dc"
+    },
+    "src/ai/AIEngine.h": {
+      "before_sha256": "64ceb10d71e88d4c0fd3551231d2828efe4c482d415ae938c16cd5ba5beb1d11",
+      "after_sha256": "50053b994b1d54e0a3ed38a3fd7e5acb493f766f309f2370d40fe310dd1e1791"
+    },
+    "src/ai/LandPlay.cpp": {
+      "before_sha256": "8670eee6c364b6fbec39365027cc1532bf64e168727913220896a21f5c5bb39e",
+      "after_sha256": "63b5221ac48cfe47d619a2223f75407d0d6b0d86b4ad1caa9b79bf274691856a"
+    },
+    "src/ai/LandPlay.h": {
+      "before_sha256": "dccc3e73441bc5470ebab39416d344a962ed026e5560636fee79b2faa5620bc1",
+      "after_sha256": "3f6b681d5b595e1d8bfa010f5fd1e9eecfa8057f11d66a5aea5a96105233df89"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "before_sha256": "dd9a2ea93e170bdf375ebf671484f6ce124509d1ddbe8e65f48e9c24532a8f17",
+      "after_sha256": "d9ad59c5693d4c627f223bf2abe3024febb8278574545609bfc2f879c8e8cfa7"
+    },
+    "src/ai/TurnSolver.h": {
+      "before_sha256": "393d8e6c53973a009838511d9c944d28984578361a80536ce084c2e8175ed7e2",
+      "after_sha256": "1263fed0bba3c7d9873ef06a2d74727773e80e3533312a77aa09f0349a56e314"
+    },
+    "src/core/CardOrigins.h": {
+      "before_sha256": "8ea005316c026c618260ba5309c9d44002896939d06f2292ede11fa3ead4a67a",
+      "after_sha256": "ab196e67af84e7e0d93ec6a81332dc286da8fe4bd0823d7616ff0fc5b42fc79d"
+    },
+    "src/core/EffectHandler.cpp": {
+      "before_sha256": "25927871295b25bf685d195c3bd93eb44fa54137204f97845aaba5b7a2fb8ce9",
+      "after_sha256": "e3cbbc65142a6bccc1120e3a289dd0c5501c508279b68c0b0e08bab5de44c72e"
+    },
+    "src/core/GameLogger.cpp": {
+      "before_sha256": "b9066f9b66d049fd70b3fdb83e40ce28aecb7b7f158c24a4aff699d1bd93d1cf",
+      "after_sha256": "416964fc79d98173a341e04fc6a7dc7bdcf3e5387bfe98f14688475daa03c2c8"
+    },
+    "src/core/GameLogger.h": {
+      "before_sha256": "620dfe1c21883d6b99a1e1b1bd2f3c649eb58d67f9d3b4abc403e83fc0b4cde3",
+      "after_sha256": "e4f8ec42aabfa9748dfe3e69635edbe6ddfec05dc9590029946a1e026c633fab"
+    },
+    "src/core/GameState.h": {
+      "before_sha256": "ea810b370a627d9c48604fa6cbaffe28a1e5759cc82e8a7f7f2e29aab179dbc7",
+      "after_sha256": "39673e01b4085a20d5f7cacb5ebb3c7c626376c7c823f1008a5f601823adc6d5"
+    },
+    "src/core/SpellEffects.h": {
+      "before_sha256": "0f69afc4ef0694b3856c8b2d11f97b91cae2deadfa320cc4fff35f2076b7d9dc",
+      "after_sha256": "5cda902bab577b4c3bc38faee4c2ab24103601b10080139a606ddac6165f49ef"
+    },
+    "src/main.cpp": {
+      "before_sha256": "fdf8d341278711455841d753b6e081e6069e4099ac8653ade449bc00cdb97079",
+      "after_sha256": "a6031608ae470da40cc95dd276aad1fa98d40e2edc7ba4bd1ede07ced4e8a0bc"
+    },
+    "test/unit/test_triad_land.cpp": {
+      "before_sha256": null,
+      "after_sha256": "d5b21ca314aa66b5c2091a1728538e80fc602d3ce2317b0a2542fd757bf8245d"
+    },
+    "test/viewer_linebuild_check.js": {
+      "before_sha256": "9c654e19617fb083bfeb241064888535216ee4cf1c8bef82d6c15e96872dab05",
+      "after_sha256": "c4e1daf6380167c8f19892fd5e0e9387a04519b8d529e65d28a77170ef80665d"
+    },
+    "tools/play/index.html": {
+      "before_sha256": "16e058b83230d9e564134cca2c7ca6faff325709f882ff07eeeadc3bfa8fc0f6",
+      "after_sha256": "83531c4b6712ef9ea2fb6028481db2862f9d226b18c5e0f2d6d13b0642764678"
+    },
+    "tools/play/linebuild.js": {
+      "before_sha256": "d7c77fd24d49f7e40ec8ea7dce49d3f896842509f8555f1cda44d3731b966938",
+      "after_sha256": "7ff7fa1c5eeeaf25045f9cdc38d9e646f6e5b7cb0a444dedb7857df3ecd18c83"
+    }
+  }
+}

@@ -1,0 +1,87 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1284:
+TEST CASE:  native main preparation: complete physical prefixes retain the unchanged baseline in both mains
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1292: ERROR: CHECK( std::any_of(plans.begin(),plans.end(),[](const auto& p) { return !p.main_preparation; }) ) is NOT correct!
+  values: CHECK( false )
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1313:
+TEST CASE:  native main preparation: real depth zero and searched hosts re-solve after each actual choice
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1335: ERROR: CHECK( OpponentHasLost(state) ) is NOT correct!
+  values: CHECK( false )
+  logged: depth=0 pre=false
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1337: ERROR: CHECK( state.battlefield[0].tapped ) is NOT correct!
+  values: CHECK( false )
+  logged: depth=0 pre=false
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1338: ERROR: CHECK( state.spells_cast_this_turn == 1 ) is NOT correct!
+  values: CHECK( 0 == 1 )
+  logged: depth=0 pre=false
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1339: ERROR: CHECK( state.players[0].hand.empty() ) is NOT correct!
+  values: CHECK( false )
+  logged: depth=0 pre=false
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1335: ERROR: CHECK( OpponentHasLost(state) ) is NOT correct!
+  values: CHECK( false )
+  logged: depth=1 pre=false
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1337: ERROR: CHECK( state.battlefield[0].tapped ) is NOT correct!
+  values: CHECK( false )
+  logged: depth=1 pre=false
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1338: ERROR: CHECK( state.spells_cast_this_turn == 1 ) is NOT correct!
+  values: CHECK( 0 == 1 )
+  logged: depth=1 pre=false
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1339: ERROR: CHECK( state.players[0].hand.empty() ) is NOT correct!
+  values: CHECK( false )
+  logged: depth=1 pre=false
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1426:
+TEST CASE:  native main preparation: a new land aura re-arms a same-main literal preparation continuation
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1464: ERROR: CHECK( OpponentHasLost(forecast) ) is NOT correct!
+  values: CHECK( false )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1469: ERROR: CHECK( OpponentHasLost(actual) ) is NOT correct!
+  values: CHECK( false )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1471: ERROR: CHECK( actual.battlefield[0].tapped ) is NOT correct!
+  values: CHECK( false )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1472: ERROR: CHECK( actual.spells_cast_this_turn == 2 ) is NOT correct!
+  values: CHECK( 1 == 2 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1473: ERROR: CHECK( actual.players[0].hand.empty() ) is NOT correct!
+  values: CHECK( false )
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1508:
+TEST CASE:  native held fetch: fetch-only main roots search both tutor and fetch orderings without an untapper
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1545: ERROR: CHECK( fetch_first ) is NOT correct!
+  values: CHECK( false )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1545: ERROR: CHECK( tutor_first ) is NOT correct!
+  values: CHECK( false )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:1545: ERROR: CHECK( fetch_first ) is NOT correct!
+  values: CHECK( false )
+
+===============================================================================
+[doctest] test cases:  136 |  132 passed |  4 failed | 579 skipped
+[doctest] assertions: 5930 | 5913 passed | 17 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[rollout-game-cache] lookups=15 hits=1 win_hits=0 stores=17 full_refusals=0
+[enum-memo] hits=0 misses=8 clears=0
+[plan-sig-fast] verified=175 MISMATCH=0
+[solve-memo] hits=0 misses=17 clears=0
+[leaf-eval] published=2 ties=0 flips=0 life-equal-ties=0

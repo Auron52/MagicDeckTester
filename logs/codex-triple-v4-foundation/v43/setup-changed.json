@@ -1,0 +1,13 @@
+{
+  "source": "e0b5c7817835a13e3d66d1b23d1f61595dc4237d",
+  "paths": 3790,
+  "external_paths": 1837,
+  "changed": [
+    "src/core/GameEngine.cpp",
+    "src/core/SpellEffects.h",
+    "src/main.cpp",
+    "test/unit/test_extra_turns_permanents.cpp",
+    "test/unit/test_triad_permissions.cpp",
+    "test/upkeep_priority_protocol_check.py"
+  ]
+}

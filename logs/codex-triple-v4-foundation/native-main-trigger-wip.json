@@ -1,0 +1,55 @@
+{
+  "utc": "2026-12-12T18:26:53.198794+00:00",
+  "source": "b7219a6b69538d6461cf7655804f185b8b3e0490",
+  "status": "UNADOPTED UNBUILT WIP; twelve new cases; bounded Human/cost/actual-trigger integration only",
+  "files": {
+    "src/ai/AIEngine.cpp": {
+      "before": "a3f68c916e9c81cc84cb03435152d590d993cbdc0ffe05c421c1436903156381",
+      "after": "890282651bc5495b1f261e2a74929c16fd1765cec91f5e588c0a304b265edf0f"
+    },
+    "src/ai/AIEngine.h": {
+      "before": "b00918d821995590c67bfb838f7d8ed8f14b51da71bebba1c1a7a9e9e79dc190",
+      "after": "d517c501af6acc90386bc0ff1e3d31df573005faad2b4452b9e8dea746d2365e"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "before": "7125a99349954766633cac4c50c7d2e2f6202819d90bc9daae28b77758f4ce2a",
+      "after": "9d07c2602e5cf38f708ee94cccfce40ca03e65eef3c7ee8dfa19e977e53344a7"
+    },
+    "src/ai/TurnSolver.h": {
+      "before": "c20b8424be99952a811141273457e10f6026d68ad4e1d0e36b3ef7bf24bdd892",
+      "after": "0d47fdb6982943b3c9be9727f1f9bf6c1eb2521de1bf89f54978ebf0762255ab"
+    },
+    "src/core/EffectHandler.cpp": {
+      "before": "0188a96e052b91e39ba4f915b51a77fd88937dc7b8350350a9309cd120495b3b",
+      "after": "a25173ad3669634c6c7dda27d9aa6af272f03bc47c2433edcb9b106426e8172d"
+    },
+    "src/core/GameEngine.cpp": {
+      "before": "e2683ad1b2daf8a48fa7137ab25416f496ba7840caafc2a9c4c1da39d1865a1a",
+      "after": "4410db476c0b6b95a4f9495591367bc049345bc3e04d5a3647e45d394f32feb6"
+    },
+    "src/core/GameEngine.h": {
+      "before": "0314885a18a13f943a48c34ef8f30db2edcd20a5e6f514484bde6aca4aa47fb3",
+      "after": "0bc5c0f1cb9f5ba4b991757a43d974ab6d2f589b126e0c31ff71d1dfebe59905"
+    },
+    "src/core/GameState.h": {
+      "before": "1490d3f859f1b1e42b80dd9165a89ab832f24c2ddc1f941107bbd113ec81bb25",
+      "after": "4b6481c0b125926fc916cd85b5aa2b2882fc25a4ab24dbbb4ce1de0563e25808"
+    },
+    "src/core/SpellEffects.h": {
+      "before": "0614807e4257a9b814838d29d66b1c4704e8671d15e8ae40a7d233483791dc2b",
+      "after": "4634a8143b317e3b834066a04631df6dacfa43d3f68392d69f884f63ae262723"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before": "59206d1b68da35c66a9a3a2b4fd4867f50e1c29c14edc6437e9729f948970f6f",
+      "after": "2349a6c417556e2de874f15a4b445ab346e5cd21ccca2e1a7bd0815eccdcd6ab"
+    }
+  },
+  "patch_sha256": "27fc176c5973ccc4c5d563c06f35bec377a21d0ca448618aed32ef431ab0d0e0",
+  "open": [
+    "unselected Human victim override/ambiguous sources/modified bills",
+    "trailing activations and remaining zone entry routes",
+    "APNAP,event snapshots,universal remaining-cost certification",
+    "fresh hand tutor after Eldrazi shuffle",
+    "deck admission and all actual analysis/quality/play gates"
+  ]
+}

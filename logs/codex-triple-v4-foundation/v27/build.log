@@ -1,0 +1,31 @@
+CMake Deprecation Warning at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+>>> build: Release on 2 jobs -> build/Release/
+[1/16] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/16] Generating MTG_* flag registry
+[3/13] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_free_cast_sources.cpp.o
+FAILED: CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_free_cast_sources.cpp.o 
+/usr/bin/c++ -DMTG_HAVE_ZLIB -DCMAKE_INTDIR=\"Release\" -I/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/src -I/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/build/generated -I/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/build/_deps/pugixml-src/src -I/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/build/_deps/nlohmann_json-src/include -I/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/build/_deps/doctest-src -O3 -DNDEBUG -std=gnu++20 -O1 -Wno-stringop-overread -Winvalid-pch -include /workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/build/CMakeFiles/mtg-regression-test.dir/Release/cmake_pch.hxx -MD -MT CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_free_cast_sources.cpp.o -MF CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_free_cast_sources.cpp.o.d -o CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_free_cast_sources.cpp.o -c /workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp: In function ‘void DOCTEST_ANON_FUNC_39()’:
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:794:30: error: ‘class Library’ has no member named ‘clear’
+  794 |     state.players[0].library.clear();
+      |                              ^~~~~
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:798:5: error: ‘LandPlayOptions’ was not declared in this scope
+  798 |     LandPlayOptions options;
+      |     ^~~~~~~~~~~~~~~
+In file included from /workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/build/CMakeFiles/mtg-regression-test.dir/Release/cmake_pch.hxx:8,
+                 from <command-line>:
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:799:64: error: ‘options’ was not declared in this scope; did you mean ‘actions’?
+  799 |     REQUIRE(PlayLandFromLibraryTop(state,FreeCastDef("Forest"),options));
+      |                                                                ^~~~~~~
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:799:13: error: ‘PlayLandFromLibraryTop’ was not declared in this scope; did you mean ‘TakeLandFromLibraryDef’?
+  799 |     REQUIRE(PlayLandFromLibraryTop(state,FreeCastDef("Forest"),options));
+      |             ^~~~~~~~~~~~~~~~~~~~~~
+[4/13] Building CXX object CMakeFiles/mtg-regression-test.dir/Release/test/unit/test_ordered_tutor.cpp.o
+ninja: build stopped: subcommand failed.

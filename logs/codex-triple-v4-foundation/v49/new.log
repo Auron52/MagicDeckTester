@@ -1,0 +1,23 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_extra_turns_permanents.cpp:900:
+TEST CASE:  native combat declaration: actual Titan resolution owns its complete prefix context
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_extra_turns_permanents.cpp:913: ERROR: CHECK( pin >= 0 ) is NOT correct!
+  values: CHECK( -1 >= 0 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_extra_turns_permanents.cpp:913: ERROR: CHECK( budget.Used() > 0 ) is NOT correct!
+  values: CHECK( 0 >  0 )
+
+===============================================================================
+[doctest] test cases:   31 |   30 passed | 1 failed | 735 skipped
+[doctest] assertions: 2525 | 2523 passed | 2 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[rollout-game-cache] lookups=67 hits=41 win_hits=0 stores=30 full_refusals=0
+[enum-memo] hits=6 misses=76 clears=0
+[plan-sig-fast] verified=118 MISMATCH=0
+[solve-memo] hits=0 misses=30 clears=0
+[m2-search-memo] hits=4 misses=10 clears=0
+[leaf-eval] published=79 ties=0 flips=0 life-equal-ties=0

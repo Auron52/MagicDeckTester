@@ -1,0 +1,22 @@
+{
+  "status": "adopted; awaiting fresh V33 build and runtime",
+  "patch_sha256": "8b694f9b9ac786d2eb78dc0491aa2fd70ba53ebf1aa69680c9a026697946caa8",
+  "files": {
+    "src/core/GameEngine.cpp": {
+      "before": "be08b73183ee07f8c70c24584fa5041db9b0f43b2841df3846db72619374c534",
+      "after": "e2683ad1b2daf8a48fa7137ab25416f496ba7840caafc2a9c4c1da39d1865a1a"
+    },
+    "src/core/GameEngine.h": {
+      "before": "a2df9c923210151b9fa06a24180554cf452d71546ef40e1a6bc1414d1f756440",
+      "after": "0314885a18a13f943a48c34ef8f30db2edcd20a5e6f514484bde6aca4aa47fb3"
+    },
+    "src/core/UpkeepPriority.h": {
+      "before": "e2c887bfad013487233be863e1a1c19831b37e99fc1a2abe75e055f04c72769c",
+      "after": "0ce198bcb474f8082834ac451d731b04a78b4a918d4cf149e897725448bad8f4"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before": "d574135dd0de32b225998cafd8129eabd90f1580de657c82043328823ba6b7d8",
+      "after": "d0c82a158dd4f581070d8ffe29ea519755faef51d55526893cbb5e11b2665254"
+    }
+  }
+}

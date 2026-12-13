@@ -1,0 +1,15 @@
+{
+  "scratch": "/workspaces/MagicDeckTester/build/scratch/codex-triple-v4-card-entries-v1",
+  "status": "UNADOPTED_UNBUILT_UNRUN",
+  "patch_sha256": "5e89272054b2115332e7ca16546bc7074dc9899e06ddec37859c53fddb31156c",
+  "members": {
+    "src/cards/data/cards.json": {
+      "before_sha256": "4384d200d8fab49af5fd3710a72cd3603555ac7194ba5c7a6ef3776a1b4d61ce",
+      "after_sha256": "a557cba8468a0560a0cca5cb2d6b4c88b7d78fabe7ddeecefa1712426925a608"
+    },
+    "test/unit/test_free_cast_sources.cpp": {
+      "before_sha256": "799747ef8bab3d42b2bd46e0c8952944086202639e2ba258a9d7259835295c21",
+      "after_sha256": "91f49d8239ba7d04f28fea3aeb251412e9fa53a4a7839f9fe2f7b8bf1d7bef64"
+    }
+  }
+}

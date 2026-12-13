@@ -47,6 +47,24 @@ public:
     // calibration procedure.
     static constexpr long long NODES_PER_VIRTUAL_MS = 900;
 
+    // An owned mandatory node needs a complete shallow comparison before it
+    // can deepen. This allowance suspends only the soft per-decision limit;
+    // the same object still counts every unit and preserves inherited overrun,
+    // decision-work and game-work ceilings. It never clears a bind watermark.
+    class ShallowPassCompletionScope
+    {
+    public:
+        ShallowPassCompletionScope(SearchBudget* budget, bool enable)
+            : m_budget(enable ? budget : nullptr), m_previous(m_budget ? m_budget->m_soft_limit_suspended : false)
+        { if (m_budget) { m_budget->m_soft_limit_suspended = true; } }
+        ~ShallowPassCompletionScope() { if (m_budget) { m_budget->m_soft_limit_suspended = m_previous; } }
+        ShallowPassCompletionScope(const ShallowPassCompletionScope&) = delete;
+        ShallowPassCompletionScope& operator=(const ShallowPassCompletionScope&) = delete;
+    private:
+        SearchBudget* m_budget;
+        bool m_previous;
+    };
+
     SearchBudget() = default;
     explicit SearchBudget(long long limit_units) : m_limit(limit_units) {}
 
@@ -58,6 +76,7 @@ public:
     }
 
     bool      Unlimited() const { return m_limit <= 0; }
+    bool      SoftLimitSuspended() const { return m_soft_limit_suspended; }
     // The limit with UNLIMITED spelled as the number it means. Limit() reports 0 for an unlimited
     // budget -- fine as an Unlimited() sentinel, but poison for arithmetic: `k * Limit()` is 0, so
     // any allowance derived from it COLLAPSES TO ZERO exactly where it should be infinite, and the
@@ -81,7 +100,7 @@ public:
     bool Exhausted() const
     {
         if (!Unlimited()) { ++budgetbind::t_reads; }
-        const bool b = !Unlimited() && m_used >= m_limit;
+        const bool b = !m_soft_limit_suspended && !Unlimited() && m_used >= m_limit;
         if (b) { ++budgetbind::t_binds; }
         return b;
     }
@@ -116,7 +135,7 @@ public:
         return b;
     }
     // The same predicates with no side effect on the bind / read counters (a cache's hit test).
-    bool ExhaustedQuiet() const { return !Unlimited() && m_used >= m_limit; }
+    bool ExhaustedQuiet() const { return !m_soft_limit_suspended && !Unlimited() && m_used >= m_limit; }
     bool OverrunQuiet() const
     {
         return (m_overrun_limit > 0 && m_used >= m_overrun_limit) || gamework::Abandoned()
@@ -128,7 +147,7 @@ public:
     // budget has been overrun by a pass running to completion.
     long long Remaining() const
     {
-        if (Unlimited()) { return LLONG_MAX; }
+        if (Unlimited() || m_soft_limit_suspended) { return LLONG_MAX; }
         long long r = m_limit - m_used;
         return r > 0 ? r : 0;
     }
@@ -155,6 +174,7 @@ public:
     }
 
 private:
+    bool m_soft_limit_suspended = false;
     long long m_limit         = 0;   // 0 (or negative) == unlimited
     long long m_used          = 0;
     long long m_overrun_limit = 0;   // 0 == disarmed (no mid-pass abort)

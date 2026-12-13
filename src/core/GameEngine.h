@@ -1,11 +1,20 @@
 #pragma once
 #include "GameState.h"
 #include "GameLogger.h"
+#include <cstddef>
 #include <string>
 #include <utility>
 #include <vector>
 
 class AIEngine;
+struct Action;
+struct UpkeepLandSearchChoice
+{
+    int search_pin = -1;
+    int entry_pin = -1;
+    int shock_choice = -1;
+    bool operator==(const UpkeepLandSearchChoice&) const = default;
+};
 
 // MTG_BOTTOM_TRIAL_TRACE (diagnostic only, default off => no behaviour): AIEngine::BottomCards sets
 // this to the trial's id right before a bottom trial's playout; PlayOutFrom takes it (resetting it
@@ -63,10 +72,53 @@ public:
     static std::vector<std::pair<int, std::string>> UpkeepTutorOptions(const GameState& state);
     // One shared paid-cast and stack-resolution path for the real game and search rollout.
     bool CastUpkeepTutor(GameState& state, int hand_number, const std::string& target);
+    // Response host: resolve only entries above the pending upkeep object and
+    // return priority without crossing the upkeep mana boundary.
+    bool CastUpkeepTutorResponse(GameState& state, int hand_number, const std::string& target);
+    // The owned response machinery is also the pre-cast main-phase preparation
+    // host. Historical Upkeep* API names are retained for existing callers.
+    // Only explicitly opened declaration and native cleanup segments join it;
+    // other combat/end-step priority windows remain outside this host.
+    static bool OwnedResponseWindow(const GameState& state)
+    {
+        return (state.phase == Phase::Beginning && state.step == Step::Upkeep)
+            || state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain
+            || (state.triad_rules_observable && state.phase == Phase::Ending && state.step == Step::Cleanup)
+            || (state.triad_rules_observable && state.phase == Phase::Combat && state.step == Step::DeclareAttackers
+                && !state.declared_attack_priority_numbers.empty());
+    }
+    static std::vector<Action> UpkeepSpellOptions(const GameState& state);
+    bool CastUpkeepSpellResponse(GameState& state, const Action& action);
+    // Full priority hosts announce without resolving, so another action may be
+    // taken above this spell before the next explicit pass.
+    bool AnnounceUpkeepSpell(GameState& state, const Action& action);
+    bool AnnounceUpkeepMiracle(GameState& state, int card_number);
+    static int UpkeepMiracleCard(const GameState& state);
+    static bool CanAnnounceUpkeepMiracle(const GameState& state, int card_number);
+    // Passive opponents pass too; resolve exactly one stack object, leaving new
+    // triggers and all lower objects pending for the next explicit response.
+    bool PassUpkeepPriority(GameState& state);
+    static std::vector<Action> UpkeepActivationOptions(const GameState& state);
+    bool ActivateUpkeepResponse(GameState& state, const Action& action);
+    // Selection is made on the actual resolution state, after intervening responses.
+    static std::vector<std::pair<int, std::vector<std::string>>> UpkeepLandSearchOptions(const GameState& state);
+    static std::vector<UpkeepLandSearchChoice> UpkeepLandSearchChoices(const GameState& state);
+    // Non-targeted top tutors choose cards/order only as this object resolves.
+    static std::vector<std::string> UpkeepTutorResolutionOptions(const GameState& state);
+    bool ResolveUpkeepTutor(GameState& state, int source_number, const std::string& pin);
+    bool ResolveUpkeepLandSearch(GameState& state, int search_pin, int entry_pin = -1,
+                                int shock_choice = -1);
+    // Consume this exact outstanding miracle offer; acceptance resolves only
+    // objects above the saved upkeep stack, while decline leaves it untouched.
+    bool ChooseUpkeepMiracle(GameState& state, int card_number, bool cast);
     bool CastMiracleFromHand(GameState& state, int hand_number);
     // Focused lockstep hook: run the real phase primitives through the next
     // first-main trigger, stopping before the AI chooses a spell to cast.
     bool AdvanceToFirstMainForTest(GameState& state);
+
+    // The same current-engine SBA checkpoint used after resolution, without
+    // resolving any stack object. Native casting uses it before priority returns.
+    void CheckPriorityStateBasedActions(GameState& state);
 
     friend struct MtgTestSeam;   // tests reach ResolveStack / EndStep (test/unit/mtg_test_seam.h)
 private:
@@ -86,14 +138,14 @@ private:
     void MainPhase(GameState& state, bool is_pre_combat);
     void BeginMainPhase(GameState& state, bool is_pre_combat);
     // `additional`: an ADDITIONAL combat phase (Moraug, Fury of Akoum) -- untaps our creatures at its beginning.
-    void CombatPhase(GameState& state, bool additional = false);
+    void CombatPhase(GameState& state, bool additional = false, bool after_second_main = false);
     // Moraug: run the additional combats the just-finished main phase queued (GameState::pending_extra_combats).
     // Returns true if one of them won the game.
-    bool RunQueuedExtraCombats(GameState& state);
+    bool RunQueuedExtraCombats(GameState& state, bool after_second_main = false);
     void EndStep(GameState& state);
     void CleanupStep(GameState& state);
 
-    void ResolveStack(GameState& state);
+    void ResolveStack(GameState& state, std::size_t floor = 0, bool single_object = false, bool priority_window = false);
     void CheckStateBasedActions(GameState& state);
 
     bool CheckWinCondition(const GameState& state) const;

@@ -1,0 +1,64 @@
+{
+  "outcome": "compile failure, no tests ran",
+  "original_actual": "f2e8ad/exit1",
+  "saver_actual": "f86d5b/0",
+  "after": "3790 source/input +1837 external unchanged",
+  "members": {
+    "actual-tool-result.json": {
+      "sha256": "25608fa8f3a10b651fb42c93b5641d4a02102665088b058766002567a955ddc6",
+      "bytes": 105
+    },
+    "after.exit": {
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2
+    },
+    "after.json": {
+      "sha256": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430",
+      "bytes": 55
+    },
+    "before.json": {
+      "sha256": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430",
+      "bytes": 55
+    },
+    "body.exit": {
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2
+    },
+    "build.log": {
+      "sha256": "2ac349f5201002fbb0edc60bba7109d5d102252217f0899efc615bdffe56813b",
+      "bytes": 6041
+    },
+    "check-registration.py": {
+      "sha256": "6e7dba15090960dcc8d07ecd2f60012f971342354031c60d3edd9b3f0bde5e12",
+      "bytes": 204
+    },
+    "exit": {
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2
+    },
+    "frozen.json": {
+      "sha256": "3c06a0171ea43924fc3a844a4edd7014a175433e2b6e2ee99a8045c1f45aa2e1",
+      "bytes": 828314
+    },
+    "pid": {
+      "sha256": "b05a1ca40366c34fd09fab5d5157a36d1c879d9d665e89ac3baee3cf0c8c2243",
+      "bytes": 8
+    },
+    "run.sh": {
+      "sha256": "100e0135167d00386fd3203faf27d8097ba26b45329cd6022c1443e9b02ba62b",
+      "bytes": 3923
+    },
+    "setup-changed.json": {
+      "sha256": "c047a97f839c3e1fe6703b861fcb417d3dd34a3e728c24c48e2f26639ad1c672",
+      "bytes": 1166
+    },
+    "verified-launch.json": {
+      "sha256": "44f41eb76fe1283d55d9c8ce8c473fdfcf475002b3e57a654f6d519cbac48e64",
+      "bytes": 437
+    },
+    "verify.py": {
+      "sha256": "8e350bfdd1a620e8ba962e0738e79a8e9424cea1c7e891160c525af03e680d27",
+      "bytes": 565
+    }
+  }
+}

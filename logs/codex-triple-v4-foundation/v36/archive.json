@@ -1,0 +1,78 @@
+{
+  "outcome": "compile-only failure, no tests ran",
+  "original_actual": "1592/0903e7/exit1",
+  "saver_actual": "ae2225/0",
+  "after": "3790+1837 unchanged",
+  "members": {
+    "actual-tool-result.json": {
+      "sha256": "3eea9fb8e0bbaab9d5f279b0d3c7fe69dfe49bd385582d46eee939fa59fed4f9",
+      "bytes": 105,
+      "archive": "actual-tool-result.json"
+    },
+    "after.exit": {
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "archive": "after.exit"
+    },
+    "after.json": {
+      "sha256": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430",
+      "bytes": 55,
+      "archive": "after.json"
+    },
+    "before.json": {
+      "sha256": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430",
+      "bytes": 55,
+      "archive": "before.json"
+    },
+    "body.exit": {
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2,
+      "archive": "body.exit"
+    },
+    "build.log": {
+      "sha256": "81a0aec48197102ddcdd216faec16b8893f8bf71b699462710308c51f0c061e1",
+      "bytes": 2707,
+      "archive": "build.log"
+    },
+    "check-registration.py": {
+      "sha256": "1274acf822a94bf3e283853150811d689882d4eecc4e85f5bc1b4478049d14c2",
+      "bytes": 205,
+      "archive": "check-registration.py"
+    },
+    "exit": {
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2,
+      "archive": "exit"
+    },
+    "frozen.json": {
+      "sha256": "664444cce456c1efa5657541d39943fddc85987cd2a705ff8c8a48367f6f2022",
+      "bytes": 828314,
+      "archive": "frozen.json.gz"
+    },
+    "pid": {
+      "sha256": "5195a119f0f5214681ec4e7d9a6abf493c22f07876bf1ddb3bf0c0f0ed3b91ea",
+      "bytes": 8,
+      "archive": "pid"
+    },
+    "run.sh": {
+      "sha256": "e4e71f9fe7124cca70ce4c1bdede684731eb40c6cb61c74d4f8d2af4d539bc79",
+      "bytes": 4148,
+      "archive": "run.sh"
+    },
+    "setup-changed.json": {
+      "sha256": "ed0fa7422074d4ddfef641bb9b03823b79c2377dfb714666b5c33d5647f46288",
+      "bytes": 228,
+      "archive": "setup-changed.json"
+    },
+    "verified-launch.json": {
+      "sha256": "cf578ab7680ea06b9eeb68b0e3231a59b20e2ab4a426e7ade4aaa8fc79202b64",
+      "bytes": 402,
+      "archive": "verified-launch.json"
+    },
+    "verify.py": {
+      "sha256": "8e350bfdd1a620e8ba962e0738e79a8e9424cea1c7e891160c525af03e680d27",
+      "bytes": 565,
+      "archive": "verify.py"
+    }
+  }
+}

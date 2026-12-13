@@ -1,0 +1,26 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_extra_turns_permanents.cpp:534:
+TEST CASE:  native opponent decking: an extra turn skips the opponent failed draw in both turn hosts
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_extra_turns_permanents.cpp:552: FATAL ERROR: REQUIRE( TurnSolver::SimulateEndAndStartNextTurnForTest(forecast) ) is NOT correct!
+  values: REQUIRE( false )
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2034:
+TEST CASE:  native graveyard cost: forecast and committed casts answer the sacrifice before the parent effect
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2080: FATAL ERROR: REQUIRE( OpponentHasLost(forecast) ) is NOT correct!
+  values: REQUIRE( false )
+  logged: 0x572fa8e6f153 exile=false taxed=true
+
+===============================================================================
+[doctest] test cases:  17 |  15 passed | 2 failed | 735 skipped
+[doctest] assertions: 437 | 435 passed | 2 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=7 clears=0
+[plan-sig-fast] verified=17 MISMATCH=0
+[solve-memo] hits=0 misses=0 clears=0
+[leaf-eval] published=6 ties=1 flips=0 life-equal-ties=1

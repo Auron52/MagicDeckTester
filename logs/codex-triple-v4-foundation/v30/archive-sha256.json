@@ -1,0 +1,21 @@
+{
+  "actual-tool-result.json": "47a1d240b00b6661d584a8494ee387bf98ec678330da463ab919f38cae0e9614",
+  "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+  "after.json": "feefc69ab8e0fb42e77af3e065ad2ba9e9e2e558148e956f6eda92c59e26757f",
+  "before.json": "feefc69ab8e0fb42e77af3e065ad2ba9e9e2e558148e956f6eda92c59e26757f",
+  "body.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+  "build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+  "build.log.gz": "910e42ec354bb7554b24b283f9191cd4cf3e5cbcaee44c9ddb2f8c7a13dd169a",
+  "check-registration.py": "a8048cb5f62454088ffecd52e64e94ae9beceb0445a7315cead06850cb416883",
+  "exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+  "focused.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+  "focused.log.gz": "b70b82a2b1972a1bd5c54d02ac23a324f82d4cfac6663f168022b6c206df73e3",
+  "frozen.json": "1f63b163c9e79754fbbf759baeed600be965fb203a222b4e0399d86c45df60fe",
+  "human.log.gz": "0d68a858480006b30a9c36457773f52728207018fec66e893545523b7551efe0",
+  "pid": "c99b5409aff855e1a28679080580700e5ba05aa28467e57a9ba855f4b0ddd9b9",
+  "registration.log.gz": "78a5dd8deb8cbe7016d5e0e5f4911f344223eb69d5f3dd7188106cd22b4a6e6c",
+  "run.sh": "b3cfcba873d44a06c99263463d64d8465a6e22554e919bdc307b3f5ceafd1eeb",
+  "setup-changed.json": "5bacdd9f3dac4b56f368f4351b50a6280a49caddb478dda698410d713edcd73d",
+  "verified-launch.json": "3e11cce978a93746737a20426b2d92f04d618e8d114448e8f43ed65a7dfd27bd",
+  "verify.py": "8e350bfdd1a620e8ba962e0738e79a8e9424cea1c7e891160c525af03e680d27"
+}

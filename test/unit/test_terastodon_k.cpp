@@ -8,6 +8,7 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/AIEngine.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameEngine.h"
 #include "core/GameState.h"
@@ -397,5 +398,128 @@ TEST_CASE("Terastodon taps an untapped Forest victim for {G} before destroying i
         CHECK(Count(s, false) == 2);
         CHECK(s.floating_mana.green == arm);   // the second victim was untapped: drained only under the arm
         CHECK(s.floating_mana.Total() == arm);
+    }
+}
+
+TEST_CASE("Terastodon human targets: an opponent-only board remains a real choice")
+{
+    EnsureCardsLoadedTK();
+    FixedKProvider none(0);
+    GameState s = TerastodonBoard(&none);
+    for (std::size_t i = 0; i < 3; ++i)
+    { s.battlefield[i].controller_index = s.battlefield[i].owner_index = 1; }
+    int asked = 0;
+    XValueChooser choose_k = [&](const GameState&, int, const std::string&, int kind, int max_k, int, int)
+    { ++asked; CHECK(kind == 3); CHECK(max_k == 3); return 3; };
+    struct RestoreX
+    {
+        XValueChooser* old = g_play_x_value_chooser;
+        ~RestoreX() { g_play_x_value_chooser = old; }
+    } restore;
+    g_play_x_value_chooser = &choose_k;
+    ScopedLoyaltyChooser targets([](const GameState&, int, const std::string&, const std::string&,
+                                    const std::vector<int>&, int def) { return def; });
+    FireOwnEtbTriggers(s, 0, 3, std::string(), kEtbKxHeuristic);
+    CHECK(asked == 1);
+    CHECK(s.players[1].graveyard.size() == 3u);
+    CHECK(s.players[0].graveyard.empty());
+    CHECK(Elephants(s, 1) == 3);
+    CHECK(Elephants(s, 0) == 0);
+}
+
+TEST_CASE("Terastodon legal targets: protection and current controller gate the real resolver")
+{
+    EnsureCardsLoadedTK();
+    FixedKProvider none(0);
+    GameState s = TerastodonBoard(&none);
+    s.battlefield[0].card.AddKeyword(Keyword::Shroud);
+    s.battlefield[1].card.AddKeyword(Keyword::Hexproof); // own hexproof remains targetable
+    s.battlefield[2].card.AddKeyword(Keyword::Hexproof);
+    s.battlefield[2].controller_index = 1;
+    CHECK(CountTerastodonLegalTargets(s, 0) == 1);
+    CHECK(CountEtbDestroyTargets(s, 0) == 1);
+    ScopedLoyaltyChooser targets([](const GameState&, int, const std::string&, const std::string&,
+                                    const std::vector<int>&, int def) { return def; });
+    FireOwnEtbTriggers(s, 0, 3, std::string(), 1);
+    CHECK(s.players[0].graveyard.size() == 1u);
+    CHECK(s.players[0].graveyard.front().m_number == 101);
+    CHECK(s.players[1].graveyard.empty());
+    CHECK(Elephants(s, 0) == 1);
+}
+
+TEST_CASE("Terastodon cast targets: human count includes opponent legal permanents")
+{
+    EnsureCardsLoadedTK();
+    FixedKProvider none(0);
+    GameState s = TerastodonBoard(&none);
+    Card tera = s.battlefield.back().card;
+    s.battlefield.pop_back();
+    for (Permanent& p : s.battlefield)
+    { p.controller_index = p.owner_index = 1; }
+    s.players[0].hand.push_back(tera);
+    s.phase = Phase::PreCombatMain;
+    s.step = Step::MainPhase;
+    s.floating_mana.green = 8;
+    std::vector<int> counts;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    { if (a.card_name == "Terastodon") { counts.push_back(a.chosen_x); } }
+    if (HumanPlayActive()) { CHECK(counts == std::vector<int>{0, 1, 2, 3}); }
+    else { CHECK(counts == std::vector<int>{kEtbKxHeuristic}); }
+}
+
+
+TEST_CASE("Terastodon legal targets: temporary indestructibility permits a failed destruction")
+{
+    EnsureCardsLoadedTK();
+    FixedKProvider none(0);
+    GameState s = TerastodonBoard(&none);
+    s.battlefield[0].temp_indestructible = true;
+    s.battlefield[1].card.AddKeyword(Keyword::Shroud);
+    s.battlefield[2].card.AddKeyword(Keyword::Shroud);
+    CHECK(CountTerastodonLegalTargets(s, 0) == 1);
+    CHECK(CountEtbDestroyTargets(s, 0) == 1);
+    ScopedLoyaltyChooser targets([](const GameState&, int, const std::string&, const std::string&,
+                                    const std::vector<int>&, int def) { return def; });
+    FireOwnEtbTriggers(s, 0, 3, std::string(), 1);
+    CHECK(s.players[0].graveyard.empty());
+    CHECK(s.players[1].graveyard.empty());
+    CHECK(Elephants(s, 0) == 0);
+    CHECK(Elephants(s, 1) == 0);
+}
+
+
+TEST_CASE("Terastodon owner: automatic drain preserves foreign head two graveyard and current-controller token")
+{
+    EnsureCardsLoadedTK();
+    struct Restore
+    {
+        std::int8_t arm = heurarm::t_arm[heurarm::TERA_DRAIN_DOOMED];
+        LoyaltyTargetChooser* chooser = g_play_loyalty_chooser;
+        ~Restore() { heurarm::t_arm[heurarm::TERA_DRAIN_DOOMED] = arm; g_play_loyalty_chooser = chooser; }
+    } restore;
+    g_play_loyalty_chooser = nullptr; // exercise the automatic route in both test modes
+    REQUIRE(g_tera_drain_hook != nullptr);
+    for (int arm : {0,1})
+    {
+        CAPTURE(arm);
+        FixedKProvider one(1);
+        GameState state = TerastodonBoard(&one);
+        state.battlefield[0].card.AddKeyword(Keyword::Shroud);
+        state.battlefield[1].card.AddKeyword(Keyword::Shroud);
+        Permanent& foreign = state.battlefield[2];
+        foreign.card.m_number = 110007;
+        foreign.card.m_origin_head = Card::OriginHead::Opponent2;
+        foreign.owner_index = 1; foreign.controller_index = 0;
+        heurarm::t_arm[heurarm::TERA_DRAIN_DOOMED] = static_cast<std::int8_t>(arm);
+        FireOwnEtbTriggers(state,0,3,std::string(),kEtbKxHeuristic);
+        CHECK(state.players[0].graveyard.empty());
+        CHECK(state.players[1].graveyard.empty());
+        REQUIRE(state.opponent2_graveyard.size() == 1);
+        CHECK(state.opponent2_graveyard.front().m_number == 110007);
+        CHECK(state.opponent2_graveyard.front().m_origin_head == Card::OriginHead::Opponent2);
+        CHECK_FALSE(state.opponent2_graveyard.front().IsTokenCard());
+        CHECK(Elephants(state,0) == 1);
+        CHECK(Elephants(state,1) == 0);
+        CHECK(state.floating_mana.green == arm);
     }
 }

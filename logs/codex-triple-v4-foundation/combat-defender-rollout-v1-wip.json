@@ -1,0 +1,19 @@
+{
+  "utc": "2026-12-12T20:43:46.833247+00:00",
+  "status": "ADOPTED for fresh V50; runtime pending",
+  "before_source": "e1ad349e639506e186c5dd1336feac5a2acfc914",
+  "review": "root45f5ef/50cd6b/d090b1/fb9cf9 trial guard PASS; root2b2b4a final Titan setup static/API PASS",
+  "files": {
+    "src/ai/AIEngine.cpp": {
+      "before": "8c921a84c83d2d7f1d462841c083c1fcbe59e1442c025a000ed7f18d31615e5c",
+      "after": "d9a5a82702bfe85d8b636981d58699efebd287dbd9b7ffae1f12b14ac88e3818"
+    },
+    "test/unit/test_extra_turns_permanents.cpp": {
+      "before": "d066a45d9ff5dea94b8c6ecb81167d9f50b2687951b1db2c67a8d80ccb7b149f",
+      "after": "127980cc628240646a099a3e28aa3a0c54ec65c4ebaa6c527d4aeb458000c000"
+    }
+  },
+  "families": 1,
+  "next_expected_registration": 46,
+  "next_expected_isolated": 32
+}

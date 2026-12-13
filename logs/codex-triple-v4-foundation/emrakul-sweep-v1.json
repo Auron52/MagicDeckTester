@@ -1,0 +1,21 @@
+{
+  "kind": "sequential reviewed patch; context preserves live Human edits",
+  "patch_sha256": "b5491b36390222bd3d2d281d755b6e9afbb1fe24493f6e8b056ceee1133c4455",
+  "members": {
+    "src/core/DamageReflection.h": {
+      "before": "d8c2377d7b9048d08584f5bc7e321fc567571cec2eac3d178beb1779e74b7769",
+      "after": "7aee11a40734297607574aa6ad5a6dfc9b742db828f74f0a0f38c551107f49e7"
+    },
+    "src/core/SpellEffects.h": {
+      "before": "d72869de1031eaa65eeb20debf8cee61dbf7b55f9cdea34efb9123286eb1ea4f",
+      "after": "38cf12510fe4ef0a92791eba30e82f78d7ca868a570c6203d385f937b89f9737"
+    },
+    "test/unit/test_cyclone_phase2.cpp": {
+      "before": "ccfd5ddb4aa221564033d270aa2c38485b5593b52fdb83935876049fc5f895e9",
+      "after": "24b2f2827e2d788d9c6217beb8e09fbf7d3d6478bc7c870d79079d8f89096ef4"
+    }
+  },
+  "review": "bc54cc",
+  "state": "ADOPTED UNBUILT UNRUN; V31 precedes patch",
+  "open": "full prevention/replacement ordering, generic protection, Bestow fallback"
+}

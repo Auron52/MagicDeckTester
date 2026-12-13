@@ -1,0 +1,10 @@
+{
+  "state": "UNAPPLIED/UNBUILT; no card entry or complete search/viewer host claim",
+  "scratch": "/workspaces/MagicDeckTester/build/scratch/codex-triple-v4-upkeep-response-v1",
+  "archive_sha256": "21d5ccacdc5f22539905ecc0db4dcc47332f065910567491d67220d658ed2e5e",
+  "files": {
+    "test/unit/test_triad_permissions.cpp": "3efed4f046af94c7d129f302293acd0dfb4fc3e7413d3e3676cba11d90b90a0f",
+    "src/core/GameEngine.cpp": "20fc39ecd3e6ea5a3aff12c77eba214127449ab2e685c575d003e0d08c1d68ac",
+    "src/core/GameEngine.h": "70136559b5d944ef5f49467fd6a322892308cd04dcdb1ab83c0cde3cc1bc61b7"
+  }
+}

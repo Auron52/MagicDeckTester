@@ -1,0 +1,82 @@
+{
+  "utc": "2026-12-12T20:55:03.181825+00:00",
+  "source": "e1ad349e639506e186c5dd1336feac5a2acfc914",
+  "original": "2185/7ee3f2/exit1",
+  "persist": "2dc65c/0",
+  "verification": "afd89f/0",
+  "outcome": "build/reg45/hook2PASS; default31 30pass1fail; Titan fixture single-pair setup; later stages UNRUN",
+  "files": {
+    "actual-tool-result.json": {
+      "bytes": 106,
+      "sha256": "a1ff1ec3d7a47dfefb37d895a388c5e862b2f4959196f482fa2552204b48ea81"
+    },
+    "after.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "after.json": {
+      "bytes": 55,
+      "sha256": "756c0e0f798ae289f70d4d6651bf6596e720458d1725ebd9933a4f041546b4f8"
+    },
+    "before.json": {
+      "bytes": 55,
+      "sha256": "756c0e0f798ae289f70d4d6651bf6596e720458d1725ebd9933a4f041546b4f8"
+    },
+    "body.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "build.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "build.log": {
+      "bytes": 5254,
+      "sha256": "9af9c895750de2bbd73a55bdcf2563f46b3af63ebc7a7e3355ca21b043fd6a98"
+    },
+    "check-registration.py": {
+      "bytes": 205,
+      "sha256": "fd82619a62b5a368037cd7cbe8e5a3037f2df728c11890254729d3e802765e8f"
+    },
+    "exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "frozen.json": {
+      "bytes": 828755,
+      "sha256": "25cf8518f26d9eae682d6215702811ce06c0ce655e6af088f521d29cb1a99003"
+    },
+    "hook-audit.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "hook-audit.log": {
+      "bytes": 456,
+      "sha256": "e61f7b71aaf0ea68e0b3e8ee4a3c2bf07a903dfa0a6130899bad9a98b673cf71"
+    },
+    "new.log": {
+      "bytes": 1343,
+      "sha256": "68dfe20d8947f2e28c15dcb3941a5a34b18e4688df5b4e48545ff80dd0026e94"
+    },
+    "pid": {
+      "bytes": 8,
+      "sha256": "6e73ec79c75f3e8f6e44a7b671265df55359f95484d09b39ea890b30f8ed07bc"
+    },
+    "registration.log": {
+      "bytes": 302,
+      "sha256": "703fd23219f5f73be3fde0ef94ee0409b6ca3b01466813315e9626b48d89e0c8"
+    },
+    "run.sh": {
+      "bytes": 7067,
+      "sha256": "759294c0cbe0133c766e8c6cea8455018642d273d68f36917881c26aeb5069fe"
+    },
+    "verify.py": {
+      "bytes": 699,
+      "sha256": "37fd939565869a8d59aaa778b4c0948853d6b3b205733f718e94c47c40e3804a"
+    },
+    "wrapper-identity.json": {
+      "bytes": 141,
+      "sha256": "2d8d88a2b1a5525729f8b49bf9e065e480d78b93b7cbc24923f9ff2d66c1080b"
+    }
+  }
+}

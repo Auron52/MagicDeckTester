@@ -1,0 +1,8 @@
+{
+  "purpose": "Preservation only for user-parked Coin. No scoped attribution, adoption, validation-stage resume or new engine. V3 exclusively captured original PTY32091 raw8c89f1 exit0; files copied unchanged.",
+  "source": "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-hinata-final-pool-v1",
+  "sha256": {
+    "actual-tool-result.json": "a716e23b07f0f2d58ea31837fd68c392d7a3a42ef5517e04dafb0ed49f50cd6a",
+    "harvest-confirmation-v3.json": "517285d2f499314656cdecf2b8fc3bef3b69e01ddd661e8806b2f70307613adc"
+  }
+}

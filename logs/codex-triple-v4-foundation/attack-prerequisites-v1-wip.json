@@ -1,0 +1,61 @@
+{
+  "source": "ffc00b74ac0e5fa0fd6090878cc964dcc5e9f585",
+  "utc": "2026-12-12T22:22:17.769278+00:00",
+  "scope": "Attack-trigger queue and declared-combat membership prerequisites only; no host/search/viewer priority wiring",
+  "status": "composed static-reviewed prerequisites, unbuilt/unadopted",
+  "families": 5,
+  "reviews": [
+    "218033/913af8/c9c168/2b562c",
+    "43a424/0"
+  ],
+  "files": {
+    "src/ai/DecisionProviders.cpp": {
+      "before": "60c4a479b9f876aa66f45cbd342b28e7a3484b019e00e08a264d36a704b377a2",
+      "after": "727fdd99c5e71f8550195514fffd553c13921107e5dcae3660c8198cff76d36a"
+    },
+    "src/ai/Dominance.h": {
+      "before": "2177767e0fd252f0c9009ba34c38e151e321b19724084dd8c874acddf52c741e",
+      "after": "b4b9e1e655902c7a818ec75cc8472f5ed1d8ad9cb6f991012d037e37be0ad748"
+    },
+    "src/ai/ManaOracle.cpp": {
+      "before": "86ad7cf45508c112961252d1c0de13b387f8d35b06a7d2d5e9497234cb799825",
+      "after": "a7ee704450e0afe2de9e3243be6f4e8a3dc62e9d9ebcba5d5d05b4bf5db5f31a"
+    },
+    "src/ai/ManaPayment.cpp": {
+      "before": "b00c230344cbf895d5a176724beda60c33aacb928e64438b54ac6855fbb9fdb0",
+      "after": "2e75d3d3b20157dc0c0d145c7a6312f871b9c7480b60d1591f91362f1aa5702d"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "before": "7cd567a7651e27941e7e236f1fec5431a89d975bb6248811e81bdd90398c45c8",
+      "after": "e69d6c8258f2366519b462ea6bd3f5447898b7b062355c7a99342ed54b862356"
+    },
+    "src/core/CardOrigins.h": {
+      "before": "abf6a703c6045240787629ef8557821635924fbad5f58deb97cba41b64d47fdd",
+      "after": "165be9e553ba5f956b98dc4d329f32e5799a07ff64e8635217793945d36bf7ed"
+    },
+    "src/core/EffectHandler.cpp": {
+      "before": "a25173ad3669634c6c7dda27d9aa6af272f03bc47c2433edcb9b106426e8172d",
+      "after": "ca94dbc2e965547076bc9f0d7a39c421c6ad5f5aa0a3bb05c0b957905cf5baac"
+    },
+    "src/core/GameState.h": {
+      "before": "4b6481c0b125926fc916cd85b5aa2b2882fc25a4ab24dbbb4ce1de0563e25808",
+      "after": "17f6e6c309a561c75090a77a6f0e336518d4f0cd526440da2528da134983cc9f"
+    },
+    "src/core/Permanent.h": {
+      "before": "79cd8caad6d790ff87bb3c1de32c2481993b8f5dff0ab2a7480c79ecbd25a464",
+      "after": "0c84d42c8afef956a798ab50d70cefb687ee9ac7811a4c5f5a19849148dad59d"
+    },
+    "src/core/SpellEffects.cpp": {
+      "before": "b348dd72fc50a80d99d3d19c6416b4dd9b11abc0a86ef722e0995a05d2d964d0",
+      "after": "7b603cf1890e6d363598af90269ad44a8456823329b0106d16a137df668ba11c"
+    },
+    "src/core/SpellEffects.h": {
+      "before": "62627f5ba1580d57e003995c020aaeedfd7e117ede6da7c791a8907228cd5fec",
+      "after": "55e93eb52f293a0be271c07845985b38080449e499b012766869274590755121"
+    },
+    "test/unit/test_extra_turns_permanents.cpp": {
+      "before": "127980cc628240646a099a3e28aa3a0c54ec65c4ebaa6c527d4aeb458000c000",
+      "after": "35146bbb775bdab2c205ba4ce785813ae7473b7e890bc9c3c09686e7d681aad4"
+    }
+  }
+}

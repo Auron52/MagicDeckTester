@@ -1,0 +1,26 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2924:
+TEST CASE:  native cleanup priority: a current-round response kill stops before opponent draw in forecast actual and trial
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2938: FATAL ERROR: REQUIRE_NOTHROW( MtgTestSeam::GeRunTurnFromEnd(game,actual) ) THREW exception: "cleanup response search produced no complete legal sequence"
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2955:
+TEST CASE:  native cleanup priority: a draw response repeats hand-size cleanup before untap and retains Triad upkeep
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:25: FATAL ERROR: REQUIRE( def != nullptr ) is NOT correct!
+  values: REQUIRE( nullptr != nullptr )
+
+===============================================================================
+[doctest] test cases:   39 |   37 passed | 2 failed | 735 skipped
+[doctest] assertions: 3038 | 3036 passed | 2 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[rollout-game-cache] lookups=88 hits=51 win_hits=8 stores=41 full_refusals=0
+[enum-memo] hits=1 misses=91 clears=0
+[plan-sig-fast] verified=118 MISMATCH=0
+[solve-memo] hits=0 misses=33 clears=0
+[m2-search-memo] hits=4 misses=10 clears=0
+[leaf-eval] published=127 ties=2 flips=0 life-equal-ties=2

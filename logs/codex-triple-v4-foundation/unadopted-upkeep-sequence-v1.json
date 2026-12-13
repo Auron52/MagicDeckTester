@@ -1,0 +1,29 @@
+{
+  "state": "UNAPPLIED UNBUILT; bounded root static review only",
+  "base_source": "77f767f82ebefe5a22fa06feedcaf168a7090cbb",
+  "patch_sha256": "ff56cf09d7713dddf679ef672b85291048e679b2379b293c8674aede2ccb20a7",
+  "gzip_sha256": "4f5c4f60737160d524cc1187f93f3417643316b5e43b5f8366455f95b99625f0",
+  "files": {
+    "src/ai/TurnSolver.cpp": {
+      "before": "367f76e5acf7af14f6fb331522333b66a0e4d12972e931d1f28c5a1748384cf2",
+      "after": "e41e2b8d35a99b080cef2e3df1c76518987fd3776a198d03b93cefc6c284994e"
+    },
+    "src/core/GameEngine.cpp": {
+      "before": "f486169cbdb502584725a9dd9209b79cc9ba44e8e713ed77310e5aa3be1fdafb",
+      "after": "c762d470b349ea958082d6d8576143484a6f410bb51fccb7b32cc301dd32f84b"
+    },
+    "src/core/GameEngine.h": {
+      "before": "f387d49ba29890578eea4b07120a4233eb92a36831ada843d8d4a778075df636",
+      "after": "3bbd6965b357d413f7afc96fb8694b3952db58fc851b08384451a3fe44e292be"
+    },
+    "src/core/UpkeepPriority.h": {
+      "before": null,
+      "after": "9e29218cdb015e4a71f4de1fed7f868d2b839998d528f1301c7de15a5fbb59ce"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before": "05c4c63003a911a84c96d8e1744094b13395721067018bba3a130087163bab92",
+      "after": "28cb79665b53fb43110bfe9b2ac16ebb06ef477bf6ad70e255932d45ac03cf52"
+    }
+  },
+  "open": "GS/Plan/fan/viewer/beginning-upkeep binding; fetch entry/shock; remaining-cost/deferred-event closure"
+}

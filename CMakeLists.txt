@@ -329,6 +329,12 @@ add_executable(mtg-test
     test/unit/test_bloodsun_fastbond.cpp
     test/unit/test_bloodsun_step5.cpp
     test/unit/test_bloodsun_revelation.cpp
+    test/unit/test_ordered_tutor.cpp
+    test/unit/test_triad_permissions.cpp
+    test/unit/test_free_cast_sources.cpp
+    test/unit/test_triad_land.cpp
+    test/unit/test_life_changes.cpp
+    test/unit/test_searing_legacy_deaths.cpp
     test/unit/test_bloodsun_lotus.cpp
     test/unit/test_bloodsun_suppression.cpp
     test/unit/test_bloodsun_userprune.cpp
@@ -744,7 +750,11 @@ endif()
 # this small set of direct engine checks for its routine gate; the full 377-source unit target
 # remains available for the occasional complete run and Windows CI.
 add_executable(mtg-regression-test EXCLUDE_FROM_ALL
+    test/unit/test_accomplished_alchemist.cpp
+    test/unit/test_jumbo_cactuar.cpp
     test/unit/test_mana_payment.cpp
+    test/unit/test_manual_tap_sources.cpp
+    test/unit/test_courser.cpp
     test/unit/test_mana_oracle.cpp
     test/unit/test_tutor_fail_to_find.cpp
     test/unit/test_keep_table.cpp
@@ -756,6 +766,19 @@ add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_combat_entry_markers.cpp
     test/unit/test_doth_axis.cpp
     test/unit/test_hinata_cast_order.cpp
+    test/unit/test_ordered_tutor.cpp
+    test/unit/test_extra_turns_permanents.cpp
+    test/unit/test_triad_permissions.cpp
+    test/unit/test_free_cast_sources.cpp
+    test/unit/test_triad_land.cpp
+    test/unit/test_life_changes.cpp
+    test/unit/test_searing_legacy_deaths.cpp
+    test/unit/test_terastodon_k.cpp
+    test/unit/test_cyclone_phase2.cpp
+    test/unit/test_boars_raggadragga.cpp
+    test/unit/test_mill_rules.cpp
+    test/unit/test_rollout_burn_kill.cpp
+    test/unit/test_burn_cast_order.cpp
     test/unit/test_rfx_pipeline.cpp
 )
 target_link_libraries(mtg-regression-test PRIVATE mtg-core doctest::doctest)

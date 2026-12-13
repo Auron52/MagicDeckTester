@@ -1,0 +1,93 @@
+{
+  "utc": "2026-12-12T19:45:02.052247+00:00",
+  "source": "938d0a836a093dbbdd8b8542f0ca13ba6bf77015",
+  "original": "2000/de6fb9/exit1",
+  "persist": "0d9b21/0",
+  "files": {
+    "actual-tool-result.json": {
+      "bytes": 105,
+      "sha256": "8e327b45080f89ca020b4ad80d8f300ab85cc710323a16142f87763264369387"
+    },
+    "after.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "after.json": {
+      "bytes": 55,
+      "sha256": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430"
+    },
+    "before.json": {
+      "bytes": 55,
+      "sha256": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430"
+    },
+    "body.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "build.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "build.log": {
+      "bytes": 685,
+      "sha256": "d03cd1a3a510f44b6ce1e8c43ea22720ba52dfb04d2c1b040b08cff48dbfd8ab"
+    },
+    "check-registration.py": {
+      "bytes": 205,
+      "sha256": "c6e5a6edc3dc26b084911b188ef90d13139963f9a773e8c5dfbb8c3896aa5d1f"
+    },
+    "exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "frozen.json": {
+      "bytes": 828653,
+      "sha256": "173e06538a569e8870fcadae48cf658a5ec544a39d33b4fd693080ccb16e120c"
+    },
+    "hook-audit.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "hook-audit.log": {
+      "bytes": 456,
+      "sha256": "18e20442803d0d988ad6484dcf7251b6843d850a23170b99adc70cc3e0b63519"
+    },
+    "new-human.log": {
+      "bytes": 2367,
+      "sha256": "bd7780e4b9783fd5d188f62d6814c76ec22ba65f8b5b2f4bbf073863e542f471"
+    },
+    "new.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "new.log": {
+      "bytes": 679,
+      "sha256": "76d2b193dfa68b844b315981b98ca5324fefa587d91d4d54c7d9ea88de90e76b"
+    },
+    "pid": {
+      "bytes": 8,
+      "sha256": "c39db4caff7d4a32ed323e62f8b685790ba6bbec1ad6ead0103a705b2e821f46"
+    },
+    "registration.log": {
+      "bytes": 302,
+      "sha256": "06378f007f408b7d36230cbe7bd27a2e36bc7438eed6be410cfbf15e86976888"
+    },
+    "run.sh": {
+      "bytes": 6639,
+      "sha256": "882b901ebb5c9e1bf4391208456933cd11d5895544a85ced5007f25fdc5aa861"
+    },
+    "verified-before.json": {
+      "bytes": 55,
+      "sha256": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430"
+    },
+    "verify.py": {
+      "bytes": 699,
+      "sha256": "37fd939565869a8d59aaa778b4c0948853d6b3b205733f718e94c47c40e3804a"
+    },
+    "wrapper-identity.json": {
+      "bytes": 146,
+      "sha256": "3676de2f9ee8f3b71b81601ff501b77031879cce355a0c63e04122ad1393e636"
+    }
+  },
+  "result": "DEFAULT19/1610PASS; Human19cases16pass3fail/1722assertions1718pass; later gates unrun"
+}

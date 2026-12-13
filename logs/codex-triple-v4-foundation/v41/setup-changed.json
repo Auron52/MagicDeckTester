@@ -1,0 +1,12 @@
+[
+  "src/ai/AIEngine.cpp",
+  "src/ai/AIEngine.h",
+  "src/ai/TurnSolver.cpp",
+  "src/ai/TurnSolver.h",
+  "src/core/EffectHandler.cpp",
+  "src/core/GameEngine.cpp",
+  "src/core/GameEngine.h",
+  "src/core/GameState.h",
+  "src/core/SpellEffects.h",
+  "test/unit/test_triad_permissions.cpp"
+]

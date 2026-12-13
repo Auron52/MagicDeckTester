@@ -1,0 +1,14 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+[doctest] test cases:  160 |  160 passed | 0 failed | 598 skipped
+[doctest] assertions: 8468 | 8468 passed | 0 failed |
+[doctest] Status: SUCCESS!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=1 cur_hits=1 prev_hits=0
+[rollout-game-cache] lookups=26 hits=4 win_hits=0 stores=29 full_refusals=0
+[enum-memo] hits=6 misses=74 clears=0
+[plan-sig-fast] verified=186 MISMATCH=0
+[solve-memo] hits=0 misses=30 clears=0
+[m2-search-memo] hits=4 misses=13 clears=0
+[leaf-eval] published=36 ties=4 flips=0 life-equal-ties=4

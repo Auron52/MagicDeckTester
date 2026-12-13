@@ -1,0 +1,168 @@
+{
+  "ok": true,
+  "checked": 24,
+  "mismatches": [],
+  "trick_target_scope": [],
+  "unfetched": [],
+  "allowlisted": [
+    {
+      "name": "Emrakul, the Aeons Torn",
+      "field": "keywords",
+      "detail": "local=['flying'] scryfall=['flying', 'protection']",
+      "reason": "'Protection from spells that are one or more colors' is a real keyword but INERT here (PROVISIONAL, ledger Q12): nothing in a goldfish game targets, damages, enchants or blocks Emrakul with a colored spell in the Unpredictable Cyclone list (Remand targets the spell on the stack, where a permanent's protection does not function; the Ulamog triggers are colorless abilities). Annihilator is modelled via the annihilator param and stripped in-code (MODELED_ELSEWHERE_KEYWORDS). Mirrors the Progenitus protection precedent. Reviewed 2026-10-27 (Unpredictable Cyclone phase 2)."
+    }
+  ],
+  "stale_allowlist": [
+    {
+      "name": "Galerider Sliver",
+      "field": "keywords"
+    },
+    {
+      "name": "Striking Sliver",
+      "field": "keywords"
+    },
+    {
+      "name": "Cloudshredder Sliver",
+      "field": "keywords"
+    },
+    {
+      "name": "Haytham Kenway",
+      "field": "keywords"
+    },
+    {
+      "name": "Tourach, Dread Cantor",
+      "field": "keywords"
+    },
+    {
+      "name": "Goblin Piledriver",
+      "field": "keywords"
+    },
+    {
+      "name": "Progenitus",
+      "field": "keywords"
+    },
+    {
+      "name": "Bloom Tender",
+      "field": "keywords"
+    },
+    {
+      "name": "Auriok Champion",
+      "field": "keywords"
+    },
+    {
+      "name": "Mycoloth",
+      "field": "keywords"
+    },
+    {
+      "name": "Brightcap Badger",
+      "field": "mana_cost"
+    },
+    {
+      "name": "Fungus Frolic",
+      "field": "mana_cost"
+    },
+    {
+      "name": "Fungus Frolic",
+      "field": "P/T"
+    },
+    {
+      "name": "Brutal Cathar",
+      "field": "keywords"
+    },
+    {
+      "name": "Moonrage Brute",
+      "field": "keywords"
+    },
+    {
+      "name": "Bloodline Keeper",
+      "field": "keywords"
+    },
+    {
+      "name": "Lord of Lineage",
+      "field": "keywords"
+    },
+    {
+      "name": "Wanderwine Prophets",
+      "field": "keywords"
+    },
+    {
+      "name": "Garruk's Harbinger",
+      "field": "keywords"
+    },
+    {
+      "name": "Bloated Contaminator",
+      "field": "keywords"
+    },
+    {
+      "name": "Westvale Abbey",
+      "field": "keywords"
+    },
+    {
+      "name": "Ormendahl, Profane Prince",
+      "field": "keywords"
+    }
+  ],
+  "token_definitions_skipped": [],
+  "oracle_advisories": [
+    {
+      "name": "Windswept Heath",
+      "detail": "oracle_text diverges (similarity 0.18); scryfall='{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.'"
+    },
+    {
+      "name": "Wooded Foothills",
+      "detail": "oracle_text diverges (similarity 0.27); scryfall='{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.'"
+    },
+    {
+      "name": "Enlightened Tutor",
+      "detail": "oracle_text diverges (similarity 0.32); scryfall='Search your library for an artifact or enchantment card, reveal it, then shuffle and put that card on top.'"
+    },
+    {
+      "name": "Misty Rainforest",
+      "detail": "oracle_text diverges (similarity 0.15); scryfall='{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Island card, put it onto the battlefield, then shuffle.'"
+    },
+    {
+      "name": "Arbor Elf",
+      "detail": "oracle_text diverges (similarity 0.03); scryfall='{T}: Untap target Forest.'"
+    },
+    {
+      "name": "Worldly Tutor",
+      "detail": "oracle_text diverges (similarity 0.41); scryfall='Search your library for a creature card, reveal it, then shuffle and put the card on top.'"
+    },
+    {
+      "name": "Terastodon",
+      "detail": "oracle_text diverges (similarity 0.21); scryfall='When this creature enters, you may destroy up to three target noncreature permanents. For each permanent put into a graveyard this way, its controller creates a 3/3 green Elephant creature token.'"
+    },
+    {
+      "name": "Wild Growth",
+      "detail": "oracle_text diverges (similarity 0.50); scryfall='Enchant land\\nWhenever enchanted land is tapped for mana, its controller adds an additional {G}.'"
+    },
+    {
+      "name": "Overgrowth",
+      "detail": "oracle_text diverges (similarity 0.61); scryfall='Enchant land\\nWhenever enchanted land is tapped for mana, its controller adds an additional {G}{G}.'"
+    },
+    {
+      "name": "Utopia Sprawl",
+      "detail": "oracle_text diverges (similarity 0.21); scryfall='Enchant Forest\\nAs this Aura enters, choose a color.\\nWhenever enchanted Forest is tapped for mana, its controller adds an additional one mana of the chosen color.'"
+    },
+    {
+      "name": "Emrakul, the Aeons Torn",
+      "detail": "oracle_text diverges (similarity 0.14); scryfall=\"This spell can't be countered.\\nWhen you cast this spell, take an extra turn after this one.\\nFlying, protection from spells that are one or more colors, annihilator 6\\nWhen Emrakul is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.\""
+    },
+    {
+      "name": "Kozilek, Butcher of Truth",
+      "detail": "oracle_text diverges (similarity 0.32); scryfall='When you cast this spell, draw four cards.\\nAnnihilator 4 (Whenever this creature attacks, defending player sacrifices four permanents of their choice.)\\nWhen Kozilek is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.'"
+    },
+    {
+      "name": "Ulamog, the Ceaseless Hunger",
+      "detail": "oracle_text diverges (similarity 0.15); scryfall='When you cast this spell, exile two target permanents.\\nIndestructible\\nWhenever Ulamog attacks, defending player exiles the top twenty cards of their library.'"
+    },
+    {
+      "name": "Voyaging Satyr",
+      "detail": "oracle_text diverges (similarity 0.13); scryfall='{T}: Untap target land.'"
+    },
+    {
+      "name": "Platinum Emperion",
+      "detail": "oracle_text diverges (similarity 0.44); scryfall=\"Your life total can't change. (You can't gain or lose life. You can't pay any amount of life except 0.)\""
+    }
+  ]
+}

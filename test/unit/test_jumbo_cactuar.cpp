@@ -517,11 +517,11 @@ TEST_CASE("Arbor Elf and Voyaging Satyr choose the highest-yield enchanted Fores
     const int satyr = PutOnBoard(s, "Voyaging Satyr", 417);
 
     UntapLandHosts hosts;
-    REQUIRE(UntapLandHostsOf(s, s.battlefield[elf], hosts) == 1);
-    CHECK(hosts.host[0]->card.m_number == 412);
+    REQUIRE(UntapLandHostsOf(s, s.battlefield[elf], hosts) == 2);
+    CHECK(hosts.hosts[0].number == 412);
     CHECK(LandAuraBonus(s, s.battlefield[elf]) == 3);
-    REQUIRE(UntapLandHostsOf(s, s.battlefield[satyr], hosts) == 1);
-    CHECK(hosts.host[0]->card.m_number == 412);
+    REQUIRE(UntapLandHostsOf(s, s.battlefield[satyr], hosts) == 2);
+    CHECK(hosts.hosts[0].number == 412);
     CHECK(LandAuraBonus(s, s.battlefield[satyr]) == 3);
 }
 

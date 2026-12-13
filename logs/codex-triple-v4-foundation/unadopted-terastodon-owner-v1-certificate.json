@@ -1,0 +1,17 @@
+{
+  "status": "UNADOPTED_UNBUILT_UNRUN",
+  "base_commit": "081ceb62e",
+  "patch_sha256": "db67856d87eb65052342f13e8e92e07e8fc00640631ad685f2158be450a6228c",
+  "changes": [
+    {
+      "path": "src/core/SpellEffects.h",
+      "before_sha256": "088deb960a1ae1989782319d4f13f7fdfb614fb093d055c34c350c0a78a6418a",
+      "after_sha256": "ebafcac2c626b819758756a28ec434c2e5a2d9ab3cea26f706d429fe31aab8d0"
+    },
+    {
+      "path": "test/unit/test_terastodon_k.cpp",
+      "before_sha256": "89a7329c45cb273dfdf15e180be2c14a64ef3353171fa1f48fa299d879256709",
+      "after_sha256": "c0c9d234e43fd7dc62a04fe9e70b86358fc276f8af6393d8b2cd4535fa310aa5"
+    }
+  ]
+}
