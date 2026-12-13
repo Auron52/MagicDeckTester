@@ -111647,6 +111647,26 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 CastTriggerTargetClasses(state, me, /*destroy=*/false, classes);
                 for (const auto& c : classes) { base_counts.push_back(static_cast<int>(c.size())); }
                 base_done = true;
+                // MTG_CTT_DUMP=1 (diagnostic, output only): the target classes of a board with > 300 options, once per turn.
+                static const bool s_ctt_dump = EnvOn("MTG_CTT_DUMP");
+                static thread_local int s_ctt_dumped_turn = -1;
+                if (s_ctt_dump && s_ctt_dumped_turn != state.turn_number
+                    && CastTriggerOptionCount(base_counts, 2) > 300)
+                {
+                    s_ctt_dumped_turn = state.turn_number;
+                    std::fprintf(stderr, "[ctt-dump] T%d classes=%zu options2=%lld\n", state.turn_number, classes.size(),
+                                 CastTriggerOptionCount(base_counts, 2));
+                    for (const auto& c : classes)
+                    {
+                        const Permanent& q = state.battlefield[static_cast<std::size_t>(c.front())];
+                        std::fprintf(stderr, "[ctt-dump]   n=%zu %s#%d ctl=%d tap=%d new=%d tok=%d aura_on=%d linked_to_it=%d color=%d once=%d mvf=%d\n",
+                                     c.size(), q.card.m_name.str().c_str(), q.card.m_number, q.controller_index, q.tapped ? 1 : 0,
+                                     q.entered_this_turn ? 1 : 0, q.is_token ? 1 : 0, q.aura_attached_to,
+                                     static_cast<int>(std::count_if(state.battlefield.begin(), state.battlefield.end(),
+                                         [&](const Permanent& r) { return r.aura_attached_to == q.card.m_number; })),
+                                     q.chosen_color, q.once_per_turn_used ? 1 : 0, q.multiverse_free_cast_used ? 1 : 0);
+                    }
+                }
             }
             return base_counts;
         };
@@ -121780,17 +121800,43 @@ struct Counts
 {
     std::uint64_t calls = 0, calls_budgeted = 0, calls_trunc = 0, nodes = 0, children = 0, invalid = 0;
     std::uint64_t pushed = 0, visited_dup = 0, complete = 0, complete_dup = 0, unspent_drop = 0, pool_drop = 0;
-    std::uint64_t root_pass = 0, base_calls = 0, tails = 0, run_skip = 0, postpone_skip = 0, max_len = 0, max_children = 0, max_endpoints = 0;
+    std::uint64_t root_pass = 0, base_calls = 0, tails = 0, run_skip = 0, postpone_skip = 0, emit_cut = 0, max_len = 0, max_children = 0, max_endpoints = 0;
     std::uint64_t by_kind[kKinds] = {}, pushed_by_kind[kKinds] = {}, end_by_kind[kKinds] = {};
 };
 inline int Level() { static const int v = EnvInt("MTG_PREP_CENSUS", 0); return v; }
 // Level 3: a search node whose candidate list (real + lazy) passes 100k, with what bounds it.
-inline void BigList(const char* site, std::size_t n, const SearchBudget* b, int depth)
+inline void BigList(const char* site, std::size_t real, std::size_t lazy, const SearchBudget* b, int depth,
+                    const std::vector<TurnSolver::Plan>* plans = nullptr, int turn = -1)
 {
+    const std::size_t n = real + lazy;
     if (Level() < 3 || n <= 100000) { return; }
-    std::fprintf(stderr, "[prep-census] BIGLIST %s n=%zu depth=%d budget=%d soft_suspended=%d exhausted=%d\n", site, n,
-                 depth, b != nullptr ? 1 : 0, b != nullptr && b->SoftLimitSuspended() ? 1 : 0,
+    std::fprintf(stderr, "[prep-census] BIGLIST %s n=%zu real=%zu lazy=%zu depth=%d budget=%d soft_suspended=%d exhausted=%d\n",
+                 site, n, real, lazy, depth, b != nullptr ? 1 : 0, b != nullptr && b->SoftLimitSuspended() ? 1 : 0,
                  b != nullptr && b->ExhaustedQuiet() ? 1 : 0);
+    if (plans != nullptr && Level() >= 4)
+    {
+        // The real part's composition: which axes made it (a plan may count under several).
+        std::size_t ctt = 0, tut = 0, pon = 0, pb = 0, bp = 0, lsp = 0, prep = 0, land = 0, cmb = 0, other = 0;
+        std::set<std::size_t> prep_ids;
+        for (const TurnSolver::Plan& p : *plans)
+        {
+            bool any = false;
+            if (p.cast_trigger_target_choice >= 0) { ++ctt; any = true; }
+            if (p.tutor_choice >= 0) { ++tut; any = true; }
+            if (p.ponder_choice >= 0) { ++pon; any = true; }
+            if (p.putback_choice >= 0) { ++pb; any = true; }
+            if (p.bp_choice >= 0) { ++bp; any = true; }
+            if (!p.land_search_pins.empty()) { ++lsp; any = true; }
+            if (p.attack_land_search_choice >= 0 || p.combat_crack_choice >= 0 || p.combat_landfall_target_choice >= 0)
+            { ++cmb; any = true; }
+            if (!p.land_to_play.empty()) { ++land; }
+            if (p.main_preparation) { ++prep; prep_ids.insert(reinterpret_cast<std::size_t>(p.main_preparation.operator->())); }
+            if (!any) { ++other; }
+        }
+        std::fprintf(stderr, "[prep-census] BIGLIST   T%d real: ctt=%zu tutor=%zu ponder=%zu putback=%zu bp=%zu lspins=%zu "
+                     "combat=%zu land=%zu prep=%zu(%zu scripts) no-axis=%zu\n", turn, ctt, tut, pon, pb, bp,
+                     lsp, cmb, land, prep, prep_ids.size(), other);
+    }
 }
 inline Counts& Total() { static Counts c; return c; }
 inline std::mutex& Mu() { static std::mutex m; return m; }
@@ -121798,14 +121844,14 @@ inline void Print(const char* tag, const Counts& c)
 {
     std::fprintf(stderr, "[prep-census] %s calls=%llu budgeted=%llu trunc=%llu nodes=%llu children=%llu invalid=%llu "
         "pushed=%llu visited_dup=%llu complete=%llu complete_dup=%llu unspent_drop=%llu pool_drop=%llu root_pass=%llu base_calls=%llu "
-        "tails=%llu run_skip=%llu postpone_skip=%llu max_len=%llu max_children=%llu max_endpoints=%llu\n", tag,
+        "tails=%llu run_skip=%llu postpone_skip=%llu emit_cut=%llu max_len=%llu max_children=%llu max_endpoints=%llu\n", tag,
         (unsigned long long)c.calls, (unsigned long long)c.calls_budgeted, (unsigned long long)c.calls_trunc,
         (unsigned long long)c.nodes, (unsigned long long)c.children, (unsigned long long)c.invalid,
         (unsigned long long)c.pushed, (unsigned long long)c.visited_dup, (unsigned long long)c.complete,
         (unsigned long long)c.complete_dup, (unsigned long long)c.unspent_drop, (unsigned long long)c.pool_drop,
         (unsigned long long)c.root_pass,
         (unsigned long long)c.base_calls, (unsigned long long)c.tails, (unsigned long long)c.run_skip,
-        (unsigned long long)c.postpone_skip,
+        (unsigned long long)c.postpone_skip, (unsigned long long)c.emit_cut,
         (unsigned long long)c.max_len,
         (unsigned long long)c.max_children, (unsigned long long)c.max_endpoints);
     std::fprintf(stderr, "[prep-census] %s   kind: children/pushed/endpoints-ending-with", tag);
@@ -122437,11 +122483,22 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         for (std::size_t i = 0; i != n; ++i) { if (!by_root[i] && up[i] < 0) { order.push_back(i); } }
         census.pool_drop += n - order.size();
         std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) { return slot[a] < slot[b]; });
-        // Every survivor is emitted, budget or not: these endpoints were reached inside the budget, and the inline
-        // emission this replaces ran each one's base as it completed (the DFS charges its children; the cut is
-        // taken there). Cutting here instead would hand the whole budget to the DFS and none to the endpoints.
+        // THE EMISSION OBEYS THE DFS's OWN CUT (MTG_PREP_EMIT_CUT, default ON; a re-pricing, inert at an unlimited
+        // budget). A survivor's base enumeration is the expensive half of an endpoint: on a Triple Triad T8 board
+        // ~229 survivors each re-ran a ~5.7k-entry base (1.31M candidates, ~1 GB) at a depth-1 node whose DFS had
+        // already spent the decision budget (it charges a unit per child), and the scorer then reached one or two
+        // of them before its overrun bail. So once something is listed (the root's own no-preparation list, or an
+        // earlier survivor) and the budget is spent, the remaining survivors are not enumerated -- exactly the test
+        // the DFS applies before every child ("a finite budget can cut the frontier, never fabricate a completed
+        // candidate"). Survivors keep their order, so a larger budget lists a longer prefix of the same list, and
+        // with no budget (unlimited, --budget-ms 0) every survivor is emitted as before. Doing nothing stays listed:
+        // an empty-stack root's own list is always first.
+        static const bool s_emit_cut = EnvOn("MTG_PREP_EMIT_CUT", true);
         for (const std::size_t i : order)
         {
+            if (s_emit_cut && budget && (!plans.empty() || lazy_entries() > 0)
+                && (budget->Exhausted() || budget->Overrun()))
+            { ++g_fs_trunc_events; ++census.emit_cut; continue; }
             GameState child = state;
             const auto script = materialise(deferred[i].tail);
             UpkeepResponseResult r = UpkeepResponseResult::Invalid;
@@ -135575,7 +135632,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // ...and the same pass whenever the list has plans but no apply-empty one (IdlePassMissing, USER hard rule
         // 2026-11-22: a mid-turn root with the drop spent -- an interior node is a turn start, whose drop is open
         // and whose DEFER branch already carries the pass). Unconditional: no lever.
-        prepcensus::BigList("FSLineWin", pre.size() + (pre_lazy.active ? pre_lazy.P : 0), budget, depth);
+        prepcensus::BigList("FSLineWin", pre.size(), pre_lazy.active ? pre_lazy.P : 0, budget, depth, &pre, state.turn_number);
         if (!NativeMainPriorityRequired(state) && IdlePassMissing(pre))
         {
             PbLazyMaterializeOrdered(pre, pre_lazy, pre_ord);   // the pass and its clones go after every plan
@@ -144737,7 +144794,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // ...and THE PASS WHEREVER IT IS MISSING (IdlePassMissing, USER hard rule 2026-11-22): candidates exist but
     // none is "do nothing more" -- a mid-turn root with the drop spent, or any post-combat main with something
     // castable -- so the pass is appended and SCORED like any candidate. Unconditional: no lever.
-    prepcensus::BigList("SolveWithLookahead", candidates.size() + (pb_lazy.active ? pb_lazy.P : 0), budget, depth);
+    prepcensus::BigList("SolveWithLookahead", candidates.size(), pb_lazy.active ? pb_lazy.P : 0, budget, depth, &candidates, state.turn_number);
     if (!NativeMainPriorityRequired(state) && IdlePassMissing(candidates))
     {
         PbLazyMaterialize(candidates, pb_lazy);   // the pass and its clones go after every plan
