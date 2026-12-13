@@ -3680,6 +3680,23 @@ bool StuffyDollProvider::PlanMoveOrderBack(const GameState& s, const std::vector
     return false;
 }
 
+// MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY (DEFAULT ON; =0 applies the Hinata / Stuffy Orchard hold eval everywhere, as the
+// hold evals first landed). docs/design/orchard-deck-slowdown-recovery.md, "Search ordering and the hold eval". The
+// hold evals (-1 per Orchard pre-cast tap) were written for the GREEDY picker: the depth-0 runner and the
+// beyond-horizon playout, where a flat +2 per tap made the greedy pre-tap on the tap bonus alone. The same action eval
+// also orders the SEARCHED menu, and there -1 moved every Orchard pre-tap plan behind its untapped twin. The search
+// still enumerates and scores the same plans (eval only orders them), but the move order decides how early the
+// lookahead finds a strong line and how much it can cut: Hinata s3003 d5 g70 plays the identical game (same digest)
+// with 4x the units and 16x the searched subsets under the -1 order (b6 23,707 units vs b7 94,644). Greedy-only keeps
+// the greedy's -1 and gives the search back the default tap value. Order only: no plan is added or removed at any
+// budget, so the change cannot make a line unfindable.
+extern bool TurnSolverInGreedySolve();
+static bool OrchardHoldEvalApplies()
+{
+    static const bool greedy_only = EnvOn("MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY", true);
+    return !greedy_only || TurnSolverInGreedySolve();
+}
+
 int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& source,
                                       const CardDefinition* def, bool is_pre_combat) const
 {
@@ -3690,7 +3707,7 @@ int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& sou
     // cases recover at depth 8 / unlimited. Every tap/cast plan stays offered.
     static const bool hold = EnvOn("MTG_STUFFY_ORCHARD_HOLD_EVAL", true); // DEFAULT ON; =0 restores tap value 2
     if (def != nullptr && def->params.taps_spawn_opp_token
-        && heurarm::Flag(heurarm::STUFFY_ORCHARD_HOLD_EVAL, hold)) { return -1; }
+        && heurarm::Flag(heurarm::STUFFY_ORCHARD_HOLD_EVAL, hold) && OrchardHoldEvalApplies()) { return -1; }
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
 }
 
@@ -7646,7 +7663,8 @@ int HinataProvider::BankManaTapEval(const GameState& s, const Permanent& source,
     // colour-short every turn, the game never won) and an R face that strands the blue a post-breakpoint Reality
     // Spasm chain needs (d0 regression gi176). At -1 a prefix wins only when its tail is worth more. In search this
     // only ORDERS plans (the pre-tap plans still exist and are scored); the greedy is the permitted heuristic site.
-    if (def != nullptr && def->params.taps_spawn_opp_token && HinataOrchardHoldEvalOn()) { return -1; }
+    if (def != nullptr && def->params.taps_spawn_opp_token && HinataOrchardHoldEvalOn() && OrchardHoldEvalApplies())
+    { return -1; }
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
 }
 

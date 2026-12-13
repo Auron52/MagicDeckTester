@@ -384,3 +384,52 @@ that a RED float pays for (with or without Hinata), when the selection casts Sou
 +50% (150 s vs 100 s). The greedy carries each Orchard twice: as an odometer group in the ordinary walk (each Orchard
 multiplies every subset by 1 + its demanded faces, priced on the PRE-tap board) and again in the collected-prefix walk
 (`ForEachOrchardCollectionPrefix`, which scores each tap sequence's tail on the real post-tap board).
+
+## Session 6 (Claude, 2026-12-13): where the searched Orchard branching comes from
+
+**Bisect of the 17-game Hinata census** (`build/scratch/claude-orchard/census/h<bin>`, 1 thread per game, `MTG_BF_CENSUS=1`):
+
+| binary | units | searched subsets | greedy subsets | Orchard searched cands | CPU s |
+|---|---:|---:|---:|---:|---:|
+| pre-Coin | 1.34M | 0.54M | 1.20M | 0 | 100 |
+| b6 (78a6eb890, plan-level reader fold) | 1.47M | 0.94M | 10.5M | 109K | 150 |
+| b7 (8dd5a4195, + Hinata hold eval) | 2.43M | 3.99M | 7.3M | 375K | - |
+| b9 | 2.43M | 3.96M | 7.2M | 376K | - |
+| b10 | 1.91M | 2.59M | 8.4M | 259K | - |
+| b11 | 1.97M | 3.21M | 3.74M | 304K | 188 |
+| b12 | 2.22M | 2.67M | 3.58M | - | 182 |
+
+The searched jump is at b7, the hold eval. It only changes the Orchard tap's action eval (2 -> -1), and the searched
+walk never prunes on value, so the plan set at any one state is the same. What changes is the MOVE ORDER: at -1 every
+Orchard pre-tap plan sorts behind its untapped twin, and the lookahead finds its strong lines later and cuts less.
+Hinata s3003 d5 g70 plays the identical game on b6 and b7 (same digest) with 23,707 vs 94,644 units and 4,533 vs
+74,576 searched subsets; `la_cand` 7.7K -> 39K, `la_bp_wave` 1.4K -> 31K. Fix: `MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY`
+(default ON): the Hinata and Stuffy hold evals apply only inside the greedy picker (`TurnSolverInGreedySolve()`,
+now raised for the whole `SolveUncached`, so the collected-prefix walk's tap prices are greedy too). Order only.
+
+**The searched enumerator carries every Orchard twice.** `EnumeratePlansCore` runs the ordinary walk WITH the flat
+Orchard bank candidates (selected-prefix subsets, priced on the pre-tap board) and then the collected-prefix walk,
+which re-enumerates a full tail on each real post-tap board. Counters (`MTG_ORCH_ENUM_DIAG`, TEMP) on b12, 17 games:
+ordinary plans 827K, of which 376K carry an Orchard tap; prefix plans 620K. `MTG_SEARCH_ORCHARD_FLAT_FOLD=1` (TEMP
+lever: the ordinary walk drops its flat Orchard taps) cuts searched subsets 2.58M -> 1.10M and CPU 166 s -> 121 s,
+with every game's turn equal except smoke d3 g39, T6 -> T5 (= pre-Coin). NOT yet adopted: 118K of the 376K flat
+plans have no prefix-walk plan with the same signature (`Sig`: land, sorted taps with faces, then each action's
+kind/card/hand index/X/source/float/targets), so the flat walk offers plans the prefix walk does not. Whether those
+are lines the fold would lose or duplicates under another encoding is the open check (dump: `MTG_ORCH_ENUM_DIAG_SHOW=1`).
+Canonical check: every one of the unmatched plans in the two-game dump (`$S/unm`) is a two-Orchard plan whose faces are
+swapped between the Orchards (11R,12W against the prefix walk's 11W,12R): the same board, which the prefix walk's state
+fold keeps once. The signature has to canonicalise interchangeable Orchards before the fold can be called sound.
+
+**Promotion.** b12's generalised promotion (any plan, kept only when executing both showed it dominating) measured Hinata
+d0 +23 net games against b11's Soulfire-only form +19 (+21 with promotion off) and cost 45x the d0 CPU (smoke 140.9 s vs
+3.2 s): it executes an ApplyPlan pair in nearly every greedy solve. b13 restores the Soulfire-only form.
+
+**d0 smoke gi350 (the kill-turn shape), root-caused.** Pre-Coin and the new engine exile the SAME seven cards with
+Soulfire Eruption when the new engine pre-taps the Orchard (pre-Coin had five free Spirits; the new board has four plus
+the pre-tap's). b12 does not pre-tap (six targets: Crackle with Power stays in the library) and wins T6. b11 pre-taps for
+{R} but then the payer strands the blue (`MTG_FLOAT_TRACE`): the bill reaches the payer as {R}{R}; it taps the Mountain
+for {R} and feeds Cascade Bluffs from an Island for {R}{R}, three red for a two-red bill, leaving {R} floating and one
+Island. Reality Spasm's {U}{U} is then unpayable, so neither Spasm nor the exiled Crackle is offered. Pre-Coin's payment
+left both Islands. The legal line (pre-tap {R}; Mountain feeds Bluffs for {R}{R}; Spasm twice off the Islands; Crackle
+from exile) reaches pre-Coin's T5, so this game is NOT a justified loss: it is a payer source-choice defect with a filter
+land (mana-payment exemption site), to fix in the per-cast payer.

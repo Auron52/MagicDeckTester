@@ -3585,6 +3585,23 @@ GameState StuffyOrchardGreedyBoard()
 }
 }
 
+extern bool TurnSolverInGreedySolve();
+// MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY (default ON): the -1 hold eval prices the GREEDY's Orchard pre-tap; outside the
+// greedy picker (the searched menu) the tap keeps the default value, so the search's move order is the one it had
+// before the hold eval. Order only: the same plans are offered either way.
+TEST_CASE("Orchard hold eval is greedy-only: the searched menu keeps the default tap value")
+{
+    const StuffyOrchardEvalArm hold;
+    GameState s = StuffyOrchardGreedyBoard();
+    const Permanent* orchard = nullptr;
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == 18001) { orchard = &p; } }
+    REQUIRE(orchard != nullptr);
+    REQUIRE_FALSE(TurnSolverInGreedySolve());
+    CHECK(StuffyP().BankManaTapEval(s, *orchard, &DefRfx("Forbidden Orchard"), true) != -1);
+    CHECK(StuffyP().BankManaTapEval(s, *orchard, &DefRfx("Forbidden Orchard"), true)
+          == StuffyP().DeckProvider::BankManaTapEval(s, *orchard, &DefRfx("Forbidden Orchard"), true));
+}
+
 TEST_CASE("Stuffy Orchard greedy: deploy the zero-power combo engine before crossing combat")
 {
     const StuffyOrchardEvalArm hold;

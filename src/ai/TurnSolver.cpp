@@ -4229,6 +4229,10 @@ static thread_local SearchBudget* g_greedy_charge_budget = nullptr;
 // replicate count fan) is NOT offered to it: greedy would pick among the variants by the ordering
 // hint, which measured worse than resolution's line-hold max (slivers d0 +36 turns / 1000 games).
 static thread_local int g_greedy_solve_nest = 0;
+// True inside the greedy picker (the depth-0 runner and the beyond-horizon playout, behind a GreedyPermit): the
+// SolveUncached entry and everything it calls, including SolveCrackFirst's collected Orchard prefix walk. Read by the
+// providers' greedy-only Orchard hold eval (MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY, DecisionProviders.cpp).
+bool TurnSolverInGreedySolve() { return g_greedy_solve_nest > 0; }
 // THE REPLICATE COUNT IS SEARCHED (2026-10-14, docs/design/slivers-replicate-searched.md). Two defects
 // kept the count a pick inside the search window, one lever each so a pooled A/B can attribute them:
 //   MTG_REPLICATE_SIG     the autonomous powerset dedup keys a pinned count (#R<k>); without the key
@@ -70409,6 +70413,9 @@ static void AttachCollectedOrchardPrefix(TurnSolver::Plan& tail,
 
 TurnSolver::Plan TurnSolver::SolveUncached(const GameState& state, bool is_pre_combat, const GreedyPermit& permit)
 {
+    // The whole greedy pick is greedy, not only SolveUncachedBody: SolveCrackFirst's collected Orchard prefix walk
+    // prices each prefix tap (BankManaTapEval) before any body solve runs.
+    struct GreedyNest { GreedyNest() { ++g_greedy_solve_nest; } ~GreedyNest() { --g_greedy_solve_nest; } } _gn;
     if (is_pre_combat && ProviderMain2Only(state))
     {
         Plan idle;
@@ -70468,19 +70475,18 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
             || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value)) { best = std::move(tail); }
     }
     // SAME-PLAN ORCHARD PROMOTION (MTG_GREEDY_ORCHARD_PROMOTE, DEFAULT ON; greedy only: the d0 runner and the
-    // beyond-horizon playout). docs/design/orchard-deck-slowdown-recovery.md, session 5. A Forbidden Orchard the plan's
-    // payer taps anyway makes its Spirit when the payment taps it -- after the casts that come before it, and after the
-    // cast it pays for (CR 601.2c: targets and cost are locked before the payment's mana abilities). Tapping that same
-    // Orchard BEFORE the first cast, for the colour the payer would have taken from it, spends exactly the same sources
-    // in the same phase and puts its Spirit in front of every reader of the opposing creature count (Soulfire Eruption's
-    // targets and exiled cards, Crackle / Reality Spasm / Magma Opus discounts, Blasphemous Act's cost, Chain Reaction).
-    // Pre-Coin had that Spirit for free (made at turn start); most d0 games still slower than pre-Coin diverge at such a
-    // reader. Pricing the tap into the plan's VALUE (a target credit) changed WHICH plan the greedy chose and lost more
-    // games than it won (d0 reg gi424). So the plan choice is left alone: once the greedy has chosen a plan with no
-    // Orchard prefix, a prefix the collected walk found to lead to the SAME plan (same land, same actions in order) is
-    // played instead when executing both shows it DOMINATES: the same own battlefield and hand, a SUBSET of the own
-    // permanents tapped (a cheaper locked cost may leave a land untapped), the opponent's life no higher. The most taps
-    // that pass win. A plan the walk did not offer, or one that changes the own board, is never promoted.
+    // beyond-horizon playout). docs/design/orchard-deck-slowdown-recovery.md, session 5. A Spirit made by an Orchard
+    // tapped BEFORE Soulfire Eruption is one more Soulfire target (CR 601.2c): one more exiled card. Pre-Coin had that
+    // Spirit for free (made at turn start); most d0 games still slower than pre-Coin diverge at exactly such a
+    // Soulfire. The legal twin is to tap the Orchard for {R} first and let the float pay one of Soulfire's {R} pips.
+    // Pricing that tap into the plan's VALUE (a credit) changed WHICH plan the greedy chose -- it cast Soulfire earlier
+    // than it otherwise would (d0 reg gi424) -- and lost more games than it won. So the choice of plan is left alone:
+    // once the greedy has chosen a plan that casts Soulfire with no Orchard prefix, and the collected walk found that
+    // an all-{R} prefix leads to the SAME plan (same land, same actions in order) on the post-tap board, play that
+    // prefix. Only taps whose {R} the plan's own red pips absorb are taken.
+    // (Session 6: a generalised form -- any plan, promoted only when executing both showed it dominating -- measured
+    // WORSE on Hinata d0, +23 net games against +19, and cost 45x the d0 CPU (an ApplyPlan pair in nearly every greedy
+    // solve), so this Soulfire-only form was restored.)
     static const bool s_promote = EnvOn("MTG_GREEDY_ORCHARD_PROMOTE", true);
     std::vector<std::pair<Plan, std::size_t>> promote;   // (tail with its prefix attached, prefix size)
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
@@ -70492,68 +70498,45 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
             if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat))
             { return; }
             AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(prefix_board, prefix));
-            if (s_promote && !tail.actions.empty()) { promote.emplace_back(tail, prefix.size()); }
+            if (s_promote && std::all_of(prefix.begin(), prefix.end(),
+                    [](const Action& t) { return t.chosen_float_color == "R"; }))
+            { promote.emplace_back(tail, prefix.size()); }
             if ((tail.wins_this_turn && !best.wins_this_turn)
                 || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value))
             { best = std::move(tail); }
         });
     if (!promote.empty() && !best.orchard_collection_prefix
-        && std::none_of(best.actions.begin(), best.actions.end(), TurnSolver::IsOrchardPreCastTap)
-        && std::any_of(best.actions.begin(), best.actions.end(),
-                       [](const Action& a) { return a.kind == Action::Kind::CastFromHand; }))
+        && std::none_of(best.actions.begin(), best.actions.end(), TurnSolver::IsOrchardPreCastTap))
     {
+        int red_pips = 0;
+        bool soulfire = false;
+        for (const Action& a : best.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            red_pips += a.cost.red;
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (d != nullptr && d->params.damage_equals_top_mv && !a.free_cast && !a.alt_cost) { soulfire = true; }
+        }
         const auto same = [](const Action& x, const Action& y)
         {
             return x.kind == y.kind && x.card_name == y.card_name && x.hand_index == y.hand_index
                 && x.chosen_x == y.chosen_x && x.sac_source_id == y.sac_source_id && x.free_cast == y.free_cast
                 && x.alt_cost == y.alt_cost && x.splice_count == y.splice_count
                 && x.soulfire_own_targets == y.soulfire_own_targets && x.crackle_targets == y.crackle_targets
-                && x.chosen_float_color == y.chosen_float_color && x.enchant_target == y.enchant_target;
+                && x.chosen_float_color == y.chosen_float_color;
         };
-        std::stable_sort(promote.begin(), promote.end(),
-                         [](const auto& x, const auto& y) { return x.second > y.second; });
-        const int me = state.active_player_index;
-        std::optional<GameState> base;
-        const auto own = [me](const GameState& g, std::vector<int>& bf, std::vector<int>& tapped, std::vector<int>& hand)
-        {
-            for (const Permanent& q : g.battlefield)
-            {
-                if (q.controller_index != me) { continue; }
-                bf.push_back(q.card.m_number);
-                if (q.tapped) { tapped.push_back(q.card.m_number); }
-            }
-            for (const Card& c : g.players[static_cast<std::size_t>(me)].hand) { hand.push_back(c.m_number); }
-            std::sort(bf.begin(), bf.end()); std::sort(tapped.begin(), tapped.end()); std::sort(hand.begin(), hand.end());
-        };
-        std::vector<int> b_bf, b_tapped, b_hand;
+        const Plan* pick = nullptr;
+        std::size_t pick_taps = 0;
         for (const auto& [cand, taps] : promote)
         {
+            if (!soulfire || static_cast<int>(taps) > red_pips || taps <= pick_taps) { continue; }
             if (cand.land_to_play != best.land_to_play || (best.wins_this_turn && !cand.wins_this_turn)) { continue; }
             if (cand.actions.size() != best.actions.size() + taps) { continue; }
             bool eq = true;
             for (std::size_t i = 0; i < best.actions.size() && eq; ++i) { eq = same(cand.actions[taps + i], best.actions[i]); }
-            if (!eq) { continue; }
-            if (!base)
-            {
-                base.emplace(state);
-                ApplyPlan(*base, best, is_pre_combat);
-                own(*base, b_bf, b_tapped, b_hand);
-            }
-            GameState c = state;
-            ApplyPlan(c, cand, is_pre_combat);
-            std::vector<int> c_bf, c_tapped, c_hand;
-            own(c, c_bf, c_tapped, c_hand);
-            if (c_bf != b_bf || c_hand != b_hand
-                || !std::includes(b_tapped.begin(), b_tapped.end(), c_tapped.begin(), c_tapped.end())
-                || c.players[static_cast<std::size_t>(1 - me)].life > base->players[static_cast<std::size_t>(1 - me)].life)
-            { continue; }
-            // The dominating twin keeps the chosen plan's score: the promotion must not change which plan a caller
-            // (crack-first, the main-setup candidates) prefers, only how this one is executed.
-            const auto value = best.value;
-            best = cand;
-            best.value = std::max(best.value, value);
-            break;
+            if (eq) { pick = &cand; pick_taps = taps; }
         }
+        if (pick != nullptr) { best = *pick; }
     }
     if (best.wins_this_turn) { return best; }
     std::vector<int> srcs;
@@ -70712,6 +70695,25 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     paymemo::Scope _pay_memo(state, cands);
     paycensus::EnumKindScope _pc_kind(1);   // MTG_PAY_CENSUS attribution only
     t_greedy_last_ncands = static_cast<int>(cands.size());
+    {   // TEMP DIAG (orchard-recover): MTG_GREEDY_CAND_DUMP=<turn> prints the greedy's candidate list
+        static const int s_cd = EnvInt("MTG_GREEDY_CAND_DUMP", 0);
+        if (s_cd != 0 && state.turn_number == s_cd)
+        {
+            std::cerr << "[cand-dump] T" << state.turn_number << (is_pre_combat ? " m1" : " m2") << " banks=" << include_orchard_banks
+                      << " opp_life=" << state.players[1 - state.active_player_index].life << " n=" << cands.size()
+                      << " float=" << state.floating_mana.Total() << " hand=";
+            for (const Card& c : state.ActivePlayer().hand) { std::cerr << c.m_name << ","; }
+            std::cerr << " bf=";
+            for (const Permanent& q : state.battlefield) { if (q.controller_index == state.active_player_index) { std::cerr << q.card.m_name << (q.tapped ? "*" : "") << ","; } }
+            std::cerr << "\n";
+            for (const Action& a : cands)
+            {
+                std::cerr << "[cand-dump]   kind=" << static_cast<int>(a.kind) << " " << a.card_name << " hi=" << a.hand_index
+                          << " x=" << a.chosen_x << " cost=" << a.cost.ManaValue() << " eval=" << a.eval
+                          << " float=" << a.chosen_float_color << " free=" << a.free_cast << " rit=" << a.ritual_float << "\n";
+            }
+        }
+    }
     // Does any candidate need the deck's order check (a restrictor or a spliced cast)? One pass, so a
     // deck without either never even scans the subset (see OrderedSubsetRealisable in consider).
     bool order_check_cands = false;
@@ -104067,6 +104069,31 @@ static bool CrackFirstCompose(TurnSolver::Plan& q, const Action& crack, int r)
     return true;
 }
 
+namespace orchdiag {   // TEMP DIAG (orchard-recover): MTG_ORCH_ENUM_DIAG=1 prints the searched Orchard plan split at exit
+inline std::atomic<long long> calls{0}, calls_pref{0}, ord_plans{0}, ord_orch{0}, pref_plans{0}, prefixes{0}, pref_tails_raw{0};
+extern std::atomic<long long> ord_orch_unmatched;
+struct Printer { ~Printer() { if (EnvOn("MTG_ORCH_ENUM_DIAG")) { std::fprintf(stderr,
+    "[orch-enum-diag] calls=%lld calls_with_prefix=%lld ord_plans=%lld ord_plans_with_orchard_tap=%lld ord_orch_unmatched_by_prefix=%lld prefixes=%lld prefix_tails_raw=%lld prefix_plans_kept=%lld\n",
+    calls.load(), calls_pref.load(), ord_plans.load(), ord_orch.load(), ord_orch_unmatched.load(), prefixes.load(), pref_tails_raw.load(), pref_plans.load()); } } };
+inline std::atomic<long long> ord_orch_unmatched{0};
+inline Printer printer;
+inline std::string Sig(const TurnSolver::Plan& p)
+{
+    std::vector<std::string> taps; std::string rest;
+    for (const Action& a : p.actions)
+    {
+        if (TurnSolver::IsOrchardPreCastTap(a)) { taps.push_back(std::to_string(a.sac_source_id) + a.chosen_float_color.str()); continue; }
+        rest += std::to_string(static_cast<int>(a.kind)) + "/" + a.card_name.str() + "/" + std::to_string(a.hand_index) + "/"
+              + std::to_string(a.chosen_x) + "/" + std::to_string(a.sac_source_id) + "/" + a.chosen_float_color.str() + "/"
+              + std::to_string(a.crackle_targets) + "/" + std::to_string(a.soulfire_own_targets) + "/"
+              + std::to_string(a.free_cast) + std::to_string(a.alt_cost) + "/" + std::to_string(a.enchant_target) + ";";
+    }
+    std::sort(taps.begin(), taps.end());
+    std::string out = p.land_to_play + "|";
+    for (const auto& t : taps) { out += t + ","; }
+    return out + "|" + rest;
+}
+}
 static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
 {
     std::vector<TurnSolver::Plan> plans;
@@ -104091,9 +104118,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     }
     {
         AutomaticOrchardScope ordinary(state, nullptr, &replaced);
-        auto tails = EnumeratePlansCoreOnBoard(state, is_pre_combat, true);
+        static const bool s_search_flat_fold = EnvOn("MTG_SEARCH_ORCHARD_FLAT_FOLD", false);   // TEMP DIAG lever
+        auto tails = EnumeratePlansCoreOnBoard(state, is_pre_combat, !s_search_flat_fold);
+        orchdiag::calls.fetch_add(1, std::memory_order_relaxed);
+        orchdiag::ord_plans.fetch_add(static_cast<long long>(tails.size()), std::memory_order_relaxed);
+        for (const auto& t : tails)
+        { if (std::any_of(t.actions.begin(), t.actions.end(), TurnSolver::IsOrchardPreCastTap)) { orchdiag::ord_orch.fetch_add(1, std::memory_order_relaxed); } }
         plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end()));
     }
+    const std::size_t diag_before = plans.size();
     // DEFAULT OFF; print-only allocation census for the collected-prefix walk.
     static const bool census = EnvOn("MTG_ORCHARD_PREFIX_CENSUS");
     std::size_t prefixes = 0;
@@ -104103,6 +104136,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             CollectedOrchardTailScope tail_rule(prefix_board);
             auto tails = EnumeratePlansCoreOnBoard(prefix_board, is_pre_combat, false);
             ++prefixes;
+            orchdiag::prefixes.fetch_add(1, std::memory_order_relaxed);
+            orchdiag::pref_tails_raw.fetch_add(static_cast<long long>(tails.size()), std::memory_order_relaxed);
             if (census && (tails.size() > 10000 || plans.size() > 100000))
             {
                 std::fprintf(stderr, "[orchard-prefix-census] turn=%d pre=%d bp=%d prefixes=%zu taps=%zu tails=%zu retained=%zu hand=", state.turn_number, int(is_pre_combat), g_bp_enum_depth, prefixes, prefix.size(), tails.size(), plans.size());
@@ -104122,6 +104157,25 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 plans.push_back(std::move(tail));
             }
         });
+    if (prefixes > 0) { orchdiag::calls_pref.fetch_add(1, std::memory_order_relaxed); }
+    static const bool s_diag_match = EnvOn("MTG_ORCH_ENUM_DIAG");
+    if (s_diag_match)
+    {
+        std::unordered_set<std::string> pref;
+        for (std::size_t i = diag_before; i < plans.size(); ++i) { pref.insert(orchdiag::Sig(plans[i])); }
+        static const bool s_show = EnvOn("MTG_ORCH_ENUM_DIAG_SHOW");
+        for (std::size_t i = 0; i < diag_before; ++i)
+        {
+            if (!std::any_of(plans[i].actions.begin(), plans[i].actions.end(), TurnSolver::IsOrchardPreCastTap)) { continue; }
+            const std::string sig = orchdiag::Sig(plans[i]);
+            if (pref.count(sig) == 0)
+            {
+                orchdiag::ord_orch_unmatched.fetch_add(1, std::memory_order_relaxed);
+                if (s_show) { std::fprintf(stderr, "[orch-enum-unmatched] T%d %s\n", state.turn_number, sig.c_str()); }
+            }
+        }
+    }
+    orchdiag::pref_plans.fetch_add(static_cast<long long>(plans.size() - diag_before), std::memory_order_relaxed);
     return plans;
 }
 
