@@ -1,0 +1,798 @@
+{
+  "status": "COMPLETE",
+  "analysed_utc": "2026-12-13T02:18:28.218459+00:00",
+  "source_commit": "adb758cff117e2cec0286e27b4b67bc3f47f13b0",
+  "source_tree": "05d13aa249401592b75f83181f08d1891bbc930e",
+  "binary_sha256": "590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480",
+  "seed_base": 1502000,
+  "games_per_arm": 4000,
+  "deck_mean_counts": {
+    "better": 4,
+    "worse": 1
+  },
+  "game_change_counts": {
+    "same_turn_digest_changed": 816,
+    "later": 14,
+    "earlier": 47,
+    "recovered": 1
+  },
+  "per_game_thread_cpu_ratio": 1.3447862958912171,
+  "decks": {
+    "AccomplishedAlchemist": {
+      "games": 4000,
+      "old_mean": 4.904,
+      "new_mean": 4.90125,
+      "paired_delta_mean": -0.00275,
+      "paired_delta_se": 0.0013457570882351442,
+      "old_cpu_s": 3589.781969783,
+      "new_cpu_s": 5427.166020308,
+      "old_units": 80296282,
+      "new_units": 80435762,
+      "counts": {
+        "same_turn_digest_changed": 375,
+        "later": 7,
+        "earlier": 19
+      },
+      "changes": [
+        {
+          "gi": 1502838,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 18410,
+          "new_units": 56332
+        },
+        {
+          "gi": 1502932,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 9493,
+          "new_units": 956
+        },
+        {
+          "gi": 1503124,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 42280,
+          "new_units": 5224
+        },
+        {
+          "gi": 1503225,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 37054,
+          "new_units": 1148
+        },
+        {
+          "gi": 1503331,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 19734,
+          "new_units": 22623
+        },
+        {
+          "gi": 1503452,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 45073,
+          "new_units": 91192
+        },
+        {
+          "gi": 1503634,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 57645,
+          "new_units": 43301
+        },
+        {
+          "gi": 1503751,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 40359,
+          "new_units": 5903
+        },
+        {
+          "gi": 1504046,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 77275,
+          "new_units": 74910
+        },
+        {
+          "gi": 1504190,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 3252,
+          "new_units": 4280
+        },
+        {
+          "gi": 1504366,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 42470,
+          "new_units": 42569
+        },
+        {
+          "gi": 1504478,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 5663,
+          "new_units": 6691
+        },
+        {
+          "gi": 1504610,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 3573,
+          "new_units": 434
+        },
+        {
+          "gi": 1504706,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 62316,
+          "new_units": 58425
+        },
+        {
+          "gi": 1505042,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 37403,
+          "new_units": 8650
+        },
+        {
+          "gi": 1505075,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 5875,
+          "new_units": 18074
+        },
+        {
+          "gi": 1505078,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 37202,
+          "new_units": 6504
+        },
+        {
+          "gi": 1505119,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 38624,
+          "new_units": 12893
+        },
+        {
+          "gi": 1505167,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 59569,
+          "new_units": 988
+        },
+        {
+          "gi": 1505232,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 75221,
+          "new_units": 59632
+        },
+        {
+          "gi": 1505725,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 6,
+          "old_units": 825,
+          "new_units": 18881
+        },
+        {
+          "gi": 1505729,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 1882,
+          "new_units": 178
+        },
+        {
+          "gi": 1505847,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 16860,
+          "new_units": 55119
+        },
+        {
+          "gi": 1505856,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 65065,
+          "new_units": 2522
+        },
+        {
+          "gi": 1505877,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 2187,
+          "new_units": 37287
+        },
+        {
+          "gi": 1505906,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 9459,
+          "new_units": 247
+        }
+      ]
+    },
+    "Bruna": {
+      "games": 4000,
+      "old_mean": 4.835,
+      "new_mean": 4.8335,
+      "paired_delta_mean": -0.0015,
+      "paired_delta_se": 0.000611989487477682,
+      "old_cpu_s": 2041.693897029,
+      "new_cpu_s": 2821.339281388,
+      "old_units": 65018520,
+      "new_units": 65233195,
+      "counts": {
+        "same_turn_digest_changed": 10,
+        "earlier": 5,
+        "recovered": 1
+      },
+      "changes": [
+        {
+          "gi": 1502181,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 43561,
+          "new_units": 16672
+        },
+        {
+          "gi": 1503625,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 58022,
+          "new_units": 32783
+        },
+        {
+          "gi": 1503974,
+          "kind": "recovered",
+          "old_wt": -1,
+          "new_wt": 8,
+          "old_units": 271246,
+          "new_units": 222040
+        },
+        {
+          "gi": 1504126,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 10086,
+          "new_units": 5010
+        },
+        {
+          "gi": 1505406,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 42657,
+          "new_units": 24213
+        },
+        {
+          "gi": 1505720,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 25003,
+          "new_units": 6398
+        }
+      ]
+    },
+    "EldraziDisplacerFlicker": {
+      "games": 4000,
+      "old_mean": 4.0565,
+      "new_mean": 4.0525,
+      "paired_delta_mean": -0.004,
+      "paired_delta_se": 0.001456547418588097,
+      "old_cpu_s": 4981.664447204,
+      "new_cpu_s": 7185.006727269,
+      "old_units": 41121697,
+      "new_units": 41745650,
+      "counts": {
+        "same_turn_digest_changed": 367,
+        "earlier": 22,
+        "later": 6
+      },
+      "changes": [
+        {
+          "gi": 1502243,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 26055,
+          "new_units": 627
+        },
+        {
+          "gi": 1502498,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 53725,
+          "new_units": 53752
+        },
+        {
+          "gi": 1502500,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 820,
+          "new_units": 1061
+        },
+        {
+          "gi": 1502791,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 30041,
+          "new_units": 1184
+        },
+        {
+          "gi": 1502808,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 6457,
+          "new_units": 594
+        },
+        {
+          "gi": 1502841,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 58297,
+          "new_units": 68986
+        },
+        {
+          "gi": 1502991,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 884,
+          "new_units": 374
+        },
+        {
+          "gi": 1503041,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 14850,
+          "new_units": 1615
+        },
+        {
+          "gi": 1503309,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 14235,
+          "new_units": 308
+        },
+        {
+          "gi": 1503360,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 17455,
+          "new_units": 35316
+        },
+        {
+          "gi": 1503519,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 38846,
+          "new_units": 8070
+        },
+        {
+          "gi": 1503608,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 10640,
+          "new_units": 485
+        },
+        {
+          "gi": 1503739,
+          "kind": "later",
+          "old_wt": 3,
+          "new_wt": 4,
+          "old_units": 35426,
+          "new_units": 36856
+        },
+        {
+          "gi": 1503998,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 13910,
+          "new_units": 4542
+        },
+        {
+          "gi": 1504160,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 1762,
+          "new_units": 57
+        },
+        {
+          "gi": 1504205,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 10544,
+          "new_units": 957
+        },
+        {
+          "gi": 1504290,
+          "kind": "later",
+          "old_wt": 3,
+          "new_wt": 4,
+          "old_units": 16950,
+          "new_units": 13623
+        },
+        {
+          "gi": 1504468,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 22951,
+          "new_units": 285
+        },
+        {
+          "gi": 1504558,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 7,
+          "old_units": 51652,
+          "new_units": 59036
+        },
+        {
+          "gi": 1504566,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 20704,
+          "new_units": 2583
+        },
+        {
+          "gi": 1504605,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 19427,
+          "new_units": 102
+        },
+        {
+          "gi": 1504867,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 34867,
+          "new_units": 9052
+        },
+        {
+          "gi": 1505029,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 3,
+          "old_units": 114495,
+          "new_units": 32
+        },
+        {
+          "gi": 1505118,
+          "kind": "earlier",
+          "old_wt": 8,
+          "new_wt": 7,
+          "old_units": 115302,
+          "new_units": 99078
+        },
+        {
+          "gi": 1505348,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 17035,
+          "new_units": 1288
+        },
+        {
+          "gi": 1505681,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 40906,
+          "new_units": 18823
+        },
+        {
+          "gi": 1505944,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 19006,
+          "new_units": 9533
+        },
+        {
+          "gi": 1505980,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 31888,
+          "new_units": 56038
+        }
+      ]
+    },
+    "Goblins": {
+      "games": 4000,
+      "old_mean": 3.7165,
+      "new_mean": 3.71675,
+      "paired_delta_mean": 0.00025,
+      "paired_delta_se": 0.00025,
+      "old_cpu_s": 1339.505908842,
+      "new_cpu_s": 1624.332073719,
+      "old_units": 54882730,
+      "new_units": 55421367,
+      "counts": {
+        "same_turn_digest_changed": 1,
+        "later": 1
+      },
+      "changes": [
+        {
+          "gi": 1505594,
+          "kind": "later",
+          "old_wt": 3,
+          "new_wt": 4,
+          "old_units": 46282,
+          "new_units": 57145
+        }
+      ]
+    },
+    "NivMizzetCombo": {
+      "games": 4000,
+      "old_mean": 4.5235,
+      "new_mean": 4.52325,
+      "paired_delta_mean": -0.00025,
+      "paired_delta_se": 0.00025,
+      "old_cpu_s": 4290.601332242,
+      "new_cpu_s": 4785.852610183,
+      "old_units": 115642541,
+      "new_units": 115833167,
+      "counts": {
+        "same_turn_digest_changed": 63,
+        "earlier": 1
+      },
+      "changes": [
+        {
+          "gi": 1502968,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 2302,
+          "new_units": 1901
+        }
+      ]
+    }
+  },
+  "forecast_execution_divergences": [
+    {
+      "seed": "1505725",
+      "job": "trial__AccomplishedAlchemist_fresh_c372",
+      "gi": "5",
+      "realized_win": "6",
+      "predicted_win": "4",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502498",
+      "job": "old__EldraziDisplacerFlicker_fresh_c49",
+      "gi": "8",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "3",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1504558",
+      "job": "trial__EldraziDisplacerFlicker_fresh_c255",
+      "gi": "8",
+      "realized_win": "7",
+      "predicted_win": "5",
+      "proven_at_turn": "3",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502033",
+      "job": "old__NivMizzetCombo_fresh_c3",
+      "gi": "3",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502033",
+      "job": "trial__NivMizzetCombo_fresh_c3",
+      "gi": "3",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502137",
+      "job": "old__NivMizzetCombo_fresh_c13",
+      "gi": "7",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "3",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502137",
+      "job": "trial__NivMizzetCombo_fresh_c13",
+      "gi": "7",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "3",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502149",
+      "job": "old__NivMizzetCombo_fresh_c14",
+      "gi": "9",
+      "realized_win": "7",
+      "predicted_win": "6",
+      "proven_at_turn": "5",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502149",
+      "job": "trial__NivMizzetCombo_fresh_c14",
+      "gi": "9",
+      "realized_win": "7",
+      "predicted_win": "6",
+      "proven_at_turn": "5",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502497",
+      "job": "old__NivMizzetCombo_fresh_c49",
+      "gi": "7",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1502497",
+      "job": "trial__NivMizzetCombo_fresh_c49",
+      "gi": "7",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1503112",
+      "job": "trial__NivMizzetCombo_fresh_c111",
+      "gi": "2",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1503112",
+      "job": "old__NivMizzetCombo_fresh_c111",
+      "gi": "2",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1503843",
+      "job": "old__NivMizzetCombo_fresh_c184",
+      "gi": "3",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "3",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1503843",
+      "job": "trial__NivMizzetCombo_fresh_c184",
+      "gi": "3",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "3",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1504903",
+      "job": "old__NivMizzetCombo_fresh_c290",
+      "gi": "3",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "3",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1504903",
+      "job": "trial__NivMizzetCombo_fresh_c290",
+      "gi": "3",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1505689",
+      "job": "old__NivMizzetCombo_fresh_c368",
+      "gi": "9",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1505689",
+      "job": "trial__NivMizzetCombo_fresh_c368",
+      "gi": "9",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    }
+  ]
+}

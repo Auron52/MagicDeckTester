@@ -65,6 +65,28 @@ jobs; `resume1018.py` (24 workers, recorded exception) re-ran both arms of the 6
   1502000-1505999 (4000 games/arm), 24 workers (AA was in flight at fresh1017's 32-worker RSS abort).
   Driver `freshN.py` (fresh1017 parameterised); analyse with `FRESH_NAME=fresh1021 analyze1017.py`.
 
+**Session 2026-12-13 02:00-03:00 UTC results** (summaries under `logs/mana-proto-a/fresh1017-complete/`):
+- **earlier1022 -- A's gains are mostly COMPLETENESS gains.** All 62 fresh1017 earlier games replayed at d8/b0 in
+  both arms (`earlier1022.py`, one pooled batch): **55/62 the ORIGINAL still misses at d8/b0** (it lands exactly its
+  play-setting turn, A lands its earlier turn): Elves 35/35, AA 13/16, Bruna 3/3, EDF 2/4, Niv 1/2, TreasureHunt 1/1.
+  7/62 are budget-efficiency gains (original reaches A's turn at d8). By the USER's 12-12 ruling this is the
+  justification for A's cost: real lines the original cannot recover.
+- **fresh1021 (seeds 1502000-1505999, 4000 games/arm):** EDF -0.0040 (22 earlier/6 later), AA -0.0027 (19/7),
+  Bruna -0.0015 (5 earlier, 1 recovered), Niv -0.0003 (1/0), Goblins +0.0003 (0/1). Goblins over 6000 fresh
+  games: 0 earlier / 3 later -- a consistent small deficit, not seed noise; all 3 recover at d8/b0 with identical
+  digests. Goblins traces (play1023-gob): the arms part on a strategic choice (T1 Lackey vs Vial; T2 pass vs
+  Pashalik Mons), not a payment; A arm spends more units in those games (46k->57k, 95k->111k); Goblins units
+  +0.9% overall. Mechanism candidate: A's walk widening admits extra positions on scaled-mana boards, spending
+  finite budget. Not yet tested.
+- **Two fresh1021 later games do NOT recover at d8/b0, both trial-only FD divergences:** AA1505725 (orig T4 at
+  play+d8; A T6 play / T5 d8, `fd-diverge predicted 4 realized 5/6`) and EDF1504558 (orig T5; A T7, predicted 5).
+  AA T4: same cast set, A orders Weather the Storm before Staff of Domination and never runs the Staff/Stroke
+  loop. EDF T4: A casts Overgrowth before the Traces, then Living Wish. A's searched line is not what executes.
+  NC check (MTG_NC_SEARCH=1, `recover1019-e-nc`) running; Opus diagnosis agent running (output S8/fd1024/,
+  handoff logs/mana-proto-a/fd1024-handoff.md if it hands off). fresh1017 had NO trial-only FD (9 pairs, all
+  both arms). Census fresh1025: AA+EDF seeds 1506000-1515999 (10k games/arm), 24 workers.
+- 12 other fresh1021 later games recover at d8/b0 (recover1019-d).
+
 **Parked:** the Cyclone1060419 four-node pre-apply identity investigation (report164). It concerns
 one game, no cheap exact proof is in view, and the handoff itself says not to grow a generic search
 rewrite around one seed. Re-open only if fresh1017 shows a systematic Cyclone/Gods deficit.

@@ -1,0 +1,1008 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T02:18:44.317657+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i129-pgo",
+  "binary_sha256": "590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480",
+  "targets": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500193,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500229,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500332,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500520,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500522,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500615,
+      "play_old": 6,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500688,
+      "play_old": 7,
+      "play_new": 6
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501141,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501205,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501214,
+      "play_old": 6,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501374,
+      "play_old": 6,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501510,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501655,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501664,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501816,
+      "play_old": 6,
+      "play_new": 5
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501966,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "Bruna",
+      "gi": 1500634,
+      "play_old": 7,
+      "play_new": 6
+    },
+    {
+      "deck": "Bruna",
+      "gi": 1501180,
+      "play_old": 6,
+      "play_new": 5
+    },
+    {
+      "deck": "Bruna",
+      "gi": 1501312,
+      "play_old": 7,
+      "play_new": 6
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1500814,
+      "play_old": 6,
+      "play_new": 5
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1500982,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1501113,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1501437,
+      "play_old": 6,
+      "play_new": 5
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500017,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500019,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500138,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500208,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500231,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500305,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500373,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500405,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500441,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500458,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500545,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500594,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500597,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500605,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500661,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500667,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500674,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500751,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500864,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500981,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501198,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501316,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501347,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501369,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501401,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501432,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501457,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501493,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501509,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501527,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501656,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501716,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501812,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501904,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501908,
+      "play_old": 4,
+      "play_new": 3
+    },
+    {
+      "deck": "MerfolkTurns",
+      "gi": 1500220,
+      "play_old": 6,
+      "play_new": 5
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "gi": 1500140,
+      "play_old": 5,
+      "play_new": 4
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "gi": 1500536,
+      "play_old": 6,
+      "play_new": 5
+    },
+    {
+      "deck": "TreasureHunt",
+      "gi": 1500649,
+      "play_old": 5,
+      "play_new": 4
+    }
+  ],
+  "workers": 32,
+  "rss_cap_gb": 40,
+  "driver_pid": 44311,
+  "scope": "d8/b0 both arms for every fresh1017 earlier game: completeness vs budget-efficiency attribution.",
+  "engine_own_exit": 0,
+  "rows": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500193,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500229,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500332,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500520,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500522,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500615,
+      "play_old": 6,
+      "play_new": 5,
+      "d8_old": 6,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1500688,
+      "play_old": 7,
+      "play_new": 6,
+      "d8_old": 7,
+      "d8_new": 6,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501141,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501205,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501214,
+      "play_old": 6,
+      "play_new": 5,
+      "d8_old": 6,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501374,
+      "play_old": 6,
+      "play_new": 5,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "budget-efficiency"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501510,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501655,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501664,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 4,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "budget-efficiency"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501816,
+      "play_old": 6,
+      "play_new": 5,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "budget-efficiency"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "gi": 1501966,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Bruna",
+      "gi": 1500634,
+      "play_old": 7,
+      "play_new": 6,
+      "d8_old": 7,
+      "d8_new": 6,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Bruna",
+      "gi": 1501180,
+      "play_old": 6,
+      "play_new": 5,
+      "d8_old": 6,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Bruna",
+      "gi": 1501312,
+      "play_old": 7,
+      "play_new": 6,
+      "d8_old": 7,
+      "d8_new": 6,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1500814,
+      "play_old": 6,
+      "play_new": 5,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "budget-efficiency"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1500982,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1501113,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "gi": 1501437,
+      "play_old": 6,
+      "play_new": 5,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "budget-efficiency"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500017,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500019,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500138,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500208,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500231,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500305,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500373,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500405,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500441,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500458,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500545,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500594,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500597,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500605,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500661,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500667,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500674,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500751,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500864,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1500981,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501198,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501316,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501347,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501369,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501401,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501432,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501457,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501493,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501509,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501527,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501656,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501716,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501812,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501904,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "Elves",
+      "gi": 1501908,
+      "play_old": 4,
+      "play_new": 3,
+      "d8_old": 4,
+      "d8_new": 3,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "MerfolkTurns",
+      "gi": 1500220,
+      "play_old": 6,
+      "play_new": 5,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": false,
+      "verdict": "budget-efficiency"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "gi": 1500140,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "gi": 1500536,
+      "play_old": 6,
+      "play_new": 5,
+      "d8_old": 5,
+      "d8_new": 5,
+      "same_digest": true,
+      "verdict": "budget-efficiency"
+    },
+    {
+      "deck": "TreasureHunt",
+      "gi": 1500649,
+      "play_old": 5,
+      "play_new": 4,
+      "d8_old": 5,
+      "d8_new": 4,
+      "same_digest": false,
+      "verdict": "original-d8-miss"
+    }
+  ],
+  "completed_utc": "2026-12-13T02:19:13.220483+00:00"
+}

@@ -1,0 +1,33 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T02:19:21.272346+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i129-pgo",
+  "binary_sha256": "590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480",
+  "targets": [
+    "Goblins:1505594",
+    "Goblins:1501410"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "play-settings traced replay; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__Goblins_1505594_play": {
+      "wt": 3,
+      "digest": "bfc733cab5e25fa5"
+    },
+    "trial__Goblins_1505594_play": {
+      "wt": 4,
+      "digest": "b181bb0811a26e05"
+    },
+    "old__Goblins_1501410_play": {
+      "wt": 3,
+      "digest": "b4478538f756ad37"
+    },
+    "trial__Goblins_1501410_play": {
+      "wt": 4,
+      "digest": "364c9afe0240c6f2"
+    }
+  },
+  "completed_utc": "2026-12-13T02:20:42.083872+00:00"
+}

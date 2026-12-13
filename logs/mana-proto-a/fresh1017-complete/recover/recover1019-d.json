@@ -1,0 +1,142 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T02:18:47.099027+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i129-pgo",
+  "binary_sha256": "590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480",
+  "targets": [
+    "AccomplishedAlchemist:1502838",
+    "AccomplishedAlchemist:1503452",
+    "AccomplishedAlchemist:1504046",
+    "AccomplishedAlchemist:1505075",
+    "AccomplishedAlchemist:1505725",
+    "AccomplishedAlchemist:1505847",
+    "AccomplishedAlchemist:1505877",
+    "EldraziDisplacerFlicker:1502841",
+    "EldraziDisplacerFlicker:1503360",
+    "EldraziDisplacerFlicker:1503739",
+    "EldraziDisplacerFlicker:1504290",
+    "EldraziDisplacerFlicker:1504558",
+    "EldraziDisplacerFlicker:1505980",
+    "Goblins:1505594"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__AccomplishedAlchemist_1502838_d8b0": {
+      "wt": 5,
+      "digest": "53fc586786aaaa7d"
+    },
+    "trial__AccomplishedAlchemist_1502838_d8b0": {
+      "wt": 5,
+      "digest": "6b3744f7ceb6c322"
+    },
+    "old__AccomplishedAlchemist_1503452_d8b0": {
+      "wt": 5,
+      "digest": "9ca5a3ce85f1ce4d"
+    },
+    "trial__AccomplishedAlchemist_1503452_d8b0": {
+      "wt": 5,
+      "digest": "9ca5a3ce85f1ce4d"
+    },
+    "old__AccomplishedAlchemist_1504046_d8b0": {
+      "wt": 5,
+      "digest": "69fbc6972c808d79"
+    },
+    "trial__AccomplishedAlchemist_1504046_d8b0": {
+      "wt": 5,
+      "digest": "69fbc6972c808d79"
+    },
+    "old__AccomplishedAlchemist_1505075_d8b0": {
+      "wt": 4,
+      "digest": "e7704bccc8ac7c86"
+    },
+    "trial__AccomplishedAlchemist_1505075_d8b0": {
+      "wt": 4,
+      "digest": "e7704bccc8ac7c86"
+    },
+    "old__AccomplishedAlchemist_1505725_d8b0": {
+      "wt": 4,
+      "digest": "8f7f898590107b99"
+    },
+    "trial__AccomplishedAlchemist_1505725_d8b0": {
+      "wt": 5,
+      "digest": "babad5c4f290a584"
+    },
+    "old__AccomplishedAlchemist_1505847_d8b0": {
+      "wt": 5,
+      "digest": "4330ca51a280838b"
+    },
+    "trial__AccomplishedAlchemist_1505847_d8b0": {
+      "wt": 5,
+      "digest": "4330ca51a280838b"
+    },
+    "old__AccomplishedAlchemist_1505877_d8b0": {
+      "wt": 4,
+      "digest": "0010ce7c2976b915"
+    },
+    "trial__AccomplishedAlchemist_1505877_d8b0": {
+      "wt": 4,
+      "digest": "5c90700db9b1b130"
+    },
+    "old__EldraziDisplacerFlicker_1502841_d8b0": {
+      "wt": 5,
+      "digest": "22e826f5becb2f52"
+    },
+    "trial__EldraziDisplacerFlicker_1502841_d8b0": {
+      "wt": 5,
+      "digest": "22e826f5becb2f52"
+    },
+    "old__EldraziDisplacerFlicker_1503360_d8b0": {
+      "wt": 4,
+      "digest": "b24fe4da86fe8b05"
+    },
+    "trial__EldraziDisplacerFlicker_1503360_d8b0": {
+      "wt": 4,
+      "digest": "b24fe4da86fe8b05"
+    },
+    "old__EldraziDisplacerFlicker_1503739_d8b0": {
+      "wt": 3,
+      "digest": "0482d3bc98f09c6e"
+    },
+    "trial__EldraziDisplacerFlicker_1503739_d8b0": {
+      "wt": 3,
+      "digest": "0482d3bc98f09c6e"
+    },
+    "old__EldraziDisplacerFlicker_1504290_d8b0": {
+      "wt": 3,
+      "digest": "45909fc53d393845"
+    },
+    "trial__EldraziDisplacerFlicker_1504290_d8b0": {
+      "wt": 3,
+      "digest": "6f5d4bbbf9f9dfe3"
+    },
+    "old__EldraziDisplacerFlicker_1504558_d8b0": {
+      "wt": 5,
+      "digest": "cb351ef04b0340d5"
+    },
+    "trial__EldraziDisplacerFlicker_1504558_d8b0": {
+      "wt": 7,
+      "digest": "52d35d78f04dc495"
+    },
+    "old__EldraziDisplacerFlicker_1505980_d8b0": {
+      "wt": 5,
+      "digest": "872b6e7cce06cade"
+    },
+    "trial__EldraziDisplacerFlicker_1505980_d8b0": {
+      "wt": 5,
+      "digest": "872b6e7cce06cade"
+    },
+    "old__Goblins_1505594_d8b0": {
+      "wt": 3,
+      "digest": "bfc733cab5e25fa5"
+    },
+    "trial__Goblins_1505594_d8b0": {
+      "wt": 3,
+      "digest": "bfc733cab5e25fa5"
+    }
+  },
+  "cli_banners": 28,
+  "completed_utc": "2026-12-13T02:21:07.266314+00:00"
+}
