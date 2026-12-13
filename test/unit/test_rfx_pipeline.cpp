@@ -3644,6 +3644,36 @@ TEST_CASE("Stuffy Orchard greedy: retain the fourth main-2 mana when main-1 has 
 }
 
 
+TEST_CASE("Stuffy Orchard reader fold: a sweeper or Loran's Escape keeps the tap, anything else drops it")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::STUFFY_ORCHARD_READER_FOLD] = 1;
+    GameState s = ArmedState(); s.m_provider = &StuffyP(); s.phase = Phase::PostCombatMain;
+    PutRfx(s, "Forbidden Orchard", 20301);
+    const auto cast = [](const char* name)
+    {
+        Action a; a.kind = Action::Kind::CastFromHand; a.def = &DefRfx(name); a.card_name = a.def->card.m_name;
+        return a;
+    };
+    const Action tap = OrchardTapRfx(20301, 'R');
+    const std::vector<Action> cands{tap, cast("Mind Stone"), cast("Loran's Escape"), cast("Blasphemous Act")};
+    CHECK(StuffyP().RestrictsSelectedPrefixActions());
+    CHECK_FALSE(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0}, false));
+    CHECK_FALSE(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0, 1}, false));
+    CHECK(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0, 2}, false));
+    CHECK(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0, 3}, false));
+    CHECK_FALSE(StuffyP().CollectedOrchardTailAllowed(s, {cands[1]}, false));
+    CHECK(StuffyP().CollectedOrchardTailAllowed(s, {cands[2]}, false));
+    CHECK(StuffyP().CollectedOrchardTailAllowed(s, {cands[3]}, false));
+    // Collection: an Escape in hand admits the tap in either main; nothing that reads the Spirit admits none.
+    HandRfx(s, "Mind Stone", 20302);
+    CHECK_FALSE(StuffyP().CollectedActionAllowed(s, tap, false));
+    HandRfx(s, "Loran's Escape", 20303);
+    CHECK(StuffyP().CollectedActionAllowed(s, tap, false));
+    CHECK(StuffyP().CollectedActionAllowed(s, tap, true));
+}
+
 TEST_CASE("Orchard prefix admission: Escape can target the Spirit a real selected tap creates")
 {
     GameState initial = ArmedState();
@@ -4382,6 +4412,17 @@ TEST_CASE("Hinata automatic payoff preparation restricts pre-Hinata banks to sel
     CHECK_FALSE(provider.CollectedOrchardTailAllowed(s, {ponder}, false));
     CHECK(provider.CollectedOrchardTailAllowed(s, {soulfire}, false));
     heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    // The plan-level ORCHARD READER FOLD (default ON) alone: a tap is kept only in a plan that casts a reader.
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_READER_FOLD] = 1;
+    CHECK(provider.RestrictsSelectedPrefixActions());
+    CHECK_FALSE(provider.SelectedPrefixActionsAllowed(s, cands, {0}, false));
+    CHECK_FALSE(provider.SelectedPrefixActionsAllowed(s, cands, {0, 2}, false));
+    CHECK(provider.SelectedPrefixActionsAllowed(s, cands, {0, 1}, false));
+    CHECK_FALSE(provider.CollectedOrchardTailAllowed(s, {}, false));
+    CHECK_FALSE(provider.CollectedOrchardTailAllowed(s, {ponder}, false));
+    CHECK(provider.CollectedOrchardTailAllowed(s, {soulfire}, false));
+    // Both off: nothing restricted.
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_READER_FOLD] = 0;
     CHECK_FALSE(provider.RestrictsSelectedPrefixActions());
     CHECK(provider.SelectedPrefixActionsAllowed(s, cands, {0}, false));
     CHECK(provider.CollectedOrchardTailAllowed(s, {}, false));

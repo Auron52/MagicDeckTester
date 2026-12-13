@@ -3737,16 +3737,22 @@ static bool StuffyCollectedActionAllowedOnBoard(const GameState& s, const Action
 // cast there." An explicit Forbidden Orchard pre-cast tap (IsOrchardPreCastTap: it runs before every cast of its plan)
 // differs from leaving that Orchard to the payer only in WHEN its Spirit appears. In this deck the only readers of the
 // opposing creature count are the sweepers (Blasphemous Act's cost, Chain Reaction's X, and the Shaman en-Kor pulls
-// and reflections they drive); the goldfish opponent's Spirits never block or attack. So a plan that taps an Orchard
-// and casts no sweeper (call it A) is dominated by the same plan without the tap (B): B's payer may tap the same
+// and reflections they drive); the goldfish opponent's Spirits never block or attack. The one other spell that can
+// read the Spirit is Loran's Escape (trick_targets_artifact_or_creature: its target is any artifact or creature, either
+// side): a pre-cast tap can create the Spirit that Escape then targets, which the plan without the tap cannot (the
+// target is chosen before the payer's tap makes its Spirit), and an Escaped Spirit survives a later sweeper into the
+// next turn. So Escape counts as a reader here too (2026-12-13: the fold first missed it; unit test "Orchard prefix
+// admission: Escape can target the Spirit a real selected tap creates"). So a plan that taps an Orchard
+// and casts no reader (call it A) is dominated by the same plan without the tap (B): B's payer may tap the same
 // Orchard for the same mana (the identical board), and if it pays from another source instead, B keeps the Orchard
 // untapped, which can still tap for any colour plus the same Spirit before the next sweeper (a pre-cast tap in that
 // plan, or a breakpoint continuation's) and otherwise makes it at last priority before our next untap
 // (MTG_ORCHARD_LAST_PRIORITY_TAP). Every Spirit that A puts in front of a reader, B can put there too. Hence:
-//   * SelectedPrefixActionsAllowed / CollectedOrchardTailAllowed drop an Orchard pre-tap whose plan casts no sweeper;
-//   * CollectedActionAllowed does not even collect the tap when no sweeper this phase could be cast: none in hand, or
-//     main 1 under the USER's main split with no sweeper passing the (optimistic, all-Orchards-tapped) lethal
-//     exception -- the same test the sweeper's own main-1 admission makes.
+//   * SelectedPrefixActionsAllowed / CollectedOrchardTailAllowed drop an Orchard pre-tap whose plan casts no reader
+//     (sweeper or Escape);
+//   * CollectedActionAllowed does not even collect the tap when no reader this phase could be cast: no Escape in hand
+//     and either no sweeper in hand, or main 1 under the USER's main split with no sweeper passing the (optimistic,
+//     all-Orchards-tapped) lethal exception -- the same test the sweeper's own main-1 admission makes.
 // Never consulted under human play (the viewer keeps every tap); lifted with the provider prunes (DecisionUnpruned).
 static bool StuffyOrchardReaderFoldOn()
 {
@@ -3761,6 +3767,15 @@ static bool StuffyCastsSweeper(const Action& a)
     return d != nullptr && StuffyIsCreatureSweeper(*d);
 }
 
+// A fold READER: a creature-count sweeper, or Loran's Escape (it can target the Spirit the tap creates; above).
+static bool StuffyCastsOrchardReader(const Action& a)
+{
+    if (StuffyCastsSweeper(a)) { return true; }
+    if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { return false; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr && d->params.trick_targets_artifact_or_creature;
+}
+
 // Could any sweeper be cast in this phase (the collection-time half of the fold)? Main 2, or main 1 without the
 // split: any sweeper in hand. Main 1 under the split: one whose lethal exception holds with every untapped Orchard
 // tapped (the optimistic bound the sweeper's own collection uses).
@@ -3770,6 +3785,7 @@ static bool StuffyOrchardTapHasReader(const GameState& s, bool is_pre_combat)
     for (const Card& c : s.ActivePlayer().hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.trick_targets_artifact_or_creature) { return true; }   // Escape: either main
         if (d != nullptr && StuffyIsCreatureSweeper(*d)) { sweepers.push_back(d); }
     }
     if (sweepers.empty()) { return false; }
@@ -3885,22 +3901,22 @@ bool StuffyDollProvider::CollectedOrchardTailAllowed(const GameState& prefix, co
 {
     (void)prefix; (void)is_pre_combat;
     if (!StuffyOrchardReaderFoldOn()) { return true; }
-    return std::any_of(tail.begin(), tail.end(), StuffyCastsSweeper);   // the ORCHARD READER FOLD (above)
+    return std::any_of(tail.begin(), tail.end(), StuffyCastsOrchardReader);   // the ORCHARD READER FOLD (above)
 }
 bool StuffyDollProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
                                                       const std::vector<int>& sel, bool is_pre_combat) const
 {
     if (StuffyOrchardReaderFoldOn())
     {
-        // The ORCHARD READER FOLD (above): an Orchard pre-tap in a plan that casts no sweeper is dominated.
-        bool tap = false, sweeper = false;
+        // The ORCHARD READER FOLD (above): an Orchard pre-tap in a plan that casts no reader is dominated.
+        bool tap = false, reader = false;
         for (int j : sel)
         {
             const Action& a = cands[static_cast<std::size_t>(j)];
             tap = tap || TurnSolver::IsOrchardPreCastTap(a);
-            sweeper = sweeper || StuffyCastsSweeper(a);
+            reader = reader || StuffyCastsOrchardReader(a);
         }
-        if (tap && !sweeper) { return false; }
+        if (tap && !reader) { return false; }
         if (!StuffyMainSplitOn()) { return true; }
     }
     for (int j : sel)

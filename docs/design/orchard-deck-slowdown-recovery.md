@@ -195,6 +195,21 @@ every Orchard prefix (each Orchard, each colour) was paired with every plan on i
   this phase, and kept only in a plan that casts one. A plan that taps and casts no sweeper is dominated by the
   same plan without the tap: the payer can tap the same Orchard for the same mana and Spirit, and otherwise the
   untapped Orchard still makes that Spirit before the next sweeper or at last priority.
+  **Correction (2026-12-13, this branch): as first landed the fold was NOT sound.** Loran's Escape (in the list)
+  targets any artifact or creature, either side, so a pre-cast tap can create the Spirit that Escape then targets.
+  The plan without the tap cannot do that, because Escape's target is chosen before the payer's tap makes its Spirit.
+  An Escaped Spirit survives a main-2 Blasphemous Act into the next turn (one more opposing creature for the next
+  sweeper), so that plan is not dominated. The existing unit test *"Orchard prefix admission: Escape can target the
+  Spirit a real selected tap creates"* caught it: it had never been built against the fold, because the mtg-test
+  target was not rebuilt after efd82c039. Escape now counts as a reader in all three hooks: the tap is collected
+  whenever Escape is in hand (either main) and kept in any plan that casts Escape. New unit test *"Stuffy Orchard
+  reader fold: a sweeper or Loran's Escape keeps the tap, anything else drops it"*. The other Spirit-targeting
+  effects in the list are not readers of their own: the Shaman en-Kor pull rides a sweeper (already a reader), and
+  Guilty Conscience hosts only our creatures. Hinata's fold has no such gap: its main-deck non-readers that can
+  target a Spirit (Distorting Wake, Icy Blast, Memory Lapse, Remand) are goldfish-inert or target spells, and Dregs of
+  Sorrow and Aether Gale are sideboard only. The Hinata unit test *"Hinata automatic payoff preparation restricts
+  pre-Hinata banks to selected Soulfire"* had a stale expectation (it assumed nothing was restricted with the payoff
+  prep off). It now pins the fold explicitly and checks it.
 * `MTG_STUFFY_ORCHARD_CHAIN_CREDIT` (DEFAULT ON, greedy only: the d0 runner and the beyond-horizon playout). A
   selection casting Chain Reaction is credited 3 per opposing creature its Orchard prefix adds; without it the
   greedy (bare Orchard tap priced -1) always left the Orchards to the payer and cast a smaller Chain Reaction (d0
@@ -270,17 +285,21 @@ search reaches hold's real T6 and the game is T6, so it recovers (class b).
 
 ## Hinata depth 0: the greedy's Orchard collection prefix (MTG_HINATA_ORCHARD_HOLD_EVAL)
 
-d0 rows on the fold binary (`mtg-b6`, 78a6eb890), vs pre-Coin GT (a92f296d1~1); a non-win counts 21:
+d0 rows vs pre-Coin GT (a92f296d1~1). Means and the turn sum count a non-win (not won by turn 8) as 9; an earlier
+draft used 21 for the turn sum, which overweighted non-wins:
 
 | arm | smoke d0 s1001 | regression d0 s2002 | slower | faster | net games | turn sum |
 |---|---:|---:|---:|---:|---:|---:|
 | pre-Coin GT | 6.7380 | 6.7870 | | | | |
-| landed GT (a92f296d1) | 6.7610 | 6.8080 | | | | |
-| f2a3d38f4 behaviour (folds off) | 6.9070 | 6.9510 | 313 | 38 | +275 | +1101 |
-| fold (78a6eb890) | 6.8050 | 6.8510 | 150 | 28 | +122 | +287 |
-| fold + `MTG_HINATA_ORCHARD_READER_GATE=0` (old blanket prune) | 6.7590 | 6.8070 | 48 | 11 | +37 | +101 |
+| landed GT (a92f296d1) | 6.7610 | 6.8080 | 53 | 13 | +40 | +44 |
+| f2a3d38f4 behaviour (folds off) | 6.9070 | 6.9510 | 313 | 38 | +275 | +333 |
+| fold (78a6eb890) | 6.8050 | 6.8510 | 150 | 28 | +122 | +131 |
+| fold + `MTG_HINATA_ORCHARD_READER_GATE=0` (old blanket prune) | 6.7590 | 6.8070 | 48 | 11 | +37 | +41 |
+| **fold + hold eval (`mtg-b7`, 8dd5a4195)** | **6.7590** | **6.8070** | 49 | 12 | **+37** | **+41** |
 
-Stuffy d0 on the fold binary: net -7 games, turn sum -61 (better than pre-Coin).
+Hold eval vs landed GT: Hinata d0 net -3 games, turn sum -3. The hold eval and the blanket prune give the same
+result on 998 of 1000 games in each row. Stuffy d0 (identical on `mtg-b6` and `mtg-b7`): net -7 games, turn sum
+-13 vs pre-Coin (landed GT: +9 / +14), so it is better than both.
 
 **Mechanism.** In the 57 traced slower games (all 17 non-wins plus 40 one-turn losses), the first divergence from
 pre-Coin is the same every time: the new game taps Forbidden Orchard (`ABILITY`) in a main phase where pre-Coin
