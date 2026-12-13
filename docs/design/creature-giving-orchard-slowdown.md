@@ -273,4 +273,40 @@ Varchild test is "MAIN's Defense resolved at the win upkeep with < 3 opposing cr
 Not yet done: d8 b0 / 10x recovery on the 114 non-Varchild searched residuals (Codex's d8 b0 probe covers 40 MAIN ->
 landed games: 35 recover, the 5 that do not are 3 Varchild + gi4/gi18, which CGFOLD fixes).
 
-(remaining per-step results follow as they are measured)
+## Handoff-4 session (2026-12-13, from 08:10 UTC): three engine defects behind the residual
+
+### 1. The reader fold missed the collection-prefix route (4f2fe8c4d)
+
+The engine has TWO routes to a plan whose Forbidden Orchard tap runs ahead of its casts: the SELECTED route (the tap is
+one of the subset's actions; judged by `SelectedPrefixActionsAllowed`) and the COLLECTION-PREFIX route
+(`ForEachOrchardCollectionPrefix`: the taps are applied to the board first and the tail is collected on the post-tap
+board; judged by `CollectedOrchardTailAllowed`). The reader fold hooked only the first, so `{taps} + {idle tail}` stayed
+on the menu. 4f2fe8c4d makes both hooks share one reader test (`CgOrchardTapIsRead`). Arm CGF2 (= HEAD incl. the
+2d8876021 bounce-land edge + this): CGFOLD -> CGF2 9 slower / 46 faster on the eight non-b0 rows (searched only; d0
+rows identical); **MAIN -> CGF2 searched 102 slower / 26 faster** (was 132 / 22).
+
+### 2. The turn-1 bare taps (2HG gi7, reg d3 s2002 gi51): a phantom reader (c3d4aca2e)
+
+Neither came through the collection route: `MTG_FD_TRACE` shows the searched line was `{land Orchard, Crop Rotation,
+Orchard tap}`, which the fold admits (Crop Rotation sacrifices a land, so it reads the Orchard). The executor tapped the
+Orchard for **W** (`[exec-tap] before Crop Rotation: float{w1}`), so Crop Rotation ({G}) could not be paid and was dropped:
+the game played a bare tap. The searched enumerator prices a subset on the PRE-tap board (the Orchard still pays any
+colour); only Solve's argmax checks `SubsetPayableAsExecuted` (the pinned face). c3d4aca2e adds that check to the
+searched enumerator's selected-prefix block: a plan whose cast is unpayable after its own tap face plays exactly as its
+sub-plan without the cast (both appliers drop it), and that sub-plan is enumerated too, so this is a sound dedupe. It
+applies to the three providers with a selected-prefix rule (Creature Giving, Hinata, StuffyDoll).
+
+### 3. RULES BUG: an Orchard spent by the whole-turn prepay made no Spirit (9919fc478)
+
+d0 s1001 gi77 (one of the 20 "identical action log" d0 games): on T3 the landed engine plays Azorius Chancery and casts
+Birds of Paradise twice off Temple Garden + Forbidden Orchard. The Orchard ends tapped, yet the opponent gets **no
+Spirit** (Soul Warden's life confirms it: 24 vs MAIN's 25), and being tapped it makes none at the last priority either;
+Massacre Wurm is a Spirit short on T4 and the win slips to T5. Cause: `TurnSolver::BatchPrepayMainCasts` (both appliers'
+joint prepay) taps through `TapForCostBacktrack`, which fires no Orchard trigger; only `TapForCostShared`'s wrapper
+(ManaPayment.cpp) and the pre-tap paths do. Fix: a guard on the prepay routes any trigger fired inside it into a private
+queue, discards it, and makes exactly one Spirit per Orchard of ours that went untapped -> tapped (a failed rung restores
+the battlefield, so only committed taps count; recursion through the mana oracle is one prepay). gi77 now wins T4, as
+MAIN does. This is a rules fix for every Orchard deck (Hinata and Stuffy too): play changes, GT must move.
+
+(measurements of CGF3 = + prepay fix and CGF4 = + as-executed check follow)
+
