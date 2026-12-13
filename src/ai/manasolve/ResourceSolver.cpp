@@ -2103,7 +2103,12 @@ bool ScaledLine(const LineQuery& q)
 // effects: every positive scaled-family answer is proved by the complete engine,
 // and failure is no verdict. Hidden/triggered entrants and transformed bodies
 // remain explicit recovery work rather than an impossibility theorem.
-void AdvanceScaledPrefix(const GameState& original, const Step& step, int pos, GameState& prefix, LineModel& model)
+// The counting permanent AdvanceScaledPrefix builds per scaled source: a function of the source's definition, number
+// and chosen type and the controller only, so one line build reuses it instead of copying the definition's card again
+// at every step.
+struct ScaledCounter { const CardDefinition* def; int num; std::uint16_t type; int ctrl; Permanent p; };
+void AdvanceScaledPrefix(const GameState& original, const Step& step, int pos, GameState& prefix, LineModel& model,
+                         std::vector<ScaledCounter>& counters)
 {
     const CardDefinition* def = step.def;
     if (step.kind == StepKind::Land && !step.pins.fetch_target.empty())
@@ -2127,16 +2132,50 @@ void AdvanceScaledPrefix(const GameState& original, const Step& step, int pos, G
     for (Source& source : model.srcs)
     {
         if (!source.scaled) { continue; }
-        Permanent counting;
-        counting.card = source.land_def->card;
-        counting.card.m_number = source.cert_num > 0 ? source.cert_num : source.num;
-        counting.controller_index = original.active_player_index;
-        counting.chosen_subtype_id = source.scaled_type;
-        const auto now = ScaledProfileOf(prefix, counting);
+        const int number = source.cert_num > 0 ? source.cert_num : source.num;
+        const ScaledCounter* counter = nullptr;
+        for (const ScaledCounter& c : counters)
+        {
+            if (c.def == source.land_def && c.num == number && c.type == source.scaled_type
+                && c.ctrl == original.active_player_index) { counter = &c; break; }
+        }
+        if (counter == nullptr)
+        {
+            Permanent counting;
+            counting.card = source.land_def->card;
+            counting.card.m_number = number;
+            counting.controller_index = original.active_player_index;
+            counting.chosen_subtype_id = source.scaled_type;
+            counters.push_back({ source.land_def, number, source.scaled_type, original.active_player_index, std::move(counting) });
+            counter = &counters.back();
+        }
+        const auto now = ScaledProfileOf(prefix, counter->p);
         if (now != source.profiles.back().yield)
         { source.profiles.push_back({ TAfter(pos), now }); model.enabler_effect[pos] = true; }
     }
 }
+
+// BuildLineCore's scaled prefix board: only its battlefield and active player are ever written (AdvanceScaledPrefix);
+// every other field keeps its default. One per nesting depth, reused instead of constructing and destroying a whole
+// GameState per line build.
+thread_local std::vector<std::unique_ptr<GameState>> t_prefix_pool;
+thread_local std::size_t t_prefix_depth = 0;
+struct PrefixLease
+{
+    GameState* g = nullptr;
+    PrefixLease() = default;
+    PrefixLease(const PrefixLease&) = delete;
+    PrefixLease& operator=(const PrefixLease&) = delete;
+    GameState* Take(const GameState& s)
+    {
+        if (t_prefix_pool.size() <= t_prefix_depth) { t_prefix_pool.push_back(std::make_unique<GameState>()); }
+        g = t_prefix_pool[t_prefix_depth++].get();
+        g->active_player_index = s.active_player_index;
+        g->battlefield = s.battlefield;
+        return g;
+    }
+    ~PrefixLease() { if (g != nullptr) { --t_prefix_depth; } }
+};
 
 // THE CYCLE-BREAKING ORDER-FREE BOUND (session 6; MTG_RESOURCE_CYCLE_BOUND, default ON). The order-free bound puts
 // every in-line supply at time 0, so supply a step brings could pay that step's own bill. In every order a step's
@@ -2151,13 +2190,9 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
     if (!bm.hard.empty()) { m.hard_unmodeled = bm.hard; return m; }
     m.soft_unmodeled = bm.soft;
     const GameState& s = *q.board;
-    std::unique_ptr<GameState> scaled_prefix;
-    if (ScaledLine(q))
-    {
-        scaled_prefix = std::make_unique<GameState>();
-        scaled_prefix->active_player_index = s.active_player_index;
-        scaled_prefix->battlefield = s.battlefield;
-    }
+    PrefixLease prefix_lease;
+    GameState* const scaled_prefix = ScaledLine(q) ? prefix_lease.Take(s) : nullptr;
+    std::vector<ScaledCounter> scaled_counters;
     const bool incoming_counted = bm.fodder_outlet.valid() && std::any_of(ord.begin(), ord.end(), [&](int si)
     {
         const Step& st = q.steps[static_cast<std::size_t>(si)];
@@ -2217,7 +2252,7 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
         {
         case StepKind::Land:
             EffectOfLandDrop(s, st, ip, bm.land_enters_tapped[static_cast<std::size_t>(ord[pos])] != 0, m,
-                             scaled_prefix.get());
+                             scaled_prefix);
             if (!st.pins.land_from_top) { (void)TakeDeclaredHandCard(declared_hand, st.action.card_name); }
             break;
         case StepKind::Cast:
@@ -2331,7 +2366,7 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
             else { m.hard_unmodeled = "special step not built"; }
             break;
         }
-        if (scaled_prefix != nullptr) { AdvanceScaledPrefix(s, st, ip, *scaled_prefix, m); }
+        if (scaled_prefix != nullptr) { AdvanceScaledPrefix(s, st, ip, *scaled_prefix, m, scaled_counters); }
     }
     for (const ReserveDemand& r : q.reserve.demands) { AddBill(r.cost, kReserveTime, -1, r.for_creature, !r.for_creature, m.demands); }
     if (bm.fodder_outlet.valid())
@@ -3659,12 +3694,19 @@ public:
         // engine board), so the cached part is still this query's and a second fingerprint would be a repeat.
         const BoardModel& part = BoardPart(q);
         std::string key = part.key;
-        AppendLineKey(q, let, key);
-        if (q.augment) { KeyInt(key, -2); KeyInt(key, q.augment_ext ? 1 : 0); }
-        // Gate queries omit the certificate to save work. A final-plan payment must not reuse their cached
-        // Payable verdict without its taps, so keep certificate-bearing augment queries in a separate memo slot.
-        if (q.augment && q.want_cert) { KeyInt(key, -3); }
-        t_last_key = key;
+        // An unmemoized query (a scaled witness, a conditional bill's trials) never looks its key up, and its model reads
+        // only the board half (IsEnabler's per-board cache); the line half is built for the memo and the diagnostic
+        // MTG_AUGMENT_KEY_CHECK (which reads it back through ResourceLastModelKey) alone.
+        static const bool s_key_check = EnvOn("MTG_AUGMENT_KEY_CHECK");
+        if (memo || s_key_check)
+        {
+            AppendLineKey(q, let, key);
+            if (q.augment) { KeyInt(key, -2); KeyInt(key, q.augment_ext ? 1 : 0); }
+            // Gate queries omit the certificate to save work. A final-plan payment must not reuse their cached
+            // Payable verdict without its taps, so keep certificate-bearing augment queries in a separate memo slot.
+            if (q.augment && q.want_cert) { KeyInt(key, -3); }
+            t_last_key = key;
+        }
         auto it = memo ? t_memo.find(key) : t_memo.end();   // an unmemoized query never reads the entry
         if (memo && it != t_memo.end())
         {
