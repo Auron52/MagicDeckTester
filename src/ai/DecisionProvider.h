@@ -1784,6 +1784,9 @@ public:
     // retain the complete legal menu; a deck provider may narrow search choices.
     virtual std::vector<int> AnvilImprintCandidates(const GameState&, int,
         const CardDefinition&, const std::vector<int>& eligible) const { return eligible; }
+    // Does autonomous search offer Semblance Anvil's DECLINE (imprint nothing) variant? Generic = true. A deck
+    // provider may drop it (Buyback: USER 2026-12-13); human play and MTG_UNPRUNED always keep it.
+    virtual bool AnvilImprintDeclineSearched(const GameState&) const { return true; }
 
     // UntapLoopRouteEnabled -- does this deck get the MECHANICAL UNTAP-LOOP GO-OFF (AccomplishedAlchemist,
     // 2026-10-20; AlchemistComboRouteOffer / AlchemistComboRouteApply in DecisionProviders.cpp) as a

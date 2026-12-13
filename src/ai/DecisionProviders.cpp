@@ -30944,6 +30944,52 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
         }
         return false;
     }
+    // BIRDS BEFORE A MANA-LOSING SPRAWL (MTG_BUYBACK_BIRDS_OVER_SPRAWL, DEFAULT ON; USER 2026-12-13: "Birds is a better
+    // T1 play, just like Sprawl is a better play later, since it can potentially be cast without losing mana.").
+    // When no untapped Forest host plus a second {G} payer can exist this turn, Sprawl's host pays for it and gives
+    // no extra mana this turn. Casting Birds instead (same {G}) gives the same mana now and next turn, any colour,
+    // and keeps Sprawl for a later mana-neutral cast (pay with another source, enchant the untapped Forest, tap it
+    // for two). So with Birds in hand that Sprawl cast is dominated and is not offered. Birds, the empty choice and
+    // any neutral Sprawl cast stay; land drops still open are counted, so a drop that makes the cast neutral keeps it.
+    static const bool birds_env = EnvOn("MTG_BUYBACK_BIRDS_OVER_SPRAWL", true);
+    if (def.card.m_name == InternedName("Utopia Sprawl") && !HumanPlayActive() && !DecisionUnpruned()
+        && heurarm::Flag(heurarm::BUYBACK_BIRDS_OVER_SPRAWL, birds_env))
+    {
+        const Player& pl = s.players[static_cast<std::size_t>(controller)];
+        bool birds_in_hand = false;
+        int hand_hosts = 0;
+        for (const Card& c : pl.hand)
+        {
+            if (c.m_name == InternedName("Birds of Paradise")) { birds_in_hand = true; }
+            // A land drop that can put an untapped Forest-type {G} land down this turn: a Forest-type land, or a
+            // fetch that finds one (this list's Windswept Heath and Polluted Delta both reach Breeding Pool).
+            else if (c.IsLand() && (CardHasSubtype(c, "Forest") || c.m_name == InternedName("Windswept Heath")
+                                    || c.m_name == InternedName("Polluted Delta")))
+            { ++hand_hosts; }
+        }
+        if (birds_in_hand)
+        {
+            int hosts = 0, other_g = 0;
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.controller_index != controller || q.tapped) { continue; }
+                if (q.card.IsLand())
+                {
+                    if (CardHasSubtype(q.card, "Forest")) { ++hosts; continue; }
+                    const CardDefinition* src = CardDatabase::Instance().LookupCached(q.card);
+                    if (src == nullptr) { continue; }
+                    const std::vector<Color>& colors = EffectiveProducesFor(s, controller, *src, &q);
+                    if (std::find(colors.begin(), colors.end(), Color::Green) != colors.end()) { ++other_g; }
+                }
+                else if (q.card.m_name == InternedName("Birds of Paradise") && !q.entered_this_turn) { ++other_g; }
+            }
+            const int drops_left = std::max(0, pl.LandDropsAvailable() - pl.lands_played_this_turn);
+            hosts += std::min(drops_left, hand_hosts);
+            other_g += s.floating_mana.green + s.floating_mana.wild;
+            const bool neutral_possible = hosts >= 1 && hosts + other_g >= 2;
+            if (!neutral_possible) { return false; }
+        }
+    }
     return DeckProvider::OffersCastNow(s, controller, def);
 }
 
@@ -31481,6 +31527,16 @@ std::vector<int> BuybackProvider::AnvilImprintCandidates(const GameState& s, int
         seen.push_back(it->m_name);
     }
     return out;
+}
+
+// SEMBLANCE ANVIL NEVER ENTERS BLANK (MTG_BUYBACK_ANVIL_NO_BLANK, DEFAULT ON). USER 2026-12-13: "The imprint nothing
+// option should never be used by search. We should either not cast it or imprint something." The pool has no
+// artifact-count or cast-count payoff, so a blank Anvil is three mana for nothing. With no eligible card the Anvil
+// cast is simply not offered (the engine pushes no variant). Human play and MTG_UNPRUNED keep the decline.
+bool BuybackProvider::AnvilImprintDeclineSearched(const GameState&) const
+{
+    static const bool on_env = EnvOn("MTG_BUYBACK_ANVIL_NO_BLANK", true);
+    return !heurarm::Flag(heurarm::BUYBACK_ANVIL_NO_BLANK, on_env) || HumanPlayActive() || DecisionUnpruned();
 }
 
 bool BuybackProvider::PutBackRankingPerCard(const GameState& s) const

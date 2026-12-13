@@ -5851,6 +5851,7 @@ public:
                                           const CardDefinition& def) const override;
     std::vector<int> AnvilImprintCandidates(const GameState& s, int controller,
         const CardDefinition& anvil, const std::vector<int>& eligible) const override;
+    bool AnvilImprintDeclineSearched(const GameState& s) const override;
     std::vector<int> CleanupDiscardShedOrder(const GameState& s,
         const std::vector<std::string>* required_pieces) const override;
     std::vector<int> CleanupDiscardCandidates(const GameState& s,

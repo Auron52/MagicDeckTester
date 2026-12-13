@@ -52662,6 +52662,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // The human chooses the physical hand card when Anvil enters. Search weighs the
             // decline and each distinct imprinted name; the entered copy stores its card number.
             if (HumanPlayActive()) { actions.push_back(a); continue; }
+            // The decline (imprint nothing) is a provider-restrictable option (Buyback drops it: USER 2026-12-13).
+            if (DecisionUnpruned() || ResolveProvider(state).AnvilImprintDeclineSearched(state))
             { Action v = a; v.chosen_x = 0; actions.push_back(std::move(v)); }
             std::vector<int> eligible;
             for (const Card& card : state.players[state.active_player_index].hand)
@@ -82182,6 +82184,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     }
 }
 
+// The innermost rollout turn's plan depth (t_echo_rollout_turn_depth, defined below with its census).
+static int RolloutTurnDepth();
 static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_plan, const TurnSolver::Plan& plan_in,
                                 bool is_pre_combat, std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture,
                                 const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out,
@@ -84151,14 +84155,20 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // plans always include the empty one. Scoped to the self-return pass: every other class keeps its EMPTY
         // playout continuation. Never inside the search window (horizon_leaf is set only at depth <= 0).
         if (!resolved && cont_self_return && plan.horizon_leaf && g_rollout_nest > 0 && site == 10
+            && RolloutTurnDepth() <= 0
             && !s_human_play && !EquipRouteDfsActive() && !AlchemistComboRouteInProgress())
         {
             // The playout turn's frame: SimulateToEnd plays a depth <= 0 rollout turn without pushing a search frame
             // (see t_echo_rollout_turn_depth), so the innermost frame is still the searcher whose candidate launched
             // the rollout. `plan.horizon_leaf` is the record that THIS turn is the depth-0 playout, so the frame is
             // opened at 0 for the playout's own decision -- never inside the window.
-            greedywindow::Frame _playout_turn(0);
-            out = TurnSolver::Solve(state, is_pre_combat, TurnSolver::GreedyPermit(TurnSolver::GreedySite::HorizonLeaf, 0));
+            // The frame and the permit carry the rollout turn's RECORDED plan depth (SimulateToEndImpl's turn_depth,
+            // <= 0 by the guard above), not an assumed 0: the recast runs only on a turn the rollout itself plays
+            // beyond the horizon. No new permit site; HorizonLeaf is the playout's own.
+            const int playout_depth = RolloutTurnDepth();
+            greedywindow::Frame _playout_turn(playout_depth);
+            out = TurnSolver::Solve(state, is_pre_combat,
+                                    TurnSolver::GreedyPermit(TurnSolver::GreedySite::HorizonLeaf, playout_depth));
             out.horizon_leaf = true;
             resolved = true;
         }
@@ -92868,6 +92878,7 @@ static std::atomic<long long> g_echo_unc_searched{0}, g_echo_unc_narrow{0}, g_ec
 // HorizonLeaf permit) -- beyond its searcher's horizon -- but no frame records that: the innermost frame is
 // still the searcher whose candidate launched the rollout. So the census asks this instead.
 static thread_local int t_echo_rollout_turn_depth = 1;
+static int RolloutTurnDepth() { return t_echo_rollout_turn_depth; }
 static void NoteEchoUncoveredSearch(const GameState& s, const Permanent& p, int ordinal, int pin)
 {
     if (ordinal < EchoPinCount(pin) || HumanPlayActive() || !greedywindow::InWindow(0)) { return; }

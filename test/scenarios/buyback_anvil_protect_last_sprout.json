@@ -29,6 +29,6 @@
   "budget_ms": 20,
   "max_turns": 4,
   "validate_line": "cast=Semblance Anvil",
-  "expect_verdict": "accept",
-  "expect_variants": 1
+  "expect_verdict": "legal_not_enumerated",
+  "comment": "The last Sprout Swarm is never Anvil fodder (MTG_BUYBACK_ANVIL_FODDER), and since USER 2026-12-13 Anvil never enters blank (MTG_BUYBACK_ANVIL_NO_BLANK: \"We should either not cast it or imprint something.\"). With only the last Sprout in hand, autonomous search does not cast Anvil at all. Before 2026-12-13 this fixture expected the single blank variant."
 }
