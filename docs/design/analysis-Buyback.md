@@ -1263,3 +1263,32 @@ first divergent turn. ab8 g30 (above) is the one named so far: the last-Sprout p
   traces to; (2) a Profile run of the new default (the interning removed the top Buyback-only hotspot; re-profile before
   caching KeepKeys per state); (3) the USER proposals above, the convoke one first (18% of rollout units); (4) the
   full scenario suite and smoke (THREADS=6) for the engine hook `DropsPlainBuybackCast` before landing.
+
+## PERF, part 4 (2026-12-13/14, Claude perf agent)
+
+Scratch: `build/scratch/buyback/perf4/` (`iso/` per-prune isolation, `logs/` logged single games, `tools/glog.py` the
+log differ, `prof/` the Profile run). Six threads (or two lane slots) throughout. Binary `b1df9e3fe` (= the g1 gate's).
+
+### The three d5 games slower at every budget (perf3/g1 g29, g70, g59): which prune, and what it removed
+
+Method (`perf4/iso/`, one pooled batch, 48 jobs, d5 b20, the g1 seeds 14000+g): per game the old default (`pre`, all
+seven USER prunes of 2026-12-13 off), the new default (`up`, all on), each prune ALONE on (`only_*`), and each prune
+alone OFF (`minus_*`); then the named arms re-run as single games with `--log-dir` (`perf4/logs/`, same digests and win
+turns as the batch) and diffed turn by turn.
+
+| game | pre / up | the prune it traces to (isolation) | what changed (log diff) | a removed winning line? |
+|---|---|---|---|---|
+| **g29** | 7 / 8 | `MTG_BUYBACK_ANVIL_INSTANT_ONLY`: `up` minus it = 7 (the pre win turn); it alone, with the last-Sprout prune off, = 9 | T2, hand Heath, Delta, Island, Anvil, Anvil, Sprout (the last one): the T7 line casts **Semblance Anvil imprinting the spare Anvil** (an artifact imprint): Memory Crystal then costs {1} (T4) and the third Anvil {1} (T6, imprinting Whispers), and T6 makes 12 Sprouts. Under the prune T2 casts nothing (the only instant is the last Sprout, so no Anvil; the plain last Sprout is pruned too), and no Anvil is ever cast (T7 spends its one instant, Whispers, as a draw) | **YES** -- the T2 Anvil-on-Anvil cast is exactly what the USER rule removes |
+| **g70** | 7 / 8 | `MTG_BUYBACK_HEATH_FIRST` (rule A; `LAND_TYPES` carries A inside its fetch pick): either alone = 8, `up` minus both = 7 | The two arms differ from the T1 ROOT (pre: Delta, Brainstorm; pruned: Delta, Sprawl), where the prune cannot fire (no Heath in hand). The pre line's only pruned action is T2's Delta while Heath is in hand and a Pool is in the library; both fetches take a Breeding Pool there, so the Heath version of that turn reaches the same board but for which fetch stays in hand and the crack's shuffle | **No** removed line in play terms: a valuation change at the T1 root (rollouts of later turns lose the Delta-first twin). Since both fetches find the same Pool, the pre line's edge can only come from the post-crack shuffle, which the clairvoyant search can see (the Blood Sun gi 7 / 431 precedent); not proven here |
+| **g59** | 5 / 7 | three prunes each move it: `LAST_SPROUT_BUYBACK` alone 8, `NO_CAPSIZE` alone 6, `ANVIL_INSTANT_ONLY` alone 6 (same digest as Capsize alone) | Every arm diverges at the T1 ROOT (pre: Heath and hold Brainstorm; last-Sprout: Heath, Brainstorm; Capsize or Anvil: no land at all, Whispers discarded). Every action of the pre T5 line stays legal under each prune (its plain Sprout casts hold a second Sprout; its Anvil imprints Brainstorm; it casts no Capsize) | **No**: a T1 root valuation change in all three, the ab8 g30 mechanism. And the pre T5 is itself budget-local: `pre` at b200 is T7 too (perf3/rec), so at b200 the two arms tie |
+
+So of the three, **only g29 is a line a USER prune removes**; g70 and g59 are root valuations moved by the rollout
+policy (the prunes apply inside rollouts too), as for ab8 g30.
+
+**Proposed amendment for the USER (NOT implemented; `MTG_BUYBACK_ANVIL_INSTANT_ONLY` stays as ruled):** g29 is the
+shape the rule's wording excludes: with two Anvils and no instant to spare, Anvil imprinting the other Anvil makes
+every later artifact two cheaper (Memory Crystal {1}, a third Anvil {1}), and the turn it is cast had nothing else to
+do. A narrow exception would be: *an Anvil may imprint a spare Semblance Anvil when the hand holds no imprintable
+instant* (still never Crystal, never blank). It re-opens one cast in hands with two Anvils only. Whether that is worth
+offering is the USER's call; the USER's ruling was *"No, it should not be cast unless it can imprint an instant. Then
+you don't need that silly bouncing or useless anvils."*
