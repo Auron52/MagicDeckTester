@@ -500,3 +500,24 @@ TEST_CASE("Mana cache keys the Extraplanar Lens bonus (no replay across Lens cou
     CHECK(tapped_islands(two) == 1);
     CHECK(left_two.Total() == 0);
 }
+
+TEST_CASE("Walk the Aeons buyback: the victims are three distinct live Islands, checked before payment")
+{
+    Load();
+    GameState state;
+    for (int id : {11, 12, 13}) { Put(state, "Island", id); }
+    CHECK(WalkBuybackVictimNumbers(state, 0, "buyback:11,12,13") == (std::vector<int>{11, 12, 13}));
+    CHECK(WalkBuybackVictimNumbers(state, 0, "buyback:11,11,12").empty());
+    CHECK(WalkBuybackVictimNumbers(state, 0, "buyback:11,12,13suffix").empty());
+    CHECK(WalkBuybackVictimNumbers(state, 0, "buyback:11,12,99").empty());
+    CHECK(WalkBuybackVictimNumbers(state, 1, "buyback:11,12,13").empty());
+    const CardDefinition& walk = Def("Walk the Aeons");
+    CHECK(CastMandatoryVictimsPresent(state, 0, walk, "buyback:11,12,13"));
+    CHECK(CastMandatoryVictimsPresent(state, 0, walk, ""));               // no buyback: nothing to sacrifice
+    const auto before = state.battlefield;
+    CHECK_FALSE(PayWalkBuyback(state, 0, "buyback:11,11,12"));
+    CHECK(state.battlefield == before);
+    // A stale pin (an earlier action spent a named Island) refuses the cast before any mana is paid.
+    state.battlefield.pop_back();
+    CHECK_FALSE(CastMandatoryVictimsPresent(state, 0, walk, "buyback:11,12,13"));
+}

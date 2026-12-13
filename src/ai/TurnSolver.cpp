@@ -14552,6 +14552,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         // so the reduction applies to the summed cost (CR 601.2f order). Identity for every other
         // card and for an unkicked cast.
         const CardDefinition& def = *KickedFaceOr(a.def, a.kicked, a.kick_count);
+        if (!CastMandatoryVictimsPresent(cp, cp.active_player_index, def, a.tutor_target.str())) { return false; }
         if (sac_ritual_line && def.params.sac_additional_creature
             && def.params.ritual_floating_mana > 0)
         {
@@ -84594,6 +84595,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (fopt != nullptr) { opt = fopt; }
         }
         const CardDefinition& def = *opt;
+        if (!CastMandatoryVictimsPresent(state, state.active_player_index, def, tutor_target)) { return; }
         if (cast_card != nullptr && !CanRevealAdditionalCost(state, state.active_player_index,
                 cast_card->m_number, def.params.reveal_subtype_or_pay)) { return; }
         if (def.params.surgical_extraction)
