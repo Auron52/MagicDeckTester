@@ -459,3 +459,22 @@ every card an action can name (hand, graveyard, exile, own battlefield). Wiring 
   (241 -> 201 s); budgeted rows ~-10% CPU (reg d5 s2002 707 -> 627 s, s3003 630 -> 563 s) at ~equal units. MAIN on
   the same rows: 1.43M / 0.87M b0 units, 439 / 376 s. **Still ~1.4-2x MAIN**: the fold removes the multi-tap shapes,
   not the one-tap-per-reader ones, and gi12 still abandons at 2M units on both b0 rows (MAIN does not).
+
+**After the fold (gi5 b0 T1 census, `S/g/cen8`):** units 710,081 -> **501,072** (MAIN 145,595: x3.44, was x4.88),
+emitted plans 182,003 -> 132,941 (x2.10 MAIN, was x2.88), enumerations 742K -> 603K (x9.2), bp-wave units 516K ->
+340K. 461K subsets are still refused, now at `selected-prefix-cap` before the board copy: with Crop Rotation in hand,
+every one-tap subset is collected and refused unless it holds the reader. That is odometer work, not branching.
+
+**Follow-ups measured (CGF10 = 4611e1403 + the two below; `S/g/cen10`, `S/g/near`):**
+- `MTG_ORCHARD_ROUTE_NEAR=1` (print-only diagnostic): every cross-route near-miss (400/400 sampled) differed only in
+  the Orchard tap's `equiv_tag` / `equiv_ord` (enumeration metadata stamped by FinalizeFoldTags on the selected route)
+  and reached BoardsEqual states. The cross-route fold now clears those tags on both sides (a sound identity fold).
+  Effect on gi5 T1: **0** (units and emitted plans identical to CGF8). The pairs were apparently already deduped
+  downstream at the state level.
+- Walk twin-Orchard fold (`MTG_ORCHARD_WALK_TWIN_FOLD`, default ON, applies FinalizeFoldTags' canonical prefix in the
+  collection walk): **inert on gi5 T1** (=0 and =1 byte-identical). The unit test shows the SELECTED route also keeps
+  both twin Orchards' one-tap plans. **Open**: verify whether this fold is ever active. If it never is, delete it.
+  Otherwise a twin-Orchard canonical fold is still owed for both routes (with a VERIFY that compares boards up to
+  the twins' identity swap).
+- What is left of the ~2x: the one-tap x reader plans, which are legitimate (one extra choice per Orchard per main,
+  doubled by twin Orchards), and the odometer refusals above.

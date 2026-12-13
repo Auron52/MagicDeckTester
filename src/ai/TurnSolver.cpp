@@ -70471,10 +70471,27 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
         // order, re-reading faces/provider gates after every ordinary trigger.
         // Newly entered sources are included. This bank segment uses a physical
         // source once; an untap/interleaved casting segment is a separate space.
-        const std::vector<Action> offers = CollectBankManaActions(board, is_pre_combat, true);
+        std::vector<Action> offers = CollectBankManaActions(board, is_pre_combat, true);
+        // INTERCHANGEABLE ORCHARDS (the act-source fold's canonical-prefix rule, the one the selected route already
+        // applies to these same taps through FinalizeFoldTags; sound, DEFAULT ON with that fold): of a class of
+        // twin Orchards only the lowest-ordinal unused member is tapped next, so {s24} is walked and its twin
+        // {s25} is not. MTG_ORCHARD_WALK_TWIN_FOLD=0 restores the unfolded walk.
+        static const bool s_twin = EnvOn("MTG_ORCHARD_WALK_TWIN_FOLD", true);
+        if (s_twin && offers.size() > 1) { FinalizeFoldTags(board, offers); }
         for (const Action& bank : offers)
         {
             if (std::find(used.begin(), used.end(), bank.sac_source_id) != used.end()) { continue; }
+            if (s_twin && bank.equiv_tag != 0 && bank.equiv_ord > 0)
+            {
+                bool earlier_unused = false;
+                for (const Action& o : offers)
+                {
+                    if (o.equiv_tag == bank.equiv_tag && o.equiv_ord < bank.equiv_ord
+                        && std::find(used.begin(), used.end(), o.sac_source_id) == used.end())
+                    { earlier_unused = true; break; }
+                }
+                if (earlier_unused) { continue; }
+            }
             GameState after = board;
             if (!TurnSolver::ApplyOrchardPreCastTaps(after, std::vector<Action>{bank})) { continue; }
             prefix.push_back(bank);
@@ -104290,11 +104307,18 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         }
     };
     // The ordinary route's Orchard-tap plans, taps moved first (the order both appliers run them in).
-    auto taps_first = [](const TurnSolver::Plan& p)
+    // The interchangeable-copy tags (equiv_tag / equiv_ord, FinalizeFoldTags) are ENUMERATION metadata the selected
+    // route stamps on twin Orchards' taps and the walk's prefix never carries: they do not reach either applier, so
+    // a pair differing only there is the same line (2026-12-13 gi5 b0: 400 of 400 sampled near-misses differed only
+    // in a tap's tags and reached BoardsEqual states). Cleared on both sides before the comparison.
+    auto clear_tags = [](TurnSolver::Plan& n)
+    { for (Action& a : n.actions) { if (TurnSolver::IsOrchardPreCastTap(a)) { a.equiv_tag = 0; a.equiv_ord = 0; } } };
+    auto taps_first = [&clear_tags](const TurnSolver::Plan& p)
     {
         TurnSolver::Plan n = p;
         std::stable_partition(n.actions.begin(), n.actions.end(), TurnSolver::IsOrchardPreCastTap);
         n.value = 0;
+        clear_tags(n);
         return n;
     };
     std::unordered_map<std::uint64_t, std::vector<std::size_t>> ordinary_tap_plans;
@@ -104319,6 +104343,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         TurnSolver::Plan n = tail;
         n.orchard_collection_prefix.value.reset();
         n.value = 0;
+        clear_tags(n);
         auto it = ordinary_tap_plans.find(RouteKey::Of(n));
         if (it == ordinary_tap_plans.end()) { return false; }
         for (std::size_t k : it->second)
@@ -104335,6 +104360,40 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                state.turn_number, int(is_pre_combat), tail.actions.size()); }
             }
             return true;
+        }
+        // MTG_ORCHARD_ROUTE_NEAR=1 (diagnostic, print-only): a RouteKey hit whose exact comparison failed -- which
+        // field differs, and whether the two copies reach the same state.
+        static const bool s_near = EnvOn("MTG_ORCHARD_ROUTE_NEAR");
+        static std::atomic<int> s_near_n{0};
+        if (s_near && s_near_n.fetch_add(1) < 400)
+        {
+            const std::size_t k = it->second.front();
+            const TurnSolver::Plan& o = ordinary_norm[k];
+            std::string diff;
+            if (o.actions.size() == n.actions.size())
+            {
+                for (std::size_t i = 0; i < n.actions.size(); ++i)
+                {
+                    const Action& x = o.actions[i];
+                    const Action& y = n.actions[i];
+                    if (x == y) { continue; }
+                    Action z = y;
+                    z.eval = x.eval;
+                    if (z == x) { diff += "eval(" + std::to_string(x.eval) + "/" + std::to_string(y.eval) + "):" + y.card_name.str() + ";"; continue; }
+                    z.cost = x.cost;
+                    if (z == x) { diff += "cost+eval:" + y.card_name.str() + ";"; continue; }
+                    diff += "other:" + y.card_name.str() + ";";
+                }
+                TurnSolver::Plan m = n;
+                m.actions = o.actions;
+                if (!(m == o)) { diff += "planfield;"; }
+            }
+            else { diff = "size"; }
+            GameState a = state, b = state;
+            ApplyPlanDirect(a, plans[ordinary_at[k]], is_pre_combat);
+            ApplyPlanDirect(b, tail, is_pre_combat);
+            std::fprintf(stderr, "[orchard-route-near] turn=%d pre=%d same_state=%d diff=%s\n", state.turn_number,
+                         int(is_pre_combat), int(boardid::BoardsEqual(a, b)), diff.c_str());
         }
         return false;
     };

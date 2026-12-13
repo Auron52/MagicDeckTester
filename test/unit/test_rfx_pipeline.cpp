@@ -5174,14 +5174,19 @@ TEST_CASE("CG Orchard: tap read capacity admits one tap per land-leaving reader,
     // The menu: no plan carries two Orchard taps; a one-tap Crop Rotation plan survives.
     const auto plans = TurnSolver::EnumerateMainPlans(s, true);
     int one_tap_cr = 0;
+    std::set<int> tapped_ids;
     for (const auto& p : plans)
     {
         int taps = 0;
-        for (const Action& a : p.actions) { if (TurnSolver::IsOrchardPreCastTap(a)) { ++taps; } }
+        for (const Action& a : p.actions)
+        { if (TurnSolver::IsOrchardPreCastTap(a)) { ++taps; tapped_ids.insert(a.sac_source_id); } }
         CHECK(taps <= 1);
         if (taps == 1 && CastsRfx(p, "Crop Rotation")) { ++one_tap_cr; }
     }
     CHECK(one_tap_cr >= 1);
+    // NOTE (open, 2026-12-13): the selected route does NOT fold twin Orchards today -- both ids appear -- so a
+    // twin-Orchard canonical fold remains a candidate (docs/design/creature-giving-orchard-slowdown.md).
+    CHECK(!tapped_ids.empty());
 
     // A drain watcher of ours reads every Spirit: capacity is unbounded and both taps are admitted.
     GameState w = s;
