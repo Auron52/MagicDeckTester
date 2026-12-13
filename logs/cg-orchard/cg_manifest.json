@@ -1,0 +1,108 @@
+{
+ "jobs": [
+  {
+   "name": "creature_giving_smoke_d0_s1001",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "games": 1000,
+   "seed": 1001,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "weight": 1
+  },
+  {
+   "name": "creature_giving_smoke_d3_s1001",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "games": 50,
+   "seed": 1001,
+   "depth": 3,
+   "budget_ms": 10,
+   "ignore_play_profile": true,
+   "weight": 9359
+  },
+  {
+   "name": "creature_giving_smoke_d5_s1001",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "games": 150,
+   "seed": 1001,
+   "budget_ms": 30,
+   "weight": 9000
+  },
+  {
+   "name": "creature_giving2hg_smoke_d5_s1001",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "games": 50,
+   "seed": 1001,
+   "budget_ms": 30,
+   "weight": 13572
+  },
+  {
+   "name": "creature_giving_regression_d3_s30001",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "abandon_units": 2000000,
+   "games": 20,
+   "seed": 30001,
+   "depth": 3,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "weight": 56121
+  },
+  {
+   "name": "creature_giving_regression_d5_s30001",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "abandon_units": 2000000,
+   "games": 20,
+   "seed": 30001,
+   "budget_ms": 0,
+   "weight": 28037
+  },
+  {
+   "name": "creature_giving_regression_d0_s2002",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "games": 1000,
+   "seed": 2002,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "weight": 1
+  },
+  {
+   "name": "creature_giving_regression_d3_s2002",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "games": 100,
+   "seed": 2002,
+   "depth": 3,
+   "budget_ms": 10,
+   "ignore_play_profile": true,
+   "weight": 8652
+  },
+  {
+   "name": "creature_giving_regression_d5_s2002",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "games": 425,
+   "seed": 2002,
+   "budget_ms": 30,
+   "weight": 9337
+  },
+  {
+   "name": "creature_giving_regression_d5_s3003",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "games": 425,
+   "seed": 3003,
+   "budget_ms": 30,
+   "weight": 8353
+  }
+ ]
+}
