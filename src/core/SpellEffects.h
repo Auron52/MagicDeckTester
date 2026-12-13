@@ -2903,6 +2903,16 @@ inline int PlayableTopMerfolkNumber(const GameState& s)
     return 0;
 }
 
+// A NEW playable spell on the library top (Emperor Mihail II's Merfolk top) is a new option the
+// plan's own candidates could not see -- the same re-decision rule as TopLandNewlyPlayable (Courser),
+// armed at the same sites in both worlds. Like it, this asks whether a new option appeared, not
+// whether an old one disappeared.
+inline bool TopSpellNewlyPlayable(int before, const GameState& s)
+{
+    const int after = PlayableTopMerfolkNumber(s);
+    return after != 0 && after != before;
+}
+
 // THE SAMPLED UNSEEN FUTURE (the non-clairvoyant search, honest labels, the blind search; 2026-11-11, queue 5c):
 // re-randomise only what the active player does NOT know. Library::ShuffleUnseen keeps the cards he placed
 // (put-backs, keep-on-top, the placed bottom block); a top shown by a continuous reveal (Courser of Kruphix,
