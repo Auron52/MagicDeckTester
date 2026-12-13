@@ -335,6 +335,16 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   good then we could use that positioning."* So prototype A keeps the default "after one spell" placement (already the
   active default; MTG_MANA_IDEAL_WEATHER_LATE stays a comparison arm only). Standing bar: "cast it before tapping
   alchemist". No code change needed. fresh1049 heartbeat 21:19 UTC: 28/28 busy, RSS 8.7 G.
+- **fresh1049 COMPLETE 22:19 UTC** (logs/mana-proto-a/fresh1049-complete/; i137 = CPU + byte caps + FD fix): decks
+  **5 better / 62 tie / 2 worse**; games 29 earlier / 5 later / 448 same-turn digest changes; thread-CPU ratio **1.066**
+  (fresh1045 1.080, fresh1047 1.083). Better: Elves -0.013 (se 0.0036), AA -0.005, EDF -0.004, Bruna -0.003, MazesEnd
+  -0.001. **Worse (one game each, +0.001):** JumboCactuar 1519021 (4->5, units 6,283 -> 39,034), NivMizzetCombo
+  1519097 (7->8). Other later games: AA 1519980 (6->7), EDF 1519374 (5->6), EDF 1519700 (5->6). FD: 17 lines, every
+  one in both arms or old-only (EDF 1519243 old-only); **no A-only FD**.
+- **recover1019-f1049 RUNNING** (task b9ya6g85v; RECOVER_BINARY=S8/mtg-i137-fd): d8/b0 both arms for the 5 later games.
+  If Jumbo / Niv do not recover at d8/b0, root-cause them (they make those decks net +1).
+- **fresh1051 RUNNING** (task bffyddhr2, timer 88e95c2d every 2 h at :23): same chain as fresh1049, seeds
+  1520000-1520999, i137, 28 workers, cap 30. Log S8/fresh1051.log.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation
