@@ -155,3 +155,17 @@ Coordinator notes that accompany these rulings:
 - My NEW build (= FINAL src, 511b8c344/fa578a6cb tree a374c31cc) is at build/scratch/claude-orchard/mtg-new and
   reproduces the landed a92f296d1 .wins (101/101 Hinata/Stuffy slower games). Use it as arms/FINAL if it saves a build.
 - OLD at 8513f5506 is at build/scratch/claude-orchard/mtg-old (run from .claude/worktrees/orchard-old-claude for its cards.json).
+
+## GENERAL FIX from the Hinata/Stuffy sibling: 2f6686ff4 on origin/wip/orchard-recover-claude (2026-12-13 ~03:40 UTC)
+"Forbidden Orchard: resolve the Spirit trigger for taps made by the joint line prepay". In the landed engine an
+Orchard tapped by BatchPrepayMainCasts (any main phase with 2+ casts; executor AND rollout) or OwedActsJointPrepay
+made NO Spirit (only TapForCostShared resolved the trigger). Seen in 94 of 2,382 traced phases of Hinata/Stuffy
+slowed games (e.g. Hinata s2002 gi70 T2). This almost certainly affects Creature Giving too -- cherry-pick it into
+your chain (it applies on top of the landed tree; touches ManaPayment.{h,cpp}, TurnSolver.cpp,
+DecisionProviders.cpp, SpellEffects.h). Detector: build/scratch/claude-orchard/spiritcheck.py <trace.json...>
+(flags phases where an Orchard went untapped->tapped but no Spirit appeared; ignore sweeper phases).
+
+## Hinata/Stuffy sibling: OLD->MAIN on hs_tier (2026-12-13 ~03:20 UTC)
+- Launched `MANIFEST=build/scratch/claude-orchard/hs_tier.json run_arms.sh hs-old-main 28 OLD MAIN` (under claude_box.lock).
+  Output: build/scratch/claude-cg-orchard/runs/hs-old-main/{OLD,MAIN}/*.wins. When you build the later chain arms
+  (NOENTRY/TAPONLY/BANK/LASTPRI + Coin commits), I will run them over hs_tier the same way (runs/hs-<arm-set>/).

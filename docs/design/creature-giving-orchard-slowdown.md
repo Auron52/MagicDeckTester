@@ -64,4 +64,42 @@ arm, back to back, under the box's big-run lock. Creature Giving costs ~0.5 s pe
 
 OLD reproduces the pre-Coin GT (`a92f296d1^`) byte for byte on all ten rows (run r1).
 
-(per-step results and per-game classification follow as they are measured)
+## OLD -> MAIN: the accepted step, classified per game
+
+81 slower games, 0 faster (r1). Every slower game was re-run with traces on both arms (`tools/upkeep_facts.py`
+reads the OLD trace around the upkeep of OLD's winning turn):
+
+| class | games | what OLD used | legal status |
+|---|---:|---|---|
+| T (threshold) | 20 | Defense of the Heart triggered at that upkeep only because of the turn-start Spirits: fewer than three opposing creatures at the end of the previous turn | **class A**: an intervening-if checked when upkeep begins; no legal Spirit can exist before it except from an earlier turn's tap, which OLD also had |
+| S (sweep) | 55 | the threshold was already met; the turn-start Spirits died to the Massacre Wurm(s) Defense put, adding 2 life per Wurm each | a LEGAL alternative exists: tap the untapped Orchard in response to the Defense trigger (Spirit before the Wurm enters), at the cost of that Orchard's mana in main 1. 42 of the 55 OLD wins happened at the upkeep itself (opponent at <= 0 after the sweep): that response is lethal and c3250e83d makes it. 13 won later that turn (opponent at 1-4 after the sweep): they need a NONLETHAL response, which no arm searches (see "The Orchard response hole") |
+| N (no Defense) | 6 | all on d0 rows (the depth-0 runner): OLD's turn-start Spirit fed a Suture Priest drain one main phase earlier | d0 runner policy; checked against FINAL below |
+
+So OLD -> MAIN is accepted only for class T outright. Class S is accepted at MAIN (MAIN has no response window by
+construction) but must be recovered by the end of the chain where the response wins; the per-game check is the
+OLD -> FINAL residual below.
+
+## Per-step results so far (slower / faster / summed turns, unwon = 99)
+
+| step | slower | faster | sum | of which d0 rows (slower) |
+|---|---:|---:|---:|---:|
+| OLD -> MAIN | 81 | 0 | +83 | 36 |
+| MAIN -> NOENTRY | 314 | 0 | +319 | 173 |
+| NOENTRY -> TAPONLY | 194 | 146 | +2600 | 174 |
+| MAIN -> TAPONLY (net) | 329 | 2 | +2919 | 268 |
+
+NOENTRY and TAPONLY are intermediate models with no bank tap, so they are expected to be slower; the USER's check
+("beginning of main -> on tap" shows no slowdown) is MAIN -> BANK / LASTPRI, pending.
+
+## The Orchard response hole (found 2026-12-13)
+
+A NONLETHAL Orchard activation in response to a Defense of the Heart trigger is never searched: the engine responds
+only when the provider's preview proves an immediate win (c3250e83d). Prototype `DothResponseChoice` (commit
+bd0bc34a9, this branch) searches the tap count by flattening it into the Defense pin's per-ordinal rank, with sound
+folds (Orchards interchangeable -> count only; no extra taps for a put list without a sweeper), plus the
+resolution-time recheck repair (CR 603.4). Measured against the landed GT: budgeted rows 0 slower / 5 faster -- every
+one an S-nonlethal game from the OLD -> MAIN table (2HG gi8, d5 s2002 gi198/251/255, s3003 gi191) -- but ~6x the
+budgeted wall and the s30001 budget-0 backstop rows abandon at 2M units. Not adoptable as is; the cost split is
+being measured (diagnostic levers, FIX2).
+
+(remaining per-step results follow as they are measured)

@@ -34836,6 +34836,15 @@ inline DothResponsePick DothResponseChoice(const GameState& s, const GameState::
     const int max_puts   = pp.upkeep_sac_tutor_creatures;
     const bool live      = need == 0;
     const int rank       = DothPinRank(pin, ordinal);
+    // DIAGNOSTIC levers for the cost measurement (2026-12-13; to be removed before any landing).
+    static const bool s_live_axis    = EnvOn("MTG_CG_RESPONSE_LIVE", true);
+    static const bool s_recheck_axis = EnvOn("MTG_CG_RESPONSE_RECHECK", true);
+    if (live ? !s_live_axis : !s_recheck_axis)
+    {
+        if (!live) { out.decline = true; return out; }
+        out.list = DothUpkeepPutList(s, controller, pp, max_puts, ordinal, pin);
+        return out;
+    }
     if (rank == 0 && !g_doth_probe.on)
     {
         if (!live) { out.decline = true; return out; }
