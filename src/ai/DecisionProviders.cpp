@@ -3739,7 +3739,8 @@ int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& sou
 //     drain lands this turn instead of next, which can make this turn lethal. (A watcher CAST in the plan resolves
 //     after the pre-cast tap, so the tap forfeits that drain and is never better there.)
 // and (b) matters only when another untapped source makes more than one mana per tap (Azorius Chancery), where
-// pinning the Orchard can leave the bigger source for main 2. Without any of those, every plan with the bare tap is
+// pinning the Orchard can leave the bigger source for main 2. A bounce land in hand (a later land drop can return
+// the untapped Orchard before the last priority) also keeps the tap. Without any of those, every plan with the bare tap is
 // weakly dominated by the same plan without it (the Orchard, any colour, stays available; the Spirit still comes),
 // so refusing it is a sound fold, not a heuristic. The plan without the tap is always still offered.
 static bool CgOrchardReaderFoldOn()
@@ -3775,6 +3776,13 @@ bool CreatureGivingProvider::SelectedPrefixActionsAllowed(const GameState& prefi
         if (d == nullptr) { continue; }
         if (d->params.opp_creature_enters_life_loss > 0 || d->params.opp_dies_life_loss > 0) { return true; }
         if (!p.tapped && !d->params.taps_spawn_opp_token && ManaProducedPerTap(*d) > 1) { return true; }
+    }
+    // A bounce land still in hand (Azorius Chancery) can be the turn's land drop later -- in main 2 too -- and
+    // return an untapped Orchard before the last-priority tap. Conservative: any such card in hand keeps the tap.
+    for (const Card& c : prefix.players[static_cast<std::size_t>(prefix.active_player_index)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.etb_bounce_land) { return true; }
     }
     return false;
 }
