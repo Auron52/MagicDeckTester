@@ -27111,12 +27111,22 @@ static bool SubsetHasIllegalSplice(const GameState& state,
     for (const std::string& nm : names)
     {
         std::vector<int> ks;
+        int nonhand_max = 0;
         for (int j : sel)
         {
-            if (is_splice_base(j) && cands[j].card_name == nm) { ks.push_back(cands[j].splice_count); }
+            const Action& a = cands[j];
+            if (!is_splice_base(j) || a.card_name != nm) { continue; }
+            const bool hand_base = !a.cast_from_top && a.hand_index >= 0
+                && a.hand_index < static_cast<int>(ap.hand.size())
+                && !ap.hand[static_cast<std::size_t>(a.hand_index)].m_is_staged;
+            if (hand_base) { ks.push_back(a.splice_count); }
+            else { nonhand_max = std::max(nonhand_max, a.splice_count); }
         }
         int N = 0;
-        for (const Card& c : ap.hand) { if (c.m_name == nm) { ++N; } }
+        for (const Card& c : ap.hand) { if (!c.m_is_staged && c.m_name == nm) { ++N; } }
+        // A top/exile base consumes no revealable hand card. Put such casts first
+        // for this impossibility bound; the live cast host checks actual ordering.
+        if (nonhand_max > N) { return true; }
         std::sort(ks.begin(), ks.end(), std::greater<int>());
         for (size_t j = 0; j < ks.size(); ++j)
         {
@@ -30155,7 +30165,9 @@ struct SpliceOdometerIndex
     std::vector<int> cand_name_id;    // per cand: dense splice-base name id, or -1 (not a splice base)
     std::vector<int> cand_pos;        // per cand: # same-named copies in hand BEFORE its hand_index
     std::vector<int> cand_k;          // per cand: splice_count (hoisted out of the fat Action struct)
-    std::vector<int> name_hand_count; // per name id: copies of that name in hand (the old N)
+    std::vector<int> name_hand_count; // per name id: revealable copies of that name in actual hand
+    std::vector<char> cand_hand_base; // the base removes one of those revealable cards
+    std::vector<char> name_nonhand;   // source asymmetry: no hand-copy prefix collapse for this name
     std::vector<int> splice_groups;   // group indices holding a splice-base option -- the ONLY digits
                                       // the predicate reads, so it walks this instead of every group.
                                       // SORTED by (name id, copy pos), which is what lets the canonical
@@ -30176,6 +30188,8 @@ static void BuildSpliceOdometerIndex(const GameState& state, const std::vector<A
     out.cand_pos.assign(m, 0);
     out.cand_k.assign(m, 0);
     out.name_hand_count.clear();
+    out.cand_hand_base.assign(m, false);
+    out.name_nonhand.clear();
     out.splice_groups.clear();
     out.group_name_id.assign(groups.size(), -1);
     out.group_pos.assign(groups.size(), 0);
@@ -30201,8 +30215,10 @@ static void BuildSpliceOdometerIndex(const GameState& state, const std::vector<A
     const Player& ap = state.ActivePlayer();
     const int     hs = static_cast<int>(ap.hand.size());
     out.name_hand_count.assign(out.num_names, 0);
+    out.name_nonhand.assign(out.num_names, false);
     for (int h = 0; h < hs; ++h)
     {
+        if (ap.hand[h].m_is_staged) { continue; }
         for (int id = 0; id < out.num_names; ++id)
         { if (ap.hand[h].m_name == cands[reps[id]].card_name) { ++out.name_hand_count[id]; break; } }
     }
@@ -30211,9 +30227,12 @@ static void BuildSpliceOdometerIndex(const GameState& state, const std::vector<A
         const int id = out.cand_name_id[j];
         if (id < 0) { continue; }
         const std::string& nm = cands[reps[id]].card_name;
+        out.cand_hand_base[j] = !cands[j].cast_from_top && cands[j].hand_index >= 0
+            && cands[j].hand_index < hs && !ap.hand[cands[j].hand_index].m_is_staged;
+        if (!out.cand_hand_base[j]) { out.name_nonhand[id] = true; }
         int pos = 0;
         for (int h = 0; h < cands[j].hand_index && h < hs; ++h)
-        { if (ap.hand[h].m_name == nm) { ++pos; } }
+        { if (!ap.hand[h].m_is_staged && ap.hand[h].m_name == nm) { ++pos; } }
         out.cand_pos[j] = pos;
     }
     // The digits the predicate actually reads. Every other group is a payoff/land card whose choice it
@@ -30324,7 +30343,12 @@ static bool SpliceGroupChoiceRejected(const SpliceOdometerIndex& idx,
         const int j = groups[g][choice[g] - 1];
         if (idx.cand_name_id[j] < 0) { continue; }   // selected option is not a splice base
         const int k = idx.cand_k[j];
-        if (check_collapse)
+        if (!idx.cand_hand_base[j])
+        {
+            if (k > idx.name_hand_count[name]) { return true; }
+            continue;   // the top/exile base does not remove a hand card
+        }
+        if (check_collapse && !idx.name_nonhand[name])
         {
             // Cast bases must occupy positions {0,1,...,m-1} (a prefix; dedup of identical copies)...
             if (idx.group_pos[g] != cast_cnt) { return true; }
@@ -50433,8 +50457,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         if (def.params.splice_onto_arcane)
         {
             int others = 0;
-            for (const Card& c : ap.hand) { if (c.m_name == ap.hand[i].m_name) { ++others; } }
-            --others;   // exclude the base copy itself -> # of OTHER copies available to splice
+            // Splice reveals the OTHER copy from the HAND (CR 702.47a): a staged copy (Apex of Power's
+            // exile, castable this turn) is not in the hand, so it can be neither revealed nor spliced.
+            for (std::size_t h = 0; h < ap.hand.size(); ++h)
+            {
+                const Card& c = ap.hand[h];
+                if (static_cast<int>(h) != i && !c.m_is_staged && c.m_name == ap.hand[i].m_name) { ++others; }
+            }
             // SPLICE-count collapse (HEURISTIC, DragonstormProvider::UseSpliceCollapse() +
             // MTG_UNPRUNED(SpliceCollapse)). Full search emits every k = 0..others; the collapse CAPS the
             // splice at 1, emitting only BARE (k=0) and ONE-SPLICE (k=1) per copy (the user's "one splice
