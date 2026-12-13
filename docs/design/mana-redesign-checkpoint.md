@@ -117,6 +117,17 @@ jobs; `resume1018.py` (24 workers, recorded exception) re-ran both arms of the 6
   0 worse, each to exactly the original arm's turn:** AA1505725 6->4, AA1507339 6->5, EDF1504558 7->5,
   EDF1512041 5->4, EDF1513410 5->4, EDF1514953 6->5. FD: 12 trial lines = exactly the 12 both-arm FDs; all 5
   trial-only FDs gone, none new. Deck means: AA old 4.8806 / A 4.8780 / fixed 4.8778; EDF 4.0477 / 4.0449 / 4.0445.
+- **cpu1032 (Opus agent, worktree mana-proto-a-cpu, branch wip/mana-proto-a-cpu-20261213 on 47999f870, not pushed):**
+  9bc70701c (walk-widening summaries without a per-candidate query; two-level candidate cache; one BoardPart lookup
+  per solve; scaled MayPay exit before candidate builds), ce40c1f69 (scaled prefix board pooled; no line key when
+  unmemoized), 29f86ce93 (BoardPart cache holds 1024 boards under the existing fingerprint). The solver charges no
+  units (LineQuery::budget unset), so call-count changes cannot move units. 171 trial games: win turns, digests,
+  units identical; trial CPU 0.849 of base (Gods 0.795, Goblins 0.879, Bruna 0.889, MeliraPod 0.917, Elves 0.924,
+  EDF 0.936, AA 0.942). Rejected: scaled refusal memo in Solve (key costs what it saves). Next Goblins lever (not
+  built): refusal memo at AskImpl on the fast-probe key (92-98% of scaled solves repeat); a similar memo was
+  reverted before for key-maintenance risk (d9ae2cf26). Population identity + CPU check `cpupop1034.py`
+  (69 decks x 500 trial games, base vs c3, S8/cpupop1034/) queued behind later1027's d8 tail; old-arm sample
+  S8/cpu1032/fin-*-old queued in the small lane. Merge onto the main proto branch after both pass.
 - **fd1028 follow-up gap (not root-caused, win turn unaffected):** EDF1504558 T4 -- the solver answers UNPAYABLE for
   the land-step query on the pre-land board and PAYABLE for the identical line on the landed board (land step's
   synthetic source, ResourceSolver.cpp ~1006, avail=64, shifted bill times). Evidence S8/fd1028/e1504558-rt(-on).
