@@ -1,0 +1,592 @@
+{
+  "seed": 2, "game_index": 1, "win_turn": 5, "won": true,
+  "mulligan": { "count": 2, "bottom": [56, 30] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "orchard_tap_trigger": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 0, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": true,
+  "to_bottom": 0,
+  "hand": [{ "num": 20, "name": "Gitaxian Probe" }, { "num": 53, "name": "Toxic Deluge" }, { "num": 57, "name": "Watery Grave" }, { "num": 42, "name": "Preordain" }, { "num": 54, "name": "Toxic Deluge" }, { "num": 3, "name": "Bloodstained Mire" }, { "num": 38, "name": "Ponder" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 1,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 1,
+  "on_the_play": true,
+  "to_bottom": 1,
+  "hand": [{ "num": 52, "name": "Thoughtseize" }, { "num": 57, "name": "Watery Grave" }, { "num": 31, "name": "Island" }, { "num": 50, "name": "Thoughtseize" }, { "num": 42, "name": "Preordain" }, { "num": 8, "name": "Brainstorm" }, { "num": 58, "name": "Watery Grave" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 1 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 2,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 2,
+  "on_the_play": true,
+  "to_bottom": 2,
+  "hand": [{ "num": 56, "name": "Treasure Cruise" }, { "num": 21, "name": "Gitaxian Probe" }, { "num": 37, "name": "Polluted Delta" }, { "num": 30, "name": "Island" }, { "num": 59, "name": "Watery Grave" }, { "num": 25, "name": "Illusions of Grandeur" }, { "num": 36, "name": "Polluted Delta" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 2 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 3,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 0,
+  "bottom_total": 2,
+  "hand": [{ "num": 56, "name": "Treasure Cruise", "win_optimal": true }, { "num": 21, "name": "Gitaxian Probe", "win_optimal": true }, { "num": 37, "name": "Polluted Delta", "win_optimal": true }, { "num": 30, "name": "Island", "win_optimal": true }, { "num": 59, "name": "Watery Grave", "win_optimal": true }, { "num": 25, "name": "Illusions of Grandeur", "win_optimal": true }, { "num": 36, "name": "Polluted Delta", "win_optimal": true }],
+  "ai_choice": { "index": 3, "num": 30, "name": "Island" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 1 of 2)"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 4,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 1,
+  "bottom_total": 2,
+  "hand": [{ "num": 21, "name": "Gitaxian Probe", "win_optimal": true }, { "num": 37, "name": "Polluted Delta", "win_optimal": true }, { "num": 30, "name": "Island", "win_optimal": true }, { "num": 59, "name": "Watery Grave", "win_optimal": true }, { "num": 25, "name": "Illusions of Grandeur", "win_optimal": true }, { "num": 36, "name": "Polluted Delta", "win_optimal": true }],
+  "ai_choice": { "index": 2, "num": 30, "name": "Island" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 2 of 2)"
+}
+},
+    { "chosen": 12, "cast_order": ["**", "land=Watery Grave", "cast=Gitaxian Probe"], "decision": {
+  "decision_index": 5,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 21, "name": "Gitaxian Probe", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 59, "name": "Watery Grave", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 55, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Polluted Delta; cast: Gitaxian Probe (pay 2 life), Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Gitaxian Probe", "Polluted Delta"], "actions": [{ "card": "Gitaxian Probe", "phyrexian_life": 2 }, { "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 1, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Gitaxian Probe", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Gitaxian Probe"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Gitaxian Probe" }] },
+    { "index": 2, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Gitaxian Probe (pay 2 life)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Gitaxian Probe"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Gitaxian Probe", "phyrexian_life": 2 }] },
+    { "index": 6, "summary": "land=Polluted Delta; cast: Gitaxian Probe", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Gitaxian Probe"], "actions": [{ "card": "Gitaxian Probe" }] },
+    { "index": 7, "summary": "land=Polluted Delta; cast: Gitaxian Probe (pay 2 life)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Gitaxian Probe"], "actions": [{ "card": "Gitaxian Probe", "phyrexian_life": 2 }] },
+    { "index": 8, "summary": "land=Polluted Delta; cast: Gitaxian Probe", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Gitaxian Probe"], "actions": [{ "card": "Gitaxian Probe" }] },
+    { "index": 9, "summary": "land=Polluted Delta; cast: Gitaxian Probe (pay 2 life)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Gitaxian Probe"], "actions": [{ "card": "Gitaxian Probe", "phyrexian_life": 2 }] },
+    { "index": 10, "summary": "land=Polluted Delta; cast: Gitaxian Probe (pay 2 life)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": ["Gitaxian Probe"], "actions": [{ "card": "Gitaxian Probe", "phyrexian_life": 2 }] },
+    { "index": 11, "summary": "land=Polluted Delta; cast: Gitaxian Probe (pay 2 life)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Gitaxian Probe"], "actions": [{ "card": "Gitaxian Probe", "phyrexian_life": 2 }] },
+    { "index": 12, "summary": "land=Watery Grave; cast: Gitaxian Probe", "declared_order_payability": "not_verified", "land": "Watery Grave", "casts": ["Gitaxian Probe"], "actions": [{ "card": "Gitaxian Probe" }] },
+    { "index": 13, "summary": "land=Watery Grave; cast: Gitaxian Probe (pay 2 life)", "declared_order_payability": "not_verified", "land": "Watery Grave", "casts": ["Gitaxian Probe"], "actions": [{ "card": "Gitaxian Probe", "phyrexian_life": 2 }] },
+    { "index": 14, "summary": "land=none; cast: Gitaxian Probe (pay 2 life)", "declared_order_payability": "not_verified", "land": null, "casts": ["Gitaxian Probe"], "actions": [{ "card": "Gitaxian Probe", "phyrexian_life": 2 }] },
+    { "index": 15, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 16, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 17, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 18, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": [], "actions": [] },
+    { "index": 19, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 20, "summary": "land=Watery Grave; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 21, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 3,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 6,
+  "type": "land_entry",
+  "source": "Watery Grave",
+  "turn": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 21, "name": "Gitaxian Probe", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 59, "name": "Watery Grave", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 55, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "pay_life": 2,
+  "reveal_types": [],
+  "heuristic_default": 1,
+  "note": "reply 1 to enter UNTAPPED (pay 2 life), or 0 to enter tapped. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 7,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 1, "card": "Preordain" }],
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Watery Grave", "idx": 0, "num": 59, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Preordain", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Gitaxian Probe"], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Watery Grave", "idx": 0, "num": 59, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Preordain", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Gitaxian Probe"], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 9, "decision": {
+  "decision_index": 9,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Watery Grave" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Bloodstained Mire" }, { "turn": 1, "kind": "fetch", "text": "opponent cracks Bloodstained Mire for Godless Shrine (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Watery Grave", "idx": 1, "num": 59, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Preordain", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }, { "num": 58, "name": "Watery Grave", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Gitaxian Probe"], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "land=Polluted Delta; cast: Preordain, Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Preordain", "Polluted Delta"], "actions": [{ "card": "Preordain" }, { "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 1, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Preordain", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Preordain"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Preordain" }] },
+    { "index": 4, "summary": "land=Polluted Delta; cast: Preordain", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Preordain"], "actions": [{ "card": "Preordain" }] },
+    { "index": 5, "summary": "land=Polluted Delta; cast: Preordain", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Preordain"], "actions": [{ "card": "Preordain" }] },
+    { "index": 6, "summary": "land=Polluted Delta; cast: Preordain", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": ["Preordain"], "actions": [{ "card": "Preordain" }] },
+    { "index": 7, "summary": "land=Polluted Delta; cast: Preordain", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Preordain"], "actions": [{ "card": "Preordain" }] },
+    { "index": 8, "summary": "land=Watery Grave; cast: Preordain", "declared_order_payability": "not_verified", "land": "Watery Grave", "casts": ["Preordain"], "actions": [{ "card": "Preordain" }] },
+    { "index": 9, "summary": "land=none; cast: Preordain", "declared_order_payability": "not_verified", "land": null, "casts": ["Preordain"], "actions": [{ "card": "Preordain" }] },
+    { "index": 10, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 11, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 12, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 13, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": [], "actions": [] },
+    { "index": 14, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 15, "summary": "land=Watery Grave; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 16, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 2,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 10,
+  "type": "scry",
+  "source": "Scry",
+  "turn": 2,
+  "away_zone": "bottom",
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Watery Grave", "idx": 1, "num": 59, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 58, "name": "Watery Grave", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Gitaxian Probe"], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "looked": [{ "name": "Donate", "is_land": false }, { "name": "Thoughtseize", "is_land": false }],
+  "heuristic_default": 3,
+  "options": [{ "index": 0, "label": "All to bottom", "shuffle": false, "top": [], "away": ["Donate", "Thoughtseize"] }, { "index": 1, "label": "Top: Donate  (rest to bottom)", "shuffle": false, "top": ["Donate"], "away": ["Thoughtseize"] }, { "index": 2, "label": "Top: Thoughtseize  (rest to bottom)", "shuffle": false, "top": ["Thoughtseize"], "away": ["Donate"] }, { "index": 3, "label": "Top: Donate, Thoughtseize", "shuffle": false, "top": ["Donate", "Thoughtseize"], "away": [] }, { "index": 4, "label": "Top: Thoughtseize, Donate", "shuffle": false, "top": ["Thoughtseize", "Donate"], "away": [] }],
+  "note": "reply an option index. Kept cards stay on top (listed order); the rest go to the bottom."
+}
+},
+    { "chosen": 5, "decision": {
+  "decision_index": 11,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Donate" }],
+  "reveals": [{ "turn": 2, "source": "Scry", "cards": [{ "name": "Donate", "disposition": "kept" }, { "name": "Thoughtseize", "disposition": "to the bottom" }] }],
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Watery Grave", "idx": 1, "num": 59, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 14, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 58, "name": "Watery Grave", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Gitaxian Probe", "Preordain"], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 1, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 5, "summary": "land=Watery Grave; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 6, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 12,
+  "type": "land_entry",
+  "source": "Watery Grave",
+  "turn": 2,
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Watery Grave", "idx": 1, "num": 59, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 14, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 58, "name": "Watery Grave", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Gitaxian Probe", "Preordain"], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "pay_life": 2,
+  "reveal_types": [],
+  "heuristic_default": 0,
+  "note": "reply 1 to enter UNTAPPED (pay 2 life), or 0 to enter tapped. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 13,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Watery Grave", "idx": 1, "num": 59, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 2, "num": 58, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 14, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Gitaxian Probe", "Preordain"], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 14,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Watery Grave", "idx": 1, "num": 59, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 2, "num": 58, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 14, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Gitaxian Probe", "Preordain"], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 12, "decision": {
+  "decision_index": 15,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Island" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 2, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Forest" }],
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Watery Grave", "idx": 2, "num": 59, "is_land": true, "taps": "UB" }, { "name": "Watery Grave", "idx": 3, "num": 58, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 32, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Gitaxian Probe", "Preordain"], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Donate"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Donate" }] },
+    { "index": 3, "summary": "land=Polluted Delta; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 4, "summary": "land=Polluted Delta; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 5, "summary": "land=Polluted Delta; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 6, "summary": "land=Island; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 7, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 8, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 9, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": [], "actions": [] },
+    { "index": 10, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 11, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 12, "summary": "land=Island; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Island", "casts": [], "actions": [] },
+    { "index": 13, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 2,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 16,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Island", "idx": 4, "num": 32, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 2, "num": 59, "is_land": true, "taps": "UB" }, { "name": "Watery Grave", "idx": 3, "num": 58, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Gitaxian Probe", "Preordain"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate"], "actions": [{ "card": "Donate" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 17,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Island", "idx": 4, "num": 32, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 2, "num": 59, "is_land": true, "taps": "UB" }, { "name": "Watery Grave", "idx": 3, "num": 58, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Gitaxian Probe", "Preordain"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate"], "actions": [{ "card": "Donate" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 35, "cast_order": ["**", "land=Polluted Delta", "cast=Illusions of Grandeur"], "decision": {
+  "decision_index": 18,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Ponder" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 3, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Stomping Ground (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Island", "idx": 5, "num": 32, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 3, "num": 59, "is_land": true, "taps": "UB" }, { "name": "Watery Grave", "idx": 4, "num": 58, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 25, "name": "Illusions of Grandeur", "cost": "{3}{U}", "mv": 4, "kind": "permanent" }, { "num": 37, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Gitaxian Probe", "Preordain"], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Donate" }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 1, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Donate" }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 6, "summary": "land=Polluted Delta; cast: Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Donate" }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 7, "summary": "land=Polluted Delta; cast: Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Donate" }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 8, "summary": "land=Polluted Delta; cast: Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": ["Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Donate" }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 9, "summary": "land=Polluted Delta; cast: Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": ["Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Donate" }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 10, "summary": "land=Polluted Delta; cast: Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Donate" }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 11, "summary": "land=Polluted Delta; cast: Donate (target: opponent), Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Donate", "Ponder"], "cast_order_canonical": ["Donate", "Ponder"], "actions": [{ "card": "Donate" }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 12, "summary": "land=Polluted Delta; cast: Donate (target: opponent), Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Donate", "Polluted Delta"], "actions": [{ "card": "Donate" }, { "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 13, "summary": "land=Polluted Delta; cast: Ponder, Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Ponder", "Polluted Delta"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }, { "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 14, "summary": "land=Polluted Delta; cast: Ponder, Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Ponder", "Polluted Delta"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }, { "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 15, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Illusions of Grandeur", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Illusions of Grandeur"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Illusions of Grandeur" }] },
+    { "index": 16, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Donate"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Donate" }] },
+    { "index": 17, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Ponder"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 18, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Ponder"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 27, "summary": "land=Polluted Delta; cast: Illusions of Grandeur", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Illusions of Grandeur"], "actions": [{ "card": "Illusions of Grandeur" }] },
+    { "index": 28, "summary": "land=Polluted Delta; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 29, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 30, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 31, "summary": "land=Polluted Delta; cast: Illusions of Grandeur", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": ["Illusions of Grandeur"], "actions": [{ "card": "Illusions of Grandeur" }] },
+    { "index": 32, "summary": "land=Polluted Delta; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 33, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 34, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 35, "summary": "land=Polluted Delta; cast: Illusions of Grandeur", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Illusions of Grandeur"], "actions": [{ "card": "Illusions of Grandeur" }] },
+    { "index": 36, "summary": "land=Polluted Delta; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 37, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 38, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 39, "summary": "land=Polluted Delta; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 40, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 41, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 42, "summary": "land=none; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": null, "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 43, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 44, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 45, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta"], "actions": [{ "card": "Polluted Delta", "src_num": 37, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 46, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 47, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": [], "actions": [] },
+    { "index": 48, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 49, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 50, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 12,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 19,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "lifegain", "text": "❤️ Illusions of Grandeur -- gain 20 life" }],
+  "mdfc_backs": [],
+  "me": { "life": 37, "battlefield": [{ "name": "Illusions of Grandeur", "idx": 7, "num": 25, "is_land": false }, { "name": "Island", "idx": 5, "num": 32, "tapped": true, "is_land": true }, { "name": "Island", "idx": 6, "num": 31, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 3, "num": 59, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 4, "num": 58, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 14, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Gitaxian Probe", "Polluted Delta", "Preordain"], "library_size": 49, "land_drops_left": 0, "life_gained_this_turn": 20 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 20,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 37, "battlefield": [{ "name": "Illusions of Grandeur", "idx": 7, "num": 25, "is_land": false }, { "name": "Island", "idx": 5, "num": 32, "tapped": true, "is_land": true }, { "name": "Island", "idx": 6, "num": 31, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 3, "num": 59, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 4, "num": 58, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 14, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Gitaxian Probe", "Polluted Delta", "Preordain"], "library_size": 49, "land_drops_left": 0, "life_gained_this_turn": 20 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 21,
+  "type": "echo",
+  "turn": 5,
+  "creature": "Illusions of Grandeur", "echo_cost": "{2} (cumulative upkeep {2} x 1 age counters)",
+  "perm_index": 8,
+  "heuristic_default": 1,
+  "mdfc_backs": [],
+  "me": { "life": 37, "battlefield": [{ "name": "Illusions of Grandeur", "idx": 8, "num": 25, "is_land": false, "counters": [{ "kind": "age", "label": "age", "count": 1 }] }, { "name": "Island", "idx": 6, "num": 32, "is_land": true, "taps": "U" }, { "name": "Island", "idx": 7, "num": 31, "is_land": true, "taps": "U" }, { "name": "Watery Grave", "idx": 4, "num": 59, "is_land": true, "taps": "UB" }, { "name": "Watery Grave", "idx": 5, "num": 58, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Gitaxian Probe", "Polluted Delta", "Preordain"], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "note": "reply 1 to pay the echo cost and keep this creature, 0 to let it be sacrificed."
+}
+},
+    { "chosen": 25, "cast_order": ["**", "land=Polluted Delta", "cast=Donate"], "decision": {
+  "decision_index": 22,
+  "main_ordinal": 7,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Flooded Strand" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 4, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Temple Garden (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 37, "battlefield": [{ "name": "Illusions of Grandeur", "idx": 8, "num": 25, "is_land": false, "counters": [{ "kind": "age", "label": "age", "count": 1 }] }, { "name": "Island", "idx": 6, "num": 32, "tapped": true, "is_land": true }, { "name": "Island", "idx": 7, "num": 31, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 4, "num": 59, "is_land": true, "taps": "UB" }, { "name": "Watery Grave", "idx": 5, "num": 58, "is_land": true, "taps": "UB" }], "vial_counters": [], "hand": [{ "num": 14, "name": "Donate", "cost": "{2}{U}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Flooded Strand", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Polluted Delta", "cost": "", "mv": 0, "kind": "land" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Gitaxian Probe", "Polluted Delta", "Preordain"], "library_size": 48, "land_drops_left": 1 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Polluted Delta; cast: Ponder, Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Ponder", "Polluted Delta"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }, { "card": "Polluted Delta", "src_num": 36, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 1, "summary": "land=Polluted Delta; cast: Ponder, Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Ponder", "Polluted Delta"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }, { "card": "Polluted Delta", "src_num": 36, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 2, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Donate"], "actions": [{ "card": "Polluted Delta", "src_num": 36, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Donate" }] },
+    { "index": 3, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Ponder"], "actions": [{ "card": "Polluted Delta", "src_num": 36, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 4, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield, Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta", "Ponder"], "actions": [{ "card": "Polluted Delta", "src_num": 36, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 11, "summary": "land=Flooded Strand; cast: Ponder, Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Ponder", "Flooded Strand"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }, { "card": "Flooded Strand", "src_num": 17, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 12, "summary": "land=Flooded Strand; cast: Ponder, Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Ponder", "Flooded Strand"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }, { "card": "Flooded Strand", "src_num": 17, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 13, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield, Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand", "Donate"], "actions": [{ "card": "Flooded Strand", "src_num": 17, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Donate" }] },
+    { "index": 14, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield, Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand", "Ponder"], "actions": [{ "card": "Flooded Strand", "src_num": 17, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 15, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield, Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand", "Ponder"], "actions": [{ "card": "Flooded Strand", "src_num": 17, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 19, "summary": "land=Polluted Delta; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 20, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 21, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 22, "summary": "land=Polluted Delta; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 23, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 24, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 25, "summary": "land=Polluted Delta; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 26, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 27, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 28, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 29, "summary": "land=Polluted Delta; cast: Ponder", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 30, "summary": "land=Flooded Strand; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 31, "summary": "land=Flooded Strand; cast: Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 32, "summary": "land=Flooded Strand; cast: Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 33, "summary": "land=Flooded Strand; cast: Donate (target: opponent)", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": ["Donate"], "actions": [{ "card": "Donate" }] },
+    { "index": 34, "summary": "land=Flooded Strand; cast: Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 35, "summary": "land=Flooded Strand; cast: Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 36, "summary": "land=Flooded Strand; cast: Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 37, "summary": "land=Flooded Strand; cast: Ponder", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 38, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 1 }] },
+    { "index": 39, "summary": "land=none; cast: Ponder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ponder"], "actions": [{ "card": "Ponder", "ponder_keep": 0 }] },
+    { "index": 40, "summary": "land=Polluted Delta; cast: Polluted Delta: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": ["Polluted Delta"], "actions": [{ "card": "Polluted Delta", "src_num": 36, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 41, "summary": "land=Flooded Strand; cast: Flooded Strand: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": ["Flooded Strand"], "actions": [{ "card": "Flooded Strand", "src_num": 17, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 42, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 43, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Swamp", "casts": [], "actions": [] },
+    { "index": 44, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 45, "summary": "land=Polluted Delta; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Polluted Delta", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 46, "summary": "land=Flooded Strand; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 47, "summary": "land=Flooded Strand; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "Watery Grave", "casts": [], "actions": [] },
+    { "index": 48, "summary": "land=Flooded Strand; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Flooded Strand", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 49, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 9,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 23,
+  "type": "target",
+  "source": "Donate",
+  "turn": 5,
+  "per_target_damage": 0, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 36, "battlefield": [{ "name": "Illusions of Grandeur", "idx": 8, "num": 25, "is_land": false, "counters": [{ "kind": "age", "label": "age", "count": 1 }] }, { "name": "Island", "idx": 6, "num": 32, "tapped": true, "is_land": true }, { "name": "Island", "idx": 7, "num": 31, "tapped": true, "is_land": true }, { "name": "Island", "idx": 9, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 4, "num": 59, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 5, "num": 58, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 17, "name": "Flooded Strand", "cost": "", "mv": 0, "kind": "land" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Gitaxian Probe", "Polluted Delta", "Polluted Delta", "Preordain"], "library_size": 47, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Choose the target(s) for Donate (up to 1). Default = the AI's pick."
+}
+},
+    { "chosen": 4, "decision": {
+  "decision_index": 24,
+  "type": "target",
+  "source": "Donate",
+  "turn": 5,
+  "loyalty": "a permanent you control, given to the target player",
+  "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 36, "battlefield": [{ "name": "Illusions of Grandeur", "idx": 8, "num": 25, "is_land": false, "counters": [{ "kind": "age", "label": "age", "count": 1 }] }, { "name": "Island", "idx": 6, "num": 32, "tapped": true, "is_land": true }, { "name": "Island", "idx": 7, "num": 31, "tapped": true, "is_land": true }, { "name": "Island", "idx": 9, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 4, "num": 59, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 5, "num": 58, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 17, "name": "Flooded Strand", "cost": "", "mv": 0, "kind": "land" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Gitaxian Probe", "Polluted Delta", "Polluted Delta", "Preordain"], "library_size": 47, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "legal_targets": [{ "kind": "permanent", "index": 4, "label": "Watery Grave (yours)" }, { "kind": "permanent", "index": 5, "label": "Watery Grave (yours)" }, { "kind": "permanent", "index": 6, "label": "Island (yours)" }, { "kind": "permanent", "index": 7, "label": "Island (yours)" }, { "kind": "permanent", "index": 8, "label": "Illusions of Grandeur (yours)" }, { "kind": "permanent", "index": 9, "label": "Island (yours)" }],
+  "heuristic_default": 4,
+  "options": [{ "index": 0, "label": "Watery Grave (yours)", "targets": [{ "kind": "permanent", "index": 4 }] }, { "index": 1, "label": "Watery Grave (yours)", "targets": [{ "kind": "permanent", "index": 5 }] }, { "index": 2, "label": "Island (yours)", "targets": [{ "kind": "permanent", "index": 6 }] }, { "index": 3, "label": "Island (yours)", "targets": [{ "kind": "permanent", "index": 7 }] }, { "index": 4, "label": "Illusions of Grandeur (yours)", "targets": [{ "kind": "permanent", "index": 8 }] }, { "index": 5, "label": "Island (yours)", "targets": [{ "kind": "permanent", "index": 9 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index) -- the permanent this ability (Donate) targets. It is a permanent you control, given to the target player. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 25,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 5, "kind": "trigger", "text": "Donate: the opponent gains control of Illusions of Grandeur" }],
+  "mdfc_backs": [],
+  "me": { "life": 36, "battlefield": [{ "name": "Island", "idx": 6, "num": 32, "tapped": true, "is_land": true }, { "name": "Island", "idx": 7, "num": 31, "tapped": true, "is_land": true }, { "name": "Island", "idx": 9, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 4, "num": 59, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 5, "num": 58, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 17, "name": "Flooded Strand", "cost": "", "mv": 0, "kind": "land" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Donate", "Gitaxian Probe", "Polluted Delta", "Polluted Delta", "Preordain"], "library_size": 47, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Illusions of Grandeur", "idx": 8, "num": 25, "is_land": false, "counters": [{ "kind": "age", "label": "age", "count": 1 }] }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 26,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 36, "battlefield": [{ "name": "Island", "idx": 6, "num": 32, "tapped": true, "is_land": true }, { "name": "Island", "idx": 7, "num": 31, "tapped": true, "is_land": true }, { "name": "Island", "idx": 9, "num": 30, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 4, "num": 59, "tapped": true, "is_land": true }, { "name": "Watery Grave", "idx": 5, "num": 58, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 17, "name": "Flooded Strand", "cost": "", "mv": 0, "kind": "land" }, { "num": 40, "name": "Ponder", "cost": "{U}", "mv": 1, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Donate", "Gitaxian Probe", "Polluted Delta", "Polluted Delta", "Preordain"], "library_size": 47, "land_drops_left": 0 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Illusions of Grandeur", "idx": 8, "num": 25, "is_land": false, "counters": [{ "kind": "age", "label": "age", "count": 1 }] }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ],
+  "final_events": [
+    { "turn": 5, "kind": "trigger", "text": "Illusions of Grandeur (opponent's upkeep): age counter 2 -- the opponent does not pay; sacrificed" },
+    { "turn": 5, "kind": "lifeloss", "text": "🩸 Illusions of Grandeur left the battlefield: the opponent loses 20 life (16→-4)" }
+  ]
+}
