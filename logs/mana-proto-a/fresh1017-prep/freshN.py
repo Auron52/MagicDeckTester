@@ -19,11 +19,12 @@ root = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
 s8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
 outdir = s8 / os.environ['FRESH_NAME']
 outdir.mkdir()
-binary = s8 / 'mtg-i129-pgo'
-SHA = '590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480'
+# FRESH_BINARY / FRESH_BINARY_SHA / FRESH_SRC_TREE / FRESH_SRC_COMMIT: a later frozen build (default: canonical i129).
+binary = Path(os.environ.get('FRESH_BINARY', str(s8 / 'mtg-i129-pgo')))
+SHA = os.environ.get('FRESH_BINARY_SHA', '590ebeb95ec0320a0dada4394b77bda6fc2aab008fb2ed9b7e9f812b3a037480')
 assert hashlib.sha256(binary.read_bytes()).hexdigest() == SHA
 src_tree = subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD:src'], text=True).strip()
-assert src_tree == '05d13aa249401592b75f83181f08d1891bbc930e', src_tree
+assert src_tree == os.environ.get('FRESH_SRC_TREE', '05d13aa249401592b75f83181f08d1891bbc930e'), src_tree
 assert subprocess.check_output(['git', '-C', str(root), 'status', '--porcelain', '--', 'src', 'decks'], text=True) == ''
 
 prior = json.loads((s8 / 'whole798' / 'manifest.json').read_text())['jobs']
@@ -79,7 +80,7 @@ workers = int(os.environ.get('FRESH_WORKERS', nproc))
 cap = os.environ.get('FRESH_RSS_CAP_GB', '40')
 meta = dict(status='RUNNING', started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
             driver_pid=os.getpid(), binary=str(binary), binary_sha256=SHA,
-            source_commit='adb758cff117e2cec0286e27b4b67bc3f47f13b0', source_tree=src_tree,
+            source_commit=os.environ.get('FRESH_SRC_COMMIT', 'adb758cff117e2cec0286e27b4b67bc3f47f13b0'), source_tree=src_tree,
             nproc=nproc, workers=workers, rss_cap_gb=float(cap), jobs=len(jobs), games=sum(j['games'] for j in jobs),
             seed_base=SEED, games_per_arm=CHUNKS * PER, decks=sorted(d for d in tmpl if ONLY is None or d in ONLY),
             inputs={str(f.relative_to(root)): hashlib.sha256(f.read_bytes()).hexdigest() for f in inputs},
