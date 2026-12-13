@@ -5526,6 +5526,82 @@ bool ScaledLandGrowerOrder(const GameState& state, const std::vector<Action>& ac
     return moved;
 }
 
+// RULE D'S SPECIAL CASE: A STORM LIFE GAIN (Weather the Storm) with an Alchemist out. USER 2026-12-13: "Weather
+// the storm is a special case. It should be cast as late as we can, but before the Alchemist tap or alternatively
+// after one other spell should also work. We should adjust it one of these two ways and these only. Putting it
+// either last or first is not correct." and "Weather the storm for 6 life/mana is a good play and should handle our
+// needs generally. Usually you can't cast it after 2 spells anyway. I don't think it will lose any lines, though we
+// could compare the two options."
+//   and: "the more general rule is 'cast it before tapping alchemist'. You can always keep that as the bar even if
+//   we end up choosing a cheaper option."
+//   THE BAR (both shapes): the line pays and the Alchemist's first tap, if the line taps it at all, comes AFTER
+//            Weather (LifeScaledOrderWalkTap).
+//   DEFAULT: after one other spell -- the earliest slot of its section with at least one spell cast before it this
+//            turn (storm 1: two copies, 6 life, so the Alchemist taps for 6) -- when that slot meets the bar;
+//            otherwise the latest slot that does.
+//   MTG_MANA_IDEAL_WEATHER_LATE=1 (DEFAULT OFF, the comparison arm): the latest slot that meets the bar, a slot
+//            where the line taps the Alchemist after Weather (a line that never taps it has no "before the tap").
+//   When no slot meets the bar, the after-one-spell slot.
+// Neither shape ever puts it first (storm 0); the late arm never puts it after the Alchemist's tap, so never last in
+// a line that taps the Alchemist. Moves stay inside the cast section (barriers are never crossed). Returns true when
+// the order changed.
+static bool MtgManaIdealWeatherLate()
+{
+    static const bool on = EnvOn("MTG_MANA_IDEAL_WEATHER_LATE");   // DEFAULT OFF (comparison arm)
+    return heurarm::Flag(heurarm::MANA_IDEAL_WEATHER_LATE, on);
+}
+static bool PlaceStormGain(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order,
+                           std::size_t start, std::size_t end, int id)
+{
+    const auto at = std::find(order.begin() + static_cast<std::ptrdiff_t>(start),
+                              order.begin() + static_cast<std::ptrdiff_t>(end), id);
+    if (at == order.begin() + static_cast<std::ptrdiff_t>(end) || end - start < 2) { return false; }
+    const std::size_t from = static_cast<std::size_t>(at - order.begin());
+    std::vector<int> base = order;
+    base.erase(base.begin() + static_cast<std::ptrdiff_t>(from));
+    // Spells cast this turn ahead of slot q of `base` (q = the insertion index).
+    auto storm_before = [&](std::size_t q)
+    {
+        int k = state.spells_cast_this_turn;
+        for (std::size_t i = 0; i < q; ++i)
+        { if (acts[static_cast<std::size_t>(base[i])].kind == Action::Kind::CastFromHand) { ++k; } }
+        return k;
+    };
+    auto with = [&](std::size_t q)
+    {
+        std::vector<int> t = base;
+        t.insert(t.begin() + static_cast<std::ptrdiff_t>(q), id);
+        return t;
+    };
+    // Insertion slots inside the section: [start, end - 1] of `base` (end - 1 = after the section's last cast).
+    std::size_t pick = from;
+    bool found = false;
+    std::size_t first_storm = end;   // the after-one-spell slot
+    for (std::size_t q = start; q <= end - 1; ++q) { if (storm_before(q) >= 1) { first_storm = q; break; } }
+    const bool late = MtgManaIdealWeatherLate();
+    if (!late && first_storm != end)
+    {
+        int tap = -1;
+        if (LifeScaledOrderWalkTap(state, acts, with(first_storm), &tap) < 0
+            && (tap < 0 || tap > static_cast<int>(first_storm))) { pick = first_storm; found = true; }
+    }
+    if (!found)
+    {
+        for (std::size_t q = end; q-- > start;)   // latest slot first
+        {
+            if (storm_before(q) < 1) { break; }   // earlier slots only have fewer spells ahead
+            const std::vector<int> t = with(q);
+            int tap = -1;
+            if (LifeScaledOrderWalkTap(state, acts, t, &tap) < 0 && tap > static_cast<int>(q))
+            { pick = q; found = true; break; }
+        }
+    }
+    if (!found && first_storm != end) { pick = first_storm; found = true; }
+    if (!found || pick == from) { return false; }
+    order = with(pick);
+    return true;
+}
+
 bool ApplyManaIdealCastArrangement(const GameState& state, const std::vector<Action>& acts,
                                    std::vector<int>& order, int* conflicts)
 {
@@ -5539,6 +5615,7 @@ bool ApplyManaIdealCastArrangement(const GameState& state, const std::vector<Act
     {
         const CardDefinition* def = nullptr;
         bool aura = false, rock = false, untapper = false, gain = false, plain = false;
+        bool storm_gain = false;   // Weather the Storm: rule D's special case (placed below, not by D's edges)
         int host_tapped = -1; // unknown hosts stay out of case C
     };
     auto info = [&](int i)
@@ -5554,6 +5631,7 @@ bool ApplyManaIdealCastArrangement(const GameState& state, const std::vector<Act
             && !p.is_filter && !p.ramp_filter && !p.any_color_filter && !p.creature_mana_only;
         c.untapper = p.etb_untap_lands > 0;
         c.gain = p.cast_lifegain > 0 && (c.def->card.IsInstant() || c.def->card.IsSorcery());
+        c.storm_gain = c.gain && p.storm;
         c.plain = !c.aura && !p.mana_rock && c.def->tmpl != CardTemplate::ManaDork && !c.untapper
             && !c.gain && !IsManaRitual(*c.def) && p.etb_creates_treasures == 0 && p.creates_treasures == 0
             && p.reduces_spell_color.empty() && p.reduces_spell_subtype.empty() && !p.grants_haste;
@@ -5624,8 +5702,11 @@ bool ApplyManaIdealCastArrangement(const GameState& state, const std::vector<Act
                 if (cs[a].aura && cs[b].untapper) { before(a, b); }
                 if (cs[a].untapper && cs[b].plain) { before(a, b); }
                 // D: improve the lands before the life gain which improves the Alchemist's later tap.
-                if (cs[a].aura && cs[b].gain) { before(a, b); }
-                if (life_source && cs[a].gain && (cs[b].plain || cs[b].untapper)) { before(a, b); }
+                // A storm life gain (Weather the Storm) is D's special case with an Alchemist out: it takes no
+                // D edge and is placed after the sort (PlaceStormGain below).
+                const bool storm_a = life_source && cs[a].storm_gain, storm_b = life_source && cs[b].storm_gain;
+                if (cs[a].aura && cs[b].gain && !storm_b) { before(a, b); }
+                if (life_source && cs[a].gain && !storm_a && (cs[b].plain || cs[b].untapper)) { before(a, b); }
                 if (cs[a].aura && cs[b].plain)
                 {
                     const Action& aura = acts[static_cast<std::size_t>(order[start + a])];
@@ -5665,8 +5746,12 @@ bool ApplyManaIdealCastArrangement(const GameState& state, const std::vector<Act
         }
         else
         {
+            std::vector<int> storm_ids;   // the section's storm life gains, by action id (cs is pre-sort)
+            if (life_source)
+            { for (std::size_t k = 0; k < n; ++k) { if (cs[k].storm_gain) { storm_ids.push_back(order[start + k]); } } }
             for (std::size_t k = 0; k < n; ++k)
             { if (order[start + k] != sorted[k]) { order[start + k] = sorted[k]; moved = true; } }
+            for (int id : storm_ids) { moved |= PlaceStormGain(state, acts, order, start, end, id); }
         }
         start = end;
     }
@@ -6949,10 +7034,12 @@ static Color WalkBurstColour(const ManaPool& pool, const ManaCost& cost, const M
 // the hold and, with several hosts, tries every release order.
 static int ExactOrderWalkOnce(const GameState& state, const std::vector<Action>& acts,
                               const std::vector<int>& order, std::vector<char>* paid,
-                              bool life_scaled, bool* scaled_early, const PoLandAuraHold* la_in)
+                              bool life_scaled, bool* scaled_early, const PoLandAuraHold* la_in,
+                              int* scaled_tap = nullptr)
 {
     if (paid != nullptr) { paid->assign(order.size(), 0); }
     if (scaled_early != nullptr) { *scaled_early = false; }
+    if (scaled_tap != nullptr) { *scaled_tap = -1; }
     int first_fail = -1;
     // MTG_SAC_FODDER_MENU: under PayableCastOrderCore's fodder pass the bodies are modelled by the walk
     // (PoSacFodderWalk, FirstUnpayablePosImpl's model), so a live outlet's pool is built fodder-free. Without
@@ -7110,6 +7197,7 @@ static int ExactOrderWalkOnce(const GameState& state, const std::vector<Action>&
                 feed.Release(pool);   // the burst can feed a held ramp filter
                 --scaled_left;
                 if (scaled_early != nullptr && pos <= last_life_pos) { *scaled_early = true; }
+                if (scaled_tap != nullptr && *scaled_tap < 0) { *scaled_tap = pos; }
             }
             if (!pool.CanPay(cost) && !sfw.TryEat(pool, cost))   // MTG_SAC_FODDER_MENU: fodder last
             {
@@ -7181,13 +7269,14 @@ static int ExactOrderWalkOnce(const GameState& state, const std::vector<Action>&
 
 static int ExactOrderWalkImpl(const GameState& state, const std::vector<Action>& acts,
                               const std::vector<int>& order, std::vector<char>* paid,
-                              bool life_scaled = false, bool* scaled_early = nullptr)
+                              bool life_scaled = false, bool* scaled_early = nullptr,
+                              int* scaled_tap = nullptr)
 {
     // A LAND AURA's host (MTG_PO_LAND_AURA_HOLD; PoLandAuraHoldFor): out of the pool until a cast needs
     // it, then its tap plus the bonus of every Aura of the order resolved on it by then.
     PoLandAuraHold la;
     const bool held = PoLandAuraHoldFor(state, acts, order, la) != nullptr;
-    if (!held) { return ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, nullptr); }
+    if (!held) { return ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, nullptr, scaled_tap); }
     // MTG_PO_LAND_AURA_UNHELD: an order the held walks refuse may still pay with every host an ordinary source (a
     // host tapped before its Aura resolves; the bonus goes unused). The held verdict is reported when neither pays.
     auto unheld = [&]() -> bool
@@ -7197,7 +7286,7 @@ static int ExactOrderWalkImpl(const GameState& state, const std::vector<Action>&
         std::vector<char>* pm = paid != nullptr ? &scratch : nullptr;
         if (pm != nullptr) { scratch = *paid; }
         bool se = scaled_early != nullptr ? *scaled_early : false;
-        if (ExactOrderWalkOnce(state, acts, order, pm, life_scaled, scaled_early != nullptr ? &se : nullptr, nullptr) >= 0)
+        if (ExactOrderWalkOnce(state, acts, order, pm, life_scaled, scaled_early != nullptr ? &se : nullptr, nullptr, scaled_tap) >= 0)
         { return false; }
         if (paid != nullptr) { *paid = scratch; }
         if (scaled_early != nullptr) { *scaled_early = se; }
@@ -7205,14 +7294,14 @@ static int ExactOrderWalkImpl(const GameState& state, const std::vector<Action>&
     };
     if (la.prio.size() < 2)
     {
-        const int r = ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, &la);
+        const int r = ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, &la, scaled_tap);
         return (r >= 0 && unheld()) ? -1 : r;
     }
     // Several hosts: the order pays if SOME release order pays it; otherwise report the identity order's walk.
     const bool any = PoLandAuraWalkAnyRelease(&la, [&]
-    { return ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, &la) < 0; });
+    { return ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, &la, scaled_tap) < 0; });
     if (any) { return -1; }
-    const int r = ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, &la);
+    const int r = ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, &la, scaled_tap);
     return (r >= 0 && unheld()) ? -1 : r;
 }
 
@@ -7232,6 +7321,12 @@ int LifeScaledOrderWalk(const GameState& state, const std::vector<Action>& acts,
                         bool* scaled_early)
 {
     return ExactOrderWalkImpl(state, acts, order, nullptr, /*life_scaled=*/true, scaled_early);
+}
+
+int LifeScaledOrderWalkTap(const GameState& state, const std::vector<Action>& acts, const std::vector<int>& order,
+                           int* first_tap)
+{
+    return ExactOrderWalkImpl(state, acts, order, nullptr, /*life_scaled=*/true, nullptr, first_tap);
 }
 
 bool MergeBreakpointLeftovers(const GameState& state, std::vector<Action>& cont, bool& cont_searched,

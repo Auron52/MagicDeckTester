@@ -541,6 +541,10 @@ int ExactOrderPaidMask(const GameState& state, const std::vector<Action>& action
 // unpayable position, -1 when every cast pays.
 int LifeScaledOrderWalk(const GameState& state, const std::vector<Action>& actions, const std::vector<int>& order,
                         bool* scaled_early);
+// The same walk, reporting the order position whose cast first tapped a held life-scaled source
+// (`first_tap`, -1 when none tapped). Used by the ideal arrangement's Weather the Storm placement.
+int LifeScaledOrderWalkTap(const GameState& state, const std::vector<Action>& actions, const std::vector<int>& order,
+                           int* first_tap);
 
 // BREAKPOINT LEFTOVERS (DecisionProvider::MergesBreakpointLeftovers; docs/design/dragonstorm-user-cast-
 // order.md). When a breakpoint fires in the middle of a cast list, the list's remaining casts (the

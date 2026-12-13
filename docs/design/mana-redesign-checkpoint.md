@@ -154,6 +154,33 @@ jobs; `resume1018.py` (24 workers, recorded exception) re-ran both arms of the 6
 one game, no cheap exact proof is in view, and the handoff itself says not to grow a generic search
 rewrite around one seed. Re-open only if fresh1017 shows a systematic Cyclone/Gods deficit.
 
+**Session 2026-12-13 09:20 UTC -- USER answers and work in flight:**
+- **USER ruling on rule D / Weather the Storm (verbatim):** "Yes, Weather the storm is a special case. It should be cast
+  as late as we can, but before the Alchemist tap or alternatively after one other spell should also work. We should
+  adjust it one of these two ways and these only. Putting it either last or first is not correct." / "Weather the storm
+  for 6 life/mana is a good play and should handle our needs generally. Usually you can't cast it after 2 spells anyway.
+  I don't think it will lose any lines, though we could compare the two options." / "Maybe in a rare case it could lose
+  a line where you need 7 mana from Alchemist, but were able to play a couple of cheap spells early. Something like
+  Living wish with only G remaining for the untapper, play the untapper and then untap. Seems unlikely to come up often
+  if at all." / "But yes, the more general rule is 'cast it before tapping alchemist'. You can always keep that as the
+  bar even if we end up choosing a cheaper option."
+- **Implemented (this commit, ManaPayment.cpp PlaceStormGain + LifeScaledOrderWalkTap; heurarm
+  MANA_IDEAL_WEATHER_LATE):** with an Alchemist out, a storm life gain takes no rule-D edge; default slot = after one
+  other spell if the walk pays and the Alchemist's first tap is after it, else the latest slot that meets that bar;
+  MTG_MANA_IDEAL_WEATHER_LATE=1 (comparison arm) = latest slot before the first tap. Never first. Only reachable with
+  A's ideal order (trial arm), only AA moves.
+- Build: Release i133 in progress (log S8/build-weather.log). Then: copy build/Release/mtg to S8/mtg-i133-weather,
+  small-lane smoke `WX_NAME=weather1037s WX_CHUNKS=3 WX_OLD_CHUNKS=3 WX_WORKERS=2 WX_LANE=small python3
+  logs/mana-proto-a/fresh1017-prep/weather1037.py`, then after fresh1036 the full comparison (default vs late vs A@HEAD
+  = fixpop1033, 14,000 AA games/arm) with `weather1037.py` through heavy_run.
+- **USER on the Goblins refusal memo:** "Okay, I'll let you keep working on it. Obviously we want to optimize, but not
+  to give up useful lines." An Opus agent is building it in worktree mana-proto-a-cpu (branch
+  wip/mana-proto-a-cpu-20261213), scratch S8/memo1038/ (handoff.md there if it hands off). Bar: byte-identical games
+  and units, check mode 0 mismatches, real Goblins CPU saving; else rejected.
+- The old Claude session (pid 8379) is gone; nothing owed.
+- fresh1036 still running (b2h0nloap; cron 9a41a437).
+- Note: scripts/box_lane.sh is not executable on this mount; call it as `bash scripts/box_lane.sh`.
+
 ## Current source and validation
 
 Published host fix **205074f8a4063001192b2c766c4503ea4a27f102**, parent7589.

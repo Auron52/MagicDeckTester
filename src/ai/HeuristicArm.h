@@ -1219,6 +1219,7 @@ enum Slot : int
     MANA_SOLVER_AUGMENT_EXT,  // MTG_MANA_SOLVER_AUGMENT_EXT  augment's extension: the choice DFS after the direct one-flow route (manasolve/Play.h; default ON within augment; =0 -> the direct route only)
     MANA_PLAN_CERT,           // MTG_MANA_PLAN_CERT  A-admitted final plans use a verified whole-line payment certificate in both apply worlds (EXPERIMENTAL, default OFF)
     MANA_IDEAL_ORDER,         // MTG_MANA_IDEAL_ORDER  mana-redesign approved ideal cast order, shared by A and both apply worlds (EXPERIMENTAL, default OFF)
+    MANA_IDEAL_WEATHER_LATE,  // MTG_MANA_IDEAL_WEATHER_LATE  ideal order's Weather the Storm slot: as late as it can go before the Alchemist's first tap, instead of after one other spell (comparison arm, DEFAULT OFF; USER 2026-12-13)
     MANA_NATIVE_TAIL,         // MTG_MANA_NATIVE_TAIL  experimental provider policy: native mana generation only beyond horizon; actual search and payment retain A (DEFAULT OFF)
     AA_HOLD_EARLY_LIFE,       // MTG_AA_HOLD_EARLY_LIFE  prototype: hold this deck's pure life spells without a tap-eligible Alchemist (DEFAULT OFF)
     EDF_HOLD_EARLY_UNTAPPERS, // MTG_EDF_HOLD_EARLY_UNTAPPERS prototype provider policy (DEFAULT OFF)
@@ -2389,6 +2390,7 @@ inline const char* Name(int slot)
         "MTG_MANA_SOLVER_AUGMENT_EXT",
         "MTG_MANA_PLAN_CERT",
         "MTG_MANA_IDEAL_ORDER",
+        "MTG_MANA_IDEAL_WEATHER_LATE",
         "MTG_MANA_NATIVE_TAIL",
         "MTG_AA_HOLD_EARLY_LIFE",
         "MTG_EDF_HOLD_EARLY_UNTAPPERS",
