@@ -163,3 +163,24 @@ TEST_CASE("EDF d0: the payer-checked land-Aura plan is cast in full (MTG_SOLVE_A
         CHECK_MESSAGE(!still, nm, " was declared but not cast");
     }
 }
+
+TEST_CASE("Aura cast legality: a land Aura's named host must still be a legal target (CR 303.4a, 601.2c)")
+{
+    EnsureCardsAp();
+    GameState s;
+    s.active_player_index = 0;
+    auto put = [&](const char* name, int number, int host = 0)
+    {
+        Permanent p; p.card = PhAp(name, number); p.owner_index = p.controller_index = 0;
+        p.aura_attached_to = host; s.battlefield.push_back(p);
+    };
+    put("Brushland", 9);
+    put("Adarkar Wastes", 2);
+    const CardDefinition& trace = *CardDatabase::Instance().Lookup("Trace of Abundance");
+    CHECK(AuraSpellCastLegal(s, 0, trace, 9));
+    CHECK(AuraSpellCastLegal(s, 0, trace, 0));            // unset host: some legal land exists
+    put("Trace of Abundance", 48, 9);                      // Brushland now has shroud
+    CHECK_FALSE(AuraSpellCastLegal(s, 0, trace, 9));       // no longer targetable: the cast is illegal
+    CHECK(AuraSpellCastLegal(s, 0, trace, 2));
+    CHECK_FALSE(AuraSpellCastLegal(s, 0, trace, 777));     // not a land on the battlefield
+}
