@@ -1205,3 +1205,19 @@ S=/workspaces/MagicDeckTester/build/scratch/duel. control-mode = dfff69fa1 (nck 
   after e2e passes (default yes). Note: a viewer agent dropped the primary's stash by mistake; restored as stash@{0}
   (dafbc5497) -- stashes are repo-wide, never `git stash drop` by index from a worktree.
 - **Then**: set3 (105 seed pairs, identity-checked) after EE defence lands -> tell the USER; stack plan M1 + S0.
+
+## USER rulings 12-13 ~02:30 UTC (verbatim) and what the parent did
+- K: "I'm not entirely sure what samples per decision means here, but if it means the number of unknown card samples we take it has to be higher than 1. It's not clear to me whether even 4 is enough, but it would be much closer. We may need something higher like 8, but this is something we need to spend time testing and determining based on results and I'll also provide my own feedback on once I'm looking at games. I don't want to see a lot of bad decisions caused by not sampling enough."
+  - Done: the K A/B (nckK) relaunched as `build/scratch/duel/nckK/chain2.sh` (PID 4113170) with arms K8 / K4 / K1
+    (manifest2.json; KE dropped since both sides sample); --resume kept the 260 finished K4 jobs. nice 10 so lane
+    jobs go first. Markers nckK/ab/DONE | STOPPED; report `python3 build/scratch/duel/nckK/rep.py .../ab/batch.err`.
+  - Interim default: K = 4 (USER: > 1; 4 "much closer"). K=1 is no longer a candidate. set3 is generated at K = 4.
+    4 vs 8 (or higher) is decided from results + the USER's own viewing; never settle it without the USER.
+  - Planned measure besides win rate: a K-convergence probe (re-solve recorded decision points at K = 4 / 8 / 16 / 32,
+    count how often the chosen action differs from the K = 32 choice) -- the direct count of "bad decisions caused by
+    not sampling enough".
+- EE defence in the opponent's model: "3. Yes, it should." -> the opponent's search models EE's Wave defence (exile in
+  response, Wave guarding Wave / Opalescence) -- part of the stack work, M1 + S0.
+- Silvergill DRAW-log fix and split-viewer default: the USER did not know what they meant; explained in chat. Silvergill
+  is a log-only fix (play unchanged, digests move) -- landed with the normal GT accept; the split viewer is how
+  "the duel-viewer acts the same as normal play" -- becomes the default once its gates pass.
