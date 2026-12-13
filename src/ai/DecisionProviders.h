@@ -4780,6 +4780,15 @@ public:
     bool RestrictsSelectedPrefixActions() const override;
     bool SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
                                        const std::vector<int>& sel, bool is_pre_combat) const override;
+    // The ORCHARD READER FOLD (MTG_STUFFY_ORCHARD_READER_FOLD, DEFAULT ON; DecisionProviders.cpp has the proof): an
+    // Orchard pre-tap whose plan casts no sweeper is dominated by the same plan without it.
+    bool CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
+                                     bool is_pre_combat) const override;
+    // Greedy-only (d0 runner / beyond-horizon playout): credit the Spirits an Orchard prefix puts in front of Chain
+    // Reaction (MTG_STUFFY_ORCHARD_CHAIN_CREDIT, DEFAULT ON).
+    bool HasGreedyPrefixValueAdjustment() const override;
+    int GreedyPrefixValueAdjustment(const GameState& before, const GameState& prefix, const std::vector<Action>& cands,
+                                    const std::vector<int>& sel, bool is_pre_combat) const override;
     bool PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands,
                            const std::vector<int>& sel, bool projected_lethal) const override;
     std::optional<MainPhase> MainPhaseOverride(const GameState& s, const CardDefinition& def) const override;

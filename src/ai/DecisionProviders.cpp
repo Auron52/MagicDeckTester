@@ -3731,8 +3731,82 @@ static bool StuffyCollectedActionAllowedOnBoard(const GameState& s, const Action
         >= s.players[static_cast<std::size_t>(1 - s.active_player_index)].life;
 }
 
+// THE ORCHARD READER FOLD (MTG_STUFFY_ORCHARD_READER_FOLD, DEFAULT ON; a sound fold, not a heuristic; 2026-12-13,
+// docs/design/orchard-deck-slowdown-recovery.md). USER: "If we need the mana in main 1 we create the token then. If we
+// don't we create it at the beginning of main 2, since all of our sweepers (that care about opponent creatures) are
+// cast there." An explicit Forbidden Orchard pre-cast tap (IsOrchardPreCastTap: it runs before every cast of its plan)
+// differs from leaving that Orchard to the payer only in WHEN its Spirit appears. In this deck the only readers of the
+// opposing creature count are the sweepers (Blasphemous Act's cost, Chain Reaction's X, and the Shaman en-Kor pulls
+// and reflections they drive); the goldfish opponent's Spirits never block or attack. So a plan that taps an Orchard
+// and casts no sweeper (call it A) is dominated by the same plan without the tap (B): B's payer may tap the same
+// Orchard for the same mana (the identical board), and if it pays from another source instead, B keeps the Orchard
+// untapped, which can still tap for any colour plus the same Spirit before the next sweeper (a pre-cast tap in that
+// plan, or a breakpoint continuation's) and otherwise makes it at last priority before our next untap
+// (MTG_ORCHARD_LAST_PRIORITY_TAP). Every Spirit that A puts in front of a reader, B can put there too. Hence:
+//   * SelectedPrefixActionsAllowed / CollectedOrchardTailAllowed drop an Orchard pre-tap whose plan casts no sweeper;
+//   * CollectedActionAllowed does not even collect the tap when no sweeper this phase could be cast: none in hand, or
+//     main 1 under the USER's main split with no sweeper passing the (optimistic, all-Orchards-tapped) lethal
+//     exception -- the same test the sweeper's own main-1 admission makes.
+// Never consulted under human play (the viewer keeps every tap); lifted with the provider prunes (DecisionUnpruned).
+static bool StuffyOrchardReaderFoldOn()
+{
+    static const bool on = EnvOn("MTG_STUFFY_ORCHARD_READER_FOLD", true);   // DEFAULT ON; =0 collects every tap
+    return heurarm::Flag(heurarm::STUFFY_ORCHARD_READER_FOLD, on) && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+static bool StuffyCastsSweeper(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { return false; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr && StuffyIsCreatureSweeper(*d);
+}
+
+// Could any sweeper be cast in this phase (the collection-time half of the fold)? Main 2, or main 1 without the
+// split: any sweeper in hand. Main 1 under the split: one whose lethal exception holds with every untapped Orchard
+// tapped (the optimistic bound the sweeper's own collection uses).
+static bool StuffyOrchardTapHasReader(const GameState& s, bool is_pre_combat)
+{
+    std::vector<const CardDefinition*> sweepers;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && StuffyIsCreatureSweeper(*d)) { sweepers.push_back(d); }
+    }
+    if (sweepers.empty()) { return false; }
+    if (!is_pre_combat || !StuffyMainSplitOn()) { return true; }
+    if (!StuffySplitLethalM1On()) { return false; }
+    GameState all = s;
+    std::vector<Action> taps;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.tapped) { continue; }
+        const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+        if (pd == nullptr || !pd->params.taps_spawn_opp_token) { continue; }
+        const HumanPreTapOffer offer = HumanPreTapOfferFor(s, p);
+        if (offer.free_faces.empty()) { continue; }
+        Action tap;
+        tap.kind = Action::Kind::BankManaTap;
+        tap.card_name = p.card.m_name;
+        tap.sac_source_id = p.card.m_number;
+        tap.chosen_float_color = std::string(1, offer.free_faces.front());
+        if (TurnSolver::IsOrchardPreCastTap(tap)) { taps.push_back(std::move(tap)); }
+    }
+    if (!taps.empty() && !TurnSolver::ApplyOrchardPreCastTaps(all, taps)) { all = s; }
+    for (const CardDefinition* d : sweepers)
+    {
+        Action cast;
+        cast.kind = Action::Kind::CastFromHand;
+        cast.card_name = d->card.m_name;
+        cast.def = d;
+        if (StuffyCollectedActionAllowedOnBoard(all, cast, is_pre_combat)) { return true; }
+    }
+    return false;
+}
+
 bool StuffyDollProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
 {
+    if (a.kind == Action::Kind::BankManaTap && StuffyOrchardReaderFoldOn() && TurnSolver::IsOrchardPreCastTap(a))
+    { return StuffyOrchardTapHasReader(s, is_pre_combat); }
     if (StuffyCollectedActionAllowedOnBoard(s, a, is_pre_combat)) { return true; }
     // Optimistic COLLECTION only: keep a main-1 sweeper whose existing lethal exception could
     // become true after legal pre-cast Orchard taps. The selected-prefix hook below rechecks the
@@ -3764,10 +3838,71 @@ bool StuffyDollProvider::CollectedActionAllowed(const GameState& s, const Action
         && StuffyCollectedActionAllowedOnBoard(prefix, a, is_pre_combat);
 }
 
-bool StuffyDollProvider::RestrictsSelectedPrefixActions() const { return StuffyMainSplitOn(); }
+// THE CHAIN REACTION ORCHARD CREDIT (MTG_STUFFY_ORCHARD_CHAIN_CREDIT, DEFAULT ON). GREEDY ONLY: this hook is read
+// solely by SolveUncachedBody (the depth-0 runner and the beyond-horizon playout, both behind a GreedyPermit), never
+// by a node with search depth left. Chain Reaction's X is the number of creatures on the battlefield as it resolves,
+// and every reflector of ours (Stuffy Doll, Mogg Maniac, Boros Reckoner, Screaming Nemesis, Spiteful Sliver) turns
+// one more point of X into one more point at the opponent. An Orchard tapped before the cast adds its Spirit to X; an
+// Orchard the payer leaves untapped adds nothing to this Chain Reaction (its last-priority Spirit comes after). The
+// greedy ranks a plan by the sum of its action evals, which cannot see X, and this deck prices a bare Orchard tap at
+// -1 (MTG_STUFFY_ORCHARD_HOLD_EVAL), so the greedy always left the Orchards to the payer and cast a smaller Chain
+// Reaction than the pre-Coin engine (whose Spirits came for free), e.g. regression d0 gi204: two untapped Orchards
+// beside a T5 Chain Reaction, X 8 instead of 10, the kill a turn later. Credit 3 per creature the selected Orchard
+// prefix adds, on a plan that casts Chain Reaction. A playout policy, permitted beyond the horizon.
+static bool StuffyOrchardChainCreditOn()
+{
+    static const bool on = EnvOn("MTG_STUFFY_ORCHARD_CHAIN_CREDIT", true);   // DEFAULT ON; =0 no credit
+    return heurarm::Flag(heurarm::STUFFY_ORCHARD_CHAIN_CREDIT, on);
+}
+bool StuffyDollProvider::HasGreedyPrefixValueAdjustment() const { return StuffyOrchardChainCreditOn(); }
+int StuffyDollProvider::GreedyPrefixValueAdjustment(const GameState& before, const GameState& prefix,
+                                                    const std::vector<Action>& cands, const std::vector<int>& sel,
+                                                    bool is_pre_combat) const
+{
+    (void)is_pre_combat;
+    if (!StuffyOrchardChainCreditOn()) { return 0; }
+    bool chain = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d != nullptr && d->params.damage_all_creatures_count_creatures) { chain = true; break; }
+    }
+    if (!chain) { return 0; }
+    const auto creatures = [](const GameState& g)
+    {
+        int n = 0;
+        for (const Permanent& p : g.battlefield) { if (p.card.IsCreature()) { ++n; } }
+        return n;
+    };
+    return 3 * std::max(0, creatures(prefix) - creatures(before));
+}
+
+bool StuffyDollProvider::RestrictsSelectedPrefixActions() const { return StuffyMainSplitOn() || StuffyOrchardReaderFoldOn(); }
+bool StuffyDollProvider::CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
+                                                     bool is_pre_combat) const
+{
+    (void)prefix; (void)is_pre_combat;
+    if (!StuffyOrchardReaderFoldOn()) { return true; }
+    return std::any_of(tail.begin(), tail.end(), StuffyCastsSweeper);   // the ORCHARD READER FOLD (above)
+}
 bool StuffyDollProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
                                                       const std::vector<int>& sel, bool is_pre_combat) const
 {
+    if (StuffyOrchardReaderFoldOn())
+    {
+        // The ORCHARD READER FOLD (above): an Orchard pre-tap in a plan that casts no sweeper is dominated.
+        bool tap = false, sweeper = false;
+        for (int j : sel)
+        {
+            const Action& a = cands[static_cast<std::size_t>(j)];
+            tap = tap || TurnSolver::IsOrchardPreCastTap(a);
+            sweeper = sweeper || StuffyCastsSweeper(a);
+        }
+        if (tap && !sweeper) { return false; }
+        if (!StuffyMainSplitOn()) { return true; }
+    }
     for (int j : sel)
     {
         if (!StuffyCollectedActionAllowedOnBoard(prefix, cands[static_cast<std::size_t>(j)], is_pre_combat))
