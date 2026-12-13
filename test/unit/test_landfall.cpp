@@ -208,6 +208,26 @@ TEST_CASE("Landfall: a fetchland's drop is TWO landfall triggers -- the fetchlan
 {
     EnsureCardsLoadedLf();
     GameState s = FreshLf();
+    s.deck_has_static_life_locks = false;   // a stamped list with no life-lock card (every deck but Triple)
+    PutLf(s, kBaloths, 1);
+    s.players[0].hand.push_back(HandLf("Wooded Foothills", 2));
+    s.players[0].library.push_back(HandLf("Forest", 3));
+    s.players[0].library.push_back(HandLf("Mountain", 4));
+    const int life0 = s.players[0].life;
+    REQUIRE(PlayLandFromHand(s, 0, DefLf("Wooded Foothills"), LandPlayOptions{}));
+    // Default policy (USER 2026-11-14: no fetch hold unless a deck opts in): the fetch resolves ON PLAY. It still
+    // ENTERS first, so the drop is two landfalls -- the fetchland's own entry and the fetched land's. A landfall
+    // watcher does not block the collapse when no life lock can arise (FetchEntryCallbacksAllowCollapse).
+    CHECK(CountNamed(s, "4/4 Beast Token") == 2);
+    CHECK(s.players[0].life == life0 - 1);
+    for (const Permanent& p : s.battlefield) { CHECK(p.card.m_name != "Wooded Foothills"); }
+}
+
+TEST_CASE("Landfall: with a life-lock source possible, a landfall board uses real held fetch entry")
+{
+    EnsureCardsLoadedLf();
+    GameState s = FreshLf();
+    s.deck_has_static_life_locks = true;    // unstamped default / a list holding Platinum Emperion
     PutLf(s, kBaloths, 1);
     s.players[0].hand.push_back(HandLf("Wooded Foothills", 2));
     s.players[0].library.push_back(HandLf("Forest", 3));

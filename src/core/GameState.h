@@ -2393,8 +2393,10 @@ struct GameState
     bool                     deck_has_endstep_self_sac    = true;
     // SUNSPINE LYNX (Red Elementals, 2026-11-14), the same hole. A DECK CONSTANT, never folded: the list
     // holds a static_players_cant_gain_life / static_damage_cant_be_prevented card, so PlayersCantGainLifeNow
-    // and DamageCantBePreventedNow walk the battlefield for one. DEFAULT TRUE, the safe direction (it only
-    // skips a walk that would find nothing).
+    // and DamageCantBePreventedNow walk the battlefield for one. Also set by a controller_life_cant_change
+    // card (Platinum Emperion), so FetchEntryCallbacksAllowCollapse keeps its live landfall-board proof only
+    // where a life lock can arise. DEFAULT TRUE, the safe direction (it only skips a walk that would find
+    // nothing).
     bool                     deck_has_static_life_locks   = true;
     // THUNDERKIN AWAKENER, the same hole: the list holds an attack_trigger_reanimate card, so the combat
     // trigger, its projection twin and the main-phase axis walk the board for one. DEFAULT TRUE, the safe

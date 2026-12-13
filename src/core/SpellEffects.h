@@ -14399,8 +14399,18 @@ inline void FireOtherSubtypeEnterDraws(GameState& state, int entered_index)
 // surface; do not sacrifice first and attempt to undo an entry's legal trigger resolutions.
 // This mirrors BOTH dispatch families in OnLandEntered, including graveyard watchers and
 // their recursive creature-entry/draw/gain callbacks. It is a live-board proof, not a deck stamp.
+//
+// Its only hazard is a LIFE LOCK (Platinum Emperion's controller_life_cant_change): every
+// caller preflights lifechange::CanPay before entry, and without a lock card in the list no
+// callback can make the 1-life payment illegal (a lethal life loss ends the game first), so
+// the collapse is exactly the legal "crack with the entry triggers still on the stack"
+// (CR 603.3: they wait for priority). A deck with no lock source therefore keeps the default
+// resolve-on-play policy (USER 2026-11-14: no fetch hold unless a deck opts in) whatever
+// landfall watchers it holds. The deck constant is stamped by StampDeckTraits (own list plus
+// any reachable opponent rules) and defaults TRUE, so an unstamped state keeps the live proof.
 inline bool FetchEntryCallbacksAllowCollapse(const GameState& state, int controller)
 {
+    if (!state.deck_has_static_life_locks) { return true; }
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != controller || p.def_absent) { continue; }

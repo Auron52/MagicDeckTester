@@ -1663,7 +1663,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
             morph   = morph   || d->params.morph_cost.has_value() || d->params.megamorph_cost.has_value();
             selfsac = selfsac || d->params.endstep_sacrifice_self;
             lifelock = lifelock || d->params.static_players_cant_gain_life
-                                || d->params.static_damage_cant_be_prevented;
+                                || d->params.static_damage_cant_be_prevented
+                                || d->params.controller_life_cant_change;
         }
         state.deck_has_morph            = morph;
         state.deck_has_endstep_self_sac = selfsac;
