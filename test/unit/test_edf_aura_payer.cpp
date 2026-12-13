@@ -171,7 +171,11 @@ TEST_CASE("Aura cast legality: a land Aura's named host must still be a legal ta
     s.active_player_index = 0;
     auto put = [&](const char* name, int number, int host = 0)
     {
-        Permanent p; p.card = PhAp(name, number); p.owner_index = p.controller_index = 0;
+        // The DATABASE card, not PhAp's name-only stub: IsLand() reads the Card's own type mask, and a
+        // stub has none, so LegalEnchantTargets' land arm would see no land at all.
+        REQUIRE_MESSAGE(CardDatabase::Instance().Lookup(name) != nullptr, "card not in cards.json: ", name);
+        Permanent p; p.card = CardDatabase::Instance().Lookup(name)->card; p.card.m_number = number;
+        p.owner_index = p.controller_index = 0; p.entered_this_turn = false;
         p.aura_attached_to = host; s.battlefield.push_back(p);
     };
     put("Brushland", 9);
