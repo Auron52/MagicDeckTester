@@ -433,3 +433,13 @@ Island. Reality Spasm's {U}{U} is then unpayable, so neither Spasm nor the exile
 left both Islands. The legal line (pre-tap {R}; Mountain feeds Bluffs for {R}{R}; Spasm twice off the Islands; Crackle
 from exile) reaches pre-Coin's T5, so this game is NOT a justified loss: it is a payer source-choice defect with a filter
 land (mana-payment exemption site), to fix in the per-cast payer.
+
+**b13 measurements (chain_h).** Hinata census (17 games): units 1.63M (b12 2.22M, pre-Coin 1.34M), searched subsets
+1.40M (b12 2.67M, pre-Coin 0.54M), CPU 132 s (b12 182 s, pre-Coin 100 s); 15 of 17 games at the pre-Coin turn (left:
+2HG s2002 g45 T6 and reg d5 s2002 g29 T7, both budget cases that recover at d8 b0). With the greedy-only lever off
+(`hb13go0`) the numbers return to b11's (3.12M subsets, 180 s). The searched flat fold on top (`hb13sf`) gives 1.46M
+subsets / 126 s: most of its earlier gain was the move-order effect. Stuffy census: greedy-only moved s3003 d5 g56
+T4 -> T5 (59.6K units), so the lever is now HINATA ONLY (Stuffy's hold eval keeps ordering its search, as landed).
+d0, b13 vs flags off (2000 games per deck): `MTG_GREEDY_ORCHARD_FLAT_FOLD` Hinata -5 net games, Creature Giving -23,
+Coin Flip -14, Stuffy +1; `MTG_GREEDY_ORCHARD_PROMOTE` Hinata -3, others 0. vs pre-Coin GT: Hinata +19, Stuffy -6,
+Creature Giving +69 (Coin Flip has no pre-Coin GT).

@@ -61,17 +61,30 @@ recovers per handoff3). Stuffy census b12 297K units vs pre-Coin 215K (b11 469K)
 **b11 tier vs pre-Coin** (`$S/tier_b11`): Hinata d0 +19 (36/17), Hinata searched +5 (17/12), Stuffy d0 -6, Stuffy
 searched +7 (7/0).
 
+## Update at handoff (~12:10 UTC)
+
+* WIP b13 committed as 7518b4f42 (= `$S/mtg-b13`). Its chain_h results (census, d0 arms, Stuffy 7) are in the doc's
+  "b13 measurements" paragraph: Hinata census units 1.63M / searched subsets 1.40M / CPU 132 s (pre-Coin 1.34M / 0.54M /
+  100 s), 15/17 games at the pre-Coin turn. d0 b13 vs flags off: FLAT_FOLD Hinata -5, CG -23, Coin -14, Stuffy +1;
+  PROMOTE Hinata -3, others 0. b13 d0 vs pre-Coin GT: Hinata +19 (36/17), Stuffy -6, CG +69 (79/10). Arm script:
+  `$S/armcmp.py <dirA> <dirB> [--ref=<rev>]` (per deck).
+* Greedy-only regressed Stuffy s3003 d5 g56 (T4 -> T5), so the NEXT commit (b14, after 7518b4f42) scopes
+  `MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY` to HINATA only and drops the Stuffy-based unit test. A Hinata unit test for the
+  greedy-only order is OWED (BankManaTapEval outside the greedy != -1 with the hold eval on). b14 binary: a lane build
+  was started at handoff -> `$S/mtg-b14` (log `$S/val/build_b14.log`); if it is missing, rebuild. The b13 TIER
+  (`$S/tier_b13`) is still running under chain_h: its Hinata rows are valid for b14 (Hinata code identical); its Stuffy
+  rows are the greedy-only Stuffy and must be re-run on b14 (Stuffy 7 + Stuffy census + Stuffy tier rows).
+
 ## Running jobs (all mine; harness-tracked in the old session -- if gone, relaunch the script)
 
-- chain_g PID 3416431: holds the box lock, running the Hinata+Stuffy tier on b12 -> `$S/tier_b12`; STATUS
-  `$S/val/chain_g.STATUS` (DONE at end). Parent said do not kill.
+- chain_g: DONE (tier_b12: Hinata d0 +23, Hinata searched +7 (19/12), Stuffy d0 -6, Stuffy searched +1).
 - chain_h (`$S/val/chain_h.sh`, STATUS `$S/val/chain_h.STATUS`): waits for chain_g DONE and `$S/mtg-diag2`, then under
   the lock: d0 arms over Hinata/Stuffy/CG/Coin (`$S/d0x/{b13,b13nf,b13np}`, manifest `$S/d0x/m.json`), census `$C/hb13`,
   `$C/hb13go0` (greedy-only off), `$C/hb13sf` (search flat fold on), `$C/sb13`, Stuffy 7 `$S/stf/b13`, tier `$S/tier_b13`.
 
 ## What remains, in order
 
-1. When chain_h lands: `python3 $C/ccmp.py hold hb12 hb13 hb13go0 hb13sf` (+ bf_scored / cpu lines); `ccmp.py old sb12
+1. (census/d0 parts DONE, see Update) When chain_h's tier lands: `python3 $C/ccmp.py hold hb12 hb13 hb13go0 hb13sf` (+ bf_scored / cpu lines); `ccmp.py old sb12
    sb13`; d0 per deck: Hinata/Stuffy `python3 $S/deckagg.py $S/d0x/b13` (and nf/np); CG and Coin: compare b13 vs b13nf and
    vs b13np per game (net games, slower/faster; write a 20-line script, `.wins` in `$S/d0x/<arm>/w`); tier
    `deckagg.py $S/tier_b13`.
