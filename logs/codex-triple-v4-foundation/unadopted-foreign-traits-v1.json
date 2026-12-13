@@ -1,0 +1,12 @@
+{
+  "state": "UNAPPLIED/UNBUILT; no card entry or complete search/viewer host claim",
+  "scratch": "/workspaces/MagicDeckTester/build/scratch/codex-triple-v4-foreign-traits-v1",
+  "archive_sha256": "c2dcaa1fd3c1031f26837f65cc5b8c0b1a3379b7789a630b66beeab83f1c510e",
+  "files": {
+    "CMakeLists.txt": "314ce535aa2223d2607686cbf67dc273b66387d0f769c3809c28b7042bab1032",
+    "src/main.cpp": "b06f0e8cdb9fc0366adbddb30196289adf5ee8e30954c4a8f7f86d4c88966b76",
+    "test/unit/test_free_cast_sources.cpp": "29e76dafaf45dbabf77f8aa07052d51b5ec0f7ab2cb8da0d89a5d38397fd290f",
+    "src/runner/GoldFishRunner.cpp": "6f02102d2002b62ad800c89bc97af362e005732eea3c00ed75e0e45052ae18da",
+    "src/runner/GoldFishRunner.h": "b0d803a9f1c17c9e905f88679d6d14bcf9ef1ecba64bd4373c8f69751c0705c6"
+  }
+}

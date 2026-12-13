@@ -1,0 +1,17 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:167:
+TEST CASE:  free cast source: complete emitter branches physical sources before affordability
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:198: ERROR: CHECK_FALSE( paid ) is NOT correct!
+  values: CHECK_FALSE( true )
+
+===============================================================================
+[doctest] test cases:  33 |  32 passed | 1 failed | 585 skipped
+[doctest] assertions: 898 | 897 passed | 1 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[plan-sig-fast] verified=7 MISMATCH=0
+[solve-memo] hits=0 misses=0 clears=0

@@ -1,0 +1,17 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:566:
+TEST CASE:  Triad permission: owned repeated script banks untaps and interleaves tutors between triggers
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:557: FATAL ERROR: REQUIRE( choice != menu.end() ) is NOT correct!
+  values: REQUIRE( {?} != {?} )
+
+===============================================================================
+[doctest] test cases:   51 |   50 passed | 1 failed | 585 skipped
+[doctest] assertions: 1344 | 1343 passed | 1 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[plan-sig-fast] verified=7 MISMATCH=0
+[solve-memo] hits=0 misses=0 clears=0

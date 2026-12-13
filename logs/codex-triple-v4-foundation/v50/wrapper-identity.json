@@ -1,0 +1,9 @@
+{
+  "utc": "2026-12-12T21:01:11.579306+00:00",
+  "pid": 2971717,
+  "start": 56000324,
+  "state": "S",
+  "original": "d64dbe/session67473",
+  "exclusive_waiter": "2248",
+  "source": "d59edee52abd7e5303432886882dd8582caf4b75"
+}

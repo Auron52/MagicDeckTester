@@ -1,0 +1,30 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2034:
+TEST CASE:  native graveyard cost: forecast and committed casts answer the sacrifice before the parent effect
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2091: ERROR: CHECK( state->floating_mana.black == 0 ) is NOT correct!
+  values: CHECK( 4 == 0 )
+  logged: 0x5bd5571ee15d exile=false taxed=false
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2092: FATAL ERROR: REQUIRE( state->stack.size() == 2 ) is NOT correct!
+  values: REQUIRE( 0 == 2 )
+  logged: 0x5bd5571ee15d exile=false taxed=false
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2114:
+TEST CASE:  native graveyard cost: a nested continuation records its parent before the owned response
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2154: FATAL ERROR: REQUIRE( OpponentHasLost(forecast) ) is NOT correct!
+  values: REQUIRE( false )
+
+===============================================================================
+[doctest] test cases:  12 |  10 passed | 2 failed | 719 skipped
+[doctest] assertions: 237 | 234 passed | 3 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=3 clears=0
+[plan-sig-fast] verified=17 MISMATCH=0
+[solve-memo] hits=0 misses=0 clears=0
+[leaf-eval] published=2 ties=0 flips=0 life-equal-ties=0

@@ -1,0 +1,117 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2444:
+TEST CASE:  native tutor resolution: Intent chooses a newly shuffled sacrifice from the current library
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=true exile=false old_suggestion=false victim=0x5dbfeefdc153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=true exile=false old_suggestion=false victim=0x5dbfeefdce12
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=true exile=false old_suggestion=true victim=0x5dbfeefdc153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=true exile=false old_suggestion=true victim=0x5dbfeefdce12
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=true exile=true old_suggestion=false victim=0x5dbfeefdc153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=true exile=true old_suggestion=false victim=0x5dbfeefdce12
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=true exile=true old_suggestion=true victim=0x5dbfeefdc153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=true exile=true old_suggestion=true victim=0x5dbfeefdce12
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=false exile=false old_suggestion=false victim=0x5dbfeefdc153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=false exile=false old_suggestion=false victim=0x5dbfeefdce12
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=false exile=false old_suggestion=true victim=0x5dbfeefdc153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=false exile=false old_suggestion=true victim=0x5dbfeefdce12
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=false exile=true old_suggestion=false victim=0x5dbfeefdc153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=false exile=true old_suggestion=false victim=0x5dbfeefdce12
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=false exile=true old_suggestion=true victim=0x5dbfeefdc153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2497: ERROR: CHECK( state.search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=false exile=true old_suggestion=true victim=0x5dbfeefdce12
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2522:
+TEST CASE:  native tutor resolution: an owned complete Intent frontier replays in forecast and both real mains
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2570: ERROR: CHECK( state->search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=true victim=0x5dbfeefdc153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2570: ERROR: CHECK( state->search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=true victim=0x5dbfeefdc153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2570: ERROR: CHECK( state->search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=true victim=0x5dbfeefdce12
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2570: ERROR: CHECK( state->search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=true victim=0x5dbfeefdce12
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2570: ERROR: CHECK( state->search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=false victim=0x5dbfeefdc153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2570: ERROR: CHECK( state->search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=false victim=0x5dbfeefdc153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2570: ERROR: CHECK( state->search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=false victim=0x5dbfeefdce12
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2570: ERROR: CHECK( state->search_count == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+  logged: pre=false victim=0x5dbfeefdce12
+
+===============================================================================
+[doctest] test cases:   19 |   17 passed |  2 failed | 735 skipped
+[doctest] assertions: 1590 | 1566 passed | 24 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[rollout-game-cache] lookups=8 hits=4 win_hits=0 stores=8 full_refusals=0
+[enum-memo] hits=0 misses=23 clears=0
+[plan-sig-fast] verified=84 MISMATCH=0
+[solve-memo] hits=0 misses=16 clears=0
+[m2-search-memo] hits=4 misses=10 clears=0
+[leaf-eval] published=2 ties=0 flips=0 life-equal-ties=0

@@ -73,6 +73,7 @@ struct SourceRef
     Card card;
     int  controller  = 0;
     bool is_creature = false;
+    bool is_spell = false; // source zone/kind captured with LKI, independent of color/type
 };
 
 // A damage RECIPIENT: a player (id = player index) or a permanent (id = its Card::m_number, a stable id
@@ -161,6 +162,7 @@ struct PendingTrig
 struct BatchResult
 {
     int creatures_hit = 0;   // distinct creatures dealt damage
+    int creature_damage = 0;// actual damage after redirection and prevention
     int deaths        = 0;   // creatures this event's own SBA pass put into a graveyard
 };
 
@@ -246,10 +248,10 @@ inline int ApplyDamageToPlayer(GameState& s, const SourceRef& src, int player, i
     }
     // The won-lock (DamageEvents.h point 4): once the opponent has lost, damage to us is a no-op.
     if (s.own_death_live && player == s.active_player_index && dmgev::WonLocked(s)) { return 0; }
-    s.players[player].life -= n;
-    if (player != s.active_player_index) { s.opponent_lost_life_this_turn = true; }
+    const int lost = -lifechange::ChangeNoEvents(s, player, -n);
+    if (player != s.active_player_index && lost > 0) { s.opponent_lost_life_this_turn = true; }
     if (!combat) { RecordNoncombatDamageToPlayer(s, src.controller, player, n); }
-    FireOppLifeLossWatchers(s, player, n);   // Exquisite Blood (damage is life loss, CR 120.3a)
+    if (lost > 0) { FireOppLifeLossWatchers(s, player, lost); }
     return n;
 }
 
@@ -267,7 +269,7 @@ inline int ApplyDamageToPlayer(GameState& s, const SourceRef& src, int player, i
 // Returns the number of creatures that left (died, or -- unearthed -- were exiled instead, CR 702.84a).
 inline int SbaPass(GameState& s)
 {
-    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; };
+    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; DelayedDeathHead death_damage; };
     int total = 0;
     for (;;)
     {
@@ -279,7 +281,7 @@ inline int SbaPass(GameState& s)
             if (!CounterPingSbaDead(q, s)) { ++i; continue; }
             if (UnearthExileDeferred(s, i, "would die (lethal damage)", unearth_left)) { continue; }
             died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), TotalCountersOn(q),
-                             q.owner_index });
+                             q.owner_index, DeathTriggerDamageLki(q) });
             s.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
             s.battlefield.erase(s.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         }
@@ -299,7 +301,7 @@ inline int SbaPass(GameState& s)
         {
             Log(s, "death", "\xE2\x98\xA0 " + d.card.m_name.str() + " dies (lethal damage)");
             OnCreatureDies(s, d.controller, d.card, d.was_token, d.minus_counters, nullptr, d.total_counters,
-                           d.owner);
+                           d.owner, d.death_damage);
             if (d.controller != s.active_player_index) { FireOppCreatureDies(s, d.controller); }
         }
         total += static_cast<int>(died.size());
@@ -457,6 +459,8 @@ inline BatchResult ApplyOne(GameState& s, const Batch& b)
         }
         const Permanent* q = FindPerm(s, a.to.id);
         if (q == nullptr || !q->card.IsCreature()) { continue; }
+        const SourceRef& source = b.src[static_cast<std::size_t>(a.src)];
+        if (source.is_spell && SpellDamageBlockedByProtection(s, *q, source.card)) { continue; }
         bool merged = false;
         for (CreatureTotal& c : ct) { if (c.number == a.to.id) { c.amount += a.amount; merged = true; break; } }
         if (!merged) { ct.push_back({ a.to.id, a.amount }); }
@@ -513,6 +517,7 @@ inline BatchResult ApplyOne(GameState& s, const Batch& b)
         if (q == nullptr) { continue; }
         q->damage += c.amount;
         ++r.creatures_hit;
+        r.creature_damage += c.amount;
     }
     for (const PlayerTotal& p : pt)
     {
@@ -676,11 +681,11 @@ inline BatchResult DealDamageBatchCore(GameState& s, const Batch& b)
 // A symmetric "N damage to each creature" sweep (Pyroclasm's damage_all_creatures; Blasphemous Act,
 // Chain Reaction) as ONE event from the spell (a noncreature source). The armed body of
 // PerformDamageAllCreatures, which keeps its legacy body for every unarmed deck.
-inline void Sweep(GameState& s, int controller, const CardDefinition& def, int dmg)
+inline int Sweep(GameState& s, int controller, const CardDefinition& def, int dmg, bool source_is_spell)
 {
-    if (dmg <= 0) { return; }
+    if (dmg <= 0) { return 0; }
     Batch b;
-    b.src.push_back({ def.card, controller, def.card.IsCreature() });
+    b.src.push_back({ def.card, controller, def.card.IsCreature(), source_is_spell });
     for (const Permanent& q : s.battlefield)
     {
         if (!q.card.IsCreature()) { continue; }
@@ -695,6 +700,7 @@ inline void Sweep(GameState& s, int controller, const CardDefinition& def, int d
                       + " to each creature (" + std::to_string(r.creatures_hit) + " hit, "
                       + std::to_string(r.deaths) + " died)");
     }
+    return r.creature_damage;
 }
 
 // MTG_RFX_VERIFY backstop, beside the dmgev decision-boundary backstops: nothing may be in flight.
@@ -1015,7 +1021,8 @@ inline std::uint64_t CycleTrigKey(std::uint64_t h, const PendingTrig& t)
     h = CycleMix(h, static_cast<std::uint64_t>(t.kind));
     h = CycleMix(h, static_cast<std::uint64_t>(static_cast<std::uint32_t>(t.src.card.m_number)));
     h = CycleMix(h, static_cast<std::uint64_t>(t.src.card.m_name_hash));
-    h = CycleMix(h, static_cast<std::uint64_t>(t.src.controller) * 2 + (t.src.is_creature ? 1u : 0u));
+    h = CycleMix(h, static_cast<std::uint64_t>(t.src.controller) * 4
+                    + (t.src.is_creature ? 1u : 0u) + (t.src.is_spell ? 2u : 0u));
     h = CycleMix(h, static_cast<std::uint64_t>(static_cast<std::uint32_t>(t.self_number)));
     h = CycleMix(h, static_cast<std::uint64_t>(static_cast<std::uint32_t>(t.amount)));
     h = CycleMix(h, static_cast<std::uint64_t>(t.lock_life ? 1u : 0u));
@@ -2090,7 +2097,7 @@ inline OrderClass ClassifyForOrder(const GameState& s, const PendingTrig& t)
 inline bool SameTrigger(const PendingTrig& a, const PendingTrig& b)
 {
     if (a.aura_host != 0 || b.aura_host != 0) { return a.aura_host == b.aura_host && a.amount == b.amount; }
-    return a.kind == b.kind && a.self_number == b.self_number && a.src.card.m_number == b.src.card.m_number
+    return a.kind == b.kind && a.self_number == b.self_number && a.src.card.m_number == b.src.card.m_number && a.src.is_spell == b.src.is_spell
         && a.amount == b.amount && a.lock_life == b.lock_life && a.fixed_player == b.fixed_player;
 }
 

@@ -1,4 +1,5 @@
 #include "GameEngine.h"
+#include "UpkeepPriority.h"
 #include "OpponentDeck.h"
 #include "EffectHandler.h"
 #include "SpellEffects.h"
@@ -175,6 +176,7 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
     {
         RunTurnFrom(state, from);
         if (state.player_lost_on_draw)      { return -1; }
+        if (gamework::Abandoned()) { return kAbandoned; }
         if (CheckWinCondition(state))       { return state.turn_number; }
         if (state.ActivePlayer().HasLost() && !PlayerCantLose(state, state.active_player_index)) { return -1; }
     }
@@ -337,7 +339,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
     if (!CheckWinCondition(state) && SelfHasLostUnderModel(state))
     { NoteOwnDeath(state); return; }
     // ...and the ones main 2 queued run after it, before the end step (no main phase follows them).
-    if (RunQueuedExtraCombats(state)) { return; }
+    if (RunQueuedExtraCombats(state,/*after_second_main=*/true)) { return; }
     if (state.player_lost_on_draw) { return; }
     // MTG_LANDDRAW_CENSUS (diagnostic only, a no-op unless set): did this turn's dig chain draw a
     // land with the drop open and end with the drop unused? Read before the end step changes nothing.
@@ -347,6 +349,8 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
     m_ai.DecideCrossingFetch(state);
     if (at <= static_cast<int>(ResumeAt::End))   { EndStep(state); }
     CleanupStep(state);
+    if (state.triad_rules_observable && gamework::Abandoned()) { return; }
+    if (state.triad_rules_observable && (SelfHasLost(state) || OpponentHasLost(state))) { return; }
     state.boundary_dredge_active = true;
     state.scripted_boundary_dredge_cursor = 0;
     // EXTRA TURN NEXT (pending_extra_turns > 0): the opponent takes NO turn before it, so neither
@@ -591,6 +595,7 @@ void GameEngine::UntapStep(GameState& state)
     }
     // Maelstrom Archangel: an unspent banked free cast expires with the turn (lockstep with the
     // rollout's per-turn reset).
+    ResetFreeHandOrTopCastPermissions(state);
     state.free_casts_available = 0;
 
     // Materialise any passive opponent creatures scheduled for this turn.
@@ -640,6 +645,7 @@ void GameEngine::UpkeepStep(GameState& state)
 {
     state.step = Step::Upkeep;
     BeginUpkeepSacTutor(state);   // CR 603.4: before any beginning-of-upkeep resolution
+    QueueTriadUpkeepTriggers(state); // beginning snapshot, before later entrants
     // KEEP MANA: Awakening at OUR upkeep -- per copy, the bank fold (the trigger is on the stack and we hold
     // priority, so tapping first is a real extra tap) then untap all creatures and lands. Lockstep twin before the
     // rollout's PerformEpharaUpkeep. A no-op without an Awakening.
@@ -726,8 +732,9 @@ std::vector<std::pair<int, std::string>> GameEngine::UpkeepTutorOptions(const Ga
         }
         if (!payable) { continue; }
         seen_sources.push_back(c.m_name.str());
-        const auto names = RankedTutorCandidates(ResolveProvider(state), state,
-                                                   state.active_player_index, d->params);
+        const auto names = d->params.tutor_top_count > 1
+            ? OrderedTutorTopPackages(state, state.active_player_index, d->params)
+            : RankedTutorCandidates(ResolveProvider(state), state, state.active_player_index, d->params);
         // Every name the provider's candidate rule returns (no tutor width -- the rule is the breadth).
         for (std::size_t i = 0; i < names.size(); ++i) { out.emplace_back(c.m_number, names[i]); }
     }
@@ -769,6 +776,338 @@ bool GameEngine::CastUpkeepTutor(GameState& state, int hand_number, const std::s
     ResolveStack(state);
     if (UpkeepFloatClearEnabled())
     { CrossManaBoundary(state, state.active_player_index); }
+    return true;
+}
+
+namespace
+{
+bool UpkeepMiracleChoicePending(GameState& state)
+{
+    Player& player = state.ActivePlayer();
+    const int number = player.pending_miracle_card_number;
+    if (number == 0) { return false; }
+    const auto card = std::find_if(player.hand.begin(), player.hand.end(),
+        [=](const Card& c) { return c.m_number == number; });
+    const auto* definition = card == player.hand.end() ? nullptr
+        : CardDatabase::Instance().LookupCached(*card);
+    if (definition && definition->params.miracle_cost.has_value()) { return true; }
+    // The draw tracker names every first draw on an armed deck, even a card
+    // without miracle. Such a marker is not an outstanding response decision.
+    player.pending_miracle_card_number = 0;
+    return false;
+}
+}
+
+bool GameEngine::CastUpkeepTutorResponse(GameState& state, int hand_number, const std::string& target)
+{
+    if (state.phase != Phase::Beginning || state.step != Step::Upkeep
+        || UpkeepMiracleChoicePending(state)) { return false; }
+    const std::size_t pending_depth = state.stack.size();
+    if (!m_ai.CastUpkeepTutor(state, hand_number, target)) { return false; }
+    ResolveStack(state, pending_depth, false, true);
+    return true;
+}
+
+std::vector<Action> GameEngine::UpkeepSpellOptions(const GameState& state)
+{
+    if (!OwnedResponseWindow(state)) { return {}; }
+    return TurnSolver::CollectPrioritySpellActions(state);
+}
+
+bool GameEngine::AnnounceUpkeepSpell(GameState& state, const Action& action)
+{
+    if (!OwnedResponseWindow(state) || !state.waiting_declared_attack_triggers.empty()
+        || UpkeepMiracleChoicePending(state)) { return false; }
+    return m_ai.CastPrioritySpell(state, action);
+}
+
+bool GameEngine::CastUpkeepSpellResponse(GameState& state, const Action& action)
+{
+    const std::size_t pending_depth = state.stack.size();
+    if (!AnnounceUpkeepSpell(state, action)) { return false; }
+    ResolveStack(state, pending_depth, false, true);
+    return true;
+}
+
+bool GameEngine::PassUpkeepPriority(GameState& state)
+{
+    if (!OwnedResponseWindow(state) || state.stack.empty() || !state.waiting_declared_attack_triggers.empty()
+        || UpkeepMiracleChoicePending(state)) { return false; }
+    if (state.stack.back().type == StackEntry::EntryType::Activated
+        && state.stack.back().activation_kind == StackEntry::ActivationKind::LandSearch
+        && state.stack.back().activation_search_pin == -1) { return false; }
+    if (!state.stack.back().tutor_resolution_selected && !UpkeepTutorResolutionOptions(state).empty())
+    { return false; } // the current library/order decision must precede resolution
+    ResolveStack(state, 0, true, true);
+    return true;
+}
+
+std::vector<Action> GameEngine::UpkeepActivationOptions(const GameState& state)
+{
+    if (!OwnedResponseWindow(state)) { return {}; }
+    std::vector<Action> out;
+    const int controller = state.active_player_index;
+    for (const Permanent& source : state.battlefield)
+    {
+        if (source.controller_index != controller || source.def_absent || source.pay_sac_eaten || source.card.m_number <= 0) { continue; }
+        const CardDefinition* definition = CardDatabase::Instance().LookupCached(source.card);
+        if (!definition) { continue; }
+        auto action = [&](Action::AbilityMode mode)
+        {
+            Action a;
+            a.kind = Action::Kind::ActivatePermAbility;
+            a.ability_mode = mode;
+            a.card_name = source.card.m_name;
+            a.def = definition;
+            a.hand_index = -1;
+            a.sac_source_id = source.card.m_number;
+            a.is_noncreature = true;
+            return a;
+        };
+        if (definition->params.untap_target_land && !source.tapped
+            && CanTapNow(source, state.battlefield))
+        {
+            for (const Permanent& target : state.battlefield)
+            {
+                if (target.card.m_number <= 0
+                    || !LiteralUntapLandTargetLegal(state, target, controller, *definition)) { continue; }
+                Action a = action(Action::AbilityMode::UntapLand);
+                a.sac_victim_id = target.card.m_number;
+                out.push_back(std::move(a));
+            }
+        }
+        const CardParams& params = definition->params;
+        if (params.land_search_count > 0 && (params.land_search_activation_cost.has_value()
+            || params.land_search_activation_remove_quest > 0))
+        {
+            const auto mode = params.land_search_activation_remove_quest > 0
+                ? Action::AbilityMode::QuestSacLandSearch : Action::AbilityMode::SacLandSearch;
+            if (!PermAbilitySourceLive(state, controller, source.card.m_number, mode)) { continue; }
+            Action a = action(mode);
+            a.cost = EffectiveActivationCost(state, controller, source.card,
+                                             params.land_search_activation_cost.value_or(ManaCost{}));
+            out.push_back(std::move(a));
+        }
+    }
+    return out;
+}
+
+bool GameEngine::ActivateUpkeepResponse(GameState& state, const Action& action)
+{
+    if (!state.waiting_declared_attack_triggers.empty() || !OwnedResponseWindow(state)
+        || UpkeepMiracleChoicePending(state) || action.kind != Action::Kind::ActivatePermAbility)
+    { return false; }
+    const bool untap = action.ability_mode == Action::AbilityMode::UntapLand;
+    const bool search = TurnSolver::IsLandSearchActivation(action);
+    if (!untap && !search) { return false; }
+    const int controller = state.active_player_index;
+    const auto source = std::find_if(state.battlefield.begin(), state.battlefield.end(), [&](const Permanent& p)
+    { return p.controller_index == controller && p.card.m_number == action.sac_source_id; });
+    if (source == state.battlefield.end() || source->def_absent || source->pay_sac_eaten
+        || source->card.m_name != action.card_name) { return false; }
+    const CardDefinition* definition = CardDatabase::Instance().LookupCached(source->card);
+    if (!definition) { return false; }
+    const CardParams& params = definition->params;
+    if (search && (params.land_search_count <= 0
+        || (!params.land_search_activation_cost.has_value() && params.land_search_activation_remove_quest <= 0)
+        || (action.ability_mode == Action::AbilityMode::QuestSacLandSearch)
+            != (params.land_search_activation_remove_quest > 0))) { return false; }
+    const TapTargetPumpPinScope target_pin(untap ? action.sac_victim_id : 0, 0);
+    if (!PermAbilitySourceLive(state, controller, action.sac_source_id, action.ability_mode)) { return false; }
+    if (untap && action.sac_victim_id <= 0) { return false; }
+    StackEntry entry;
+    entry.type = StackEntry::EntryType::Activated;
+    entry.activation_kind = untap ? StackEntry::ActivationKind::UntapLand : StackEntry::ActivationKind::LandSearch;
+    entry.source = source->card;
+    entry.controller_index = controller;
+    entry.activation_target_number = untap ? action.sac_victim_id : 0;
+    const ManaCost cost = untap ? ManaCost{} : EffectiveActivationCost(state, controller, source->card,
+                                                  params.land_search_activation_cost.value_or(ManaCost{}));
+    // Put the ability on the stack before costs. Cost-created triggers belong above it.
+    const std::size_t position = state.stack.size();
+    state.stack.push_back(entry);
+    const bool taps = PermAbilityTaps(action.ability_mode);
+    if (taps) { SetPermTapped(state, controller, action.sac_source_id, true); }
+    std::vector<int> reserved = g_plan_reserved_sources;
+    reserved.push_back(action.sac_source_id);
+    const PlanSourceReserveScope reserve(std::move(reserved));
+    if (!TapForCostShared(state, cost, false, nullptr, false))
+    {
+        if (taps) { SetPermTapped(state, controller, action.sac_source_id, false); }
+        state.stack.erase(state.stack.begin() + static_cast<std::ptrdiff_t>(position));
+        return false;
+    }
+    if (search)
+    {
+        const auto live = std::find_if(state.battlefield.begin(), state.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == controller && p.card.m_number == action.sac_source_id; });
+        if (live == state.battlefield.end()
+            || !PayLandSearchActivationCosts(state, controller,
+                static_cast<int>(live - state.battlefield.begin()), *definition))
+        {
+            if (taps) { SetPermTapped(state, controller, action.sac_source_id, false); }
+            state.stack.erase(state.stack.begin() + static_cast<std::ptrdiff_t>(position));
+            return false;
+        }
+    }
+    if (m_logger)
+    { m_logger->LogAbility(action.sac_source_id, action.card_name.str(),
+                           PermAbilityLabelFor(action.ability_mode, definition), false); }
+    return true; // no automatic resolution: the next response is a distinct decision
+}
+
+std::vector<std::string> GameEngine::UpkeepTutorResolutionOptions(const GameState& state)
+{
+    if (!OwnedResponseWindow(state) || state.stack.empty()) { return {}; }
+    const StackEntry& entry = state.stack.back();
+    if (entry.type != StackEntry::EntryType::Spell || entry.casting_announcement
+        || entry.controller_index != state.active_player_index) { return {}; }
+    const auto* def = CardDatabase::Instance().LookupCached(entry.source);
+    if (!def || (!TopTutorSpellChoosesAtResolution(*def)
+        && !(state.triad_rules_observable && SingleHandTutorSpellChoosesAtResolution(*def))))
+    { return {}; }
+    if (def->params.tutor_top_count > 1)
+    { return OrderedTutorTopPackages(state, entry.controller_index, def->params); }
+    auto names = RankedTutorCandidates(ResolveProvider(state), state, entry.controller_index, def->params);
+    std::vector<std::string> out;
+    for (const auto& name : names)
+    {
+        if (std::find(out.begin(), out.end(), name) == out.end()) { out.push_back(name); }
+    }
+    // A search for cards with a stated quality may find none; the shuffle
+    // still occurs. This applies to either library destination.
+    // A mandatory unrestricted search can fail only with an empty library.
+    if (!def->params.tutor_types.empty() || state.players[entry.controller_index].library.empty())
+    { out.push_back(kTutorDeclineTarget); }
+    return out;
+}
+
+bool GameEngine::ResolveUpkeepTutor(GameState& state, int source_number, const std::string& pin)
+{
+    if (!state.waiting_declared_attack_triggers.empty()) { return false; }
+    if (UpkeepMiracleChoicePending(state)) { return false; }
+    const auto menu = UpkeepTutorResolutionOptions(state);
+    if (menu.empty() || state.stack.back().source.m_number != source_number
+        || std::find(menu.begin(), menu.end(), pin) == menu.end()) { return false; }
+    state.stack.back().tutor_target = pin;
+    state.stack.back().tutor_resolution_selected = true;
+    return PassUpkeepPriority(state);
+}
+
+std::vector<std::pair<int, std::vector<std::string>>> GameEngine::UpkeepLandSearchOptions(const GameState& state)
+{
+    if (!OwnedResponseWindow(state) || state.stack.empty()) { return {}; }
+    const StackEntry& entry = state.stack.back();
+    if (entry.type != StackEntry::EntryType::Activated
+        || entry.activation_kind != StackEntry::ActivationKind::LandSearch) { return {}; }
+    const auto* definition = CardDatabase::Instance().LookupCached(entry.source);
+    if (!definition) { return {}; }
+    const auto& menu = LandSearchMemoSlot(state, entry.controller_index, LandSearchSpecOf(definition->params));
+    std::vector<std::pair<int, std::vector<std::string>>> out;
+    for (int pin = 0; pin < LandSearchExtendedWidth(menu); ++pin)
+    { out.emplace_back(pin, menu.picks[static_cast<std::size_t>(LandSearchPinDecode(menu, pin).pick)]); }
+    out.emplace_back(-2, std::vector<std::string>{}); // search, fail to find, then shuffle
+    return out;
+}
+
+std::vector<UpkeepLandSearchChoice> GameEngine::UpkeepLandSearchChoices(const GameState& state)
+{
+    const auto options = UpkeepLandSearchOptions(state);
+    if (options.empty()) { return {}; }
+    const auto& entry = state.stack.back();
+    const auto* source = CardDatabase::Instance().LookupCached(entry.source);
+    if (!source) { return {}; }
+    const auto spec = LandSearchSpecOf(source->params);
+    const auto& memo = LandSearchMemoSlot(state, entry.controller_index, spec);
+    std::vector<UpkeepLandSearchChoice> out;
+    for (const auto& option : options)
+    {
+        const int pin = option.first;
+        if (pin == -2 || spec.count != 1 || LandSearchBattlefieldCount(spec, 1) == 0 || option.second.empty())
+        { out.push_back({pin, -1, -1}); continue; }
+        const auto& defs = memo.pick_defs[static_cast<std::size_t>(LandSearchPinDecode(memo, pin).pick)];
+        if (defs.empty() || !defs.front()) { continue; }
+        const auto& def = EffectiveLandDef(state, *defs.front());
+        std::vector<int> entries = ResolveProvider(state).LandEntryPinCandidates(state, entry.controller_index, def);
+        if (entries.empty()) { entries.push_back(-1); }
+        std::vector<int> shocks{-1};
+        if (!spec.tapped && def.params.etb_pay_life_to_untap > 0
+            && !GateEntersUntappedByGond(state, def, entry.controller_index))
+        {
+            shocks = {0};
+            if (lifechange::CanPay(state, entry.controller_index, def.params.etb_pay_life_to_untap))
+            { shocks.push_back(1); } // paying down to zero is legal; SBA follows resolution
+        }
+        for (const int ep : entries)
+        { for (const int shock : shocks) { out.push_back({pin, ep, shock}); } }
+    }
+    return out;
+}
+
+bool GameEngine::ResolveUpkeepLandSearch(GameState& state, int search_pin, int entry_pin, int shock_choice)
+{
+    if (!state.waiting_declared_attack_triggers.empty()) { return false; }
+    if (UpkeepMiracleChoicePending(state)) { return false; }
+    const auto options = UpkeepLandSearchChoices(state);
+    const UpkeepLandSearchChoice selected{search_pin, entry_pin, shock_choice};
+    if (std::find(options.begin(), options.end(), selected) == options.end()) { return false; }
+    state.stack.back().activation_search_pin = search_pin;
+    state.stack.back().activation_entry_pin = entry_pin;
+    state.stack.back().activation_shock_choice = shock_choice;
+    return PassUpkeepPriority(state);
+}
+
+int GameEngine::UpkeepMiracleCard(const GameState& state)
+{
+    if (!OwnedResponseWindow(state)) { return 0; }
+    const Player& player = state.ActivePlayer();
+    const int number = player.pending_miracle_card_number;
+    const auto card = std::find_if(player.hand.begin(), player.hand.end(),
+        [=](const Card& c) { return c.m_number == number; });
+    const auto* definition = card == player.hand.end() ? nullptr
+        : CardDatabase::Instance().LookupCached(*card);
+    return definition && definition->params.miracle_cost.has_value() ? number : 0;
+}
+
+bool GameEngine::CanAnnounceUpkeepMiracle(const GameState& state, int card_number)
+{
+    if (card_number <= 0 || UpkeepMiracleCard(state) != card_number
+        || state.casts_remaining_this_turn == 0) { return false; }
+    const auto& hand = state.ActivePlayer().hand;
+    const auto card = std::find_if(hand.begin(), hand.end(),
+        [=](const Card& value) { return value.m_number == card_number; });
+    const auto* definition = CardDatabase::Instance().LookupCached(*card);
+    const ManaCost cost = EffectiveSpellCostWithBase(*definition, state, *definition->params.miracle_cost);
+    GameState trial = state;
+    const RevealLogPause quiet;
+    const SpellSubtypePayScope subtype(&definition->card);
+    return TapForCostShared(trial, cost, definition->card.IsCreature(), nullptr, false);
+}
+
+bool GameEngine::AnnounceUpkeepMiracle(GameState& state, int card_number)
+{
+    if (!state.waiting_declared_attack_triggers.empty()) { return false; }
+    if (card_number <= 0 || UpkeepMiracleCard(state) != card_number) { return false; }
+    if (!m_ai.CastMiracleFromHand(state, card_number)) { return false; }
+    state.scripted_miracle_choice = -1;
+    if (state.ActivePlayer().pending_miracle_card_number == card_number)
+    { state.ActivePlayer().pending_miracle_card_number = 0; }
+    return true;
+}
+
+bool GameEngine::ChooseUpkeepMiracle(GameState& state, int card_number, bool cast)
+{
+    if (!state.waiting_declared_attack_triggers.empty()) { return false; }
+    if (card_number <= 0 || UpkeepMiracleCard(state) != card_number) { return false; }
+    if (!cast)
+    {
+        state.ActivePlayer().pending_miracle_card_number = 0;
+        state.scripted_miracle_choice = -1;
+        return true;
+    }
+    const std::size_t pending_depth = state.stack.size();
+    if (!AnnounceUpkeepMiracle(state, card_number)) { return false; }
+    ResolveStack(state, pending_depth, false, true);
     return true;
 }
 
@@ -933,10 +1272,22 @@ void GameEngine::UpkeepTail(GameState& state)
     m_ai.ResolveUpkeepRevealTop(state);
     if (state.deck_has_dredge) { PerformProviderUpkeepTapDraw(state); }
 
+    const bool triad_priority = HasTriadPriorityWindow(state);
+    if (triad_priority)
+    {
+        const bool default_response = state.triad_rules_observable
+            ? !m_ai.SearchDepthActive() && !HumanPlayActive() : !m_ai.SearchesTurnsForCensus();
+        while (!RunUpkeepResponses(state, *this, default_response))
+        {
+            if (!m_ai.DecideUpkeepResponses(state))
+            { throw std::logic_error("uncovered or invalid upkeep response sequence"); }
+        }
+        CrossManaBoundary(state, state.active_player_index); // actual upkeep/draw boundary
+    }
     // Human-play priority window after upkeep triggers and before the draw. A tutor-to-top
     // instant cast here supplies THIS turn's draw. The ordinary cast path pays mana and fires
     // cast triggers; its normal resolution performs the library search and shuffle.
-    if (g_play_tutor_chooser != nullptr)
+    if (!triad_priority && g_play_tutor_chooser != nullptr)
     {
         ResolveStack(state);  // finish upkeep triggers before offering the priority window
         std::vector<int> tutor_numbers;
@@ -962,8 +1313,11 @@ void GameEngine::UpkeepTail(GameState& state)
                                            nullptr, /*honor_legacy_cco=*/true);
             }
             if (!payable) { continue; }
-            const auto names = RankedTutorCandidates(ResolveProvider(state), state,
-                                                       state.active_player_index, d->params);
+            // A multi-top search chooses its set and order as the spell resolves.
+            // Here the only decision is whether to cast it before the draw.
+            const auto names = d->params.tutor_top_count > 1
+                ? std::vector<std::string>{d->card.m_name.str()}
+                : RankedTutorCandidates(ResolveProvider(state), state, state.active_player_index, d->params);
             if (names.empty()) { continue; }
             const std::string source = d->card.m_name.str() + " (upkeep cast)";
             const int selected = (*g_play_tutor_chooser)(state, state.active_player_index,
@@ -973,7 +1327,8 @@ void GameEngine::UpkeepTail(GameState& state)
             // redundant resolution-time repick while preserving event and reveal logging.
             auto* chooser = g_play_tutor_chooser;
             g_play_tutor_chooser = nullptr;
-            CastUpkeepTutor(state, number, names[static_cast<std::size_t>(selected)]);
+            CastUpkeepTutor(state, number, d->params.tutor_top_count > 1
+                ? std::string{} : names[static_cast<std::size_t>(selected)]);
             g_play_tutor_chooser = chooser;
         }
         // Sterling Grove's activation in the same window (the autonomous options' battlefield half).
@@ -1005,7 +1360,7 @@ void GameEngine::UpkeepTail(GameState& state)
             g_play_tutor_chooser = chooser;
         }
     }
-    else if (state.scripted_upkeep_tutor > 0)
+    else if (!triad_priority && state.scripted_upkeep_tutor > 0)
     {
         ResolveStack(state);  // upkeep triggers resolve before the priority window
         const auto options = UpkeepTutorOptions(state);
@@ -1241,18 +1596,18 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     }
 }
 
-bool GameEngine::RunQueuedExtraCombats(GameState& state)
+bool GameEngine::RunQueuedExtraCombats(GameState& state, bool after_second_main)
 {
     while (state.pending_extra_combats > 0)
     {
         --state.pending_extra_combats;
-        CombatPhase(state, /*additional=*/true);
+        CombatPhase(state, /*additional=*/true,after_second_main);
         if (CheckWinCondition(state)) { state.pending_extra_combats = 0; return true; }
     }
     return false;
 }
 
-void GameEngine::CombatPhase(GameState& state, bool additional)
+void GameEngine::CombatPhase(GameState& state, bool additional, bool after_second_main)
 {
     state.StampCombatEntryMarkers();   // before the first combat can change either resource count
     // Mana empties when leaving the pre-combat main phase (CR 500.4): drop any reserve
@@ -1303,7 +1658,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
 
     if (m_logger) { m_logger->StartPhase(state.turn_number, "COMBAT", state.in_extra_turn ? state.extra_turns_taken : 0); }
 
-    state.step = Step::CombatDamage;
+    if (!state.triad_rules_observable) { state.step = Step::CombatDamage; }
     Player& opp = state.Opponent();
 
     // Convert the declared attackers to stable indices BEFORE any token creation (which
@@ -1315,8 +1670,77 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     {
         atk_idx.push_back(static_cast<int>(p - state.battlefield.data()));
     }
+    const auto position = !additional ? CombatContinuationPosition::Regular
+        : after_second_main ? CombatContinuationPosition::AfterSecondMainExtra
+                            : CombatContinuationPosition::BeforeRegularExtra;
+    std::optional<DeclaredAttackTriggers> captured;
+    if (state.triad_rules_observable)
+    {
+        const auto declarations = m_ai.DecideAttackDefenders(state,atk_idx,position);
+        captured = CaptureDeclaredAttackTriggers(state,state.active_player_index,atk_idx,declarations);
+        if (!captured) { throw std::logic_error("invalid combat defender declaration"); }
+    }
     // Moraug's "for each time it has attacked this turn": the DECLARED attackers (before any token joins).
+    // Tap declaration is a rule action, before any attack-trigger response.
+    const auto declaration_entries = captured
+        ? DeclaredAttackTriggerEntries(state,state.active_player_index,*captured)
+        : std::optional<std::vector<StackEntry>>{};
+    if (captured && !declaration_entries) { throw std::logic_error("invalid captured attack triggers"); }
+    if (state.triad_rules_observable)
+    {
+        const bool marked = declaration_entries && !declaration_entries->empty()
+            ? OpenDeclaredAttackPriority(state,state.active_player_index,atk_idx,*captured)
+            : MarkDeclaredAttackersForPriority(state,state.active_player_index,atk_idx);
+        if (!marked) { throw std::logic_error("invalid current-combat membership"); }
+    }
     NoteAttacksDeclared(state, state.active_player_index, atk_idx);
+    if (state.triad_rules_observable && (SelfHasLost(state) || OpponentHasLost(state)))
+    {
+        state.declared_attack_priority_numbers.clear(); state.waiting_declared_attack_triggers.clear();
+        ClearDeclaredAttackMembership(state); return;
+    }
+    if (captured)
+    {
+        const auto entries = DeclaredAttackTriggerEntries(state,state.active_player_index,*captured);
+        if (!entries) { throw std::logic_error("invalid captured attack triggers"); }
+        if (!entries->empty())
+        {
+            for (;;)
+            {
+                const auto menu = CollectUpkeepResponses(state);
+                if (menu.empty()) { throw std::logic_error("empty declaration priority menu"); }
+                UpkeepResponseChoice selected;
+                if (g_play_upkeep_response_chooser)
+                {
+                    const int rank = (*g_play_upkeep_response_chooser)(state,menu);
+                    if (rank < 0 || static_cast<std::size_t>(rank) >= menu.size())
+                    { throw std::logic_error("invalid declaration priority choice"); }
+                    selected = menu[static_cast<std::size_t>(rank)];
+                }
+                else if (!HumanPlayActive() && !m_ai.SearchDepthActive())
+                {
+                    const int rank = ResolveProvider(state).DefaultUpkeepResponse(state,menu);
+                    if (rank < 0 || static_cast<std::size_t>(rank) >= menu.size())
+                    { throw std::logic_error("invalid declaration priority policy"); }
+                    selected = menu[static_cast<std::size_t>(rank)];
+                }
+                else if (!m_ai.DecideDeclaredAttackResponse(state,position,selected))
+                {
+                    if (gamework::Abandoned()) { return; }
+                    throw std::logic_error("no complete declaration priority response");
+                }
+                const UpkeepResponseScript one{{selected}};
+                const auto result = ApplyUpkeepResponsePrefix(state,*this,one);
+                if (result == UpkeepResponseResult::Invalid)
+                { throw std::logic_error("stale declaration priority response"); }
+                if (result == UpkeepResponseResult::Complete) { break; }
+            }
+            atk_idx = CloseDeclaredAttackPriority(state,state.active_player_index);
+            captured->clear(); // their independent owned entries already resolved
+            if (SelfHasLost(state) || OpponentHasLost(state))
+            { ClearDeclaredAttackMembership(state); return; }
+        }
+    }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
     // declare-attackers step so the +5/+5 applies to this same combat. Fired BEFORE the Adeline
@@ -1346,7 +1770,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // landfall payloads pump attacking Plants this combat. Pick = the searched
     // Plan::attack_land_search_choice pin. Repairs atk_idx (a fetched Karoo's bounce erases a slot).
     // Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared helper). Param-gated inert.
-    m_ai.DecideAttackLand(state, atk_idx, additional);
+    m_ai.DecideAttackLand(state, atk_idx, additional,position,captured ? &*captured : nullptr);
     FireAttackLandSearch(state, state.active_player_index, atk_idx);
     // ...then the IN-COMBAT Khalni Heart Expedition crack: an Expedition the trigger's landfalls
     // filled can be activated before damage (it has no timing restriction), so its two lands' landfall
@@ -1403,8 +1827,16 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     ApplyBattleCry(state, state.active_player_index, atk_idx, declared_n);
     // Annihilator (Emrakul, Ulamog the Infinite Gyre): the defending player sacrifices N permanents.
     // Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared helper). Deck-gated inert.
-    ApplyAnnihilator(state, state.active_player_index, atk_idx, declared_n);
-    ApplyAttackExileDefenderTop(state, state.active_player_index, atk_idx, declared_n);
+    if (captured)
+    {
+        ApplyAnnihilatorToDeclaredHeads(state,state.active_player_index,atk_idx,*captured);
+        ApplyDeclaredAttackExileDefenderTop(state,state.active_player_index,*captured);
+    }
+    else
+    {
+        ApplyAnnihilator(state, state.active_player_index, atk_idx, declared_n);
+        ApplyAttackExileDefenderTop(state, state.active_player_index, atk_idx, declared_n);
+    }
 
     // Two-Headed Hellkite attack-trigger draw (attack_draw_cards): drawn at declare-attackers,
     // so the cards are in hand for the post-combat main. Mirrors TurnSolver::SimulateCombat.
@@ -1534,6 +1966,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Damage, attack triggers, Utvara tokens and the Goblin Lackey cheat are shared with the
     // rollout (ResolveCombatDamage, Combat.cpp) so the two can never disagree on what an attack
     // does. Only the real game collects the per-attacker descriptions for the play viewer.
+    if (state.triad_rules_observable) { state.step = Step::CombatDamage; }
     const CombatDamageResult combat =
         ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/g_play_event_sink != nullptr, declared_n);
     // Walking Ballista's post-combat-damage lethal finish (shared; rollout twin: SimulateOneCombat). Runs
@@ -1574,6 +2007,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     CheckStateBasedActions(state);
     ResolveStack(state);
 
+    if (state.triad_rules_observable) { ClearDeclaredAttackMembership(state); }
     state.step = Step::EndCombat;
     // "Exile that token at end of combat" (Geist of Saint Traft; CR 511.2). Lockstep twin in
     // TurnSolver's SimulateOneCombatAfterTitan. Empty for every deck without such a source.
@@ -1682,88 +2116,114 @@ void GameEngine::CleanupStep(GameState& state)
 {
     CrossManaBoundary(state, state.active_player_index);
     state.step = Step::Cleanup;
+    if (state.triad_rules_observable) { state.phase = Phase::Ending; }
     Player& ap = state.ActivePlayer();
+    for (;;)
+    {
 
-    // Check for "no maximum hand size" effects (e.g. Reliquary Tower).
-    bool unlimited_hand = false;
-    for (const Permanent& p : state.battlefield)
-    {
-        if (p.controller_index != state.active_player_index) { continue; }
-        auto def = CardDatabase::Instance().LookupCached(p.card);
-        if (def && def->params.no_max_hand_size) { unlimited_hand = true; break; }
-    }
-
-    // Discard down to maximum hand size (7 unless unlimited by a permanent).
-    if (!unlimited_hand && ap.hand.size() > 7 && m_logger)
-    {
-        m_logger->StartPhase(state.turn_number, "CLEANUP", state.in_extra_turn ? state.extra_turns_taken : 0);
-    }
-    // MADNESS (Vampires A1): a madness card shed here is exiled and queued by the shared hook, and its
-    // trigger resolves after the CR 514.2 reset below (lockstep twin: SimulateEndAndStartNextTurn).
-    std::vector<MadnessPending> madness_q;
-    {
-        // The discard to hand size is ONE simultaneous event: a graveyard-shuffle trigger it fires (Emrakul)
-        // resolves after the whole discard (GyShuffleBatch; lockstep with SimulateEndAndStartNextTurn).
-        GyShuffleBatch _gyb(state);
-        while (!unlimited_hand && ap.hand.size() > 7)
+        // Check for "no maximum hand size" effects (e.g. Reliquary Tower).
+        bool unlimited_hand = false;
+        for (const Permanent& p : state.battlefield)
         {
-            Card* discard = m_ai.ChooseDiscard(state);
-            // Human play: let the player pick WHICH card to discard (one per over-limit card). The
-            // heuristic pick is the prepopulated default. Consulted only here in the real cleanup step
-            // (search rollouts never reach GameEngine::CleanupStep), so autonomous play is unchanged.
-            if (g_play_discard_chooser && !ap.hand.empty())
+            if (p.controller_index != state.active_player_index) { continue; }
+            auto def = CardDatabase::Instance().LookupCached(p.card);
+            if (def && def->params.no_max_hand_size) { unlimited_hand = true; break; }
+        }
+
+        // Discard down to maximum hand size (7 unless unlimited by a permanent).
+        if (!unlimited_hand && ap.hand.size() > 7 && m_logger)
+        {
+            m_logger->StartPhase(state.turn_number, "CLEANUP", state.in_extra_turn ? state.extra_turns_taken : 0);
+        }
+        // MADNESS (Vampires A1): a madness card shed here is exiled and queued by the shared hook, and its
+        // trigger resolves after the CR 514.2 reset below (lockstep twin: SimulateEndAndStartNextTurn).
+        std::vector<MadnessPending> madness_q;
+        {
+            // The discard to hand size is ONE simultaneous event: a graveyard-shuffle trigger it fires (Emrakul)
+            // resolves after the whole discard (GyShuffleBatch; lockstep with SimulateEndAndStartNextTurn).
+            GyShuffleBatch _gyb(state);
+            while (!unlimited_hand && ap.hand.size() > 7)
             {
-                int heur = static_cast<int>(discard - &ap.hand[0]);
-                if (heur < 0 || heur >= static_cast<int>(ap.hand.size())) { heur = 0; }
-                std::vector<int> idxs(ap.hand.size());
-                for (int i = 0; i < static_cast<int>(ap.hand.size()); ++i) { idxs[i] = i; }
-                int chosen = (*g_play_discard_chooser)(state, state.active_player_index, idxs, heur);
-                if (chosen >= 0 && chosen < static_cast<int>(ap.hand.size())) { discard = &ap.hand[chosen]; }
+                Card* discard = m_ai.ChooseDiscard(state);
+                // Human play: let the player pick WHICH card to discard (one per over-limit card). The
+                // heuristic pick is the prepopulated default. Consulted only here in the real cleanup step
+                // (search rollouts never reach GameEngine::CleanupStep), so autonomous play is unchanged.
+                if (g_play_discard_chooser && !ap.hand.empty())
+                {
+                    int heur = static_cast<int>(discard - &ap.hand[0]);
+                    if (heur < 0 || heur >= static_cast<int>(ap.hand.size())) { heur = 0; }
+                    std::vector<int> idxs(ap.hand.size());
+                    for (int i = 0; i < static_cast<int>(ap.hand.size()); ++i) { idxs[i] = i; }
+                    int chosen = (*g_play_discard_chooser)(state, state.active_player_index, idxs, heur);
+                    if (chosen >= 0 && chosen < static_cast<int>(ap.hand.size())) { discard = &ap.hand[chosen]; }
+                }
+                if (m_logger) { m_logger->LogDiscard(discard->m_number, discard->m_name); }
+                // THE SHARED DISCARD HOOK: madness exile + queue, else Progenitus (shuffled into its owner's
+                // library instead of the graveyard -- a replacement), else the graveyard.
+                DiscardCardFromHand(state, state.active_player_index, static_cast<int>(discard - ap.hand.data()),
+                                    &madness_q, "cleanup");
             }
-            if (m_logger) { m_logger->LogDiscard(discard->m_number, discard->m_name); }
-            // THE SHARED DISCARD HOOK: madness exile + queue, else Progenitus (shuffled into its owner's
-            // library instead of the graveyard -- a replacement), else the graveyard.
-            DiscardCardFromHand(state, state.active_player_index, static_cast<int>(discard - ap.hand.data()),
-                                &madness_q, "cleanup");
+        }
+        if (m_logger && m_logger->InPhase())
+        {
+            std::vector<GameLogger::PermSnapshot> bf, obf;
+            std::vector<int> hand, gy, staged;
+            CollectBoardState(state, bf, hand, obf, gy, staged);
+            m_logger->CommitPhase(ap.life, state.Opponent().life, bf, hand, obf, gy, staged, PhaseLibraryTop(state));
+        }
+
+        // Remove all damage marks, "until end of turn" boosts, and animation effects (CR 514.2).
+        delayeddeath::Expire(state);
+        for (Permanent& p : state.battlefield)
+        {
+            p.damage                = 0;
+            p.temp_power_bonus      = 0;
+            p.temp_tough_bonus      = 0;
+            p.temp_base_set         = false;   // Allosaurus Shepherd's until-EOT base P/T set expires with them
+            p.temp_haste            = false;   // "gains haste until end of turn" (Expedite) expires
+            p.temp_lifelink         = false;   // Heliod's "gains lifelink until end of turn" expires
+            p.temp_double_strike    = false;   // Valiant Knight's team "gain double strike until EOT"
+            p.temp_vigilance        = false;   // End-Raze Forerunners' team "gain vigilance until EOT"
+            p.temp_attack_despite_defender = false;   // Assault Formation's "can attack as though no defender"
+            p.temp_indestructible   = false;
+            if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
+            p.is_animated           = false;
+            p.animated_printed_types = false;   // qualifies the animation, so it expires with it
+        }
+
+        // MADNESS at cleanup (Vampires A1; CR 514.3a: the trigger is put on the stack after the 514.2 reset,
+        // the player gets priority, then a new cleanup step whose hand-size check madness cannot fail). Mana
+        // empties between steps (CR 500.4): main 2's float is gone before this payment. The decision is the
+        // provider's MadnessCastDefault (the PROVISIONAL cleanup dominance rule -- no plan axis); the human
+        // is asked through `madness`. Lockstep twin: SimulateEndAndStartNextTurn.
+        if (!madness_q.empty())
+        {
+            CrossManaBoundary(state, state.active_player_index);
+            const MadnessHostScope _mh(&m_ai.MadnessPayer(), MadnessPin{});
+            ResolvePendingMadness(state, madness_q, MadnessWindow::Cleanup, MadnessPin{}, "cleanup");
+        }
+
+    if (!state.triad_rules_observable) { break; }
+    CheckPriorityStateBasedActions(state);
+    if (SelfHasLost(state) || OpponentHasLost(state)) { return; }
+    // This packet covers queued cleanup triggers. A checkpoint which performs
+    // SBAs without queuing a trigger still needs a separate activity receipt.
+    if (state.stack.empty()) { break; }
+    while (!RunUpkeepResponses(state, *this, !m_ai.SearchDepthActive() && !HumanPlayActive(), true))
+    {
+        if (!m_ai.DecideCleanupResponses(state))
+        {
+            // The per-game meter already owns the void-result contract. A hard
+            // cut in that meter must not become an uncovered-choice error or
+            // let this unfinished cleanup advance to the opponent's turn.
+            if (gamework::Abandoned()) { return; }
+            throw std::runtime_error("cleanup response search produced no complete legal sequence");
         }
     }
-    if (m_logger && m_logger->InPhase())
-    {
-        std::vector<GameLogger::PermSnapshot> bf, obf;
-        std::vector<int> hand, gy, staged;
-        CollectBoardState(state, bf, hand, obf, gy, staged);
-        m_logger->CommitPhase(ap.life, state.Opponent().life, bf, hand, obf, gy, staged, PhaseLibraryTop(state));
-    }
-
-    // Remove all damage marks, "until end of turn" boosts, and animation effects (CR 514.2).
-    for (Permanent& p : state.battlefield)
-    {
-        p.damage                = 0;
-        p.pending_death_trigger = 0;   // delayed Searing Blood trigger expires with the damage marks
-        p.temp_power_bonus      = 0;
-        p.temp_tough_bonus      = 0;
-        p.temp_base_set         = false;   // Allosaurus Shepherd's until-EOT base P/T set expires with them
-        p.temp_haste            = false;   // "gains haste until end of turn" (Expedite) expires
-        p.temp_lifelink         = false;   // Heliod's "gains lifelink until end of turn" expires
-        p.temp_double_strike    = false;   // Valiant Knight's team "gain double strike until EOT"
-        p.temp_vigilance        = false;   // End-Raze Forerunners' team "gain vigilance until EOT"
-        p.temp_attack_despite_defender = false;   // Assault Formation's "can attack as though no defender"
-        p.temp_indestructible   = false;
-        if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
-        p.is_animated           = false;
-        p.animated_printed_types = false;   // qualifies the animation, so it expires with it
-    }
-
-    // MADNESS at cleanup (Vampires A1; CR 514.3a: the trigger is put on the stack after the 514.2 reset,
-    // the player gets priority, then a new cleanup step whose hand-size check madness cannot fail). Mana
-    // empties between steps (CR 500.4): main 2's float is gone before this payment. The decision is the
-    // provider's MadnessCastDefault (the PROVISIONAL cleanup dominance rule -- no plan axis); the human
-    // is asked through `madness`. Lockstep twin: SimulateEndAndStartNextTurn.
-    if (!madness_q.empty())
-    {
-        CrossManaBoundary(state, state.active_player_index);
-        const MadnessHostScope _mh(&m_ai.MadnessPayer(), MadnessPin{});
-        ResolvePendingMadness(state, madness_q, MadnessWindow::Cleanup, MadnessPin{}, "cleanup");
+    if (SelfHasLost(state) || OpponentHasLost(state)) { return; }
+    // CR 514.3a: empty-stack all-pass starts another complete cleanup step.
+    // The next iteration recomputes hand limits and sheds any newly drawn cards.
+    CrossManaBoundary(state, state.active_player_index);
     }
 
     // Storage-counter lands (Dwarven Hold, Mercadian Bazaar): a storage land left UNTAPPED this turn
@@ -1786,14 +2246,20 @@ void GameEngine::CleanupStep(GameState& state)
 // Stack / state-based actions
 // ============================================================
 
-void GameEngine::ResolveStack(GameState& state)
+void GameEngine::ResolveStack(GameState& state, std::size_t floor, bool single_object, bool priority_window)
 {
-    while (!state.stack.empty())
+    while (state.stack.size() > floor)
     {
+        if (priority_window && UpkeepMiracleChoicePending(state)) { return; }
+        // Leave a newly queued main-phase shuffle for the owned priority host.
+        // A Pass inside that host explicitly authorizes one object's resolution.
+        if (!priority_window && NativeGraveyardPriorityPending(state)
+            && state.stack.back().type == StackEntry::EntryType::Triggered
+            && state.stack.back().trigger_kind == StackEntry::TriggerKind::GraveyardShuffle) { return; }
         StackEntry entry = state.stack.back();
         state.stack.pop_back();
         auto def = CardDatabase::Instance().LookupCached(entry.source);
-        if (!def) { continue; }
+        if (!def) { if (single_object) { return; } continue; }
 
         // For draw spells, capture hand snapshot before resolution so we can log new cards.
         // ETB-dig creatures (Acclaimed Contender) also add a card to hand on resolution.
@@ -1834,12 +2300,24 @@ void GameEngine::ResolveStack(GameState& state)
 
         // A miracle offer belongs to this draw's resolution window. Resolve it
         // before the next stack object or turn action can see the new hand.
-        ResolvePendingMiracle(state, m_logger);
+        // A priority host must offer the miracle as a separate response. The
+        // legacy helper drains a fresh GameEngine stack and would resolve lower
+        // pending objects; retain its owned pending card for that next offer.
+        if (!priority_window) { ResolvePendingMiracle(state, m_logger); }
         CheckStateBasedActions(state);
         // CR 704.5j after EVERY resolution, not only a legendary spell's (EffectHandler::Resolve): a GSZ-put second
         // Surrak, a reanimated copy. Rollout twin: DepletionSbaAtResolution's exit (TurnSolver.cpp).
         LegendRuleSbaCheckpoint(state);
+        if (single_object || (priority_window && UpkeepMiracleChoicePending(state)))
+        { return; }
     }
+}
+
+void GameEngine::CheckPriorityStateBasedActions(GameState& state)
+{
+    CheckStateBasedActions(state);
+    LegendRuleSbaCheckpoint(state);
+    CheckStateBasedActions(state); // a legend-rule death may remove a static bonus
 }
 
 void GameEngine::CheckStateBasedActions(GameState& state)
@@ -1857,7 +2335,7 @@ void GameEngine::CheckStateBasedActions(GameState& state)
         // impulse / Mogg death token) fire AFTER the erase loop -- OnCreatureDies may append tokens
         // to the battlefield, which would invalidate the iterator if fired mid-loop.
         struct DeadCreature { Card card; int controller; bool was_token; int minus_counters; int total_counters;
-                              int owner; };
+                              int owner; DelayedDeathHead death_damage; };
         std::vector<DeadCreature> died;
         std::vector<Permanent> unearth_left;   // unearthed: exiled instead (UnearthExileDeferred)
         for (std::vector<Permanent>::iterator it = state.battlefield.begin();
@@ -1911,7 +2389,7 @@ void GameEngine::CheckStateBasedActions(GameState& state)
             {
                 if (is_creature)
                 { died.push_back(DeadCreature{p.card, p.controller_index, p.is_token,
-                                               MinusCountersOn(p), DyingCountersTotal(p), p.owner_index}); }
+                                               MinusCountersOn(p), DyingCountersTotal(p), p.owner_index, DeathTriggerDamageLki(p)}); }
                 // The OWNER's graveyard (CR 400.3): a stolen creature goes home. Every token and
                 // every permanent we did not steal has owner == controller.
                 state.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));
@@ -1934,7 +2412,7 @@ void GameEngine::CheckStateBasedActions(GameState& state)
         {
             // no-op unless a death-watcher (or persist) is in play
             OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters,
-                           nullptr, d.total_counters, d.owner);
+                           nullptr, d.total_counters, d.owner, d.death_damage);
         }
     }
 }

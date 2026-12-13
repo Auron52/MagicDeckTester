@@ -1,0 +1,22 @@
+{
+  "status": "UNADOPTED_UNBUILT_UNRUN",
+  "base_commit": "0ac3f34a7",
+  "patch_sha256": "3cd560f9e1793ac6e136df6770075e5400f390a2f0069e78ca68b8f2e1eedbfe",
+  "changes": [
+    {
+      "path": "src/ai/DecisionProviders.cpp",
+      "before_sha256": "442219314ab7e82559925d2ea89ddc44634b8a92a3291a2aeaa0d76d77ef7793",
+      "after_sha256": "40b27ae13773d0e08dc622df9735998a69fb26fb59cd9498f19e196bc39a80be"
+    },
+    {
+      "path": "src/ai/DecisionProviders.h",
+      "before_sha256": "1518b75c704c6243a8e55bbf724c856a67f6f815b11be07671b715df133c3bcd",
+      "after_sha256": "128574d4b858d13bb2fb923489115887f21b26b8a84f87378a86ac55aceb9760"
+    },
+    {
+      "path": "test/unit/test_ordered_tutor.cpp",
+      "before_sha256": "a3564e79226ca582669e79cb2795a57d98e44201c2b162dd2b4c0a6b4cc2725d",
+      "after_sha256": "6f51f049564736d0e832f11a7d7423184c370dbefd5ec1435c047e16e58fc61c"
+    }
+  ]
+}

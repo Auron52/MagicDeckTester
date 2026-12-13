@@ -1556,6 +1556,38 @@ function checkShrinkingIndices() {
   return fails;
 }
 
+// Exact physical permission sources survive both the variant picker and a
+// single-step commit; native lands keep ordinary quota/replacement behavior.
+function checkPhysicalFreeSources() {
+  const fails = [];
+  const check = (condition, message) => { if (!condition) fails.push(message); };
+  const source = {name:'Terastodon', kind:'permanent', num:7, castCardNumber:7, freeManaSourceNumber:51};
+  check(LB.sequenceToken(source) === 'cast=Terastodon#7+owm51', 'physical OWM source missing');
+  check(LB.sequenceToken({...source, freeManaSourceNumber:0}) === 'cast=Terastodon#7+owm0', 'explicit paid source missing');
+  check(LB.validationLine([source]).includes('seq=cast=Terastodon#7+owm51'), 'single cast lost selected source');
+  const decision = {me:{land_drops_left:1, hand:[{name:'Forest',num:7,kind:'land'}], exile_cards:[
+    {name:'Forest',number:100007,kind:'land',playable:true},
+    {name:'Island',number:110008,kind:'land',playable:true},
+    {name:'Terastodon',number:100009,kind:'permanent',playable:true}]}};
+  let plan = LB.queueCard(decision, [], 'Forest', 'land', false, 100007);
+  check(plan.length === 1 && plan[0].num === 100007 && plan[0].fromExile, 'exact exile land not queued');
+  check(LB.sequenceToken(plan[0]) === 'landexile=Forest#100007', 'land token lost physical exile source');
+  check(LB.validationLine(plan).includes('landexile=Forest#100007'), 'single land validation lost source');
+  plan = LB.queueCard(decision, plan, 'Island', 'land', false, 110008);
+  check(plan.length === 1 && plan[0].num === 110008, 'one-drop replacement appended a second land');
+  plan = LB.queueCard(decision, plan, 'Island', 'land', false, 110008);
+  check(plan.length === 0, 'same physical land did not toggle');
+  check(LB.queueCard(decision, [], 'Forest', 'land', false, 999).length === 0, 'stale exile land accepted');
+  decision.me.land_drops_left = 2;
+  plan = LB.queueCard(decision, [], 'Forest', 'land', false);
+  plan = LB.queueCard(decision, plan, 'Forest', 'land', false, 100007);
+  LB.stampPlanNums(decision, plan);
+  check(plan.length === 2 && plan[0].num === 7 && plan[1].num === 100007, 'same-name hand/exile lands conflated');
+  plan = LB.queueCard(decision, [], 'Terastodon', 'permanent', false, 100009);
+  check(LB.sequenceToken(plan[0]) === 'castexile=Terastodon#100009', 'exile spell lost physical source');
+  return fails;
+}
+
 function main() {
   const refs = collectRefs();
   if (!refs.length) { console.log('no reference games found under references/'); return 0; }
@@ -1634,6 +1666,9 @@ function main() {
   topFails.forEach(m => console.log(`  FAIL  library-top land: ${m}`));
   console.log(`Viewer library-top land: ${topFails.length ? 'WRONG' : 'the revealed top queues as landtop=, separate from a hand copy'} ` +
               `(${topFails.length} FAIL)`);
+  const freeSourceFails = checkPhysicalFreeSources();
+  freeSourceFails.forEach(m => console.log('  FAIL physical free source: ' + m));
+  console.log('Viewer physical free sources: ' + freeSourceFails.length + ' FAIL');
   const topSpellFails = checkLibraryTopMerfolk();
   topSpellFails.forEach(m => console.log(`  FAIL  library-top spell: ${m}`));
   console.log(`Viewer library-top Merfolk: ${topSpellFails.length ? 'WRONG' : 'casttop= is a distinct source and toggles independently'} ` +
@@ -1686,7 +1721,7 @@ function main() {
   fetchSuspendFails.forEach(m => console.log(`  FAIL  fetch suspend: ${m}`));
   console.log(`Viewer fetch suspend route: ${fetchSuspendFails.length ? 'WRONG' : 'land, crack, suspend become three payable segments'} ` +
               `(${fetchSuspendFails.length} FAIL)`);
-  return (fail + dimFails.length + repFails.length + digFails.length + landFails.length + sacFails.length + borosFails.length + exproFails.length + verbFails.length
+  return (fail + freeSourceFails.length + dimFails.length + repFails.length + digFails.length + landFails.length + sacFails.length + borosFails.length + exproFails.length + verbFails.length
           + mixFails.length + hostFails.length + stackFails.length + macroFails.length
           + tapFails.length + topFails.length + topSpellFails.length + posFails.length + kickFails.length + setKickFails.length + morphFails.length
           + suspendFails.length + fetchSuspendFails.length + teamPumpFails.length + landAfterFails.length + karooFails.length + seqFails.length + shrinkFails.length + segFails.length) ? 1 : 0;

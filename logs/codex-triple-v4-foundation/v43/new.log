@@ -1,0 +1,30 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2444:
+TEST CASE:  native tutor resolution: Intent chooses a newly shuffled sacrifice from the current library
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2439: FATAL ERROR: REQUIRE( selected != menu.end() ) is NOT correct!
+  values: REQUIRE( {?} != {?} )
+  logged: pre=true exile=false victim=0x5ec83390a153
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2518:
+TEST CASE:  native tutor resolution: an owned complete Intent frontier replays in forecast and both real mains
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2439: FATAL ERROR: REQUIRE( selected != menu.end() ) is NOT correct!
+  values: REQUIRE( {?} != {?} )
+  logged: pre=true victim=0x5ec83390a153
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2528: FATAL ERROR: REQUIRE( announce.CastMainSpell(pending,NativeIntentAction(pending,pre),pre) ) THREW exception: "unknown exception"
+  logged: pre=true victim=0x5ec83390a153
+
+===============================================================================
+[doctest] test cases:  19 |  17 passed | 2 failed | 735 skipped
+[doctest] assertions: 872 | 869 passed | 3 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=19 clears=0
+[plan-sig-fast] verified=84 MISMATCH=0
+[solve-memo] hits=0 misses=0 clears=0
+[leaf-eval] published=2 ties=0 flips=0 life-equal-ties=0

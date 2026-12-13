@@ -1,0 +1,8 @@
+{
+  "utc": "2026-12-12T19:42:00.627114+00:00",
+  "path": "test/unit/test_triad_permissions.cpp",
+  "before": "6d1ba33d06a6e36176054e0f3da8a4929a4067661e011e47e4189976e9ebb412",
+  "after": "b496f856d850bfb9ee2889ff5691712cdeb13136608df5a6ccc8c3b464be765a",
+  "reason": "search_count is a shuffle ordinal: assert Eldrazi shuffle1 then Intent shuffle2; preserve standalone empty Intent1. Fixture-only, no production/flag change.",
+  "root_counter_review": "0d7c31/ab5153/820435; independent source23f6f1/35ff43"
+}

@@ -1,0 +1,23 @@
+{
+  "original_locked_install": {
+    "cell": 953,
+    "chunk_id": "c404d7",
+    "exit_code": 1,
+    "reason": "ETIMEDOUT",
+    "session": 19793
+  },
+  "offline_install": {
+    "chunk_id": "97e6d7",
+    "exit_code": 0,
+    "session": 5175,
+    "output": "added 38 packages in 2s",
+    "root": "/workspaces/MagicDeckTester/build/scratch/codex-triple-v4-viewer-jsdom-offline",
+    "scope": "same declared jsdom30.0.1 with offline cached transitive resolution; repository lockfiles unchanged"
+  },
+  "dom_check": {
+    "chunk_id": "0eeb4c",
+    "exit_code": 0,
+    "output": "upkeep priority DOM: 9 exact options; pass/source/untap/shock/mana/miracle handlers PASS",
+    "scope": "actual DOM renderer/handlers with synthetic decision JSON; not engine writer/protocol"
+  }
+}

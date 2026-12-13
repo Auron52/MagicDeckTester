@@ -151,6 +151,7 @@
   // the same reason `equip=` carries `@<host>` rather than trusting a by-name sub-decision.
   const NUM_VERBS = { equipallfree: true };
   function lineVerb(p) {
+    if (p.fromExile) return p.kind === 'land' ? 'landexile' : 'castexile';
     if (p.fromTop && p.kind !== 'land') return 'casttop';
     // A CHANNEL entry is the one non-'activate' kind with its own verb: its source is a card in HAND
     // (so it is not a board activation) but it is not a cast either -- "{1}{R}, Discard this card"
@@ -608,7 +609,7 @@
   // `landat=<k>` position counts. Mirrors encodeLine's cast filter exactly.
   function isSpecCast(p) {
     return p && p.kind !== 'land' && p.kind !== 'le' && p.kind !== 'vial' && p.kind !== 'retrace'
-        && !isPreTap(p) && (lineVerb(p) === 'cast' || lineVerb(p) === 'casttop' || lineVerb(p) === 'act');
+        && !isPreTap(p) && (lineVerb(p) === 'cast' || lineVerb(p) === 'casttop' || lineVerb(p) === 'castexile' || lineVerb(p) === 'act');
   }
   // The queued land's POSITION, from where it sits in the queue: '' = first (before every cast),
   // 'all' = after every cast, or the number of casts before it (`landat=<k>`). Only a land queued
@@ -676,7 +677,7 @@
     // where the engine runs a plan's cycle -- after the line's casts.
     if (p && p.kind === 'cycle') return 'cycle=' + p.name;
     if (isPreTap(p)) return preTapToken(p);
-    if (p.kind === 'land') return (p.fromTop ? 'landtop=' : 'land=') + p.name;
+    if (p.kind === 'land') return (p.fromExile ? 'landexile=' : p.fromTop ? 'landtop=' : 'land=') + p.name + (p.fromExile ? '#' + p.num : '');
     if (p.kind === 'le') return 'le=' + p.name;
     if (p.kind === 'vial') return 'vial=' + p.name;
     // A Lurrus graveyard cast is queued as a retrace-kind entry flagged `gycast` (same graveyard
@@ -687,13 +688,15 @@
     // An activated untapper (untapact= / untaploop=) carries its source and target as untapSrc /
     // untapTarget -- the same `#src@target` its line token writes (untapIds).
     const target = p.target || p.blinkTarget || p.untapTarget || (v === 'equipallfree' ? p.hostNum : 0);
-    const srcNum = p.untapSrc || p.srcNum || 0;
+    const srcNum = (v === 'cast' || v === 'casttop' || v === 'castexile')
+      ? (p.castCardNumber || 0) : (p.untapSrc || p.srcNum || 0);
     return v + '=' + card
          + (srcNum ? '#' + srcNum : '')
          + (target ? '@' + target : '')
          + (v === 'blink' && p.blinkCount > 0 ? '*' + p.blinkCount : '')
          + (p.kicked ? (p.kickCount > 0 ? '+kickedx' + p.kickCount : '+kicked') : '')
          + (p.adventure ? '+adventure' : '')
+         + (p.freeManaSourceNumber != null ? '+owm' + p.freeManaSourceNumber : '')
          // MORPH: the face-down cast (1) / face-down then turned up at once (2) -- the engine's
          // HumanStepMatches compares Action::face_down exactly, so a hard cast says nothing.
          + (p.faceDown === 2 ? '+facedownup' : p.faceDown === 1 ? '+facedown' : '');
@@ -721,7 +724,7 @@
   function sequenceSteps(seg) { return (seg || []).filter(p => !isPreTap(p) && !p.sacMana).length; }
   // Does a committing segment carry a "**" pin? Two or more steps (an order to keep), or a manual tap
   // (a payment with a position). index.html adds the continuation's `need=` on top.
-  function sequencePinned(seg) { return sequenceSteps(seg) >= 2 || (seg || []).some(isPreTap); }
+  function sequencePinned(seg) { return sequenceSteps(seg) >= 2 || (seg || []).some(p => isPreTap(p) || p.freeManaSourceNumber != null || p.fromExile); }
   // The line a segment is VALIDATED with: encodeLine's line plus, when the segment is pinned, its "**"
   // sequence as `seq=<step>|<step>|...` -- so the engine previews the commit in exactly the order it will
   // apply (src/main.cpp ValidateHumanSequence) and rejects a step that cannot be done where it was
@@ -755,12 +758,13 @@
     // Plan::land_slot, which counts landfall casts) -- "cast Khalni, play the Forest, cast Rampant
     // Growth with its mana". After every cast it stays `landafter=` (hand) / `landat=all` (top).
     const parts = []; const l = planLand(plan); const pos = landPosition(plan, l);
-    if (l && l.fromTop) { parts.push('landtop=' + l.name); if (pos) parts.push('landat=' + pos); }
+    if (l && l.fromExile) { parts.push('landexile=' + l.name + '#' + l.num); if (pos) parts.push('landat=' + pos); }
+    else if (l && l.fromTop) { parts.push('landtop=' + l.name); if (pos) parts.push('landat=' + pos); }
     else if (l && pos === 'all') parts.push('landafter=' + l.name);
     else if (l) { parts.push('land=' + l.name); if (pos) parts.push('landat=' + pos); }
     // Taps first: they are what the rest of the line is paid from.
     for (const p of plan) if (isPreTap(p)) parts.push(preTapToken(p));
-    for (const p of plan) if (p.kind !== 'land' && p.kind !== 'le' && p.kind !== 'vial' && p.kind !== 'retrace' && !isPreTap(p) && (lineVerb(p) === 'cast' || lineVerb(p) === 'casttop' || lineVerb(p) === 'act')) parts.push(lineVerb(p) + '=' + p.name);
+    for (const p of plan) if (p.kind !== 'land' && p.kind !== 'le' && p.kind !== 'vial' && p.kind !== 'retrace' && !isPreTap(p) && (lineVerb(p) === 'cast' || lineVerb(p) === 'casttop' || lineVerb(p) === 'castexile' || lineVerb(p) === 'act')) parts.push(lineVerb(p) + '=' + p.name);
     for (const p of plan) if (p.kind === 'vial') parts.push('vial=' + p.name);
     for (const p of plan) if (p.kind === 'retrace') parts.push((p.gycast ? 'gycast=' : 'retrace=') + p.name);
     // ADVENTURE (CR 715) rides ALONGSIDE its own `cast=`, not instead of it -- the adventure half is
@@ -786,7 +790,7 @@
     for (const p of plan) {
       if (isPreTap(p)) continue;               // already emitted above, and it has no verb
       const v = lineVerb(p);
-      if (v === 'cast' || v === 'casttop' || v === 'act') continue;   // emitted in clicked order with the casts
+      if (v === 'cast' || v === 'casttop' || v === 'castexile' || v === 'act') continue;   // emitted in clicked order with the casts
       parts.push(v + '=' + (MODE_VERBS[v] ? String(p.mode)
                             : NUM_VERBS[v] ? String(p.hostNum || 0)
                             : p.name)
@@ -904,7 +908,16 @@
   // top Forest and a hand Forest are DIFFERENT entries (the engine branches them: different library,
   // different hand), so the toggle below matches on (name, source), and the top's cap is the single
   // card itself (topLandOffered), never the hand count.
-  function queueCard(decision, plan, name, kind, fromTop) {
+  function queueCard(decision, plan, name, kind, fromTop, exileNumber) {
+    if (exileNumber > 0 && kind !== 'land') {
+      const grants = (((decision || {}).me || {}).exile_cards) || [];
+      const card = grants.find(c => c.number === exileNumber && c.name === name && c.playable);
+      if (!card) return plan;
+      const index = plan.findIndex(p => p.fromExile && p.num === exileNumber);
+      if (index >= 0) { plan.splice(index, 1); return plan; }
+      plan.push({name, kind, fromExile: true, num: exileNumber, castCardNumber: exileNumber});
+      return plan;
+    }
     if (fromTop && kind !== 'land') {
       const t = decision && decision.me && decision.me.library_top;
       if (!t || !t.playable_spell || t.name !== name) return plan;
@@ -916,8 +929,11 @@
     if (kind === 'land') {
       const lands = planLands(plan);
       const top = !!fromTop;
-      const same = lands.filter(p => p.name === name && !!p.fromTop === top);
-      const cap = top ? (topLandOffered(decision, name) ? 1 : 0) : castableCount(decision, name);
+      const exile = exileNumber > 0;
+      const exiledCard = exile && decision && decision.me && (decision.me.exile_cards || []).find(c => c.number === exileNumber && c.name === name && c.playable && c.kind === 'land');
+      if (exile && !exiledCard) return plan;
+      const same = lands.filter(p => p.name === name && !!p.fromTop === top && !!p.fromExile === exile && (!exile || p.num === exileNumber));
+      const cap = exile ? 1 : top ? (topLandOffered(decision, name) ? 1 : 0) : castableCount(decision, name);
       // A top that is not a playable land right now (no play-from-top permanent, a spell on top, or
       // a stale click after the top changed) queues NOTHING -- not even as a "this land instead".
       if (top && cap === 0) return plan;
@@ -932,6 +948,7 @@
       const landEntry = () => {
         const e = (offersLandAfter(decision) && plan.some(isCastLike))
           ? { name, kind, after: true } : { name, kind };
+        if (exile) { e.fromExile = true; e.num = exileNumber; }
         if (top) e.fromTop = true;   // absent for a hand land: the entry is exactly what it always was
         if (karooPositionsOffered(decision, name)) e.karoo = true;   // its queue position is its timing
         return e;
@@ -985,6 +1002,11 @@
       if (p.num != null || p.kind === 'le' || p.kind === 'pretap') return;
       // A library-TOP land (Courser) is the revealed top card, never a hand copy: its number is the
       // engine's me.library_top.number, so a land Aura can still be dropped on it in the same line.
+      if (p.fromExile) {
+        const c = ((((decision || {}).me || {}).exile_cards) || []).find(c => c.number === p.castCardNumber);
+        if (c) { p.num = c.number; used.add(c.number); }
+        return;
+      }
       if (p.fromTop) {
         const t = (((decision || {}).me || {}).library_top) || null;
         if (t && t.name === p.name && !used.has(t.number)) { p.num = t.number; used.add(t.number); }

@@ -1,0 +1,23 @@
+{
+  "utc": "2026-12-12T14:01:24.317821+00:00",
+  "scope": "UNADOPTED/UNBUILT; bounded root cc515a corrected presence review; no hard-survival/deferred-event claim",
+  "patch_sha256": "af9acc4eff7d4d9895533587e84733224590c8d3dfa977374f8970bd2eb8e395",
+  "files": {
+    "src/ai/AIEngine.cpp": {
+      "before": "c0bfebe756dbed2a4d9ee833fd9c2f5ea279e0d288083c206181e56a53a9ac4b",
+      "after": "ba3bf9d32ede3b1bcd21cc74766ea298cf80042558d271f8ff0dedf8d054eaef"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "before": "56006053dc6ef4058e7f14aa869aaf247d28511aec07e2edfa33177e8220a603",
+      "after": "d2d8119b5fd8c3a03252ed7a3868b68dae06848988d353c6064010c467ee4a4e"
+    },
+    "src/core/SpellEffects.h": {
+      "before": "4c898e8399365d37a24fc5e6c92805a0f5007bc4fad17911f818244bc9fa8ee1",
+      "after": "e8e862d26c312a2674e88ad08654cf485ad58de1382238571222d8b063908bae"
+    },
+    "test/unit/test_free_cast_sources.cpp": {
+      "before": "bb04af4ac03622af9f24ad8ea547eb10a47b83f19b8fba94cfa60d4bfd27811b",
+      "after": "9f67e08c33869a9c90dc145bc8b324db48d62a54153431c37f839e9dc5823002"
+    }
+  }
+}

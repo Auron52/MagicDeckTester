@@ -1,0 +1,37 @@
+{
+  "utc": "2026-12-12T22:52:48.826816+00:00",
+  "reason": "User requested Claude handoff; root authorized exact owned timer retirement after durable push e6ed3f3bf",
+  "timers": [
+    {
+      "pid": 2802979,
+      "expected_start": "51350085",
+      "before_state": "S",
+      "signal": "SIGTERM",
+      "after_absent": true
+    },
+    {
+      "pid": 2802982,
+      "expected_start": "51350202",
+      "before_state": "S",
+      "signal": "SIGTERM",
+      "after_absent": true
+    },
+    {
+      "pid": 2992097,
+      "expected_start": "56602021",
+      "before_state": "S",
+      "signal": "SIGTERM",
+      "after_absent": true
+    }
+  ],
+  "protected_jobs_signaled": false,
+  "verified_utc": "2026-12-12T22:53:02.122014+00:00",
+  "original_waiter_tool_result": {
+    "chunk_id": "5308f6",
+    "wall_time_seconds": 58.568867623,
+    "exit_code": 1,
+    "original_token_count": 0,
+    "output": ""
+  },
+  "original_waiter_closed": true
+}

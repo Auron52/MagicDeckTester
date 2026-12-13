@@ -1,3 +1,4 @@
+#include "../core/CardOrigins.h"
 #include <array>
 #include <bit>      // std::popcount / std::countr_zero (the Vial-family curve fill's subset DP)
 #include <limits>
@@ -7,6 +8,7 @@
 #include "ValueArm.h"
 #include "ManaOracle.h"
 #include "../core/EnvFlags.h"
+#include "../core/LifeChanges.h"
 #include "../core/LandAbilityLoss.h"   // Blood Sun step 6: RevelationClassOrder reads EffectiveLandDef
 #include <iostream>
 #include <cstdlib>
@@ -39,6 +41,109 @@
 #include "../core/WorkCounters.h" // immediate-win response previews are real work
 #include "../core/RouteTape.h"     // active route replay/recording blocks native response previews
 #include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
+
+std::vector<std::string> TripleTriadProvider::TutorCandidates(
+    const GameState& state, int controller, const CardParams& params) const
+{
+    std::vector<std::string> all = DeckProvider::TutorCandidates(state, controller, params);
+    if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor) || all.size() < 2
+        || controller != state.active_player_index || !params.tutor_to_top || params.tutor_top_count > 1)
+    { return all; }
+    auto legal = [&](const char* name)
+    { return std::find(all.begin(), all.end(), name) != all.end(); };
+    bool triad_live = false, multiverse_live = false, triad_held = false, threat = false, arbor = false;
+    auto see_owned = [&](const Card& card, bool live)
+    {
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
+        if (!def) { return; }
+        const auto& pp = def->params;
+        triad_held = triad_held || pp.upkeep_triad_exile_free_play;
+        triad_live = triad_live || (live && pp.upkeep_triad_exile_free_play);
+        multiverse_live = multiverse_live || (live && pp.free_hand_or_top_cast_once_own_turn);
+        // The shipped threat set is explicit policy, not a generic mana-value proof.
+        const auto& name = card.m_name;
+        threat = threat || name == "Emrakul, the Aeons Torn" || name == "Kozilek, Butcher of Truth"
+            || name == "Ulamog, the Ceaseless Hunger" || name == "Terastodon";
+        arbor = arbor || name == "Arbor Elf";
+    };
+    for (const Card& card : state.players[controller].hand) { see_owned(card, false); }
+    for (const Permanent& permanent : state.battlefield)
+    {
+        if (permanent.controller_index == controller && !permanent.def_absent && !permanent.pay_sac_eaten)
+        { see_owned(permanent.card, true); }
+    }
+    // A presently playable native-exile card is already available; expired exile
+    // is not a held piece. Exact permission legality is shared with the emitter.
+    for (const auto& permission : state.exile_play_permissions)
+    {
+        if (permission.caster_index != controller || permission.expiry_turn_seq != state.TurnSeq()
+            || !permission.mana_cost_waived) { continue; }
+        for (const Card& card : state.exile)
+        { if (card.m_number == permission.card_number) { see_owned(card, false); break; } }
+    }
+    const bool enabler = triad_live || multiverse_live;
+    const bool enchantment_tutor = params.tutor_types == std::vector<std::string>{"Artifact","Enchantment"};
+    const bool creature_tutor = params.tutor_types == std::vector<std::string>{"Creature"};
+    if (enchantment_tutor)
+    {
+        if (!triad_held && legal("Triple Triad")) { return {"Triple Triad"}; }
+        if (triad_live && legal("One with the Multiverse"))
+        {
+            if (!threat && legal("Platinum Emperion"))
+            { return {"One with the Multiverse", "Platinum Emperion"}; }
+            return {"One with the Multiverse"};
+        }
+        if (triad_live && !threat && legal("Platinum Emperion")) { return {"Platinum Emperion"}; }
+    }
+    if (creature_tutor)
+    {
+        if (enabler && legal("Emrakul, the Aeons Torn")) { return {"Emrakul, the Aeons Torn"}; }
+        if (enabler && !threat && legal("Platinum Emperion")) { return {"Platinum Emperion"}; }
+        if (!enabler && state.turn_number <= 2 && !arbor && legal("Arbor Elf")) { return {"Arbor Elf"}; }
+    }
+    return all;
+}
+
+// The cast-trigger target fan held lazily (DecisionProvider::LazyCastTriggerTargetFan): an identity of the candidate
+// list -- the same plans in the same order, only clones nothing reads are never built (MTG_PB_LAZY_CANDS_VERIFY checks
+// every index). A Triple Triad T8 board casting Ulamog from the library top fanned ~600 target ranks per plan, ~41k
+// materialised plans per enumeration, and the main-preparation endpoints each re-ran it. =0 materialises the fan.
+bool TripleTriadProvider::LazyCastTriggerTargetFan() const
+{
+    static const bool on = EnvOn("MTG_TRIPLE_LAZY_CTT", true);   // DEFAULT ON (exact); =0 materialises the fan
+    return on;
+}
+
+std::optional<std::vector<std::string>> TripleTriadProvider::OrderedTutorTopSinglePackage(
+    const GameState& state, int controller, const CardParams& params,
+    const std::vector<std::pair<std::string,int>>& copies) const
+{
+    if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor)
+        || controller != state.active_player_index || !params.tutor_to_top || params.tutor_top_count != 3)
+    { return std::nullopt; }
+    bool enabler = false;
+    for (const auto& permanent : state.battlefield)
+    {
+        if (permanent.controller_index != controller || permanent.def_absent || permanent.pay_sac_eaten) { continue; }
+        const auto* def = CardDatabase::Instance().LookupCached(permanent.card);
+        if (def && (def->params.upkeep_triad_exile_free_play || def->params.free_hand_or_top_cast_once_own_turn))
+        { enabler = true; break; }
+    }
+    if (!enabler) { return std::nullopt; }
+    constexpr const char* emrakul = "Emrakul, the Aeons Torn";
+    const auto found = std::find_if(copies.begin(), copies.end(), [](const auto& entry)
+    { return entry.first == "Emrakul, the Aeons Torn" && entry.second >= 2; });
+    if (found == copies.end()) { return std::nullopt; }
+    // USER: the established finishing line does not search over the middle.
+    // Select one legal remaining copy deterministically, including a third
+    // Emrakul when available. The engine has not built any permutations yet.
+    for (const auto& entry : copies)
+    {
+        const int remaining = entry.second - (entry.first == emrakul ? 2 : 0);
+        if (remaining > 0) { return std::vector<std::string>{emrakul, entry.first, emrakul}; }
+    }
+    return std::nullopt;
+}
 
 int DecisionProvider::ProphetsMerfolkVictimWidth(
     const GameState&, const std::vector<Action>& actions,
@@ -3434,7 +3539,7 @@ void StuffyDollProvider::IndestructibleGrantTargetCandidates(const GameState& s,
         }
         if (gc != nullptr)
         {
-            std::vector<int> hosts = LegalEnchantTargets(s, me, gc->params);
+            std::vector<int> hosts = LegalEnchantTargets(s, me, gc->params, gc);
             if (hosts.size() > 1) { DamageBackAuraHostCandidates(s, *gc, hosts); }   // lifted by its own gate inside
             for (int h : hosts)
             {
@@ -29847,7 +29952,9 @@ static bool ModernFetchCollapsible(const GameState& state, const CardParams& p)
     return !p.fetch_land_types.empty() && p.land_search_activation_cost.has_value()
         && p.land_search_activation_cost->ManaValue() == 0 && p.land_search_activation_life_cost == 1
         && p.land_search_activation_sacrifice_self && p.land_search_count == 1
-        && state.players[state.active_player_index].life > 3;
+        && state.players[state.active_player_index].life > 3
+        && lifechange::CanPay(state, state.active_player_index, 1)
+        && FetchEntryCallbacksAllowCollapse(state, state.active_player_index);
 }
 
 // Tarn and Delta were legacy immediate fetches before Mill needed battlefield timing.
@@ -29857,6 +29964,9 @@ static bool ModernFetchCollapsible(const GameState& state, const CardParams& p)
 // in every deck: the battlefield model (and its hold) is the viewer's; the search keeps the immediate route.
 static bool LegacyImmediateOutsideMill(const GameState& state, const CardDefinition& land)
 {
+    // Native Triad priority can respond with this actual battlefield activation.
+    // Its provider owns whether the hold is useful; old decks keep their shim.
+    if (state.triad_rules_observable) { return false; }
     if (land.params.fetch_hold_human_only && !HumanPlayActive()) { return true; }
     const std::string& name = land.card.m_name.str();
     return (name == "Scalding Tarn" || name == "Polluted Delta")
@@ -29924,6 +30034,9 @@ bool FetchResolvesOnPlay(const GameState& state, const CardDefinition& land)
 {
     const CardParams& p = land.params;
     if (p.fetch_land_types.empty()) { return false; }
+    // This tests the activation, not the land drop: a forbidden crack still permits held entry.
+    if (!lifechange::CanPay(state, state.active_player_index, 1)
+        || !FetchEntryCallbacksAllowCollapse(state, state.active_player_index)) { return false; }
     if (LegacyImmediateOutsideMill(state, land)) { return true; }
     if (!p.land_search_activation_cost.has_value() || LegacyFetchImmediateOn()) { return true; }
     if (!OnePayLifeFetch(p)) { return false; }
@@ -30837,6 +30950,7 @@ namespace
     const EquipmentProvider      g_equipment;
     const MartyrLifegainProvider g_martyr_lifegain;
     const StompyProvider         g_stompy;
+    const TripleTriadProvider    g_triple_triad;
     const JumboCactuarProvider   g_jumbo_cactuar;
     const MinotaurProvider       g_minotaur;
     const DragonsProvider        g_dragons;
@@ -31927,7 +32041,7 @@ void CoinFlipProvider::TavernVictimCandidates(
             && !p.pay_sac_eaten && !p.marked_for_destruction
             && !p.is_animated && !p.exile_at_end && !p.sac_at_end_step
             && !p.skip_next_untap && !p.etb_tap_pending
-            && !p.storage_hold_this_turn && p.mana_tap_mark == 0
+            && !p.storage_hold_this_turn && p.mana_tap_mark == 0 && p.mana_tap_life_loss == 0
             && p.counters.empty() && p.charge_counters == 0
             && p.storage_counters == 0 && unattached(p);
     };
@@ -36165,6 +36279,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Order matters only if a deck mixed signatures; today each is exclusive (verified).
     bool anti = false, th = false, vial = false, hinata = false, burn = false, dragonstorm = false;
     bool treefolk = false;
+    bool triple_triad = false;
     bool mill = false; // gated library effects; fetch lands alone cannot set this signature
     bool extra_turn_resolve = false, extra_turn_signature = false;
     bool slivers = false;   // Hatchery Sliver / Thrumming Hivepool: SliversProvider, inside `vial`
@@ -36552,6 +36667,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         // exchanged during deck screening without reverting to another deck's provider.
         if (p.pyromancer_ascension || p.scepter_imprint_instant)
         { creatureless_burn = true; }
+        if (p.upkeep_triad_exile_free_play) { triple_triad = true; }
         if (p.frenetic_coin_ability || p.coin_win_treasure || p.coin_flip_double
             || p.attack_coin_flips_max > 0)
         { coin_flip = true; }
@@ -37254,6 +37370,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // and `stompy` (a scaled mana dork).
     // Keep Mana: FIRST -- its signature is carried by no other deck (see the flag), and it must beat `anti`
     // (Misty Rainforest / Nature's Lore) and `goblin` (Eye of Ugin).
+    if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
     if (creatureless_burn) { return g_creatureless_burn; }
     if (buyback) { return g_buyback; }
     // Donate: FIRST -- its signature is carried by no other deck (see the flag); it must beat `anti` (the
@@ -43400,8 +43517,17 @@ static BrunaCensus BrunaTakeCensus(const GameState& s, int me)
             if (y > 0) { (p.creature_mana_only ? cen.supply_cre : cen.supply_any) += y; }
             ((p.creature_mana_only || p.mana_only_spell_min_mv > 0) ? cen.col_cre : cen.col_any) |= WishColourBits(p.produces);
         }
-        if (p.is_land_aura)   // Wild Growth: its extra mana (an empty list = any colour)
-        { cen.col_any |= p.land_aura_produces.empty() ? 0x1fu : WishColourBits(p.land_aura_produces); }
+        if (q.card.IsLand())
+        {
+            for (const Permanent& aura : s.battlefield)
+            {
+                if (aura.aura_attached_to != q.card.m_number || aura.pay_sac_eaten) { continue; }
+                const CardDefinition* ad = db.LookupCached(aura.card);
+                if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
+                const auto& prod = LandAuraProducesFor(*ad, aura);
+                cen.col_any |= prod.empty() ? 0x1fu : WishColourBits(prod);
+            }
+        }
         if (q.card.IsCreature())
         {
             cen.creature_bf = true;
@@ -44924,21 +45050,25 @@ Census CensusOf(const GameState& s, int controller)
             if (LandHasSubtypeNow(s, p, "Forest")) { ++c.forests; }
             continue;
         }
-        if (IsManaAura(d) && p.aura_attached_to != 0)
+    }
+    // The host's controller receives this mana even when another player controls the Aura.
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.aura_attached_to == 0 || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!IsManaAura(d)) { continue; }
+        bool on_our_land = false;
+        for (const Permanent& h : s.battlefield)
         {
-            bool on_our_land = false;
-            for (const Permanent& h : s.battlefield)
-            {
-                if (h.card.m_number == p.aura_attached_to)
-                { on_our_land = h.controller_index == controller && h.card.IsLand(); break; }
-            }
-            if (!on_our_land) { continue; }
-            const std::vector<Color>& prod = LandAuraProducesFor(*d, p);
-            bool w = prod.empty();
-            for (Color col : prod) { w = w || col == Color::White; }
-            c.total += d->params.land_aura_extra_mana;
-            if (w) { c.white += d->params.land_aura_extra_mana; }
+            if (h.card.m_number == p.aura_attached_to)
+            { on_our_land = h.controller_index == controller && h.card.IsLand() && !h.pay_sac_eaten; break; }
         }
+        if (!on_our_land) { continue; }
+        const std::vector<Color>& prod = LandAuraProducesFor(*d, p);
+        bool w = prod.empty();
+        for (Color col : prod) { w = w || col == Color::White; }
+        c.total += d->params.land_aura_extra_mana;
+        if (w) { c.white += d->params.land_aura_extra_mana; }
     }
     for (const Card& lc : pl.library)
     {
@@ -49558,10 +49688,19 @@ std::vector<int> SeaCreaturesProvider::CleanupDiscardCandidates(
         if (p.controller_index != me) { continue; }
         const CardDefinition* d = def_of(p.card);
         if (p.card.IsLand())
-        { board_mana += d ? std::max(1, d->params.produces_amount) : 1; own_lands.push_back(&p); }
+        {
+            board_mana += d ? std::max(1, d->params.produces_amount) : 1;
+            own_lands.push_back(&p);
+            for (const Permanent& aura : s.battlefield)
+            {
+                if (aura.aura_attached_to != p.card.m_number || aura.pay_sac_eaten) { continue; }
+                const CardDefinition* ad = def_of(aura.card);
+                if (ad != nullptr && ad->params.is_land_aura)
+                { board_mana += std::max(0, ad->params.land_aura_extra_mana); }
+            }
+        }
         else if (d != nullptr && (d->params.mana_rock || d->tmpl == CardTemplate::ManaDork))
         { board_mana += std::max(1, d->params.produces_amount); }
-        else if (d != nullptr && d->params.is_land_aura) { board_mana += std::max(0, d->params.land_aura_extra_mana); }
         if (d != nullptr && d->params.saga_chapters > 0) { own_sagas.push_back(&p); }
         if (p.card.IsCreature() || p.is_animated) { board_power += std::max(0, p.EffectivePower()); }
     }
@@ -54304,6 +54443,7 @@ static void SigCard(std::vector<long long>& v, const Card& c)
     v.push_back(c.m_supertype_mask); v.push_back(c.m_color_mask); v.push_back(static_cast<long long>(c.m_keyword_mask));
     v.push_back(c.m_power.has_value() ? *c.m_power : -100000); v.push_back(c.m_toughness.has_value() ? *c.m_toughness : -100000);
     v.push_back(c.m_is_staged); v.push_back(c.m_impulse_no_land); v.push_back(c.m_staged_expiry);
+    FoldCardOrigin(c, [&](std::uint64_t value) { v.push_back(static_cast<long long>(value)); });
     SigCost(v, c.m_mana_cost);
 }
 static void SigCards(std::vector<long long>& v, const std::vector<Card>& cs)
@@ -54373,6 +54513,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     v.push_back(static_cast<long long>(s.game_seed)); v.push_back(static_cast<long long>(s.search_count));
     v.push_back(s.opponent_search_count);
     v.push_back(s.opponent2_slot); v.push_back(s.opponent2_search_count);
+    FoldTriadRulesState(s, [&](std::uint64_t value) { v.push_back(static_cast<long long>(value)); });
     v.push_back(static_cast<long long>(s.opponent2_library.size())); SigCards(v, s.opponent2_hand);
     v.push_back(static_cast<long long>(s.shuffle_salt)); v.push_back(static_cast<long long>(s.shuffle_salt_opening));
     v.push_back(static_cast<long long>(s.shuffle_salt_search));
@@ -54406,6 +54547,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         SigCard(v, p.card);
         if (p.upkeep_sac_tutor_source) { v.push_back(0xD07A6034LL); v.push_back(p.card.m_number); }
         v.push_back(p.controller_index); v.push_back(p.owner_index); v.push_back(p.tapped); v.push_back(p.def_absent);
+        if (p.declared_attack_member) { v.push_back(0x4445434C4D454D42LL); v.push_back(p.card.m_number); }
         v.push_back(p.is_token); v.push_back(p.entered_this_turn); v.push_back(p.fresh_hold_exempt);
         v.push_back(p.gained_control_this_turn); v.push_back(p.marked_for_destruction); v.push_back(p.is_animated);
         v.push_back(p.animated_printed_types); v.push_back(p.temp_haste); v.push_back(p.temp_lifelink);
@@ -54413,13 +54555,18 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         if (p.temp_attack_despite_defender) { v.push_back(0xADF0D); }   // Assault Formation grant (gated)
         v.push_back(p.skip_next_untap); v.push_back(p.etb_tap_pending);
         v.push_back(p.exile_at_end); v.push_back(p.pay_sac_eaten); v.push_back(p.mana_tap_mark); v.push_back(p.echo_resolved);
+        if (p.mana_tap_life_loss != 0) { v.push_back(0x11FEC055); v.push_back(p.mana_tap_life_loss); }
+        if (p.multiverse_free_cast_used) { v.push_back(0x4D554C5449564552LL); }
         v.push_back(p.storage_hold_this_turn); v.push_back(p.loyalty_activated_this_turn);
         v.push_back(p.colored_cast_lifegain_used_this_turn); v.push_back(p.storied_draw_used_this_turn);
         v.push_back(p.lifegain_counters_used_this_turn); v.push_back(p.chosen_color); v.push_back(p.garth_chosen_mask);
         v.push_back(p.chosen_keyword_mask); v.push_back(p.chosen_subtype_id); v.push_back(p.paired_with);
         if (p.chosen_player >= 0) { v.push_back(0xD011); v.push_back(p.chosen_player); }   // Stuffy Doll (gated)
         v.push_back(p.damage); v.push_back(p.temp_power_bonus); v.push_back(p.temp_tough_bonus); v.push_back(p.equipped_to);
-        v.push_back(p.aura_attached_to); v.push_back(p.pending_death_trigger); v.push_back(p.charge_counters);
+        v.push_back(p.aura_attached_to); v.push_back(0);
+        if (p.delayed_death_head != 0)
+        { delayeddeath::FoldContent(s, p.delayed_death_head, [&](std::uint64_t z) { v.push_back(static_cast<long long>(z)); }); }
+        v.push_back(p.charge_counters);
         v.push_back(p.verse_counters); v.push_back(p.lore_counters); v.push_back(p.storage_counters); v.push_back(p.loyalty);
         v.push_back(p.ice_counters); v.push_back(p.age_counters); v.push_back(p.spore_counters); v.push_back(p.fade_counters);
         v.push_back(p.created_by_number); v.push_back(p.quest_counters); v.push_back(p.hone_counters);
@@ -54598,11 +54745,12 @@ static void TapLand(Ctx& cx, int bf_idx)
     ManaPool eff = cx.s.floating_mana;
     for (const Permanent& a : cx.s.battlefield)
     {
-        if (a.aura_attached_to != p.card.m_number || a.controller_index != cx.me) { continue; }
+        if (a.aura_attached_to != p.card.m_number || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = DefOf(a.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
-        if (ad->params.land_aura_produces.size() == 1)
-        { eff.Add(ad->params.land_aura_produces[0], ad->params.land_aura_extra_mana); }
+        const std::vector<Color>& aura_prod = LandAuraProducesFor(*ad, a);
+        if (aura_prod.size() == 1)
+        { eff.Add(aura_prod[0], ad->params.land_aura_extra_mana); }
     }
     auto want = [&](Color c) -> int
     {
@@ -56707,6 +56855,18 @@ static std::uint64_t BoardKey(const GameState& s, int me)
                        ? 1315423911ULL * static_cast<std::uint64_t>(p.equipped_to) + 17
                        : 0);
         }
+    }
+    // The trial taps our lands, so foreign attached mana Auras are inputs too. Color locks and
+    // logical sacrifices must split a certificate even when the Aura's physical slot stays put.
+    for (const Permanent& aura : s.battlefield)
+    {
+        if (aura.aura_attached_to == 0) { continue; }
+        const CardDefinition* ad = CardDatabase::Instance().LookupCached(aura.card);
+        if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
+        Mix(h, 0xA02A11ull + static_cast<std::uint64_t>(aura.card.m_number));
+        Mix(h, static_cast<std::uint64_t>(aura.aura_attached_to));
+        Mix(h, static_cast<std::uint64_t>(aura.chosen_color + 1));
+        Mix(h, aura.pay_sac_eaten ? 1ull : 0ull);
     }
     const ManaPool& f = s.floating_mana;
     Mix(h, static_cast<std::uint64_t>(f.white + 31 * f.blue + 961 * f.black));
@@ -63265,7 +63425,7 @@ AaWishCensus AaTakeWishCensus(const GameState& s, int controller)
             int bonus = 0;
             for (const Permanent& a : s.battlefield)
             {
-                if (a.aura_attached_to != p.card.m_number || a.controller_index != controller) { continue; }
+                if (a.aura_attached_to != p.card.m_number || a.pay_sac_eaten) { continue; }
                 const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
                 if (ad == nullptr || !ad->params.is_land_aura) { continue; }
                 c.land_aura = true;
@@ -63823,7 +63983,8 @@ std::vector<int> AccomplishedAlchemistProvider::CleanupDiscardShedOrder(
             || (witch_win && AaIsWitch(pp))) { filled[kWin] = true; }
         if (pp.sac_outlet_lifegain > 0) { filled[kGain] = true; }
         if (d->card.IsLand() && AaHasColour(pp.produces, Color::Blue)) { board_blue = true; }
-        if (pp.is_land_aura && AaHasColour(LandAuraProducesFor(*d, p), Color::Blue))
+        if (p.card.IsLand() && !p.pay_sac_eaten
+            && (LandAuraColorMaskOfLand(s, p) & (1 << static_cast<int>(Color::Blue))))
         { board_blue = true; }
         if (d->card.IsCreature() && !AaIsAlchemist(pp) && AaHasColour(pp.produces, Color::Blue)) { board_blue = true; }
     }
@@ -68570,7 +68731,20 @@ inline bool HasColorSource(const GameState& s, int c, const Color* want, int n_w
         if (d == nullptr) { continue; }
         for (Color col : EffectiveProduces(s, c, *d, /*in_hand=*/false))
         { for (int i = 0; i < n_want; ++i) { if (col == want[i]) { return true; } } }
-        if (aura_wild_counts && LandAuraMakesAnyColor(*d)) { return true; }
+    }
+    if (aura_wild_counts)
+    {
+        for (const Permanent& aura : s.battlefield)
+        {
+            if (aura.aura_attached_to == 0 || aura.pay_sac_eaten) { continue; }
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(aura.card);
+            if (ad == nullptr || !LandAuraMakesAnyColor(*ad)) { continue; }
+            for (const Permanent& host : s.battlefield)
+            {
+                if (host.card.m_number == aura.aura_attached_to && host.controller_index == c
+                    && host.card.IsLand() && !host.pay_sac_eaten) { return true; }
+            }
+        }
     }
     return false;
 }
@@ -70112,12 +70286,27 @@ std::vector<int> EldraziFlickerProvider::CleanupDiscardCandidates(
             if (comboroute::IsGorge(d)) { board_gorge = true; }
             continue;
         }
-        board_bits |= aura_bits(d);
-        if (aura_bits(d) & kW) { ++board_w; }
         if (comboroute::IsOutlet(d))   { board_outlet = true;   board_outlets.push_back(d); }
         if (comboroute::IsUntapper(d)) { board_untapper = true; board_untappers.push_back(d); }
         if (comboroute::IsReducer(d))
         { board_reducer = true; board_reducer_amt = std::max(board_reducer_amt, d->params.reduces_creature_activation); }
+    }
+    for (const Permanent& aura : s.battlefield)
+    {
+        if (aura.aura_attached_to == 0 || aura.pay_sac_eaten) { continue; }
+        const CardDefinition* ad = def_of(aura.card);
+        if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
+        bool own_host = false;
+        for (const Permanent& host : s.battlefield)
+        {
+            if (host.card.m_number == aura.aura_attached_to)
+            { own_host = host.controller_index == me && host.card.IsLand() && !host.pay_sac_eaten; break; }
+        }
+        if (!own_host) { continue; }
+        const auto& prod = LandAuraProducesFor(*ad, aura);
+        const unsigned bits = prod.empty() ? kWUBRG : bits_of(prod);
+        board_bits |= bits;
+        if (bits & kW) { ++board_w; }
     }
     auto on_our_board = [&](const Card& hc)
     {

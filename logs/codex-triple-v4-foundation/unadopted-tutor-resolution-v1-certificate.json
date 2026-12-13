@@ -1,0 +1,51 @@
+{
+  "scratch": "/workspaces/MagicDeckTester/build/scratch/codex-triple-v4-tutor-resolution-v1",
+  "status": "UNADOPTED_UNBUILT_UNRUN",
+  "patch_sha256": "cc8bfb5ca596f78cf6feff53135c1fff73b5b971d4a730b19cf319cc6eab5b39",
+  "members": {
+    "src/ai/TurnSolver.cpp": {
+      "before_sha256": "d2d8119b5fd8c3a03252ed7a3868b68dae06848988d353c6064010c467ee4a4e",
+      "after_sha256": "7cb638be303c908862ca11aed12bc3c7fb084c6776c5e1095f784535bab1fd9f"
+    },
+    "src/core/CardOrigins.h": {
+      "before_sha256": "30a456a1063df363135ef1b3ec6f8fa4228002e8921872a0077f683c56634cd0",
+      "after_sha256": "abf6a703c6045240787629ef8557821635924fbad5f58deb97cba41b64d47fdd"
+    },
+    "src/core/EffectHandler.cpp": {
+      "before_sha256": "56150b5dee7b8a7fe24924b8b4fa91b6d8e3b4dba4912e065210a49ab6c0d3fc",
+      "after_sha256": "213939a278c50eccf6c5cc582baab14d11ac0c4bfab4ea28887a88d7903cf6f0"
+    },
+    "src/core/GameEngine.cpp": {
+      "before_sha256": "da9462a3acad7b4662e04c89a5bd0e59b762f73cbcc9ded7e6d60075b5ecb42c",
+      "after_sha256": "be08b73183ee07f8c70c24584fa5041db9b0f43b2841df3846db72619374c534"
+    },
+    "src/core/GameEngine.h": {
+      "before_sha256": "9def4473e019a6f4c6c544215441d385df2a98200bdfd2cadb10418f040fad3a",
+      "after_sha256": "a2df9c923210151b9fa06a24180554cf452d71546ef40e1a6bc1414d1f756440"
+    },
+    "src/core/GameState.h": {
+      "before_sha256": "3ae4c0ff8c85e45a73edee44ed55c6a2a2ebcb397e6d4f5a14f017dcb5342aa3",
+      "after_sha256": "1490d3f859f1b1e42b80dd9165a89ab832f24c2ddc1f941107bbd113ec81bb25"
+    },
+    "src/core/SpellEffects.cpp": {
+      "before_sha256": "98b246c9f6bac8c3fa15902a8464ceeac7e532308bdad07b3aa30f1df30b9fb3",
+      "after_sha256": "8c0c4444770238d76816de42c2286a8b14da00ea7335f9406f62f051751aba19"
+    },
+    "src/core/SpellEffects.h": {
+      "before_sha256": "e8e862d26c312a2674e88ad08654cf485ad58de1382238571222d8b063908bae",
+      "after_sha256": "088deb960a1ae1989782319d4f13f7fdfb614fb093d055c34c350c0a78a6418a"
+    },
+    "src/core/UpkeepPriority.h": {
+      "before_sha256": "663653a963d86de4af6ff159c80445db6e1944661cd5e10a51258c01e704fdaa",
+      "after_sha256": "e2c887bfad013487233be863e1a1c19831b37e99fc1a2abe75e055f04c72769c"
+    },
+    "src/main.cpp": {
+      "before_sha256": "a72246fec55446a3cd753bcd76427ac8e56b713f6a57f65e2fd7f9d28a033829",
+      "after_sha256": "c314f36294bb4bd659d6fa13a8bd21d7d60b8b7efcfd4e37a5fb3214567ddc2c"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before_sha256": "f3bb5de249148e3c9fef8db566c9efb2ce91dddb4ddca6a0445fe443fd16c24b",
+      "after_sha256": "d574135dd0de32b225998cafd8129eabd90f1580de657c82043328823ba6b7d8"
+    }
+  }
+}

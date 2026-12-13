@@ -1,0 +1,38 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:975:
+TEST CASE:  free cast source: a Human live sacrifice override opens priority before the parent effect
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_free_cast_sources.cpp:1043: ERROR: CHECK( main_prompts == 1 ) is NOT correct!
+  values: CHECK( 0 == 1 )
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2281:
+TEST CASE:  native human priority: quiet preview certifies an announced prefix and restores capture sinks
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2313: ERROR: CHECK( with_implicit.errors.empty() ) is NOT correct!
+  values: CHECK( false )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2313: ERROR: CHECK( with_implicit.errors.empty() ) is NOT correct!
+  values: CHECK( false )
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2337:
+TEST CASE:  native human priority: actual viewer host answers a cost trigger and returns to a fresh main
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_triad_permissions.cpp:2384: FATAL ERROR: REQUIRE( found != plans.end() ) is NOT correct!
+  values: REQUIRE( {?} != {?} )
+  logged: pre=true lethal=false
+
+===============================================================================
+[doctest] test cases:   19 |   16 passed | 3 failed | 735 skipped
+[doctest] assertions: 1722 | 1718 passed | 4 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[rollout-game-cache] lookups=8 hits=4 win_hits=0 stores=8 full_refusals=0
+[enum-memo] hits=0 misses=23 clears=0
+[plan-sig-fast] verified=84 MISMATCH=0
+[solve-memo] hits=0 misses=16 clears=0
+[m2-search-memo] hits=4 misses=10 clears=0
+[leaf-eval] published=2 ties=0 flips=0 life-equal-ties=0

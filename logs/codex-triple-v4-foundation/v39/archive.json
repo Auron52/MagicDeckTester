@@ -1,0 +1,36 @@
+{
+  "original": {
+    "chunk_id": "801ea6",
+    "wall_time_seconds": 3.747010278,
+    "exit_code": 1,
+    "original_token_count": 0,
+    "output": ""
+  },
+  "after": {
+    "paths": 3790,
+    "external_paths": 1837,
+    "changed": []
+  },
+  "members": {
+    "actual-tool-result.json": "1c4da9649c5f75d2b02f7c665778c1bfa9d2cc2aa8e8d57ded8ea4448fd6a5ae",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after.json": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430",
+    "before.json": "00be97700638fb0d49614bd01d075fd45ca7dd396849410209dc9cefff388430",
+    "body.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "build.log.gz": "31676bc231c8fda6707dbed5b5b812d62b53a2e96bcd8e68e6f9dbc9e9addb51",
+    "check-registration.py": "a8048cb5f62454088ffecd52e64e94ae9beceb0445a7315cead06850cb416883",
+    "exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "focused.log.gz": "202aea49529080d201e94d781f074c62cf5e01a3bbf91fc83b29a808c8b00ed0",
+    "frozen.json": "731c9ad4c651001ea0277102db4db5e0ce77d2d29191d8ebf81914c96f55040c",
+    "hook-audit.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "hook-audit.log.gz": "0b67d2f50dc98ed07135e8d8d792c5ae256fe475b6ed4291195d5fa398447268",
+    "pid": "cb4faa0711434592f3852d6e7dbda1382c5013567433074a31afa59753718239",
+    "registration.log.gz": "78a5dd8deb8cbe7016d5e0e5f4911f344223eb69d5f3dd7188106cd22b4a6e6c",
+    "run.sh": "3e53c5ca0c92905b030492791bc886662c912b27dffaf5d03cda09ea5f647983",
+    "setup-changed.json": "01dfe16a5f9b8c15e68383a0039149045b3ca85e97ca0feea03c48536d180e0b",
+    "verified-launch.json": "5de888c8a078ef7414f51209985b6450bf8f4a615ec23c7e56c2045ef80e2781",
+    "verify.py": "8e350bfdd1a620e8ba962e0738e79a8e9424cea1c7e891160c525af03e680d27"
+  },
+  "stage": "build and registration and isolated hook audit PASS; focus RED; later stages not run"
+}

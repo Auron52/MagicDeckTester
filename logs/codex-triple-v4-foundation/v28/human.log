@@ -1,0 +1,27 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_ordered_tutor.cpp:140:
+TEST CASE:  Congregation: cast emitter preserves all ordered packages instead of a single tutor axis
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_ordered_tutor.cpp:148: FATAL ERROR: REQUIRE( orderedtutor::IsPackage(a.tutor_target.str()) ) is NOT correct!
+  values: REQUIRE( false )
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_ordered_tutor.cpp:155:
+TEST CASE:  Congregation: two copies retain both package resolution orders
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_ordered_tutor.cpp:178: ERROR: CHECK( ab ) is NOT correct!
+  values: CHECK( false )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_ordered_tutor.cpp:179: ERROR: CHECK( ba ) is NOT correct!
+  values: CHECK( false )
+
+===============================================================================
+[doctest] test cases:   79 |   77 passed | 2 failed | 581 skipped
+[doctest] assertions: 2073 | 2070 passed | 3 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[plan-sig-fast] verified=0 MISMATCH=0
+[solve-memo] hits=0 misses=0 clears=0

@@ -56,6 +56,7 @@
 #include "EnvFlags.h"
 #include "GameSetup.h"
 #include "GameState.h"
+#include "LifeChanges.h"
 #include "LandAbilityLoss.h"   // Blood Sun: EffectiveTapSelfDamage (City of Brass's triggered ping)
 #include "GameLogger.h"
 #include "../cards/CardDatabase.h"
@@ -69,7 +70,8 @@
 
 // INCLUDED ONLY FROM SpellEffects.h, after g_tap_speculating / TapSpeculatingNow() are defined and
 // before the first pain site. GainLife is defined further down SpellEffects.h (identical declaration).
-inline void GainLife(GameState& state, int player, int amount);
+inline void GainLife(GameState& state, int player, int amount,
+                     const lifechange::LockSnapshot* simultaneous_life = nullptr);
 // Exquisite Blood's life-loss hook (defined beside GainLife in SpellEffects.h; see its comment there).
 // Declared here, the earliest point every life-loss site can see, so the sites above SpellEffects.h's
 // own forward declarations (the damage-event model below, Tainted Remedy's flip, the passive opponent's
@@ -110,7 +112,7 @@ inline int CountTamanoa(const GameState& s, int ctrl)
     int n = 0;
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != ctrl) { continue; }
+        if (p.controller_index != ctrl || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = Def(p);
         if (d && d->params.noncreature_damage_lifegain) { ++n; }
     }
@@ -123,7 +125,7 @@ inline bool PurityProtects(const GameState& s, int player)
     if (DamageCantBePreventedNow(s)) { return false; }
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != player) { continue; }
+        if (p.controller_index != player || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = Def(p);
         if (d && d->params.prevent_noncombat_to_self_gain) { return true; }
     }
@@ -190,7 +192,7 @@ inline bool SbaCheckpoint(GameState& s)
 // Life may be paid down to zero (CR 119.4); insufficient life cannot pay an activation cost.
 inline bool CanPayManaTapLife(const GameState& s, int ctrl, const CardDefinition& d)
 {
-    return !d.params.tap_is_life_payment || s.players[ctrl].life >= d.params.tap_self_damage;
+    return !d.params.tap_is_life_payment || lifechange::CanPay(s, ctrl, d.params.tap_self_damage);
 }
 
 inline void ArmedManaTap(GameState& s, int ctrl, Permanent& p, int pain)
@@ -202,14 +204,14 @@ inline void ArmedManaTap(GameState& s, int ctrl, Permanent& p, int pain)
     {
         // The cost was checked before activation. It cannot be prevented and records NO pain;
         // the land mark remains, so Manabarbs still observes this mana tap.
-        s.players[ctrl].life -= pain;
+        if (!lifechange::PayNoEvents(s, ctrl, pain)) { return; }
         p.mana_tap_mark = m;
         return;
     }
     if (pain > 0 && !WonLocked(s))
     {
         if (PurityProtects(s, ctrl)) { m |= kMarkPrevented; }
-        else                         { s.players[ctrl].life -= pain; }
+        else                         { p.mana_tap_life_loss -= lifechange::ChangeNoEvents(s, ctrl, -pain); }
         const int tot = std::min(kMarkPainMax, (m >> kMarkPainShift) + pain);
         m = static_cast<std::uint8_t>((m & 3u) | (tot << kMarkPainShift));
     }
@@ -247,7 +249,7 @@ inline int ApplyLifegainReplacements(const GameState& s, int player, int amt)
     long long plus = 0, mult = 1;
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != player) { continue; }
+        if (p.controller_index != player || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = Def(p);
         if (!d) { continue; }
         plus += d->params.lifegain_plus;
@@ -262,7 +264,8 @@ inline int ApplyLifegainReplacements(const GameState& s, int player, int amt)
 // anything and after every event. `ctrl` is the gaining / tapping player.
 inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, bool combat,
                            int to_self, int to_opp, int to_creatures_total, const char* src,
-                           int tamanoa_lki = -1);
+                           int tamanoa_lki = -1,
+                           const lifechange::LockSnapshot* simultaneous_life = nullptr);
 
 inline void ResolveQueued(GameState& s, int ctrl, const std::vector<int>& gains,
                           const std::vector<int>& barbs)
@@ -281,6 +284,39 @@ inline void ResolveQueued(GameState& s, int ctrl, const std::vector<int>& gains,
     }
 }
 
+// An ordinary gain trigger owns the source/controller that triggered. This
+// local queue is also useful when an immediate replacement gain invokes a Well
+// callback before the event's Tamanoa triggers are resolved.
+struct GainTrigger
+{
+    Card source_lki;
+    int controller = 0;
+    int amount = 0;
+};
+inline std::vector<GainTrigger> CaptureTamanoaTriggers(const GameState& s, int controller, int amount)
+{
+    std::vector<GainTrigger> triggers;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = Def(p);
+        if (d && d->params.noncreature_damage_lifegain)
+        { triggers.push_back({p.card, p.controller_index, amount}); }
+    }
+    return triggers;
+}
+inline void ResolveGainTriggers(GameState& s, const std::vector<GainTrigger>& triggers)
+{
+    if (SbaCheckpoint(s)) { return; }
+    for (const GainTrigger& trigger : triggers)
+    {
+        // Do not require this source to remain on the battlefield, or use its
+        // later controller. Replacements and prohibitions are live at resolution.
+        GainLife(s, trigger.controller, trigger.amount);
+        if (SbaCheckpoint(s)) { return; }
+    }
+}
+
 // ONE damage EVENT from one source (CR 120): `to_self` to the source's controller, `to_opp` to the
 // opponent, `to_creatures_total` summed over every creature it hit (the caller applied that part
 // and ran its own creature SBAs). Purity prevents the controller's own NONCOMBAT share and gains
@@ -291,24 +327,34 @@ inline void ResolveQueued(GameState& s, int ctrl, const std::vector<int>& gains,
 // battlefield look-back, CR 603.10a). Returns the damage actually dealt.
 inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, bool combat,
                            int to_self, int to_opp, int to_creatures_total, const char* src,
-                           int tamanoa_lki)
+                           int tamanoa_lki, const lifechange::LockSnapshot* simultaneous_life)
 {
     if (!s.dmg_events_armed) { return 0; }
     if (WonLocked(s) || s.ActivePlayer().life <= 0) { return 0; }   // the game is already over
     const int opp = 1 - src_ctrl;
     int dealt = to_creatures_total;
-    std::vector<int> gains;
+    int opponent_life_lost = 0;
+    // Capture before Purity's immediate gain can invoke a callback. The old
+    // integer sweeper look-back supplies only multiplicity; it cannot supply
+    // departed-source LKI and remains a separately documented legacy boundary.
+    std::vector<GainTrigger> gains;
+    if (!src_is_creature)
+    {
+        if (tamanoa_lki >= 0)
+        { for (int k = 0; k < tamanoa_lki; ++k) { gains.push_back({Card{}, src_ctrl, 0}); } }
+        else { gains = CaptureTamanoaTriggers(s, src_ctrl, 0); }
+    }
     if (to_self > 0)
     {
         if (!combat && !DamageCantBePreventedNow(s) && PurityProtects(s, src_ctrl))
         {
-            GainLife(s, src_ctrl, to_self);   // replacement: immediate, not a trigger
+            GainLife(s, src_ctrl, to_self, simultaneous_life); // replacement in the same damage event
             Log(s, "lifegain", std::string("✚ Purity prevents ") + std::to_string(to_self)
-                               + " damage from " + src + " and you gain that much");
+                               + " damage from " + src);
         }
         else
         {
-            s.players[src_ctrl].life -= to_self;
+            lifechange::ChangeNoEvents(s, src_ctrl, -to_self, simultaneous_life);
             s.MarkPlayerDealtDamage(src_ctrl, to_self, combat);
             dealt += to_self;
             Log(s, "lifeloss", std::string("🩸 ") + src + " deals " + std::to_string(to_self)
@@ -317,14 +363,15 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
     }
     if (to_opp > 0)
     {
-        s.players[opp].life -= to_opp;
-        s.opponent_lost_life_this_turn = true; s.MarkPlayerDealtDamage(opp, to_opp, combat);
+        opponent_life_lost = -lifechange::ChangeNoEvents(s, opp, -to_opp, simultaneous_life);
+        if (opponent_life_lost > 0) { s.opponent_lost_life_this_turn = true; }
+        s.MarkPlayerDealtDamage(opp, to_opp, combat);
         dealt += to_opp;
     }
     if (!src_is_creature && dealt > 0)
     {
-        const int t = tamanoa_lki >= 0 ? tamanoa_lki : CountTamanoa(s, src_ctrl);
-        for (int k = 0; k < t; ++k) { gains.push_back(dealt); }
+        const int t = static_cast<int>(gains.size());
+        for (GainTrigger& trigger : gains) { trigger.amount = dealt; }
         // Logged only if the controller survived the event's own damage (the SBA below runs before
         // the triggers resolve; a trigger that never resolves is not a gain to report).
         if (t > 0 && s.players[src_ctrl].life > 0)
@@ -333,12 +380,14 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
                                + (t > 1 ? " -- " + std::to_string(t) + " triggers" : std::string()));
         }
     }
-    ResolveQueued(s, src_ctrl, gains, {});
-    // Exquisite Blood: the opponent was dealt damage, i.e. lost life (CR 120.3a). Its trigger resolves
+    if (dealt > 0) { ResolveGainTriggers(s, gains); }
+    else { (void)SbaCheckpoint(s); }
+    // Exquisite Blood observes actual life lost. A life lock does not prevent the damage above.
+    // Its trigger resolves
     // after the SBA check that follows the event (we may have died to the event's own `to_self` share),
     // so it waits for ResolveQueued's checkpoints; an over game (either side) resolves nothing.
-    if (to_opp > 0 && s.deck_has_opp_loss_lifegain && !SbaCheckpoint(s))
-    { FireOppLifeLossWatchers(s, opp, to_opp); }
+    if (opponent_life_lost > 0 && s.deck_has_opp_loss_lifegain && !SbaCheckpoint(s))
+    { FireOppLifeLossWatchers(s, opp, opponent_life_lost); }
     return dealt;
 }
 
@@ -377,7 +426,7 @@ inline void FlushDamageEvents(GameState& s)
     if (tam > 0 && s.players[ctrl].life <= 0 && s.players[ctrl].life > kLostLife && !WonLocked(s)
         && FloatFlushEnabled())
     {
-        struct Ev { int pain; bool prevented; bool land; };
+        struct Ev { int pain; int life_loss; bool prevented; bool land; };
         std::vector<Ev> evs;
         int undo = 0;
         bool ok = true;
@@ -389,12 +438,16 @@ inline void FlushDamageEvents(GameState& s)
             const std::uint8_t m = p.mana_tap_mark;
             const int pain = m >> kMarkPainShift;
             const bool prev = (m & kMarkPrevented) != 0;
-            if (pain > 0 && !prev) { undo += pain; }
-            evs.push_back({ pain, prev, (m & kMarkLand) && p.controller_index == ctrl });
+            // Reordering taps on only the final board cannot reproduce a lock
+            // changing during payment. Keep the ordinary post-cost batch there.
+            if (prev || p.mana_tap_life_loss != pain) { ok = false; break; }
+            undo += p.mana_tap_life_loss;
+            evs.push_back({ pain, p.mana_tap_life_loss, prev,
+                            (m & kMarkLand) && p.controller_index == ctrl });
         }
         if (ok && s.players[ctrl].life + undo > 0)
         {
-            for (Permanent& p : s.battlefield) { p.mana_tap_mark = 0; }
+            for (Permanent& p : s.battlefield) { p.mana_tap_mark = 0; p.mana_tap_life_loss = 0; }
             std::stable_sort(evs.begin(), evs.end(), [](const Ev& a, const Ev& b)
                              { return (a.prevented ? 0 : a.pain) < (b.prevented ? 0 : b.pain); });
             s.players[ctrl].life += undo;
@@ -412,7 +465,8 @@ inline void FlushDamageEvents(GameState& s)
                     if (e.prevented) { g.push_back(e.pain); }
                     else
                     {
-                        s.players[ctrl].life -= e.pain;
+                        // Historical rollback/replay, not a new life-change event.
+                        s.players[ctrl].life -= e.life_loss;
                         for (int k = 0; k < tam; ++k) { g.push_back(e.pain); }
                     }
                 }
@@ -432,6 +486,7 @@ inline void FlushDamageEvents(GameState& s)
         any = true;
         const std::uint8_t m = p.mana_tap_mark;
         p.mana_tap_mark = 0;
+        p.mana_tap_life_loss = 0;
         const int pain = m >> kMarkPainShift;
         if (pain > 0)
         {
@@ -471,7 +526,7 @@ inline void BackstopFlush(GameState& s, const char* site)
     {
         for (const Permanent& p : s.battlefield)
         {
-            if (p.mana_tap_mark != 0)
+            if (p.mana_tap_mark != 0 || p.mana_tap_life_loss != 0)
             {
                 std::fprintf(stderr, "[dmg-event-verify] UNFLUSHED mark on %s at %s (turn %d)\n",
                              p.card.m_name.str().c_str(), site, s.turn_number);
@@ -499,8 +554,9 @@ inline bool SelfDamageGainEngine(const GameState& s, int ctrl)
 // itself kills the Tamanoa mid-line; the own-death machinery still scores that line correctly.)
 inline int CastTriggerBill(const GameState& s, int sum, int max_single)
 {
-    if (!s.dmg_events_armed) { return sum; }
     const int ctrl = s.active_player_index;
+    if (lifechange::LockedNow(s, ctrl)) { return 0; }
+    if (!s.dmg_events_armed) { return sum; }
     if (PurityProtects(s, ctrl)) { return 0; }
     return CountTamanoa(s, ctrl) > 0 ? max_single : sum;
 }
@@ -515,7 +571,8 @@ inline int CastTriggerBill(const GameState& s, int sum, int max_single)
 // Floating mana is the caller's to net out. Armed boards only.
 inline bool FirstLandTapKills(const GameState& s, int ctrl)
 {
-    if (!s.dmg_events_armed || PurityProtects(s, ctrl)) { return false; }
+    if (!s.dmg_events_armed || PurityProtects(s, ctrl)
+        || lifechange::LockedNow(s, ctrl)) { return false; }
     int amts[16];
     const int n = ManabarbsAmounts(s, amts, 16);
     if (n == 0) { return false; }
@@ -539,14 +596,22 @@ inline bool FirstLandTapKills(const GameState& s, int ctrl)
 inline bool PaymentPainSafe(const GameState& s, int ctrl)
 {
     if (PurityProtects(s, ctrl)) { return true; }
+    if (lifechange::LockedNow(s, ctrl)) { return s.players[ctrl].life > 0; }
     int life0 = s.players[ctrl].life;
     int potential = 0, largest = 0;
+    bool float_history_ok = true;
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != ctrl) { continue; }
-        if (p.mana_tap_mark != 0 && !(p.mana_tap_mark & kMarkPrevented))
-        { life0 += p.mana_tap_mark >> kMarkPainShift; }
-        if (p.tapped && p.mana_tap_mark == 0) { continue; }
+        life0 += p.mana_tap_life_loss;
+        // Past taps contribute their historical life result; only an untapped
+        // source can still add a future damage event in this payment.
+        potential += p.mana_tap_life_loss;
+        largest = std::max(largest, p.mana_tap_life_loss);
+        if ((p.mana_tap_mark & kMarkPrevented)
+            || p.mana_tap_life_loss != (p.mana_tap_mark >> kMarkPainShift))
+        { float_history_ok = false; }
+        if (p.tapped) { continue; }
         const CardDefinition* d = Def(p);
         const int sd = d ? EffectiveTapSelfDamage(s, *d) : 0;   // G5: City of Brass's ping is gone under Blood Sun
         if (sd > 0)
@@ -557,7 +622,8 @@ inline bool PaymentPainSafe(const GameState& s, int ctrl)
     }
     // FLOATED PAIN (FloatFlushEnabled): with a Tamanoa out each tap is its own event, paid back before
     // the next, so only the largest single tap has to fit (FlushDamageEvents realises it that way).
-    if (FloatFlushEnabled() && CountTamanoa(s, ctrl) > 0) { return life0 - largest > 0; }
+    if (float_history_ok && FloatFlushEnabled() && CountTamanoa(s, ctrl) > 0)
+    { return life0 - largest > 0; }
     return life0 - potential > 0;
 }
 
@@ -1024,6 +1090,7 @@ inline std::uint64_t TappedSince(const GameState& s, const std::vector<Permanent
 // The board's damage -> lifegain -> drain chain, read off card params (never names).
 struct GainChain
 {
+    bool      life_locked = false, opp_life_locked = false;
     int       tam    = 0;      // noncreature_damage_lifegain (Tamanoa): one gain trigger per damage event each
     bool      purity = false;  // prevent_noncombat_to_self_gain: our noncombat damage is prevented and gained
     long long plus   = 0;      // lifegain_plus (Bilbo), applied before the doubling (CR 616.1, see above)
@@ -1035,7 +1102,8 @@ struct GainChain
     int       blood  = 0;      // opp_loses_life_gain_that_much watchers (Exquisite Blood: the loop's other half)
     bool operator==(const GainChain& o) const
     {
-        if (tam != o.tam || purity != o.purity || plus != o.plus || mult != o.mult || vito != o.vito
+        if (life_locked != o.life_locked || opp_life_locked != o.opp_life_locked
+            || tam != o.tam || purity != o.purity || plus != o.plus || mult != o.mult || vito != o.vito
             || dina != o.dina || nbarb != o.nbarb || blood != o.blood) { return false; }
         for (int i = 0; i < nbarb; ++i) { if (barb[i] != o.barb[i]) { return false; } }
         return true;
@@ -1045,6 +1113,8 @@ struct GainChain
 // Fold one permanent's params into the chain (`ours`: controlled by the gaining player).
 inline void ChainAdd(GainChain& c, const CardParams& p, bool ours)
 {
+    if (p.controller_life_cant_change)
+    { if (ours) { c.life_locked = true; } else { c.opp_life_locked = true; } }
     if (ours)
     {
         if (p.noncreature_damage_lifegain)    { ++c.tam; }
@@ -1064,6 +1134,7 @@ inline GainChain ReadGainChain(const GameState& s, int ctrl)
     GainChain c;
     for (const Permanent& p : s.battlefield)
     {
+        if (p.def_absent || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = Def(p);
         if (d) { ChainAdd(c, d->params, p.controller_index == ctrl); }
     }
@@ -1081,7 +1152,7 @@ struct ChainV
 inline ChainV DamageEventValue(const GainChain& c, int a)
 {
     ChainV v;
-    if (a <= 0) { return v; }
+    if (a <= 0 || c.life_locked) { return v; }
     const long long g = std::min<long long>((a + c.plus) * c.mult, 1 << 24);   // one gain event, replaced
     if (c.purity) { v.life = g; v.opp = c.vito * g + c.dina; }               // prevented, gained once
     else
@@ -1089,6 +1160,7 @@ inline ChainV DamageEventValue(const GainChain& c, int a)
         v.life = c.tam * g - a;
         v.opp  = c.tam * (c.vito * g + c.dina);
     }
+    if (c.opp_life_locked) { v.opp = 0; }
     // Exquisite Blood: any opponent loss feeds a gain, which (vito / dina being what made v.opp > 0) feeds
     // another loss -- the mandatory loop FireOppLifeLossWatchers / DrainOppLossGains resolve until the
     // opponent is at 0 or less. Projected as lethal, the closed form of that iteration.
@@ -1278,7 +1350,8 @@ inline bool PainAwarePay(GameState& s, ManaPool* available, bool allow_lethal, A
         const CardDefinition* d = Def(p);
         if (d && d->params.tap_is_life_payment) { return attempt(); }
     }
-    if (WonLocked(s) || PurityProtects(s, ctrl)) { return attempt(); }
+    if (WonLocked(s) || PurityProtects(s, ctrl)
+        || lifechange::LockedNow(s, ctrl)) { return attempt(); }
     struct Scope
     {
         PayDmgCap prev;

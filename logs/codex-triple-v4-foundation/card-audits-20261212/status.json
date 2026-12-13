@@ -1,0 +1,7 @@
+{
+  "status": "prepared snapshot, source snapshot unchanged until V25 closes",
+  "reference_sha256": "388b57e82ccf795455eb4490a232894830e3a26067a7ec77365e0732c78b2732",
+  "cost_actual": "9d59b4/0",
+  "field_actual": "1ba920/0",
+  "coverage_actual": "e0c7f2/0"
+}

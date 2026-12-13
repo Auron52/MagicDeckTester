@@ -1,0 +1,17 @@
+{
+  "status": "UNADOPTED_UNBUILT_UNRUN",
+  "base_commit": "0ac3f34a7",
+  "patch_sha256": "1e664d86ff968f5932fd402ab77f79bbffa521a42634777df780d96372559c9e",
+  "changes": [
+    {
+      "path": "src/ai/TurnSolver.cpp",
+      "before_sha256": "7cb638be303c908862ca11aed12bc3c7fb084c6776c5e1095f784535bab1fd9f",
+      "after_sha256": "c1a30de54dc2515d01b0f70d487c10db5e19b8e2e44276618cadddcaa5aace2d"
+    },
+    {
+      "path": "test/unit/test_manual_tap_sources.cpp",
+      "before_sha256": "68a99fcda67e49c7ae09c15ce7f0d2038681cd557bd338053ae4b5c1a9deaea3",
+      "after_sha256": "2893ca5f5244472410fabc8b8f7f89eaa5d9d9cf1e99c40f018aa95a4aa52e00"
+    }
+  ]
+}

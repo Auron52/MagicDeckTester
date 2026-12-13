@@ -1,0 +1,37 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_courser.cpp:827:
+TEST CASE:  Paid top source: hand phase dominance cannot defer or condemn a visible top
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_courser.cpp:837: ERROR: CHECK( PaidTopActions(s, "Lightning Bolt", false).empty() ) is NOT correct!
+  values: CHECK( false )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_courser.cpp:849: ERROR: CHECK_FALSE( hand ) is NOT correct!
+  values: CHECK_FALSE( true )
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_courser.cpp:852:
+TEST CASE:  Paid top source: a searched continuation records and replays the next physical top
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_courser.cpp:883: ERROR: CHECK( found ) is NOT correct!
+  values: CHECK( false )
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_courser.cpp:931:
+TEST CASE:  Paid top source: Fireblast copy-pin dominance cannot substitute a hand cast for the top cast
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_courser.cpp:944: ERROR: CHECK( hand_alts == 1 ) is NOT correct!
+  values: CHECK( 14 == 1 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_courser.cpp:945: ERROR: CHECK( top_alts == 6 ) is NOT correct!
+  values: CHECK( 14 == 6 )
+
+===============================================================================
+[doctest] test cases:  33 |  30 passed | 3 failed | 585 skipped
+[doctest] assertions: 949 | 944 passed | 5 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[plan-sig-fast] verified=0 MISMATCH=0
+[solve-memo] hits=0 misses=0 clears=0

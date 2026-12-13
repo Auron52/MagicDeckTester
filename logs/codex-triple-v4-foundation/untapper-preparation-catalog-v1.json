@@ -1,0 +1,22 @@
+{
+  "utc": "2026-12-12T15:42:20.019066+00:00",
+  "state": "UNADOPTED UNBUILT UNRUN",
+  "kind": "intrinsic physical source/host mode ownership only; no payment or sequencing closure",
+  "base": "fee2a9750",
+  "patch_sha256": "647dc98a5449e1ad2c3fb48cb5dc06ed77193a719ca142608a4c83534fdf5927",
+  "members": {
+    "src/ai/ManaPayment.cpp": {
+      "before": "2439ece55a8bd64cf2108375818c83a41b1ec486315c98b0d2a9a1d3cfcf3a5a",
+      "after": "b00c230344cbf895d5a176724beda60c33aacb928e64438b54ac6855fbb9fdb0"
+    },
+    "src/ai/ManaPayment.h": {
+      "before": "479e8324ce679dbbf243559a36b3993844ba8bca02197d78cfc977c3156bbff8",
+      "after": "a428a56e9fdf3596734ada437f5b89ca33e1dc37b9a818644e1fc87fa8524a54"
+    },
+    "test/unit/test_manual_tap_sources.cpp": {
+      "before": "2893ca5f5244472410fabc8b8f7f89eaa5d9d9cf1e99c40f018aa95a4aa52e00",
+      "after": "d4845d90d26a81794aae44588031409212f7446a49198f787d6ad7ee79430ca3"
+    }
+  },
+  "review": "root static pass; added fed-Cascade-Bluffs recipe assertions after review"
+}

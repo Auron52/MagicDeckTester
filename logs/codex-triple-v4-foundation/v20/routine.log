@@ -1,0 +1,80 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_accomplished_alchemist.cpp:3495:
+TEST CASE:  Cast order, PROPOSED: {Wild Growth, Living Wish} on two Forests -- realised only with the Aura before the Wish
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_accomplished_alchemist.cpp:3548: MESSAGE: realised in worlds: off=2 on=2 on(domain off)=0 af=2
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_accomplished_alchemist.cpp:3618:
+TEST CASE:  Cast order, PROPOSED: an Alchemist turn's two-card bootstrap (Nourish, then the Wish off the Alchemist) survives every arm
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_accomplished_alchemist.cpp:3659: MESSAGE: both cast, worlds: generic wish-first-in-hand=2 generic nourish-first=2 proposed(af+wl)=2 wish_after_life=2 life_first=2
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_accomplished_alchemist.cpp:3920:
+TEST CASE:  Cast order, WISH_LATE: {Living Wish, Galvanic Alchemist} off an Alchemist turn -- the mechanism probe
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_accomplished_alchemist.cpp:3964: MESSAGE: forests=2 both cast, worlds: generic=2 walwl=2 wlate=2
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_accomplished_alchemist.cpp:3964: MESSAGE: forests=1 both cast, worlds: generic=2 walwl=2 wlate=2
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_accomplished_alchemist.cpp:4224:
+TEST CASE:  Weather flex: the USER's line realised as ONE cast list -- spell, Weather, the Alchemist's six blue for Crab Umbra, then the loop kills (both worlds)
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_accomplished_alchemist.cpp:4258: MESSAGE: plans 7/7 worlds won: gw=0 gwf=2
+
+[keeptable] building deck.keepmodel.exhaustive.profile.json-89445bf788be2df1.keeptable from /tmp/mtg_keep_table_test/loader/deck.keepmodel.exhaustive.profile.json ...
+[keeptable] built 3000 compositions (0.73843 MB) in 0.0133032 s
+[keeptable] WARNING: keep_table_alias "Jorn, God of Winter" -> "Not A Card" is INERT: the table has no bucket for "Not A Card" either.
+[profile] WARNING: mulligan.keep_table_alias entry "Jorn, God of Winter" -> "Kaldring, the Rimestaff" has no "why" -- IGNORED.
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_mana_oracle.cpp:1672:
+TEST CASE:  pay refine: the release bound never releases fewer Gates than the eager enumeration, in any battlefield order (Maze's End F5R)
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_mana_oracle.cpp:1697: MESSAGE: rotation 0: paid true bound release 0, eager release 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_mana_oracle.cpp:1697: MESSAGE: rotation 1: paid true bound release 0, eager release 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_mana_oracle.cpp:1697: MESSAGE: rotation 2: paid true bound release 0, eager release 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_mana_oracle.cpp:1697: MESSAGE: rotation 3: paid true bound release 0, eager release 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_mana_oracle.cpp:1697: MESSAGE: rotation 4: paid true bound release 0, eager release 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_mana_oracle.cpp:1697: MESSAGE: rotation 5: paid true bound release 0, eager release 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_mana_oracle.cpp:1697: MESSAGE: rotation 6: paid true bound release 0, eager release 0
+
+[provider-required] RED-FLAG decks/Test/Test.cod provider=Generic: Trench Gorger [etb_exile_library_lands_set_base_pt] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck decks/Test/Test.cod holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'Generic' has none, so the ENGINE DEFAULT runs:
+  * Trench Gorger [etb_exile_library_lands_set_base_pt]: "search your library for any number of land cards, exile them" -- WHICH lands to exile. Running: the engine's searched menu: every count, but for 3+ kept lands WHICH lands is one round-robin prefix per count, capped at 62 entries (the full keep-subset product is combinatorially huge). Implement: DecisionProvider::RestrictExileLibraryLandsMenu, then ImplementsRequiredHeuristic(ExileLibraryLands).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[provider-required] RED-FLAG contender provider=Generic: Acclaimed Contender [etb_dig_count] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck contender holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'Generic' has none, so the ENGINE DEFAULT runs:
+  * Acclaimed Contender [etb_dig_count]: "look at the top N, you may put a <subtype> card into your hand" -- WHICH match to take. Running: the searched ETB-dig axis over EVERY legal match (it was the 3 front matches in LIBRARY order); beyond the horizon the playout still takes the first match in library order. Implement: DecisionProvider::EtbDigCandidates (rank / restrict the matches; EtbDigSearchWidth to cap the axis), then ImplementsRequiredHeuristic(EtbDigPick).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[provider-required] RED-FLAG (unnamed) provider=Generic: Trench Gorger [etb_exile_library_lands_set_base_pt] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck (unnamed) holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'Generic' has none, so the ENGINE DEFAULT runs:
+  * Trench Gorger [etb_exile_library_lands_set_base_pt]: "search your library for any number of land cards, exile them" -- WHICH lands to exile. Running: the engine's searched menu: every count, but for 3+ kept lands WHICH lands is one round-robin prefix per count, capped at 62 entries (the full keep-subset product is combinatorially huge). Implement: DecisionProvider::RestrictExileLibraryLandsMenu, then ImplementsRequiredHeuristic(ExileLibraryLands).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_searing_legacy_deaths.cpp:463:
+TEST CASE:  Source death payload: executor and ApplyPlan register the physical resolving spell
+
+/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/test/unit/test_searing_legacy_deaths.cpp:477: FATAL ERROR: REQUIRE( EffectHandler::Resolve(real, entry, *blood) ) is NOT correct!
+  values: REQUIRE( false )
+
+===============================================================================
+[doctest] test cases:     642 |     641 passed | 1 failed | 0 skipped
+[doctest] assertions: 2734728 | 2734727 passed | 1 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[rollout-game-cache] lookups=2 hits=0 win_hits=0 stores=1 full_refusals=0
+[enum-memo] hits=0 misses=0 clears=0
+[plan-sig-fast] verified=9144 MISMATCH=0
+[solve-memo] hits=0 misses=6 clears=0 bind_refusals=3
+
+=== PAY-ROLLBACK: tried=6 fired=0   REAL play: tried=0 fired=0 ===

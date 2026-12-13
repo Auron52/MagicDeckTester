@@ -1,0 +1,71 @@
+{
+  "utc": "2026-12-12T20:39:21.163780+00:00",
+  "status": "ADOPTED for fresh V49; UNBUILT/UNRUN",
+  "before_source": "0045ea2182ffd8fd11fb22af038ba474522ff6ef",
+  "files": {
+    "src/ai/AIEngine.cpp": {
+      "before": "890282651bc5495b1f261e2a74929c16fd1765cec91f5e588c0a304b265edf0f",
+      "after": "8c921a84c83d2d7f1d462841c083c1fcbe59e1442c025a000ed7f18d31615e5c"
+    },
+    "src/ai/AIEngine.h": {
+      "before": "d517c501af6acc90386bc0ff1e3d31df573005faad2b4452b9e8dea746d2365e",
+      "after": "c04eb8708b7c72db5d4c65891fcb5765d98081479edc49b63af3bba39f0323be"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "before": "28649002f957aefa3d55782d6c465d07fd5e28678ff15bb295b2caf57bd57712",
+      "after": "615f81f87b8a8c0c79754b004483089c6533eeee00ac7d905ffd7f42116c39d3"
+    },
+    "src/ai/TurnSolver.h": {
+      "before": "0d47fdb6982943b3c9be9727f1f9bf6c1eb2521de1bf89f54978ebf0762255ab",
+      "after": "fd41700d3d93c5d1222bfc4056185e23311892d0a6c748a4ca8342f88f75518b"
+    },
+    "src/core/AttackDefenders.h": {
+      "before": "7bd5d72061713e0a92e34d0c3a798f98d9c132b38e79c2096c1519058752943a",
+      "after": "125b591fec80698a0b7baa25768ba6876b0cd5d5b65d6ed8ed2e0b2f23857c8b"
+    },
+    "src/core/GameEngine.cpp": {
+      "before": "24a25bef7a34885f22684dbea7a3760ad250b439bcc86c7995786e51bdcf8163",
+      "after": "33c35f29827a49e7e1c4a4d920cbdcde3aa76303a205bf0f72fff6417e3aa2d4"
+    },
+    "src/core/GameEngine.h": {
+      "before": "0bc5c0f1cb9f5ba4b991757a43d974ab6d2f589b126e0c31ff71d1dfebe59905",
+      "after": "b33a590c7633fffe428bf55921eccd3c76dc547073940b6876640134d5132370"
+    },
+    "src/core/GameLogger.cpp": {
+      "before": "e974723f33d33fbc40d13fed81d23c865c68749ef76d39dfbba749f6e69ff67e",
+      "after": "9c574d7963ad7f3f8ef7e7d03523c531d8caf81f64f9021e76262eeb2110c5e5"
+    },
+    "src/core/GameLogger.h": {
+      "before": "497a38b03e700d012e80f1b2fdf827b65027f1f612e83bceb8902b503b1c9eb3",
+      "after": "04b7b7ef3bef647a2eeac5156ba7760728b8999fcdd7fa38e000b3a7bb19bf72"
+    },
+    "src/main.cpp": {
+      "before": "c491180109bc0038e5ac17465a77a40856c25ce601dee7bc172db252578d195b",
+      "after": "9647644add456c8ecf000920c5320322b54eea17321e76ffb6c359204ba77239"
+    },
+    "test/unit/test_extra_turns_permanents.cpp": {
+      "before": "74018a4a7d52822e127f978a24704c146d88a37819dbf1825b2b13a4af202267",
+      "after": "d066a45d9ff5dea94b8c6ecb81167d9f50b2687951b1db2c67a8d80ccb7b149f"
+    },
+    "test/upkeep_priority_protocol_check.py": {
+      "before": "dcbaa84a8c36a94b95e0d703005591d8be9ec33b71d89ac59c56db291800adf8",
+      "after": "bf07c53d6e2c02298b7a0d618cccb03805dcb9f4456236cdaf7ed462d5c03fae"
+    },
+    "test/viewer_upkeep_priority_check.js": {
+      "before": "c24f6e1fc8c8565066409362072ef79d351f899068b4ede8ca7c2e4519809806",
+      "after": "25cb7e0017ff685017fbbd6cbc138e667ee49d89d5ef0a336b2c46d97dc20ff9"
+    },
+    "tools/play/index.html": {
+      "before": "ade2f47ac9a8e4d590059b3dd509869b45bea5694e4c28a5af33142aebc7130f",
+      "after": "d6564b13752bd96ddbcb6142b85c903f40bb5ea1237256186d3eec53d4285170"
+    }
+  },
+  "families": 8,
+  "limits": [
+    "sequential sacrifice callbacks, simultaneous sacrifice/APNAP still open",
+    "post-M2 receipt equality fixture does not independently prove next-turn visibility",
+    "no analyzer/profile/play/quality/admission evidence"
+  ],
+  "next": "bounded static review, exact before-byte adoption, fresh build/count/default+Human/full guarded checks",
+  "review": "root full packet 25b387/2a69f5/e3a794/a45262/fcc8bd/7de785 static PASS plus native M2 admission b43466/0; DOM b56aeb/0 separate PASS"
+}

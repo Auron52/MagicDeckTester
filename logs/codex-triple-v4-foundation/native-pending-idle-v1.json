@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-12T17:36:01.685673+00:00",
+  "files": {
+    "src/ai/TurnSolver.cpp": {
+      "before": "26376e58dee75f3cf92a222b2f2a2a1657e9063fc53d19a10f871214af2b2b24",
+      "reviewed_after": "7125a99349954766633cac4c50c7d2e2f6202819d90bc9daae28b77758f4ce2a",
+      "merged_after": "7125a99349954766633cac4c50c7d2e2f6202819d90bc9daae28b77758f4ce2a"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before": "53296f2d4172293bd5004f3a44f8a4c42e64f3f3192f288f4c66c0811d986f82",
+      "reviewed_after": "1e1ec1d4aaa368cd439175d7e365c1e46b3f1eab23394827e9a13bb671cc1707",
+      "merged_after": "ec2b719ca11eeb0bf52953ea59a745909080eeb6553b8d4049deb8b6196c7aab"
+    }
+  },
+  "review": "root a5b2c9 static PASS; no runtime claim",
+  "separate_fixture_repair": "probe_only explicit kBpEmptyChoice retains post-Probe setup boundary and all final checks",
+  "scope": "current native untap/miracle idle/NC/M2 admission only; no E/K queue enable"
+}

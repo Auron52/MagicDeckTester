@@ -1,0 +1,2 @@
+upkeep priority DOM: 9 exact options; pass/source/untap/shock/mana/miracle handlers PASS
+combat defender DOM: exact physical attacker/head choice, escaping and stale-index rejection PASS

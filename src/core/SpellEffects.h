@@ -13,13 +13,19 @@
 #include "EnvFlags.h"
 #include "GameSetup.h"                 // OpponentHeads(): 2HG second-face targeting + "each opponent"
 #include "GameState.h"
+#include "CardOrigins.h"
+#include "LifeChanges.h"
 #include "CreatureTypeCatalog.h"
+#include "TopLibraryPermissions.h"
+#include "TriadPermissions.h"
 #include "HandEntry.h"                 // EnterHand: THE choke point every hand entry routes through
 #include "ManaPool.h"
 #include "GameLogger.h"                // g_reveal_logger: capture scry/dig reveals (real play only)
+#include "AttackDefenders.h"
 #include "OpponentDeck.h"               // TakeFromTop: THE mill primitive (sets opponent_decked)
 #include "LandAbilityLoss.h"            // Blood Sun: LandNonManaAbilitiesSuppressed / EffectiveLandDef
 #include "RevelationPackages.h"         // Blood Sun step 6: Diabolic Revelation's package encoding
+#include "OrderedTutorPackages.h"
 #include "../cards/CardDatabase.h"
 #include "../ai/DecisionProviders.h"   // ResolveProvider: route deck decisions through the provider
 #include "../ai/EngineFlags.h"         // FrontlineTriggerFirst: shared executor/rollout flag reader
@@ -33,8 +39,7 @@
 #include <bit>     // std::popcount -- MSVC has no __builtin_popcount (Windows CI, 2026-11-12)
 #include <cstdint>
 #include <functional>   // EmergeResolveVictim's payable probe (human play)
-#include <cstring>   // LandAuraMemo: UntapLandHosts stored by memcpy
-#include <type_traits>
+#include <exception>    // effectful scope exits must not drain while a trial is unwinding
 #include <atomic>
 #include <chrono>    // ShedStats::CostScope -- pricing the shed path, not just counting it
 #include <cctype>    // std::tolower -- Eye of Ugin's ability label
@@ -597,19 +602,18 @@ inline int CleanupDiscardManaValue(const Card& c)
 
 // Shared by real stack resolution and the search's direct resolution. Library cards are
 // lightweight zone placeholders, so their printed mana values must come from the database.
-inline int MillPlayerLibrary(GameState& state, int player, int count)
+// The card value is owned: legacy shuffle resolution can invalidate zone references.
+inline bool NativeGraveyardPriorityPending(const GameState& state)
 {
-    if (player == 1) { return opponentdeck::MillToGraveyard(state, count); }
-    Player& p = state.players[player];
-    int milled = 0;
-    while (milled < count && !p.library.empty())
-    {
-        p.graveyard.push_back(p.library.front());
-        p.library.erase(p.library.begin());
-        ++milled;
-    }
-    return milled;
+    return state.triad_rules_observable
+        && (state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain)
+        && std::any_of(state.stack.begin(),state.stack.end(),[](const StackEntry& entry)
+        { return entry.type == StackEntry::EntryType::Triggered
+            && entry.trigger_kind == StackEntry::TriggerKind::GraveyardShuffle; });
 }
+
+inline void EnterCardOwnersGraveyard(GameState& state, int legacy_owner, Card card);
+inline int MillPlayerLibrary(GameState& state, int player, int count);
 
 inline int ResolveOpponentLibrarySpell(GameState& state, int mill_count, int exile_until_mv,
                                       int controller = 0, bool target_player = false,
@@ -1179,12 +1183,22 @@ inline void CounterPingKillAt(GameState& state, std::size_t i, const char* why);
 inline void FlushIncineratorDamageTriggers(GameState& state);
 inline void RecordNoncombatDamageToPlayer(GameState& state, int source_controller,
                                           int damaged_player, int amount);
+// A speculative apply may stop at its first unanswered choice and discard its
+// owned state. Scope exits still restore bindings/counters, but must not resolve
+// another event while any exception is already unwinding. Effectful destructors
+// are noexcept(false): their NORMAL drain may itself reach that first choice.
+inline bool ResolutionExitMayDrain() noexcept
+{ return std::uncaught_exceptions() == 0; }
+
 struct NoncombatTriggerScope
 {
     explicit NoncombatTriggerScope(GameState& s) : state(s), tracked(s.deck_tracks_noncombat_damage)
     { if (tracked) { ++state.noncombat_trigger_depth; } }
-    ~NoncombatTriggerScope()
-    { if (tracked && --state.noncombat_trigger_depth == 0) { FlushIncineratorDamageTriggers(state); } }
+    ~NoncombatTriggerScope() noexcept(false)
+    {
+        if (tracked && --state.noncombat_trigger_depth == 0 && ResolutionExitMayDrain())
+        { FlushIncineratorDamageTriggers(state); }
+    }
     GameState& state;
     bool tracked;
 };
@@ -1332,6 +1346,10 @@ inline void PermanentsLeftBattlefieldTogether(GameState& state, const std::vecto
 inline void DestroyTokensCreatedBy(GameState& state, int source_number);
 // Unearth's leave-the-battlefield replacement (CR 702.84a), routed through every leave site; defined
 // beside SacrificePermanentAt.
+struct PendingDeathDamage { int controller; DelayedDeathHead head; };
+inline DelayedDeathHead DeathTriggerDamageLki(const Permanent& p);
+inline void CollectPendingDeathDamage(std::vector<PendingDeathDamage>& out, const Permanent& p);
+inline void ResolvePendingDeathDamage(GameState& state, const std::vector<PendingDeathDamage>& pending);
 inline bool UnearthExileInstead(GameState& state, std::size_t idx, const char* event);
 inline bool UnearthExileDeferred(GameState& state, std::size_t idx, const char* event,
                                  std::vector<Permanent>& left);
@@ -2386,7 +2404,7 @@ inline bool StaticLifeLockOnBattlefield(const GameState& state, bool want_no_gai
     if (!state.deck_has_static_life_locks) { return false; }
     for (const Permanent& p : state.battlefield)
     {
-        if (p.def_absent) { continue; }
+        if (p.def_absent || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr) { continue; }
         if (want_no_gain ? d->params.static_players_cant_gain_life : d->params.static_damage_cant_be_prevented)
@@ -2410,6 +2428,7 @@ inline void OpponentGainsLife(GameState& state, int controller_index, int amount
     if (amount <= 0) { return; }
     if (PlayersCantGainLifeNow(state)) { return; }
     int opp = 1 - controller_index;
+    if (lifechange::LockedNow(state, opp)) { return; } // before any gain-to-loss replacement
     // Screaming Nemesis's rest-of-game lock on the GAINING player (the opponent here). The gain simply
     // does not happen, exactly like the turn-scoped lock above (rulings: the rest of the effect still
     // resolves -- every caller's other effects are separate statements).
@@ -2473,9 +2492,10 @@ inline int ApplyTapManaPing(GameState& state, int active, const CardDefinition& 
     const int dmg = per * gamesetup::OpponentHeads();
     const int opp = 1 - active;
     const int before = state.players[opp].life;
-    state.players[opp].life -= dmg;
-    state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
-    FireOppLifeLossWatchersEachHead(state, opp, per);   // Exquisite Blood: one event per head
+    const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(dmg));
+    if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+    state.MarkPlayerDealtDamage(opp, dmg);
+    if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, opp, per); }   // Exquisite Blood: one event per head
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "damage", def.card.m_name.str() + ": tapped for mana, "
@@ -2631,7 +2651,7 @@ inline void TapDripLandsIfUseful(GameState& state, int controller_index)
         const int self_dmg = EffectiveTapSelfDamage(state, *def);   // G5 (Blood Sun)
         if (state.dmg_events_armed)
         { dmgev::ArmedManaTap(state, controller_index, p, self_dmg); }
-        else if (self_dmg > 0) { state.players[controller_index].life -= self_dmg; }
+        else if (self_dmg > 0) { lifechange::ChangeNoEvents(state, controller_index, -self_dmg); }
         OpponentGainsLife(state, controller_index, def->params.tap_opponent_lifegain);
     }
     dmgev::FlushDamageEvents(state);   // no-op unless armed
@@ -2865,17 +2885,16 @@ inline int PlayableTopLandNumber(const GameState& s)
     return top.m_number;
 }
 // VIEWER ONLY: should the board show the active player's library top face-up? True while they
-// control a permanent that reveals it ("play with the top card of your library revealed") or lets
-// them play from it (a permission over a hidden card is meaningless -- every such card in print
-// also reveals). Not deck-constant gated on purpose: the viewer is not a hot path, and a revealer
-// that is not a land-player (a future Future Sight) must still show.
+// control a permanent that publicly reveals it. Private look/play permission is
+// LibraryTopLookable (TopLibraryPermissions.h).
+// Not deck-constant gated: the viewer is not a hot path.
 inline bool LibraryTopVisible(const GameState& s)
 {
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != s.active_player_index || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && (d->params.library_top_revealed || d->params.play_lands_from_library_top))
+        if (d != nullptr && d->params.library_top_revealed)
         { return true; }
     }
     return false;
@@ -2885,12 +2904,109 @@ inline bool MayCastTopMerfolk(const GameState& s)
 {
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != s.active_player_index || p.def_absent) { continue; }
+        if (p.controller_index != s.active_player_index || p.def_absent || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d && d->params.cast_merfolk_from_library_top) { return true; }
     }
     return false;
 }
+
+// Source selection is a cast variant, never a global charge. No identity fold:
+// two otherwise-identical enchantments may leave separately later this turn.
+// This checks the permission only; normal timing, legal spell source, X=0 and
+// mandatory/additional-cost legality are the casting host's responsibility.
+inline bool FreeHandOrTopCastSourceLive(const GameState& s, const Permanent& p)
+{
+    if (p.card.m_number <= 0 || p.controller_index != s.active_player_index
+        || p.def_absent || p.pay_sac_eaten || p.multiverse_free_cast_used) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    return d && d->params.free_hand_or_top_cast_once_own_turn;
+}
+inline int FreeHandOrTopCastSourceIndex(const GameState& s, int source_number)
+{
+    if (source_number <= 0) { return -1; }
+    for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+    {
+        const Permanent& p = s.battlefield[i];
+        if (p.card.m_number == source_number && FreeHandOrTopCastSourceLive(s, p))
+        { return static_cast<int>(i); }
+    }
+    return -1;
+}
+inline std::vector<int> FreeHandOrTopCastSourceNumbers(const GameState& s)
+{
+    std::vector<int> sources;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (FreeHandOrTopCastSourceLive(s, p))
+        { sources.push_back(p.card.m_number); }
+    }
+    return sources;
+}
+inline void ResetFreeHandOrTopCastPermissions(GameState& s)
+{
+    // Every object resets, even if controlled by the other player at this
+    // instant; it can change controllers later in this new turn.
+    for (Permanent& p : s.battlefield) { p.multiverse_free_cast_used = false; }
+    for (Permanent& p : s.phased_out_permanents) { p.multiverse_free_cast_used = false; }
+}
+
+inline bool ExactFreeCastPermissionLegal(const GameState& s, const Card& card,
+                                         bool from_top, int source, int exile_source)
+{
+    if (source <= 0 && exile_source <= 0) { return true; }
+    const CardDefinition* definition = CardDatabase::Instance().LookupCached(card);
+    if ((definition ? definition->card.IsLand() : card.IsLand()) || card.m_is_staged
+        || (source > 0 && exile_source > 0)) { return false; }
+    if (exile_source > 0)
+    {
+        if (from_top || exile_source != card.m_number) { return false; }
+        const auto* grant = ExilePermissionFor(s, s.active_player_index, exile_source);
+        return grant && grant->mana_cost_waived;
+    }
+    if (FreeHandOrTopCastSourceIndex(s, source) < 0) { return false; }
+    const auto& player = s.ActivePlayer();
+    if (from_top)
+    { return !player.library.empty() && player.library.front().m_number == card.m_number; }
+    return std::any_of(player.hand.begin(), player.hand.end(), [&](const Card& c)
+    { return c.m_number == card.m_number && !c.m_is_staged; });
+}
+
+// Reserve the original object's once-per-turn permission before costs can move
+// it. A re-entered object starts unused; never mark it by card number afterward.
+class FreeHandOrTopCastClaim
+{
+    GameState& state;
+    int source;
+    bool committed = false;
+    bool armed = false;
+public:
+    FreeHandOrTopCastClaim(GameState& s, int number) : state(s), source(number)
+    {
+        if (source > 0)
+        {
+            const int i = FreeHandOrTopCastSourceIndex(state, source);
+            if (i >= 0) { state.battlefield[static_cast<std::size_t>(i)].multiverse_free_cast_used = true; armed = true; }
+        }
+    }
+    void Commit() { committed = true; }
+    ~FreeHandOrTopCastClaim()
+    {
+        if (committed || !armed) { return; }
+        auto release = [&](auto& permanents)
+        {
+            for (Permanent& p : permanents)
+            {
+                if (p.card.m_number == source && p.multiverse_free_cast_used)
+                { p.multiverse_free_cast_used = false; }
+            }
+        };
+        release(state.battlefield);
+        release(state.phased_out_permanents);
+    }
+    FreeHandOrTopCastClaim(const FreeHandOrTopCastClaim&) = delete;
+    FreeHandOrTopCastClaim& operator=(const FreeHandOrTopCastClaim&) = delete;
+};
 
 inline int PlayableTopMerfolkNumber(const GameState& s)
 {
@@ -2903,13 +3019,68 @@ inline int PlayableTopMerfolkNumber(const GameState& s)
     return 0;
 }
 
-// A NEW playable spell on the library top (Emperor Mihail II's Merfolk top) is a new option the
-// plan's own candidates could not see -- the same re-decision rule as TopLandNewlyPlayable (Courser),
-// armed at the same sites in both worlds. Like it, this asks whether a new option appeared, not
-// whether an old one disappeared.
+// A static source can expose a spell after a land play or a shuffle even when
+// the CURRENT top is a land. Kept separate from PlayableTopSpellNumber for
+// continuation-route potential checks.
+inline bool HasTopSpellCastPermission(const GameState& s)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && (d->params.cast_spells_from_library_top || d->params.cast_merfolk_from_library_top)) { return true; }
+    }
+    return false;
+}
+
+// Permission restrictions inspect the spell characteristics actually chosen for
+// casting, not just the printed front: a Merfolk's Adventure or
+// face-down spell need not be a Merfolk spell.
+inline bool TopSpellPermissionAllows(const GameState& s, const Card& spell)
+{
+    if (spell.IsLand()) { return false; }
+    bool merfolk = false;
+    if (spell.IsCreature() || spell.HasType(CardType::Kindred))
+    { for (const std::string& sub : spell.m_subtypes) { if (sub == "Merfolk") { merfolk = true; break; } } }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && (d->params.cast_spells_from_library_top
+            || (d->params.cast_merfolk_from_library_top && merfolk)))
+        { return true; }
+    }
+    return false;
+}
+
+// A physical top has an option if any supported choice of characteristics is
+// permitted. The complete emitter and both cast hosts then validate the face
+// actually selected. Normal timing and additional costs stay with those hosts.
+inline int PlayableTopSpellNumber(const GameState& s)
+{
+    if (s.ActivePlayer().library.empty()) { return 0; }
+    const Card& top = s.ActivePlayer().library.front();
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(top);
+    if (!d || d->card.IsLand()) { return 0; }
+    if (TopSpellPermissionAllows(s, d->card)) { return top.m_number; }
+    auto permitted = [&](const std::string& name)
+    {
+        const CardDefinition* f = name.empty() ? nullptr : CardDatabase::Instance().Lookup(name);
+        return f && TopSpellPermissionAllows(s, f->card);
+    };
+    if (permitted(d->params.adventure_face_name)
+        || (d->params.bestow_cost && permitted(d->card.m_name.str() + " (Bestowed)"))
+        || ((d->params.morph_cost || d->params.megamorph_cost)
+            && permitted(d->card.m_name.str() + " (Face-down)")))
+    { return top.m_number; }
+    return 0;
+}
+
+// Like TopLandNewlyPlayable, this asks whether a new option appeared, not
+// whether an old option disappeared. Both worlds use the exact physical top.
 inline bool TopSpellNewlyPlayable(int before, const GameState& s)
 {
-    const int after = PlayableTopMerfolkNumber(s);
+    const int after = PlayableTopSpellNumber(s);
     return after != 0 && after != before;
 }
 
@@ -2921,7 +3092,7 @@ inline bool TopSpellNewlyPlayable(int before, const GameState& s)
 inline void NoteVisibleLibraryTop(GameState& s)
 {
     Library& lib = s.ActivePlayer().library;
-    if (!lib.empty() && (LibraryTopVisible(s) || MayCastTopMerfolk(s))) { lib.NoteKnownAt(0); }
+    if (!lib.empty() && LibraryTopLookable(s)) { lib.NoteKnownAt(0); }
 }
 inline void ShuffleUnseenFuture(GameState& s, uint64_t seed)
 {
@@ -3203,6 +3374,25 @@ inline void ShuffleAfterSearch(GameState& state, int controller_index)
     ++state.search_count;
 }
 
+inline void ShuffleOwnerHeadLibrary(GameState& state, int head)
+{
+    if (head != 2) { ShuffleAfterSearch(state, head); return; }
+    if (!SearchShuffleEnabled()) { return; }
+    RippleTraceNoteShuffle();
+    const uint64_t salt = g_shuffle_eval ? state.shuffle_salt_search : state.shuffle_salt;
+    const uint64_t seed = SaltSeed(SaltSeed(
+        SearchShuffleSeed(state.game_seed, state.opponent2_search_count), 0x2EAD3ull), salt);
+    if (StableShuffleEnabled()) { state.opponent2_library.ShuffleByKey(seed); }
+    else { state.opponent2_library.Shuffle(seed); }
+    ++state.opponent2_search_count;
+}
+inline void EnterCardOwnersHand(GameState& state, int legacy_owner, const Card& card, HandEntryReason reason)
+{
+    const int head = CardOwnerHead(card, legacy_owner);
+    if (head == 2) { state.opponent2_hand.push_back(card); }
+    else { EnterHand(state, head, card, reason); }
+}
+
 // ---- TRIGGERED DRAWS WAIT FOR THE WHOLE ABILITY, "THEN SHUFFLE" INCLUDED (CR 603.3) --------------------
 // A permanent put onto the battlefield by a "search your library ..., put it onto the battlefield, then
 // shuffle" effect (Maze's End's fetch, a fetchland, Sylvan-style land tutors, Natural Order, Seahunter,
@@ -3269,10 +3459,11 @@ public:
             g_triggered_draw_deferral = &d_;
         }
     }
-    ~SearchPutTriggerScope()
+    ~SearchPutTriggerScope() noexcept(false)
     {
         if (!owner_) { return; }
         g_triggered_draw_deferral = prev_;
+        if (!ResolutionExitMayDrain()) { return; }
         for (const PendingTriggeredDraw& p : d_.pending)
         { DrawTriggeredNow(state_, p.player, p.n, p.sink_skips_speculation); }
     }
@@ -3368,7 +3559,7 @@ inline void ResolveLandPlayDamage(GameState& state, int player)
         }
         Player& pl = state.players[static_cast<std::size_t>(player)];
         if (state.own_death_live && pl.life <= 0) { break; }   // the game is already over
-        pl.life -= dmg;
+        lifechange::ChangeNoEvents(state, player, -dmg);
         state.MarkPlayerDealtDamage(player, dmg);
         if (g_play_event_sink && !g_tap_speculating)
         {
@@ -3391,11 +3582,11 @@ inline void ApplyLoseLifeOnResolve(GameState& state, int controller, const CardD
     if (n <= 0) { return; }
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     if (state.own_death_live && pl.life <= 0) { return; }   // the game is already over
-    pl.life -= n;
+    const int lost = -lifechange::ChangeNoEvents(state, controller, -n);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "lifeloss",
-                      "\xF0\x9F\xA9\xB8 " + def.card.m_name.str() + ": you lose " + std::to_string(n) + " life");
+                      "\xF0\x9F\xA9\xB8 " + def.card.m_name.str() + ": you lose " + std::to_string(lost) + " life");
     }
     if (state.dmg_events_armed && controller == state.active_player_index) { dmgev::SbaCheckpoint(state); }
 }
@@ -3528,7 +3719,7 @@ inline Card OffBattlefieldCard(const Card& c)
     if (d != nullptr && !d->params.mdfc_front_name.empty()) { out.m_name = d->params.mdfc_front_name; }
     else                                                     { out.m_name = c.m_name.str(); }
     out.RehashName();
-    out.m_number = c.m_number;
+    out.PreservePhysicalIdentityFrom(c);
     return out;
 }
 
@@ -3630,6 +3821,8 @@ inline void OpponentLandEnters(GameState& state, const Card& entering, const Car
                                std::vector<Card>* graveyard, std::vector<std::string>& notes,
                                std::vector<std::pair<std::string, int>>& life_gains)
 {
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     const std::string& name = face.card.m_name.str();
     if (entering.m_name != face.card.m_name) { notes.push_back("as " + name); }
     // BLOOD SUN (G4): "All lands" -- the opponent's too. A land entering while a Blood Sun is on the battlefield has
@@ -3654,8 +3847,12 @@ inline void OpponentLandEnters(GameState& state, const Card& entering, const Car
             return;
         }
         const Card gone = state.battlefield[static_cast<std::size_t>(victim)].card;
-        state.battlefield.erase(state.battlefield.begin() + victim);
-        if (graveyard != nullptr) { graveyard->push_back(OffBattlefieldCard(gone)); }
+        if (!UnearthExileDeferred(state, static_cast<std::size_t>(victim), "sacrificed", unearth_left))
+        {
+            CollectPendingDeathDamage(death_damage, state.battlefield[static_cast<std::size_t>(victim)]);
+            state.battlefield.erase(state.battlefield.begin() + victim);
+            if (graveyard != nullptr) { graveyard->push_back(OffBattlefieldCard(gone)); }
+        }
         notes.push_back("sacrifices " + gone.m_name.str());
     }
 
@@ -3688,8 +3885,12 @@ inline void OpponentLandEnters(GameState& state, const Card& entering, const Car
             const Permanent& p = state.battlefield[i];
             if (i == idx || !HeadControls(p, head) || p.card.m_name != face.card.m_name) { continue; }
             const Card dead = state.battlefield[idx].card;
-            state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
-            if (graveyard != nullptr) { graveyard->push_back(OffBattlefieldCard(dead)); }
+            if (!UnearthExileDeferred(state, idx, "legend rule", unearth_left))
+            {
+                CollectPendingDeathDamage(death_damage, state.battlefield[idx]);
+                state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
+                if (graveyard != nullptr) { graveyard->push_back(OffBattlefieldCard(dead)); }
+            }
             notes.push_back("legend rule: it goes to the graveyard");
             on_battlefield = false;
             break;
@@ -3725,6 +3926,8 @@ inline void OpponentLandEnters(GameState& state, const Card& entering, const Car
         }
     }
     if (face.params.etb_lifegain > 0 && !suppressed) { life_gains.emplace_back(name, face.params.etb_lifegain); }
+    FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // REPLAY ONLY (--legacy-opponent-land-entry, GameLogger.h OpponentLandEntryRulesOn): the land drop as it was
@@ -3777,13 +3980,13 @@ inline LandPlayResult PlayLeftmostLandFromLegacy(GameState& state, std::vector<C
     const int life_cost = typed_fetch
         ? std::max(1, def->params.land_search_activation_life_cost)
         : def->params.land_search_activation_life_cost;
-    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost)
+    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost || !lifechange::CanPay(state, 1, life_cost))
     {
         enter(card, *def, false);
         return result;
     }
     // Fetch activation: tap and sacrifice this just-played land as costs.
-    opp.life -= life_cost;
+    if (!lifechange::PayNoEvents(state, 1, life_cost)) { return result; }
     FireOppLifeLossWatchers(state, 1, life_cost);   // Exquisite Blood: paying life is losing it (CR 119.4)
     if (graveyard != nullptr) { graveyard->push_back(card); }
     result.searched = true;
@@ -3841,14 +4044,15 @@ inline LandPlayResult PlayLeftmostLandFrom(GameState& state, std::vector<Card>& 
     // ENCHANTED EVENING + OPALESCENCE: the fetchland is a 0/0 creature as it enters and dies to the toughness SBA
     // before the opponent receives priority (CR 117.5 / 704.3), so its fetch can never be activated: it enters (and
     // ResolvePassiveOpponentLandTurn's type-statics checkpoint puts it into the graveyard).
-    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost || LandNonManaAbilitiesSuppressed(state)
+    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost || !lifechange::CanPay(state, 1, life_cost)
+        || LandNonManaAbilitiesSuppressed(state)
         || LandDiesToTypeStatics(state, *face))
     {
         OpponentLandEnters(state, card, *face, false, head, hand, graveyard, result.notes, result.life_gains);
         return result;
     }
     // Fetch activation: tap and sacrifice this just-played land as costs.
-    opp.life -= life_cost;
+    if (!lifechange::PayNoEvents(state, 1, life_cost)) { return result; }
     FireOppLifeLossWatchers(state, 1, life_cost);   // Exquisite Blood: paying life is losing it (CR 119.4)
     if (graveyard != nullptr) { graveyard->push_back(card); }
     result.searched = true;
@@ -4163,7 +4367,8 @@ inline void ResolveSurgicalExtraction(GameState& state, int controller, std::str
     exile_zone(target.library, "library", owner != controller);
     // The library was searched even if zero cards were chosen; the owner shuffles.
     ShuffleAfterSearch(state, owner);
-    if (owner == 1 && target.library.empty()) { state.opponent_decked = true; }
+    if (owner == 1 && target.library.empty() && opponentdeck::ProjectsEmptyLibraryLoss(state))
+    { state.opponent_decked = true; }
 }
 
 // A FAIL-TO-FIND library search ("search your library for ..., then shuffle" that finds nothing: no legal
@@ -4215,16 +4420,17 @@ inline void WhiffShuffle(GameState& state, int controller_index, const char* wha
 // graveyard entry for every other deck.
 inline void PerformGraveyardShuffle(GameState& state, int owner)
 {
-    Player& pl = state.players[owner];
+    auto& graveyard = owner == 2 ? state.opponent2_graveyard : state.players[owner].graveyard;
+    auto& library = owner == 2 ? state.opponent2_library : state.players[owner].library;
     int moved = 0;
-    for (Card& c : pl.graveyard)
+    for (Card& c : graveyard)
     {
-        if (c.m_number >= GameState::kFirstTokenNumber) { continue; }   // a token ceases to exist
-        pl.library.push_back(std::move(c));
+        if (c.IsTokenCard()) { continue; }   // a token ceases to exist
+        library.push_back(std::move(c));
         ++moved;
     }
-    pl.graveyard.clear();
-    ShuffleAfterSearch(state, owner);
+    graveyard.clear();
+    ShuffleOwnerHeadLibrary(state, owner);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "trigger",
@@ -4234,10 +4440,24 @@ inline void PerformGraveyardShuffle(GameState& state, int owner)
 }
 inline void FireGraveyardEntryTriggers(GameState& state, int owner, const Card& c)
 {
-    if (!state.deck_has_gy_shuffle) { return; }
+    if (!state.deck_has_gy_shuffle && c.m_origin_head == Card::OriginHead::Legacy) { return; }
+    owner = CardOwnerHead(c, owner);
     const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
     if (d == nullptr || !d->params.put_into_graveyard_shuffles_graveyard) { return; }
-    if (owner < 0 || owner > 1) { return; }
+    if (owner < 0 || owner > 2) { return; }
+    if (state.triad_rules_observable)
+    {
+        // Preserve the exact physical source and owner even after this card has
+        // left its graveyard. The owned priority host resolves this trigger.
+        StackEntry trigger;
+        trigger.type = StackEntry::EntryType::Triggered;
+        trigger.trigger_kind = StackEntry::TriggerKind::GraveyardShuffle;
+        trigger.source = c;
+        trigger.controller_index = owner == 2 ? 1 : owner;
+        trigger.player_target = owner;
+        state.stack.push_back(std::move(trigger));
+        return;
+    }
     if (state.gy_shuffle_batch > 0)
     {
         if (state.pending_gy_shuffles[owner] < 255) { ++state.pending_gy_shuffles[owner]; }
@@ -4245,17 +4465,22 @@ inline void FireGraveyardEntryTriggers(GameState& state, int owner, const Card& 
     }
     PerformGraveyardShuffle(state, owner);
 }
+inline void EnterCardOwnersGraveyard(GameState& state, int legacy_owner, Card card)
+{
+    CardOwnersGraveyard(state, card, legacy_owner).push_back(card);
+    FireGraveyardEntryTriggers(state, legacy_owner, card);
+}
 struct GyShuffleBatch
 {
     GameState& s;
     const bool on;
     explicit GyShuffleBatch(GameState& st) : s(st), on(st.deck_has_gy_shuffle)
     { if (on) { ++s.gy_shuffle_batch; } }
-    ~GyShuffleBatch()
+    ~GyShuffleBatch() noexcept(false)
     {
         if (!on) { return; }
-        if (--s.gy_shuffle_batch != 0) { return; }
-        for (int o = 0; o < 2; ++o)
+        if (--s.gy_shuffle_batch != 0 || !ResolutionExitMayDrain()) { return; }
+        for (int o = 0; o < 3; ++o)
         {
             while (s.pending_gy_shuffles[o] > 0) { --s.pending_gy_shuffles[o]; PerformGraveyardShuffle(s, o); }
         }
@@ -4263,6 +4488,21 @@ struct GyShuffleBatch
     GyShuffleBatch(const GyShuffleBatch&) = delete;
     GyShuffleBatch& operator=(const GyShuffleBatch&) = delete;
 };
+
+inline int MillPlayerLibrary(GameState& state, int player, int count)
+{
+    if (player == 1) { return opponentdeck::MillToGraveyard(state, count); }
+    GyShuffleBatch batch(state);
+    Player& p = state.players[player];
+    int milled = 0;
+    while (milled < count && !p.library.empty())
+    {
+        Card card = p.library.DrawTop();
+        EnterCardOwnersGraveyard(state, player, std::move(card));
+        ++milled;
+    }
+    return milled;
+}
 
 // ---- LAND SEARCH: the pin + the forward declarations (bodies in src/core/LandSearch.h) ----------
 // Declared this early because the fire sites are spread through this header -- the instant/sorcery
@@ -4625,7 +4865,8 @@ inline thread_local const GameState* t_real_land_state = nullptr;
 inline void PerformLandSearch(GameState& state, int controller, const LandSearchSpec& spec,
                               const std::string& source, int pin,
                               const char* source_suffix = nullptr,
-                              const ManaPool* put_credit = nullptr);        // LandSearch.h
+                              const ManaPool* put_credit = nullptr,
+                              bool exact_fail_to_find = false);        // LandSearch.h
 inline const std::vector<std::vector<std::string>>& LandSearchPicksMemo(const GameState& state,
                                                                          int controller, const LandSearchSpec& spec);
 inline void ApplyLandSearchActivation(GameState& state, int controller, int src_idx,
@@ -4647,8 +4888,8 @@ inline bool MaybeReplaceGraveyardWithLibraryShuffle(GameState& state, int contro
 {
     const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
     if (!def || !def->params.graveyard_replace_shuffle_library) { return false; }
-    state.players[controller_index].library.push_back(c);
-    ShuffleAfterSearch(state, controller_index);
+    CardOwnersLibrary(state, c, controller_index).push_back(c);
+    ShuffleOwnerHeadLibrary(state, CardOwnerHead(c, controller_index));
     return true;
 }
 
@@ -4660,8 +4901,8 @@ inline bool MaybeReplaceGraveyardWithLibraryShuffle(GameState& state, int contro
 // which is a replacement from ANY zone and would also catch a cleanup discard.
 inline void ShuffleSelfIntoLibrary(GameState& state, int controller_index, const Card& self)
 {
-    state.players[controller_index].library.push_back(self);
-    ShuffleAfterSearch(state, controller_index);
+    CardOwnersLibrary(state, self, controller_index).push_back(self);
+    ShuffleOwnerHeadLibrary(state, CardOwnerHead(self, controller_index));
     if (g_play_event_sink != nullptr)
     {
         EmitPlayEvent(state.turn_number, "ability",
@@ -4679,6 +4920,25 @@ void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
                          const std::string& target_name = "",
                          const std::string& source_name = "Tutor",
                          bool human_repick = false);
+
+inline bool TopTutorSpellChoosesAtResolution(const CardDefinition& def)
+{
+    return (def.card.IsInstant() || def.card.IsSorcery()) && def.params.tutor_to_top
+        && !def.params.tutor_up_to_x;
+}
+
+inline bool SingleHandTutorSpellChoosesAtResolution(const CardDefinition& def)
+{
+    const auto& p = def.params;
+    return (def.card.IsInstant() || def.card.IsSorcery()) && p.tutor_to_hand
+        && !p.wish_from_sideboard && !p.tutor_from_graveyard && !p.tutor_up_to_x
+        && p.etb_tutor_hand_count <= 1 && p.tutor_top_count <= 1;
+}
+
+std::vector<std::string> OrderedTutorTopPackages(const GameState& state, int controller,
+                                                const CardParams& pp);
+void PerformOrderedTutorToTop(GameState& state, int controller, const CardDefinition& def,
+                               const std::string& encoded, bool human_repick = true);
 
 inline bool ResolveTypecycling(GameState& state, int controller, const CardDefinition& def,
                               const std::string& target_name = "", bool human_repick = false)
@@ -4917,7 +5177,8 @@ inline void AnnihilateCounters(Permanent& p)
 // the 2HG partner's gain into our shared pool (explicitly not "you gained", see AltLifegainPayload).
 // Definitions sit below CanAttackFull (the Heliod target heuristic needs it); declared here so the
 // early sites (Ancient Cornucopia's cast lifegain, the enter-watchers) can call them.
-inline void GainLife(GameState& state, int player, int amount);
+inline void GainLife(GameState& state, int player, int amount,
+                     const lifechange::LockSnapshot* simultaneous_life);
 inline void FireLifegainWatchers(GameState& state, int player, int amount = 0);
 // Exquisite Blood's "whenever an opponent loses life" hook (defined beside GainLife). `loser` is the
 // player who lost `amount` life; the watchers are the OTHER player's.
@@ -4947,8 +5208,9 @@ struct DrawTriggerFlushScope
 {
     GameState& s;
     explicit DrawTriggerFlushScope(GameState& st) : s(st) {}
-    ~DrawTriggerFlushScope()
+    ~DrawTriggerFlushScope() noexcept(false)
     {
+        if (!ResolutionExitMayDrain()) { return; }
         if (s.deck_has_draw_ping) { ResolveDrawTriggers(s); }
         if (s.deck_has_turn_gods) { FlushKeranosTriggers(s); }
     }
@@ -5490,7 +5752,7 @@ inline void ApplyCastCreatesTokens(GameState& state, int controller, const CardD
 // EnterHand here also gets the staged card its HandEntryReason bookkeeping, so the draw-breakpoint
 // census sees a `Stage`, matching the impulse path.
 inline bool StageAdventureParent(GameState& state, int controller,
-                                 const CardDefinition& def, int number)
+                                 const CardDefinition& def, int number, const Card* physical = nullptr)
 {
     if (def.params.adventure_parent_name.empty()) { return false; }
     const CardDefinition* pdef =
@@ -5498,6 +5760,7 @@ inline bool StageAdventureParent(GameState& state, int controller,
     if (pdef == nullptr) { return false; }   // broken link: fall back to the graveyard, never drop it
     Card c            = pdef->card;
     c.m_number        = number;
+    if (physical != nullptr) { c.PreservePhysicalIdentityFrom(*physical); }
     c.RehashName();
     c.m_is_staged     = true;
     c.m_staged_expiry = std::numeric_limits<int>::max();   // an adventure never expires
@@ -5526,7 +5789,7 @@ inline Card UnkickedSpellCard(const CardDefinition& def, const Card& resolved)
     const CardDefinition* b = CardDatabase::Instance().Lookup(def.params.kicked_base_name);
     if (b == nullptr) { return resolved; }   // broken link: file the face rather than drop the card
     Card c     = b->card;
-    c.m_number = resolved.m_number;
+    c.PreservePhysicalIdentityFrom(resolved);
     return c;
 }
 
@@ -5612,7 +5875,7 @@ inline Card RevealedCard(const Card& c)
     if (d->params.etb_exile_library_lands_set_base_pt)
     {
         Card out     = d->card;
-        out.m_number = c.m_number;
+        out.PreservePhysicalIdentityFrom(c);
         return out;
     }
     if (!d->params.mdfc_front_name.empty())
@@ -5620,14 +5883,14 @@ inline Card RevealedCard(const Card& c)
         const CardDefinition* f = CardDatabase::Instance().Lookup(d->params.mdfc_front_name);
         if (f == nullptr) { return c; }
         Card out     = f->card;
-        out.m_number = c.m_number;
+        out.PreservePhysicalIdentityFrom(c);
         return out;
     }
     if (d->params.face_down_real_name.empty()) { return c; }
     const CardDefinition* r = CardDatabase::Instance().Lookup(d->params.face_down_real_name);
     if (r == nullptr) { return c; }
     Card out     = r->card;
-    out.m_number = c.m_number;
+    out.PreservePhysicalIdentityFrom(c);
     return out;
 }
 
@@ -6578,32 +6841,43 @@ inline int FindLifegainRemovalTarget(const GameState& state, int active)
     return ranked.empty() ? -1 : ranked.front();
 }
 
-// Apply a creature-targeting burn's damage AND its delayed "when that creature dies" death trigger
-// (Searing Blood / Searing Blaze) in one place, shared by the executor (EffectHandler) and the search
-// rollout (ApplyPlanDirect) so both model the SAME life loss. CR 603.7: each Searing Blood sets its
-// OWN delayed trigger, so two of them on one creature deal 3+3 = 6 to the controller when it dies --
-// the OLD code fired only the single copy that happened to push the creature to lethal (a 4/4 hit by
-// two Bloods lost the first Blood's 3). We instead ACCUMULATE each copy's death_trigger_damage as
-// `pending_death_trigger` and fire the whole pile the moment the creature FIRST reaches lethal damage
-// (from any source -- a later Bolt that finishes an already-Blooded creature still triggers it). The
-// lethal-TRANSITION gate (damage_before < toughness <= damage now) fires exactly once and never double.
-// Call AFTER adding this source's damage to target.damage; pass the pre-add damage and this source's
-// death_trigger_damage (0 for a plain burn -- it still fires any pending left by a prior Blood).
+// The caller has applied creature damage. Register each resolving Searing Blood's
+// independent delayed effect with its source spell LKI/controller. Two instances
+// remain separate damage events even when their total amount happens to match.
+// Actual death sites capture the head before erase; marking lethal damage does
+// not itself constitute death (indestructible and Unearth can prevent that move).
 inline void ApplyBurnToCreature(GameState& state, Permanent& target, int damage_before,
-                                int source_death_trigger, int caster_index)
+                                int source_death_trigger, int caster_index, const Card* source = nullptr)
 {
-    if (source_death_trigger > 0) { target.pending_death_trigger += source_death_trigger; }
-    const int tough = target.EffectiveToughness();
-    if (damage_before < tough && target.damage >= tough && target.pending_death_trigger > 0)
+    (void)damage_before;
+    if (source_death_trigger <= 0) { return; }
+    if (source == nullptr) { throw std::logic_error("delayed damage requires its source spell LKI"); }
+    delayeddeath::Register(state, target, *source, caster_index, source_death_trigger);
+}
+inline DelayedDeathHead DeathTriggerDamageLki(const Permanent& p)
+{ return (p.card.IsCreature() || p.is_animated) ? p.delayed_death_head : 0; }
+// Event route defined after DamageReflection.h, when the complete source-aware player pipeline is visible.
+inline void ResolveDelayedDeathDamageEvent(GameState& state, int damaged_controller, const DelayedDeathNode& node);
+inline void ResolvePendingDeathDamage(GameState& state, int dead_controller, DelayedDeathHead head)
+{
+    // Registration prepends; preserve registration order while retaining every independent event.
+    // This is an existing inline trigger-order policy, not a complete APNAP/priority implementation.
+    std::vector<DelayedDeathHead> order;
+    for (; head != 0; head = delayeddeath::At(state, head).next) { order.push_back(head); }
+    for (auto i = order.rbegin(); i != order.rend(); ++i)
     {
-        const int ctrl = target.controller_index;
-        state.players[ctrl].life -= target.pending_death_trigger;
-        if (ctrl != caster_index) { state.opponent_lost_life_this_turn = true; }
-        state.MarkPlayerDealtDamage(ctrl, target.pending_death_trigger);   // Needle Drop's damaged-this-turn: ANY damaged player
-        const int blood_loss = target.pending_death_trigger;
-        target.pending_death_trigger = 0;   // cleared before the hook: its drain must never re-read it
-        FireOppLifeLossWatchers(state, ctrl, blood_loss);   // Exquisite Blood   // fired -- the transition gate also prevents a re-fire
+        const DelayedDeathNode event = delayeddeath::At(state, *i); // callback may reallocate the arena
+        ResolveDelayedDeathDamageEvent(state, dead_controller, event);
     }
+}
+inline void CollectPendingDeathDamage(std::vector<PendingDeathDamage>& out, const Permanent& p)
+{
+    const DelayedDeathHead head = DeathTriggerDamageLki(p);
+    if (head != 0) { out.push_back({p.controller_index, head}); }
+}
+inline void ResolvePendingDeathDamage(GameState& state, const std::vector<PendingDeathDamage>& pending)
+{
+    for (const auto& p : pending) { ResolvePendingDeathDamage(state, p.controller, p.head); }
 }
 
 // Target selection for a creature-targeting burn that carries a "when that creature dies" rider
@@ -6770,19 +7044,27 @@ inline bool CanAutoFireAltPayload(const GameState& state, int controller_index,
 // Flame / Tainted Remedy. Each goes to its owner's graveyard. Shared by both paths.
 inline void DestroyAllEnchantments(GameState& state)
 {
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     for (std::vector<Permanent>::iterator it = state.battlefield.begin();
          it != state.battlefield.end(); )
     {
-        if (it->card.HasType(CardType::Enchantment))
+        if (it->card.HasType(CardType::Enchantment) && !it->HasKeyword(Keyword::Indestructible))
         {
             // An Exploration / Fastbond destroyed here takes its drops with it (Blood Sun step 4; deck-gated).
             OnStaticLandDropSourceLeft(state, it->controller_index,
                                        it->def_absent ? nullptr : CardDatabase::Instance().LookupCached(it->card));
+            const auto at = it - state.battlefield.begin();
+            if (UnearthExileDeferred(state, static_cast<std::size_t>(at), "destroyed", unearth_left))
+            { it = state.battlefield.begin() + at; continue; }
+            CollectPendingDeathDamage(death_damage, *it);
             state.players[it->owner_index].graveyard.push_back(it->card);
             it = state.battlefield.erase(it);
         }
         else { ++it; }
     }
+    FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // WORLDFIRE: "Exile all permanents. Exile all cards from all hands and graveyards. Each player's life
@@ -6885,8 +7167,9 @@ inline void ResolveExileAllAndSetLife(GameState& state, const CardParams& pp)
         for (int i = 0; i < static_cast<int>(state.players.size()); ++i)
         {
             Player& pl = state.players[static_cast<std::size_t>(i)];
-            if (pl.life > n && i != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
-            pl.life = n;
+            const int before = pl.life;
+            if (!lifechange::SetNoEvents(state, i, n)) { continue; }
+            if (before > n && i != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
         }
         if (g_play_event_sink)
         {
@@ -7444,8 +7727,11 @@ inline bool PermanentHasShroud(const Permanent& p, const GameState& state)
 // onto a Greaves'd Bruna). NOT the predicate for a non-targeting put/attach (Bruna's attack trigger,
 // Arcanum Wings' aura swap, CR 303.4f) -- that is AuraCouldEnchant below.
 // MTG_LEGACY_SHROUD=1 restores the old unenforced behaviour (the same hatch the equip-target rule uses).
-inline bool CreatureTargetableByAuraSpell(const Permanent& creature, const GameState& state, int controller)
+inline bool SpellTargetBlockedByProtection(const Permanent& p, const CardDefinition& spell);
+inline bool CreatureTargetableByAuraSpell(const Permanent& creature, const GameState& state, int controller,
+                                            const CardDefinition* spell = nullptr)
 {
+    if (spell != nullptr && SpellTargetBlockedByProtection(creature, *spell)) { return false; }
     static const bool legacy = EnvOn("MTG_LEGACY_SHROUD");
     if (legacy) { return true; }
     if (CreatureHasShroud(creature, state)) { return false; }
@@ -7651,7 +7937,7 @@ inline bool CreatureHasVigilance(const Permanent& creature, const GameState& sta
 // The m_numbers of creatures `controller` controls that an Aura with these params may legally
 // enchant (CR 601.2c). Empty => the aura is uncastable (no legal target) and stays in hand.
 inline std::vector<int> LegalEnchantTargets(const GameState& state, int controller,
-                                            const CardParams& pp)
+                                            const CardParams& pp, const CardDefinition* spell = nullptr)
 {
     std::vector<int> out;
     // "Enchant land" (Wild Growth / Fertile Ground / Overgrowth / Trace of Abundance): the host is a
@@ -7667,7 +7953,8 @@ inline std::vector<int> LegalEnchantTargets(const GameState& state, int controll
             // "Enchant Forest" (Utopia Sprawl): the enchant restriction narrows the host type.
             if (!LandAuraHostOk(state, p, pp)) { continue; }
             // An Aura spell TARGETS its host (CR 303.4a), so a shrouded land is not a legal one.
-            if (LandHasShroud(p, state)) { continue; }
+            if (LandHasShroud(p, state)
+                || (spell != nullptr && SpellTargetBlockedByProtection(p,*spell))) { continue; }
             out.push_back(p.card.m_number);
         }
         return out;
@@ -7684,7 +7971,7 @@ inline std::vector<int> LegalEnchantTargets(const GameState& state, int controll
         if (pp.aura_enchant_requires == "modified"     && !CreatureIsModified(p, state)) { continue; }
         // An Aura spell TARGETS its host (CR 303.4a): a shrouded creature (Lightning Greaves) is not
         // a legal one -- the land arm above has always enforced this; the creature arm did not.
-        if (!CreatureTargetableByAuraSpell(p, state, controller)) { continue; }
+        if (!CreatureTargetableByAuraSpell(p, state, controller, spell)) { continue; }
         out.push_back(p.card.m_number);
     }
     return out;
@@ -7731,8 +8018,13 @@ inline int AuraCastHostByRank(const GameState& state, int controller, int aura_s
 // the historical own-creature / any-land behavior for callers that do not supply card params.
 inline int ResolveEnchantTarget(const GameState& state, int controller, int enchant_target,
                                 bool land_aura = false, int aura_slot = -1,
-                                const CardParams* aura_pp = nullptr)
+                                const CardParams* aura_pp = nullptr, const CardDefinition* spell = nullptr)
 {
+    if (spell != nullptr && enchant_target > 0)
+    {
+        const auto legal = LegalEnchantTargets(state,controller,spell->params,spell);
+        if (std::find(legal.begin(),legal.end(),enchant_target) == legal.end()) { return 0; }
+    }
     if (land_aura)
     {
         static const CardParams kAnyLand = [] { CardParams q; q.is_land_aura = true; return q; }();
@@ -7767,7 +8059,7 @@ inline int ResolveEnchantTarget(const GameState& state, int controller, int ench
         if ((p.controller_index == controller
              || (aura_pp != nullptr && aura_pp->aura_can_target_opponent_creature))
             && p.card.IsCreature()
-            && p.card.m_number == enchant_target && CreatureTargetableByAuraSpell(p, state, controller))
+            && p.card.m_number == enchant_target && CreatureTargetableByAuraSpell(p, state, controller, spell))
         { return enchant_target; }
     if (enchant_target > 0)
     {
@@ -7799,7 +8091,7 @@ inline int ResolveEnchantTarget(const GameState& state, int controller, int ench
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != controller || !p.card.IsCreature()) { continue; }
-        if (!CreatureTargetableByAuraSpell(p, state, controller)) { continue; }
+        if (!CreatureTargetableByAuraSpell(p, state, controller, spell)) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         int auras = 0;
         for (const Permanent& a : state.battlefield)
@@ -8755,7 +9047,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
             }
             else
             {
-                state.players[active].life -= def->params.on_cast_trigger_damage;
+                lifechange::ChangeNoEvents(state, active, -def->params.on_cast_trigger_damage);
                 RecordNoncombatDamageToPlayer(state, p.controller_index, active, def->params.on_cast_trigger_damage);
             }
         }
@@ -8768,17 +9060,17 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         {
             const int before = state.players[1 - active].life;
             const int dmg = cast_def.card.ColorCount();
-            state.players[1 - active].life -= dmg;
+            const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - active, -(dmg));
             RecordNoncombatDamageToPlayer(state, p.controller_index, 1 - active, dmg);
-            state.opponent_lost_life_this_turn = true;
-            FireOppLifeLossWatchers(state, 1 - active, dmg);   // Exquisite Blood
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            FireOppLifeLossWatchers(state, 1 - active, damage_lost);   // Exquisite Blood
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
                               "\xF0\x9F\x94\xA5 Mana Cannons (" + cast_def.card.m_name.str() + ", "
                               + std::to_string(dmg) + " colors): " + std::to_string(dmg)
                               + " to opponent (" + std::to_string(before)
-                              + "\xE2\x86\x92" + std::to_string(before - dmg) + ")");
+                              + "\xE2\x86\x92" + std::to_string(before - damage_lost) + ")");
             }
         }
 
@@ -8828,10 +9120,10 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
             const int before = state.players[1 - active].life;
             state.battlefield[i].verse_counters += 1;
             const int dmg = state.battlefield[i].verse_counters;
-            state.players[1 - active].life -= dmg;
+            const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - active, -(dmg));
             RecordNoncombatDamageToPlayer(state, p.controller_index, 1 - active, dmg);
-            state.opponent_lost_life_this_turn = true;
-            FireOppLifeLossWatchers(state, 1 - active, dmg);   // Exquisite Blood
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            FireOppLifeLossWatchers(state, 1 - active, damage_lost);   // Exquisite Blood
             // Play-viewer history: Aria's verse damage as a "damage" event (nulled by RevealLogPause
             // during search -> byte-identical). Reports the counter count driving the damage.
             if (g_play_event_sink)
@@ -8839,7 +9131,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
                 EmitPlayEvent(state.turn_number, "damage",
                               "\xF0\x9F\x94\xA5 Aria of Flame (" + std::to_string(dmg) + " verse): "
                               + std::to_string(dmg) + " to opponent (" + std::to_string(before)
-                              + "\xE2\x86\x92" + std::to_string(before - dmg) + ")");
+                              + "\xE2\x86\x92" + std::to_string(before - damage_lost) + ")");
             }
         }
 
@@ -11177,12 +11469,13 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             && enters_subtype_ok(wp))
         {
             const int opp = 1 - w.controller_index;
-            state.players[opp].life -= wp.own_creature_enters_opp_life_loss * gamesetup::OpponentHeads();
-            if (opp != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+            const int lost = -lifechange::ChangeNoEvents(state, opp,
+                -wp.own_creature_enters_opp_life_loss * gamesetup::OpponentHeads());
+            if (opp != state.active_player_index && lost > 0) { state.opponent_lost_life_this_turn = true; }
             if (log) { note(opp, w.card.m_name.str()); }
             // Exquisite Blood: one loss event per head. Safe inside this walk: a gain never adds or
             // removes a permanent (FireLifegainWatchers' contract), so `w` and `n` stay valid.
-            FireOppLifeLossWatchersEachHead(state, opp, wp.own_creature_enters_opp_life_loss);
+            if (lost > 0) { FireOppLifeLossWatchersEachHead(state, opp, wp.own_creature_enters_opp_life_loss); }
         }
         // Purphoros, God of the Forge: damage, not life loss. The loop's own-index
         // skip enforces "another" even when Purphoros is a creature itself.
@@ -11192,10 +11485,10 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             const int opp = 1 - w.controller_index;
             const int damage = wp.own_creature_enters_opp_damage * gamesetup::OpponentHeads();
             const int before = state.players[opp].life;
-            state.players[opp].life -= damage;
+            const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(damage));
             RecordNoncombatDamageToPlayer(state, w.controller_index, opp, damage);
-            if (opp != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
-            FireOppLifeLossWatchersEachHead(state, opp, wp.own_creature_enters_opp_damage);   // Exquisite Blood
+            if (opp != state.active_player_index && damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, opp, wp.own_creature_enters_opp_damage); }   // Exquisite Blood
             if (log)
             {
                 EmitPlayEvent(state.turn_number, "damage", w.card.m_name.str() + ": "
@@ -11221,11 +11514,11 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
         // clause 2 -- the drain engine; life LOSS, not damage).
         if (wp.opp_creature_enters_life_loss > 0 && w.controller_index != entered_controller)
         {
-            state.players[entered_controller].life -= wp.opp_creature_enters_life_loss;
-            if (entered_controller != state.active_player_index)
+            const int lost = -lifechange::ChangeNoEvents(state, entered_controller, -wp.opp_creature_enters_life_loss);
+            if (entered_controller != state.active_player_index && lost > 0)
             { state.opponent_lost_life_this_turn = true; }
             if (log) { note(entered_controller, w.card.m_name.str()); }
-            FireOppLifeLossWatchers(state, entered_controller, wp.opp_creature_enters_life_loss);   // Exquisite Blood
+            if (lost > 0) { FireOppLifeLossWatchers(state, entered_controller, lost); }
         }
     }
     for (int i = 0; i < scurry_evolve_tokens; ++i)
@@ -11377,9 +11670,9 @@ inline void FireOppCreatureDies(GameState& state, int dead_controller,
         if (wcontroller == dead_controller) { return; }
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(wcard);
         if (!wd || wd->params.opp_dies_life_loss <= 0) { return; }
-        state.players[dead_controller].life -= wd->params.opp_dies_life_loss;
-        if (state.deck_has_opp_loss_lifegain) { losses.push_back(wd->params.opp_dies_life_loss); }
-        if (dead_controller != state.active_player_index)
+        const int lost = -lifechange::ChangeNoEvents(state, dead_controller, -wd->params.opp_dies_life_loss);
+        if (state.deck_has_opp_loss_lifegain && lost > 0) { losses.push_back(lost); }
+        if (dead_controller != state.active_player_index && lost > 0)
         { state.opponent_lost_life_this_turn = true; }
         if (log)
         {
@@ -11505,9 +11798,12 @@ inline void FireOppLifeLossWatchers(GameState& state, int loser, int amount)
 // turn") at every routed site -- three sites (Kitchen Finks' ETB, Scavenging Ooze's grow, Essence
 // Depleter's drain self-gain) did not bump it before this hook; that was the inconsistency, and it
 // is only observable to a deck holding both such a card and a lifegain-count reader.
-inline void GainLife(GameState& state, int player, int amount)
+inline void GainLife(GameState& state, int player, int amount,
+                     const lifechange::LockSnapshot* simultaneous_life)
 {
     if (amount <= 0) { return; }
+    if (simultaneous_life != nullptr ? simultaneous_life->Locked(player) : lifechange::LockedNow(state, player))
+    { return; }
     if (PlayersCantGainLifeNow(state)) { return; }
     if ((state.cant_gain_life_rest_of_game_mask >> player) & 1u) { return; }   // Screaming Nemesis
     // Lifegain REPLACEMENT (Rhox Faithmender x2, Bilbo +1) -- armed decks only; identity otherwise.
@@ -11670,7 +11966,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
     for (int idx : dup)
     {
         const Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
-        if (p.damage != 0 || p.pending_death_trigger != 0 || p.aura_attached_to != 0 || p.equipped_to != 0
+        if (p.declared_attack_member || p.damage != 0 || p.delayed_death_head != 0 || p.aura_attached_to != 0 || p.equipped_to != 0
             || p.marked_for_destruction || p.temp_power_bonus != 0 || p.temp_tough_bonus != 0
             || p.charge_counters != 0 || p.verse_counters != 0 || p.storage_counters != 0 || p.loyalty != 0
             || p.loyalty_activated_this_turn || p.temp_haste || p.temp_lifelink || p.temp_double_strike
@@ -11680,7 +11976,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
             || p.scepter_imprinted_card_number != 0 || p.anvil_imprinted_card_number != 0
             || p.chosen_player >= 0
-            || p.once_per_turn_used || p.skip_next_untap || p.paired_with != 0)
+            || p.once_per_turn_used || p.multiverse_free_cast_used || p.skip_next_untap || p.paired_with != 0)
         { return false; }
         if (p.tapped != a.tapped || p.entered_this_turn != a.entered_this_turn
             || p.gained_control_this_turn != a.gained_control_this_turn || p.is_token != a.is_token
@@ -12319,22 +12615,23 @@ inline void FireLifegainWatchers(GameState& state, int player, int amount)
         // Exquisite Blood: each loss is an opponent life-loss event (queued -- we are inside the walk).
         if (wp.lifegain_target_opp_loses_that_much && amount > 0)
         {
-            state.players[1 - player].life -= amount;
-            if (player == state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+            const int lost = -lifechange::ChangeNoEvents(state, 1 - player, -amount);
+            if (player == state.active_player_index && lost > 0) { state.opponent_lost_life_this_turn = true; }
             if (log) { ev += (ev.empty() ? "" : ", ") + state.battlefield[i].card.m_name.str()
-                           + ": opponent loses " + std::to_string(amount); }
-            FireOppLifeLossWatchers(state, 1 - player, amount);
+                           + ": opponent loses " + std::to_string(lost); }
+            if (lost > 0) { FireOppLifeLossWatchers(state, 1 - player, lost); }
         }
         if (wp.lifegain_each_opp_loses > 0)
         {
             const int heads = gamesetup::OpponentHeads();
             const int loss = wp.lifegain_each_opp_loses * heads;
-            state.players[1 - player].life -= loss;
-            if (player == state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+            const int lost = -lifechange::ChangeNoEvents(state, 1 - player, -loss);
+            if (player == state.active_player_index && lost > 0) { state.opponent_lost_life_this_turn = true; }
             if (log) { ev += (ev.empty() ? "" : ", ") + state.battlefield[i].card.m_name.str()
-                           + ": each opponent loses " + std::to_string(wp.lifegain_each_opp_loses); }
+                           + ": each opponent loses " + std::to_string(lost > 0 ? wp.lifegain_each_opp_loses : 0); }
             // "each opponent": one loss event per head (2HG: two Exquisite Blood triggers).
-            for (int h = 0; h < heads; ++h) { FireOppLifeLossWatchers(state, 1 - player, wp.lifegain_each_opp_loses); }
+            if (lost > 0)
+            { for (int h = 0; h < heads; ++h) { FireOppLifeLossWatchers(state, 1 - player, wp.lifegain_each_opp_loses); } }
         }
     }
     if (log && !ev.empty())
@@ -12354,8 +12651,13 @@ inline void FireCreatureDiesWatchers(GameState& state, int dead_controller,
     // O(watchers) per death instead of O(battlefield) -- and the walk below is a LookupCached per
     // permanent, which `perf annotate` measured at 44% of OnCreatureDies on that very case. The
     // list is a UNION with the `reactions` gather's predicate, so the own_creature_dies_lifegain
-    // test is KEPT here; an empty list is a proof this function can do nothing. Byte-identical by
-    // construction: same order (ascending index), same per-permanent test, same body.
+    // test is KEPT here; an empty list is a proof this function can do nothing. Trigger gathering
+    // preserves the existing ascending-index order and per-permanent eligibility test.
+    // Snapshot triggered payloads before any resolution can mutate the battlefield. A Well
+    // payment can sacrifice a body and create a death token, leaving size unchanged while
+    // shifting indices. A triggered ability survives its source leaving (CR 113.7a).
+    struct GainTrigger { InternedName source; int amount; };
+    std::vector<GainTrigger> triggers;
     const int n = static_cast<int>(prefiltered ? prefiltered->size() : state.battlefield.size());
     for (int k = 0; k < n; ++k)
     {
@@ -12364,11 +12666,15 @@ inline void FireCreatureDiesWatchers(GameState& state, int dead_controller,
         if (w.controller_index != dead_controller) { continue; }
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
         if (!wd || wd->params.own_creature_dies_lifegain <= 0) { continue; }
-        const int amt = wd->params.own_creature_dies_lifegain;
+        triggers.push_back({w.card.m_name, wd->params.own_creature_dies_lifegain});
+    }
+    for (const GainTrigger& trigger : triggers)
+    {
+        const int amt = trigger.amount;
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "lifegain",
-                          "\xE2\x9D\xA4\xEF\xB8\x8F " + w.card.m_name.str() + " -- a creature died: gain "
+                          "\xE2\x9D\xA4\xEF\xB8\x8F " + trigger.source.str() + " -- a creature died: gain "
                           + std::to_string(amt) + " life");
         }
         GainLife(state, dead_controller, amt);
@@ -12525,6 +12831,7 @@ inline void CreateTokenFromProto(GameState& state, int controller_index, const T
     token.controller_index  = controller_index;
     token.owner_index       = controller_index;
     token.entered_this_turn = true;
+    token.card.m_origin_head = Card::OriginHead::Legacy;
     token.is_token          = true;   // Lathliss "nontoken Dragon" gate reads this (loop-safe)
     token.def_absent        = proto.def_absent;
     if (tokenstats::On() && token.def_absent)
@@ -12750,7 +13057,8 @@ inline void CreateFoodTokens(GameState& state, int controller, int count)
         food.controller_index = controller;
         food.owner_index = controller;
         food.entered_this_turn = true;
-        food.is_token = true;
+        food.card.m_origin_head = Card::OriginHead::Legacy;
+    food.is_token = true;
         state.battlefield.push_back(food);
         FireEtbWatchers(state, controller, static_cast<int>(state.battlefield.size()) - 1);
     }
@@ -12775,7 +13083,8 @@ inline void CreateTokenCopyOfCard(GameState& state, int controller, const Card& 
         token.controller_index  = controller;
         token.owner_index       = controller;
         token.entered_this_turn = true;
-        token.is_token          = true;
+        token.card.m_origin_head = Card::OriginHead::Legacy;
+    token.is_token          = true;
         state.battlefield.push_back(token);
         FireEtbWatchers(state, controller, static_cast<int>(state.battlefield.size()) - 1);
     }
@@ -12923,7 +13232,7 @@ inline int DescendedThisTurn(const GameState& state, int player_index)
     for (int i = snap; i < n; ++i)
     {
         const Card& gc = p.graveyard[static_cast<std::size_t>(i)];
-        if (gc.m_number >= GameState::kFirstTokenNumber) { continue; }   // not a CARD
+        if (gc.IsTokenCard()) { continue; }   // not a CARD
         if (ZoneCard(gc).IsPermanentCard())              { ++count; }
     }
     return count;
@@ -13049,7 +13358,7 @@ inline void PerformEndStepLifegainTokens(GameState& state)
 // at the first creature, and a param scan only on a creature-less board.
 inline void PerformEndStepNoCreatureSacrifice(GameState& state)
 {
-    for (const Permanent& q : state.battlefield) { if (q.card.IsCreature()) { return; } }
+    for (const Permanent& q : state.battlefield) { if (q.card.IsCreature() || q.is_animated) { return; } }
     for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
         const Permanent& q = state.battlefield[i];
@@ -13065,7 +13374,7 @@ inline void PerformEndStepNoCreatureSacrifice(GameState& state)
             if (r.aura_attached_to == num) { r.aura_attached_to = 0; }
         }
         state.battlefield.erase(state.battlefield.begin() + i);
-        state.players[owner].graveyard.push_back(RevealedCard(dead));
+        CardOwnersGraveyard(state, dead, owner).push_back(RevealedCard(dead));
         if (g_play_event_sink != nullptr)
         {
             EmitPlayEvent(state.turn_number, "ability",
@@ -13443,7 +13752,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
                                   const std::vector<int>* linked = nullptr, bool mix_doom = false)
 {
     if (p.upkeep_sac_tutor_source) { return false; }   // original object tied to a pending upkeep trigger
-    if (p.damage != 0 || p.pending_death_trigger != 0 || p.marked_for_destruction) { return false; }
+    if (p.declared_attack_member || p.damage != 0 || p.delayed_death_head != 0 || p.marked_for_destruction) { return false; }
     if (p.aura_attached_to != 0 || p.equipped_to != 0 || p.paired_with != 0)      { return false; }
     if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)                       { return false; }
     if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_attack_despite_defender
@@ -13457,7 +13766,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         || p.quest_counters != 0 || p.hone_counters != 0 || p.time_counters != 0 || p.oil_counters != 0) { return false; }
     if (p.storage_hold_this_turn || p.loyalty_activated_this_turn
         || p.colored_cast_lifegain_used_this_turn || p.storied_draw_used_this_turn
-        || p.lifegain_counters_used_this_turn || p.once_per_turn_used
+        || p.lifegain_counters_used_this_turn || p.once_per_turn_used || p.multiverse_free_cast_used
         || p.landfall_resolved_once || p.landfall_resolved_twice
         || (!mix_doom && p.AttacksThisTurn() != 0) || p.enduring_noncreature)     { return false; }
     if (p.chosen_color != -1 || p.garth_chosen_mask != 0 || p.chosen_keyword_mask != 0
@@ -13505,6 +13814,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         | (p.fresh_hold_exempt ? 32u : 0u) | (p.pay_sac_eaten ? 64u : 0u));
     mix(static_cast<std::uint64_t>(p.owner_index));
     mix(static_cast<std::uint64_t>(p.mana_tap_mark));
+    if (p.mana_tap_life_loss != 0) { mix(0x11FEC055ull); mix(static_cast<std::uint64_t>(p.mana_tap_life_loss)); }
     mix(static_cast<std::uint64_t>(p.created_by_number));
     if (mix_doom)
     {
@@ -14082,6 +14392,38 @@ inline void FireOtherSubtypeEnterDraws(GameState& state, int entered_index)
         // The draw itself waits for a search-put's "then shuffle" (TriggeredDraw, CR 603.3).
         TriggeredDraw(state, nctrl2, 1, /*sink_skips_speculation=*/false);
     }
+}
+
+// A collapsed fetch pays life AFTER OnLandEntered. Collapse only when that callback
+// cannot change the payment board. Otherwise use real held entry and the shared activation
+// surface; do not sacrifice first and attempt to undo an entry's legal trigger resolutions.
+// This mirrors BOTH dispatch families in OnLandEntered, including graveyard watchers and
+// their recursive creature-entry/draw/gain callbacks. It is a live-board proof, not a deck stamp.
+//
+// Its only hazard is a LIFE LOCK (Platinum Emperion's controller_life_cant_change): every
+// caller preflights lifechange::CanPay before entry, and without a lock card in the list no
+// callback can make the 1-life payment illegal (a lethal life loss ends the game first), so
+// the collapse is exactly the legal "crack with the entry triggers still on the stack"
+// (CR 603.3: they wait for priority). A deck with no lock source therefore keeps the default
+// resolve-on-play policy (USER 2026-11-14: no fetch hold unless a deck opts in) whatever
+// landfall watchers it holds. The deck constant is stamped by StampDeckTraits (own list plus
+// any reachable opponent rules) and defaults TRUE, so an unstamped state keeps the live proof.
+inline bool FetchEntryCallbacksAllowCollapse(const GameState& state, int controller)
+{
+    if (!state.deck_has_static_life_locks) { return true; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->landfall_watcher || !d->params.draw_on_other_subtype_enter.empty())
+        { return false; }
+    }
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].graveyard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->gy_landfall_watcher) { return false; }
+    }
+    return true;
 }
 
 inline void OnLandEntered(GameState& state, int controller, int land_number,
@@ -15144,9 +15486,10 @@ inline void FireEtbWatchers(GameState& state, int controller, int entered_index,
         const CardDefinition* sdef = CardDatabase::Instance().LookupCached(src.card);
         if (!sdef || !sdef->params.dragon_ping_on_enter) { continue; }
         const int before = state.players[opp].life;
-        state.players[opp].life -= dragon_count;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dragon_count);
-        FireOppLifeLossWatchers(state, opp, dragon_count);   // Exquisite Blood
+        const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(dragon_count));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(opp, dragon_count);
+        FireOppLifeLossWatchers(state, opp, damage_lost);   // Exquisite Blood
         if (g_play_event_sink)   // nulled by RevealLogPause during search/rollout -> byte-identical
         {
             EmitPlayEvent(state.turn_number, "damage",
@@ -15154,7 +15497,7 @@ inline void FireEtbWatchers(GameState& state, int controller, int entered_index,
                           + std::to_string(dragon_count) + " Dragons): "
                           + std::to_string(dragon_count) + " to opponent ("
                           + std::to_string(before) + "\xE2\x86\x92"
-                          + std::to_string(before - dragon_count) + ")");
+                          + std::to_string(before - damage_lost) + ")");
         }
     }
 }
@@ -15189,6 +15532,25 @@ void PerformReplenish(GameState& state, int controller, const std::string& sourc
 // K is the provider's (DecisionProvider::EtbDestroyK, default ProjectEtbDestroyK below); the
 // MTG_TERA_K lever that could restore the v1 shape is DELETED (no levers, USER 2026-09-30).
 
+// Rules-legal targets are independent of the provider's own-permanent ordering.
+// Indestructible remains legal: destruction may fail and then creates no token.
+inline bool TerastodonDestroyTargetLegal(const GameState& state, int controller, const Permanent& q)
+{
+    if (q.is_animated || q.card.IsCreature() || q.pay_sac_eaten
+        || q.card.HasKeyword(Keyword::Shroud) || PermanentHasShroud(q, state)
+        || (q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof))) { return false; }
+    const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+    return d == nullptr || !d->params.protection_from_everything;
+}
+
+inline int CountTerastodonLegalTargets(const GameState& state, int controller)
+{
+    int n = 0;
+    for (const Permanent& q : state.battlefield)
+    { if (TerastodonDestroyTargetLegal(state, controller, q)) { ++n; } }
+    return n;
+}
+
 // Victim ordering class for the ETB self-destroy (lower = eaten first), or -1 = not a valid
 // victim. USER: "widen the choice to all valid targets, but only if we run out of forests."
 //   0  Forests -- the fungible resource the deck floods (the v1 pool, order preserved)
@@ -15216,6 +15578,7 @@ inline int DefaultEtbDestroyVictimClass(const GameState& state, int controller, 
 
 inline int EtbDestroyVictimClass(const GameState& state, int controller, const Permanent& q)
 {
+    if (!TerastodonDestroyTargetLegal(state, controller, q)) { return -1; }
     return ResolveProvider(state).EtbDestroyVictimClass(state, controller, q);
 }
 
@@ -15246,6 +15609,7 @@ inline int CountEtbDestroyTargets(const GameState& state, int controller)
 inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const CardDefinition& def, int k)
 {
     const CardParams& p = def.params;
+    std::vector<PendingDeathDamage> death_damage;
     // The rule's whole order on THIS board (the autonomous loop's: class, tapped first, last slot
     // first), by card number -- a pick's default is its first entry not yet targeted.
     std::vector<int> rule_order;
@@ -15269,7 +15633,7 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         {
             const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-            if (q.is_animated || q.card.IsCreature()) { continue; }
+            if (!TerastodonDestroyTargetLegal(state, controller, q)) { continue; }
             if (std::find(targets.begin(), targets.end(), q.card.m_number) != targets.end()) { continue; }
             legal.push_back(i);
         }
@@ -15282,9 +15646,10 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
             if (state.battlefield[static_cast<std::size_t>(legal[li])].card.m_number == rule_num)
             { pick = static_cast<int>(li); break; }
         }
-        // The rule has no victim left (the human already aimed elsewhere): "up to" -- stop, as the
-        // autonomous loop would.
-        if (pick < 0) { break; }
+        if (legal.empty()) { break; }
+        // A human may target the opponent even when the provider has no own
+        // victim. K was already chosen; a missing policy default cannot end it.
+        if (pick < 0) { pick = 0; }
         if (static_cast<int>(legal.size()) > k - n)
         {
             // Same-named targets (four Forests) read alike in the option labels; the option's board
@@ -15304,7 +15669,8 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
         {
             Permanent& q = state.battlefield[i];
             if (q.card.m_number != num) { continue; }
-            if (q.HasKeyword(Keyword::Indestructible)) { break; }
+            if (!TerastodonDestroyTargetLegal(state, controller, q)
+                || q.HasKeyword(Keyword::Indestructible)) { break; }
             const int ctrl = q.controller_index;
             if (g_play_event_sink && !g_tap_speculating)
             {
@@ -15315,10 +15681,11 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
             }
             if (!UnearthExileInstead(state, i, "destroyed"))
             {
-                state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+                CollectPendingDeathDamage(death_damage, q);
+                CardOwnersGraveyard(state, q.card, q.owner_index).push_back(RevealedCard(q.card));
                 state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                elephant_for.push_back(ctrl);
             }
-            elephant_for.push_back(ctrl);
             break;
         }
     }
@@ -15327,6 +15694,7 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
         CreateToken(state, ctrl, p.etb_created_token_power, p.etb_created_token_toughness,
                     p.etb_created_token_subtypes, p.created_token_color);
     }
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // kEtbKxHeuristic (declared with the FireOwnEtbTriggers fwd decl above): the PUT paths (Natural
@@ -15680,6 +16048,9 @@ inline void DrainPendingSelfBounces(GameState& state)
 // respected, kills fire FireOppCreatureDies (Massacre Wurm watchers). Shared by BOTH worlds
 // (executor Custom-spell resolution + rollout apply_one) so the realised board matches the
 // searched line. Untargeted sweep: no decision surface, nothing for a chooser to override.
+inline bool SpellTargetBlockedByProtection(const Permanent& p, const Card& spell);
+inline bool SpellDamageBlockedByProtection(const GameState& state, const Permanent& p, const Card& spell);
+inline bool SpellTargetBlockedByProtection(const Permanent& p, const CardDefinition& spell);
 inline void PerformMvCastDamageOppCreatures(GameState& state, int controller,
                                             const CardDefinition& def)
 {
@@ -15687,10 +16058,12 @@ inline void PerformMvCastDamageOppCreatures(GameState& state, int controller,
     if (dmg <= 0) { return; }
     const int opp = 1 - controller;
     int hit = 0, killed = 0;
+    std::vector<PendingDeathDamage> death_damage;
     for (std::size_t i = state.battlefield.size(); i-- > 0; )
     {
         Permanent& q = state.battlefield[i];
-        if (q.controller_index != opp || !q.card.IsCreature()) { continue; }
+        if (q.controller_index != opp || !q.card.IsCreature()
+            || SpellDamageBlockedByProtection(state, q, def.card)) { continue; }
         ++hit;
         q.damage += dmg;
         if (q.damage >= q.EffectiveToughness()
@@ -15700,7 +16073,8 @@ inline void PerformMvCastDamageOppCreatures(GameState& state, int controller,
             const int dead_controller = q.controller_index;
             if (!UnearthExileInstead(state, i, "would die (lethal damage)"))
             {
-                state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+                CollectPendingDeathDamage(death_damage, q);
+                CardOwnersGraveyard(state, q.card, q.owner_index).push_back(RevealedCard(q.card));
                 state.battlefield.erase(state.battlefield.begin()
                                         + static_cast<std::ptrdiff_t>(i));
                 FireOppCreatureDies(state, dead_controller);
@@ -15714,6 +16088,7 @@ inline void PerformMvCastDamageOppCreatures(GameState& state, int controller,
                       + " to each opponent creature (" + std::to_string(hit) + " hit, "
                       + std::to_string(killed) + " died)");
     }
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // Sakashima's Protege: choose which this-turn entrant to enter as a copy of. Priority:
@@ -16692,10 +17067,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         // must still choose how many of the optional targets to destroy, including 0.
         if (g_play_x_value_chooser != nullptr && !g_tap_speculating)
         {
-            int legal = 0;
-            for (const Permanent& q : state.battlefield)
-            { if (!q.is_animated && !q.card.IsCreature()) { ++legal; } }
-            const int max_k = std::min(p.etb_destroy_own_noncreature_max, legal);
+            const int max_k = std::min(p.etb_destroy_own_noncreature_max,
+                                       CountTerastodonLegalTargets(state, controller));
             if (max_k > 0)
             {
                 etb_kx = (*g_play_x_value_chooser)(state, controller, def->card.m_name.str(),
@@ -16725,6 +17098,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         // the loop below on a copy); the hook (g_tera_drain_hook, installed by the AI layer: ApplyEnginePreTap)
         // is null in core-only builds, which keeps the old behaviour.
         std::vector<Permanent> unearth_left;
+        std::vector<PendingDeathDamage> death_damage;
         if (g_tera_drain_hook != nullptr && TeraDrainDoomedOn())
         {
             std::vector<int> victims;  // card m_numbers, the rule loop's own order (a dry run of it, below)
@@ -16741,6 +17115,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                         const Permanent& q = state.battlefield[i];
                         if (taken[i] || q.tapped != want_tapped) { continue; }
                         if (EtbDestroyVictimClass(state, controller, q) != cls) { continue; }
+                        if (q.HasKeyword(Keyword::Indestructible)) { continue; }
                         taken[i] = true; --kk;
                         victims.push_back(q.card.m_number);
                         if (!q.tapped && q.card.IsLand())
@@ -16760,12 +17135,16 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                 for (std::size_t i = 0; i < state.battlefield.size(); ++i)
                 {
                     if (state.battlefield[i].card.m_number != num) { continue; }
+                    if (!TerastodonDestroyTargetLegal(state, controller, state.battlefield[i])
+                        || state.battlefield[i].HasKeyword(Keyword::Indestructible)) { break; }
                     if (!UnearthExileDeferred(state, i, "destroyed", unearth_left))
                     {
-                        state.players[state.battlefield[i].owner_index].graveyard.push_back(state.battlefield[i].card);
+                        CollectPendingDeathDamage(death_damage, state.battlefield[i]);
+                        const Permanent& victim = state.battlefield[i];
+                        CardOwnersGraveyard(state, victim.card, victim.owner_index).push_back(RevealedCard(victim.card));
                         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                        ++made;
                     }
-                    ++made;
                     break;
                 }
             }
@@ -16781,12 +17160,15 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                     Permanent& q = state.battlefield[i];
                     if (q.tapped != want_tapped) { continue; }
                     if (EtbDestroyVictimClass(state, controller, q) != cls) { continue; }
+                    if (q.HasKeyword(Keyword::Indestructible)) { continue; }
                     if (!UnearthExileDeferred(state, i, "destroyed", unearth_left))
                     {
-                        state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+                        CollectPendingDeathDamage(death_damage, q);
+                        CardOwnersGraveyard(state, q.card, q.owner_index).push_back(RevealedCard(q.card));
                         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                        ++made;
                     }
-                    --k; ++made;
+                    --k;
                 }
             }
         }
@@ -16797,6 +17179,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                         p.etb_created_token_toughness, p.etb_created_token_subtypes,
                         p.created_token_color);
         }
+        ResolvePendingDeathDamage(state, death_damage);
     }
 
     // (1) ETB fixed-token creation ("create N 1/1 red Goblin tokens" -- Mogg War Marshal 1,
@@ -16924,21 +17307,25 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     {
         const int opp_ix = 1 - controller;
         std::vector<Permanent> unearth_left;
+        std::vector<PendingDeathDamage> death_damage;
         for (std::size_t i = state.battlefield.size(); i-- > 0; )
         {
             Permanent& q = state.battlefield[i];
             if (q.controller_index != opp_ix || !(q.card.IsCreature() || q.is_animated)) { continue; }
             q.temp_tough_bonus -= p.etb_opp_creatures_debuff;
-            if (q.EffectiveToughness() - q.damage > 0) { continue; }
+            const int tough = q.EffectiveToughness();
+            if (tough > 0 && (q.damage < tough || q.HasKeyword(Keyword::Indestructible))) { continue; }
             const int dead_controller = q.controller_index;
             if (!UnearthExileDeferred(state, i, "would die (state-based action)", unearth_left))
             {
-                state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+                CollectPendingDeathDamage(death_damage, q);
+                CardOwnersGraveyard(state, q.card, q.owner_index).push_back(RevealedCard(q.card));
                 state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
                 FireOppCreatureDies(state, dead_controller);
             }
         }
         FireUnearthedLeaves(state, unearth_left);
+        ResolvePendingDeathDamage(state, death_damage);
     }
 
     // (1h) Dwalin, Weaponmaster's ENTERS half: "whenever Dwalin enters or attacks, put a hone
@@ -16979,8 +17366,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         const int devotion = DevotionTo(state, controller, p.etb_drain_devotion_color);
         // In 2HG, both opponents lose life separately from the shared team pool.
         // Life can go below zero; the full amount is lost and gained.
-        const int lost = devotion * heads;
-        state.players[opp].life -= lost;
+        const int lost = -lifechange::ChangeNoEvents(state, opp, -devotion * heads);
         if (lost > 0)
         {
             state.opponent_lost_life_this_turn = true;
@@ -17006,16 +17392,16 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (p.etb_target_opp_loses_life > 0)
     {
         const int before = state.players[opp].life;
-        state.players[opp].life -= p.etb_target_opp_loses_life;
-        if (controller == state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+        const int lost = -lifechange::ChangeNoEvents(state, opp, -p.etb_target_opp_loses_life);
+        if (controller == state.active_player_index && lost > 0) { state.opponent_lost_life_this_turn = true; }
         if (g_play_event_sink)
         {
             EmitPlayEvent(state.turn_number, "lifeloss",
                           def->card.m_name.str() + ": target opponent loses "
-                          + std::to_string(p.etb_target_opp_loses_life) + " life ("
+                          + std::to_string(lost) + " life ("
                           + std::to_string(before) + " -> " + std::to_string(state.players[opp].life) + ")");
         }
-        FireOppLifeLossWatchers(state, opp, p.etb_target_opp_loses_life);
+        if (lost > 0) { FireOppLifeLossWatchers(state, opp, lost); }
     }
     // Murderous Redcap ("damage equal to its power"): substitute the entering permanent's LIVE
     // EffectivePower() for the printed etb_damage_any value -- a persisted 1/1 Redcap deals 1,
@@ -17028,8 +17414,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (face_dmg > 0)
     {
         const int before = state.players[opp].life;
-        state.players[opp].life -= face_dmg;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, face_dmg);
+        const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(face_dmg));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(opp, face_dmg);
         // Play-viewer history: an ETB burn moves the opponent's life with NOTHING on screen to
         // explain it -- the creature just enters and the total drops. Every other life-changing
         // site emits an event; this one did not, so Fanatic of Mogis's damage was invisible in the
@@ -17047,11 +17434,11 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                                : std::string{})
                           + ": " + std::to_string(face_dmg) + " to opponent ("
                           + std::to_string(before) + "\xE2\x86\x92"
-                          + std::to_string(before - face_dmg) + ")");
+                          + std::to_string(before - damage_lost) + ")");
         }
         // Exquisite Blood: the single-target hit is one loss event, each "each opponent" hit one per head.
-        FireOppLifeLossWatchers(state, opp, any_dmg);
-        FireOppLifeLossWatchersEachHead(state, opp, p.etb_damage_each_opponent + devotion_dmg);
+        if (damage_lost > 0) { FireOppLifeLossWatchers(state, opp, any_dmg); }
+        if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, opp, p.etb_damage_each_opponent + devotion_dmg); }
     }
     // (2c) SUNSPINE LYNX: "it deals damage to each player equal to the number of nonbasic lands that
     //      player controls" -- Price of Progress's shared resolver, so it hits US for our own nonbasics
@@ -17078,6 +17465,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         // effects, so this is a no-op in the usual passive goldfish). No SBA re-entrancy: we prune
         // inline. entered_index belongs to `controller`, never the opponent, so it is untouched.
         std::vector<Permanent> unearth_left;
+        std::vector<PendingDeathDamage> death_damage;
         for (std::size_t i = state.battlefield.size(); i-- > 0; )
         {
             Permanent& q = state.battlefield[i];
@@ -17089,7 +17477,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                 const int dead_controller = q.controller_index;
                 if (!UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left))
                 {
-                    state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+                    CollectPendingDeathDamage(death_damage, q);
+                    CardOwnersGraveyard(state, q.card, q.owner_index).push_back(RevealedCard(q.card));
                     state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
                     // Opponent-death watchers (Massacre Wurm clause 2) require a death.
                     FireOppCreatureDies(state, dead_controller);
@@ -17097,6 +17486,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             }
         }
         FireUnearthedLeaves(state, unearth_left);
+        ResolvePendingDeathDamage(state, death_damage);
     }
 
     // (3b) Fury: "it deals N damage divided as you choose among any number of target creatures and/or
@@ -18562,9 +18952,8 @@ inline void ResolveAthreosDeath(GameState& state, const Card& dead_card, bool de
         const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
         if (!d || !d->params.athreos_passage) { continue; }
         const int opponent = 1 - owner;
-        if (state.players[opponent].life > 3)
+        if (state.players[opponent].life > 3 && lifechange::PayNoEvents(state, opponent, 3))
         {
-            state.players[opponent].life -= 3;
             FireOppLifeLossWatchers(state, opponent, 3);   // Exquisite Blood: paying life is losing it
         }
         else
@@ -18842,8 +19231,16 @@ inline void ResolveDiesCountersToOwnCreature(GameState& state, int dead_controll
 inline void OnCreatureDies(GameState& state, int dead_controller, const Card& dead_card,
                            bool dead_was_token, int dead_minus_counters,
                            const std::vector<int>* dwatch,
-                           int dead_total_counters, int dead_owner = -1)
+                           int dead_total_counters, int dead_owner = -1,
+                           DelayedDeathHead pending_death_damage = 0)
 {
+    // The real death caller has already removed this object (and all objects in
+    // its simultaneous death batch). A dying last life-lock source no longer
+    // protects its controller from these LATER per-instance damage events.
+    ResolvePendingDeathDamage(state, dead_controller, pending_death_damage);
+    // Life-loss reactions may change the live battlefield. A caller's cached
+    // watcher indices were collected before that newly delivered event.
+    if (pending_death_damage > 0) { dwatch = nullptr; }
     const int gy_owner = dead_owner >= 0 ? dead_owner : dead_controller;
     if (dead_controller == state.active_player_index)
     { state.permanent_left_under_control_this_turn = true; }
@@ -18900,15 +19297,15 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
         const CardDefinition* dd = CardDatabase::Instance().LookupCached(dead_card);
         if (dd && dd->params.graveyard_replace_shuffle_library)
         {
-            std::vector<Card>& gy = state.players[gy_owner].graveyard;
+            std::vector<Card>& gy = CardOwnersGraveyard(state, dead_card, gy_owner);
             for (std::size_t g = gy.size(); g-- > 0; )
             {
                 if (gy[g].m_name == dead_card.m_name)
                 {
                     Card back = gy[g];
                     gy.erase(gy.begin() + static_cast<std::ptrdiff_t>(g));
-                    state.players[gy_owner].library.push_back(std::move(back));
-                    ShuffleAfterSearch(state, gy_owner);
+                    CardOwnersLibrary(state, dead_card, gy_owner).push_back(std::move(back));
+                    ShuffleOwnerHeadLibrary(state, CardOwnerHead(dead_card, gy_owner));
                     break;
                 }
             }
@@ -19047,11 +19444,15 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
             const int heads = wp.dies_trigger_damage_each_opponent ? gamesetup::OpponentHeads() : 1;
             const int dmg   = wp.dies_trigger_damage * heads;
             const int before = state.players[opp].life;
-            state.players[opp].life -= dmg;                      // "1 damage to any target" -> face
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
+            const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(dmg));                      // "1 damage to any target" -> face
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(opp, dmg);
             // Exquisite Blood: "each opponent" is one event per head, "any target" one event.
-            if (heads > 1) { FireOppLifeLossWatchersEachHead(state, opp, wp.dies_trigger_damage); }
-            else           { FireOppLifeLossWatchers(state, opp, dmg); }
+            if (damage_lost > 0)
+            {
+                if (heads > 1) { FireOppLifeLossWatchersEachHead(state, opp, wp.dies_trigger_damage); }
+                else           { FireOppLifeLossWatchers(state, opp, damage_lost); }
+            }
             // The history panel had NO entry for this damage. Near-invisible while the only card
             // here was Pashalik Mons (it fires rarely); with Slimefoot it fires on EVERY Saproling
             // sacrifice, so a human would watch the opponent's life fall all game with nothing
@@ -19228,7 +19629,8 @@ inline void ApplyGarthActivate(GameState& state, int controller, int garth_id,
         perm.controller_index  = controller;
         perm.owner_index       = controller;
         perm.entered_this_turn = true;
-        perm.is_token          = true;   // a conjured copy ceases to exist in other zones anyway
+        perm.card.m_origin_head = Card::OriginHead::Legacy;
+    perm.is_token          = true;   // a conjured copy ceases to exist in other zones anyway
         const int copy_id      = perm.card.m_number;
         state.battlefield.push_back(perm);
         FireEtbWatchers(state, controller, static_cast<int>(state.battlefield.size()) - 1);
@@ -19289,11 +19691,13 @@ inline void ApplyGarthActivate(GameState& state, int controller, int garth_id,
         if (pick >= 0)
         {
             const Permanent dead = state.battlefield[pick];
-            if (!UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
+            if (!dead.HasKeyword(Keyword::Indestructible)
+                && !UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
             {
                 if (!dead.is_token)
-                { state.players[dead.owner_index].graveyard.push_back(RevealedCard(dead.card)); }
+                { CardOwnersGraveyard(state, dead.card, dead.owner_index).push_back(RevealedCard(dead.card)); }
                 state.battlefield.erase(state.battlefield.begin() + pick);
+                ResolvePendingDeathDamage(state, dead.controller_index, DeathTriggerDamageLki(dead));
             }
         }
     }
@@ -19514,7 +19918,8 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         token.controller_index  = controller;
         token.owner_index       = controller;
         token.entered_this_turn = true;
-        token.is_token          = true;
+        token.card.m_origin_head = Card::OriginHead::Legacy;
+    token.is_token          = true;
         state.battlefield.push_back(token);
         // Universal enter cascade (was missing here): a loyalty-made token is a permanent
         // entering like any other, so the enter-watchers fire for it (Soul Warden on Ajani's
@@ -20012,13 +20417,15 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (pick >= 0)
         {
             Permanent dead = state.battlefield[pick];
-            if (!UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
+            if (!dead.HasKeyword(Keyword::Indestructible)
+                && !UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
             {
                 for (Permanent& q : state.battlefield)
                 { if (q.equipped_to == dead.card.m_number) { q.equipped_to = 0; } }
                 if (!dead.is_token)
-                { state.players[dead.owner_index].graveyard.push_back(RevealedCard(dead.card)); }
+                { CardOwnersGraveyard(state, dead.card, dead.owner_index).push_back(RevealedCard(dead.card)); }
                 state.battlefield.erase(state.battlefield.begin() + pick);
+                ResolvePendingDeathDamage(state, dead.controller_index, DeathTriggerDamageLki(dead));
             }
         }
     }
@@ -20046,6 +20453,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (pick >= 0)
         {
             Permanent& got = state.battlefield[pick];
+            got.declared_attack_member = false;
             got.controller_index = controller;
             // CR 302.6: summoning sickness tracks CONTROL duration. The spawn was created with
             // entered_this_turn = false ("already present"), so WITHOUT this it would attack the
@@ -20075,9 +20483,10 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     {
         // Bolas -9: 7 damage to the opponent's face (the discard-7 / sacrifice-7 riders are
         // inert vs a hand-less opponent whose only permanents are spawn tokens; user-approved).
-        state.players[1 - controller].life -= ab.amount;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, ab.amount);
-        FireOppLifeLossWatchers(state, 1 - controller, ab.amount);   // Exquisite Blood
+        const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(ab.amount));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(1 - controller, ab.amount);
+        FireOppLifeLossWatchers(state, 1 - controller, damage_lost);   // Exquisite Blood
     }
     else if (ab.effect == "food_token")
     {
@@ -20152,8 +20561,11 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (q.controller_index != controller || q.card.m_number != walker_id) { continue; }
         if (q.loyalty > 0) { break; }
         const Card dead_card = q.card;
-        state.players[q.owner_index].graveyard.push_back(RevealedCard(dead_card));
+        const PendingDeathDamage pending_death{q.controller_index, DeathTriggerDamageLki(q)};
+        if (UnearthExileInstead(state, static_cast<std::size_t>(i), "would die (zero loyalty)")) { break; }
+        CardOwnersGraveyard(state, dead_card, q.owner_index).push_back(RevealedCard(dead_card));
         state.battlefield.erase(state.battlefield.begin() + i);
+        ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
         RefreshDevotionCreatures(state);   // a dead walker's pips leave devotion (Ajani {2}{W}{W})
         RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
         RefreshReconfigureCreatures(state);   // reconfigure (Lizard Blades): a departed host frees its piece -- RefreshReconfigureCreatures
@@ -20861,21 +21273,15 @@ inline bool AttachSpellCastLegal(const GameState& state, int controller)
 // AttachSpellCastLegal's Theft does. Before this it was cast anyway and ResolveEnchantTarget's fallback
 // put it on whatever the ranking chose, a plan no sibling enumerates ([enchant-retarget] on 20
 // NivMizzetCombo games d3 b10: 14,769 -> 0 with this check). Now the realised state is the sibling's without the Aura, which the post-apply
-// dedup folds. A target lost AFTER the cast (a payment that sacrifices it) is untouched here (the
-// resolution's fallback still covers it). Read by the rollout's hand cast
+// dedup folds. An unset host (0), a land Aura and a target lost AFTER the cast (a payment that sacrifices
+// it) are untouched (the resolution's fallback still covers the last). Read by the rollout's hand cast
 // (TurnSolver's apply_one) and the executor's (AIEngine::CastSpellFromHand), both BEFORE paying.
-//
-// Every Aura spell is checked, land Auras and an unset host included: an Aura spell TARGETS what it
-// will enchant (CR 303.4a), and with no legal target it cannot be cast (CR 601.2c). Before this a land
-// Aura whose pinned host had gained shroud (a Trace of Abundance cast earlier in the same plan) was
-// cast anyway and ResolveEnchantTarget's fallback moved it to another land, a target it never chose.
-// LegalEnchantTargets is the one legality list (enchant restrictions, shroud, controller).
 inline bool AuraSpellCastLegal(const GameState& state, int controller, const CardDefinition& def, int enchant_target)
 {
     if (!def.params.is_aura) { return true; }
-    const auto legal = LegalEnchantTargets(state, controller, def.params);
+    const auto legal = LegalEnchantTargets(state,controller,def.params,&def);
     return enchant_target <= 0 ? !legal.empty()
-                              : std::find(legal.begin(), legal.end(), enchant_target) != legal.end();
+                              : std::find(legal.begin(),legal.end(),enchant_target) != legal.end();
 }
 
 // The IDENTITY CLASS of a creature as an attach HOST, shared by the two attach-effect enumerations
@@ -21191,10 +21597,10 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
                                  self ? amount : 0, self ? 0 : amount, 0, d.card.m_name.str().c_str()); }
         else
         {
-            s.players[self ? controller : 1 - controller].life -= amount;
-            if (!self) { s.opponent_lost_life_this_turn = true; }
-            s.MarkPlayerDealtDamage(self ? controller : 1 - controller, amount);   // Needle Drop's damaged-this-turn: ANY damaged player
-            FireOppLifeLossWatchers(s, self ? controller : 1 - controller, amount);   // Exquisite Blood
+            const int lost = -lifechange::ChangeNoEvents(s, self ? controller : 1 - controller, -amount);
+            if (!self && lost > 0) { s.opponent_lost_life_this_turn = true; }
+            s.MarkPlayerDealtDamage(self ? controller : 1 - controller, amount);   // damage remains real under a life lock
+            FireOppLifeLossWatchers(s, self ? controller : 1 - controller, lost);   // Exquisite Blood
         }
         RecordNoncombatDamageToPlayer(s, controller, self ? controller : 1 - controller, actual_dealt);
         return true;
@@ -21243,18 +21649,19 @@ inline bool FixedTargetedBurn(const CardDefinition& d)
 struct FixedBurnPin { int first = 0; int second = -2; int paired_controller = -1; };
 inline thread_local int g_paired_burn_stage = 0;
 inline thread_local int g_paired_burn_controller = -1;
-// PROTECTION FROM COLORED SPELLS (CardParams::protection_from_colored_spells; Emrakul, the Aeons Torn). CR 702.16b:
-// a permanent with protection from spells that are one or more colors can't be the target of such a spell. True
-// when `spell` is a colored spell (CR 105.2: any color in its color mask) and `p` has the protection. A colorless
-// spell and every ABILITY (not a spell) target it freely. Damage from a colored spell is also prevented (CR
-// 702.16e), but in a goldfish game that damage only ever arrives through a target, so refusing the target is
-// the whole of it (no deck that holds Emrakul casts a colored non-targeted creature-damage spell).
-inline bool SpellTargetBlockedByProtection(const Permanent& p, const CardDefinition& spell)
+// CR 702.16b/e: Emrakul cannot be targeted or damaged by a colored spell.
+// This predicate describes a SPELL source. A permanent's activated/triggered
+// ability does not acquire that source kind from its definition or color.
+inline bool SpellTargetBlockedByProtection(const Permanent& p, const Card& spell)
 {
-    if (spell.card.ColorCount() == 0) { return false; }
+    if (spell.ColorCount() == 0) { return false; }
     const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
     return pd != nullptr && pd->params.protection_from_colored_spells;
 }
+inline bool SpellTargetBlockedByProtection(const Permanent& p, const CardDefinition& spell)
+{ return SpellTargetBlockedByProtection(p, spell.card); }
+inline bool SpellDamageBlockedByProtection(const GameState& state, const Permanent& p, const Card& spell)
+{ return !DamageCantBePreventedNow(state) && SpellTargetBlockedByProtection(p, spell); }
 inline bool BurnPermanentTargetLegal(const GameState& s, int caster, const Permanent& p)
 {
     if (CreatureHasShroud(p, s)) { return false; }
@@ -21892,10 +22299,13 @@ inline void ApplyGraveyardExileAbility(GameState& state, int controller, int sou
         if (mode == 1)
         {
             // Deathrite: "each opponent loses 2 life" -- once per head (2HG = x2, shared pool).
-            state.players[1 - controller].life -=
-                d->params.gy_exile_instant_sorcery_drain * gamesetup::OpponentHeads();
-            state.opponent_lost_life_this_turn = true;
-            FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.gy_exile_instant_sorcery_drain);   // Exquisite Blood
+            const int lost = -lifechange::ChangeNoEvents(state, 1 - controller,
+                -d->params.gy_exile_instant_sorcery_drain * gamesetup::OpponentHeads());
+            if (lost > 0)
+            {
+                state.opponent_lost_life_this_turn = true;
+                FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.gy_exile_instant_sorcery_drain);
+            }
         }
         else
         {
@@ -22039,14 +22449,21 @@ inline bool ApplyGraveyardReturnAbility(GameState& state, int controller, int so
         const std::string src_label = sacrificed.m_name.str();
         if (d->params.gy_return_sacrifices_source)
         {
-            state.battlefield.erase(state.battlefield.begin() + src);
-            for (Permanent& o : state.battlefield)   // CR 301.5c, parity with every leave path
+            const PendingDeathDamage pending_death{state.battlefield[src].controller_index,
+                                                     DeathTriggerDamageLki(state.battlefield[src])};
+            const bool died = !UnearthExileInstead(state, static_cast<std::size_t>(src), "sacrificed");
+            if (died)
             {
-                if (o.equipped_to      == sacrificed.m_number) { o.equipped_to      = 0; }
-                if (o.aura_attached_to == sacrificed.m_number) { o.aura_attached_to = 0; }
+                state.battlefield.erase(state.battlefield.begin() + src);
+                for (Permanent& o : state.battlefield)   // CR 301.5c, parity with every leave path
+                {
+                    if (o.equipped_to      == sacrificed.m_number) { o.equipped_to      = 0; }
+                    if (o.aura_attached_to == sacrificed.m_number) { o.aura_attached_to = 0; }
+                }
+                CardOwnersGraveyard(state, sacrificed, sac_owner).push_back(RevealedCard(sacrificed));
             }
-            state.players[sac_owner].graveyard.push_back(RevealedCard(sacrificed));
             FireSacrificeWatchers(state, controller);
+            if (died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head); }
         }
         else
         {
@@ -22090,17 +22507,24 @@ inline bool ApplyGraveyardReturnAbility(GameState& state, int controller, int so
     // forgoes that turn's attack. Haven of the Spirit Dragon keeps the default (true) and is
     // byte-identical. Cid still cannot target itself -- it is not an Equipment -- but a false value
     // does NOT license assuming that in general, which is why the pick is resolved before this.
+    const Card target_before_costs = gy[static_cast<std::size_t>(pick)];
     std::string src_label;
     if (d->params.gy_return_sacrifices_source)
     {
         // The source is a Land here, so it can never be its own target even though it is in the
         // graveyard by the time we move the picked card.
-        // (`pick` stays valid: the sacrifice push_back only APPENDS to the graveyard.)
+        // Re-find the chosen physical card after cost callbacks, which may change the graveyard.
         const Card sacrificed = state.battlefield[src].card;
         const int  sac_owner  = state.battlefield[src].owner_index;
         src_label = sacrificed.m_name.str();
-        state.battlefield.erase(state.battlefield.begin() + src);
-        state.players[sac_owner].graveyard.push_back(RevealedCard(sacrificed));
+        const PendingDeathDamage pending_death{state.battlefield[src].controller_index,
+                                                 DeathTriggerDamageLki(state.battlefield[src])};
+        if (!UnearthExileInstead(state, static_cast<std::size_t>(src), "sacrificed"))
+        {
+            state.battlefield.erase(state.battlefield.begin() + src);
+            CardOwnersGraveyard(state, sacrificed, sac_owner).push_back(RevealedCard(sacrificed));
+            ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
+        }
     }
     else
     {
@@ -22109,6 +22533,16 @@ inline bool ApplyGraveyardReturnAbility(GameState& state, int controller, int so
     }
 
     std::vector<Card>& gy2 = state.players[controller].graveyard;
+    if (d->params.gy_return_sacrifices_source)
+    {
+        pick = -1;
+        for (std::size_t i = 0; i < gy2.size(); ++i)
+        {
+            if (gy2[i].m_number == target_before_costs.m_number && gy2[i].m_name == target_before_costs.m_name)
+            { pick = static_cast<int>(i); break; }
+        }
+        if (pick < 0) { return true; } // activated; its physical target left before resolution
+    }
     const Card returned = gy2[static_cast<std::size_t>(pick)];
     gy2.erase(gy2.begin() + pick);
     EnterHand(state, controller, returned, HandEntryReason::Recur);
@@ -22787,7 +23221,7 @@ inline bool CardIsLord(const Card& c)
 // `why` names the cause in the viewer's play event only (no digest reads it).
 inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord left")
 {
-    struct Dead { Card card; int controller; bool was_token; int minus; int total; int owner; };
+    struct Dead { Card card; int controller; bool was_token; int minus; int total; int owner; DelayedDeathHead death_damage; };
     std::vector<Dead> died;
     std::vector<Permanent> unearth_left;   // unearthed: exiled instead (CR 702.84a)
     for (std::size_t i = 0; i < state.battlefield.size(); )
@@ -22796,8 +23230,8 @@ inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord lef
         if (!p.card.IsCreature() || p.EffectiveToughness() > 0 || LethalToughness(p, state) > 0) { ++i; continue; }
         if (UnearthExileDeferred(state, i, "would die (0 toughness)", unearth_left)) { continue; }
         died.push_back(Dead{ p.card, p.controller_index, p.is_token, MinusCountersOn(p), DyingCountersTotal(p),
-                             p.owner_index });
-        state.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));   // OWNER's (CR 400.3)
+                             p.owner_index, DeathTriggerDamageLki(p) });
+        CardOwnersGraveyard(state, p.card, p.owner_index).push_back(RevealedCard(p.card));   // OWNER's (CR 400.3)
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
     }
     for (const Dead& d : died)
@@ -22813,7 +23247,7 @@ inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord lef
     FireUnearthedLeaves(state, unearth_left);
     for (const Dead& d : died)
     {
-        OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus, nullptr, d.total, d.owner);
+        OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus, nullptr, d.total, d.owner, d.death_damage);
         // Massacre Wurm ("whenever a creature an opponent controls dies, that player loses 2"): every other
         // death site fires it beside OnCreatureDies, and this sweep did not (a Liliana of the Dark Realms -X
         // kill, a lord leaving). FireOppCreatureDies counts only watchers the dead creature's controller does
@@ -23059,6 +23493,7 @@ inline void SacrificePermanentAt(GameState& state, int controller, int idx)
     const bool was_tok  = state.battlefield[idx].is_token;
     const int  dead_m1  = MinusCountersOn(state.battlefield[idx]);
     const int  dead_total = DyingCountersTotal(state.battlefield[idx]);
+    const DelayedDeathHead death_damage = DeathTriggerDamageLki(state.battlefield[idx]);
     // Attachments fall off a sacrificed host (CR 301.5c), exactly as they do on every other death
     // path. This was MISSING here, and this is the SHARED sac chokepoint -- the combat-death SBA
     // (GameEngine.cpp) only walks creatures the SBA ITSELF destroyed, so a sacrificed host was
@@ -23077,10 +23512,10 @@ inline void SacrificePermanentAt(GameState& state, int controller, int idx)
     // every permanent we own -- i.e. every deck until a control change exists (Bolas's -2 victims are
     // never sacrificed by any suite deck: no outlet shares a list with Bolas).
     const int  dead_owner = state.battlefield[idx].owner_index;
-    state.players[dead_owner].graveyard.push_back(RevealedCard(dead));
+    CardOwnersGraveyard(state, dead, dead_owner).push_back(RevealedCard(dead));
     state.battlefield.erase(state.battlefield.begin() + idx);
     FireSacrificeWatchers(state, controller);   // Slaughter-Priest ("whenever YOU sacrifice ...")
-    OnCreatureDies(state, controller, dead, was_tok, dead_m1, nullptr, dead_total, dead_owner);
+    OnCreatureDies(state, controller, dead, was_tok, dead_m1, nullptr, dead_total, dead_owner, death_damage);
     // A sacrificed LORD drops what it held above 0 toughness (item B (a); see SweepZeroToughnessSba).
     if (LordLeaveSbaOn() && CardIsLord(dead)) { SweepZeroToughnessSba(state); }
 }
@@ -23154,7 +23589,7 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
         if (v.permanent.unearthed)
         { state.exile.push_back(v.permanent.card); }
         else
-        { state.players[v.permanent.owner_index].graveyard.push_back(RevealedCard(v.permanent.card)); }
+        { CardOwnersGraveyard(state, v.permanent.card, v.permanent.owner_index).push_back(RevealedCard(v.permanent.card)); }
         state.battlefield.erase(state.battlefield.begin() + v.index);
     }
     for (const Victim& v : victims)
@@ -23173,7 +23608,7 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
         {
             OnCreatureDies(state, v.permanent.controller_index, v.permanent.card, v.permanent.is_token,
                            MinusCountersOn(v.permanent), nullptr, DyingCountersTotal(v.permanent),
-                           v.permanent.owner_index);
+                           v.permanent.owner_index, DeathTriggerDamageLki(v.permanent));
         }
     }
     if (LordLeaveSbaOn())
@@ -23436,7 +23871,7 @@ inline void PerformEndStepDelayedReturns(GameState& state)
             if (!q.copy_printed_name.empty())
             {
                 const CardDefinition* printed = CardDatabase::Instance().Lookup(q.copy_printed_name.str());
-                if (printed) { returned = printed->card; returned.m_number = num; }
+                if (printed) { returned = printed->card; returned.PreservePhysicalIdentityFrom(q.card); }
             }
             for (Permanent& o : state.battlefield)
             {
@@ -23445,7 +23880,7 @@ inline void PerformEndStepDelayedReturns(GameState& state)
             }
             state.battlefield.erase(state.battlefield.begin() + i);
             FireLeavesBattlefieldTriggers(state, d.second, returned);
-            EnterHand(state, owner, returned, HandEntryReason::Bounce);
+            EnterCardOwnersHand(state, owner, returned, HandEntryReason::Bounce);
             RefreshDevotionCreatures(state);
             RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
             RefreshReconfigureCreatures(state);
@@ -23484,6 +23919,7 @@ inline void DestroyAttackedAtEndStep(GameState& state)
             const bool was_token = q.is_token;
             const int  m1        = MinusCountersOn(q);
             const int  total     = DyingCountersTotal(q);
+            const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
             if (g_play_event_sink && !g_tap_speculating)
             {
                 EmitPlayEvent(state.turn_number, "trigger",
@@ -23498,9 +23934,9 @@ inline void DestroyAttackedAtEndStep(GameState& state)
             const int  owner     = q.owner_index;
             if (!UnearthExileInstead(state, static_cast<std::size_t>(i), "destroyed at end step"))
             {
-                state.players[owner].graveyard.push_back(RevealedCard(dead));
+                CardOwnersGraveyard(state, dead, owner).push_back(RevealedCard(dead));
                 state.battlefield.erase(state.battlefield.begin() + i);
-                OnCreatureDies(state, d.second, dead, was_token, m1, nullptr, total, owner);
+                OnCreatureDies(state, d.second, dead, was_token, m1, nullptr, total, owner, death_damage);
             }
             break;
         }
@@ -23570,7 +24006,7 @@ inline void PerformEndStepSelfSacrifices(GameState& state)
 // Sovereign was treated as 3/4 rather than its real 5/6. Two wrongs kept the worlds in lockstep.
 // The SBA has since been corrected to the lord/CDA/equipment-inclusive value, so mirroring the old
 // behaviour here would now be the thing that desyncs them.
-namespace dmgrx { inline void Sweep(GameState& s, int controller, const CardDefinition& def, int dmg); }
+namespace dmgrx { inline int Sweep(GameState& s, int controller, const CardDefinition& def, int dmg, bool source_is_spell = true); }
 inline int CreatureCount(const GameState& state, int controller_index);   // defined below
 // THE damage of a symmetric "N damage to each creature" sweep, read at RESOLUTION by both dispatch
 // sites (EffectHandler's Custom-spell resolution and the rollout's apply_one): the printed N
@@ -23583,16 +24019,16 @@ inline int SweepDamageAmount(const GameState& state, const CardDefinition& def)
     if (def.params.damage_all_creatures_count_creatures) { return CreatureCount(state, 0) + CreatureCount(state, 1); }
     return 0;
 }
-inline void PerformDamageAllCreatures(GameState& state, int controller,
-                                      const CardDefinition& def, int dmg)
+inline int PerformDamageAllCreatures(GameState& state, int controller,
+                                     const CardDefinition& def, int dmg, bool source_is_spell = true)
 {
-    if (dmg <= 0) { return; }
+    if (dmg <= 0) { return 0; }
     // DAMAGE REFLECTION (core/DamageReflection.h): on an armed deck the sweep is ONE damage event of
     // the shared pipeline (aggregation, inline SBA, the "is dealt damage" triggers it raises). Every
     // other deck keeps the legacy body below, byte-for-byte.
-    if (state.reflect_armed) { dmgrx::Sweep(state, controller, def, dmg); return; }
+    if (state.reflect_armed) { return dmgrx::Sweep(state, controller, def, dmg, source_is_spell); }
     (void)controller;
-    struct SweptDeath { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; };
+    struct SweptDeath { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; DelayedDeathHead death_damage; };
     std::vector<SweptDeath> died;
     int hit = 0;
 
@@ -23600,7 +24036,7 @@ inline void PerformDamageAllCreatures(GameState& state, int controller,
     // that omission is the whole difference from the opponent-only twin).
     for (Permanent& q : state.battlefield)
     {
-        if (!q.card.IsCreature()) { continue; }
+        if (!q.card.IsCreature() || (source_is_spell && SpellDamageBlockedByProtection(state, q, def.card))) { continue; }
         ++hit;
         q.damage += dmg;
     }
@@ -23615,8 +24051,8 @@ inline void PerformDamageAllCreatures(GameState& state, int controller,
         if (q.HasKeyword(Keyword::Indestructible)) { continue; }
         if (UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left)) { continue; }
         died.push_back({ q.card, q.controller_index, q.is_token,
-                         MinusCountersOn(q), DyingCountersTotal(q), q.owner_index });
-        state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+                         MinusCountersOn(q), DyingCountersTotal(q), q.owner_index, DeathTriggerDamageLki(q) });
+        CardOwnersGraveyard(state, q.card, q.owner_index).push_back(RevealedCard(q.card));
         state.battlefield.erase(state.battlefield.begin()
                                 + static_cast<std::ptrdiff_t>(i));
     }
@@ -23636,7 +24072,7 @@ inline void PerformDamageAllCreatures(GameState& state, int controller,
     for (const SweptDeath& d : died)
     {
         OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters,
-                       nullptr, d.total_counters, d.owner);
+                       nullptr, d.total_counters, d.owner, d.death_damage);
         if (d.controller != controller) { FireOppCreatureDies(state, d.controller); }
     }
 
@@ -23647,6 +24083,7 @@ inline void PerformDamageAllCreatures(GameState& state, int controller,
                       + " to each creature (" + std::to_string(hit) + " hit, "
                       + std::to_string(died.size()) + " died)");
     }
+    return dmg * hit;
 }
 
 // ---- Prevent Damage phase I3 FIRING COUNTERS (MTG_PD_STATS=1 prints them at exit) -------------
@@ -23813,6 +24250,7 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
     const bool was_token = q.is_token;
     const int  m1 = MinusCountersOn(q);
     const int  total_counters = DyingCountersTotal(q);
+    const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
     PdStats::Count(p.etb_destroy_artifact_enchantment_land ? PdStats::SlimeOwn
                    : (dead_ctrl == controller ? PdStats::ShriekmawOwn : PdStats::ShriekmawOpp));
     if (g_play_event_sink && !g_tap_speculating)
@@ -23823,7 +24261,7 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
                       + dead.m_name.str());
     }
     if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { return; }   // CR 702.84a
-    state.players[q.owner_index].graveyard.push_back(RevealedCard(dead));
+    CardOwnersGraveyard(state, dead, q.owner_index).push_back(RevealedCard(dead));
     state.battlefield.erase(state.battlefield.begin() + bi);
     for (Permanent& o : state.battlefield)
     {
@@ -23835,9 +24273,10 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
     // one leaving). Same shape as PerformDamageAllCreatures' pass 3.
     if (was_creature)
     {
-        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
     }
+    else { ResolvePendingDeathDamage(state, dead_ctrl, death_damage); }
     (void)source_id;
 }
 
@@ -23965,6 +24404,17 @@ inline bool CastTriggerTargetFoldKey(const GameState& state, const Permanent& p,
     key *= 0x9E3779B97F4A7C15ull;
     return true;
 }
+// Shared permanent targeting for the Ulamogs' colourless cast abilities and
+// the existing untap/pump cast trigger. Indestructible does not prevent targeting.
+inline bool CastTriggerPermanentTargetLegal(const GameState& state, int controller, const Permanent& target)
+{
+    if (target.pay_sac_eaten || target.card.HasKeyword(Keyword::Shroud)
+        || PermanentHasShroud(target,state)
+        || (target.controller_index != controller && target.card.HasKeyword(Keyword::Hexproof)))
+    { return false; }
+    const CardDefinition* def = target.def_absent ? nullptr : CardDatabase::Instance().LookupCached(target.card);
+    return !def || !def->params.protection_from_everything;
+}
 // THE FIXED PICK (DecisionProvider::CastTriggerTargetFixedPick; Keep Mana, USER 2026-12-05). Live for the Ulamogs'
 // exile / destroy triggers in AUTONOMOUS play only: human play (HumanPlayActive, the board-click chooser) keeps the
 // full legal set and the engine's preselect. While live, the classes are ordered by CastTriggerTargetFixedOrder and
@@ -23995,8 +24445,7 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
         int legal_opp = 0;
         for (const Permanent& q : state.battlefield)
         {
-            if (q.controller_index != controller
-                && (!(q.card.IsCreature() || q.is_animated) || !CreatureHasShroud(q, state)))
+            if (q.controller_index != controller && CastTriggerPermanentTargetLegal(state,controller,q))
             { ++legal_opp; }
         }
         opponent_only = legal_opp >= 2;
@@ -24010,14 +24459,14 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
         for (const Permanent& q : state.battlefield)
         {
             if (q.controller_index == controller && (q.card.IsCreature() || q.is_animated)
-                && !CreatureHasShroud(q, state)) { drop_opp = true; break; }
+                && CastTriggerPermanentTargetLegal(state,controller,q)) { drop_opp = true; break; }
         }
     }
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         if (opponent_only && q.controller_index == controller) { continue; }
-        if ((q.card.IsCreature() || q.is_animated) && CreatureHasShroud(q, state)) { continue; }
+        if (!CastTriggerPermanentTargetLegal(state,controller,q)) { continue; }
         if (untap_pump && !(q.card.IsCreature() || q.is_animated)) { continue; }
         if (drop_opp && q.controller_index != controller) { continue; }
         std::uint64_t k = 0;
@@ -24162,7 +24611,8 @@ inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::
     for (Permanent& q : state.battlefield)
     {
         if (q.card.m_number != number) { continue; }
-        if (!(q.card.IsCreature() || q.is_animated)) { return; }
+        if (!CastTriggerPermanentTargetLegal(state,controller,q)
+            || !(q.card.IsCreature() || q.is_animated)) { return; }
         const bool was_tapped = q.tapped;
         if (was_tapped)
         {
@@ -24195,14 +24645,16 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { bi = i; break; } }
         if (bi < 0) { continue; }   // CR 608.2b: the target left -- skipped, the rest still happen
         Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+        if (!CastTriggerPermanentTargetLegal(state,controller,q)) { continue; } // CR608.2b
         const Card dead = q.card;
         const int  dead_ctrl = q.controller_index;
         const int  dead_owner = q.owner_index;
         const bool was_creature = q.card.IsCreature();
         // A scheduled opponent spawn is a token too (its Permanent does not carry is_token).
-        const bool was_token = q.is_token || q.card.m_number >= GameState::kFirstOppSpawnNumber;
+        const bool was_token = q.is_token || (q.card.m_origin_head == Card::OriginHead::Legacy && q.card.m_number >= GameState::kFirstOppSpawnNumber);
         const int  m1 = MinusCountersOn(q);
         const int  total_counters = DyingCountersTotal(q);
+        const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
         if (destroy && q.HasKeyword(Keyword::Indestructible))
         {
             if (g_play_event_sink && !g_tap_speculating)
@@ -24222,7 +24674,7 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         }
         if (destroy && UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { continue; }   // CR 702.84a
         const Permanent leaving = state.battlefield[bi];
-        if (destroy) { state.players[dead_owner].graveyard.push_back(RevealedCard(dead)); }
+        if (destroy) { CardOwnersGraveyard(state, dead, dead_owner).push_back(RevealedCard(dead)); }
         else if (!was_token) { state.exile.push_back(RevealedCard(dead)); }   // a token ceases to exist (CR 111.7)
         state.battlefield.erase(state.battlefield.begin() + bi);
         if (!destroy) { ResolveAthreosExile(state, leaving); }
@@ -24233,12 +24685,13 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         }
         if (destroy && was_creature)
         {
-            OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+            OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
             if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
         }
         else
         {
             if (destroy) { FireGraveyardEntryTriggers(state, dead_owner, dead); }
+            if (destroy) { ResolvePendingDeathDamage(state, dead_ctrl, death_damage); }
             FireLeavesBattlefieldTriggers(state, dead_ctrl, dead);
             RefreshDevotionCreatures(state);
             RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
@@ -24271,6 +24724,7 @@ struct DestroyedTogether
     bool token;
     int  minus_counters;
     int  total_counters;
+    DelayedDeathHead  death_damage;
 };
 inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbers, const std::string& src_name,
                                  std::vector<DestroyedTogether>& gone, std::vector<Permanent>& unearth_left)
@@ -24294,9 +24748,9 @@ inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbe
         }
         if (UnearthExileDeferred(state, static_cast<std::size_t>(bi), "destroyed", unearth_left)) { ++n; continue; }
         DestroyedTogether g{ q.card, q.controller_index, q.owner_index, q.card.IsCreature() || q.is_animated,
-                             q.is_token || q.card.m_number >= GameState::kFirstOppSpawnNumber,
-                             MinusCountersOn(q), DyingCountersTotal(q) };
-        if (!g.token) { state.players[static_cast<std::size_t>(g.owner)].graveyard.push_back(RevealedCard(g.card)); }
+                             q.is_token || (q.card.m_origin_head == Card::OriginHead::Legacy && q.card.m_number >= GameState::kFirstOppSpawnNumber),
+                             MinusCountersOn(q), DyingCountersTotal(q), DeathTriggerDamageLki(q) };
+        if (!g.token) { CardOwnersGraveyard(state, g.card, static_cast<std::size_t>(g.owner)).push_back(RevealedCard(g.card)); }
         state.battlefield.erase(state.battlefield.begin() + bi);
         for (Permanent& o : state.battlefield)
         {
@@ -24318,13 +24772,14 @@ inline void DestroyFireTogether(GameState& state, int controller, const std::vec
     {
         if (g.creature)
         {
-            OnCreatureDies(state, g.controller, g.card, g.token, g.minus_counters, nullptr, g.total_counters, g.owner);
+            OnCreatureDies(state, g.controller, g.card, g.token, g.minus_counters, nullptr, g.total_counters, g.owner, g.death_damage);
             if (g.controller != controller) { FireOppCreatureDies(state, g.controller); }
             continue;
         }
         if (g.controller == state.active_player_index) { state.permanent_left_under_control_this_turn = true; }
         if (!g.token) { FireGraveyardEntryTriggers(state, g.owner, g.card); }
         FireLeavesBattlefieldTriggers(state, g.controller, g.card);
+        ResolvePendingDeathDamage(state, g.controller, g.death_damage);
         noncreature_left = true;
     }
     if (noncreature_left)
@@ -24347,7 +24802,7 @@ inline void DestroyFireTogether(GameState& state, int controller, const std::vec
 // Sacrifice ignores indestructible (CR 701.21a). Returns how many left.
 inline int SacrificeTogether(GameState& state, int controller, const std::vector<int>& numbers)
 {
-    struct Gone { Card card; bool tok; int m1; int total; int owner; };
+    struct Gone { Card card; bool tok; int m1; int total; int owner; DelayedDeathHead death_damage; };
     std::vector<Gone> gone;
     std::vector<Permanent> unearth_left;
     int n = 0;
@@ -24364,8 +24819,8 @@ inline int SacrificeTogether(GameState& state, int controller, const std::vector
         ++n;
         if (UnearthExileDeferred(state, static_cast<std::size_t>(bi), "sacrificed", unearth_left)) { continue; }
         const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-        Gone g{ q.card, q.is_token, MinusCountersOn(q), DyingCountersTotal(q), q.owner_index };
-        state.players[static_cast<std::size_t>(g.owner)].graveyard.push_back(RevealedCard(g.card));
+        Gone g{ q.card, q.is_token, MinusCountersOn(q), DyingCountersTotal(q), q.owner_index, DeathTriggerDamageLki(q) };
+        CardOwnersGraveyard(state, g.card, static_cast<std::size_t>(g.owner)).push_back(RevealedCard(g.card));
         state.battlefield.erase(state.battlefield.begin() + bi);
         for (Permanent& o : state.battlefield)
         {
@@ -24381,7 +24836,7 @@ inline int SacrificeTogether(GameState& state, int controller, const std::vector
     for (const Gone& g : gone)
     {
         FireSacrificeWatchers(state, controller);
-        OnCreatureDies(state, controller, g.card, g.tok, g.m1, nullptr, g.total, g.owner);
+        OnCreatureDies(state, controller, g.card, g.tok, g.m1, nullptr, g.total, g.owner, g.death_damage);
     }
     if (lord_left && LordLeaveSbaOn()) { SweepZeroToughnessSba(state); }
     return n;
@@ -24699,6 +25154,7 @@ inline void ResolveExpropriate(GameState& state, int caster, bool own_vote_time,
     // the voter still owns any remaining legal permanent and must choose one.
     if (chosen && chosen->controller_index != caster)
     {
+        chosen->declared_attack_member = false;
         chosen->controller_index = caster;
         chosen->gained_control_this_turn = true;
         if (g_play_event_sink && !g_tap_speculating)
@@ -24763,6 +25219,7 @@ inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int cont
     const bool was_token = q.is_token;
     const int  m1 = MinusCountersOn(q);
     const int  total_counters = DyingCountersTotal(q);
+    const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "trigger",
@@ -24771,7 +25228,7 @@ inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int cont
                       + dead.m_name.str());
     }
     if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { return; }
-    if (!was_token) { state.players[q.owner_index].graveyard.push_back(RevealedCard(dead)); }
+    if (!was_token) { CardOwnersGraveyard(state, dead, q.owner_index).push_back(RevealedCard(dead)); }
     state.battlefield.erase(state.battlefield.begin() + bi);
     for (Permanent& o : state.battlefield)
     {
@@ -24780,9 +25237,10 @@ inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int cont
     }
     if (was_creature)
     {
-        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
     }
+    else { ResolvePendingDeathDamage(state, dead_ctrl, death_damage); }
 }
 // Foundation Breaker's ETB (etb_destroy_artifact_enchantment_optional): the shared resolver above.
 // EtbDestroyTargetLegal's optional arm is the same artifact-or-enchantment predicate.
@@ -24910,8 +25368,9 @@ inline void FireExiledOwnerIllusion(GameState& state, const Card& left)
             if (!q.is_token || q.controller_index != owner || !q.card.IsCreature()) { continue; }
             const Card dead = q.card;
             const int  tok_owner = q.owner_index;
+            const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
             state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
-            OnCreatureDies(state, owner, dead, /*was_token=*/true, 0, nullptr, 0, tok_owner);
+            OnCreatureDies(state, owner, dead, /*was_token=*/true, 0, nullptr, 0, tok_owner, death_damage);
             if (owner != state.active_player_index) { FireOppCreatureDies(state, owner); }
         }
         return;
@@ -25089,7 +25548,7 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
     // A TOKEN exiled ceases to exist (CR 111.8) -- and an opponent's scheduled SPAWN is a token (GameState::
     // kFirstOppSpawnNumber: "a spawn is a TOKEN (is_token is not set on it)"; Parallax Wave, destroy-together and
     // bounce already read it so). It is never written to exile and nothing returns.
-    const bool token = gone.is_token || gone.card.m_number >= GameState::kFirstOppSpawnNumber;
+    const bool token = gone.is_token || (gone.card.m_origin_head == Card::OriginHead::Legacy && gone.card.m_number >= GameState::kFirstOppSpawnNumber);
     if (!token)
     {
         Card c = RevealedCard(gone.card);
@@ -25562,6 +26021,7 @@ inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controll
     const bool was_token = q.is_token;
     const int  m1 = MinusCountersOn(q);
     const int  total_counters = DyingCountersTotal(q);
+    const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "trigger",
@@ -25572,7 +26032,7 @@ inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controll
     const bool unearth_exiled = destroyed && UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed");
     if (destroyed && !unearth_exiled)
     {
-        if (!was_token) { state.players[static_cast<std::size_t>(dead_owner)].graveyard.push_back(dead); }
+        if (!was_token) { CardOwnersGraveyard(state, dead, static_cast<std::size_t>(dead_owner)).push_back(dead); }
         state.battlefield.erase(state.battlefield.begin() + bi);
         for (Permanent& o : state.battlefield)
         {
@@ -25581,9 +26041,10 @@ inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controll
         }
         if (was_creature)
         {
-            OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+            OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
             if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
         }
+        else { ResolvePendingDeathDamage(state, dead_ctrl, death_damage); }
     }
     if (dead_ctrl == controller)
     {
@@ -25704,7 +26165,7 @@ inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, co
                       + (desc.empty() ? std::string("no targets (deals no damage)") : desc));
     }
     if (hit_numbers.empty()) { return; }
-    struct DividedDeath { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; };
+    struct DividedDeath { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; DelayedDeathHead death_damage; };
     std::vector<DividedDeath> died;
     std::vector<Permanent> unearth_left;   // unearthed: exiled instead (CR 702.84a)
     for (std::size_t i = state.battlefield.size(); i-- > 0; )
@@ -25716,8 +26177,8 @@ inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, co
         if (q.HasKeyword(Keyword::Indestructible)) { continue; }
         if (UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left)) { continue; }
         died.push_back({ q.card, q.controller_index, q.is_token,
-                         MinusCountersOn(q), DyingCountersTotal(q), q.owner_index });
-        if (!q.is_token) { state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card)); }
+                         MinusCountersOn(q), DyingCountersTotal(q), q.owner_index, DeathTriggerDamageLki(q) });
+        if (!q.is_token) { CardOwnersGraveyard(state, q.card, q.owner_index).push_back(RevealedCard(q.card)); }
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
     }
     FireUnearthedLeaves(state, unearth_left);
@@ -25732,7 +26193,7 @@ inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, co
     for (const DividedDeath& d : died)
     {
         OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters,
-                       nullptr, d.total_counters, d.owner);
+                       nullptr, d.total_counters, d.owner, d.death_damage);
         if (d.controller != controller) { FireOppCreatureDies(state, d.controller); }
     }
 }
@@ -25861,13 +26322,12 @@ inline void ResolveEtbReturnGyEquipment(GameState& state, int controller, const 
 // UNARMED (a deck with a sweeper but none of the damage-event cards): the legacy raw `life -=` to
 // both players, no own-death model -- nothing else carries these params today.
 inline void PerformDamageEachCreatureAndPlayer(GameState& state, int controller,
-                                               const CardDefinition& def, int amt)
+                                               const CardDefinition& def, int amt, bool source_is_spell = true)
 {
     if (amt <= 0) { return; }
+    const lifechange::LockSnapshot life_locks = lifechange::Snapshot(state);
     const int tamanoa_lki = state.dmg_events_armed ? dmgev::CountTamanoa(state, controller) : 0;
-    int creatures = 0;
-    for (const Permanent& q : state.battlefield) { if (q.card.IsCreature()) { ++creatures; } }
-    PerformDamageAllCreatures(state, controller, def, amt);
+    const int creature_damage = PerformDamageAllCreatures(state, controller, def, amt, source_is_spell);
     const int opp_hit = amt * gamesetup::OpponentHeads();
     if (g_play_event_sink != nullptr)
     {
@@ -25879,14 +26339,15 @@ inline void PerformDamageEachCreatureAndPlayer(GameState& state, int controller,
     {
         dmgev::DealDamageEvent(state, controller, def.card.IsCreature(), /*combat=*/false,
                                /*to_self=*/amt, /*to_opp=*/opp_hit,
-                               /*to_creatures_total=*/amt * creatures,
-                               def.card.m_name.str().c_str(), tamanoa_lki);
+                               /*to_creatures_total=*/creature_damage,
+                               def.card.m_name.str().c_str(), tamanoa_lki, &life_locks);
         return;
     }
-    state.players[controller].life     -= amt;
-    state.players[1 - controller].life -= opp_hit;
-    state.opponent_lost_life_this_turn  = true; state.MarkPlayerDealtDamage(1 - controller, opp_hit); state.MarkPlayerDealtDamage(controller, amt);
-    FireOppLifeLossWatchersEachHead(state, 1 - controller, amt);   // Exquisite Blood: one event per head
+    lifechange::ChangeNoEvents(state, controller, -amt, &life_locks);
+    const int lost = -lifechange::ChangeNoEvents(state, 1 - controller, -opp_hit, &life_locks);
+    if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+    state.MarkPlayerDealtDamage(1 - controller, opp_hit); state.MarkPlayerDealtDamage(controller, amt);
+    if (lost > 0) { FireOppLifeLossWatchersEachHead(state, 1 - controller, amt); }
 }
 
 // ---- Surtland Flinger: attack-trigger fling -----------------------------------------------------
@@ -26063,9 +26524,10 @@ inline void FireAttackSacFlingImpl(GameState& state, int controller,
 
         if (dmg > 0)
         {
-            state.players[1 - controller].life -= dmg;
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
-            FireOppLifeLossWatchers(state, 1 - controller, dmg);   // Exquisite Blood
+            const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(dmg));
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(1 - controller, dmg);
+            FireOppLifeLossWatchers(state, 1 - controller, damage_lost);   // Exquisite Blood
         }
         if (g_play_event_sink)   // nulled by RevealLogPause -> autonomous byte-identity
         {
@@ -26080,7 +26542,7 @@ inline void FireAttackSacFlingImpl(GameState& state, int controller,
 // ---- DEVOUR (CR 702.81; Mycoloth "Devour 2") ----------------------------------------------------
 // One creature that died to a devour sacrifice, held so its death triggers can fire AFTER the
 // devouring creature has entered.
-struct DevourDeath { Card card; bool was_token; int minus_counters; int total_counters; int owner = 0; };
+struct DevourDeath { Card card; bool was_token; int minus_counters; int total_counters; int owner = 0; DelayedDeathHead death_damage = 0; };
 
 // Apply devour AS THE CREATURE ENTERS, returning how many +1/+1 counters it should enter with.
 //
@@ -26228,8 +26690,8 @@ inline int ApplyDevourAsEnters(GameState& state, int controller, const CardParam
         // the sacrifice watchers below), but exiled and never dies (no deferred death).
         if (UnearthExileDeferred(state, static_cast<std::size_t>(idx), "devoured", unearth_left)) { continue; }
         deferred.push_back(DevourDeath{ v.card, v.is_token,
-                                        MinusCountersOn(v), DyingCountersTotal(v), v.owner_index });
-        state.players[v.owner_index].graveyard.push_back(RevealedCard(v.card));   // OWNER's (CR 400.3)
+                                        MinusCountersOn(v), DyingCountersTotal(v), v.owner_index, DeathTriggerDamageLki(v) });
+        CardOwnersGraveyard(state, v.card, v.owner_index).push_back(RevealedCard(v.card));   // OWNER's (CR 400.3)
         state.battlefield.erase(state.battlefield.begin() + idx);
     }
     // HISTORY VISIBILITY (USER 2026-09-18: "There was a phantom saproling hanging around after I
@@ -26278,7 +26740,7 @@ inline void FireDeferredDevourDeaths(GameState& state, int controller,
         // the trigger ACTUALLY created instead of what we predicted it would.
         const std::size_t before = state.battlefield.size();
         OnCreatureDies(state, controller, d.card, d.was_token, d.minus_counters,
-                       nullptr, d.total_counters, d.owner);
+                       nullptr, d.total_counters, d.owner, d.death_damage);
         if (g_play_event_sink && !g_tap_speculating && state.battlefield.size() > before)
         {
             std::string ev = d.card.m_name.str() + " died \xE2\x86\x92 ";
@@ -26871,8 +27333,7 @@ inline DiscardDest DiscardCardFromHandImpl(GameState& state, int controller, int
         }
     }
     if (MaybeReplaceGraveyardWithLibraryShuffle(state, controller, c)) { return DiscardDest::LibraryShuffle; }
-    pl.graveyard.push_back(c);
-    FireGraveyardEntryTriggers(state, controller, c);   // Emrakul's graveyard shuffle (deck-gated)
+    EnterCardOwnersGraveyard(state, controller, c);
     return DiscardDest::Graveyard;
 }
 
@@ -26939,7 +27400,9 @@ inline int OpponentDiscards(GameState& state, int head, int n, ForcedDiscardMode
         names += hand[static_cast<std::size_t>(at)].m_name.str();
         if (head == 2)
         {
+            Card card = hand[static_cast<std::size_t>(at)];
             hand.erase(hand.begin() + at);
+            EnterCardOwnersGraveyard(state, 2, std::move(card));
             FireOpponentDiscardWatchers(state, 1, 1);
         }
         else { DiscardCardFromHand(state, 1, at, nullptr, src); }
@@ -27684,13 +28147,13 @@ inline void ApplyMassDeathBulk(GameState& state, const std::vector<int>& dying_d
                                BoardSources (&bsrc)[2])
 {
     // Snapshot what the triggers need: the bodies themselves do not survive the compaction.
-    struct Body { Card card; int ctrl; int minus; int total; int owner; };
+    struct Body { Card card; int ctrl; int minus; int total; int owner; DelayedDeathHead death_damage; };
     std::vector<Body> bodies;
     bodies.reserve(dying_desc.size());
     for (int i : dying_desc)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        bodies.push_back({ q.card, q.controller_index, MinusCountersOn(q), DyingCountersTotal(q), q.owner_index });
+        bodies.push_back({ q.card, q.controller_index, MinusCountersOn(q), DyingCountersTotal(q), q.owner_index, DeathTriggerDamageLki(q) });
     }
     // ONE pass. `dying_desc` is descending, so walking it from the back yields ascending indices
     // and no membership set is needed. Survivors keep their relative order, so anything elsewhere
@@ -27712,9 +28175,9 @@ inline void ApplyMassDeathBulk(GameState& state, const std::vector<int>& dying_d
         const std::size_t    expect = state.battlefield.size();
         const BoardSources*  ds     = &bsrc[b.ctrl];
         OnCreatureDies(state, b.ctrl, b.card, /*dead_was_token=*/true, b.minus,
-                       &ds->dwatch, b.total, b.owner);
+                       &ds->dwatch, b.total, b.owner, b.death_damage);
         // A trigger that added or removed a permanent (a death token) invalidates the lists.
-        if (state.battlefield.size() != expect)
+        if (b.death_damage > 0 || state.battlefield.size() != expect)
         {
             bsrc[0] = GatherBoardSources(state.battlefield, 0);
             bsrc[1] = GatherBoardSources(state.battlefield, 1);
@@ -27774,7 +28237,8 @@ inline void SweepDeadFadeTokens(GameState& state, int source_number)
         const int  owner  = q.owner_index;
         const int  minus  = MinusCountersOn(q);
         const int  total  = DyingCountersTotal(q);
-        if (!tok) { state.players[owner].graveyard.push_back(RevealedCard(dead)); }
+        const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
+        if (!tok) { CardOwnersGraveyard(state, dead, owner).push_back(RevealedCard(dead)); }
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         // Maintain the prefilters across the removal, then across whatever OnCreatureDies did.
         // The erase alone predicts exactly one fewer permanent; ANY other delta means a death
@@ -27786,8 +28250,8 @@ inline void SweepDeadFadeTokens(GameState& state, int source_number)
         // The erase is already applied to the lists above, so `dwatch` is valid for the board
         // OnCreatureDies is about to see -- which is the board the unprefiltered walk would read.
         const BoardSources* ds = srcs(ctrl);
-        OnCreatureDies(state, ctrl, dead, tok, minus, ds ? &ds->dwatch : nullptr, total, owner);
-        if (state.battlefield.size() != expect)
+        OnCreatureDies(state, ctrl, dead, tok, minus, ds ? &ds->dwatch : nullptr, total, owner, death_damage);
+        if (death_damage > 0 || state.battlefield.size() != expect)
         {
             bsrc[0] = GatherBoardSources(state.battlefield, 0);
             bsrc[1] = GatherBoardSources(state.battlefield, 1);
@@ -27853,6 +28317,7 @@ inline void DestroyTokensCreatedBy(GameState& state, int source_number)
         const int  owner = q.owner_index;
         const int  minus = MinusCountersOn(q);
         const int  total = DyingCountersTotal(q);
+        const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
         if (!gathered)
         {
             bsrc[0] = GatherBoardSources(state.battlefield, 0);
@@ -27868,8 +28333,8 @@ inline void DestroyTokensCreatedBy(GameState& state, int source_number)
         const std::size_t expect = state.battlefield.size();
         const BoardSources* ds = (ctrl == 0 || ctrl == 1) ? &bsrc[ctrl] : nullptr;
         OnCreatureDies(state, ctrl, dead, /*dead_was_token=*/true, minus,
-                       ds ? &ds->dwatch : nullptr, total, owner);
-        if (state.battlefield.size() != expect)
+                       ds ? &ds->dwatch : nullptr, total, owner, death_damage);
+        if (death_damage > 0 || state.battlefield.size() != expect)
         {
             bsrc[0] = GatherBoardSources(state.battlefield, 0);
             bsrc[1] = GatherBoardSources(state.battlefield, 1);
@@ -28114,14 +28579,15 @@ inline void ShrinkCreatureUntilEot(GameState& state, int target_id, int dp, int 
     const bool dead_token  = t.is_token;
     const int  dead_minus  = MinusCountersOn(t);
     const int  dead_total  = DyingCountersTotal(t);
-    if (!dead_token) { state.players[dead_owner].graveyard.push_back(RevealedCard(dead_card)); }
+    const DelayedDeathHead death_damage = DeathTriggerDamageLki(t);
+    if (!dead_token) { CardOwnersGraveyard(state, dead_card, dead_owner).push_back(RevealedCard(dead_card)); }
     state.battlefield.erase(state.battlefield.begin() + ti);
     for (Permanent& e : state.battlefield)
     {
         if (e.equipped_to      == dead_num) { e.equipped_to = 0; }
         if (e.aura_attached_to == dead_num) { e.aura_attached_to = 0; }
     }
-    OnCreatureDies(state, dead_ctrl, dead_card, dead_token, dead_minus, nullptr, dead_total, dead_owner);
+    OnCreatureDies(state, dead_ctrl, dead_card, dead_token, dead_minus, nullptr, dead_total, dead_owner, death_damage);
     // A LORD shrunk to death drops what it held above 0 toughness (item B (a); see SweepZeroToughnessSba).
     if (LordLeaveSbaOn() && CardIsLord(dead_card)) { SweepZeroToughnessSba(state); }
 }
@@ -28168,6 +28634,7 @@ inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, c
     const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
     if (q.HasKeyword(Keyword::Indestructible)) { return; }
     const Card dead = q.card;
+    const PendingDeathDamage pending_death{q.controller_index, DeathTriggerDamageLki(q)};
     const int  owner = q.owner_index;
     const bool own = q.controller_index == controller;
     if (g_play_event_sink && !g_tap_speculating)
@@ -28176,8 +28643,10 @@ inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, c
                       src_name + ": destroys " + (own ? std::string("your ") : std::string("the opponent's "))
                       + dead.m_name.str());
     }
-    state.players[static_cast<std::size_t>(owner)].graveyard.push_back(RevealedCard(dead));
+    if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { return; }
+    CardOwnersGraveyard(state, dead, static_cast<std::size_t>(owner)).push_back(RevealedCard(dead));
     state.battlefield.erase(state.battlefield.begin() + bi);
+    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
 }
 
 inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_id, int victim_id,
@@ -28264,6 +28733,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     // Find + remove the chosen victim (a controlled creature of the required subtype; self-inclusive).
     Card victim; bool found = false; bool victim_tok = false; int victim_m1 = 0;
     int victim_total_counters = 0;
+    DelayedDeathHead victim_death_damage = 0;
     int victim_owner = controller;   // the victim's OWNER: its graveyard (CR 400.3)
     // Dina, Soul Steeper: "+X/+0 where X is the sacrificed creature's power" -- LAST-KNOWN
     // information (Scryfall ruling: "the power the creature had when it was on the battlefield"),
@@ -28278,6 +28748,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     auto take_victim = [&](int at)
     {
         victim_owner = state.battlefield[static_cast<std::size_t>(at)].owner_index;
+        victim_death_damage = DeathTriggerDamageLki(state.battlefield[static_cast<std::size_t>(at)]);
         if (state.battlefield[static_cast<std::size_t>(at)].unearthed)
         {
             EmitUnearthReplaced(state, state.battlefield[static_cast<std::size_t>(at)], "sacrificed");
@@ -28285,7 +28756,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
             victim_unearthed = true;
             return;
         }
-        state.players[victim_owner].graveyard.push_back(RevealedCard(victim));
+        CardOwnersGraveyard(state, victim, victim_owner).push_back(RevealedCard(victim));
         state.battlefield.erase(state.battlefield.begin() + at);
     };
     auto lki_power = [&state](const Permanent& v) -> int
@@ -28372,7 +28843,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
         {
             const int before = state.players[1 - controller].life;
             ev += " \xE2\x86\x92 " + std::to_string(dmg) + " to opponent ("
-                + std::to_string(before) + "\xE2\x86\x92" + std::to_string(before - dmg) + ")";
+                + std::to_string(before) + "\xE2\x86\x92" + std::to_string(before - (lifechange::LockedNow(state, 1 - controller) ? 0 : dmg)) + ")";
         }
         if (sac_gain > 0) { ev += " (gain " + std::to_string(sac_gain) + " life)"; }
         if (self_ctr > 0) { ev += " (+" + std::to_string(self_ctr) + "/+"
@@ -28385,8 +28856,13 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     if (!mana_color.empty()) { AddChosenColorFloat(state, mana_color, mana_amt); }
     else if (mana_any && !any_color_float.empty())
     { AddChosenColorFloat(state, any_color_float, std::max(1, mana_amt)); }
-    if (dmg > 0) { state.players[1 - controller].life -= dmg; state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg); }
-    FireOppLifeLossWatchers(state, 1 - controller, dmg);   // Exquisite Blood (no-op at dmg 0)
+    if (dmg > 0)
+    {
+        const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(dmg));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(1 - controller, dmg);
+        FireOppLifeLossWatchers(state, 1 - controller, damage_lost);
+    }   // Exquisite Blood (no-op at dmg 0)
     // LIFE payload (Brindle Boar): ONE gain event through the shared hook -> life_gained_this_turn
     // (Accomplished Alchemist's X) and the lifegain watchers, identically in both worlds.
     if (sac_gain > 0) { GainLife(state, controller, sac_gain); }
@@ -28564,7 +29040,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     else
     {
         OnCreatureDies(state, controller, victim, victim_tok, victim_m1,
-                       nullptr, victim_total_counters, victim_owner);   // death triggers / persist
+                       nullptr, victim_total_counters, victim_owner, victim_death_damage);   // death triggers / persist
     }
     // The ability's own effects resolve AFTER the death triggers its cost caused (CR 603.3: those
     // triggers go on the stack above it). `op` points into the card DB, unaffected by the cascade.
@@ -29561,7 +30037,7 @@ inline void CastFromMadness(GameState& state, int controller, const Card& card, 
                             int mana_spent)   // the madness cost actually paid (MadnessOption::reduced)
 {
     const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
-    if (d == nullptr) { state.players[controller].graveyard.push_back(card); return; }
+    if (d == nullptr) { CardOwnersGraveyard(state, card, controller).push_back(card); return; }
     ++state.spells_cast_this_turn;
     state.mv_cast_this_turn += PrintedSpellManaValue(*d);   // printed MV (CR 202.3), not the paid cost
     if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
@@ -29710,7 +30186,7 @@ inline int ResolvePendingMadness(GameState& state, std::vector<MadnessPending>& 
                               pend.card.m_name.str() + " -- not cast (madness declined): put into the graveyard");
             }
             if (!MaybeReplaceGraveyardWithLibraryShuffle(state, pend.owner, pend.card))
-            { state.players[static_cast<std::size_t>(pend.owner)].graveyard.push_back(RevealedCard(pend.card)); }
+            { CardOwnersGraveyard(state, pend.card, static_cast<std::size_t>(pend.owner)).push_back(RevealedCard(pend.card)); }
         }
         TRACE("madness", "g%llu T%d %s via %s w=%d pin=%d/%d opts=%zu -> %s",
               static_cast<unsigned long long>(state.game_seed), state.turn_number,
@@ -29911,9 +30387,10 @@ inline void ApplyChannel(GameState& state, int controller, int hand_index,
     std::vector<MadnessPending> mq;
     DiscardCardFromHand(state, controller, idx, &mq, card_name);
     ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), card_name);
-    state.players[1 - controller].life -= damage;
-    state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, damage);
-    FireOppLifeLossWatchers(state, 1 - controller, damage);   // Exquisite Blood
+    const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(damage));
+    if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+    state.MarkPlayerDealtDamage(1 - controller, damage);
+    FireOppLifeLossWatchers(state, 1 - controller, damage_lost);   // Exquisite Blood
 }
 
 // TRANSMUTE (Dimir House Guard, CR 702.53): "{1}{B}{B}, Discard this card: Search your library for a
@@ -29998,7 +30475,8 @@ inline bool ApplyEternalize(GameState& state, int controller, const std::string&
         token.controller_index  = controller;
         token.owner_index       = controller;
         token.entered_this_turn = true;
-        token.is_token          = true;
+        token.card.m_origin_head = Card::OriginHead::Legacy;
+    token.is_token          = true;
         state.battlefield.push_back(token);
         const int idx = static_cast<int>(state.battlefield.size()) - 1;
         FireEtbWatchers(state, controller, idx);
@@ -30388,6 +30866,182 @@ inline void ApplyBattleCry(GameState& state, int controller,
 // through SacrificePermanentAt (graveyard, death watchers) + FireOppCreatureDies. `attacker_indices` is
 // REMAPPED in place across the erases (a spawn sits at a lower battlefield index than a creature we
 // cast later). Gated on GameState::deck_has_annihilator: one bool test per combat elsewhere.
+// Validate the physical declaration once, BEFORE attack triggers. Consumers
+// retain this event-time source even if its permanent later leaves combat.
+inline std::optional<DeclaredAttackTriggers> CaptureDeclaredAttackTriggers(const GameState& state,
+    int controller, const std::vector<int>& attackers, const AttackDefenderDeclarations& declarations,
+    int declared_n = -1)
+{
+    if (!AttackDefenderDeclarationsLegal(state,controller,attackers,declared_n,declarations))
+    { return std::nullopt; }
+    DeclaredAttackTriggers triggers;
+    const int n = DeclaredSpan(attackers,declared_n);
+    for (int k = 0; k < n; ++k)
+    {
+        const auto& attacker = state.battlefield[static_cast<std::size_t>(attackers[static_cast<std::size_t>(k)])];
+        const auto* def = CardDatabase::Instance().LookupCached(attacker.card);
+        triggers.push_back({attacker.card,DeclaredDefenderHead(declarations,attacker.card.m_number),
+            def ? def->params.annihilator : 0,def ? def->params.attack_exile_defender_top : 0});
+    }
+    return triggers;
+}
+
+// Expand event-time receipts into independent owned abilities. The list is a
+// menu, not a selected order. Callers must supply one complete explicit order
+// of these entries (first to resolve first) when queueing them.
+inline std::optional<std::vector<StackEntry>> DeclaredAttackTriggerEntries(const GameState& state,
+    int controller, const DeclaredAttackTriggers& triggers)
+{
+    if (controller != 0 || !DeclaredAttackTriggerHeadsLegal(state,triggers)) { return std::nullopt; }
+    std::vector<StackEntry> entries;
+    for (const auto& trigger : triggers)
+    {
+        if (trigger.source.m_number <= 0) { return std::nullopt; }
+        auto append = [&](StackEntry::TriggerKind kind, int count)
+        {
+            if (count == 0) { return; }
+            StackEntry entry;
+            entry.type = StackEntry::EntryType::Triggered; entry.trigger_kind = kind;
+            entry.source = trigger.source; entry.controller_index = controller;
+            entry.player_target = trigger.defender_head; entry.chosen_x = count;
+            entries.push_back(std::move(entry));
+        };
+        append(StackEntry::TriggerKind::DeclaredAnnihilator,trigger.annihilator);
+        append(StackEntry::TriggerKind::DeclaredExileTop,trigger.exile_top);
+    }
+    return entries;
+}
+
+inline bool QueueDeclaredAttackTriggers(GameState& state, int controller,
+    const DeclaredAttackTriggers& triggers, const std::vector<int>& resolution_order)
+{
+    const auto entries = DeclaredAttackTriggerEntries(state,controller,triggers);
+    if (!entries || resolution_order.size() != entries->size()) { return false; }
+    std::vector<bool> seen(entries->size(),false);
+    for (int index : resolution_order)
+    {
+        if (index < 0 || static_cast<std::size_t>(index) >= entries->size()
+            || seen[static_cast<std::size_t>(index)]) { return false; }
+        seen[static_cast<std::size_t>(index)] = true;
+    }
+    // Validate every requested entry before mutating the stack. Existing lower
+    // entries remain below this declaration's explicitly ordered abilities.
+    for (auto it = resolution_order.rbegin(); it != resolution_order.rend(); ++it)
+    { state.stack.push_back((*entries)[static_cast<std::size_t>(*it)]); }
+    return true;
+}
+
+inline bool MarkDeclaredAttackersForPriority(GameState&, int, const std::vector<int>&);
+inline std::vector<int> RebuildDeclaredAttackersAfterPriority(GameState&, int, const std::vector<int>&);
+
+// Open only this declaration's supported E/K/U trigger segment. Validate all
+// captured entries and physical participants before changing the state.
+inline bool OpenDeclaredAttackPriority(GameState& state, int controller,
+    const std::vector<int>& attackers, const DeclaredAttackTriggers& captured)
+{
+    const auto entries = DeclaredAttackTriggerEntries(state,controller,captured);
+    if (!entries || entries->empty() || !state.declared_attack_priority_numbers.empty()
+        || !state.waiting_declared_attack_triggers.empty()
+        || !MarkDeclaredAttackersForPriority(state,controller,attackers)) { return false; }
+    for (const int index : attackers)
+    { state.declared_attack_priority_numbers.push_back(state.battlefield[static_cast<std::size_t>(index)].card.m_number); }
+    state.waiting_declared_attack_triggers = *entries;
+    return true;
+}
+
+inline std::vector<int> CloseDeclaredAttackPriority(GameState& state, int controller)
+{
+    auto attackers = RebuildDeclaredAttackersAfterPriority(state,controller,state.declared_attack_priority_numbers);
+    state.declared_attack_priority_numbers.clear();
+    state.waiting_declared_attack_triggers.clear();
+    return attackers;
+}
+
+inline void ApplyAnnihilatorToDeclaredHeads(GameState& state, int controller,
+    std::vector<int>& attackers, const DeclaredAttackTriggers& triggers)
+{
+    if (!DeclaredAttackTriggerHeadsLegal(state,triggers))
+    { throw std::invalid_argument("invalid captured attack defender head"); }
+    if (controller != 0) { return; }
+    int totals[3]{};
+    for (const auto& trigger : triggers) { totals[trigger.defender_head] += trigger.annihilator; }
+    if (state.deck_has_free_turn && FreeTurnsOn() && FreeTurnAnnihilatorFairOn())
+    {
+        for (int head = 1; head <= 2; ++head)
+        {
+            if (totals[head] > 0 && opponentdeck::AnnihilatorWouldKeepPermanent(state,totals[head],head))
+            { state.annihilator_lock_veto = true; }
+        }
+    }
+    for (const auto& trigger : triggers)
+    {
+        if (trigger.annihilator <= 0) { continue; }
+        // The passive defender chooses its oldest N physical permanents before
+        // the event. A death watcher cannot make a new permanent another victim.
+        std::vector<int> victims;
+        for (const auto& permanent : state.battlefield)
+        {
+            if (opponentdeck::HeadControls(permanent,trigger.defender_head))
+            { victims.push_back(permanent.card.m_number); }
+            if (static_cast<int>(victims.size()) == trigger.annihilator) { break; }
+        }
+        std::string gone;
+        for (int number : victims)
+        {
+            const auto victim = std::find_if(state.battlefield.begin(),state.battlefield.end(),
+                [&](const Permanent& permanent)
+                { return permanent.card.m_number == number && opponentdeck::HeadControls(permanent,trigger.defender_head); });
+            if (victim == state.battlefield.end()) { continue; }
+            const int index = static_cast<int>(victim-state.battlefield.begin());
+            const bool creature = victim->card.IsCreature();
+            if (!gone.empty()) { gone += ", "; }
+            gone += victim->card.m_name.str();
+            std::vector<int> attacking_numbers;
+            for (int attacker : attackers)
+            {
+                if (attacker >= 0 && static_cast<std::size_t>(attacker) < state.battlefield.size())
+                { attacking_numbers.push_back(state.battlefield[static_cast<std::size_t>(attacker)].card.m_number); }
+            }
+            SacrificePermanentAt(state,1,index);
+            if (creature) { FireOppCreatureDies(state,1); }
+            attackers.clear();
+            for (int attacking_number : attacking_numbers)
+            {
+                const auto live = std::find_if(state.battlefield.begin(),state.battlefield.end(),
+                    [attacking_number](const Permanent& permanent)
+                    { return permanent.card.m_number == attacking_number; });
+                if (live != state.battlefield.end())
+                { attackers.push_back(static_cast<int>(live-state.battlefield.begin())); }
+            }
+        }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number,"trigger",trigger.source.m_name.str() + " annihilator "
+                + std::to_string(trigger.annihilator) + ": opponent head " + std::to_string(trigger.defender_head)
+                + " sacrifices " + (gone.empty() ? std::string("nothing (no permanents)") : gone));
+        }
+    }
+}
+
+inline void ApplyDeclaredAttackExileDefenderTop(GameState& state, int controller,
+                                               const DeclaredAttackTriggers& triggers)
+{
+    if (!DeclaredAttackTriggerHeadsLegal(state,triggers))
+    { throw std::invalid_argument("invalid captured attack defender head"); }
+    if (controller != 0 || !state.opponent_library_dealt) { return; }
+    for (const auto& trigger : triggers)
+    {
+        if (trigger.exile_top <= 0) { continue; }
+        const int exiled = opponentdeck::TakeFromHeadTop(state,trigger.exile_top,trigger.defender_head);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number,"trigger",trigger.source.m_name.str()
+                + " attacks: opponent head " + std::to_string(trigger.defender_head)
+                + " exiles " + std::to_string(exiled) + " cards from the top of their library");
+        }
+    }
+}
+
 inline void ApplyAnnihilator(GameState& state, int controller, std::vector<int>& attacker_indices,
                              int declared_n = -1)
 {
@@ -30559,7 +31213,7 @@ inline void ApplyAttackDrawTriggers(GameState& state, int controller,
                 }
                 else
                 {
-                    state.players[controller].life -= 2;
+                    lifechange::ChangeNoEvents(state, controller, -2);
                     RecordNoncombatDamageToPlayer(state, controller, controller, 2);
                 }
             }
@@ -30942,9 +31596,10 @@ inline void ApplyAttackTriggerDamage(GameState& state, int controller,
         const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
         if (!d || d->params.attack_trigger_damage_any <= 0) { continue; }
         const int dmg = d->params.attack_trigger_damage_any;
-        state.players[opp].life -= dmg;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
-        FireOppLifeLossWatchers(state, opp, dmg);   // Exquisite Blood
+        const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(dmg));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(opp, dmg);
+        FireOppLifeLossWatchers(state, opp, damage_lost);   // Exquisite Blood
         if (g_play_event_sink)   // nulled by RevealLogPause -> autonomous byte-identity
         {
             EmitPlayEvent(state.turn_number, "damage",
@@ -31161,9 +31816,10 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
             const int dmg = d->params.attack_trigger_damage_each_opponent;
             if (dmg <= 0) { continue; }
             const int heads = gamesetup::OpponentHeads();
-            state.players[1 - controller].life -= dmg * heads;
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
-            FireOppLifeLossWatchersEachHead(state, 1 - controller, dmg);   // Exquisite Blood
+            const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(dmg * heads));
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(1 - controller, dmg);
+            if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, 1 - controller, dmg); }   // Exquisite Blood
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
@@ -32055,16 +32711,92 @@ using FbPayer = bool (*)(GameState&, const ManaCost&);
 // pump pays mana, make the declaration's tap visible to its payer: an attacking
 // Arbor Elf or Alchemist cannot also fund Ezuri's pump. Vigilant attackers stay
 // available. ResolveCombatDamage's later tap is idempotent.
-inline void TapDeclaredAttackersBeforePump(GameState& state, const std::vector<int>& attackers)
+inline void TapDeclaredAttackers(GameState& state, const std::vector<int>& attackers)
 {
-    static const bool s_tap_before_pump = EnvOn("MTG_ATTACK_TAP_BEFORE_PUMP", true);
-    if (!s_tap_before_pump) { return; }  // =0 replays the pre-fix combat baseline.
     for (int idx : attackers)
     {
         if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
         Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
         if (!CreatureHasVigilance(p, state)) { p.tapped = true; }
     }
+}
+
+// Preserve the legacy pump attribution switch; native declaration priority
+// uses the unconditional rule action above before offering any response.
+inline void TapDeclaredAttackersBeforePump(GameState& state, const std::vector<int>& attackers)
+{
+    static const bool s_tap_before_pump = EnvOn("MTG_ATTACK_TAP_BEFORE_PUMP", true);
+    if (!s_tap_before_pump) { return; }
+    if (!state.triad_rules_observable) { TapDeclaredAttackers(state, attackers); return; }
+    std::vector<int> unpaid;
+    for (const int index : attackers)
+    {
+        if (index >= 0 && static_cast<std::size_t>(index) < state.battlefield.size()
+            && !state.battlefield[static_cast<std::size_t>(index)].declared_attack_member)
+        { unpaid.push_back(index); }
+    }
+    TapDeclaredAttackers(state, unpaid);
+}
+
+inline void ClearDeclaredAttackMembership(GameState& state)
+{
+    for (auto& permanent : state.battlefield) { permanent.declared_attack_member = false; }
+    for (auto& permanent : state.phased_out_permanents) { permanent.declared_attack_member = false; }
+}
+
+// Validate the complete declaration before clearing an earlier receipt or
+// tapping anything. This primitive does not open a priority window itself.
+inline bool MarkDeclaredAttackersForPriority(GameState& state, int controller,
+                                           const std::vector<int>& attackers)
+{
+    if (!state.triad_rules_observable || state.phase != Phase::Combat
+        || state.step != Step::DeclareAttackers
+        || !DefaultAttackDefenderDeclaration(state,controller,attackers)) { return false; }
+    ClearDeclaredAttackMembership(state);
+    bool merfolk_tapped = false;
+    for (const int index : attackers)
+    {
+        auto& permanent = state.battlefield[static_cast<std::size_t>(index)];
+        permanent.declared_attack_member = true;
+        if (!CreatureHasVigilance(permanent,state))
+        { merfolk_tapped |= PilgrimageTapSource(permanent,controller); }
+    }
+    TapDeclaredAttackers(state,attackers);
+    if (merfolk_tapped) { ResolveDeeprootPilgrimageTap(state,controller); }
+    return true;
+}
+
+// CR 506.4: a change of controller or ceasing to be a creature removes the
+// object from combat. Tapping/untapping alone does not remove it (506.4b).
+inline void RefreshDeclaredAttackMembership(GameState& state, int controller)
+{
+    for (auto& permanent : state.battlefield)
+    {
+        if (permanent.declared_attack_member && (permanent.controller_index != controller
+            || permanent.pay_sac_eaten
+            || (!permanent.card.IsCreature() && !permanent.is_animated)))
+        { permanent.declared_attack_member = false; }
+    }
+}
+
+// Reacquire only the SAME declared incarnation, in original declaration order.
+// An erased/re-entered Card retains its number but its fresh Permanent has no bit.
+inline std::vector<int> RebuildDeclaredAttackersAfterPriority(GameState& state, int controller,
+                                                           const std::vector<int>& numbers)
+{
+    RefreshDeclaredAttackMembership(state,controller);
+    std::vector<int> result;
+    for (const int number : numbers)
+    {
+        for (std::size_t index = 0; index != state.battlefield.size(); ++index)
+        {
+            const auto& permanent = state.battlefield[index];
+            if (permanent.card.m_number == number && permanent.controller_index == controller
+                && permanent.declared_attack_member)
+            { result.push_back(static_cast<int>(index)); break; }
+        }
+    }
+    return result;
 }
 
 // `attacker_indices` is taken by MUTABLE reference because a payer's successful payment can ERASE
@@ -32251,9 +32983,10 @@ inline int ApplyFirebreathing(GameState& state, int controller,
             {
                 const int opp = 1 - controller;
                 const int before = state.players[opp].life;
-                state.players[opp].life -= d->params.firebreathing_threshold_damage;
-                state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, d->params.firebreathing_threshold_damage);
-                FireOppLifeLossWatchers(state, opp, d->params.firebreathing_threshold_damage);   // Exquisite Blood
+                const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(d->params.firebreathing_threshold_damage));
+                if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+                state.MarkPlayerDealtDamage(opp, d->params.firebreathing_threshold_damage);
+                FireOppLifeLossWatchers(state, opp, damage_lost);   // Exquisite Blood
                 if (g_play_event_sink && !g_tap_speculating)
                 {
                     EmitPlayEvent(state.turn_number, "damage",
@@ -32261,7 +32994,7 @@ inline int ApplyFirebreathing(GameState& state, int controller,
                                   + " (power " + std::to_string(d->params.firebreathing_threshold_power)
                                   + "): " + std::to_string(d->params.firebreathing_threshold_damage)
                                   + " to opponent (" + std::to_string(before) + "\xE2\x86\x92"
-                                  + std::to_string(before - d->params.firebreathing_threshold_damage) + ")");
+                                  + std::to_string(before - damage_lost) + ")");
                 }
             }
         }
@@ -32358,13 +33091,20 @@ inline int NonbasicLandDamage(const GameState& state, int controller, int multip
 inline void ResolveNonbasicLandDamage(GameState& state, int controller, int multiplier)
 {
     NoncombatTriggerScope noncombat_scope(state);
+    // One simultaneous player-damage event. Commit both life results before a
+    // resulting loss watcher can resolve; this mask is local to this event only.
+    const auto life_locks = lifechange::Snapshot(state);
+    std::array<int, 2> amounts{}, losses{};
     for (int who = 0; who < static_cast<int>(state.players.size()); ++who)
     {
-        const int amount = NonbasicLandDamage(state, who, multiplier);
-        state.players[who].life -= amount;
-        RecordNoncombatDamageToPlayer(state, controller, who, amount);
-        if (who != controller && amount > 0) { state.opponent_lost_life_this_turn = true; }
-        FireOppLifeLossWatchers(state, who, amount);   // Exquisite Blood
+        amounts[who] = NonbasicLandDamage(state, who, multiplier);
+        losses[who] = -lifechange::ChangeNoEvents(state, who, -amounts[who], &life_locks);
+    }
+    for (int who = 0; who < static_cast<int>(state.players.size()); ++who)
+    {
+        RecordNoncombatDamageToPlayer(state, controller, who, amounts[who]);
+        if (who != controller && losses[who] > 0) { state.opponent_lost_life_this_turn = true; }
+        FireOppLifeLossWatchers(state, who, losses[who]);   // Exquisite Blood
     }
 }
 
@@ -32379,6 +33119,14 @@ inline bool IsArchiveTrapAlternative(const CardDefinition& def, const GameState&
 {
     return def.params.archive_trap_free_if_opponent_searched
         && pin == "archive_trap_zero" && state.opponent_searched_library_this_turn;
+}
+
+// A mana-waiving permission is itself the spell's alternative cost. Encoded
+// alternative-cost pins must not silently combine with it or bypass taxes.
+inline bool WaivedCastAlternativePinLegal(const CardDefinition& def, const std::string& pin)
+{
+    return !IsFireblastAlternative(def, pin)
+        && !(def.params.archive_trap_free_if_opponent_searched && pin == "archive_trap_zero");
 }
 
 inline std::vector<int> FireblastMountains(const GameState& state, int controller)
@@ -32431,11 +33179,8 @@ inline std::vector<int> WalkBuybackVictimNumbers(const GameState& state, int con
     return {ids[0], ids[1], ids[2]};
 }
 
-// Validate the live mandatory cost victims before any mana activation can spend resources
-// (CR 601.2h: an additional cost that cannot be paid makes the cast illegal, and the game rewinds
-// it). Before this a stale pin paid the mana, logged the cast and then refused the cost, wasting the
-// mana on a cast that never happened. This is a presence preflight; it does not certify their
-// survival through payment.
+// Validate the live victims before any mana activation can spend resources. This
+// is a presence preflight; it does not certify their survival through payment.
 inline bool CastMandatoryVictimsPresent(const GameState& state, int controller,
                                        const CardDefinition& def, const std::string& pin)
 {
@@ -32548,12 +33293,20 @@ inline bool PayFireblastAlternative(GameState& state, int controller, const std:
     }
     // Choose BOTH before mutation: atomic payment; remove high index first.
     if (a < b) { std::swap(a, b); }
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     for (int i : {a, b})
     {
-        state.players[state.battlefield[i].owner_index].graveyard.push_back(RevealedCard(state.battlefield[i].card));
-        state.battlefield.erase(state.battlefield.begin() + i);
+        if (!UnearthExileDeferred(state, static_cast<std::size_t>(i), "sacrificed", unearth_left))
+        {
+            CollectPendingDeathDamage(death_damage, state.battlefield[i]);
+            state.players[state.battlefield[i].owner_index].graveyard.push_back(RevealedCard(state.battlefield[i].card));
+            state.battlefield.erase(state.battlefield.begin() + i);
+        }
         FireSacrificeWatchers(state, controller);
     }
+    FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
     return true;
 }
 
@@ -32732,7 +33485,7 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
             }
             ResolveTargetPlayerSacrificeCreature(state, controller, who, menu[static_cast<std::size_t>(rank)].second, *def);
         }
-        state.players[static_cast<std::size_t>(controller)].graveyard.push_back(card);
+        CardOwnersGraveyard(state, card, static_cast<std::size_t>(controller)).push_back(card);
         return;
     }
     FixedBurnPin suspended_burn_pin;
@@ -32899,7 +33652,7 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
                          /*human_repick=*/false);
             g_scripted_tutor_choice = saved;
         }
-        state.players[static_cast<std::size_t>(controller)].graveyard.push_back(card);
+        CardOwnersGraveyard(state, card, static_cast<std::size_t>(controller)).push_back(card);
         return;
     }
     Permanent perm;
@@ -33281,8 +34034,11 @@ inline void ApplySacForMana(GameState& state, int controller, int sac_source_id,
         // creature source (the Spawn is a pay-sac source by default and no suite deck runs Nest
         // Invader), so the artifact / land path below is the only one taken there -> byte-identical.
         if (p.card.IsCreature()) { SacrificePermanentAt(state, controller, i); return; }
-        state.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));   // Lotus: sacrifice the source
+        const PendingDeathDamage pending_death{p.controller_index, DeathTriggerDamageLki(p)};
+        if (UnearthExileInstead(state, static_cast<std::size_t>(i), "sacrificed")) { return; }
+        CardOwnersGraveyard(state, p.card, p.owner_index).push_back(RevealedCard(p.card));   // Lotus: sacrifice the source
         state.battlefield.erase(state.battlefield.begin() + i);
+        ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
         return;
     }
 }
@@ -33431,7 +34187,7 @@ inline void ApplyRadMill(GameState& state, int controller)
         // decay (see the zone-card placeholder-mask trap).
         if (d && !d->card.IsLand())
         {
-            p.life -= 1;
+            lifechange::ChangeNoEvents(state, controller, -1);
             if (p.rad_counters > 0) { --p.rad_counters; }
         }
     }
@@ -33932,12 +34688,12 @@ inline void UpkeepDrawLoseLifeResolve(GameState& state, int me, int draws, int l
             drawn_names += name.str();
         });
     }
-    ap.life -= loss;
+    const int lost = -lifechange::ChangeNoEvents(state, me, -loss);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "draw",
                       src + ": " + what + " " + (drawn_names.empty() ? std::string("nothing") : drawn_names)
-                      + ", lost " + std::to_string(loss) + " life");
+                      + ", lost " + std::to_string(lost) + " life");
     }
 }
 inline void HellbentUpkeepResolve(GameState& state, int me, const CardParams& vp, const std::string& src)
@@ -34211,8 +34967,10 @@ inline void PerformUpkeepFading(GameState& state)
         }
 
         // Cannot remove one -> sacrifice, then the LTB destroys every token it made.
+        const PendingDeathDamage pending_death{state.battlefield[static_cast<std::size_t>(idx)].controller_index, DeathTriggerDamageLki(state.battlefield[static_cast<std::size_t>(idx)])};
         const Card dead = state.battlefield[static_cast<std::size_t>(idx)].card;
         const int  dead_owner = state.battlefield[static_cast<std::size_t>(idx)].owner_index;
+        if (UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed")) { continue; }
         state.battlefield.erase(state.battlefield.begin() + idx);
         if (g_play_event_sink)
         {
@@ -34220,10 +34978,11 @@ inline void PerformUpkeepFading(GameState& state)
                           "\xE2\x8C\x9B " + dead.m_name.str()
                           + ": no fade counter left -- sacrificed");
         }
-        state.players[dead_owner].graveyard.push_back(RevealedCard(dead));
+        CardOwnersGraveyard(state, dead, dead_owner).push_back(RevealedCard(dead));
         // Its LTB ("destroy all tokens created with it") lives in the shared FireLeavesBattlefieldTriggers,
         // so every leave route fires it (a bounce, Worldfire's mass exile), not only this sacrifice.
         FireLeavesBattlefieldTriggers(state, active, dead);
+        ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
     }
 }
 
@@ -35031,9 +35790,15 @@ inline void PerformUpkeepSlumber(GameState& state)
         const std::string src_name = state.battlefield[src_index].card.m_name.str();
 
         // Sacrifice the enchantment FIRST (part of the resolution, before the token exists).
-        state.players[state.battlefield[src_index].owner_index].graveyard
-            .push_back(state.battlefield[src_index].card);
-        state.battlefield.erase(state.battlefield.begin() + src_index);
+        const PendingDeathDamage pending_death{
+            state.battlefield[src_index].controller_index, DeathTriggerDamageLki(state.battlefield[src_index])};
+        const bool source_died = !UnearthExileInstead(state, static_cast<std::size_t>(src_index), "sacrificed");
+        if (source_died)
+        {
+            state.players[state.battlefield[src_index].owner_index].graveyard
+                .push_back(state.battlefield[src_index].card);
+            state.battlefield.erase(state.battlefield.begin() + src_index);
+        }
 
         if (pp.upkeep_sac_creates_token)
         {
@@ -35061,6 +35826,7 @@ inline void PerformUpkeepSlumber(GameState& state)
                           + std::to_string(pp.upkeep_sac_token_power) + "/"
                           + std::to_string(pp.upkeep_sac_token_toughness) + ")");
         }
+        if (source_died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head); }
     }
 }
 
@@ -35444,11 +36210,13 @@ inline void DestroyLargestOppCreature(GameState& state, int controller)
     if (pick >= 0)
     {
         const Permanent dead = state.battlefield[pick];
-        if (!UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
+        if (!dead.HasKeyword(Keyword::Indestructible)
+            && !UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
         {
             if (!dead.is_token)
-            { state.players[dead.owner_index].graveyard.push_back(RevealedCard(dead.card)); }
+            { CardOwnersGraveyard(state, dead.card, dead.owner_index).push_back(RevealedCard(dead.card)); }
             state.battlefield.erase(state.battlefield.begin() + pick);
+            ResolvePendingDeathDamage(state, dead.controller_index, DeathTriggerDamageLki(dead));
         }
     }
 }
@@ -36250,7 +37018,8 @@ inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<
             const int i = atk_idx[static_cast<std::size_t>(k)];
             if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
             Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
-            if (!CreatureHasVigilance(p, state)) { p.tapped = true; }
+            if (!(state.triad_rules_observable && p.declared_attack_member)
+                && !CreatureHasVigilance(p, state)) { p.tapped = true; }
         }
         std::vector<int> atk_nums;
         atk_nums.reserve(atk_idx.size());
@@ -36518,6 +37287,8 @@ inline void FireAttackOneOrMoreTokens(GameState& state, int controller, const st
 inline int SweepOrphanedAuras(GameState& state)
 {
     int moved = 0;
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
         const Permanent& a = state.battlefield[static_cast<std::size_t>(i)];
@@ -36539,10 +37310,14 @@ inline int SweepOrphanedAuras(GameState& state)
             EmitPlayEvent(state.turn_number, "sba",
                           dead.m_name.str() + " is not attached to anything -- put into the graveyard");
         }
+        if (UnearthExileDeferred(state, static_cast<std::size_t>(i), "orphaned Aura", unearth_left)) { ++moved; continue; }
+        CollectPendingDeathDamage(death_damage, a);
         state.battlefield.erase(state.battlefield.begin() + i);
-        if (!token) { state.players[owner].graveyard.push_back(RevealedCard(dead)); }
+        if (!token) { CardOwnersGraveyard(state, dead, owner).push_back(RevealedCard(dead)); }
         ++moved;
     }
+    FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
     return moved;
 }
 
@@ -36577,6 +37352,8 @@ inline bool LegendSameHead(int controller, const Permanent& a, const Permanent& 
 inline void EnforceWorldRule(GameState& state)
 {
     int newest = -1, count = 0;
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         if (state.battlefield[static_cast<std::size_t>(i)].card.HasSupertype(Supertype::World)) { newest = i; ++count; }
@@ -36589,7 +37366,9 @@ inline void EnforceWorldRule(GameState& state)
         EmitPlayEvent(state.turn_number, "legend", "\xE2\x9A\x96 world rule: " + wp.card.m_name.str()
                       + " is put into the graveyard -- a newer World permanent entered");
         const int num = wp.card.m_number;
-        state.players[wp.owner_index].graveyard.push_back(RevealedCard(wp.card));
+        if (UnearthExileDeferred(state, static_cast<std::size_t>(i), "world rule", unearth_left)) { continue; }
+        CollectPendingDeathDamage(death_damage, wp);
+        CardOwnersGraveyard(state, wp.card, wp.owner_index).push_back(RevealedCard(wp.card));
         state.battlefield.erase(state.battlefield.begin() + i);
         for (Permanent& e : state.battlefield)
         {
@@ -36597,7 +37376,9 @@ inline void EnforceWorldRule(GameState& state)
             if (e.equipped_to == num)      { e.equipped_to = 0; }
         }
     }
+    FireUnearthedLeaves(state, unearth_left);
     SweepOrphanedAuras(state);
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 inline void EnforceLegendRule(GameState& state, int controller_index)
@@ -36699,9 +37480,10 @@ inline void EnforceLegendRule(GameState& state, int controller_index)
     // (creature-ness is read on the doomed body as it leaves: a Heliod that is a creature at this
     // moment dies as a creature) and fired AFTER every erase, when no saved index is live -- the
     // "erase first, then OnCreatureDies" discipline every other death site follows.
-    struct DoomedDeath { Card card; int controller; bool token; int minus; int total; int owner; };
+    struct DoomedDeath { Card card; int controller; bool token; int minus; int total; int owner; DelayedDeathHead death_damage; };
     std::vector<DoomedDeath> doomed_creatures;
-    std::vector<Permanent> unearth_left;   // unearthed: put into EXILE instead (CR 702.84a), does not die
+    std::vector<Permanent> unearth_left;
+    std::vector<PendingDeathDamage> animated_deaths;   // unearthed: put into EXILE instead (CR 702.84a), does not die
     for (int idx : doomed)   // ascending -> graveyard order matches the old scan
     {
         const Permanent& dp = state.battlefield[idx];
@@ -36714,7 +37496,8 @@ inline void EnforceLegendRule(GameState& state, int controller_index)
         }
         if (dp.card.IsCreature())
         { doomed_creatures.push_back({ dp.card, dp.controller_index, dp.is_token,
-                                       MinusCountersOn(dp), DyingCountersTotal(dp), dp.owner_index }); }
+                                       MinusCountersOn(dp), DyingCountersTotal(dp), dp.owner_index, DeathTriggerDamageLki(dp) }); }
+        else { CollectPendingDeathDamage(animated_deaths, dp); }
         // History narration (sink-guarded -> search/rollout byte-identical): a legend-rule death
         // is otherwise INVISIBLE in the viewer -- the user's Protege copied their own Maelstrom
         // Wanderer and "just vanished" (2026-09-04). A doomed copy-entrant is named by its
@@ -36726,7 +37509,7 @@ inline void EnforceLegendRule(GameState& state, int controller_index)
                              : dp.copy_printed_name.str() + " (as a copy of "
                                + dp.card.m_name.str() + ")")
                       + " dies -- you already control a " + dp.card.m_name.str());
-        state.players[dp.owner_index].graveyard.push_back(RevealedCard(dp.card));
+        CardOwnersGraveyard(state, dp.card, dp.owner_index).push_back(RevealedCard(dp.card));
     }
     for (auto it = doomed.rbegin(); it != doomed.rend(); ++it)   // descending -> indices stay valid
     { state.battlefield.erase(state.battlefield.begin() + *it); }
@@ -36738,7 +37521,8 @@ inline void EnforceLegendRule(GameState& state, int controller_index)
     GyShuffleBatch _gyb(state);
     FireUnearthedLeaves(state, unearth_left);
     for (const DoomedDeath& dd : doomed_creatures)
-    { OnCreatureDies(state, dd.controller, dd.card, dd.token, dd.minus, nullptr, dd.total, dd.owner); }
+    { OnCreatureDies(state, dd.controller, dd.card, dd.token, dd.minus, nullptr, dd.total, dd.owner, dd.death_damage); }
+    ResolvePendingDeathDamage(state, animated_deaths);
 }
 
 // Does `controller` control two legendary permanents with the same name? Allocation-free; the cheap guard the
@@ -37292,11 +38076,12 @@ inline void RunDrawPingStack(GameState& state, std::vector<DrawPingItem>& st, co
         {
             const int idx = t.idx[it.slot];
             const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(idx)].card);
-            state.players[opp].life -= d->params.draw_trigger_damage;   // "any target" -> face (fold)
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, d->params.draw_trigger_damage);
+            const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(d->params.draw_trigger_damage));   // "any target" -> face (fold)
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(opp, d->params.draw_trigger_damage);
             // Exquisite Blood. Inline is safe: the stack holds battlefield slots (t.idx), and a gain never
             // adds or removes a permanent.
-            FireOppLifeLossWatchers(state, opp, d->params.draw_trigger_damage);
+            FireOppLifeLossWatchers(state, opp, damage_lost);
             ++pings;
             if (OpponentHasLost(state)) { return; }
             // Damage dealt TO AN OPPONENT by this creature: its Curiosity / Lookout draws trigger, mandatory
@@ -37531,7 +38316,8 @@ inline void CreateTreasureTokens(GameState& state, int controller, int n, bool f
         token.controller_index  = controller;
         token.owner_index       = controller;
         token.entered_this_turn = true;   // artifacts have no summoning sickness; sac works now
-        token.is_token          = true;
+        token.card.m_origin_head = Card::OriginHead::Legacy;
+    token.is_token          = true;
         token.fresh_hold_exempt = fresh_hold_exempt;
         state.battlefield.push_back(token);
     }
@@ -37718,6 +38504,7 @@ inline void ResolveFreneticStack(GameState& state, int controller, int source_id
         if (i != 0) { continue; }
         if (won)
         {
+            state.battlefield[static_cast<std::size_t>(source_index)].declared_attack_member = false;
             state.phased_out_permanents.push_back(std::move(state.battlefield[static_cast<std::size_t>(source_index)]));
             state.battlefield.erase(state.battlefield.begin() + source_index);
         }
@@ -37768,6 +38555,7 @@ inline void CreateTrickCopyToken(GameState& state, int controller, int src_i)
     token.controller_index  = controller;
     token.owner_index       = controller;
     token.entered_this_turn = true;
+    token.card.m_origin_head = Card::OriginHead::Legacy;
     token.is_token          = true;
     token.exile_at_end      = true;
     state.battlefield.push_back(token);
@@ -38964,16 +39752,67 @@ inline int ScaledDorkEntryYield(const GameState& state, int controller, const Ca
     return n;
 }
 
-// Arbor Elf gate: a source with mana_requires_land_subtype is live only while the controller
-// controls a permanent with that subtype (only Forests carry subtype "Forest"). True for every
-// card without the param -> byte-identical elsewhere.
+// Targeting applies even when the selected land is already untapped. Automatic
+// mana use additionally requires control of the host (checked by its callers).
+inline bool UntapLandTargetLegal(const GameState& s, const Permanent& q, int controller)
+{
+    return q.card.IsLand() && !LandHasShroud(q, s)
+        && !(q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof));
+}
+
+inline bool UntapLandTargetLegalFor(const GameState& s, const Permanent& q, int controller,
+                                  const CardDefinition& source)
+{
+    return UntapLandTargetLegal(s, q, controller)
+        && (source.params.mana_requires_land_subtype.empty()
+            || LandHasSubtypeNow(s, q, source.params.mana_requires_land_subtype));
+}
+
+// The rules activation has its own target restriction. A mana projection may
+// still have narrower legacy assumptions; those must not remove a human target.
+inline bool LiteralUntapLandTargetLegal(const GameState& s, const Permanent& q, int controller,
+                                       const CardDefinition& source)
+{
+    return source.params.untap_target_land && UntapLandTargetLegal(s, q, controller)
+        && !q.def_absent && !q.pay_sac_eaten
+        && (source.params.untap_target_land_subtype.empty()
+            || LandHasSubtypeNow(s, q, source.params.untap_target_land_subtype));
+}
+
+// Source-independent effect shared by literal inline and actual-stack hosts.
+inline bool ResolveLiteralUntapLand(GameState& state, int controller,
+                                    const CardDefinition& source, int target_number)
+{
+    for (Permanent& target : state.battlefield)
+    {
+        if (target.card.m_number != target_number
+            || !LiteralUntapLandTargetLegal(state, target, controller, source)) { continue; }
+        if (target.tapped)
+        { state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index); }
+        target.tapped = false;
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "ability", source.card.m_name.str()
+            + ": untap " + target.card.m_name.str()); }
+        return true;
+    }
+    return false;
+}
+
+// Targeted land untap is a priority action in native Triad states. Its mana
+// comes only from real land taps before/after the stacked literal activation.
+inline bool NativeUntapPreparationRequired(const GameState& state, const CardDefinition& def)
+{ return state.triad_rules_observable && def.params.untap_target_land; }
+
 inline bool ManaSubtypeGateLive(const GameState& state, int controller, const CardDefinition& def)
 {
-    // The mana payer uses Arbor Elf and Voyaging Satyr as extra taps of their
-    // best legal land, including in human play. A player need not activate an
-    // untapper separately before casting a spell it funds.
+    if (NativeUntapPreparationRequired(state, def)) { return false; }
     if (def.params.mana_requires_land_subtype.empty()) { return true; }
-    return ControlsSubtype(state, controller, def.params.mana_requires_land_subtype);
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index == controller && !q.pay_sac_eaten
+            && UntapLandTargetLegalFor(state, q, controller, def)) { return true; }
+    }
+    return false;
 }
 
 // ---- Untap-land burst (Wirewood Lodge: "{T}: Add {C}. / {G}, {T}: Untap target Elf") -----------
@@ -39322,6 +40161,8 @@ inline bool AnyLandTapBonusLive(const GameState& state, int controller)
         && state.players[static_cast<std::size_t>(controller)].swamp_bbbb_emblem;
 }
 
+// The land's controller receives its attached Auras' mana, regardless of who controls the Auras.
+// Payment-sacrificed Auras are already absent even while the payer retains their battlefield slots.
 inline int LandAuraBonusOfLandUncached(const GameState& state, const Permanent& land)
 {
     if (!land.card.IsLand()) { return 0; }
@@ -39329,8 +40170,7 @@ inline int LandAuraBonusOfLandUncached(const GameState& state, const Permanent& 
     int bonus = LandTapBonusOfLand(state, land);   // global land-tap bonuses (0 unless such a deck)
     for (const Permanent& a : state.battlefield)
     {
-        if (a.aura_attached_to != land.card.m_number) { continue; }
-        if (a.controller_index != land.controller_index) { continue; }
+        if (a.aura_attached_to != land.card.m_number || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (ad && ad->params.is_land_aura) { bonus += ad->params.land_aura_extra_mana; }
     }
@@ -39362,8 +40202,7 @@ inline std::vector<const Permanent*> AnyColorLandAurasOfLand(const GameState& st
     if (!state.deck_has_land_aura) { return out; }   // no land Aura in this game (StampDeckTraits)
     for (const Permanent& a : state.battlefield)
     {
-        if (a.aura_attached_to != land.card.m_number) { continue; }
-        if (a.controller_index != land.controller_index) { continue; }
+        if (a.aura_attached_to != land.card.m_number || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (ad && IsAnyColorLandAura(*ad)) { out.push_back(&a); }
     }
@@ -39390,8 +40229,7 @@ inline void LandAuraAddToPoolOfLand(ManaPool& pool, const GameState& state, cons
     std::size_t next_choice = 0;
     for (const Permanent& a : state.battlefield)
     {
-        if (a.aura_attached_to != land.card.m_number) { continue; }
-        if (a.controller_index != land.controller_index) { continue; }
+        if (a.aura_attached_to != land.card.m_number || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
         const std::vector<Color>& prod = LandAuraProducesFor(*ad, a);
@@ -39434,8 +40272,7 @@ inline int LandAuraColorMaskOfLand(const GameState& state, const Permanent& land
     int mask = 0;
     for (const Permanent& a : state.battlefield)
     {
-        if (a.aura_attached_to != land.card.m_number) { continue; }
-        if (a.controller_index != land.controller_index) { continue; }
+        if (a.aura_attached_to != land.card.m_number || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
         const std::vector<Color>& prod = LandAuraProducesFor(*ad, a);
@@ -39451,117 +40288,65 @@ inline int LandAuraColorMaskOfLand(const GameState& state, const Permanent& land
 }
 
 // ---- UNTAP-TARGET-LAND SOURCES (Arbor Elf: "{T}: Untap target Forest") ------------------------------
-// Modelled as a mana source (mana_requires_land_subtype, live only while a Forest is controlled --
-// ManaSubtypeGateLive) whose one "tap" is the mana of ONE MORE TAP of a controlled Forest: tap the
-// Forest, untap it with the Arbor, tap it again. The Forest ends in the state it started in and no
-// other permanent changes, so the Arbor's whole effect is "+ one Forest tap". That tap is the
-// Forest's FULL yield, land-Aura bonuses included ("whenever enchanted land is tapped for mana" fires
-// on the re-tap too): a Wild Growth Forest re-taps for {G}{G}, a Utopia Sprawl (blue) Forest for
-// {G}{U}. The pre-2026-10-19 model credited a flat {G} and so hid every Arbor + land-Aura line (the
-// AccomplishedAlchemist claude-play sweep, 4 independent reports; seed 80020 never saw its T2
-// Alchemist: Forest + Wild Growth Forest + Arbor = {G} + {G}{G} + {G}{G} after the Aura is paid).
-//
-// N Arbor Elves each re-tap a Forest, and nothing stops two of them targeting the SAME one (tap,
-// untap, tap, untap, tap -- "untap target Forest" names no limit), so every Arbor independently yields
-// the best Forest's re-tap. Its own {G} (`produces`) is that Forest's own mana (only basic Forests are
-// hosts in any list that runs Arbor); the BONUS rides the land-Aura helpers below, which is why every
-// site that credits an enchanted land's tap (the pool, the colour gates, the flow oracle, the
-// backtracker, the real tap) credits the Arbor too with no second model.
-//
-// WHICH FOREST. Only the Aura bonus differs between Forests, so the choice is between their bonus
-// POOLS. A Forest whose bonus is a sub-multiset of another's is weakly dominated (the dominating one
-// adds every unit it adds and more; a goldfish has no mana burn and the surplus floats) and is
-// dropped; identical pools are one class. What remains -- e.g. a blue-Sprawl Forest beside a Wild
-// Growth Forest ({U} vs {G}) -- are genuinely different choices, and the PAYER picks: the backtracker
-// branches over every class (TapForCostBacktrackWorker), the greedy payer takes class 0 (highest
-// yield, then battlefield order) and falls back to the backtracker when that strands a pip, and the
-// projection sites credit the over-approximation (LandAuraBonus = the largest class total,
-// LandAuraColorMask = the union of the classes' colours; AddSourceToPool credits `wild` when more
-// than one class survives). With zero or one class every site is exact. No Aura on any Forest ->
-// no class -> the Arbor yields {G} exactly as before; every deck without a land Aura never gets past
-// the deck_has_land_aura gate, and no deck but AccomplishedAlchemist runs a source with the param.
+// Existing callers still combine printed {G} with the selected host's Aura
+// bonus. This is correct only for the legacy plain-Forest case; full base modes,
+// costs and host tap side effects require the separate land-recipe migration.
+// The storage below is its ownership/choice prerequisite, not that migration.
+// This remains the legacy Aura-BONUS transport: it does not describe a host's base
+// mana mode, activation costs or tap effects. Keep each physical host, even when
+// its numerical bonus equals or is contained in another host's. Full land-mode
+// commitment must preserve those identities before the any-land source data can
+// be enabled. No pointer is retained across a battlefield mutation.
 struct UntapLandHosts
 {
-    static constexpr int kMax = 8;
-    int n = 0;
-    const Permanent* host[kMax] = {};
-    ManaPool bonus[kMax];
+    struct Host
+    {
+        int number;
+        ManaPool bonus;
+    };
+    std::vector<Host> hosts;
 };
 
-// The source's definition when `p` is an untap-target-land source in a game that can have land Auras,
-// else nullptr (the cheap early-outs every other permanent takes).
+// The legacy discriminator/data and Aura-only accounting remain in force until
+// every exact payer, projection and literal human action consumes full recipes.
 inline const CardDefinition* UntapLandSourceDef(const GameState& state, const Permanent& p)
 {
     if (!state.deck_has_land_aura || p.card.IsLand() || p.def_absent) { return nullptr; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-    if (d == nullptr || d->params.mana_requires_land_subtype.empty()) { return nullptr; }
+    if (d == nullptr || d->params.mana_requires_land_subtype.empty()
+        || NativeUntapPreparationRequired(state, *d)) { return nullptr; }
     return d;
 }
 
-// `a` adds at least every unit `b` adds (componentwise; `wild` is compared only against `wild`, a
-// conservative reading that can keep a dominated class but never drop a needed one).
-inline bool UntapLandBonusCovers(const ManaPool& a, const ManaPool& b)
-{
-    return a.white >= b.white && a.blue >= b.blue && a.black >= b.black && a.red >= b.red
-        && a.green >= b.green && a.colorless >= b.colorless && a.wild >= b.wild;
-}
-
-// The non-dominated Forest bonus classes `src` can re-tap, class 0 first (largest total, then
-// battlefield order). Returns the class count; 0 when `src` is not such a source or no controlled
-// Forest carries a land Aura (the Arbor then yields its plain {G}). Walks the land Auras first, so
-// only ENCHANTED Forests are ever examined.
+// All controlled, currently legal enchanted hosts, largest bonus first and then
+// battlefield order. There is no scan/choice cap and no cross-host dominance.
 inline int UntapLandHostsOfUncached(const GameState& state, const Permanent& src, UntapLandHosts& out)
 {
-    out.n = 0;
+    out.hosts.clear();
     const CardDefinition* sd = UntapLandSourceDef(state, src);
     if (sd == nullptr) { return 0; }
-    const std::string& sub = sd->params.mana_requires_land_subtype;
-    const int ctrl = src.controller_index;
-    constexpr int kHostScan = 16;
-    int hosts[kHostScan];
-    int nh = 0;
-    for (const Permanent& a : state.battlefield)
-    {
-        if (a.aura_attached_to == 0 || a.controller_index != ctrl) { continue; }
-        const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
-        if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
-        bool dup = false;
-        for (int k = 0; k < nh; ++k) { if (hosts[k] == a.aura_attached_to) { dup = true; break; } }
-        if (!dup && nh < kHostScan) { hosts[nh++] = a.aura_attached_to; }
-    }
-    if (nh == 0) { return 0; }
     for (const Permanent& q : state.battlefield)
     {
-        if (q.controller_index != ctrl || !q.card.IsLand()) { continue; }
-        bool hosted = false;
-        for (int k = 0; k < nh; ++k) { if (hosts[k] == q.card.m_number) { hosted = true; break; } }
-        if (!hosted) { continue; }
-        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
-        const SubtypeSet& subs = qd ? qd->card.m_subtypes : q.card.m_subtypes;
-        bool is_sub = false;
-        for (const std::string& st : subs) { if (st == sub) { is_sub = true; break; } }
-        if (!is_sub) { continue; }
-        ManaPool b;
-        LandAuraAddToPoolOfLand(b, state, q);
-        if (b.Total() <= 0) { continue; }
-        bool dominated = false;
-        for (int k = 0; k < out.n; ++k) { if (UntapLandBonusCovers(out.bonus[k], b)) { dominated = true; break; } }
-        if (dominated) { continue; }
-        int w = 0;   // drop every kept class the newcomer dominates
-        for (int k = 0; k < out.n; ++k)
-        {
-            if (UntapLandBonusCovers(b, out.bonus[k])) { continue; }
-            out.host[w] = out.host[k]; out.bonus[w] = out.bonus[k]; ++w;
-        }
-        out.n = w;
-        if (out.n >= UntapLandHosts::kMax) { continue; }   // beyond the cap: unreachable in practice
-        int pos = out.n;   // stable insert by descending total
-        while (pos > 0 && out.bonus[pos - 1].Total() < b.Total())
-        { out.host[pos] = out.host[pos - 1]; out.bonus[pos] = out.bonus[pos - 1]; --pos; }
-        out.host[pos] = &q; out.bonus[pos] = b;
-        ++out.n;
+        if (q.controller_index != src.controller_index || q.pay_sac_eaten
+            || !UntapLandTargetLegalFor(state, q, src.controller_index, *sd)) { continue; }
+        ManaPool bonus;
+        LandAuraAddToPoolOfLand(bonus, state, q);
+        if (bonus.Total() > 0) { out.hosts.push_back({ q.card.m_number, bonus }); }
     }
-    return out.n;
+    std::stable_sort(out.hosts.begin(), out.hosts.end(), [](const auto& a, const auto& b)
+    { return a.bonus.Total() > b.bonus.Total(); });
+    return static_cast<int>(out.hosts.size());
+}
+
+// Identity lookup only: no controller/type/protection/incarnation validation.
+// Payment consumers derive this list freshly on the same const board. Rebuild
+// it after any semantic board change; vector ownership alone is no legality proof.
+inline const Permanent* UntapLandHostAt(const GameState& state, const UntapLandHosts& h, int k)
+{
+    if (k < 0 || static_cast<std::size_t>(k) >= h.hosts.size()) { return nullptr; }
+    for (const Permanent& q : state.battlefield)
+    { if (q.card.m_number == h.hosts[k].number) { return &q; } }
+    return nullptr;
 }
 
 // ---- THE PER-WALK LAND-AURA MEMO (P4, 2026-10-20) -----------------------------------------------------
@@ -39573,8 +40358,8 @@ inline int UntapLandHostsOfUncached(const GameState& state, const Permanent& src
 // battlefield walk of its own, so the pool was O(lands x permanents) twice over. Together that was 4-6%
 // of an AccomplishedAlchemist game.
 //
-// Both primitives are functions of the board alone (attachments, controllers, definitions, the locked
-// colour -- never tapped state or the float), so a walk over a board it does not change may compute each
+// Both primitives are functions of the board alone (attachments, controllers, definitions, current types,
+// target protection and locked colour -- never tapped state or the float). A const-board walk may compute each
 // once per permanent. LandAuraMemoScope binds such a walk to `state`: while it is bound, the two
 // primitives below answer a permanent OF THAT battlefield from the memo (filled on first ask by the
 // unchanged function), and every other board -- a copy, a scratch -- is computed exactly as before. The
@@ -39589,17 +40374,16 @@ struct LandAuraMemo
     static constexpr int kMax       = 48;   // a larger battlefield is simply not memoised
     static constexpr int kHostSlots = 2;    // untap-target-land sources memoised per walk
     static constexpr std::int16_t kUnasked = -1;
-    // Deliberately no member initialisers: the scope fills exactly what it uses (n entries), so binding
-    // a walk costs a few stores, not a 1 KB zero-fill.
+    // Scalar slots are initialized only when bound; host vectors own their lifetime
+    // normally, including an unbound or nested scope.
     const GameState* state;
     std::uintptr_t   base;     // state->battlefield.data()
     int              n;        // state->battlefield.size()
     int              n_hosts;
     std::int16_t     land_bonus[kMax];   // LandAuraBonusOfLandUncached, kUnasked = not yet
-    std::int8_t      hosts_at[kMax];     // slot in hosts_raw holding UntapLandHostsOfUncached, -1 = none
-    alignas(UntapLandHosts) unsigned char hosts_raw[kHostSlots][sizeof(UntapLandHosts)];
+    std::int8_t      hosts_at[kMax];     // slot in hosts holding UntapLandHostsOfUncached, -1 = none
+    std::array<UntapLandHosts, kHostSlots> hosts;
 };
-static_assert(std::is_trivially_copyable_v<UntapLandHosts>, "the memo stores UntapLandHosts by memcpy");
 inline thread_local LandAuraMemo* t_land_aura_memo = nullptr;
 
 struct LandAuraMemoScope
@@ -39653,17 +40437,17 @@ inline int UntapLandHostsOf(const GameState& state, const Permanent& src, UntapL
     const int i = LandAuraMemoIndex(state, src);
     if (i < 0) { return UntapLandHostsOfUncached(state, src, out); }
     LandAuraMemo& m = *t_land_aura_memo;
-    if (m.hosts_at[i] >= 0) { std::memcpy(&out, m.hosts_raw[m.hosts_at[i]], sizeof(UntapLandHosts)); return out.n; }
+    if (m.hosts_at[i] >= 0) { out = m.hosts[m.hosts_at[i]]; return static_cast<int>(out.hosts.size()); }
     const int n = UntapLandHostsOfUncached(state, src, out);
     if (m.n_hosts < LandAuraMemo::kHostSlots)
     {
-        std::memcpy(m.hosts_raw[m.n_hosts], &out, sizeof(UntapLandHosts));
+        m.hosts[m.n_hosts] = out;
         m.hosts_at[i] = static_cast<std::int8_t>(m.n_hosts++);
     }
     return n;
 }
 
-// Class count only (0 for every permanent that is not an untap-target-land source).
+// Physical enchanted-host count (0 for every other permanent).
 inline int UntapLandHostCount(const GameState& state, const Permanent& src)
 {
     if (UntapLandSourceDef(state, src) == nullptr) { return 0; }
@@ -39671,13 +40455,25 @@ inline int UntapLandHostCount(const GameState& state, const Permanent& src)
     return UntapLandHostsOf(state, src, h);
 }
 
-// Credit class `k`'s bonus (the PAYER's choice of Forest) into `pool`. No-op for k out of range.
+// Projection only: equal bonus pools can keep their typed credit even though
+// their physical hosts remain distinct exact-payment choices.
+inline bool UntapLandHostBonusesVary(const GameState& state, const Permanent& src)
+{
+    UntapLandHosts h;
+    if (UntapLandHostsOf(state, src, h) < 2) { return false; }
+    for (std::size_t k = 1; k < h.hosts.size(); ++k)
+    { if (!(h.hosts[k].bonus == h.hosts[0].bonus)) { return true; } }
+    return false;
+}
+
+// Credit physical host `k`'s bonus into `pool`. No-op for k out of range.
 inline void UntapLandHostAddToPool(ManaPool& pool, const GameState& state, const Permanent& src, int k)
 {
     if (UntapLandSourceDef(state, src) == nullptr) { return; }   // see LandAuraBonus (P3)
     UntapLandHosts h;
     if (k < 0 || k >= UntapLandHostsOf(state, src, h)) { return; }
-    LandAuraAddToPoolOfLand(pool, state, *h.host[k]);
+    if (const Permanent* host = UntapLandHostAt(state, h, k))
+    { LandAuraAddToPoolOfLand(pool, state, *host); }
 }
 
 // ---- The public land-Aura readers: a land reads its own Auras; an untap-target-land source reads the
@@ -39687,13 +40483,11 @@ inline int LandAuraBonus(const GameState& state, const Permanent& land)
     if (land.card.IsLand()) { return LandAuraBonusOfLand(state, land); }
     if (!state.deck_has_land_aura) { return 0; }
     // Every nonland permanent of a land-Aura game reaches here from the mana-pool walks; only an
-    // untap-target-land source has classes. Ask that first, BEFORE building the 424-byte zeroed
-    // UntapLandHosts (P3: the zeroing was ~1.5% of an Alchemist game). UntapLandHostsOf makes the
-    // same test and returns 0 when it fails, so the answer is unchanged.
+    // untap-target-land source has classes. Ask that first, before constructing an owned host list.
     if (UntapLandSourceDef(state, land) == nullptr) { return 0; }
     UntapLandHosts h;
     if (UntapLandHostsOf(state, land, h) == 0) { return 0; }
-    return h.bonus[0].Total();   // the largest class (an over-count when classes are incomparable)
+    return h.hosts[0].bonus.Total();   // largest bonus total: a projection over alternative hosts
 }
 
 inline int LandAuraColorMask(const GameState& state, const Permanent& land)
@@ -39704,7 +40498,8 @@ inline int LandAuraColorMask(const GameState& state, const Permanent& land)
     UntapLandHosts h;
     int mask = 0;
     for (int k = 0, n = UntapLandHostsOf(state, land, h); k < n; ++k)
-    { mask |= LandAuraColorMaskOfLand(state, *h.host[k]); }
+    { if (const Permanent* host = UntapLandHostAt(state, h, k))
+      { mask |= LandAuraColorMaskOfLand(state, *host); } }
     return mask;
 }
 
@@ -39719,7 +40514,8 @@ inline void LandAuraAddToPool(ManaPool& pool, const GameState& state, const Perm
     if (UntapLandSourceDef(state, land) == nullptr) { return; }   // see LandAuraBonus (P3)
     UntapLandHosts h;
     if (UntapLandHostsOf(state, land, h) == 0) { return; }
-    LandAuraAddToPoolOfLand(pool, state, *h.host[0], chosen);
+    if (const Permanent* host = UntapLandHostAt(state, h, 0))
+    { LandAuraAddToPoolOfLand(pool, state, *host, chosen); }
 }
 
 inline std::vector<const Permanent*> AnyColorLandAuras(const GameState& state, const Permanent& land)
@@ -39729,7 +40525,9 @@ inline std::vector<const Permanent*> AnyColorLandAuras(const GameState& state, c
     if (UntapLandSourceDef(state, land) == nullptr) { return {}; }   // see LandAuraBonus (P3)
     UntapLandHosts h;
     if (UntapLandHostsOf(state, land, h) == 0) { return {}; }
-    return AnyColorLandAurasOfLand(state, *h.host[0]);
+    if (const Permanent* host = UntapLandHostAt(state, h, 0))
+    { return AnyColorLandAurasOfLand(state, *host); }
+    return {};
 }
 
 // The colours a land Aura still IN HAND would add to the board's producible set once it resolves --
@@ -40403,6 +41201,7 @@ inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targ
     SoulfireResult r;
     std::vector<std::string> disp(mvs.size());
     std::vector<int> dead;
+    std::vector<PendingDeathDamage> death_damage;
     for (int slot = 0; slot < n && slot < static_cast<int>(mvs.size()); ++slot)
     {
         const int t   = chosen[slot];
@@ -40430,7 +41229,7 @@ inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targ
             const char* who = (cre.controller_index == controller) ? "your" : "opponent";
             if (capture) { disp[slot] = "→ " + std::string(who) + " " + std::string(cre.card.m_name) + " (" + std::to_string(dmg) + ")"; }
             cre.damage += dmg;
-            if (cre.damage >= cre.EffectiveToughness()) { dead.push_back(t); }
+            if (cre.damage >= cre.EffectiveToughness() && !cre.HasKeyword(Keyword::Indestructible)) { dead.push_back(t); }
         }
     }
 
@@ -40441,10 +41240,12 @@ inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targ
         if (UnearthExileDeferred(state, static_cast<std::size_t>(bi), "would die (lethal damage)", unearth_left))
         { continue; }
         Permanent& cre = state.battlefield[bi];
-        state.players[cre.owner_index].graveyard.push_back(RevealedCard(cre.card));
+        CollectPendingDeathDamage(death_damage, cre);
+        CardOwnersGraveyard(state, cre.card, cre.owner_index).push_back(RevealedCard(cre.card));
         state.battlefield.erase(state.battlefield.begin() + bi);
     }
     FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
 
     if (capture && !flip_nums.empty())
     {
@@ -41688,9 +42489,10 @@ inline int SpendSurplusOnDamageSinks(GameState& state, int controller, const Man
         if (!pay(c)) { SetPermTapped(state, controller, sink, false); continue; }
         // Shivan Gorge: "deals 1 damage to each opponent" -- once per head (2HG = x2, shared pool).
         const int dmg = d->params.tap_damage_each_opponent * gamesetup::OpponentHeads();
-        state.players[1 - controller].life -= dmg;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
-        FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.tap_damage_each_opponent);   // Exquisite Blood
+        const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(dmg));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(1 - controller, dmg);
+        if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.tap_damage_each_opponent); }   // Exquisite Blood
         dealt += dmg;
         if (g_play_event_sink)
         {
@@ -41890,20 +42692,17 @@ inline bool BoardCanProduceColor(const GameState& state, int controller, Color w
 {
     for (const Permanent& p : state.battlefield)
     {
-        if (p.controller_index != controller) { continue; }
+        if (p.controller_index != controller || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d == nullptr) { continue; }
+        if (d == nullptr || d->params.is_land_aura) { continue; }
         for (Color c : EffectiveProduces(state, controller, *d, /*in_hand=*/false))
         { if (c == want) { return true; } }
-        // A wild land Aura ("one mana of any color") makes any COLOUR -- never {C}.
-        if (want != Color::Colorless && d->params.is_land_aura
-            && d->params.land_aura_extra_mana > 0 && d->params.land_aura_produces.empty())
+        // The bonus belongs to the controlled HOST, including a foreign Aura on it. An own Aura
+        // enchanting the opponent's land supplies us nothing. Fetch proxies cannot tap for mana.
+        if (want != Color::Colorless && p.card.IsLand()
+            && (d->params.fetch_land_types.empty() || LandTypeChangedToIsland(state, p))
+            && (LandAuraColorMaskOfLand(state, p) & (1 << static_cast<int>(want))))
         { return true; }
-        if (want != Color::Colorless && d->params.is_land_aura)
-        {
-            // Per PERMANENT: a colour-locked land Aura (Utopia Sprawl) makes only its chosen colour.
-            for (Color c : LandAuraProducesFor(*d, p)) { if (c == want) { return true; } }
-        }
     }
     return false;
 }
@@ -42844,7 +43643,8 @@ inline void CreateClueTokens(GameState& state, int controller, int n)
         token.controller_index  = controller;
         token.owner_index       = controller;
         token.entered_this_turn = true;   // no summoning sickness on an artifact; crackable now
-        token.is_token          = true;
+        token.card.m_origin_head = Card::OriginHead::Legacy;
+    token.is_token          = true;
         state.battlefield.push_back(token);
         FireEtbWatchers(state, controller, static_cast<int>(state.battlefield.size()) - 1);
     }
@@ -42867,7 +43667,8 @@ inline void CreateBloodTokens(GameState& state, int controller, int n)
         token.controller_index  = controller;
         token.owner_index       = controller;
         token.entered_this_turn = true;   // no summoning sickness on an artifact; crackable now
-        token.is_token          = true;
+        token.card.m_origin_head = Card::OriginHead::Legacy;
+    token.is_token          = true;
         state.battlefield.push_back(token);
         FireEtbWatchers(state, controller, static_cast<int>(state.battlefield.size()) - 1);
     }
@@ -43803,11 +44604,6 @@ inline bool TapTutorPutLibraryCandidate(const CardParams& pp, const Card& card)
     return false;
 }
 
-inline bool UntapLandTargetLegal(const GameState& s, const Permanent& q, int controller)
-{
-    return q.card.IsLand() && !LandHasShroud(q, s)
-        && !(q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof));
-}
 
 // The cost of ONE activation at X = x: the printed cost with x per {X} pip folded into GENERIC, and the
 // {X} metadata cleared (the payers pay a flat cost). A cost with no {X} ignores x.
@@ -43939,7 +44735,7 @@ inline void CounterPingKillAt(GameState& state, std::size_t i, const char* why)
     // EXACTLY GameEngine::CheckStateBasedActions' death: the card -- a token too, the graveyard vector
     // receives tokens there -- goes to its OWNER's graveyard (CR 400.3: never another player's; a stolen
     // creature goes home), and Equipment falls off (CR 301.5c). An Aura's link is left as that SBA leaves it.
-    state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+    CardOwnersGraveyard(state, q.card, q.owner_index).push_back(RevealedCard(q.card));
     state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
     for (Permanent& e : state.battlefield)
     {
@@ -43951,7 +44747,7 @@ inline void CounterPingKillAt(GameState& state, std::size_t i, const char* why)
                       "\xE2\x98\xA0 " + q.card.m_name.str() + " dies (" + why + ")");
     }
     OnCreatureDies(state, q.controller_index, q.card, q.is_token,
-                   MinusCountersOn(q), nullptr, DyingCountersTotal(q), q.owner_index);
+                   MinusCountersOn(q), nullptr, DyingCountersTotal(q), q.owner_index, DeathTriggerDamageLki(q));
 }
 
 // The executor SBA's CREATURE-death pass (GameEngine::CheckStateBasedActions), for a rollout site that
@@ -43964,7 +44760,7 @@ inline void CounterPingKillAt(GameState& state, std::size_t i, const char* why)
 // unearthed -- exiled instead: CR 702.84a; callers read it as "the board changed").
 inline int SbaKillDeadCreatures(GameState& state, const char* why)
 {
-    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; };
+    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; DelayedDeathHead death_damage; };
     int total = 0;
     for (;;)
     {
@@ -43976,8 +44772,8 @@ inline int SbaKillDeadCreatures(GameState& state, const char* why)
             if (!CounterPingSbaDead(q, state)) { ++i; continue; }
             if (UnearthExileDeferred(state, i, why, unearth_left)) { continue; }
             died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), DyingCountersTotal(q),
-                             q.owner_index });
-            state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+                             q.owner_index, DeathTriggerDamageLki(q) });
+            CardOwnersGraveyard(state, q.card, q.owner_index).push_back(RevealedCard(q.card));
             state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         }
         FireUnearthedLeaves(state, unearth_left);
@@ -43998,7 +44794,7 @@ inline int SbaKillDeadCreatures(GameState& state, const char* why)
                               "\xE2\x98\xA0 " + d.card.m_name.str() + " dies (" + why + ")");
             }
             OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters, nullptr, d.total_counters,
-                           d.owner);
+                           d.owner, d.death_damage);
         }
         total += static_cast<int>(died.size());
     }
@@ -44053,7 +44849,8 @@ inline int AllCreaturesMinusXLifeCost(const CardDefinition& def, int x)
 inline bool AllCreaturesMinusXLifePayable(const GameState& state, int controller, const CardDefinition& def, int x)
 {
     const int n = AllCreaturesMinusXLifeCost(def, x);
-    return n <= 0 || state.players[static_cast<std::size_t>(controller)].life > n;
+    return n <= 0 || (state.players[static_cast<std::size_t>(controller)].life > n
+        && lifechange::CanPay(state, controller, n));
 }
 inline void PayAllCreaturesMinusXLife(GameState& state, int controller, const CardDefinition& def, int x)
 {
@@ -44061,7 +44858,7 @@ inline void PayAllCreaturesMinusXLife(GameState& state, int controller, const Ca
     if (n <= 0) { return; }
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     const int before = pl.life;
-    pl.life -= n;
+    if (!lifechange::PayNoEvents(state, controller, n)) { return; }
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "life",
@@ -44141,7 +44938,7 @@ inline int ResolveAllCreaturesMinusX(GameState& state, int controller, const Car
                       + std::to_string(x) + " until end of turn");
     }
     const std::string why = def.card.m_name.str() + " -" + std::to_string(x) + "/-" + std::to_string(x);
-    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; };
+    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; DelayedDeathHead death_damage; };
     int total = 0;
     for (;;)
     {
@@ -44153,8 +44950,8 @@ inline int ResolveAllCreaturesMinusX(GameState& state, int controller, const Car
             if (!CounterPingSbaDead(q, state)) { ++i; continue; }
             if (UnearthExileDeferred(state, i, why.c_str(), unearth_left)) { continue; }
             died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), DyingCountersTotal(q),
-                             q.owner_index });
-            state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));   // OWNER's (CR 400.3)
+                             q.owner_index, DeathTriggerDamageLki(q) });
+            CardOwnersGraveyard(state, q.card, q.owner_index).push_back(RevealedCard(q.card));   // OWNER's (CR 400.3)
             state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         }
         FireUnearthedLeaves(state, unearth_left);
@@ -44192,7 +44989,7 @@ inline int ResolveAllCreaturesMinusX(GameState& state, int controller, const Car
         for (const Dead& d : died)
         {
             OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters, nullptr, d.total_counters,
-                           d.owner);
+                           d.owner, d.death_damage);
         }
         total += static_cast<int>(died.size());
     }
@@ -44446,6 +45243,63 @@ inline void ChooseTapFightTargetsAtActivation(const GameState& state, int contro
 // GameState::reflect_armed -- see the header.
 #include "DamageReflection.h"
 
+// One Searing Blood delayed player-damage event. Source LKI/controller are independent
+// of the dead creature's controller. This is later than that creature's death event.
+inline void ResolveDelayedDeathDamageEvent(GameState& state, int damaged_controller, const DelayedDeathNode& node)
+{
+    if (damaged_controller < 0 || damaged_controller > 1 || node.source_controller < 0 || node.source_controller > 1)
+    { throw std::logic_error("invalid delayed-death damage controller"); }
+    if (node.amount <= 0 || dmgrx::GameOver(state)) { return; }
+    NoncombatTriggerScope noncombat_scope(state);
+    const int src = node.source_controller;
+    const int amount = node.amount;
+    const lifechange::LockSnapshot simultaneous_life = lifechange::Snapshot(state);
+    // Purity protects its controller regardless of who controls this old source spell.
+    if (dmgev::PurityProtects(state, damaged_controller))
+    {
+        GainLife(state, damaged_controller, amount, &simultaneous_life);
+        return; // prevented damage is not dealt, not an Incinerator event, not Tamanoa fuel
+    }
+    // These triggers are raised by THIS damage event: retain their count even if a
+    // later gain callback removes a Tamanoa. A Tamanoa that died with the original
+    // creature is already absent and cannot observe this independent later event.
+    const int tamanoa = node.source_lki.IsCreature() ? 0 : dmgev::CountTamanoa(state, src);
+    const int lost = -lifechange::ChangeNoEvents(state, damaged_controller, -amount, &simultaneous_life);
+    if (damaged_controller != state.active_player_index && lost > 0)
+    { state.opponent_lost_life_this_turn = true; }
+    RecordNoncombatDamageToPlayer(state, src, damaged_controller, amount);
+
+    // Lifelink's life gain is a result of damage, BEFORE the life SBA (CR 120.3f).
+    // Its triggered watchers resolve only after that SBA. The lock snapshot belongs
+    // to this single event, never to the earlier death or the whole original spell.
+    int link_gain = 0;
+    if (node.source_lki.HasKeyword(Keyword::Lifelink) && !simultaneous_life.Locked(src)
+        && !PlayersCantGainLifeNow(state) && ((state.cant_gain_life_rest_of_game_mask >> src) & 1u) == 0)
+    {
+        const int replaced = dmgev::ApplyLifegainReplacements(state, src, amount);
+        link_gain = lifechange::ChangeNoEvents(state, src, replaced, &simultaneous_life);
+        state.players[src].life_gained_this_turn += link_gain;
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    { EmitPlayEvent(state.turn_number, "damage", node.source_lki.m_name.str() + ": delayed death trigger -- "
+                    + std::to_string(amount) + " damage to that creature's controller"); }
+    if (state.own_death_live && dmgev::SbaCheckpoint(state)) { return; }
+    if (dmgrx::GameOver(state)) { return; }
+    if (link_gain > 0)
+    {
+        FireLifegainWatchers(state, src, link_gain);
+        if (!g_opp_loss_gains.empty() && g_lifegain_watch_depth == 0) { DrainOppLossGains(state); }
+    }
+    for (int i = 0; i < tamanoa; ++i)
+    {
+        if (dmgrx::GameOver(state)) { return; }
+        GainLife(state, src, amount);
+    }
+    if (lost > 0 && !dmgrx::GameOver(state))
+    { FireOppLifeLossWatchers(state, damaged_controller, lost); }
+}
+
+
 // ==== GRAVEYARD -> BATTLEFIELD SINGLE-TARGET RETURN: the shared helper set ===========================
 // Abiding Grace's end-step mode 2 ("return target creature card with mana value 1 from your graveyard
 // to the battlefield") and Emeria, the Sky Ruin's upkeep ("you may return target creature card from
@@ -44472,7 +45326,7 @@ struct GyReanimateFilter
 
 inline bool GyReanimateEligible(const Card& gc, const GyReanimateFilter& f)
 {
-    if (gc.m_number >= GameState::kFirstTokenNumber) { return false; }
+    if (gc.IsTokenCard()) { return false; }
     const Card& c = ZoneCard(gc);
     if (f.creature && !c.IsCreature()) { return false; }
     const int mv = c.m_mana_cost.ManaValue();
@@ -45184,6 +46038,7 @@ inline void ResolveCounterDestroyArtEnch(GameState& state, int controller, int s
     const bool was_token = q.is_token;
     const int  m1 = MinusCountersOn(q);
     const int  total_counters = DyingCountersTotal(q);
+    const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "ability",
@@ -45192,7 +46047,7 @@ inline void ResolveCounterDestroyArtEnch(GameState& state, int controller, int s
                       + dead.m_name.str());
     }
     if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { return; }
-    if (!q.is_token) { state.players[q.owner_index].graveyard.push_back(RevealedCard(dead)); }
+    if (!q.is_token) { CardOwnersGraveyard(state, dead, q.owner_index).push_back(RevealedCard(dead)); }
     state.battlefield.erase(state.battlefield.begin() + bi);
     for (Permanent& o : state.battlefield)
     {
@@ -45201,9 +46056,10 @@ inline void ResolveCounterDestroyArtEnch(GameState& state, int controller, int s
     }
     if (was_creature)
     {
-        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
     }
+    else { ResolvePendingDeathDamage(state, dead_ctrl, death_damage); }
 }
 
 inline bool ResolveCounterPing(GameState& state, int controller, int source_id, bool ask_human, bool quiet)
@@ -45260,10 +46116,10 @@ inline bool ResolveCounterPing(GameState& state, int controller, int source_id, 
         }
         else
         {
-            state.players[t_player].life -= dmg;
-            if (!to_me) { state.opponent_lost_life_this_turn = true; }
-            state.MarkPlayerDealtDamage(t_player, dmg);   // Needle Drop's damaged-this-turn: ANY damaged player
-            FireOppLifeLossWatchers(state, t_player, dmg);   // Exquisite Blood
+            const int lost = -lifechange::ChangeNoEvents(state, t_player, -dmg);
+            if (!to_me && lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(t_player, dmg);   // damage remains real under a life lock
+            FireOppLifeLossWatchers(state, t_player, lost);   // Exquisite Blood
         }
         dealt = true;
         what  = to_me ? std::string("you") : std::string("the opponent");
@@ -46126,14 +46982,16 @@ inline void ResolveExchangeLifeToughness(GameState& state, int controller, int i
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
     const int T = CombatToughnessOf(state.battlefield[static_cast<std::size_t>(idx)], state);
     const int L = state.players[static_cast<std::size_t>(controller)].life;
+    if (!lifechange::CanSet(state, controller, T)) { return; } // the whole exchange must be possible
     if (T > L && PlayersCantGainLifeNow(state)) { return; }   // can't gain life -> the exchange does nothing
+    if (T > L && ((state.cant_gain_life_rest_of_game_mask >> controller) & 1u)) { return; }
     const int num = state.battlefield[static_cast<std::size_t>(idx)].card.m_number;
     const std::string name = state.battlefield[static_cast<std::size_t>(idx)].card.m_name.str();
     state.battlefield[static_cast<std::size_t>(idx)].card.m_toughness = L;
     if (T > L) { GainLife(state, controller, T - L); }
     else if (T < L)
     {
-        state.players[static_cast<std::size_t>(controller)].life = T;   // a life LOSS, not damage
+        lifechange::SetNoEvents(state, controller, T);   // preflighted life LOSS, not damage
         if (state.dmg_events_armed && controller == state.active_player_index) { dmgev::SbaCheckpoint(state); }
     }
     for (const Permanent& q : state.battlefield)
@@ -46226,10 +47084,10 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             if (ld == nullptr || state.players[controller].life < ld->params.activate_min_life)
             { return false; }
         }
-        if (mode == PermAbilityMode::SacLandSearch)
+        if (mode == PermAbilityMode::SacLandSearch || mode == PermAbilityMode::QuestSacLandSearch)
         {
             const CardDefinition* ld = CardDatabase::Instance().LookupCached(p.card);
-            if (ld == nullptr || state.players[controller].life < ld->params.land_search_activation_life_cost)
+            if (ld == nullptr || !lifechange::CanPay(state, controller, ld->params.land_search_activation_life_cost))
             { return false; }
         }
         if (mode == PermAbilityMode::ThresholdLoot
@@ -46455,6 +47313,7 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
         }
         if (mode == PermAbilityMode::UntapLand)
         {
+            if (p.def_absent || p.pay_sac_eaten) { return false; }
             const CardDefinition* td = CardDatabase::Instance().LookupCached(p.card);
             if (td == nullptr || !td->params.untap_target_land) { return false; }
             const int want = g_tap_target_pump_pin.target;
@@ -46462,7 +47321,7 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             for (const Permanent& q : state.battlefield)
             {
                 if (want != 0 && q.card.m_number != want) { continue; }
-                if (UntapLandTargetLegal(state, q, controller)) { legal = true; break; }
+                if (LiteralUntapLandTargetLegal(state, q, controller, *td)) { legal = true; break; }
             }
             if (!legal) { return false; }
         }
@@ -46901,7 +47760,7 @@ inline void SacrificeSourceAsCost(GameState& state, int controller, int idx)
         if (o.equipped_to      == snum) { o.equipped_to      = 0; }
         if (o.aura_attached_to == snum) { o.aura_attached_to = 0; }
     }
-    if (!tok) { state.players[own].graveyard.push_back(RevealedCard(dead)); }
+    if (!tok) { CardOwnersGraveyard(state, dead, own).push_back(RevealedCard(dead)); }
     FireSacrificeWatchers(state, controller);
     FireLeavesBattlefieldTriggers(state, controller, dead);
 }
@@ -47014,9 +47873,10 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
         {
             // "Each opponent" -- once per head (2HG = x2, shared pool).
             const int dmg = d->params.tap_damage_each_opponent * gamesetup::OpponentHeads();
-            state.players[1 - controller].life -= dmg;
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
-            FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.tap_damage_each_opponent);   // Exquisite Blood
+            const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(dmg));
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(1 - controller, dmg);
+            if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.tap_damage_each_opponent); }   // Exquisite Blood
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
@@ -47160,19 +48020,22 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // "Each opponent" (Scholar of Athreos) is per head, and its gain is "equal to the life
             // lost this way": ONE gain event of the whole amount (CR 119.10), via the helpers.
             const int amt = DrainLossPerActivation(d->params);
-            state.players[1 - controller].life -= amt;
-            state.opponent_lost_life_this_turn = true;
-            if (DrainGainPerActivation(d->params) > 0)
-            { GainLife(state, controller, DrainGainPerActivation(d->params)); }
+            const int lost = -lifechange::ChangeNoEvents(state, 1 - controller, -amt);
+            if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+            const int gain = d->params.drain_each_opponent ? lost : DrainGainPerActivation(d->params);
+            if (gain > 0) { GainLife(state, controller, gain); }
             // Exquisite Blood: one loss event per head for "each opponent", else one; its trigger resolves
             // after this ability, i.e. after the gain above (the Gray Merchant precedent).
-            if (d->params.drain_each_opponent) { FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.drain_amount); }
-            else                               { FireOppLifeLossWatchers(state, 1 - controller, amt); }
+            if (lost > 0)
+            {
+                if (d->params.drain_each_opponent) { FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.drain_amount); }
+                else                             { FireOppLifeLossWatchers(state, 1 - controller, lost); }
+            }
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
                               "\xF0\x9F\x94\xA5 " + src_name + ": opponent loses "
-                              + std::to_string(amt) + " life");
+                              + std::to_string(lost) + " life");
             }
             break;
         }
@@ -47442,8 +48305,12 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
         case PermAbilityMode::SacDraw:
         {
             // "Sacrifice this token" is part of the COST, so the permanent is gone before the draw.
-            state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
-            FireSacrificeWatchers(state, controller);   // a sac cost IS a sacrifice
+            const PendingDeathDamage pending_death{state.battlefield[idx].controller_index,
+                                                     DeathTriggerDamageLki(state.battlefield[idx])};
+            const bool died = !UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed");
+            if (died) { state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx)); }
+            FireSacrificeWatchers(state, controller);
+            if (died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head); }   // a sac cost IS a sacrifice
             TrickDraw(state, controller, 1);
             break;
         }
@@ -47460,9 +48327,16 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // paying {U}; remove it before either player's first draw.
             const Card raw = state.battlefield[static_cast<std::size_t>(idx)].card;
             const int  raw_owner = state.battlefield[static_cast<std::size_t>(idx)].owner_index;
-            state.battlefield.erase(state.battlefield.begin() + idx);
-            state.players[static_cast<std::size_t>(raw_owner)].graveyard.push_back(RevealedCard(raw));
+            const PendingDeathDamage pending_death{state.battlefield[idx].controller_index,
+                                                     DeathTriggerDamageLki(state.battlefield[idx])};
+            const bool died = !UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed");
+            if (died)
+            {
+                state.battlefield.erase(state.battlefield.begin() + idx);
+                CardOwnersGraveyard(state, raw, static_cast<std::size_t>(raw_owner)).push_back(RevealedCard(raw));
+            }
             FireSacrificeWatchers(state, controller);
+            if (died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head); }
             if (g_threshold_loot_target == 0)
             {
                 TrickDraw(state, controller, 3);
@@ -47663,7 +48537,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // the state can move between plan and apply (a pain tap, a gain engine that died).
             if (!PingAllSelfSafe(state, controller, *d)) { break; }
             PerformDamageEachCreatureAndPlayer(state, controller, *d,
-                                               std::max(1, d->params.ping_all_amount));
+                                               std::max(1, d->params.ping_all_amount), /*source_is_spell=*/false);
             break;
         }
         case PermAbilityMode::ActivatedDig:
@@ -47737,26 +48611,34 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // (Haven's own ApplyGraveyardReturnAbility omits that hook -- a pre-existing gap in a
             // deck with no sacrifice watcher. Not copied here.)
             const int per = d->params.sac_lifegain_per_creature;
+            PendingDeathDamage pending_death{};
+            bool source_died = false;
             {
                 const Permanent& sq   = state.battlefield[static_cast<std::size_t>(idx)];
                 const int        snum = sq.card.m_number;
                 const Card       dead = sq.card;
                 const bool       tok  = sq.is_token;
                 const int        own  = sq.owner_index;   // its graveyard (CR 400.3)
-                state.battlefield.erase(state.battlefield.begin() + idx);
-                for (Permanent& o : state.battlefield)   // CR 301.5c, parity with every death path
+                pending_death = {sq.controller_index, DeathTriggerDamageLki(sq)};
+                source_died = !UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed");
+                if (source_died)
                 {
-                    if (o.equipped_to      == snum) { o.equipped_to      = 0; }
-                    if (o.aura_attached_to == snum) { o.aura_attached_to = 0; }
+                    state.battlefield.erase(state.battlefield.begin() + idx);
+                    for (Permanent& o : state.battlefield)   // CR 301.5c, parity with every death path
+                    {
+                        if (o.equipped_to      == snum) { o.equipped_to      = 0; }
+                        if (o.aura_attached_to == snum) { o.aura_attached_to = 0; }
+                    }
+                    // The is_token guard is Bilbo's (see LifeGatedPutCreatures above): a token ceases to
+                    // exist and must not leave a phantom card in the graveyard. Blighted Steppe is never
+                    // a token today; the guard is parity with the sibling case, not speculation about it.
+                    // PUSHED BEFORE the watchers fire, so a "whenever you sacrifice" trigger that reads
+                    // the graveyard sees the card there (CR 701.17b).
+                    if (!tok) { CardOwnersGraveyard(state, dead, own).push_back(RevealedCard(dead)); }
                 }
-                // The is_token guard is Bilbo's (see LifeGatedPutCreatures above): a token ceases to
-                // exist and must not leave a phantom card in the graveyard. Blighted Steppe is never
-                // a token today; the guard is parity with the sibling case, not speculation about it.
-                // PUSHED BEFORE the watchers fire, so a "whenever you sacrifice" trigger that reads
-                // the graveyard sees the card there (CR 701.17b).
-                if (!tok) { state.players[own].graveyard.push_back(RevealedCard(dead)); }
             }
-            FireSacrificeWatchers(state, controller);   // a sac cost IS a sacrifice
+            FireSacrificeWatchers(state, controller);
+            if (source_died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head); }   // a sac cost IS a sacrifice
             // ONE life-gain EVENT of per*N (CR 119.10), never N events of `per`. This is the
             // load-bearing line on the card in THIS deck: Ageless Entity's "that many" wants 2N
             // counters in one trigger, and Nykthos Paragon's "Do this only once each turn" would
@@ -47812,14 +48694,22 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             std::vector<MadnessPending> mq;
             DiscardCardFromHand(state, controller, hi, &mq, src_name);
             ++ap.cards_cycled_or_discarded_this_turn;
+            PendingDeathDamage pending_death{};
+            bool source_died = false;
             // Re-find the token by number (a discard never touches the battlefield, but be exact).
             for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
             {
                 if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == source_id
                     && state.battlefield[static_cast<std::size_t>(i)].controller_index == controller)
-                { state.battlefield.erase(state.battlefield.begin() + i); break; }
+                {
+                    pending_death = {state.battlefield[i].controller_index, DeathTriggerDamageLki(state.battlefield[i])};
+                    source_died = !UnearthExileInstead(state, static_cast<std::size_t>(i), "sacrificed");
+                    if (source_died) { state.battlefield.erase(state.battlefield.begin() + i); }
+                    break;
+                }
             }
             FireSacrificeWatchers(state, controller);   // a sac cost IS a sacrifice
+            if (source_died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head); }
             // MADNESS (A1): above the ability on the stack -- resolves before the draw below.
             ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), src_name);
             if (g_play_event_sink && !g_tap_speculating)
@@ -47879,6 +48769,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             for (Permanent& q : state.battlefield)
             {
                 if (q.card.m_number != target_number || !StealTargetLegal(q, controller)) { continue; }
+                q.declared_attack_member   = false;
                 q.controller_index         = controller;
                 q.gained_control_this_turn = true;
                 const std::string& add = d->params.steal_adds_subtype;
@@ -48279,15 +49170,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
         }
         case PermAbilityMode::UntapLand:
         {
-            const int want = g_tap_target_pump_pin.target;
-            for (Permanent& q : state.battlefield)
-            {
-                if (q.card.m_number != want || !UntapLandTargetLegal(state, q, controller)) { continue; }
-                q.tapped = false;
-                if (g_play_event_sink && !g_tap_speculating)
-                { EmitPlayEvent(state.turn_number, "ability", src_name + ": untap " + q.card.m_name.str()); }
-                break;
-            }
+            ResolveLiteralUntapLand(state, controller, *d, g_tap_target_pump_pin.target);
             break;
         }
         case PermAbilityMode::ReconfigureUnattach:
@@ -48344,7 +49227,13 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             {
                 // Food's sacrifice is part of its activation cost, before the life-gain
                 // ability resolves. Tokens cease to exist and never enter a graveyard.
-                state.battlefield.erase(state.battlefield.begin() + idx);
+                const PendingDeathDamage pending_death{state.battlefield[idx].controller_index,
+                                                         DeathTriggerDamageLki(state.battlefield[idx])};
+                if (!UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed"))
+                {
+                    state.battlefield.erase(state.battlefield.begin() + idx);
+                    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
+                }
             }
             if (amt > 0)
             {
@@ -51320,10 +52209,10 @@ struct ConcreteDeferScope
     GameState* st; int ctrl;
     ConcreteDeferScope(GameState& s, int controller) : st(&s), ctrl(controller)
     { ++g_concrete_defer; }
-    ~ConcreteDeferScope()
+    ~ConcreteDeferScope() noexcept(false)
     {
         --g_concrete_defer;
-        if (g_concrete_defer == 0) { ConcretiseHumanFloat(*st, ctrl, ConcreteSite::Leftover); }
+        if (g_concrete_defer == 0 && ResolutionExitMayDrain()) { ConcretiseHumanFloat(*st, ctrl, ConcreteSite::Leftover); }
     }
     ConcreteDeferScope(const ConcreteDeferScope&)            = delete;
     ConcreteDeferScope& operator=(const ConcreteDeferScope&) = delete;
@@ -52378,20 +53267,22 @@ inline void CrackleHitExtraTargets(GameState& state, int controller, int per_tar
     std::vector<int> order = CrackleExtraTargetOrder(state, controller, per_target_dmg, spell);
     const int n = std::min(count, static_cast<int>(order.size()));
     std::vector<int> dead;
+    std::vector<PendingDeathDamage> death_damage;
     for (int s = 0; s < n; ++s)
     {
         int bi = order[s];
         if (bi == CRACKLE_OPP_FACE2)   // 2HG second head: 5X more into the shared team pool
         {
-            state.players[1 - controller].life -= per_target_dmg;
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, per_target_dmg);
-            FireOppLifeLossWatchers(state, 1 - controller, per_target_dmg);   // Exquisite Blood (head 2)
+            const int lost = -lifechange::ChangeNoEvents(state, 1 - controller, -per_target_dmg);
+            if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(1 - controller, per_target_dmg);
+            FireOppLifeLossWatchers(state, 1 - controller, lost);   // Exquisite Blood (head 2)
             continue;
         }
-        if (bi < 0) { state.players[controller].life -= per_target_dmg; continue; }   // self
+        if (bi < 0) { lifechange::ChangeNoEvents(state, controller, -per_target_dmg); continue; }   // self
         Permanent& cre = state.battlefield[bi];
         cre.damage += per_target_dmg;
-        if (cre.damage >= cre.EffectiveToughness()) { dead.push_back(bi); }
+        if (cre.damage >= cre.EffectiveToughness() && !cre.HasKeyword(Keyword::Indestructible)) { dead.push_back(bi); }
     }
     std::sort(dead.begin(), dead.end(), std::greater<int>());   // descending -> erase stays valid
     std::vector<Permanent> unearth_left;   // unearthed: exiled instead (CR 702.84a)
@@ -52400,10 +53291,12 @@ inline void CrackleHitExtraTargets(GameState& state, int controller, int per_tar
         if (UnearthExileDeferred(state, static_cast<std::size_t>(bi), "would die (lethal damage)", unearth_left))
         { continue; }
         Permanent& cre = state.battlefield[bi];
-        state.players[cre.owner_index].graveyard.push_back(RevealedCard(cre.card));
+        CollectPendingDeathDamage(death_damage, cre);
+        CardOwnersGraveyard(state, cre.card, cre.owner_index).push_back(RevealedCard(cre.card));
         state.battlefield.erase(state.battlefield.begin() + bi);
     }
     FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // Crackle with Power FULL target order, opponent face FIRST (CRACKLE_OPP_FACE), then the extra
@@ -52423,8 +53316,8 @@ inline std::vector<int> CrackleTargetOrder(const GameState& state, int controlle
 
 // Deal Crackle's `per_target_dmg` (= 5X) to an EXPLICIT ordered target list (sentinels per
 // CrackleTargetOrder: -2 opp face, -1 self face, >= 0 creature), then destroy lethal creatures
-// (SBA). Returns true iff the opponent face was among the targets (so the caller can set
-// opponent_lost_life_this_turn only when it actually did). Applying [CRACKLE_OPP_FACE] + the first
+// (SBA). Returns true iff the opponent face was among the targets. The helper records damage
+// independently of its actual life loss; a face hit can leave a locked total unchanged. Applying [CRACKLE_OPP_FACE] + the first
 // N extras is byte-identical to the old "face -= dmg; CrackleHitExtraTargets(N)" path (same order,
 // same SBA), so autonomous resolution is unchanged; human play passes an arbitrary chosen subset.
 inline bool CrackleApplyTargets(GameState& state, int controller, int per_target_dmg,
@@ -52433,19 +53326,23 @@ inline bool CrackleApplyTargets(GameState& state, int controller, int per_target
     bool hit_opp = false;
     if (per_target_dmg <= 0) { return hit_opp; }
     std::vector<int> dead;
+    std::vector<PendingDeathDamage> death_damage;
     for (int t : targets)
     {
         if (t == CRACKLE_OPP_FACE || t == CRACKLE_OPP_FACE2)   // either head -> the shared team pool
         {
-            state.players[1 - controller].life -= per_target_dmg; hit_opp = true;
-            FireOppLifeLossWatchers(state, 1 - controller, per_target_dmg);   // Exquisite Blood: one per head targeted
+            const int lost = -lifechange::ChangeNoEvents(state, 1 - controller, -per_target_dmg);
+            hit_opp = true;
+            if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(1 - controller, per_target_dmg);
+            FireOppLifeLossWatchers(state, 1 - controller, lost);   // Exquisite Blood: one per head targeted
         }
-        else if (t == CRACKLE_SELF_FACE) { state.players[controller].life -= per_target_dmg; }
+        else if (t == CRACKLE_SELF_FACE) { lifechange::ChangeNoEvents(state, controller, -per_target_dmg); }
         else if (t >= 0 && t < static_cast<int>(state.battlefield.size()))
         {
             Permanent& cre = state.battlefield[t];
             cre.damage += per_target_dmg;
-            if (cre.damage >= cre.EffectiveToughness()) { dead.push_back(t); }
+            if (cre.damage >= cre.EffectiveToughness() && !cre.HasKeyword(Keyword::Indestructible)) { dead.push_back(t); }
         }
     }
     std::sort(dead.begin(), dead.end(), std::greater<int>());   // descending -> erase stays valid
@@ -52455,10 +53352,12 @@ inline bool CrackleApplyTargets(GameState& state, int controller, int per_target
         if (UnearthExileDeferred(state, static_cast<std::size_t>(bi), "would die (lethal damage)", unearth_left))
         { continue; }
         Permanent& cre = state.battlefield[bi];
-        state.players[cre.owner_index].graveyard.push_back(RevealedCard(cre.card));
+        CollectPendingDeathDamage(death_damage, cre);
+        CardOwnersGraveyard(state, cre.card, cre.owner_index).push_back(RevealedCard(cre.card));
         state.battlefield.erase(state.battlefield.begin() + bi);
     }
     FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
     return hit_opp;
 }
 
@@ -53293,6 +54192,8 @@ inline void CommitPaySacSacrifices(GameState& state, int controller)
     const bool verify  = PaySacVerifyEnabled();
     g_paysac_cracked = false;
     if (!cracked && !verify) { return; }
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
         const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
@@ -53315,9 +54216,13 @@ inline void CommitPaySacSacrifices(GameState& state, int controller)
                         p.card.m_name.str().c_str());
                 }
             }
+            if (UnearthExileDeferred(state, static_cast<std::size_t>(i), "sacrificed for mana", unearth_left)) { continue; }
+            CollectPendingDeathDamage(death_damage, p);
             state.battlefield.erase(state.battlefield.begin() + i);
         }
     }
+    FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // §2a FRESH-HOLD (USER doctrine 2026-08-12, strict-bar fix 2026-08-25): a magnetless Gold Rush is
@@ -55698,10 +56603,10 @@ inline std::vector<std::vector<EotPutStep>> EotPutOptions(const GameState& t, bo
 // only when a put happened, so every flip-only window (every morph deck) is unchanged.
 inline void EotWindowEndOfTurnReset(GameState& state)
 {
+    delayeddeath::Expire(state);
     for (Permanent& p : state.battlefield)
     {
         p.damage                = 0;
-        p.pending_death_trigger = 0;
         p.temp_power_bonus      = 0;
         p.temp_tough_bonus      = 0;
         p.temp_base_set         = false;
@@ -56179,6 +57084,8 @@ inline const std::vector<Color>& EffectiveProducesFor(const GameState& state, in
                                                       const CardDefinition& def,
                                                       const Permanent* perm, bool in_hand)
 {
+    if (NativeUntapPreparationRequired(state, def))
+    { static const std::vector<Color> none; return none; }
     if (perm != nullptr && LandTypeChangedToIsland(state, *perm))
     {
         static const std::vector<Color> kIslandBlue{ Color::Blue };
@@ -57047,6 +57954,7 @@ inline void AddLensMana(ManaPool& pool, const GameState& state, const Permanent&
 inline void AddSourceToPool(ManaPool& pool, const GameState& state, const CardDefinition& def,
                             int yield_override, const Permanent* perm)
 {
+    if (NativeUntapPreparationRequired(state, def)) { return; }
     if (!(perm != nullptr && LandTypeChangedToIsland(state, *perm))
         && !dmgev::CanPayManaTapLife(state, state.active_player_index, def)) { return; }
     // SNOW provenance choke point (see ManaPool::snow_units): every unit this source adds is
@@ -57096,7 +58004,7 @@ inline void AddSourceToPool(ManaPool& pool, const GameState& state, const CardDe
         // Growth's {G}) yields whichever the PAYER picks, so this projection credits the largest
         // class as `wild` -- the over-approximation of every class, never an under-count (see
         // UntapLandHostsOf). One class (or a land) credits its exact typed bonus as before.
-        if (!perm->card.IsLand() && UntapLandHostCount(state, *perm) > 1) { pool.wild += aura_bonus; }
+        if (!perm->card.IsLand() && UntapLandHostBonusesVary(state, *perm)) { pool.wild += aura_bonus; }
         else { LandAuraAddToPool(pool, state, *perm); }
     }
     // A type-setting effect replaces the land's printed mana abilities with the Island
@@ -57986,7 +58894,8 @@ inline void SpendFloatingTowardCost(ManaPool& reserve, ManaCost& cost, bool keep
 // PRINTED CardDefinition (hand placeholders carry no types), so a Metallic Mimic in hand is a
 // Shapeshifter, not a Pirate -- its chosen type exists only on the battlefield (Scryfall ruling).
 // Inert (false) for a card without the param; callers gate on it first.
-inline bool CanRevealForAdditionalCost(const GameState& state, const CardDefinition& def)
+inline bool CanRevealForAdditionalCost(const GameState& state, const CardDefinition& def,
+                                       int announced_number = -1)
 {
     const std::string& want = def.params.reveal_or_pay_subtype;
     if (want.empty()) { return false; }
@@ -57994,7 +58903,12 @@ inline bool CanRevealForAdditionalCost(const GameState& state, const CardDefinit
     for (const Card& c : state.ActivePlayer().hand)
     {
         if (c.m_is_staged) { continue; }
-        if (!self_skipped && c.m_name == def.card.m_name) { self_skipped = true; continue; }
+        if (announced_number >= 0)
+        {
+            if (c.m_number == announced_number) { continue; }
+        }
+        else if (!self_skipped && c.m_name == def.card.m_name)
+        { self_skipped = true; continue; }
         const CardDefinition* cdef = CardDatabase::Instance().LookupCached(c);
         if (cdef && CardHasSubtype(cdef->card, want)) { return true; }
     }
@@ -58145,6 +59059,9 @@ inline bool LandWouldEnterTapped(const GameState& state, const CardDefinition& d
     // same function -- if the two disagreed, the plan's mana and the realised mana would diverge.
     if (pp.etb_pay_life_to_untap > 0)
     {
+        // Legality precedes the provider's ordering/restriction hook: it cannot authorize
+        // a forbidden positive payment, including a stale pinned untapped entry.
+        if (!lifechange::CanPay(state, ctrl, pp.etb_pay_life_to_untap)) { return true; }
         const bool heur = allow_pay_life
                        && state.players[static_cast<std::size_t>(ctrl)].life > pp.etb_pay_life_to_untap
                        && !ShockPayDominatedOffTurn(state, ctrl);   // Blood Sun step 7 (own death; inert elsewhere)
@@ -58225,7 +59142,8 @@ inline bool LandEntryHasChoice(const GameState& state, const CardDefinition& def
     if (LandNonManaAbilitiesSuppressed(state)) { return false; }   // BLOOD SUN (G1): nothing to choose
     if (GateEntersUntappedByGond(state, def, ctrl)) return false;
     if (pp.etb_pay_life_to_untap > 0)
-        return state.players[static_cast<std::size_t>(ctrl)].life > pp.etb_pay_life_to_untap;
+        return state.players[static_cast<std::size_t>(ctrl)].life > pp.etb_pay_life_to_untap
+            && lifechange::CanPay(state, ctrl, pp.etb_pay_life_to_untap);
     // Fortified Beachhead with a Soldier already controlled: forced untapped, the reveal is moot.
     if (LandControlUntapMet(state, def, ctrl)) return false;
     if (!pp.etb_untap_reveal_subtypes.empty()) return LandCanReveal(state, def, ctrl);
@@ -58234,12 +59152,11 @@ inline bool LandEntryHasChoice(const GameState& state, const CardDefinition& def
 
 // Apply the on-entry cost for a land the controller chose to enter UNTAPPED. Only a shock land has a
 // payable cost (its life); a reveal land pays nothing (revealing is free); a plain land is a no-op.
-inline void ApplyLandUntapPayment(GameState& state, const CardDefinition& def, int controller = -1)
+inline bool ApplyLandUntapPayment(GameState& state, const CardDefinition& def, int controller = -1)
 {
-    if (LandNonManaAbilitiesSuppressed(state)) { return; }   // BLOOD SUN (G1): a shock's "as enters" is gone
-    if (def.params.etb_pay_life_to_untap > 0)
-        state.players[static_cast<std::size_t>(LandEntryController(state, controller))].life
-            -= def.params.etb_pay_life_to_untap;
+    if (LandNonManaAbilitiesSuppressed(state)) { return true; } // no ability, no payment
+    return def.params.etb_pay_life_to_untap <= 0
+        || lifechange::PayNoEvents(state, LandEntryController(state, controller), def.params.etb_pay_life_to_untap);
 }
 
 // Decides whether a land enters tapped and applies any "as this land enters" payment (shock life).
@@ -58253,7 +59170,8 @@ inline bool LandEntersTapped(GameState& state, const CardDefinition& def, bool a
 {
     const int ctrl = LandEntryController(state, controller);
     bool tapped = LandWouldEnterTapped(state, def, allow_pay_life, ctrl);
-    if (!tapped && !GateEntersUntappedByGond(state, def, ctrl)) { ApplyLandUntapPayment(state, def, ctrl); }
+    if (!tapped && !GateEntersUntappedByGond(state, def, ctrl)
+        && !ApplyLandUntapPayment(state, def, ctrl)) { tapped = true; }
     return tapped;
 }
 
@@ -58425,7 +59343,8 @@ inline ManaCost EffectiveCyclingCostFor(const GameState& state, const CardDefini
 inline bool CyclingLifePayable(const GameState& state, int controller, const CardDefinition& def)
 {
     const int n = def.params.cycling_life_cost;
-    return n <= 0 || state.players[static_cast<std::size_t>(controller)].life > n;
+    return n <= 0 || (state.players[static_cast<std::size_t>(controller)].life > n
+        && lifechange::CanPay(state, controller, n));
 }
 
 // Mana half affordable from `pool` (on the Fluctuator-reduced cost) AND life half payable. The one
@@ -58446,7 +59365,7 @@ inline void PayCyclingLife(GameState& state, int controller, const CardDefinitio
     if (n <= 0) { return; }
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     const int before = pl.life;
-    pl.life -= n;
+    if (!lifechange::PayNoEvents(state, controller, n)) { return; }
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "life",
@@ -58522,15 +59441,16 @@ inline void FireCycleWatchers(GameState& state, int controller)
         const int dmg    = wd->params.cycle_trigger_damage_each_opponent
                              * gamesetup::OpponentHeads();
         const int before = state.players[opp].life;
-        state.players[opp].life -= dmg;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
-        FireOppLifeLossWatchersEachHead(state, opp, wd->params.cycle_trigger_damage_each_opponent);   // Exquisite Blood
+        const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(dmg));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(opp, dmg);
+        if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, opp, wd->params.cycle_trigger_damage_each_opponent); }   // Exquisite Blood
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "damage",
                           w.card.m_name.str() + " (cycle trigger): " + std::to_string(dmg)
                           + " to opponent (" + std::to_string(before)
-                          + "\xE2\x86\x92" + std::to_string(before - dmg) + ")");
+                          + "\xE2\x86\x92" + std::to_string(before - damage_lost) + ")");
         }
     }
 }
@@ -58700,11 +59620,13 @@ inline void ApplyTopDisposition(GameState& state, std::vector<Card>& looked,
     // Place the on-top sequence so top_seq[0] ends up at the very top (drawn first).
     for (std::vector<int>::reverse_iterator it = top_seq.rbegin(); it != top_seq.rend(); ++it)
     { ap.library.insert(ap.library.begin(), std::move(looked[*it])); }
-    // Cards not kept on top: Scry -> library bottom, Surveil -> graveyard (in look order).
+    // Cards not kept on top form one event; legacy shuffles also wait for all moves.
+    GyShuffleBatch graveyard_batch(state);
     for (int i = 0; i < m; ++i)
     {
         if (on_top[i]) { continue; }
-        if (kind == LookKind::Surveil) { ap.graveyard.push_back(std::move(looked[i])); }
+        if (kind == LookKind::Surveil)
+        { EnterCardOwnersGraveyard(state, state.active_player_index, std::move(looked[i])); }
         else                           { ap.library.push_back(std::move(looked[i])); ap.library.NoteBottomed(); }
     }
 }
@@ -59861,7 +60783,8 @@ inline void LookTopExileReorder(GameState& state, int target_player, int n, cons
     {
         if (!on_top[static_cast<std::size_t>(i)]) { state.exile.push_back(std::move(looked[static_cast<std::size_t>(i)])); }
     }
-    if (opp && lib.empty()) { state.opponent_decked = true; }
+    if (opp && lib.empty() && opponentdeck::ProjectsEmptyLibraryLoss(state))
+    { state.opponent_decked = true; }
 }
 
 // Mirri's Guile: "At the beginning of your upkeep, you may look at the top three cards of your
@@ -61472,7 +62395,7 @@ inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, 
     else if (pain_land && KarooFloatPainlandOwedOn() && FloatLineOwedColour(state, controller, *d, p))
     {
         pain_paid = d->params.tap_self_damage;   // KarooBounceFloatable refused an armed damage-event board
-        state.players[controller].life -= pain_paid;
+        lifechange::ChangeNoEvents(state, controller, -pain_paid);
     }
     else if (plain_c) { state.floating_mana.Add(Color::Colorless, 1); }
     else if (!FloatLineOwedColour(state, controller, *d, p))
@@ -61905,6 +62828,7 @@ inline void GainControlOfPermanent(GameState& state, int idx, int new_controller
 {
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
     Permanent& q = state.battlefield[static_cast<std::size_t>(idx)];
+    if (q.controller_index != new_controller) { q.declared_attack_member = false; }
     q.controller_index         = new_controller;
     q.gained_control_this_turn = true;
     q.skip_next_untap          = false;
@@ -62324,8 +63248,11 @@ inline void SacrificeSagaAt(GameState& state, int idx)
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
     Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
     if (p.card.IsCreature()) { SacrificePermanentAt(state, p.controller_index, idx); return; }
-    state.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));
+    const PendingDeathDamage pending_death{p.controller_index, DeathTriggerDamageLki(p)};
+    if (UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed")) { return; }
+    CardOwnersGraveyard(state, p.card, p.owner_index).push_back(RevealedCard(p.card));
     state.battlefield.erase(state.battlefield.begin() + idx);
+    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
 }
 
 // Drain the pending Saga-enter queue. CR 714.2a puts the first lore counter on AS the Saga enters
@@ -62441,6 +63368,18 @@ struct LandEntryPinScope
     LandEntryPinScope(const LandEntryPinScope&)            = delete;
     LandEntryPinScope& operator=(const LandEntryPinScope&) = delete;
 };
+// An explicit fetched shock decision is distinct from colour/pay/sacrifice pins.
+// Armed only by the priority resolution host; ordinary search callers stay Natural.
+inline thread_local int g_land_search_shock_choice = -1;
+struct LandSearchShockChoiceScope
+{
+    int previous;
+    explicit LandSearchShockChoiceScope(int choice) : previous(g_land_search_shock_choice)
+    { g_land_search_shock_choice = choice; }
+    ~LandSearchShockChoiceScope() { g_land_search_shock_choice = previous; }
+    LandSearchShockChoiceScope(const LandSearchShockChoiceScope&) = delete;
+    LandSearchShockChoiceScope& operator=(const LandSearchShockChoiceScope&) = delete;
+};
 // Does this land make an as-enters CHOICE that the land-entry pin carries (a colour or pay/sacrifice)?
 // Mariposa's rad choice is NOT included: it keeps its own Plan::rad_mode post-pass and default.
 inline bool LandHasEntryPinChoice(const CardDefinition& def)
@@ -62468,7 +63407,8 @@ inline bool LandShockPayPinned(const GameState& state, const CardDefinition& def
     if (LandNonManaAbilitiesSuppressed(state)) { return false; }
     const int ctrl = state.active_player_index;
     if (GateEntersUntappedByGond(state, def, ctrl)) { return false; }
-    return state.players[static_cast<std::size_t>(ctrl)].life > def.params.etb_pay_life_to_untap;
+    return state.players[static_cast<std::size_t>(ctrl)].life > def.params.etb_pay_life_to_untap
+        && lifechange::CanPay(state, ctrl, def.params.etb_pay_life_to_untap);
 }
 inline int TakeLandEntryPin(const CardDefinition& def)
 {
@@ -62910,8 +63850,7 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
         const bool untapped = (*g_play_land_entry_chooser)(
             state, ctrl, def.card.m_name.str(),
             def.params.etb_pay_life_to_untap, def.params.etb_untap_reveal_subtypes, heuristic_untapped);
-        if (untapped) { ApplyLandUntapPayment(state, def, ctrl); }
-        tapped = !untapped;
+        tapped = !untapped || !ApplyLandUntapPayment(state, def, ctrl);
     }
     else { tapped = LandEntersTapped(state, def, true, ctrl); }
     // The land-entry pin (colour / pay) for THIS entry, taken before anything below can enter another land.
@@ -62927,7 +63866,7 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
     {
         Card gone = def.card;
         if (card_number >= 0) { gone.m_number = card_number; }
-        state.players[static_cast<std::size_t>(ctrl)].graveyard.push_back(RevealedCard(gone));
+        CardOwnersGraveyard(state, gone, static_cast<std::size_t>(ctrl)).push_back(RevealedCard(gone));
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "land",
@@ -64006,10 +64945,12 @@ inline void FireScryWatchers(GameState& state)
 inline void PerformFetch(GameState& state, int controller_index,
                          const CardParams& fetch_pp, const std::string& target_name = "")
 {
+    // Collapse callers check this before leaving the source zone or committing the sacrifice.
+    // Recheck here for direct/stale callers, before watchers, search pins or shuffle change.
+    if (!lifechange::PayNoEvents(state, controller_index, 1)) { return; }
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
     Player& ap = state.players[controller_index];
-    ap.life -= 1;   // pay 1 life (irrelevant vs a passive opponent, but faithful)
     // "Sacrifice this land" is the OTHER half of the activation cost, and it is a real sacrifice
     // even though this engine collapses the fetchland's own battlefield stay to nothing (see the
     // card's bracket note: it never enters, so it never taps). A sacrifice-watcher must still see
@@ -64027,7 +64968,7 @@ inline void PerformFetch(GameState& state, int controller_index,
         std::vector<std::string> cands;
         // A fetch_hold_human_only fetchland (Misty Rainforest) keeps the legacy list in autonomous play.
         if (fetch_pp.land_search_activation_cost.has_value() && !LegacyFetchImmediateOn()
-            && !(fetch_pp.fetch_hold_human_only && !HumanPlayActive()))
+            && !(fetch_pp.fetch_hold_human_only && !HumanPlayActive() && !state.triad_rules_observable))
         {
             for (const std::vector<std::string>& pick : LandSearchPicksMemo(state, controller_index, LandSearchSpecOf(fetch_pp)))
             { if (!pick.empty()) { cands.push_back(pick.front()); break; } }
@@ -64183,9 +65124,16 @@ inline void PerformSacrificeLandCost(GameState& state, const std::string& spell_
     }
     if (idx >= 0)
     {
-        state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
-        state.battlefield.erase(state.battlefield.begin() + idx);
-        FireSacrificeWatchers(state, state.active_player_index);   // Slaughter-Priest
+        const PendingDeathDamage pending_death{
+            state.battlefield[idx].controller_index, DeathTriggerDamageLki(state.battlefield[idx])};
+        const bool died = !UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed");
+        if (died)
+        {
+            state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
+            state.battlefield.erase(state.battlefield.begin() + idx);
+        }
+        FireSacrificeWatchers(state, state.active_player_index);
+        if (died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head); }   // Slaughter-Priest
     }
 }
 
@@ -64197,6 +65145,7 @@ inline void PerformSacrificeLandCost(GameState& state, const std::string& spell_
 inline void SacrificeLandAt(GameState& state, int controller, int idx)
 {
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
+    const PendingDeathDamage pending_death{state.battlefield[static_cast<std::size_t>(idx)].controller_index, DeathTriggerDamageLki(state.battlefield[static_cast<std::size_t>(idx)])};
     const Card dead     = state.battlefield[static_cast<std::size_t>(idx)].card;
     const int  dead_num = dead.m_number;
     for (Permanent& q : state.battlefield)
@@ -64204,9 +65153,12 @@ inline void SacrificeLandAt(GameState& state, int controller, int idx)
         if (dead_num != 0 && q.equipped_to      == dead_num) { q.equipped_to      = 0; }
         if (dead_num != 0 && q.aura_attached_to == dead_num) { q.aura_attached_to = 0; }
     }
+    if (UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed"))
+    { FireSacrificeWatchers(state, controller); return; }
     state.players[state.battlefield[static_cast<std::size_t>(idx)].owner_index].graveyard.push_back(RevealedCard(dead));
     state.battlefield.erase(state.battlefield.begin() + idx);
-    FireSacrificeWatchers(state, controller);   // Slaughter-Priest ("whenever you sacrifice ...")
+    FireSacrificeWatchers(state, controller);
+    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);   // Slaughter-Priest ("whenever you sacrifice ...")
 }
 
 // WHICH land a "sacrifice a <subtype>" cost or replacement eats (Lake of the Dead's entry replacement
@@ -64968,8 +65920,9 @@ inline void PerformSacrificeCreatureCost(GameState& state, const std::string& sp
     const bool was_tok = state.battlefield[idx].is_token;
     const int  dead_m1 = MinusCountersOn(state.battlefield[idx]);
     const int  dead_total = DyingCountersTotal(state.battlefield[idx]);
+    const DelayedDeathHead death_damage = DeathTriggerDamageLki(state.battlefield[idx]);
     const int  dead_owner = state.battlefield[idx].owner_index;
-    state.players[dead_owner].graveyard.push_back(RevealedCard(dead));
+    CardOwnersGraveyard(state, dead, dead_owner).push_back(RevealedCard(dead));
     state.battlefield.erase(state.battlefield.begin() + idx);
     if (g_play_event_sink && !g_tap_speculating)
     {
@@ -64977,7 +65930,7 @@ inline void PerformSacrificeCreatureCost(GameState& state, const std::string& sp
                       "\xF0\x9F\x94\xAA " + spell_name + " -- sacrificed " + dead.m_name.str());
     }
     FireSacrificeWatchers(state, active);   // Slaughter-Priest (a sac cost IS a sacrifice)
-    OnCreatureDies(state, active, dead, was_tok, dead_m1, nullptr, dead_total, dead_owner);
+    OnCreatureDies(state, active, dead, was_tok, dead_m1, nullptr, dead_total, dead_owner, death_damage);
 }
 
 // ===== SHADOWBORN INT-2: THE DEMON TRIGGERS (Reaper from the Abyss, Abhorrent Overlord, Sire of Insanity)
@@ -65269,6 +66222,7 @@ inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
         const bool was_token = q.is_token;
         const int  m1        = MinusCountersOn(q);
         const int  total_counters = DyingCountersTotal(q);
+        const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "trigger",
@@ -65277,14 +66231,14 @@ inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
                           + dead.m_name.str());
         }
         if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { continue; }
-        state.players[q.owner_index].graveyard.push_back(RevealedCard(dead));
+        CardOwnersGraveyard(state, dead, q.owner_index).push_back(RevealedCard(dead));
         state.battlefield.erase(state.battlefield.begin() + bi);
         for (Permanent& o : state.battlefield)
         {
             if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
             if (o.aura_attached_to == dead.m_number) { o.aura_attached_to = 0; }
         }
-        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != me) { FireOppCreatureDies(state, dead_ctrl); }
     }
 }
@@ -65541,6 +66495,7 @@ inline void PerformUpkeepDestroyLeastPower(GameState& state)
         const bool was_token  = q.is_token;
         const int  m1         = MinusCountersOn(q);
         const int  total_counters = DyingCountersTotal(q);
+        const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "trigger",
@@ -65549,14 +66504,14 @@ inline void PerformUpkeepDestroyLeastPower(GameState& state)
                           + dead.m_name.str());
         }
         if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { continue; }
-        if (!was_token) { state.players[dead_owner].graveyard.push_back(RevealedCard(dead)); }
+        if (!was_token) { CardOwnersGraveyard(state, dead, dead_owner).push_back(RevealedCard(dead)); }
         state.battlefield.erase(state.battlefield.begin() + bi);
         for (Permanent& o : state.battlefield)
         {
             if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
             if (o.aura_attached_to == dead.m_number) { o.aura_attached_to = 0; }
         }
-        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != me) { FireOppCreatureDies(state, dead_ctrl); }
     }
     DropOfHoneyStateCheck(state);
@@ -65764,17 +66719,27 @@ inline int DepletionCountersOn(const Permanent& source)
 // and tap self-damage); on failure it leaves `state` exactly as it found it. Intended to
 // run ONLY after the greedy fails, so every payment the greedy already solves stays
 // byte-identical. `floating` carries mana produced-but-unconsumed down the recursion.
-// Hash for the failure-memo key (active player's tapped-source bitmask, packed floating pool).
+// The legacy mask/pool key is sufficient only while tap order cannot change
+// live life locks. Keep the full payment-state identity as a separate word,
+// latched on for an entire request that starts with a life-lock definition.
+struct TapBacktrackMemoKey
+{
+    std::uint64_t first = 0, second = 0;
+    std::uint64_t payment_state = 0;
+    bool operator==(const TapBacktrackMemoKey&) const = default;
+};
 struct TapBacktrackMemoHash
 {
-    std::size_t operator()(const std::pair<std::uint64_t, std::uint64_t>& p) const
+    std::size_t operator()(const TapBacktrackMemoKey& p) const
     {
-        return std::hash<std::uint64_t>{}(p.first)
+        const std::size_t legacy = std::hash<std::uint64_t>{}(p.first)
              ^ (std::hash<std::uint64_t>{}(p.second) * 1099511628211ull);
+        if (p.payment_state == 0) { return legacy; }
+        return legacy ^ (std::hash<std::uint64_t>{}(p.payment_state) * 0x9E3779B97F4A7C15ull);
     }
 };
 using TapBacktrackMemo =
-    std::unordered_set<std::pair<std::uint64_t, std::uint64_t>, TapBacktrackMemoHash>;
+    std::unordered_set<TapBacktrackMemoKey, TapBacktrackMemoHash>;
 
 // Backtracker-entry counter (MTG_TAP_STATS, off by default = zero cost). Counts top-level
 // TapForCostBacktrack invocations -- i.e. how often the greedy stranded and fell to the exponential
@@ -66129,7 +67094,7 @@ inline int SourceMaxNet(const Permanent& perm, const CardDefinition& def)
     return SourceMaxNet(def);
 }
 
-// LAND-AURA FOLD: (host card number -> summed land_aura_extra_mana) over `controller`'s land auras,
+// LAND-AURA FOLD: (host card number -> summed land_aura_extra_mana) over every live land Aura,
 // collected in ONE pass. LandAuraBonus is itself a full battlefield scan, so calling it per source
 // turns a bound over k sources into an O(n*k) walk -- which is exactly what EldraziDisplacerFlicker
 // is (four Wild Growth, four Overgrowth, four Fertile Ground, four Trace of Abundance), and what
@@ -66140,9 +67105,11 @@ inline void CollectLandAuraFold(const GameState& state, int controller,
                                 std::vector<std::pair<int, int>>& out)
 {
     out.clear();
+    // Source readers still require their own controlled physical host. Keeping all attachment keys
+    // here preserves the single pass; an Aura on another player's land cannot match an own source.
     for (const Permanent& a : state.battlefield)
     {
-        if (a.aura_attached_to == 0 || a.controller_index != controller) { continue; }
+        if (a.aura_attached_to == 0 || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (!ad || !ad->params.is_land_aura) { continue; }
         bool merged = false;
@@ -66171,7 +67138,7 @@ inline void CollectLandAuraFold(const GameState& state, int controller,
 }
 
 // LandAuraBonus read out of a fold instead of by rescanning the battlefield. Identical value: the
-// fold sums exactly the (attached, same-controller, is_land_aura) permanents LandAuraBonus sums,
+// fold sums exactly the (attached, live, is_land_aura) permanents LandAuraBonus sums,
 // and the host test is the same m_number match. An EMPTY fold therefore also means "credit no aura"
 // -- which the fail-fast's cheap first arm uses deliberately (see PaymentManaCovers).
 inline int LandAuraBonusFolded(const std::vector<std::pair<int, int>>& fold, const Permanent& land)
@@ -67079,6 +68046,8 @@ bool TapForCostBacktrack(GameState& state, const ManaCost& cost,
 inline void SacrificeDepletedLands(GameState& state)
 {
     bool sacked = false;
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     for (std::vector<Permanent>::iterator it = state.battlefield.begin();
          it != state.battlefield.end(); )
     {
@@ -67094,6 +68063,10 @@ inline void SacrificeDepletedLands(GameState& state)
         }
         if (depleted)
         {
+            const auto at = it - state.battlefield.begin();
+            if (UnearthExileDeferred(state, static_cast<std::size_t>(at), "sacrificed (depleted)", unearth_left))
+            { it = state.battlefield.begin() + at; sacked = true; continue; }
+            CollectPendingDeathDamage(death_damage, *it);
             state.players[it->owner_index].graveyard.push_back(it->card);
             it = state.battlefield.erase(it);
             sacked = true;
@@ -67104,6 +68077,8 @@ inline void SacrificeDepletedLands(GameState& state)
     // the Remote Farm that just ran out of counters goes to the graveyard in the same SBA pass.
     // Both worlds run this function at their existing sack points; no-op unless a land was sacked.
     if (sacked) { SweepOrphanedAuras(state); }
+    FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // Fires prowess triggers for all Prowess creatures the active player controls.
@@ -67567,7 +68542,8 @@ inline bool ReturnPermanentToOwnersHand(GameState& state, int bf_index, const st
     if (bf_index < 0 || bf_index >= static_cast<int>(state.battlefield.size())) { return false; }
     const Permanent p = state.battlefield[static_cast<std::size_t>(bf_index)];
     const int num = p.card.m_number;
-    const bool ceases = p.is_token || num >= GameState::kFirstOppSpawnNumber;
+    const bool ceases = p.is_token || (p.card.m_origin_head == Card::OriginHead::Legacy
+        && num >= GameState::kFirstOppSpawnNumber);
     if (!src_name.empty() && g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "trigger",
@@ -67590,11 +68566,11 @@ inline bool ReturnPermanentToOwnersHand(GameState& state, int bf_index, const st
         if (!p.copy_printed_name.empty())
         {
             const CardDefinition* printed = CardDatabase::Instance().Lookup(p.copy_printed_name.str());
-            if (printed) { returned = printed->card; returned.m_number = num; }
+            if (printed) { returned = printed->card; returned.PreservePhysicalIdentityFrom(p.card); }
         }
         returned.m_is_staged     = false;
         returned.m_staged_expiry = 0;
-        EnterHand(state, p.owner_index, returned, HandEntryReason::Bounce);
+        EnterCardOwnersHand(state, p.owner_index, returned, HandEntryReason::Bounce);
     }
     for (Permanent& q : state.battlefield)
     {
@@ -67847,7 +68823,7 @@ inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const Ca
     // not cast, exactly as an Aura with no host. [Disclosed gap: "cascade into Remand on the cascading
     // spell" is a legal line this engine cannot express; no Remand deck runs a free-cast walk.]
     if (pp.counters_target_spell_to_hand || pp.counters_target_spell_to_graveyard) { return false; }
-    if (pp.is_aura) { return !LegalEnchantTargets(s, controller, pp).empty(); }
+    if (pp.is_aura) { return !LegalEnchantTargets(s, controller, pp, &d).empty(); }
     if (pp.attach_target_equipment) { return AttachSpellCastLegal(s, controller); }
     if (pp.bounce_opponent_nonland_permanent)
     { return OpponentNonlandTargetIndex(s, controller, 0) >= 0
@@ -68373,6 +69349,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     const int num = p.card.m_number;
     std::string k = p.card.m_name.str();
     if (p.upkeep_sac_tutor_source) { k += "|dothsource#" + std::to_string(p.card.m_number); }
+    if (p.declared_attack_member) { k += "|declared#" + std::to_string(p.card.m_number); }
     auto add = [&k](long long v) { k += '|'; k += std::to_string(v); };
     if (!p.copy_printed_name.empty()) { k += "|cp:" + p.copy_printed_name.str(); }
     add(p.owner_index);
@@ -68394,15 +69371,18 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
         | (p.unearthed ? 134217728 : 0)                     // unearth's end-step / leave exile
         | (p.temp_base_set ? 268435456 : 0));               // Allosaurus Shepherd's until-EOT base set
     if (p.AttacksThisTurn() != 0) { k += "|atk"; add(p.AttacksThisTurn()); }   // Moraug's attack count (gated)
+    if (p.multiverse_free_cast_used) { k += "|multiverse-used"; }
     if (p.return_at_end_step) { k += "|ret"; }   // Ilharg put body: returns to hand at end step (gated)
     if (p.enduring_noncreature) { k += "|encr"; }   // Enduring Innocence's noncreature return (gated)
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)
     if (p.temp_attack_despite_defender) { k += "|adf"; }   // Assault Formation's until-EOT grant (gated)
-    add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(p.pending_death_trigger);
+    add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(0);
+    if (p.delayed_death_head != 0) { k += "|death:" + delayeddeath::Key(s, p.delayed_death_head); }
     add(p.charge_counters); add(p.verse_counters); add(p.lore_counters); add(p.storage_counters);
     add(p.loyalty); add(p.ice_counters); add(p.age_counters); add(p.spore_counters);
     add(p.fade_counters); add(p.quest_counters); add(p.hone_counters); add(p.mana_tap_mark);
+    if (p.mana_tap_life_loss != 0) { k += "|taploss"; add(p.mana_tap_life_loss); }
     if (p.time_counters != 0) { k += "|tm"; add(p.time_counters); }   // vanishing's time counters (gated)
     if (p.oil_counters != 0) { k += "|oil"; add(p.oil_counters); }   // Migloz (Beasts E; gated)
     add(p.chosen_color); add(p.garth_chosen_mask); add(p.chosen_keyword_mask); add(p.chosen_subtype_id);
@@ -68537,7 +69517,7 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
     const bool unearth_exile = leaving.unearthed && def.params.damage <= 0;
     if (unearth_exile) { EmitUnearthReplaced(state, leaving, "destroyed"); }
     if (def.params.damage > 0 || unearth_exile) { state.exile.push_back(RevealedCard(target.card)); }   // exile
-    else { state.players[static_cast<std::size_t>(target.owner_index)].graveyard.push_back(RevealedCard(target.card)); }
+    else { CardOwnersGraveyard(state, target.card, static_cast<std::size_t>(target.owner_index)).push_back(RevealedCard(target.card)); }
     state.battlefield.erase(state.battlefield.begin() + bi);
     if (def.params.damage > 0 || unearth_exile) { ResolveAthreosExile(state, leaving); }
     RefreshDevotionCreatures(state);   // an own white permanent leaving lowers devotion (Heliod)
@@ -68551,6 +69531,8 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
     // Reconfigure (Lizard Blades): a piece freed by the detach above is a creature again. After the
     // detach, not before, so the refresh sees the host link already cleared.
     RefreshReconfigureCreatures(state);
+    if (def.params.damage <= 0 && !unearth_exile)
+    { ResolvePendingDeathDamage(state, leaving.controller_index, DeathTriggerDamageLki(leaving)); }
     if (def.params.controller_lifegain_equals_power && tgt_power > 0)
     {
         OpponentGainsLife(state, 1 - tgt_controller, tgt_power);
@@ -68922,7 +69904,7 @@ inline int AuraCastHostByRank(const GameState& state, int controller, int aura_s
         for (const Permanent& p : state.battlefield)
         {
             if (p.controller_index != controller || !p.card.IsCreature()) { continue; }
-            if (!CreatureTargetableByAuraSpell(p, state, controller)) { continue; }
+            if (!CreatureTargetableByAuraSpell(p, state, controller, ad)) { continue; }
             if (pass == 0 && ad != nullptr && !AuraCouldEnchant(state, ad->params, p)) { continue; }
             GameState t = state;
             t.battlefield[static_cast<std::size_t>(aura_slot)].aura_attached_to = p.card.m_number;
@@ -68985,10 +69967,10 @@ inline void ResolveFieryGambitRiders(GameState& state, int controller, int wins)
         NoncombatTriggerScope damage_scope(state);
         const int opp = 1 - controller;
         const int damage = 6 * gamesetup::OpponentHeads();
-        state.players[opp].life -= damage;
+        const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(damage));
         RecordNoncombatDamageToPlayer(state, controller, opp, damage);
-        state.opponent_lost_life_this_turn = true;
-        FireOppLifeLossWatchersEachHead(state, opp, 6);
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, opp, 6); }
         if (g_play_event_sink)
         { EmitPlayEvent(state.turn_number, "damage", "Fiery Gambit: " + std::to_string(damage) + " to opponent"); }
     }

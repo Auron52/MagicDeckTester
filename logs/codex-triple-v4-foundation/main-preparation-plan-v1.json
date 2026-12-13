@@ -1,0 +1,31 @@
+{
+  "utc": "2026-12-12T16:29:04.447871+00:00",
+  "status": "ADOPTED_UNBUILT_UNRUN",
+  "review": "root bounded settled6file static PASS plus explicit const script conversion and PrioritySearchScope fixture hygiene",
+  "files": {
+    "src/ai/AIEngine.cpp": {
+      "before": "8d266968ea02d3ef7a0fcfcb457786f0127b6b9754d458de6fbb3f414ea2ec22",
+      "after": "8632cf344d0fd2f62401fc55140e600ad7dfc2ab6f9563100354f2982e7b0214"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "before": "e3f4f71de4b547ccc0c5ee0d4de4c5771fc8eff6685afeb5b6024dcb88930305",
+      "after": "00218d5a7db046898c07078ac905b37e1117a4be91af21dd7498a63b756df50b"
+    },
+    "src/ai/TurnSolver.h": {
+      "before": "eb6e10c1facfca135d74cc611b5e2c5994e2dbe3cca373d2a1da4f646d7ac4ff",
+      "after": "8f3ac5faacb0d0d2b94a026a26ec51e331bcaa7bfa83c22e9d30c60708804ac0"
+    },
+    "src/core/SpellEffects.cpp": {
+      "before": "1d1f754e7e1058c5aaccc06566a5d62a45c9415331b78cbfc81466c9537fb7c0",
+      "after": "4c2ec92b6bb9b40b174eec84ca7d6de4a5e645ec3fa3ef83776ba2fa6f5f9766"
+    },
+    "src/core/SpellEffects.h": {
+      "before": "44c565e6e3f517212b2ff3e8230a1571386f0883e55ed3911ba43d309a384a47",
+      "after": "b508f98808e5a6e547885a79bcd0786f7925dbe80b2ece92d9f2b73997999ba8"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "before": "d0c82a158dd4f581070d8ffe29ea519755faef51d55526893cbb5e11b2665254",
+      "after": "c333bdb6a9b9ef742bedafa6ce068fba023f3b90972285e012ae9b3fddf38425"
+    }
+  }
+}

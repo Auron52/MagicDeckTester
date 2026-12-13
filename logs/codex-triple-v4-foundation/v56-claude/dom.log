@@ -1,0 +1,4 @@
+upkeep priority DOM: 9 exact options; pass/source/untap/shock/mana/miracle handlers PASS
+priority DOM: cleanup repeat and main-phase labels retain exact choice handlers PASS
+attack priority DOM: physical trigger order choices and response handlers PASS
+combat defender DOM: exact physical attacker/head choice, escaping and stale-index rejection PASS

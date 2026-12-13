@@ -1,0 +1,9 @@
+{
+  "utc": "2026-12-12T19:36:53.163989+00:00",
+  "source_before": "c772845184f640a8df5e8f1ae33d0a08f632676b",
+  "path": "test/unit/test_triad_permissions.cpp",
+  "before": "8c47cb89eaac02d945d536516807d805069c798814a3e20598aac7f4f4988787",
+  "after": "6d1ba33d06a6e36176054e0f3da8a4929a4067661e011e47e4189976e9ebb412",
+  "reason": "Select actual resolve-axis unbound Intent action; cover emitted and explicit old Forest hint; retain current owned resolution assertions. No production/flag change.",
+  "separate_protocol_receipt": "1ca761/0 on exact fresh V43 engine; writer source/target and Intent hand label PASS, not combined validation."
+}

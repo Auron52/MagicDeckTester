@@ -1,0 +1,8 @@
+{
+  "utc": "2026-12-12T15:26:53.457801+00:00",
+  "waiter_cell": 1305,
+  "session": 74707,
+  "error": "ReferenceError: btoa is not defined",
+  "fact": "Original terminal write_stdin result consumed by waiter before saver failed; raw result fields were not persisted or returned. Durable result verification is a new observation, not original tool completion.",
+  "source_frozen_until_verified": true
+}

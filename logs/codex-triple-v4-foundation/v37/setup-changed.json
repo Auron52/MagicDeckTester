@@ -1,0 +1,8 @@
+{
+  "source": "ee75e1076717dbae103b7a1c39621302b5034b7a",
+  "changed": [
+    "src/ai/TurnSolver.cpp",
+    "src/ai/ManaOracle.cpp"
+  ],
+  "note": "final setup includes supplemental enum diagnostic mapping"
+}

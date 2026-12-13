@@ -129,7 +129,7 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
         // spells that search / tutor: they read the LIBRARY, and each lands its card through a route that arms
         // (to hand, onto the battlefield) or onto the library top (read only by a top-play permission -- a reader)
         "tutor_to_hand", "tutor_types", "tutor_shuffle_after", "tutor_max_mv", "tutor_max_toughness", "tutor_max_power",
-        "etb_tutor_hand_count", "tutor_to_top", "land_search_count", "land_search_basic_only", "land_search_subtype",
+        "etb_tutor_hand_count", "tutor_to_top", "tutor_top_count", "land_search_count", "land_search_basic_only", "land_search_subtype",
         "land_search_on_resolve", "land_search_tapped", "land_search_to_hand", "suspend_time_counters",
         "convoke", "tutor_mv_max_is_x", "tutor_to_battlefield_single", "reveal_x_put_permanents",
         // equipment bodies (the equip cost is checked by value below)
@@ -1622,6 +1622,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.incinerator_damage_trigger = params.value("incinerator_damage_trigger", false);
     p.damage_per_nonbasic_land = params.value("damage_per_nonbasic_land", 0);
     p.etb_damage_each_player_per_nonbasic_land = params.value("etb_damage_each_player_per_nonbasic_land", 0);
+    p.controller_life_cant_change = params.value("controller_life_cant_change", false);
     p.static_players_cant_gain_life   = params.value("static_players_cant_gain_life", false);
     p.static_damage_cant_be_prevented = params.value("static_damage_cant_be_prevented", false);
     p.chain_lightning_copy = params.value("chain_lightning_copy", false);
@@ -1727,8 +1728,12 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_tokens_per_land_basic_only = params.value("etb_tokens_per_land_basic_only", false);
     // Courser of Kruphix's two static clauses (CardParams' LIBRARY TOP block).
     p.library_top_revealed           = params.value("library_top_revealed", false);
+    p.library_top_look               = params.value("library_top_look", false);
+    p.free_hand_or_top_cast_once_own_turn = params.value("free_hand_or_top_cast_once_own_turn", false);
+    p.upkeep_triad_exile_free_play = params.value("upkeep_triad_exile_free_play", false);
     p.play_lands_from_library_top    = params.value("play_lands_from_library_top", false);
     p.cast_merfolk_from_library_top  = params.value("cast_merfolk_from_library_top", false);
+    p.cast_spells_from_library_top   = params.value("cast_spells_from_library_top", false);
     p.stages_cards           = params.value("stages_cards", false);
     p.death_trigger_damage   = params.value("death_trigger_damage", 0);
     p.scales_per_matching    = params.value("scales_per_matching", false);
@@ -2147,6 +2152,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.each_player_life_becomes  = params.value("each_player_life_becomes", -1);
     p.tutor_to_hand             = params.value("tutor_to_hand", false);
     p.tutor_to_top              = params.value("tutor_to_top", false);
+    p.tutor_top_count           = params.value("tutor_top_count", 1);
+    if (p.tutor_top_count < 1 || (p.tutor_top_count > 1 && (!p.tutor_to_top || p.tutor_to_hand)))
+        throw std::runtime_error("tutor_top_count must be positive; multiple cards require only tutor_to_top");
     p.tutor_library_position    = params.value("tutor_library_position", 0);
     if (p.tutor_library_position != 0
         && (p.tutor_library_position < 2 || p.tutor_to_hand || p.tutor_to_top))
@@ -2821,6 +2829,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.produces_one_color           = params.value("produces_one_color", false);
     p.mana_requires_land_subtype   = params.value("mana_requires_land_subtype", std::string{});
     p.untap_target_land = params.value("untap_target_land", false);
+    p.untap_target_land_subtype = params.value("untap_target_land_subtype", std::string{});
     p.etb_team_pump_per_creature   = params.value("etb_team_pump_per_creature", false);
     p.etb_team_pump_power = params.value("etb_team_pump_power", 0);
     p.etb_team_pump_tough = params.value("etb_team_pump_tough", 0);

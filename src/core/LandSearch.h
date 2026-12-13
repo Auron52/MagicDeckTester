@@ -767,8 +767,11 @@ inline bool TakeLandFromLibraryDef(Player& pl, const CardDefinition* want, Card&
 // a stated quality may fail to find, CR 701.19b). The default is the autonomous pick.
 inline void PerformLandSearch(GameState& state, int controller, const LandSearchSpec& spec,
                               const std::string& source, int pin, const char* source_suffix,
-                              const ManaPool* put_credit)
+                              const ManaPool* put_credit, bool exact_fail_to_find)
 {
+    // This decision belongs to this search only; callbacks/nested searches cannot inherit it.
+    const int shock_choice = g_land_search_shock_choice;
+    g_land_search_shock_choice = -1;
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
     if (spec.count <= 0) { return; }
@@ -819,7 +822,10 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
         if (n > static_cast<std::size_t>(kInline)) { chosen_big.assign(n, nullptr); chosen = chosen_big.data(); }
     };
     int bf_n = 0;
-    if (g_play_tutor_chooser)
+    // Explicit fail-to-find still performs the search and its mandatory shuffle.
+    // The explicit boolean leaves all legacy integer-pin meanings unchanged.
+    if (exact_fail_to_find) {}
+    else if (g_play_tutor_chooser)
     {
         const std::vector<std::vector<std::string>> picks = LandSearchPicks(state, controller, spec);
         // The prompt's DEFAULT is the pick the credited cast was priced with (the human may answer
@@ -958,6 +964,7 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
         bf_defs = bf_defs_big.data();
     }
     int n_bf = 0;
+    const int single_entry_pin = spec.count == 1 ? g_land_entry_pin : -1;
     std::string bf_text, hand_text;
     // ONE land event: a token made by an earlier land's landfall (a Scute Swarm copy) neither triggers for
     // a later land of it nor is offered as a target (LandfallSimultaneousScope). For a single land it only
@@ -973,8 +980,20 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
         if (!TakeLandFromLibraryDef(pl, chosen[i], lc)) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(lc);
         if (d == nullptr) { continue; }   // unreachable: legality read the definition
+        LandEntryTap tap = spec.tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural;
+        // Count-one fetch decisions are validated on the actual resolution state.
+        // Forced tapped and ability suppression take precedence over a shock's cost.
+        const CardDefinition& effective = EffectiveLandDef(state, *d);
+        if (spec.count == 1 && !spec.tapped && shock_choice >= 0
+            && effective.params.etb_pay_life_to_untap > 0
+            && !GateEntersUntappedByGond(state, effective, controller))
+        {
+            const bool untapped = shock_choice == 1
+                && ApplyLandUntapPayment(state, effective, controller);
+            tap = untapped ? LandEntryTap::PreDecidedUntapped : LandEntryTap::PreDecidedTapped;
+        }
         EnterLand(state, *d, lc.m_number, /*resolve_full_etb=*/false, /*fire_landfall=*/true,
-                  spec.tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural, -1, &looks);
+                  tap, -1, &looks);
         // Replay of a pre-correction Orchard reference only (a no-op otherwise; see LegacyOrchardReplayTap).
         if (IsForbiddenOrchard(EffectiveLandDef(state, d))) { LegacyOrchardReplayTap(state, lc.m_number); }
         bf_nums[n_bf] = lc.m_number;
@@ -1005,16 +1024,16 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
             // pick takes the front: one sub-choice per pick, disclosed in land-search-cluster.md).
             ScriptedBounceChoice _sbc(bounce_pin);
             bounce_pin = -1;
-            ResolveLandEnterEtbExtras(state, *bf_defs[i], slot);
+            ResolveLandEnterEtbExtras(state, *bf_defs[i], slot, single_entry_pin);
         }
         else if (slot >= 0 && bf_defs[i]->params.etb_bounce_land)
         {
             // An unpinned fetched Karoo takes the front -- and never spends the PLAN's put pin
             // (ScriptedPutBounce: that one belongs to a non-search put, Genesis Wave's).
             ScriptedPutBounce _spb(-1);
-            ResolveLandEnterEtbExtras(state, *bf_defs[i], slot);
+            ResolveLandEnterEtbExtras(state, *bf_defs[i], slot, single_entry_pin);
         }
-        else if (slot >= 0) { ResolveLandEnterEtbExtras(state, *bf_defs[i], slot); }
+        else if (slot >= 0) { ResolveLandEnterEtbExtras(state, *bf_defs[i], slot, single_entry_pin); }
         else if (EffectiveLandDef(state, *bf_defs[i]).params.etb_lifegain > 0)   // G3: none under Blood Sun
         { GainLife(state, state.active_player_index, bf_defs[i]->params.etb_lifegain); }
         if (probed)
@@ -1349,22 +1368,27 @@ inline void PerformExileLibraryLands(GameState& state, int controller, int self_
 // resolver's pattern). Then the search, with the in-plan pin.
 // The explicit-pin core: the in-plan activation consumes the in-plan pin list (below); the in-combat
 // Khalni crack (FireCombatLandSearchCracks) passes the next ordinal of the packed attack stream.
-inline void ApplyLandSearchActivationPinned(GameState& state, int controller, int src_idx,
-                                            const CardDefinition& def, int pin)
+inline bool PayLandSearchActivationCosts(GameState& state, int controller, int src_idx,
+                                         const CardDefinition& def)
 {
     const CardParams& p = def.params;
-    if (src_idx < 0 || src_idx >= static_cast<int>(state.battlefield.size())) { return; }
+    if (src_idx < 0 || src_idx >= static_cast<int>(state.battlefield.size())) { return false; }
+    // Preflight every remaining cost before changing counters, life, source zones or search state.
+    if (!lifechange::CanPay(state, controller, p.land_search_activation_life_cost)) { return false; }
+    if (state.battlefield[static_cast<std::size_t>(src_idx)].quest_counters
+        < p.land_search_activation_remove_quest) { return false; }
     // A reference into the name registry (InternedName::str), stable after the source is sacrificed.
     const std::string& src_name = state.battlefield[static_cast<std::size_t>(src_idx)].card.m_name.str();
     if (p.land_search_activation_remove_quest > 0)
     {
         Permanent& q = state.battlefield[static_cast<std::size_t>(src_idx)];
-        if (q.quest_counters < p.land_search_activation_remove_quest) { return; }   // stale plan: cannot pay
+        if (q.quest_counters < p.land_search_activation_remove_quest) { return false; }   // stale plan: cannot pay
         q.quest_counters -= p.land_search_activation_remove_quest;   // a cost is never doubled
     }
     if (p.land_search_activation_life_cost > 0)
     {
-        state.players[static_cast<std::size_t>(controller)].life -= p.land_search_activation_life_cost;
+        // No observer runs between the preflight and these cost arithmetic operations.
+        (void)lifechange::PayNoEvents(state, controller, p.land_search_activation_life_cost);
     }
     // Unearth's replacement (CR 702.84a): an unearthed source is still sacrificed, but exiled.
     if (p.land_search_activation_sacrifice_self
@@ -1376,23 +1400,32 @@ inline void ApplyLandSearchActivationPinned(GameState& state, int controller, in
         const int        num = sq.card.m_number;
         const Card       dead = sq.card;
         const bool       tok  = sq.is_token;
-        const int        own  = sq.owner_index;   // its graveyard (CR 400.3)
+        const int        owner = sq.owner_index;
+        const PendingDeathDamage pending_death{sq.controller_index, DeathTriggerDamageLki(sq)};   // its graveyard (CR 400.3)
         state.battlefield.erase(state.battlefield.begin() + src_idx);
         for (Permanent& o : state.battlefield)
         {
             if (o.equipped_to      == num) { o.equipped_to      = 0; }
             if (o.aura_attached_to == num) { o.aura_attached_to = 0; }
         }
-        if (!tok) { state.players[static_cast<std::size_t>(own)].graveyard.push_back(dead); }
+        if (!tok) { CardOwnersGraveyard(state, dead, owner).push_back(dead); }
         if (g_play_event_sink && !g_tap_speculating)
         { EmitPlayEvent(state.turn_number, "sacrifice", "\xF0\x9F\x94\xAA " + src_name + " -- sacrificed (cost)"); }
         FireSacrificeWatchers(state, controller);
+        ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
     }
-    PerformLandSearch(state, controller, LandSearchSpecOf(p), src_name, pin);
+    return true;
+}
+inline void ApplyLandSearchActivationPinned(GameState& state, int controller, int src_idx,
+                                            const CardDefinition& def, int pin)
+{
+    if (!PayLandSearchActivationCosts(state, controller, src_idx, def)) { return; }
+    PerformLandSearch(state, controller, LandSearchSpecOf(def.params), def.card.m_name.str(), pin);
 }
 inline void ApplyLandSearchActivation(GameState& state, int controller, int src_idx,
                                       const CardDefinition& def)
 {
+    if (!lifechange::CanPay(state, controller, def.params.land_search_activation_life_cost)) { return; }
     const int pin = ConsumeScriptedLandSearchPin();   // the activation holds its ordinal regardless
     ApplyLandSearchActivationPinned(state, controller, src_idx, def, pin);
 }
