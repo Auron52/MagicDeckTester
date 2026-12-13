@@ -37,21 +37,29 @@ Checkpoint for in-flight work (primary checkout, branch `phase-1-2-deck-analyzer
 Creatureless Burn: s1-s5, s7-s10 (9 games; no s6) committed + pushed (`af095e9a7`, `3050c4c94`, next commit);
 s10 also under `references/suboptimal/Creatureless_Burn/`.
 
-## State
+## State (updated 2026-12-13 20:30 UTC)
 
 - 2026-12-13 ~10:00 UTC: container OOM-restarted (my `suite_gate.py --cost` -- a pooled tier -- beside a 4-job
   build). Viewer NOT restarted (user no longer needs it).
-- Rebuild relaunched alone, log `build/scratch/asc_build.log`.
+- Verified on the rebuilt binary (all PASS): `viewer_protocol_check --strict` over Creatureless Burn + the 5
+  suspend decks: 59 refs, 19 ok / 40 repaired, 0 drift, same win turns. `ref_bench --deck creatureless_burn`:
+  9 refs, search 5.000 vs human 5.333, 0 short, 3 faster (s2, s5, s10). Scoped smoke creaturelessburn 3/3
+  byte-identical. `viewer_decision_types_check.js` OK. (`viewer_client_check.js` not re-run.)
+- Committed LOCALLY as `cf72f2f0a` (NOT pushed: gated; land after the generators, full smoke needed).
+- OVERNIGHT CHAIN RUNNING: `logs/creaturelessburn_gen/chain.sh`, PID 24799 (`chain.pid`), started 10:42 UTC at
+  `MTG_BUILD_JOBS=2` (a -j4 PGO build reached 8/10 GB within a minute; killed and relaunched). Status:
+  `logs/creaturelessburn_gen/STATUS`, DONE/STOPPED markers there; stage logs `pgo.log`, `mullgen.log`,
+  `valueleaf.log`; keepgen progress `logs/Creatureless_Burn_mullgen/gen.log` (`monitor:` lines).
+  - PGO ok 13:04. mullgen settings screen picked d1 b3 (0.15x play), K=16, written to the deck profile.
+  - Gen (fast, R cap 30) started 13:54: 102,338 size-7 cells + 106,620 sub-tables (sub 100% by 18:29);
+    at 20:29 in refine subwave 2 (46,674), spec7 begun, 0% idle, 7 GB free.
+  - Chain on quarantine (rc!=0 with a `.DISABLED` file) still runs the value leaf; a real failure -> STOPPED.
+- Session cron (2-hourly at :17, session-only) + a PID waiter (110-min cap, re-arm) watch it; both die with the
+  session -- a new session must re-arm a waiter on the PID and recreate the 2-hourly timer.
 
 ## Next steps
 
-1. After the build: `viewer_protocol_check.py --strict --only Creatureless_Burn` (+ the suspend decks
-   1_Drop_Burn, Creature_Burn, Midrange_Burn, Modern_RW_Burn, Worldfire), `viewer_decision_types_check.js`,
-   `ref_bench.py --deck creaturelessburn` (+ `--suboptimal`), scoped smoke `--deck=creaturelessburn`
-   (byte-identical expected).
-2. Commit locally. Land LATER (after the generators finish): landing needs a full smoke, a big run that must not
-   share the box with a generation.
-3. If the reference tests pass: `MTG_BUILD_JOBS=4 flock build/.heavy.lock ./build.sh pgo`, then
-   `mullgen.sh run "decks/Creatureless Burn" fast`, then `valueleaf.sh run "decks/Creatureless Burn"`
-   (strictly serial, `MTG_BUILD_JOBS=4` exported), with a PID waiter and a 2-hourly session cron.
-4. Modern Auras generation waits for the user's references.
+1. When the chain is DONE: commit the adopted mulligan / value-leaf artifacts locally, report verdicts.
+2. Then land the batch (`cf72f2f0a` + artifacts) via `push_queue.py join` (full smoke under the lease,
+   `MTG_PGO=0`), and watch Windows CI.
+3. Modern Auras generation waits for the user's references.
