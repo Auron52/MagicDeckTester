@@ -220,4 +220,37 @@ differs. With three mana sources and no land drop, Defense of the Heart ({3}{G})
 Rotation nets zero: it costs {G} and trades a land for a land), so the turn-4 upkeep kill does not exist on the
 legal draw. The game is a draw-identity artifact of the accepted OLD -> MAIN step, not a hole.
 
+### The whole chain on the ten CG rows (2026-12-13; `S/runs/{r1,r2,r3,nc}`)
+
+Arms in the order the brief lists them; "searched" = the six d3/d5 rows, "b0" = the two s30001 budget-0 backstop
+rows (unwon = 99 in the sums). FINAL reproduces the landed GT `.wins` byte for byte on all ten rows, and Cc32 already
+equals it. BANK == C7fee and LASTPRI == C186 on every row, so the BANK/LASTPRI pair is the same model as the
+C7fee/C186 pair.
+
+| step | searched slower / faster / sum | d0 slower / faster / sum | b0 slower / faster |
+|---|---|---|---|
+| OLD -> MAIN (accepted step) | 45 / 0 / +45 | 36 / 0 / +38 | 0 / 0 |
+| MAIN -> NOENTRY | 137 / 0 / +138 | 173 / 0 / +177 | 4 / 0 |
+| NOENTRY -> TAPONLY | 20 / 99 / -79 | 174 / 45 / +2681 | 0 / 2 |
+| TAPONLY -> BANK | 135 / 40 / +117 | 41 / 208 / +159 | 0 / 0 |
+| BANK -> LASTPRI | 2 / 10 / -9 | 0 / 28 / -28 | 0 / 0 |
+| LASTPRI -> C7fee | 10 / 2 / +9 | 28 / 0 / +28 | 0 / 0 |
+| C7fee -> C186 | 2 / 10 / -9 | 0 / 28 / -28 | 0 / 0 |
+| **C186 -> C5f8** (Orchard taps BEFORE the casts) | **219 / 35 / +235** | **781 / 79 / +10383** | 0 / 0 |
+| C5f8 -> Cfed (Defense snapshot at upkeep start = Varchild class) | 86 / 40 / +49 | 60 / 789 / -10781 | 2 / 0 |
+| Cfed -> Cc32 | 2 / 22 / -22 | 0 / 4 / -4 | 0 / 0 |
+| Cc32 -> FINAL | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 |
+| FINAL -> landed GT | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 |
+| **MAIN -> LASTPRI** (USER check) | **147 / 5 / +167** | 93 / 6 / +2989 | 0 / 0 |
+| MAIN -> LPHOLD (LASTPRI + playout HOLD) | 144 / 6 | 93 / 1 / +274 | 0 / 0 |
+| **MAIN -> FINAL** (= landed) | **334 / 12 / +429** | 68 / 14 / +2587 | 2 / 0 |
+| **MAIN -> CGFOLD** (landed + FIX1 + HOLD + reader fold + hold eval) | **132 / 22 / +129** | 48 / 7 / +133 | (row cut) |
+
+Reading it: the largest single searched slowdown is C186 -> C5f8, the commit that moved a plan's Orchard tap ahead of
+its casts (5f8c3b18e, `MTG_ORCHARD_PRECAST_TAP`). From then on a bare tap pins its face before the casts, and the plan
+{bare tap} alone has the smallest subset mask, so it wins every value tie against the plan that casts the one-drop
+off the same Orchard (gi4 / gi18 above). The same commit wrecked the d0 rows (+10383) through the blind W float, and
+Cfed's commits undid most of that. The reader fold removes those dominated plans; CGFOLD halves MAIN -> landed on
+the searched rows (334 -> 132 slower) but does not reach the USER's bar of zero.
+
 (remaining per-step results follow as they are measured)
