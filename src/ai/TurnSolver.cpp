@@ -70467,17 +70467,21 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
         if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
             || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value)) { best = std::move(tail); }
     }
-    // SAME-PLAN ORCHARD PROMOTION (MTG_GREEDY_ORCHARD_SOULFIRE_PROMOTE, DEFAULT ON; greedy only: the d0 runner and the
-    // beyond-horizon playout). docs/design/orchard-deck-slowdown-recovery.md, session 5. A Spirit made by an Orchard
-    // tapped BEFORE Soulfire Eruption is one more Soulfire target (CR 601.2c): one more exiled card. Pre-Coin had that
-    // Spirit for free (made at turn start); 39 of the 49 d0 games still slower than pre-Coin diverge at exactly such a
-    // Soulfire. The legal twin is to tap the Orchard for {R} first and let the float pay one of Soulfire's {R} pips.
-    // Pricing that tap into the plan's VALUE (a credit) changed WHICH plan the greedy chose -- it cast Soulfire earlier
-    // than it otherwise would (d0 reg gi424) -- and lost more games than it won. So the choice of plan is left alone:
-    // once the greedy has chosen a plan that casts Soulfire with no Orchard prefix, and the collected walk found that
-    // an all-{R} prefix leads to the SAME plan (same land, same actions in order) on the post-tap board, play that
-    // prefix. Only taps whose {R} the plan's own red pips absorb are taken.
-    static const bool s_promote = EnvOn("MTG_GREEDY_ORCHARD_SOULFIRE_PROMOTE", true);
+    // SAME-PLAN ORCHARD PROMOTION (MTG_GREEDY_ORCHARD_PROMOTE, DEFAULT ON; greedy only: the d0 runner and the
+    // beyond-horizon playout). docs/design/orchard-deck-slowdown-recovery.md, session 5. A Forbidden Orchard the plan's
+    // payer taps anyway makes its Spirit when the payment taps it -- after the casts that come before it, and after the
+    // cast it pays for (CR 601.2c: targets and cost are locked before the payment's mana abilities). Tapping that same
+    // Orchard BEFORE the first cast, for the colour the payer would have taken from it, spends exactly the same sources
+    // in the same phase and puts its Spirit in front of every reader of the opposing creature count (Soulfire Eruption's
+    // targets and exiled cards, Crackle / Reality Spasm / Magma Opus discounts, Blasphemous Act's cost, Chain Reaction).
+    // Pre-Coin had that Spirit for free (made at turn start); most d0 games still slower than pre-Coin diverge at such a
+    // reader. Pricing the tap into the plan's VALUE (a target credit) changed WHICH plan the greedy chose and lost more
+    // games than it won (d0 reg gi424). So the plan choice is left alone: once the greedy has chosen a plan with no
+    // Orchard prefix, a prefix the collected walk found to lead to the SAME plan (same land, same actions in order) is
+    // played instead when executing both shows it DOMINATES: the same own battlefield and hand, a SUBSET of the own
+    // permanents tapped (a cheaper locked cost may leave a land untapped), the opponent's life no higher. The most taps
+    // that pass win. A plan the walk did not offer, or one that changes the own board, is never promoted.
+    static const bool s_promote = EnvOn("MTG_GREEDY_ORCHARD_PROMOTE", true);
     std::vector<std::pair<Plan, std::size_t>> promote;   // (tail with its prefix attached, prefix size)
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
@@ -70488,45 +70492,68 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
             if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat))
             { return; }
             AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(prefix_board, prefix));
-            if (s_promote && std::all_of(prefix.begin(), prefix.end(),
-                    [](const Action& t) { return t.chosen_float_color == "R"; }))
-            { promote.emplace_back(tail, prefix.size()); }
+            if (s_promote && !tail.actions.empty()) { promote.emplace_back(tail, prefix.size()); }
             if ((tail.wins_this_turn && !best.wins_this_turn)
                 || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value))
             { best = std::move(tail); }
         });
     if (!promote.empty() && !best.orchard_collection_prefix
-        && std::none_of(best.actions.begin(), best.actions.end(), TurnSolver::IsOrchardPreCastTap))
+        && std::none_of(best.actions.begin(), best.actions.end(), TurnSolver::IsOrchardPreCastTap)
+        && std::any_of(best.actions.begin(), best.actions.end(),
+                       [](const Action& a) { return a.kind == Action::Kind::CastFromHand; }))
     {
-        int red_pips = 0;
-        bool soulfire = false;
-        for (const Action& a : best.actions)
-        {
-            if (a.kind != Action::Kind::CastFromHand) { continue; }
-            red_pips += a.cost.red;
-            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-            if (d != nullptr && d->params.damage_equals_top_mv && !a.free_cast && !a.alt_cost) { soulfire = true; }
-        }
         const auto same = [](const Action& x, const Action& y)
         {
             return x.kind == y.kind && x.card_name == y.card_name && x.hand_index == y.hand_index
                 && x.chosen_x == y.chosen_x && x.sac_source_id == y.sac_source_id && x.free_cast == y.free_cast
                 && x.alt_cost == y.alt_cost && x.splice_count == y.splice_count
                 && x.soulfire_own_targets == y.soulfire_own_targets && x.crackle_targets == y.crackle_targets
-                && x.chosen_float_color == y.chosen_float_color;
+                && x.chosen_float_color == y.chosen_float_color && x.enchant_target == y.enchant_target;
         };
-        const Plan* pick = nullptr;
-        std::size_t pick_taps = 0;
+        std::stable_sort(promote.begin(), promote.end(),
+                         [](const auto& x, const auto& y) { return x.second > y.second; });
+        const int me = state.active_player_index;
+        std::optional<GameState> base;
+        const auto own = [me](const GameState& g, std::vector<int>& bf, std::vector<int>& tapped, std::vector<int>& hand)
+        {
+            for (const Permanent& q : g.battlefield)
+            {
+                if (q.controller_index != me) { continue; }
+                bf.push_back(q.card.m_number);
+                if (q.tapped) { tapped.push_back(q.card.m_number); }
+            }
+            for (const Card& c : g.players[static_cast<std::size_t>(me)].hand) { hand.push_back(c.m_number); }
+            std::sort(bf.begin(), bf.end()); std::sort(tapped.begin(), tapped.end()); std::sort(hand.begin(), hand.end());
+        };
+        std::vector<int> b_bf, b_tapped, b_hand;
         for (const auto& [cand, taps] : promote)
         {
-            if (!soulfire || static_cast<int>(taps) > red_pips || taps <= pick_taps) { continue; }
             if (cand.land_to_play != best.land_to_play || (best.wins_this_turn && !cand.wins_this_turn)) { continue; }
             if (cand.actions.size() != best.actions.size() + taps) { continue; }
             bool eq = true;
             for (std::size_t i = 0; i < best.actions.size() && eq; ++i) { eq = same(cand.actions[taps + i], best.actions[i]); }
-            if (eq) { pick = &cand; pick_taps = taps; }
+            if (!eq) { continue; }
+            if (!base)
+            {
+                base.emplace(state);
+                ApplyPlan(*base, best, is_pre_combat);
+                own(*base, b_bf, b_tapped, b_hand);
+            }
+            GameState c = state;
+            ApplyPlan(c, cand, is_pre_combat);
+            std::vector<int> c_bf, c_tapped, c_hand;
+            own(c, c_bf, c_tapped, c_hand);
+            if (c_bf != b_bf || c_hand != b_hand
+                || !std::includes(b_tapped.begin(), b_tapped.end(), c_tapped.begin(), c_tapped.end())
+                || c.players[static_cast<std::size_t>(1 - me)].life > base->players[static_cast<std::size_t>(1 - me)].life)
+            { continue; }
+            // The dominating twin keeps the chosen plan's score: the promotion must not change which plan a caller
+            // (crack-first, the main-setup candidates) prefers, only how this one is executed.
+            const auto value = best.value;
+            best = cand;
+            best.value = std::max(best.value, value);
+            break;
         }
-        if (pick != nullptr) { best = *pick; }
     }
     if (best.wins_this_turn) { return best; }
     std::vector<int> srcs;
