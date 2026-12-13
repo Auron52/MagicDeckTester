@@ -20113,8 +20113,6 @@ struct SacTutorOrchardTapInstaller
 } s_sac_tutor_orchard_tap_installer;
 }
 
-// The wild Orchard face (MTG_ORCHARD_WILD_FOLD): TurnSolver.cpp spells the same literal.
-static constexpr char kOrchardWildFace = '*';
 bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
 {
     bool kruphix = false;
@@ -20125,44 +20123,6 @@ bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
         if (d && d->params.kruphix_banks_mana) { kruphix = true; break; }
     }
     const std::string letters = "WUBRGC";
-    if (face == kOrchardWildFace)
-    {
-        // THE ORCHARD WILD TAP (MTG_ORCHARD_WILD_FOLD; TurnSolver.cpp, OrchardWildFoldOn): an any-colour Orchard tapped
-        // as ONE choice, its unit floated as `wild` (ManaPool::wild) and its colour fixed where the unit is spent. Only
-        // for a source whose free faces are all five colours, so `wild` pays nothing that source could not have paid
-        // (the deck_float_wild_exact argument), and never {C}. Tapped as its first face, then that unit turned wild
-        // (the lock pre-float pattern above), so the trigger and any Aura bonus ride the ordinary tap.
-        for (const Permanent& p : state.battlefield)
-        {
-            if (p.controller_index != state.active_player_index || p.card.m_number != source_id) { continue; }
-            const CardDefinition* source = CardDatabase::Instance().LookupCached(p.card);
-            if (source == nullptr || !source->params.taps_spawn_opp_token || p.tapped) { return false; }
-            const HumanPreTapOffer offer = HumanPreTapOfferFor(state, p);
-            if (offer.route != HumanPreTapOffer::Route::Plain || offer.sacrifice) { return false; }
-            for (char c : std::string("WUBRG")) { if (offer.free_faces.find(c) == std::string::npos) { return false; } }
-            const std::size_t pos = letters.find(offer.free_faces[0]);
-            if (pos == std::string::npos || pos >= 5) { return false; }
-            TurnSolver::PreTap tap;
-            tap.name = p.card.m_name.str();
-            tap.num = source_id;
-            tap.color = static_cast<int>(pos);
-            const ManaPool before = state.floating_mana;
-            if (!ApplyEnginePreTap(state, tap).empty()) { return false; }
-            const Color c = static_cast<Color>(pos);
-            const int have_c = c == Color::White ? state.floating_mana.white - before.white
-                             : c == Color::Blue  ? state.floating_mana.blue  - before.blue
-                             : c == Color::Black ? state.floating_mana.black - before.black
-                             : c == Color::Red   ? state.floating_mana.red   - before.red
-                                                 : state.floating_mana.green - before.green;
-            if (have_c >= 1)
-            {
-                state.floating_mana.Add(c, -1);
-                state.floating_mana.wild += 1;
-            }
-            return true;
-        }
-        return false;
-    }
     const std::size_t pos = letters.find(face);
     if (pos == std::string::npos) { return false; }
     for (const Permanent& p : state.battlefield)

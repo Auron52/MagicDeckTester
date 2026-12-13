@@ -70277,57 +70277,6 @@ static void MarkPlayoutPayDraw(const GameState& state, bool is_pre_combat, TurnS
 // still catches the face-order transpositions (11R,12W == 11W,12R).
 // MTG_ORCH_FOLD_VERIFY re-walks with the fold off (see EnumeratePlansCore); raised only there.
 static thread_local int t_orchard_symmetry_unfold = 0;
-// THE ORCHARD WILD FOLD (MTG_ORCHARD_WILD_FOLD, DEFAULT ON; =0 offers each demanded face; session 8, ruling 4b). The
-// collected-prefix walk offered one tap per (Orchard, demanded face): with W, U and R demanded, every Orchard tripled
-// the prefix space, and two Orchards made nine ordered prefixes for what is one board up to the colour of two floating
-// units. Forbidden Orchard's colour has no effect but the colour of its unit (the Spirit goes to the opponent either
-// way). The fold offers ONE tap per Orchard: ApplyKruphixBankTap's wild face ('*') floats the unit as ManaPool::wild,
-// whose colour is fixed where it is spent (SpendFloatingTowardCost pays a colour pip with it after the exact colours,
-// a generic pip last). Sound under the clairvoyant search: every spend of a wild unit is one pip of one colour, so the
-// identical game has a face assignment fixed at the tap (that pip's colour), and conversely each face's unit is a
-// wild unit spent that way -- so the face menu and the wild tap reach the same set of plays. The phase boundary
-// empties the pool, so no wild unit outlives the plan that tapped it. Only for a source whose free faces are all five
-// colours (ApplyKruphixBankTap refuses otherwise), and only where the walk offered 2+ faces for it. MTG_ORCH_FOLD_VERIFY
-// (3) re-walks with the fold off and compares the tails in both directions.
-static thread_local int t_orchard_wild_unfold = 0;
-static bool OrchardWildFoldOn()
-{
-    static const bool env = EnvOn("MTG_ORCHARD_WILD_FOLD", true);   // DEFAULT ON (sound fold)
-    return env && t_orchard_wild_unfold == 0;
-}
-static constexpr char kOrchardWildFace = '*';   // ManaPayment.cpp spells the same literal
-// The walk's offers with each Orchard's 2+ demanded faces replaced by its one wild tap (OrchardWildFoldOn).
-static std::vector<Action> FoldOrchardWildOffers(std::vector<Action> offers)
-{
-    if (!OrchardWildFoldOn()) { return offers; }
-    std::vector<Action> out;
-    out.reserve(offers.size());
-    for (std::size_t i = 0; i < offers.size(); ++i)
-    {
-        const Action& a = offers[i];
-        if (!TurnSolver::IsOrchardPreCastTap(a)) { out.push_back(a); continue; }
-        bool seen = false;
-        for (const Action& o : out) { if (o.sac_source_id == a.sac_source_id && TurnSolver::IsOrchardPreCastTap(o)) { seen = true; break; } }
-        if (seen) { continue; }
-        int faces = 0;
-        for (const Action& b : offers) { if (b.sac_source_id == a.sac_source_id && TurnSolver::IsOrchardPreCastTap(b)) { ++faces; } }
-        out.push_back(a);
-        if (faces >= 2)
-        {
-            out.back().chosen_float_color = std::string(1, kOrchardWildFace);
-            out.back().sac_victim_id = 0;
-        }
-    }
-    return out;
-}
-// Test hook (test_mana_payment.cpp declares it): the prefix walk's first-level Orchard offers, the wild fold on or off.
-std::vector<Action> OrchardPrefixOffersForTest(const GameState& state, bool is_pre_combat, bool wild_fold)
-{
-    if (!wild_fold) { ++t_orchard_wild_unfold; }
-    std::vector<Action> out = FoldOrchardWildOffers(CollectBankManaActions(state, is_pre_combat, true));
-    if (!wild_fold) { --t_orchard_wild_unfold; }
-    return out;
-}
 static bool OrchardIdReferenced(const GameState& board, int id)
 {
     for (const Permanent& q : board.battlefield)
@@ -70411,7 +70360,7 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
         // order, re-reading faces/provider gates after every ordinary trigger.
         // Newly entered sources are included. This bank segment uses a physical
         // source once; an untap/interleaved casting segment is a separate space.
-        const std::vector<Action> offers = FoldOrchardWildOffers(CollectBankManaActions(board, is_pre_combat, true));
+        const std::vector<Action> offers = CollectBankManaActions(board, is_pre_combat, true);
         std::vector<const Action*> level_reps;   // MTG_ORCHARD_PREFIX_SYMMETRY_FOLD: (class, face) offered at this level
         for (const Action& bank : offers)
         {
@@ -70608,7 +70557,7 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
             { return; }
             AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(prefix_board, prefix));
             if (s_promote && std::all_of(prefix.begin(), prefix.end(),
-                    [](const Action& t) { return t.chosen_float_color == "R" || t.chosen_float_color == "*"; }))
+                    [](const Action& t) { return t.chosen_float_color == "R"; }))
             { promote.emplace_back(tail, prefix.size()); }
             if ((tail.wins_this_turn && !best.wins_this_turn)
                 || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value))
@@ -104159,21 +104108,18 @@ static bool CrackFirstCompose(TurnSolver::Plan& q, const Action& crack, int r)
     return true;
 }
 
-// MTG_ORCH_FOLD_VERIFY=1 (DEFAULT OFF; a check, never a play change): at every searched EnumeratePlansCore call, (1) every
-// plan the ordinary walk would offer WITH its flat Orchard taps (MTG_SEARCH_ORCHARD_FLAT_FOLD's dropped copy) must have a
-// collected-prefix plan with the same canonical signature, and (2) every plan of the UNFOLDED prefix walk must have a
-// canonical twin in the folded walk (MTG_ORCHARD_PREFIX_SYMMETRY_FOLD). Canonical = each Orchard id replaced by the
-// lowest id of its interchangeable class on the root board, taps sorted. Counts print at exit; both must be 0.
+// MTG_ORCH_FOLD_VERIFY=1 (DEFAULT OFF; a check, never a play change): at every searched EnumeratePlansCore call, every
+// plan of the prefix walk with MTG_ORCHARD_PREFIX_SYMMETRY_FOLD OFF must have a twin in the folded walk: the same
+// canonical signature (each Orchard id replaced by the lowest id of its interchangeable class on the root board, taps
+// sorted), or -- the prefix STATE fold keeps whichever face transposition (11U,13W / 11W,13U) its DFS reaches first,
+// and the two walks reach them in different orders -- a folded plan whose prefix makes an EQUAL board with the same
+// land and non-tap actions. Counts print at exit; symmetry_unmatched must be 0. (Session 8 deleted the searched flat
+// fold this also checked: its check found genuine flat lines the prefix walk does not offer.)
 namespace orchverify {
-inline std::atomic<long long> calls{0}, flat_plans{0}, flat_unmatched{0}, unfold_plans{0}, sym_unmatched{0},
-    flat_sig_unmatched{0}, flat_noboard{0}, faced_plans{0}, wild_plans{0}, wild_lost{0}, wild_extra{0};
+inline std::atomic<long long> calls{0}, unfold_plans{0}, sym_sig_unmatched{0}, sym_unmatched{0};
 struct Printer { ~Printer() { if (EnvOn("MTG_ORCH_FOLD_VERIFY")) { std::fprintf(stderr,
-    "[orch-fold-verify] calls=%lld flat_orchard_plans=%lld flat_unmatched=%lld unfolded_prefix_plans=%lld symmetry_unmatched=%lld"
-    " flat_sig_unmatched=%lld flat_unmatched_no_equal_board=%lld faced_prefix_plans=%lld wild_prefix_plans=%lld"
-    " wild_lost=%lld wild_extra=%lld\n",
-    calls.load(), flat_plans.load(), flat_unmatched.load(), unfold_plans.load(), sym_unmatched.load(),
-    flat_sig_unmatched.load(), flat_noboard.load(), faced_plans.load(), wild_plans.load(), wild_lost.load(),
-    wild_extra.load()); } } };
+    "[orch-fold-verify] calls=%lld unfolded_prefix_plans=%lld symmetry_sig_unmatched=%lld symmetry_unmatched=%lld\n",
+    calls.load(), unfold_plans.load(), sym_sig_unmatched.load(), sym_unmatched.load()); } } };
 inline Printer printer;
 inline std::unordered_map<int, int> Canon(const GameState& root)
 {
@@ -104194,14 +104140,13 @@ inline std::unordered_map<int, int> Canon(const GameState& root)
     }
     return rep;
 }
-inline std::string Sig(const TurnSolver::Plan& p, const std::unordered_map<int, int>& canon, bool faces = true)
+inline std::string Sig(const TurnSolver::Plan& p, const std::unordered_map<int, int>& canon)
 {
     auto c = [&](int id) { auto it = canon.find(id); return it == canon.end() ? id : it->second; };
     std::vector<std::string> taps; std::string rest;
     for (const Action& a : p.actions)
     {
-        if (TurnSolver::IsOrchardPreCastTap(a))
-        { taps.push_back(std::to_string(c(a.sac_source_id)) + (faces ? a.chosen_float_color.str() : std::string())); continue; }
+        if (TurnSolver::IsOrchardPreCastTap(a)) { taps.push_back(std::to_string(c(a.sac_source_id)) + a.chosen_float_color.str()); continue; }
         rest += std::to_string(static_cast<int>(a.kind)) + "/" + a.card_name.str() + "/" + std::to_string(a.hand_index) + "/"
               + std::to_string(a.chosen_x) + "/" + std::to_string(c(a.sac_source_id)) + "/" + a.chosen_float_color.str() + "/"
               + std::to_string(a.crackle_targets) + "/" + std::to_string(a.soulfire_own_targets) + "/"
@@ -104245,18 +104190,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     }
     {
         AutomaticOrchardScope ordinary(state, nullptr, &replaced);
-        // SEARCHED ORCHARD FLAT FOLD (MTG_SEARCH_ORCHARD_FLAT_FOLD, DEFAULT OFF: NOT proven sound; =1 drops the flat taps). The searched
-        // twin of MTG_GREEDY_ORCHARD_FLAT_FOLD: the ordinary walk carried every untapped Orchard as an odometer group
-        // (each face a digit, priced on the PRE-tap board) and the collected-prefix walk below then offered the same
-        // tap sets again as real prefixes, each tail re-enumerated on the board the taps really make (its Spirit, its
-        // pinned float). Every flat plan {taps, casts} is a prefix `taps` + tail `casts` of that walk, up to the
-        // interchange of identical Orchards (MTG_ORCH_FOLD_VERIFY counts the exceptions: 0 required), so the flat copy
-        // is a duplicate, less faithfully priced. Hinata 17-game census (b12): searched subsets 2.58M -> 1.10M.
-        // That claim was UNPROVEN when b15 shipped it ON: its first VERIFY (two Hinata census games) found 310 of 1,493
-        // flat Orchard plans with no canonical prefix twin, so it stays OFF until VERIFY reads 0 (session 8, doc).
-        static const bool s_search_flat_fold_env = EnvOn("MTG_SEARCH_ORCHARD_FLAT_FOLD", false);
-        const bool s_search_flat_fold = heurarm::Flag(heurarm::SEARCH_ORCHARD_FLAT_FOLD, s_search_flat_fold_env);
-        auto tails = EnumeratePlansCoreOnBoard(state, is_pre_combat, !s_search_flat_fold);
+        // The ordinary walk keeps its flat Orchard taps (each face an odometer digit, priced on the PRE-tap board). The
+        // searched flat fold that dropped them (MTG_SEARCH_ORCHARD_FLAT_FOLD) is DELETED (session 8): its VERIFY found
+        // flat plans with no prefix-walk twin on the equal post-tap board -- e.g. Soulfire Eruption with
+        // soulfire_own_targets=1 after one pre-tap, which the prefix walk's tail menu did not offer -- so the flat copy is
+        // not a duplicate (docs/design/orchard-deck-slowdown-recovery.md, session 8).
+        auto tails = EnumeratePlansCoreOnBoard(state, is_pre_combat, true);
         plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end()));
     }
     const std::size_t diag_before = plans.size();
@@ -104289,157 +104228,68 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             }
         });
     static const bool s_verify = EnvOn("MTG_ORCH_FOLD_VERIFY");
-    if (s_verify && prefixes > 0)
+    if (s_verify && prefixes > 0 && OrchardSymmetryFoldOn())
     {
         orchverify::calls.fetch_add(1, std::memory_order_relaxed);
         const auto canon = orchverify::Canon(state);
-        const bool show_v = EnvOn("MTG_ORCH_FOLD_VERIFY_SHOW");
+        const bool show = EnvOn("MTG_ORCH_FOLD_VERIFY_SHOW");
         std::unordered_set<std::string> pref;
-        for (std::size_t i = diag_before; i < plans.size(); ++i) { pref.insert(orchverify::Sig(plans[i], canon)); }
-        // The prefix walk with the wild fold OFF (each demanded face its own tap): check (1) compares the flat copy, which
-        // carries faces, against it, and check (3) compares it with the folded walk.
-        std::vector<TurnSolver::Plan> faced;
-        if (OrchardWildFoldOn())
+        // The folded walk's post-prefix boards (one per shared prefix), bucketed by hash with each plan's tail signature.
+        std::unordered_map<const void*, std::size_t> slot_of;
+        std::vector<GameState> boards;
+        std::unordered_map<std::uint64_t, std::vector<std::pair<std::size_t, std::string>>> tails_by_hash;
+        for (std::size_t i = diag_before; i < plans.size(); ++i)
         {
-            ++t_orchard_wild_unfold;
-            ForEachOrchardCollectionPrefix(state, is_pre_combat,
-                [&](const GameState& prefix_board, const std::vector<Action>& prefix)
-                {
-                    CollectedOrchardTailScope tail_rule(prefix_board);
-                    auto tails = EnumeratePlansCoreOnBoard(prefix_board, is_pre_combat, false);
-                    const auto owned = MakeCollectedOrchardPrefix(prefix_board, prefix);
-                    for (TurnSolver::Plan& tail : tails)
-                    {
-                        if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat)) { continue; }
-                        AttachCollectedOrchardPrefix(tail, owned);
-                        faced.push_back(std::move(tail));
-                    }
-                });
-            --t_orchard_wild_unfold;
-            {   // (3) the wild fold: every faced plan's faceless signature is a folded plan's (wild_lost = 0: nothing the
-                // face menu reaches is lost), and every folded plan's is a faced plan's (wild_extra = 0: the wild unit
-                // buys no tail that no face assignment pays).
-                std::unordered_set<std::string> fw, ff;
-                for (std::size_t i = diag_before; i < plans.size(); ++i) { fw.insert(orchverify::Sig(plans[i], canon, false)); }
-                for (const auto& f : faced) { ff.insert(orchverify::Sig(f, canon, false)); }
-                orchverify::faced_plans.fetch_add(static_cast<long long>(faced.size()), std::memory_order_relaxed);
-                orchverify::wild_plans.fetch_add(static_cast<long long>(plans.size() - diag_before), std::memory_order_relaxed);
-                for (const auto& k : ff)
-                {
-                    if (fw.count(k) != 0) { continue; }
-                    orchverify::wild_lost.fetch_add(1, std::memory_order_relaxed);
-                    if (show_v) { std::fprintf(stderr, "[orch-fold-verify] wild-lost T%d %s\n", state.turn_number, k.c_str()); }
-                }
-                for (const auto& k : fw)
-                {
-                    if (ff.count(k) != 0) { continue; }
-                    orchverify::wild_extra.fetch_add(1, std::memory_order_relaxed);
-                    if (show_v) { std::fprintf(stderr, "[orch-fold-verify] wild-extra T%d %s\n", state.turn_number, k.c_str()); }
-                }
-            }
-            pref.clear();
-            for (const auto& f : faced) { pref.insert(orchverify::Sig(f, canon)); }
-        }
-        else
-        {
-            for (std::size_t i = diag_before; i < plans.size(); ++i) { faced.push_back(plans[i]); }
-        }
-        {   // (1) the flat copy. A twin is (a) a prefix plan with the same canonical signature, or (b) a prefix plan whose
-            // prefix, applied to `state`, makes a board EQUAL (full GameState ==) to the one the flat plan's taps make,
-            // with the same land and the same non-tap actions: then both plans run the same casts on the same board. (b)
-            // covers the prefix walk's state fold, which keeps one of two face transpositions (11W,13U / 11U,13W) that
-            // the id signature tells apart. flat_sig_unmatched counts (a) alone (the pre-session-8 figure).
-            std::unordered_map<const void*, std::size_t> slot_of;
-            std::vector<GameState> boards;
-            std::unordered_map<std::uint64_t, std::vector<std::pair<std::size_t, std::string>>> tails_by_hash;
-            for (std::size_t i = 0; i < faced.size(); ++i)
+            pref.insert(orchverify::Sig(plans[i], canon));
+            const auto& owned = plans[i].orchard_collection_prefix;
+            if (!owned) { continue; }
+            std::size_t slot = 0;
+            const auto it = slot_of.find(owned.value.get());
+            if (it != slot_of.end()) { slot = it->second; }
+            else
             {
-                const auto& owned = faced[i].orchard_collection_prefix;
-                if (!owned) { continue; }
-                std::size_t slot = 0;
-                const auto it = slot_of.find(owned.value.get());
-                if (it != slot_of.end()) { slot = it->second; }
-                else
-                {
-                    GameState b = state;
-                    if (!TurnSolver::ApplyOrchardPreCastTaps(b, owned->taps)) { continue; }
-                    slot = boards.size();
-                    boards.push_back(std::move(b));
-                    slot_of.emplace(owned.value.get(), slot);
-                }
-                tails_by_hash[boardid::BoardHash(boards[slot])].emplace_back(slot, orchverify::TailSig(faced[i]));
-            }
-            const bool show = EnvOn("MTG_ORCH_FOLD_VERIFY_SHOW");
-            AutomaticOrchardScope ordinary(state, nullptr, &replaced);
-            for (const auto& t : EnumeratePlansCoreOnBoard(state, is_pre_combat, true))
-            {
-                if (!std::any_of(t.actions.begin(), t.actions.end(), TurnSolver::IsOrchardPreCastTap)) { continue; }
-                orchverify::flat_plans.fetch_add(1, std::memory_order_relaxed);
-                if (pref.count(orchverify::Sig(t, canon)) != 0) { continue; }
-                orchverify::flat_sig_unmatched.fetch_add(1, std::memory_order_relaxed);
                 GameState b = state;
-                const bool applied = TurnSolver::ApplyOrchardPreCastTaps(b, t.actions);
-                const std::string tail = orchverify::TailSig(t);
-                bool board_found = false, twin = false;
-                std::vector<const std::string*> near;
-                if (applied)
+                if (!TurnSolver::ApplyOrchardPreCastTaps(b, owned->taps)) { continue; }
+                slot = boards.size();
+                boards.push_back(std::move(b));
+                slot_of.emplace(owned.value.get(), slot);
+            }
+            tails_by_hash[boardid::BoardHash(boards[slot])].emplace_back(slot, orchverify::TailSig(plans[i]));
+        }
+        ++t_orchard_symmetry_unfold;
+        ForEachOrchardCollectionPrefix(state, is_pre_combat,
+            [&](const GameState& prefix_board, const std::vector<Action>& prefix)
+            {
+                CollectedOrchardTailScope tail_rule(prefix_board);
+                auto tails = EnumeratePlansCoreOnBoard(prefix_board, is_pre_combat, false);
+                GameState b = state;
+                const bool applied = TurnSolver::ApplyOrchardPreCastTaps(b, prefix);
+                const auto hit = applied ? tails_by_hash.find(boardid::BoardHash(b)) : tails_by_hash.end();
+                for (TurnSolver::Plan& tail : tails)
                 {
-                    const auto hit = tails_by_hash.find(boardid::BoardHash(b));
+                    if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat)) { continue; }
+                    orchverify::unfold_plans.fetch_add(1, std::memory_order_relaxed);
+                    const std::string ts = orchverify::TailSig(tail);
+                    std::string sig = "|";
+                    {
+                        TurnSolver::Plan whole = tail;
+                        whole.actions.insert(whole.actions.begin(), prefix.begin(), prefix.end());
+                        sig = orchverify::Sig(whole, canon);
+                    }
+                    if (pref.count(sig) != 0) { continue; }
+                    orchverify::sym_sig_unmatched.fetch_add(1, std::memory_order_relaxed);
+                    bool twin = false;
                     if (hit != tails_by_hash.end())
                     {
-                        for (const auto& [slot, ts] : hit->second)
-                        {
-                            if (!boardid::BoardsEqual(boards[slot], b)) { continue; }
-                            board_found = true;
-                            if (ts == tail) { twin = true; break; }
-                            near.push_back(&ts);
-                        }
+                        for (const auto& [slot, fts] : hit->second)
+                        { if (fts == ts && boardid::BoardsEqual(boards[slot], b)) { twin = true; break; } }
                     }
+                    if (twin) { continue; }
+                    orchverify::sym_unmatched.fetch_add(1, std::memory_order_relaxed);
+                    if (show) { std::fprintf(stderr, "[orch-fold-verify] sym T%d pre=%d applied=%d %s\n", state.turn_number, int(is_pre_combat), int(applied), sig.c_str()); }
                 }
-                if (twin) { continue; }
-                orchverify::flat_unmatched.fetch_add(1, std::memory_order_relaxed);
-                if (!board_found) { orchverify::flat_noboard.fetch_add(1, std::memory_order_relaxed); }
-                if (show)
-                {
-                    std::fprintf(stderr, "[orch-fold-verify] flat T%d pre=%d bp=%d applied=%d board=%d %s\n", state.turn_number,
-                                 int(is_pre_combat), g_bp_enum_depth, int(applied), int(board_found), orchverify::Sig(t, canon).c_str());
-                    // The tails the prefix walk DID offer on that board that cast the same first card (the nearest twins).
-                    std::string first;
-                    for (const Action& a : t.actions) { if (!TurnSolver::IsOrchardPreCastTap(a)) { first = "/" + a.card_name.str() + "/"; break; } }
-                    int shown = 0;
-                    for (const std::string* ts : near)
-                    {
-                        if (!first.empty() && ts->find(first) == std::string::npos) { continue; }
-                        if (++shown > 12) { break; }
-                        std::fprintf(stderr, "[orch-fold-verify]   near %s\n", ts->c_str());
-                    }
-                }
-            }
-        }
-        {   // (2) the symmetry fold, both walks with faces (`pref` holds the faced walk's signatures)
-            ++t_orchard_symmetry_unfold;
-            ++t_orchard_wild_unfold;
-            ForEachOrchardCollectionPrefix(state, is_pre_combat,
-                [&](const GameState& prefix_board, const std::vector<Action>& prefix)
-                {
-                    CollectedOrchardTailScope tail_rule(prefix_board);
-                    auto tails = EnumeratePlansCoreOnBoard(prefix_board, is_pre_combat, false);
-                    const auto owned = MakeCollectedOrchardPrefix(prefix_board, prefix);
-                    for (TurnSolver::Plan& tail : tails)
-                    {
-                        if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat)) { continue; }
-                        AttachCollectedOrchardPrefix(tail, owned);
-                        orchverify::unfold_plans.fetch_add(1, std::memory_order_relaxed);
-                        if (pref.count(orchverify::Sig(tail, canon)) == 0)
-                        {
-                            orchverify::sym_unmatched.fetch_add(1, std::memory_order_relaxed);
-                            if (EnvOn("MTG_ORCH_FOLD_VERIFY_SHOW")) { std::fprintf(stderr, "[orch-fold-verify] sym T%d %s\n", state.turn_number, orchverify::Sig(tail, canon).c_str()); }
-                        }
-                    }
-                });
-            --t_orchard_wild_unfold;
-            --t_orchard_symmetry_unfold;
-        }
+            });
+        --t_orchard_symmetry_unfold;
     }
     return plans;
 }

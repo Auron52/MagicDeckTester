@@ -496,25 +496,40 @@ an encoding artefact of the check, not a lost line (if every one of them has an 
 ahead of Soulfire Eruption / Crackle / Reality Spasm; the state fold cannot explain them (one tap, one board). VERIFY
 now matches a flat plan on the POST-TAP BOARD as well (its taps applied to the root, full GameState equality, same
 land and same non-tap actions) and prints, per remaining miss, whether an equal board was reached at all and the
-nearest tails the prefix walk offered there (`MTG_ORCH_FOLD_VERIFY_SHOW=1`). Result: (pending).
+nearest tails the prefix walk offered there (`MTG_ORCH_FOLD_VERIFY_SHOW=1`). Result (b16): the board match removes the
+transpositions, but genuine misses remain. On two Hinata games 199 of 273 signature misses reached an EQUAL board
+where the prefix walk offered no tail with the same casts: the flat plan casts Soulfire Eruption with
+`soulfire_own_targets=1` after one `13R` tap, and on that same board the prefix walk offered only `own_targets=0`
+(K = own creature count is unchanged by the tap, so why the tail menu differs is not yet explained: an owed
+completeness item of the prefix walk, not of the flat walk). Hinata census: 6,283 unmatched, 540 with no equal board
+reached at all; Creature Giving + Coin Flip: 225,061 unmatched (69,546 no equal board); Stuffy 0. So the flat copy
+is NOT a duplicate: **the searched flat fold is DELETED** (session 8, with its VERIFY check), the flat taps stay in
+the ordinary walk. It did not cut searched subsets either (1.34M -> 1.42M with it on, b15 census).
 
-**Per-colour Orchard fold (`MTG_ORCHARD_WILD_FOLD`, DEFAULT ON, ruling 4b).** The collected-prefix walk offered one tap
-per (Orchard, demanded face): with W, U and R demanded (Hinata), each Orchard tripled the prefix space. The fold offers
-ONE tap per Orchard, face `*`: `ApplyKruphixBankTap(state, id, '*')` taps it as its first face (so the Spirit trigger and
-any Aura bonus ride the ordinary tap) and turns that unit into `ManaPool::wild` -- the lock pre-float's mechanism
-(`deck_float_wild_exact`). Where it is spent, `SpendFloatingTowardCost` pays exact colours first, then colour pips with
-wild, then generic, so the wild unit takes a pip no exact colour covers before it ever pays a generic one.
-Soundness: Forbidden Orchard's colour has no effect but the colour of its one unit (the Spirit goes to the opponent
-whatever the face). Under the clairvoyant search every spend of a wild unit is one pip of one colour, so the same game
-has a face fixed at the tap (that pip's colour); conversely each face's unit is a wild unit spent that way. The pool
-empties at every phase boundary, so no wild unit outlives the plan that made it. Exact only for a source whose free
-faces are all five colours (the tap refuses `*` otherwise; never {C}), and folded only where the walk offered 2+ faces
-for that Orchard (a single demanded face stays itself). Not under human play (the walk is not used there). A blind
-search arm (`blind_salt`) sees a re-randomised library, so there the deferred colour is a small information gain; the
-blind arms are measurement only. The greedy's own walk (SolveCrackFirst) folds the same way; its Soulfire promotion
-reads `*` as R-capable. VERIFY (3): the walk re-run with the fold off; every faced plan's face-less canonical signature
-must be a folded plan's (`wild_lost=0`) and every folded plan's a faced plan's (`wild_extra=0`). Unit test "Orchard wild
-fold: one tap per Orchard; its unit floats wild and pays any one colour" (test_mana_payment.cpp). Census: (pending).
+**Per-colour Orchard fold (`MTG_ORCHARD_WILD_FOLD`, ruling 4b): built, VERIFY failed, DELETED.** The fold offered ONE
+pre-cast tap per Orchard, face `*`, whose unit floated as `ManaPool::wild` instead of one tap per demanded face (the
+same mechanism as Creature Giving's `OrchardTapFloatsAnyColour`, 57b81e3b0 on wip/cg-orchard-claude). The soundness
+argument assumed the wild unit is spent where the face menu would have put it. It is not: the plain drain
+(`SpendFloatingTowardCost`) hands a wild unit to the FIRST cost that has a pip no exact colour covers, in fixed W,U,B,
+R,G order, so which spell the unit pays is the payer's sequential choice rather than the searched face. Measured on
+b16 (`MTG_ORCH_FOLD_VERIFY` check 3, the walk re-run with faces): Hinata census **wild_lost = 248** (faced plans with
+no wild twin, e.g. `|11,| Soulfire Eruption; Sol Ring` on T5, 1- to 3-tap prefixes, tails with Ponder, Ornithopter,
+Sol Ring, Expressive Iteration) and **wild_extra = 7,643** (wild plans no face assignment produced). The unit suite
+showed the same defect directly: "Orchard prefix admission: Escape can target the Spirit a real selected tap
+creates" and "... a later Soulstoke put preserves the selected Orchard payment" (GenericProvider; Loran's Escape {W},
+Might of Old Krosa {G}, a Soulstoke {1}{R} put) failed 4 assertions with the fold on, because an enumerated plan no
+longer applied: the wild unit went to the wrong pip and Loran's Escape was never cast. Stuffy and Creature Giving +
+Coin Flip read 0/0 on the same check. So for Hinata the fold is lossy (a searched choice handed to a greedy payer,
+the NO-GREEDY shape), and for Stuffy it was clean but unmeasured for benefit. Deleted, not levered. Creature
+Giving's own `OrchardTapFloatsAnyColour` is opt-in per provider (Hinata keeps faces there too); a provider should opt
+in only with check 3 at 0/0 on its own games. The face menu stays; the prefix STATE fold already merges the face
+transpositions (equal boards).
+
+**Symmetry VERIFY (check 2) fixed.** b16 counted 833 symmetry misses on the Hinata census. They are the same
+transposition artefact as above: with the symmetry fold off, the walk reaches a different face transposition first
+(`10U,11W` vs `10W,11U`, equal boards) and the state fold keeps that one. Check 2 now also accepts a folded plan whose
+prefix makes an EQUAL board with the same tail (`symmetry_sig_unmatched` counts the raw signature misses,
+`symmetry_unmatched` the real ones; result below).
 
 **chain_i results (b15, `MTG_SEARCH_ORCHARD_FLAT_FOLD=0`; pooled batch, 145 jobs, 61,542 games, 12:45-14:25 UTC).**
 Held-out A/B (`$S/ho/abcmp.py`; arm = the lever OFF against all levers on; net > 0 = the lever helps; games where the
