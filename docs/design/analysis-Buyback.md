@@ -1132,3 +1132,107 @@ Lead from the previous perf agent's inclusive profile (Profile build, d5 g16): `
 the name registry, one of them once per library card in the Breeding Pool scan. Every literal in the Buyback provider
 code is now `BB_NAME("...")`, a function-local static `InternedName` (the same canonical pointer, so byte-identical).
 Hinata never runs this code, so the saving lowers the ratio directly.
+
+### Identity of the off path, and the two land games the USER's reading was checked against (`perf3/id/`, `perf3/g30/`)
+
+* **Byte identity** (commit `b1df9e3fe`): with all seven new prunes OFF, the new binary plays 10 fresh d5 b20 games
+  (seeds 16000+g) with the same digests and units as the ab9 binary (`49fda11c2`) in 10 of 10. That covers the name
+  interning (unconditional) and the new hooks' off paths. CPU on those 10 games, the two binaries run side by side:
+  298.1 s -> 247.3 s (**-17%**, the interning alone).
+* **ab8 g30** (seed 12030, the "Forest, Exploration, Forest, Birds" game the deleted held-land lever lost): with all
+  seven prunes ON it is T8 (old default T6). The land prunes are not the cause: the four card prunes alone give the same
+  digest as all seven. Isolated one at a time, only `MTG_BUYBACK_LAST_SPROUT_BUYBACK` moves it (T6 -> T8); Capsize,
+  Spell Burst and Anvil-instant-only each leave the old digest. Mechanism (game logs `perf3/g30/logs_{on,off}`): the
+  game diverges at the T1 ROOT. The old line is "Forest, Birds; T2 Forest, Brainstorm, then Sprout Swarm WITHOUT buyback"
+  (Brainstorm had drawn a second Sprout, so that cast stays legal under the prune), then buyback Sprouts and a
+  T6 Crystal/Anvil loop. Under the prune the T1 root picks "Forest, Exploration, Forest" instead: the rollouts that
+  price T1 can no longer plain-cast the only Sprout for an early Saproling, so the Birds line is valued lower. A
+  valuation change in the rollout policy, not a removed root line. Recovery: b100 T7 (off T6), b200 T7 (off T8).
+* **ab9 g28** (seed 13028, holding Polluted Delta while casting Memory Crystal on T3): T7 in every arm (old default,
+  card prunes only, all seven); the land prunes change the digest (a different line) but not the win turn.
+
+### Axis census (`perf3/cen/`: `MTG_BB_AXIS_CENSUS` + `[idproj]`, 30 fresh d5 b20 games, seeds 15000+g, all seven prunes ON = `up` vs OFF = `pre`)
+
+`MTG_BB_AXIS_CENSUS=1` (print-only, never read by play) charges every candidate of SolveWithLookahead's loop (the nested
+per-turn solves inside rollouts, `rnest` = rollout nest) the decision units spent from its binding to the end of its
+iteration, tagged by land and cast axes; `bbaxis.py` summarises it. Rollout nest 1 holds 67-71% of the attributed
+units. On these 30 games (traced, two arms side by side): **`up` avg 6.933, 20.1 s and 189,607 units per game; `pre`
+avg 7.467, 25.5 s and 268,586 units** (-21% CPU, -29% units, and faster wins on this small sample).
+
+Rollout-nest-1 unit shares, `up` arm (tags overlap; `pre` in brackets where the prunes moved it):
+
+| Axis | Share | Note |
+|---|---:|---|
+| no land in the plan (incl. the idle candidate and hands with no land) | 54.3% (59.9%) | the idle candidate alone 23.6% |
+| Sprout Swarm with paid buyback | 29.5% (21.9%) | the deck's engine |
+| **convoke split** (Sprout tapping g Saprolings / sick Birds) | **18.4%** (17.8%) | see proposal 1 |
+| Brainstorm | 15.7% (14.4%) | put-back ranks >= 1: 7.8% (6.6%) |
+| Whispers of the Muse | 9.0% (9.3%) | |
+| land: Forest / Chamber / Pool / Island | 11.8 / 10.7 / 7.4 / 6.1% | one regular pick per plan list under B |
+| land: Heath>Pool / Delta>Pool | 5.3 / 4.1% (4.5 / 3.6%) | Delta remains when Heath is not in hand |
+| Utopia Sprawl (blue, x=2) | 7.4% | |
+| Sprout Swarm without buyback | 6.1% (17.0%) | the last-Sprout prune |
+| Semblance Anvil / Memory Crystal | 4.5 / 4.4% (5.7 / 5.9%) | see proposal 3 |
+| Karoo (Simic Growth Chamber) return-choice variants | 2.5% (1.5%) | see the fetch/land list below |
+| Exploration | 2.3% | |
+| Capsize (plain + buyback) | 0 (1.4%) | pruned |
+
+**Fetch / land axes the USER asked about** (root candidates via `perf1/axes.py`, and the rollout census above):
+* Fetch crack TIMING: no hold-uncracked variant exists; every fetch cracks on play (no `ltp=<fetch>` without a target
+  in any trace). Nothing to prune.
+* Breeding Pool pay-2-life vs enter tapped: not searched (`SearchesShockLandPay` is false for Buyback; the engine's
+  `LandEntersUntapped` heuristic pays when the mana is needed). Nothing to prune.
+* The life <= 3 full fetch fan: never reached in these games (no life that low in a goldfish game that pays at most 1
+  per fetch and 2 per Pool).
+* Fetch-vs-fetch twins (Delta vs Heath both to the Pool): 1.8% + 1.8% of root units before; now folded by A (Heath
+  first while a Pool is left).
+* "The same land twice in one decision" (`('-', 'Simic Growth Chamber', 'Simic Growth Chamber')`, 2.1% of `pre` root
+  units): these are the Karoo RETURN-choice variants (`Plan::bounce_choice`, `MTG_BOUNCE_SEARCH`, USER 2026-10-08):
+  the same Chamber drop returning a different land. Not an identity: the returned land differs (a tapped one already
+  used for mana vs an untapped one, or a fetch). 2.5% of rollout units.
+* Root land variants per spell line, `up`: 66% of root units are spent on a second or third land choice for an
+  otherwise identical spell line (73.5% `pre`): regular-vs-fetch-vs-bounce (the three types the USER kept) and the
+  holds kept by C.
+
+**Candidate prunes for the USER (deck knowledge; NOT implemented):**
+1. **Convoke with free bodies first (18.4% of rollout units, 313K candidates in 30 games).** Sprout Swarm offers every
+   count g of convoke taps. A summoning-sick Saproling (or one after combat) has no other use this turn, so tapping it
+   instead of a land keeps strictly more mana. Proposal: offer only g = min(free bodies, bill) and the taps beyond it
+   that cost an attacker (the real trade). Not a provable identity in the engine (the land payer is a heuristic and
+   colour-blind tie-breaks can differ), so a USER prune, not a fold.
+2. **Whispers of the Muse without buyback while Sprout loop pieces are short** (9.0%): no concrete rule proposed; listed
+   as a large axis only.
+3. **Reducers beyond need (Anvil 4.5% + Crystal 4.4%):** once Sprout Swarm's paid buyback already costs its minimum
+   (two Crystals, or one Crystal and an instant-imprinted Anvil), a further Crystal or Anvil adds nothing to the loop.
+   Proposal: do not cast a third reducer.
+4. **Exploration with no land left in hand** (2.3%): an extra drop with nothing to drop is wasted {G} this turn
+   (it may matter later after draws, so a USER call).
+5. **Karoo return choice** (2.5%): return the Chamber's land by a rule (a tapped basic first) instead of searching it.
+
+### The pooled fresh-seed gate `g1` (binary `b1df9e3fe`; seeds 14000+g, 120 games per cell, d5 b20 and d3 b20 on the SAME seeds, max_turns 8; Hinata b30 with its profile on the same seeds; ONE batch, 960 jobs, six workers)
+
+Arms: `pre` = all seven USER prunes OFF (the previous default); `up` = all seven ON (the new default); at d5 also `c4` =
+the four card prunes only and `c4h` = `c4` + the hold rule (C), to isolate the land rulings. Read with
+`python3 build/scratch/buyback/ana.py perf3/g1/out.txt x pre`. Hinata: 8.9 s (d5) / 9.0 s (d3) per game in this run.
+
+| Cell | Arm | Avg turn | Wins by T8 | Net vs pre | Better / worse | CPU/game | **x Hinata** | Units/game |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| d5 b20 | pre | 7.575 | 76 | -- | -- | 34.6 s | 3.90x | 371,778 |
+| d5 b20 | c4 | 7.317 | 90 | -31 | 29 / 7 | 31.7 s | 3.57x | 290,117 |
+| d5 b20 | c4h | 7.300 | 93 | -33 | 30 / 6 | 28.7 s | 3.23x | 269,276 |
+| d5 b20 | **up** | **7.267** | **92** | **-37** | 33 / 9 | 28.3 s | **3.18x** | 263,631 |
+| d3 b20 | pre | 7.575 | 76 | -- | -- | 29.8 s | 3.31x | 316,209 |
+| d3 b20 | **up** | **7.267** | **92** | **-37** | 33 / 9 | 25.8 s | **2.86x** | 219,367 |
+
+* **The USER prunes are better AND cheaper:** net -37 game-turns at each depth (33 games faster, 9 slower), 16 more
+  wins by T8, CPU -18% (d5) / -14% (d3), units -29% / -31%. d3 and d5 again play the same games (the changed-game lists
+  are identical).
+* **Isolation (d5):** the four card prunes: net -31, CPU -8%. The hold rule (C) on top: net -2 more, CPU a further -10%
+  (the largest single cost cut). Heath-first + one land per type (A + B) on top: net -4 more, CPU -1%.
+* **Gate: d5 3.18x, d3 2.86x Hinata.** d3 is under 3x; d5 is still above. On ab8 + ab9's seeds the previous default
+  read 3.58x / 3.07x; this seed block reads the previous default at 3.90x / 3.31x, so the block is ~9% heavier than
+  ab8 + ab9 (the cell mean is set by a few mulligan-to-five games). The same relative cut on ab8 + ab9 would be ~2.9x
+  at d5, but that is an inference, not a measurement.
+* **Slower games (d5, `up` vs `pre`):** g0 5->6, g23 5->6, g29 7->8, g48 4->5, g59 5->7, g70 7->8, g91 6->8, g109
+  5->6, g114 8->9. Recovery replays at b100 / b200: `perf3/rec/` (below). ab8 g30's mechanism (above) is the
+  last-Sprout prune changing a T1 root valuation.
