@@ -121784,6 +121784,14 @@ struct Counts
     std::uint64_t by_kind[kKinds] = {}, pushed_by_kind[kKinds] = {}, end_by_kind[kKinds] = {};
 };
 inline int Level() { static const int v = EnvInt("MTG_PREP_CENSUS", 0); return v; }
+// Level 3: a search node whose candidate list (real + lazy) passes 100k, with what bounds it.
+inline void BigList(const char* site, std::size_t n, const SearchBudget* b, int depth)
+{
+    if (Level() < 3 || n <= 100000) { return; }
+    std::fprintf(stderr, "[prep-census] BIGLIST %s n=%zu depth=%d budget=%d soft_suspended=%d exhausted=%d\n", site, n,
+                 depth, b != nullptr ? 1 : 0, b != nullptr && b->SoftLimitSuspended() ? 1 : 0,
+                 b != nullptr && b->ExhaustedQuiet() ? 1 : 0);
+}
 inline Counts& Total() { static Counts c; return c; }
 inline std::mutex& Mu() { static std::mutex m; return m; }
 inline void Print(const char* tag, const Counts& c)
@@ -135567,6 +135575,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // ...and the same pass whenever the list has plans but no apply-empty one (IdlePassMissing, USER hard rule
         // 2026-11-22: a mid-turn root with the drop spent -- an interior node is a turn start, whose drop is open
         // and whose DEFER branch already carries the pass). Unconditional: no lever.
+        prepcensus::BigList("FSLineWin", pre.size() + (pre_lazy.active ? pre_lazy.P : 0), budget, depth);
         if (!NativeMainPriorityRequired(state) && IdlePassMissing(pre))
         {
             PbLazyMaterializeOrdered(pre, pre_lazy, pre_ord);   // the pass and its clones go after every plan
@@ -144728,6 +144737,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // ...and THE PASS WHEREVER IT IS MISSING (IdlePassMissing, USER hard rule 2026-11-22): candidates exist but
     // none is "do nothing more" -- a mid-turn root with the drop spent, or any post-combat main with something
     // castable -- so the pass is appended and SCORED like any candidate. Unconditional: no lever.
+    prepcensus::BigList("SolveWithLookahead", candidates.size() + (pb_lazy.active ? pb_lazy.P : 0), budget, depth);
     if (!NativeMainPriorityRequired(state) && IdlePassMissing(candidates))
     {
         PbLazyMaterialize(candidates, pb_lazy);   // the pass and its clones go after every plan
