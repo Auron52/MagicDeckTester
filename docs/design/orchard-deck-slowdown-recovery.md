@@ -529,7 +529,30 @@ transpositions (equal boards).
 transposition artefact as above: with the symmetry fold off, the walk reaches a different face transposition first
 (`10U,11W` vs `10W,11U`, equal boards) and the state fold keeps that one. Check 2 now also accepts a folded plan whose
 prefix makes an EQUAL board with the same tail (`symmetry_sig_unmatched` counts the raw signature misses,
-`symmetry_unmatched` the real ones; result below).
+`symmetry_unmatched` the real ones). **b17, 17 Hinata census games: symmetry_sig_unmatched=0, symmetry_unmatched=0 of
+145,210 unfolded plans** (with the face menu restored, the transposition misses are gone from the signature check too).
+
+**b17 = 95fade4de + 181712228's src (wild fold and searched flat fold deleted, PROMOTE OFF, every other Orchard lever
+at its default).** Hinata/Stuffy tier rows (`hs_tier.json`, 22 jobs, 5,245 games) on b17, one pooled batch, **32
+threads, `MTG_RSS_CAP_GB=18`, `MTG_MEM_BUDGET_MB=8000`, 2,355 s, no rss-cap kill**. (A first launch at 26 threads and
+an 8 GB cap, chosen to leave room for a lane rebuild, died at 83 s on the cap; a second at 14 threads / 9 GB was
+stopped within a minute on the coordinator's ruling that the tier is the ONE big process and lane jobs wait for it --
+earlier Hinata tiers died at 12 GB. The lane rebuild was stopped for it.) Against pre-Coin GT:
+
+| deck | d0 slower / faster / net / turn sum | searched slower / faster / net / turn sum |
+|---|---|---|
+| Hinata (incl. 2HG) | 41 / 19 / +22 / +25 | 19 / 10 / +9 / +12 |
+| Stuffy (incl. 2HG) | 2 / 8 / -6 / -11 | 2 / 0 / +2 / +2 |
+
+Against b15 (`MTG_SEARCH_ORCHARD_FLAT_FOLD=0`, PROMOTE ON): Hinata d0 +22 vs +19, searched +9 vs +5. The difference
+is PROMOTE: s2002 g13 is T5 on b15 and with `MTG_GREEDY_ORCHARD_PROMOTE=1` on b17 (367,020 units, the b15 count) and
+T6 with it off (629,690 units). PROMOTE is a greedy-only lever, but the greedy is also the beyond-horizon playout, so
+it moves searched games. Its held-out verdict stands (d0 31 slower / 18 faster with it on; searched +2, 2HG -1), so
+it stays OFF under the parent's bar, and every searched game that turned slower with it off goes to d8 b0. Searched
+Hinata slower on b17: 2HG reg d5 s2002 g45 g72; 2HG smoke d5 g10; reg d3 s2002 g13 g23 g72; reg d5 s2002 g13 g25 g29
+g72 g113 (4 -> 8) g146 g149; reg d5 s3003 g58; smoke d3 g4 g19 g22; smoke d5 g4 g11 (8 -> no win). Faster: reg d3
+g52 g66; reg d5 s2002 g3 g38 g66; reg d5 s3003 g13 g101 g105 g111 g120. Stuffy slower: reg d3 s2002 g23, reg d5 s3003
+g56 (both T4 -> T5).
 
 **chain_i results (b15, `MTG_SEARCH_ORCHARD_FLAT_FOLD=0`; pooled batch, 145 jobs, 61,542 games, 12:45-14:25 UTC).**
 Held-out A/B (`$S/ho/abcmp.py`; arm = the lever OFF against all levers on; net > 0 = the lever helps; games where the
