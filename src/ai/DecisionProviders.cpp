@@ -3690,10 +3690,11 @@ bool StuffyDollProvider::PlanMoveOrderBack(const GameState& s, const std::vector
 // shape) the greedy never takes the bare tap: an Orchard the casts need pays through the payment, whose tap
 // makes the Spirit (CR 601.2g; OrchardPaymentTriggerScope / TapForCostShared), and one left untapped makes
 // its Spirit at the last priority before our untap step (PerformOrchardLastPriorityTaps) -- before the next
-// upkeep's Defense of the Heart check, after any Suture Priest cast this turn. =0 restores the old ranking.
+// upkeep's Defense of the Heart check, after any Suture Priest cast this turn. DEFAULT OFF (=1 enables): a playout-
+// policy change, adopted only by the USER after a held-out A/B.
 static bool OrchardGreedyHoldOn()
 {
-    static const bool on = EnvOn("MTG_ORCHARD_GREEDY_HOLD", true);
+    static const bool on = EnvOn("MTG_ORCHARD_GREEDY_HOLD", false);   // DEFAULT OFF until the USER rules (playout policy)
     return on;
 }
 int DecisionProvider::BankManaTapEval(const GameState&, const Permanent& source,
@@ -3702,10 +3703,6 @@ int DecisionProvider::BankManaTapEval(const GameState&, const Permanent& source,
     if (def != nullptr && def->params.taps_spawn_opp_token)
     {
         if (OrchardGreedyHoldOn() && (TurnSolver::InRolloutPlayout() || TurnSolver::InD0Runner())) { return -1; }
-        // EXPERIMENT (MTG_CG_ORCHARD_HOLD_EVAL): Creature Giving ranks the bare tap -1 in EVERY context (the
-        // StuffyDoll shape). Ordering only. Scratch: becomes a CreatureGivingProvider override if adopted.
-        static const bool cg_hold = EnvOn("MTG_CG_ORCHARD_HOLD_EVAL", true);
-        if (cg_hold && std::string(Name()) == "CreatureGiving") { return -1; }
         return 2;
     }
     return is_pre_combat && source.card.IsCreature() ? -1 : 1;
@@ -3725,7 +3722,21 @@ int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& sou
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
 }
 
-// ---- CreatureGivingProvider: ORCHARD READER FOLD (WIP, MTG_CG_ORCHARD_READER_FOLD) ----------------------------
+// ---- CreatureGivingProvider: ORCHARD HOLD EVAL (MTG_CG_ORCHARD_HOLD_EVAL, DEFAULT OFF: an ORDERING change whose adoption
+// is the USER's call after a held-out A/B) ---------------------------------------------------------------------------
+// A bare Forbidden Orchard tap ranks -1 in every context (the StuffyDoll shape), not 2. The searched host sorts its
+// plans by this value and keeps the FIRST among equal rollout results, so at 2 the plan {bare tap} sorted ahead of
+// {cast the one-drop the same Orchard pays for} and won every value tie against it (smoke d5 s1001 gi4 / gi18: a
+// turn-1 bare tap with Birds and Essence Warden in hand). Ordering only: every plan stays offered.
+int CreatureGivingProvider::BankManaTapEval(const GameState& s, const Permanent& source,
+                                           const CardDefinition* def, bool is_pre_combat) const
+{
+    static const bool hold = EnvOn("MTG_CG_ORCHARD_HOLD_EVAL", false);   // DEFAULT OFF until the USER rules
+    if (hold && def != nullptr && def->params.taps_spawn_opp_token) { return -1; }
+    return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
+}
+
+// ---- CreatureGivingProvider: ORCHARD READER FOLD (a sound fold; always on) -----------------------------------------
 // A selected BankManaTap on Forbidden Orchard runs BEFORE the plan's casts (TurnSolver::IsOrchardPreCastTap): it
 // makes the opponent's Spirit now and pins the Orchard's face for the casts. Leaving the Orchard untapped instead,
 // the landed engine still makes that Spirit -- through the payment if a cast taps it, or at the last priority before
@@ -3743,13 +3754,7 @@ int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& sou
 // the untapped Orchard before the last priority) also keeps the tap. Without any of those, every plan with the bare tap is
 // weakly dominated by the same plan without it (the Orchard, any colour, stays available; the Spirit still comes),
 // so refusing it is a sound fold, not a heuristic. The plan without the tap is always still offered.
-static bool CgOrchardReaderFoldOn()
-{
-    static const bool on = EnvOn("MTG_CG_ORCHARD_READER_FOLD", true);
-    return on;
-}
-
-bool CreatureGivingProvider::RestrictsSelectedPrefixActions() const { return CgOrchardReaderFoldOn(); }
+bool CreatureGivingProvider::RestrictsSelectedPrefixActions() const { return true; }
 
 // The reader test shared by both routes that put a bare Orchard tap ahead of a plan's casts. `acts` are the plan's
 // OTHER actions (the casts that follow the tap); `prefix` is the board those casts see.
@@ -3786,7 +3791,6 @@ static bool CgOrchardTapIsRead(const GameState& prefix, const std::vector<const 
 bool CreatureGivingProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
     const std::vector<int>& sel, bool) const
 {
-    if (!CgOrchardReaderFoldOn()) { return true; }
     bool bank = false;
     std::vector<const Action*> rest;
     rest.reserve(sel.size());
@@ -3807,7 +3811,6 @@ bool CreatureGivingProvider::SelectedPrefixActionsAllowed(const GameState& prefi
 bool CreatureGivingProvider::CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
     bool) const
 {
-    if (!CgOrchardReaderFoldOn()) { return true; }
     std::vector<const Action*> rest;
     rest.reserve(tail.size());
     for (const Action& a : tail) { if (!TurnSolver::IsOrchardPreCastTap(a)) { rest.push_back(&a); } }

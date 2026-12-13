@@ -2637,8 +2637,11 @@ public:
         const std::vector<std::string>&) const override;
     bool SacTutorPutsCommute(const CardDefinition& a, const CardDefinition& b) const override;
     bool SacTutorFreeGainPut(const CardDefinition& d) const override;
-    // ORCHARD READER FOLD (MTG_CG_ORCHARD_READER_FOLD, WIP; see DecisionProviders.cpp): a selected bare Forbidden
-    // Orchard tap is refused unless something this turn reads the earlier Spirit.
+    // ORCHARD HOLD EVAL (MTG_CG_ORCHARD_HOLD_EVAL, default OFF; DecisionProviders.cpp): a bare Orchard tap ranks -1.
+    int BankManaTapEval(const GameState& s, const Permanent& source,
+                       const CardDefinition* def, bool is_pre_combat) const override;
+    // ORCHARD READER FOLD (a sound fold; see DecisionProviders.cpp): a bare Forbidden Orchard tap ahead of the casts
+    // is refused unless something this turn reads the earlier Spirit (both the selected and the collection route).
     bool RestrictsSelectedPrefixActions() const override;
     bool SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
                                       const std::vector<int>& sel, bool is_pre_combat) const override;
