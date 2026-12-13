@@ -191,4 +191,33 @@ main-phase plan enumeration, and at the shipped budgets that costs depth.
   Giving ranks the bare Orchard tap -1 in every context (the StuffyDoll provider's shape, which recovered all 29
   of Stuffy's searched slower games at d8 b0). Ordering only; every plan stays offered.
 
+### CGFOLD: the reader fold + hold eval (commits e312099ba, 6c0d01c29; `S/runs/cgf/both`)
+
+Binary = landed + FIX1 + playout HOLD + `MTG_CG_ORCHARD_HOLD_EVAL` (bare tap ranks -1 in every context, CG only) +
+`MTG_CG_ORCHARD_READER_FOLD` (CreatureGivingProvider::SelectedPrefixActionsAllowed: a selected bare Orchard tap is
+refused unless the plan casts a reader -- Massacre Wurm's ETB, a land sacrifice/bounce, Act-style cost reduction, a
+drain watcher -- or a drain watcher is already ours, or another untapped source makes 2+ mana; the soundness argument
+is in the code comment). Nine of ten rows (the d3 s30001 budget-0 backstop row was cut in its tail):
+
+| step | slower | faster | sum |
+|---|---:|---:|---:|
+| landed -> both (all 9 rows) | 74 | 326 | -2754 |
+| landed -> both (6 searched rows) | 27 | 266 | -300 |
+| MAIN -> landed (6 searched rows) | 334 | 12 | +429 |
+| **MAIN -> both (6 searched rows)** | **132** | 22 | +129 |
+| MAIN -> both (2 d0 rows) | 48 | 7 | +133 |
+
+gi4 and gi18 (the turn-1 bare tap) recover to MAIN's 4. The Varchild trio stays 5, as it must. Of the 132 searched
+slower games, 110 were already slower in landed and 22 are new. The fold and the hold eval are not yet split (the
+`fold` / `hold` env arms are queued), and the residual 132 still need the Varchild / draw-identity census.
+
+### smoke d5 gi0: draw identity, proven
+
+The legal replay of OLD's line (choices `1,0,0,0,-1,-1,28,1,5,0,0,-1,-1`, FIX1 binary) reaches turn 3 with Birds x2,
+Forbidden Orchard #24 and Soul Warden on the battlefield and DRAWS Crop Rotation. OLD drew Forbidden Orchard there:
+its turn-2 Crop Rotation fetched Orchard #27, the legal replay's fetch takes #24, and the keyed shuffle that follows
+differs. With three mana sources and no land drop, Defense of the Heart ({3}{G}) cannot be cast on turn 3 (Crop
+Rotation nets zero: it costs {G} and trades a land for a land), so the turn-4 upkeep kill does not exist on the
+legal draw. The game is a draw-identity artifact of the accepted OLD -> MAIN step, not a hole.
+
 (remaining per-step results follow as they are measured)
