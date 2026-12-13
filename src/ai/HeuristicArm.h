@@ -1255,6 +1255,7 @@ enum Slot : int
     GREEDY_ORCHARD_PROMOTE,   // MTG_GREEDY_ORCHARD_PROMOTE  greedy: play the all-{R} Orchard prefix of a chosen Soulfire plan when the walk found the same plan after it. DEFAULT OFF (session 8: held-out Hinata d0 31 slower / 18 faster with it on)
     ORCHARD_PREFIX_SYMMETRY_FOLD, // MTG_ORCHARD_PREFIX_SYMMETRY_FOLD  the collected-prefix walk offers each class of interchangeable untapped Orchards once per (face, level). Sound; DEFAULT ON
     ORCHARD_HOLD_EVAL_GREEDY_ONLY, // MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY  the Orchard hold evals (-1) apply only inside the greedy picker; the searched menu keeps the default tap value. DEFAULT ON
+    UNTAP_RITUAL_COLOR,       // MTG_UNTAP_RITUAL_COLOR  the colour-PRESENCE gate re-asks a subset casting an untap ritual (Reality Spasm) with every own source untapped: the colours its untap returns (a looser necessary condition; Solve::consider + EnumeratePlans). DEFAULT ON (a completeness fix)
     COUNT
 };
 
@@ -2454,6 +2455,7 @@ inline const char* Name(int slot)
         "MTG_GREEDY_ORCHARD_PROMOTE",
         "MTG_ORCHARD_PREFIX_SYMMETRY_FOLD",
         "MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY",
+        "MTG_UNTAP_RITUAL_COLOR",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
