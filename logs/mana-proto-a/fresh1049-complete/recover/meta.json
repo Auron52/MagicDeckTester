@@ -1,0 +1,61 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T22:19:57.381989+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "targets": [
+    "AccomplishedAlchemist:1519980",
+    "EldraziDisplacerFlicker:1519374",
+    "EldraziDisplacerFlicker:1519700",
+    "JumboCactuar:1519021",
+    "NivMizzetCombo:1519097"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__AccomplishedAlchemist_1519980_d8b0": {
+      "wt": 6,
+      "digest": "38509b64b3c6ada0"
+    },
+    "trial__AccomplishedAlchemist_1519980_d8b0": {
+      "wt": 6,
+      "digest": "04df279ef5733e6e"
+    },
+    "old__EldraziDisplacerFlicker_1519374_d8b0": {
+      "wt": 5,
+      "digest": "b28d6daac04019c4"
+    },
+    "trial__EldraziDisplacerFlicker_1519374_d8b0": {
+      "wt": 5,
+      "digest": "b28d6daac04019c4"
+    },
+    "old__EldraziDisplacerFlicker_1519700_d8b0": {
+      "wt": 5,
+      "digest": "c21916b90e097170"
+    },
+    "trial__EldraziDisplacerFlicker_1519700_d8b0": {
+      "wt": 6,
+      "digest": "ed7df4cae3a45d9f"
+    },
+    "old__JumboCactuar_1519021_d8b0": {
+      "wt": 4,
+      "digest": "90cf746ab4ecdd8e"
+    },
+    "trial__JumboCactuar_1519021_d8b0": {
+      "wt": 4,
+      "digest": "90cf746ab4ecdd8e"
+    },
+    "old__NivMizzetCombo_1519097_d8b0": {
+      "wt": 6,
+      "digest": "759f5abd3ef72191"
+    },
+    "trial__NivMizzetCombo_1519097_d8b0": {
+      "wt": 6,
+      "digest": "759f5abd3ef72191"
+    }
+  },
+  "cli_banners": 10,
+  "completed_utc": "2026-12-13T22:22:09.097974+00:00"
+}

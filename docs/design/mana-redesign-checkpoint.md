@@ -341,8 +341,13 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   -0.001. **Worse (one game each, +0.001):** JumboCactuar 1519021 (4->5, units 6,283 -> 39,034), NivMizzetCombo
   1519097 (7->8). Other later games: AA 1519980 (6->7), EDF 1519374 (5->6), EDF 1519700 (5->6). FD: 17 lines, every
   one in both arms or old-only (EDF 1519243 old-only); **no A-only FD**.
-- **recover1019-f1049 RUNNING** (task b9ya6g85v; RECOVER_BINARY=S8/mtg-i137-fd): d8/b0 both arms for the 5 later games.
-  If Jumbo / Niv do not recover at d8/b0, root-cause them (they make those decks net +1).
+- **recover1019-f1049 COMPLETE** (logs/mana-proto-a/fresh1049-complete/recover/): d8/b0 both arms. RECOVER: AA 1519980
+  (6/6, digests differ), EDF 1519374 (5/5 same digest), JumboCactuar 1519021 (4/4 same digest), NivMizzetCombo 1519097
+  (6/6 same digest). **NOT RECOVERED: EDF 1519700 original 5 / A 6, no FD in either arm.** Traces split our T3 MAIN_1:
+  original Living Wish -> Mariposa Military Base; A Brushland + Overgrowth + Eldrazi Displacer. Pooled over 5 populations
+  Jumbo is net +1 (1519021 only, recovers), Niv nets 0.
+- **edf1053 agent RUNNING** (worktree mana-proto-a-fd, branch wip/mana-proto-a-edf-20261213 at 2644bcf7d, scratch S8/edf1053,
+  brief logs/mana-proto-a/fresh1049-complete/recover/edf1053-brief.md): root-cause EDF 1519700 (completeness at d8/b0).
 - **fresh1051 RUNNING** (task bffyddhr2, timer 88e95c2d every 2 h at :23): same chain as fresh1049, seeds
   1520000-1520999, i137, 28 workers, cap 30. Log S8/fresh1051.log.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
