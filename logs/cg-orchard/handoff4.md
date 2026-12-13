@@ -133,3 +133,11 @@ still carries the pre-Coin entry Spirit; are games that need it "justified" like
    vs committed GT. Do NOT accept. Expect Hinata/Stuffy GT to move from 9919fc478 (rules fix) and c3d4aca2e -- report it.
 7. Step 7 (C5f8 -> Cfed 133 non-Varchild) is now best done as the CfedPre split in item 2.
 8. Hinata/Stuffy BANK..FINAL rows: skipped by the parent's ruling (another agent owns them).
+
+## CGF3 result (landed after handoff; 9919fc478 = + prepay Orchard Spirit rules fix; both levers =1, non-b0 manifest)
+- CGF2 -> CGF3: 2 slower / 48 faster / -142 (d0 rows carry it: smoke d0 0/17/-108, reg d0 0/20/-21). The 2 slower: reg d3 s2002 (+1), reg d5 s2002 (1 game).
+- MAIN -> CGF3 searched (d3/d5/2hg rows): 95 slower / 28 faster / +75 (MAIN -> CGF2 was 102/26/+88).
+- MAIN -> CGF3 d0: 12 slower / 8 faster / +4 (was 48/7/+133) -- the prepay rules bug was most of the d0 residual.
+- Per row MAIN -> CGF3: smoke d0 7/3/+4, smoke d3 3/0/+3, smoke d5 10/2/+9, 2hg d5 3/7/-4, reg d0 5/5/0, reg d3 8/0/+8,
+  reg d5 s2002 42/15/+30, reg d5 s3003 29/4/+29.
+- Table: `python3 S/tools/steps.py MAIN=S/runs/r1/MAIN CGF3=S/runs/cgf3/both`. CGF4 still queued.
