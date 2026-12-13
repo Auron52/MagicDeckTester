@@ -252,6 +252,25 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   order (permutation seed 1042) on i135, 24 workers: 34,000 non-AA games identical to cpupop1039 cand (i134, forward);
   500 AA games identical to i135 forward and to i134. No A game depends on what ran before it on its thread.
 
+**Session 2026-12-13 15:25 UTC -- state at compaction:**
+- **USER decision pending:** Weather variant (default "after one spell" = shipped in A now; late = MTG_MANA_IDEAL_WEATHER_LATE
+  comparison arm). Recommendation: default (2 better / 0 worse vs A@HEAD; late 3 better / 1 recoverable worse; same mean).
+- **fresh1045 RUNNING** (task bfggfgrno, timer cron 55abfb3a every 2 h at :23): freshN.py on S8/mtg-i135-keyfix (src
+  47a85ca6 = 5f8c1cac4), seeds 1517000-1517999, 69 decks x 1,000/arm, 20 workers, cap 30; auto-resume (resumeN.py, 16
+  workers, streams kept as batch.<k>) on 137, then analyze1017.py. Log S8/fresh1045.log (stage rc lines). After: publish
+  logs/mana-proto-a/fresh1045-complete/, d8/b0 every later/lost game (recover1019.py, RECOVER_BINARY=S8/mtg-i135-keyfix),
+  classify FDs by arm, checkpoint, push, report, CronDelete 55abfb3a.
+- **Both Opus agents died ~15:20 UTC on a login-expiry API error (not a work failure):**
+  - memory agent (worktree .claude/worktrees/mana-proto-a-mem, branch wip/mana-proto-a-mem-20261213 at 5ffef71f1, no
+    commits): UNCOMMITTED diagnostic edits in manasolve/Play.cpp/.h, ResourceSolver.cpp/.h, runner/BatchRunner.cpp;
+    scratch S8/mem1044/; its Q1 runs (old vs trial RSS, small lane, `logs/mana-proto-a/mem1044/armrun.py q1old|q1trial`,
+    pids 215147/215148) were still running at 15:25. Relaunch a fresh agent from that state (read its diff + S8/mem1044).
+  - CPU agent (worktree mana-proto-a-cpu, branch wip/mana-proto-a-cpu2-20261213 at 5ffef71f1): no changes; scratch
+    S8/cpu1043/. Relaunch with the same brief.
+  Their briefs: goals/limits as in the 14:30 UTC launch (memory: is the RSS growth A-specific, per-cache bytes/thread,
+  exact byte caps or per-game clears; CPU: top added decks Gods/Cyclone/Snow/EDF/AA/MeliraPod, remove work not lines;
+  both: byte-identical games incl. units, small lane <=2 slots, no big runs, no PGO, 250K handoff rule).
+
 ## Current source and validation
 
 Published host fix **205074f8a4063001192b2c766c4503ea4a27f102**, parent7589.
