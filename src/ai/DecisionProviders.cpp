@@ -102,6 +102,16 @@ std::vector<std::string> TripleTriadProvider::TutorCandidates(
     return all;
 }
 
+// The cast-trigger target fan held lazily (DecisionProvider::LazyCastTriggerTargetFan): an identity of the candidate
+// list -- the same plans in the same order, only clones nothing reads are never built (MTG_PB_LAZY_CANDS_VERIFY checks
+// every index). A Triple Triad T8 board casting Ulamog from the library top fanned ~600 target ranks per plan, ~41k
+// materialised plans per enumeration, and the main-preparation endpoints each re-ran it. =0 materialises the fan.
+bool TripleTriadProvider::LazyCastTriggerTargetFan() const
+{
+    static const bool on = EnvOn("MTG_TRIPLE_LAZY_CTT", true);   // DEFAULT ON (exact); =0 materialises the fan
+    return on;
+}
+
 std::optional<std::vector<std::string>> TripleTriadProvider::OrderedTutorTopSinglePackage(
     const GameState& state, int controller, const CardParams& params,
     const std::vector<std::pair<std::string,int>>& copies) const

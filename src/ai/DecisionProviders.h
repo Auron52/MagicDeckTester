@@ -476,6 +476,8 @@ public:
     std::optional<std::vector<std::string>> OrderedTutorTopSinglePackage(
         const GameState&, int, const CardParams&,
         const std::vector<std::pair<std::string,int>>&) const override;
+    // MTG_TRIPLE_LAZY_CTT (DEFAULT ON, exact): Ulamog's cast-trigger target fan held lazily, as Blood Sun's.
+    bool LazyCastTriggerTargetFan() const override;
 };
 
 // Zombies starts with the generic search policy. Its own provider gives future

@@ -1714,36 +1714,38 @@ TEST_CASE("native main continuation: recorded preparation precedes continuation 
     // The new post-draw resource opens site 9 first. That continuation is
     // deliberately re-derived without records. Leave it untargeted and select
     // the following deferred draw site, whose owned tail is actually recorded.
-    base.bp_at = 1; base.bp_choice = static_cast<int>(winner-continuations.begin());
-    if (std::getenv("MTG_TEST_DEBUG_CONT"))
+    // That site ranks ITS OWN list -- the continuations that use the drawn Bolt
+    // (MTG_BP_NEW_ONLY) -- so a rank into `continuations` names a different
+    // entry there. Select the rank whose recorded tail IS the winner: its exact
+    // preparation script, then its Forest.
+    const auto flatten = [](const std::vector<Action>& records)
     {
-        for (std::size_t i = 0; i != continuations.size(); ++i)
+        std::vector<const Action*> out;
+        std::function<void(const std::vector<Action>&)> walk = [&](const std::vector<Action>& rs)
+        { for (const Action& r : rs) { out.push_back(&r); walk(r.breakpoint_casts); } };
+        walk(records);
+        return out;
+    };
+    int chosen = -1;
+    for (int k = 0; k < static_cast<int>(continuations.size()) && chosen < 0; ++k)
+    {
+        TurnSolver::Plan trial = base; trial.bp_at = 1; trial.bp_choice = k;
+        GameState probe_state = initial;
+        TurnSolver::ApplyPlanWithRecordsForTest(probe_state,trial,true);
+        bool prep_match = false;
+        for (const Action* record : flatten(trial.breakpoint_actions))
         {
-            GameState copy = reached; TurnSolver::ApplyPlan(copy, continuations[i], true);
-            std::fprintf(stderr, "[cont] %zu prep=%d land=%s actions=%zu wins=%d\n", i,
-                continuations[i].main_preparation ? (int)continuations[i].main_preparation->choices.size() : -1,
-                continuations[i].land_to_play.c_str(), continuations[i].actions.size(), OpponentHasLost(copy) ? 1 : 0);
+            if (record->kind == Action::Kind::MainPreparation && record->rec_main_preparation
+                && record->rec_main_preparation->choices == winner->main_preparation->choices)
+            { prep_match = true; }
+            else if (prep_match && record->kind == Action::Kind::PlayLand && record->card_name == "Forest")
+            { chosen = k; break; }
         }
-        std::fprintf(stderr, "[cont] chosen %d\n", base.bp_choice);
     }
+    REQUIRE(chosen >= 0);
+    base.bp_at = 1; base.bp_choice = chosen;
     GameState forecast = initial;
     TurnSolver::ApplyPlanWithRecordsForTest(forecast,base,true);
-    if (std::getenv("MTG_TEST_DEBUG_CONT"))
-    {
-        std::function<void(const std::vector<Action>&, int)> dump = [&](const std::vector<Action>& records, int depth) {
-            for (const Action& record : records)
-            {
-                std::fprintf(stderr, "[rec] %*s kind=%d name=%s prep=%d\n", depth * 2, "", static_cast<int>(record.kind),
-                    record.card_name.str().c_str(), record.rec_main_preparation ? 1 : 0);
-                dump(record.breakpoint_casts, depth + 1);
-            }
-        };
-        dump(base.breakpoint_actions, 0);
-        std::string bf;
-        for (const Permanent& p : forecast.battlefield) { bf += p.card.m_name.str() + (p.tapped ? "(T) " : " "); }
-        std::fprintf(stderr, "[rec] forecast life=%d bf=%s hand=%zu R=%d\n", forecast.players[1].life, bf.c_str(),
-            forecast.players[0].hand.size(), forecast.floating_mana.red);
-    }
     REQUIRE(OpponentHasLost(forecast));
     std::function<bool(const std::vector<Action>&)> contains = [&](const auto& records) {
         for (const Action& record : records)

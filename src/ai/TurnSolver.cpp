@@ -5965,10 +5965,13 @@ static void PbLazyRotateFs(std::vector<TurnSolver::Plan>& L, CandOrder& ord, int
 
 // Builds the full list IN ORDER from a lazy, ordered one (every real entry moved, every synthesised one
 // built) and retires the layout and the order -- for a consumer written against the vector.
-static void PbLazyMaterializeOrdered(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz, CandOrder& ord)
+static void PbLazyMaterializeOrdered(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz, CandOrder& ord,
+                                     int dbg_line = __builtin_LINE())
 {
     if (!lz.active) { return; }
     pblazycands::g_materialised.fetch_add(1, std::memory_order_relaxed);
+    static const bool s_mat_trace = EnvOn("MTG_PB_LAZY_MAT_TRACE");   // see PbLazyMaterialize
+    if (s_mat_trace) { std::fprintf(stderr, "[pb-lazy-mat] ordered line %d lazy=%zu real=%zu\n", dbg_line, lz.P, L.size()); }
     const CandSeq view(L, &lz, &ord);
     const std::size_t N = view.size();
     std::vector<TurnSolver::Plan> full;
@@ -35116,6 +35119,20 @@ struct PutBounceFold
             if (slot != 0) { ++cnt; ord = j; val = slot; }
         }
         return cnt == 1;
+    }
+    // Can Build / BuildMasked arm on this list at all? Both arm only on a candidate with a SingleDeviation, so
+    // when none has one the fold stays off whatever the list. A lazy entry differs from its fan's prototype only
+    // in the field its fan varies (PbLazyLayout::Edit), and no fan varies attack_land_search_choice,
+    // combat_crack_choice or bounce_group, so the real entries plus the prototypes answer for the full list
+    // without materialising it. (Triple Triad 2026-12-13: a T8 node of 280k real + 1.1M lazy plans was
+    // materialised here only to find nothing to fold, and passed a 4 GB cap.)
+    static bool CouldArm(const std::vector<TurnSolver::Plan>& real, const PbLazyLayout& lz)
+    {
+        if (!KarooBounceSearchOn()) { return false; }
+        int ord = -1, val = 0;
+        for (const TurnSolver::Plan& p : real) { if (SingleDeviation(p, ord, val)) { return true; } }
+        if (lz.active) { for (const TurnSolver::Plan& p : lz.protos) { if (SingleDeviation(p, ord, val)) { return true; } } }
+        return false;
     }
     void Reset(std::size_t n)
     {
@@ -121748,7 +121765,8 @@ void SetMainPreparationFoldsForTest(int unspent, int run);
 void SetMainPreparationFoldsForTest(int unspent, int run)
 { t_prep_unspent_fold_override = unspent; t_prep_run_fold_override = run; }
 // MTG_PREP_CENSUS=1 (default OFF, diagnostic only): per-kind counts of the main-preparation DFS,
-// printed at exit; =2 also prints every call with more than 200 children.
+// printed at exit; =2 also prints every call with more than 200 children; =3 adds the call's RSS and a
+// PROGRESS line every 65536 children (the root board, frontier and memo sizes).
 namespace prepcensus
 {
 constexpr int kKinds = 9;
@@ -121761,7 +121779,7 @@ inline const char* KindName(int k)
 struct Counts
 {
     std::uint64_t calls = 0, calls_budgeted = 0, calls_trunc = 0, nodes = 0, children = 0, invalid = 0;
-    std::uint64_t pushed = 0, visited_dup = 0, complete = 0, complete_dup = 0, unspent_drop = 0;
+    std::uint64_t pushed = 0, visited_dup = 0, complete = 0, complete_dup = 0, unspent_drop = 0, pool_drop = 0;
     std::uint64_t root_pass = 0, base_calls = 0, tails = 0, run_skip = 0, postpone_skip = 0, max_len = 0, max_children = 0, max_endpoints = 0;
     std::uint64_t by_kind[kKinds] = {}, pushed_by_kind[kKinds] = {}, end_by_kind[kKinds] = {};
 };
@@ -121771,12 +121789,13 @@ inline std::mutex& Mu() { static std::mutex m; return m; }
 inline void Print(const char* tag, const Counts& c)
 {
     std::fprintf(stderr, "[prep-census] %s calls=%llu budgeted=%llu trunc=%llu nodes=%llu children=%llu invalid=%llu "
-        "pushed=%llu visited_dup=%llu complete=%llu complete_dup=%llu unspent_drop=%llu root_pass=%llu base_calls=%llu "
+        "pushed=%llu visited_dup=%llu complete=%llu complete_dup=%llu unspent_drop=%llu pool_drop=%llu root_pass=%llu base_calls=%llu "
         "tails=%llu run_skip=%llu postpone_skip=%llu max_len=%llu max_children=%llu max_endpoints=%llu\n", tag,
         (unsigned long long)c.calls, (unsigned long long)c.calls_budgeted, (unsigned long long)c.calls_trunc,
         (unsigned long long)c.nodes, (unsigned long long)c.children, (unsigned long long)c.invalid,
         (unsigned long long)c.pushed, (unsigned long long)c.visited_dup, (unsigned long long)c.complete,
-        (unsigned long long)c.complete_dup, (unsigned long long)c.unspent_drop, (unsigned long long)c.root_pass,
+        (unsigned long long)c.complete_dup, (unsigned long long)c.unspent_drop, (unsigned long long)c.pool_drop,
+        (unsigned long long)c.root_pass,
         (unsigned long long)c.base_calls, (unsigned long long)c.tails, (unsigned long long)c.run_skip,
         (unsigned long long)c.postpone_skip,
         (unsigned long long)c.max_len,
@@ -121824,6 +121843,15 @@ inline void Merge(const Counts& c)
 static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
                          std::vector<TurnSolver::Plan>&& L2, PbLazyLayout&& lz2)
 {
+    // MTG_PB_LAZY_CANDS_VERIFY: the appended layout must read as full(L, lz) followed by full(L2, lz2).
+    std::vector<TurnSolver::Plan> expect;
+    const bool verify = PbLazyCandsVerifyOn();
+    if (verify)
+    {
+        expect = L; PbLazyLayout a = lz; PbLazyMaterialize(expect, a);
+        std::vector<TurnSolver::Plan> tail = L2; PbLazyLayout b = lz2; PbLazyMaterialize(tail, b);
+        expect.insert(expect.end(), tail.begin(), tail.end());
+    }
     const std::size_t off = L.size();
     if (lz2.P > 0)
     {
@@ -121840,6 +121868,18 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
         lz.active = lz.P > 0;
     }
     L.insert(L.end(), std::make_move_iterator(L2.begin()), std::make_move_iterator(L2.end()));
+    if (verify)
+    {
+        std::vector<TurnSolver::Plan> got = L; PbLazyLayout c = lz; PbLazyMaterialize(got, c);
+        if (!(got == expect))
+        {
+            std::fprintf(stderr, "[pb-lazy-append] MTG_PB_LAZY_CANDS_VERIFY: appended layout differs (%zu vs %zu)\n",
+                         got.size(), expect.size());
+            std::abort();
+        }
+        static std::atomic<long long> s_ok{0};
+        if ((++s_ok & 0x3FF) == 1) { std::fprintf(stderr, "[pb-lazy-append] verified %lld appends\n", s_ok.load()); }
+    }
 }
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
     const std::function<std::vector<TurnSolver::Plan>(const GameState&, PbLazyLayout*)>& base,
@@ -122012,18 +122052,88 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
     struct CensusFlush
     {
         const bool on; prepcensus::Counts& c;
-        ~CensusFlush() { if (on) { prepcensus::Merge(c); } }
+        ~CensusFlush()
+        {
+            if (!on) { return; }
+            // The call's search context: the innermost frame's remaining depth (<= 0: beyond the horizon) and
+            // whether the tail rollout's narrowing is armed.
+            if (prepcensus::Level() >= 2 && c.children > 200)
+            { std::fprintf(stderr, "[prep-census] CALL ctx depth=%d narrow=%d\n", greedywindow::t_depth, t_rollout_narrow ? 1 : 0); }
+            prepcensus::Merge(c);
+        }
     } census_flush{censusing, census};
     if (censusing) { ++census.calls; census.calls_budgeted += budget != nullptr ? 1 : 0; }
-    if (censusing && prepcensus::Level() >= 5)
+    // POOL DOMINANCE (sound fold, default ON; MTG_PREP_POOL_DOMINANCE=0 disables). Two completed endpoints whose
+    // boards are identical except for the floating pool -- same permanents and tapped flags, same zones, same stack
+    // (empty), same counters: BuildBreakpointKey with both pools zeroed -- where one pool holds at least as much of
+    // every bucket (W U B R G C wild, in floating_mana and in the creature-only floating_creature_mana) and the
+    // pools' subset annotations (wild_c / wild_phantom / wild_conv / snow_units) are equal: the larger pool can do
+    // everything the smaller can (unspent mana simply empties at the end of the phase; there is no mana burn), so
+    // the smaller endpoint is dominated and its base enumeration is not run. Pool readers checked 2026-12-13: "mana
+    // spent to cast" (Raggadragga) reads the cost paid, not the pool; Omnath's +1/+1 per unspent green and its
+    // green retention only grow with the pool; restricted units live in their own pools/annotations, compared. Arbor Elf banking is the case: on a
+    // Triple Triad T8 board each bank of one or two land taps completed its own endpoint and re-ran a ~41k-plan
+    // base. The no-preparation branch (the root's own list, when the root is an empty-stack window) dominates the
+    // same way and is always kept, so doing nothing stays an option. ORDER-INDEPENDENT: endpoints are collected,
+    // the dominated ones dropped, and each survivor takes the earliest slot among those it dominates (the list
+    // keeps the order the inline emission had, with a dominator moved up to its first dominated endpoint). A
+    // survivor's board is rebuilt by replaying its script from the root and checked against the recorded key.
+    static const bool s_pool_fold_env = EnvOn("MTG_PREP_POOL_DOMINANCE", true);
+    const bool s_pool_fold = s_pool_fold_env;
+    using PoolVec = std::array<int, 14>;
+    const auto pool_vector = [](const GameState& b)
     {
-        std::string tapped;
-        for (const Permanent& p : state.battlefield)
-        { if (p.tapped) { tapped += p.card.m_name.str() + " "; } }
-        std::fprintf(stderr, "[prep-census] BEGIN base_plans=%zu pool=%d U%d R%d life=%d/%d tapped %s\n", plans.size(),
-            pool_total(state), state.floating_mana.blue, state.floating_mana.red, state.players[0].life,
-            state.players[1].life, tapped.c_str());
-    }
+        const ManaPool& f = b.floating_mana; const ManaPool& c = b.floating_creature_mana;
+        return PoolVec{f.white, f.blue, f.black, f.red, f.green, f.colorless, f.wild,
+                       c.white, c.blue, c.black, c.red, c.green, c.colorless, c.wild};
+    };
+    const auto pool_notes = [](const GameState& b)
+    {
+        const ManaPool& f = b.floating_mana; const ManaPool& c = b.floating_creature_mana;
+        return std::array<int, 8>{f.wild_c, f.wild_phantom, f.wild_conv, f.snow_units,
+                                  c.wild_c, c.wild_phantom, c.wild_conv, c.snow_units};
+    };
+    const auto pool_free_key = [&](const GameState& b)
+    {
+        GameState copy = b; copy.floating_mana = ManaPool{}; copy.floating_creature_mana = ManaPool{};
+        return priority_key(copy);
+    };
+    struct Deferred
+    {
+        std::shared_ptr<const ScriptLink> tail; TranspositionTable::Key key, free_key;
+        PoolVec pool; std::array<int, 8> notes;
+    };
+    std::vector<Deferred> deferred;
+    // One completed endpoint's tails: a terminal plan for a decided game, else the base enumeration of its board.
+    const auto emit_end = [&](const GameState& child, const std::shared_ptr<const ScriptLink>& end_link)
+    {
+        std::vector<TurnSolver::Plan> tails;
+        PbLazyLayout part;
+        if (SelfHasLost(child) || OpponentHasLost(child))
+        {
+            TurnSolver::Plan terminal; terminal.land_decided = true;
+            terminal.wins_this_turn = OpponentHasLost(child) && !SelfHasLost(child);
+            terminal.value = terminal.wins_this_turn ? std::numeric_limits<int>::max()
+                                                    : std::numeric_limits<int>::min();
+            tails.push_back(std::move(terminal));
+        }
+        else
+        {
+            if (!child.stack.empty()) { throw std::logic_error("incomplete main preparation"); }
+            tails = base(child, lazy ? &part : nullptr); ++census.base_calls;
+            // Completed priority-only work is still a complete plan.
+            if (tails.empty() && part.P == 0)
+            { TurnSolver::Plan idle; idle.land_decided = true; tails.push_back(std::move(idle)); }
+        }
+        auto owned = std::make_shared<const UpkeepResponseScript>(materialise(end_link));
+        census.tails += tails.size() + part.P;
+        for (auto& tail : tails) { tail.main_preparation = owned; }
+        for (auto& proto : part.protos) { proto.main_preparation = owned; }
+        has_complete = has_complete || !tails.empty() || part.P > 0;
+        if (lazy) { PbLazyAppend(plans, *lazy, std::move(tails), std::move(part)); }
+        else { plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end())); }
+    };
+    bool stop = false;
     while (!pending.empty())
     {
         if (has_complete && budget && (budget->Exhausted() || budget->Overrun()))
@@ -122070,6 +122180,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             return tutor_match == 1;
         };
         bool tutor_verify_pending = false;
+        std::shared_ptr<const GameState> fresh_run_start;   // the run start this node's children share
         const StackEntry* top = node.state.stack.empty() ? nullptr : &node.state.stack.back();
         const bool top_untap = top && top->type == StackEntry::EntryType::Activated
             && top->activation_kind == StackEntry::ActivationKind::UntapLand;
@@ -122140,9 +122251,10 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 }
                 std::string hand;
                 for (const Card& c : state.ActivePlayer().hand) { hand += c.m_name.str() + ", "; }
-                std::fprintf(stderr, "[prep-census] PROGRESS root turn=%d pre=%d stack=%zu pool=%d budget=%d "
+                std::fprintf(stderr, "[prep-census] PROGRESS root turn=%d pre=%d stack=%zu pool=%d budget=%d depth=%d narrow=%d "
                     "visited=%zu completed=%zu pending=%zu node_len=%zu node_stack=%zu\n  board: %s\n  hand: %s\n",
                     state.turn_number, pre ? 1 : 0, state.stack.size(), pool_total(state), budget != nullptr ? 1 : 0,
+                    greedywindow::t_depth, t_rollout_narrow ? 1 : 0,
                     visited.size(), completed.size(), pending.size(), node.tail ? node.tail->length : 0,
                     node.state.stack.size(), board.c_str(), hand.c_str());
             }
@@ -122167,6 +122279,14 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                         if (j == skip) { continue; }
                         ok = ApplyUpkeepResponseStep(alt, alt_game, node.run_taps[j], false)
                             == UpkeepResponseResult::NeedChoice;
+                    }
+                    // X must be on the menu of the alternative board itself (any rank): the step applying is
+                    // not proof that the window offers it there.
+                    if (ok)
+                    {
+                        const auto alt_menu = CollectUpkeepResponses(alt);
+                        ok = std::any_of(alt_menu.begin(), alt_menu.end(), [&](const UpkeepResponseChoice& c)
+                        { UpkeepResponseChoice x = *it; x.menu_rank = c.menu_rank; return c == x; });
                     }
                     if (!ok || ApplyUpkeepResponseStep(alt, alt_game, *it, false) != UpkeepResponseResult::NeedChoice
                         || ApplyUpkeepResponseStep(alt, alt_game, node.run_taps[skip], false)
@@ -122217,67 +122337,14 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 if (!completed.insert(key).second) { ++census.complete_dup; continue; }
                 ++census.complete;
                 if (node.tail) { ++census.end_by_kind[static_cast<int>(node.tail->choice.kind)]; }
-                if (censusing && prepcensus::Level() >= 4 && (prepcensus::Level() >= 5 || census.complete % 97 == 1))
+                if (s_pool_fold && !SelfHasLost(child) && !OpponentHasLost(child))
                 {
-                    // Sampled endpoint dump: the script and the board it completes.
-                    std::string line;
-                    for (const auto& c : materialise(link()).choices)
-                    {
-                        line += std::to_string(static_cast<int>(c.kind));
-                        if (c.kind == RKind::Mana)
-                        { line += ":" + c.mana.name + "#" + std::to_string(c.mana.num) + "/c" + std::to_string(c.mana.color)
-                                  + "/a" + std::to_string(c.mana.aura_colors.size()); }
-                        else if (c.kind == RKind::Activation)
-                        { line += ":m" + std::to_string(static_cast<int>(c.action.ability_mode)) + "#"
-                                  + std::to_string(c.action.sac_source_id); }
-                        else if (c.kind == RKind::TutorResolve || c.kind == RKind::LandSearch)
-                        { line += ":" + std::to_string(c.card_number) + "/" + std::to_string(c.search_pin); }
-                        line += " ";
-                    }
-                    const ManaPool& f = child.floating_mana;
-                    std::string tapped;
-                    for (const Permanent& p : child.battlefield)
-                    { if (p.controller_index == child.active_player_index && p.tapped) { tapped += p.card.m_name.str() + "#" + std::to_string(p.card.m_number) + " "; } }
-                    std::fprintf(stderr, "[prep-census] END at=%zu %s| pool W%d U%d B%d R%d G%d C%d w%d cr%d | tapped %s\n",
-                        plans.size(), line.c_str(), f.white, f.blue, f.black, f.red, f.green, f.colorless, f.wild,
-                        child.floating_creature_mana.Total(), tapped.c_str());
-                }
-                std::vector<TurnSolver::Plan> tails;
-                PbLazyLayout part;
-                if (SelfHasLost(child) || OpponentHasLost(child))
-                {
-                    TurnSolver::Plan terminal; terminal.land_decided = true;
-                    terminal.wins_this_turn = OpponentHasLost(child) && !SelfHasLost(child);
-                    terminal.value = terminal.wins_this_turn ? std::numeric_limits<int>::max()
-                                                            : std::numeric_limits<int>::min();
-                    tails.push_back(std::move(terminal));
-                }
-                else
-                {
+                    // Deferred (POOL DOMINANCE, below): the base runs once every endpoint is known.
                     if (!child.stack.empty()) { throw std::logic_error("incomplete main preparation"); }
-                    if (censusing && prepcensus::Level() >= 6)
-                    {
-                        std::string bf, hand, top;
-                        for (const Permanent& p : child.battlefield)
-                        { if (p.controller_index == child.active_player_index) { bf += p.card.m_name.str() + (p.tapped ? "(T)," : ","); } }
-                        for (const Card& c : child.ActivePlayer().hand) { hand += c.m_name.str() + ","; }
-                        const auto& lib = child.ActivePlayer().library;
-                        for (std::size_t i = 0; i != lib.size() && i != 4; ++i) { top += lib[i].m_name.str() + ","; }
-                        std::fprintf(stderr, "[prep-census] BASE T%d pool=%d lands=%d bf=%s hand=%s top=%s\n", child.turn_number,
-                            pool_total(child), child.ActivePlayer().lands_played_this_turn, bf.c_str(), hand.c_str(), top.c_str());
-                    }
-                    tails = base(child, lazy ? &part : nullptr); ++census.base_calls;
-                    // Completed priority-only work is still a complete plan.
-                    if (tails.empty() && part.P == 0)
-                    { TurnSolver::Plan idle; idle.land_decided = true; tails.push_back(std::move(idle)); }
+                    deferred.push_back({link(), key, pool_free_key(child), pool_vector(child), pool_notes(child)});
+                    has_complete = true;
                 }
-                auto owned = std::make_shared<const UpkeepResponseScript>(materialise(link()));
-                census.tails += tails.size() + part.P;
-                for (auto& tail : tails) { tail.main_preparation = owned; }
-                for (auto& proto : part.protos) { proto.main_preparation = owned; }
-                has_complete = has_complete || !tails.empty() || part.P > 0;
-                if (lazy) { PbLazyAppend(plans, *lazy, std::move(tails), std::move(part)); }
-                else { plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end())); }
+                else { emit_end(child, link()); }
             }
             else
             {
@@ -122302,8 +122369,11 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                     std::vector<UpkeepResponseChoice> run_taps;
                     if (arrival.run_last >= 0)
                     {
-                        run_start = node.run_last >= 0 ? node.run_start
-                                                       : std::make_shared<const GameState>(node.state);
+                        // One copy of this node's board serves every run it starts (not one per child). Allocated
+                        // apart from its control block, so the tutor memo's weak pointer never pins the 2 KB board.
+                        if (node.run_last < 0 && !fresh_run_start)
+                        { fresh_run_start = std::shared_ptr<const GameState>(new GameState(node.state)); }
+                        run_start = node.run_last >= 0 ? node.run_start : fresh_run_start;
                         run_taps = node.run_taps; run_taps.push_back(*it);
                     }
                     pending.push_back({std::move(child), link(), std::move(arrival.outstanding),
@@ -122313,7 +122383,71 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 else { ++census.visited_dup; }
             }
             if (has_complete && budget && (budget->Exhausted() || budget->Overrun()))
-            { ++g_fs_trunc_events; ++census.calls_trunc; return plans; }
+            { ++g_fs_trunc_events; ++census.calls_trunc; stop = true; break; }
+        }
+        if (stop) { break; }
+    }
+    if (!deferred.empty())
+    {
+        const std::size_t n = deferred.size();
+        const auto geq = [](const PoolVec& a, const PoolVec& b)
+        { for (std::size_t k = 0; k != a.size(); ++k) { if (a[k] < b[k]) { return false; } } return true; };
+        const bool root_listed = state.stack.empty() && GameEngine::UpkeepMiracleCard(state) == 0;
+        const auto root_free = root_listed ? pool_free_key(state) : TranspositionTable::Key{};
+        const PoolVec root_pool = pool_vector(state);
+        const auto root_notes = pool_notes(state);
+        std::unordered_map<TranspositionTable::Key, std::vector<std::size_t>, TranspositionTable::KeyHash> groups;
+        for (std::size_t i = 0; i != n; ++i) { groups[deferred[i].free_key].push_back(i); }
+        std::vector<long long> up(n, -1);       // an endpoint with a strictly larger pool on the same board
+        std::vector<char> by_root(n, 0);        // dominated by the no-preparation list itself
+        for (const auto& group : groups)
+        {
+            for (const std::size_t i : group.second)
+            {
+                const Deferred& d = deferred[i];
+                if (root_listed && d.free_key == root_free && d.notes == root_notes && geq(root_pool, d.pool))
+                { by_root[i] = 1; continue; }
+                for (const std::size_t j : group.second)
+                {
+                    const Deferred& e = deferred[j];
+                    if (j != i && e.notes == d.notes && e.pool != d.pool && geq(e.pool, d.pool))
+                    { up[i] = static_cast<long long>(j); break; }
+                }
+            }
+        }
+        // `up` strictly increases the pool, so following it ends at an undominated endpoint (no cycle).
+        std::vector<std::size_t> slot(n);
+        for (std::size_t i = 0; i != n; ++i) { slot[i] = i; }
+        for (std::size_t i = 0; i != n; ++i)
+        {
+            if (by_root[i] || up[i] < 0) { continue; }
+            std::size_t top = static_cast<std::size_t>(up[i]);
+            while (up[top] >= 0) { top = static_cast<std::size_t>(up[top]); }
+            slot[top] = std::min(slot[top], i);
+        }
+        std::vector<std::size_t> order;
+        for (std::size_t i = 0; i != n; ++i) { if (!by_root[i] && up[i] < 0) { order.push_back(i); } }
+        census.pool_drop += n - order.size();
+        std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) { return slot[a] < slot[b]; });
+        // Every survivor is emitted, budget or not: these endpoints were reached inside the budget, and the inline
+        // emission this replaces ran each one's base as it completed (the DFS charges its children; the cut is
+        // taken there). Cutting here instead would hand the whole budget to the DFS and none to the endpoints.
+        for (const std::size_t i : order)
+        {
+            GameState child = state;
+            const auto script = materialise(deferred[i].tail);
+            UpkeepResponseResult r = UpkeepResponseResult::Invalid;
+            for (const auto& choice : script.choices)
+            {
+                AIEngine replay_ai(MulliganProfile::DefaultProfile(), 1);
+                GameEngine replay_game(replay_ai);
+                MainPreparationContextScope context;
+                r = ApplyUpkeepResponseStep(child, replay_game, choice, true);
+                if (r != UpkeepResponseResult::NeedChoice) { break; }
+            }
+            if (r != UpkeepResponseResult::Complete || !(priority_key(child) == deferred[i].key))
+            { throw std::logic_error("main preparation endpoint replay diverged"); }
+            emit_end(child, deferred[i].tail);
         }
     }
     return plans;
@@ -131306,6 +131440,7 @@ int TurnSolver::ChooseRealCrossingFetch(GameState& state, int depth, int max_tur
 {
     if (depth <= 0 || !SuspendTutorUncoveredPending(state)) { return -2; }
     RevealLogPause _rlp;   // a search, not the real game: no reveal logging, no viewer sink
+    DecisionBudgetScope real_budget(state.triad_rules_observable && !TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     TranspositionTable tt;
     int chosen = -2;
     // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
@@ -131405,6 +131540,7 @@ int TurnSolver::ChooseRealCrossingFaceUp(GameState& state, int depth, int max_tu
 {
     if (depth <= 0 || !FaceUpUncoveredPending(state)) { return -2; }
     RevealLogPause _rlp;
+    DecisionBudgetScope real_budget(state.triad_rules_observable && !TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     TranspositionTable tt;
     int chosen = -2;
     // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
@@ -131510,6 +131646,7 @@ int TurnSolver::ChooseRealCrossingLand(GameState& state, int depth, int max_turn
                       /*reanim_only=*/false, /*land_only=*/true);
     if (!check.LandLive()) { return -2; }
     RevealLogPause _rlp;
+    DecisionBudgetScope real_budget(state.triad_rules_observable && !TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     TranspositionTable tt;
     int chosen = -2;
     // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
@@ -131622,6 +131759,7 @@ int TurnSolver::ChooseRealCrossingUpkeepLegend(GameState& state, int depth, int 
     BoundaryFan check(state, /*with_echo=*/false, false, false, false, false, false, /*ulk_only=*/true);
     if (!check.UpkeepLegendLive()) { return -2; }
     RevealLogPause _rlp;
+    DecisionBudgetScope real_budget(state.triad_rules_observable && !TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     TranspositionTable tt;
     int chosen = -2;
     // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
@@ -131993,6 +132131,12 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealUpkeepResponses(const GameState& s
     if (selected_subdepth) { *selected_subdepth = -1; }
     if (truncated) { *truncated = false; }
     if (depth <= 0 || state.phase != Phase::Beginning || state.step != Step::Upkeep) { return {}; }
+    // An actual upkeep priority node owns its decision budget, exactly like its cleanup, declared-attack and
+    // attack-defender siblings. Without this scope TurnSolver::DecisionBudget() read nullptr inside this
+    // node's rollouts, so a native main preparation reached there (MainPreparationPlans) ran as if the game
+    // were UNBUDGETED: one Triple Triad T8 rollout walked ~6M preparation nodes and passed a 4 GB cap at
+    // --budget-ms 20 (seed 1 gi 3). The budget only re-prices: at --budget-ms 0 the scope sets nullptr.
+    DecisionBudgetScope upkeep_budget(!TurnSolver::DecisionRootOpen(), budget, state);
     RevealLogPause pause;
     TranspositionTable tt;
     UpkeepResponseScriptRef chosen;
@@ -132062,6 +132206,7 @@ int TurnSolver::ChooseRealResolutionFetch(const GameState& state, int controller
     const int width = SuspendTutorPickWidth(state, controller, pp);
     if (width <= 1) { return -1; }
     RevealLogPause _rlp;   // a search, not the real game: no reveal logging, no viewer sink
+    DecisionBudgetScope real_budget(state.triad_rules_observable && !TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     TranspositionTable tt;
     int chosen = -1;
     for (int sub = 0; sub <= depth - 1; ++sub)
@@ -132104,6 +132249,7 @@ int TurnSolver::ChooseRealResolutionLand(const GameState& state, int controller,
                                     kLandSearchPinMask + 1);
     if (width <= 1) { return -1; }
     RevealLogPause _rlp;
+    DecisionBudgetScope real_budget(state.triad_rules_observable && !TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
     TranspositionTable tt;
     int chosen = -1;
     for (int sub = 0; sub <= depth - 1; ++sub)
@@ -135701,7 +135847,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // combat-pin fold runs; off under the diagnostic verify modes that key a variant's own apply.
     PutBounceFold put_fold;
     if (pin_fold_here && state.deck_has_land_search && !HumanPlayActive() && PutBounceFoldOn()
-        && !BounceFoldVerifyOn() && !ArmNewVerifyOn() && !fsw_verify)
+        && !BounceFoldVerifyOn() && !ArmNewVerifyOn() && !fsw_verify && PutBounceFold::CouldArm(pre, pre_lazy))
     { PbLazyMaterializeOrdered(pre, pre_lazy, pre_ord); }   // the fold indexes the whole list
     put_fold.BuildMasked(pre, pin_fold_here && state.deck_has_land_search && !HumanPlayActive()
                               && PutBounceFoldOn() && !BounceFoldVerifyOn() && !ArmNewVerifyOn()
@@ -145290,7 +145436,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> pin_fold_seen;
         // The put-bounce fold (see PutBounceFold): rides the combat-pin share and the fold above.
         PutBounceFold put_fold;
-        if (pin_fold_here && !HumanPlayActive() && PutBounceFoldOn()) { PbLazyMaterialize(candidates, pb_lazy); }
+        if (pin_fold_here && !HumanPlayActive() && PutBounceFoldOn() && PutBounceFold::CouldArm(candidates, pb_lazy))
+        { PbLazyMaterialize(candidates, pb_lazy); }
         put_fold.Build(candidates, cp_base_of, pin_fold_here && !HumanPlayActive() && PutBounceFoldOn());
         const bool put_fold_verify = put_fold.on && PutBounceFoldVerifyOn();
         // EXACT-REPEAT census: the same plan, nothing erased -- full BpCandFingerprint plus the two
@@ -150285,6 +150432,20 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
             // direction (at worst a sibling's line scored twice, never a line deleted). Only plans of
             // a deck with a play-from-top permanent carry the bit.
             if (p.land_decided && (p.land_from_top || p.land_exile_number > 0)) { uses_new = true; }
+            // A NATIVE MAIN PREPARATION (Triple Triad's owned priority window) casts its spells as Spell
+            // choices, not as plan actions: Satyr untaps the Foundry, the Foundry's R casts the drawn Bolt,
+            // and the plan's own action list is empty. Read as "<pass>" the entry was dropped although it
+            // casts the arrived card. A preparation Spell is new iff its physical card is; one without a
+            // card number cannot be judged and is kept (the safe direction).
+            if (p.main_preparation)
+            {
+                for (const UpkeepResponseChoice& c : p.main_preparation->choices)
+                {
+                    if (c.kind != UpkeepResponseChoice::Kind::Spell) { continue; }
+                    if (c.action.cast_card_number <= 0) { unknown = true; }
+                    else if (is_new_number(c.action.cast_card_number)) { uses_new = true; }
+                }
+            }
             const int removed = land_pick_index(p);
             for (const Action& a : p.actions)
             {
