@@ -1,0 +1,93 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T13:14:34.957873+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i135-keyfix",
+  "binary_sha256": "777a527e257ba2c32efdbc9ce542bb94fd01449376bb32c1c41ac54dc0cf82ef",
+  "src_commit": "5f8c1cac453877e777d77100717416348622b16b",
+  "sources": [
+    "fresh1021",
+    "fresh1025"
+  ],
+  "jobs": 2840,
+  "workers": 16,
+  "rss_cap_gb": 30,
+  "driver_pid": 200307,
+  "engine_own_exit": 0,
+  "summary": {
+    "wdef": {
+      "n": 14000,
+      "old": 4.880571428571429,
+      "A": 4.877785714285714,
+      "arm": 4.877642857142857,
+      "fingerprint_moved": 77,
+      "vs_A": {
+        "better": 2
+      },
+      "vs_old": {
+        "later": 33,
+        "earlier": 74
+      },
+      "changes": [
+        [
+          1510089,
+          4,
+          5,
+          4
+        ],
+        [
+          1512798,
+          6,
+          6,
+          5
+        ]
+      ]
+    },
+    "wlate": {
+      "n": 14000,
+      "old": 4.880571428571429,
+      "A": 4.877785714285714,
+      "arm": 4.877642857142857,
+      "fingerprint_moved": 81,
+      "vs_A": {
+        "better": 3,
+        "worse": 1
+      },
+      "vs_old": {
+        "later": 34,
+        "earlier": 75
+      },
+      "changes": [
+        [
+          1504094,
+          6,
+          6,
+          5
+        ],
+        [
+          1506053,
+          5,
+          5,
+          6
+        ],
+        [
+          1510089,
+          4,
+          5,
+          4
+        ],
+        [
+          1512798,
+          6,
+          6,
+          5
+        ]
+      ]
+    }
+  },
+  "old_check": {
+    "same": 400
+  },
+  "fd": {},
+  "fd_lines": [],
+  "analysed_utc": "2026-12-13T13:53:30.358916+00:00"
+}
