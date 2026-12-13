@@ -7646,6 +7646,20 @@ int HinataProvider::BankManaTapEval(const GameState& s, const Permanent& source,
 // Reality Spasm + Crackle the same turn; with the hold eval alone, 3 targets for {3}{R}{R}{R} and no Crackle). Credit
 // 2 per generic mana the selected Orchard prefix saves a selected Soulfire (the JOINT_EVAL arm's formula), so a tap
 // that feeds Soulfire nets +1 and a bare tap stays at -1.
+//
+// The SOULFIRE TARGET CREDIT (MTG_HINATA_ORCHARD_SOULFIRE_TARGET_CREDIT, DEFAULT ON; only under the hold eval, so the
+// JOINT_EVAL arm is unchanged; =0 restores the Hinata-only generic credit above). The 46 d0 games still slower than
+// pre-Coin with the hold eval (docs/design/orchard-deck-slowdown-recovery.md, "the free turn-start Spirit") diverge
+// at a Soulfire Eruption cast with one Spirit fewer than pre-Coin: one card fewer exiled, so a different library and
+// a different game. Pre-Coin's Spirit was illegal there (made at turn start), but the LEGAL twin exists in 39 of them:
+// tap that same Orchard for {R} before the cast. Its Spirit is one more target and its float pays one of Soulfire's
+// {R}{R}{R}, so the phase spends the same sources. The tail's value cannot see the extra exiled card, and at -1 per
+// tap the greedy never took it. Credit 2 per Spirit the prefix adds that a red float pays for (net +1 per such tap).
+static bool HinataOrchardSoulfireTargetCreditOn()
+{
+    static const bool on = EnvOn("MTG_HINATA_ORCHARD_SOULFIRE_TARGET_CREDIT", true);
+    return on && HinataOrchardHoldEvalOn() && !HinataOrchardJointEvalOn();
+}
 bool HinataProvider::HasGreedyPrefixValueAdjustment() const
 { return HinataOrchardJointEvalOn() || HinataOrchardHoldEvalOn(); }
 
@@ -7653,8 +7667,25 @@ int HinataProvider::GreedyPrefixValueAdjustment(const GameState& before, const G
                                                 const std::vector<Action>& cands,
                                                 const std::vector<int>& sel, bool) const
 {
-    if (!(HinataOrchardJointEvalOn() || HinataOrchardHoldEvalOn()) || !HinataInPlay(before)) { return 0; }
+    if (!(HinataOrchardJointEvalOn() || HinataOrchardHoldEvalOn())) { return 0; }
+    const bool hinata = HinataInPlay(before);
+    if (!hinata && !HinataOrchardSoulfireTargetCreditOn()) { return 0; }
+    // The SOULFIRE TARGET CREDIT (MTG_HINATA_ORCHARD_SOULFIRE_TARGET_CREDIT, DEFAULT ON under the hold eval): each
+    // Spirit the prefix made is one more Soulfire target, i.e. one more exiled card to play and one more flip, with or
+    // without Hinata. Credited only for a RED float (Soulfire's own pip, so the float is spent by the Soulfire that
+    // reads the Spirit and the tap moves no other source's colour), at most one per Spirit.
+    int extra_targets = 0;
+    if (HinataOrchardSoulfireTargetCreditOn())
+    {
+        bool self_b = false;
+        bool self_p = false;
+        const int spirits = SoulfireTargetCount(prefix, prefix.active_player_index, self_p)
+            - SoulfireTargetCount(before, before.active_player_index, self_b) - (self_p ? 1 : 0) + (self_b ? 1 : 0);
+        const int red = prefix.floating_mana.red - before.floating_mana.red;
+        extra_targets = std::max(0, std::min(spirits, red));
+    }
     int saved = 0;
+    int soulfire_targets = 0;
     for (int j : sel)
     {
         const Action& a = cands[static_cast<std::size_t>(j)];
@@ -7662,6 +7693,8 @@ int HinataProvider::GreedyPrefixValueAdjustment(const GameState& before, const G
         if (a.kind != Action::Kind::CastFromHand || d == nullptr || !d->params.damage_equals_top_mv
             || a.free_cast || a.alt_cost || a.evoke || a.emerge || a.awaken || a.face_down != 0)
         { continue; }
+        soulfire_targets += extra_targets;
+        if (!hinata) { continue; }
         // Actual locked-cost readers, including this variant's declared own
         // targets. Once generic reaches zero a second tap earns no credit.
         const auto generic = [&](const GameState& board)
@@ -7672,7 +7705,7 @@ int HinataProvider::GreedyPrefixValueAdjustment(const GameState& before, const G
         };
         saved += std::max(0, generic(before) - generic(prefix));
     }
-    return 2 * saved;
+    return 2 * saved + 2 * soulfire_targets;
 }
 
 // Hinata carries its own rule (MTG_HINATA_BOUNCE_RULE), so it is live here whatever the base default.
