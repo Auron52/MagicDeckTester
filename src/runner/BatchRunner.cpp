@@ -258,10 +258,10 @@ struct Job
         int              develop_turns = 3;                      // "develop_turns"
         int              fov_window_turns = duel::kFovTurnsDefault;   // "fov_window_turns" (the FoV window forecast)
         bool             fov_close_opp = false;                  // "fov_window_close": "ee" (default) | "opp"
-        int              fov_window_k = 1;                       // "fov_window_k" (determinisations per candidate)
-        int              nc_k = 1;                               // "nc_k": joint samples per NC decision (NcK.h; default MTG_DUEL_NC_K, 1)
-        int              a_nc_k = 1, b_nc_k = 1;                 // "a_nc_k" / "b_nc_k": one side's K (default "nc_k"; attribution arms)
-        int              a_fov_k = 1, b_fov_k = 1;               // each side's window K: "fov_window_k", else its own nc_k
+        int              fov_window_k = duel::kDefaultNcK;       // "fov_window_k" (determinisations per candidate)
+        int              nc_k = duel::kDefaultNcK;               // "nc_k": joint samples per NC decision (NcK.h; default MTG_DUEL_NC_K, else kDefaultNcK = 4)
+        int              a_nc_k = duel::kDefaultNcK, b_nc_k = duel::kDefaultNcK;   // "a_nc_k" / "b_nc_k": one side's K (default "nc_k"; attribution arms)
+        int              a_fov_k = duel::kDefaultNcK, b_fov_k = duel::kDefaultNcK;   // each side's window K: "fov_window_k", else its own nc_k
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
         bool             a_fov_race = true, b_fov_race = true;         // "fov_ties" race (default) / full / "a_" / "b_"
@@ -1339,10 +1339,10 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
             ds.fov_close_opp = close == "opp";
         }
         // K JOINT SAMPLES PER NC DECISION (src/ai/NcK.h, docs/design/duel-nc.md section 7): both sides decide their
-        // main-phase root plan on the expected outcome over K joint samples of everything hidden. Default 1 (one sample,
-        // byte-identical); MTG_DUEL_NC_K sets the default. A response window's determinisations follow it unless the
+        // main-phase root plan on the expected outcome over K joint samples of everything hidden. Default duel::kDefaultNcK
+        // = 4 (the USER's interim K, 2026-12-13; K = 1 is the single-sample engine); MTG_DUEL_NC_K sets the default. A response window's determinisations follow it unless the
         // manifest names "fov_window_k": both sides' engines use the same K everywhere they sample.
-        ds.nc_k = dj.value("nc_k", std::max(1, EnvInt("MTG_DUEL_NC_K", 1)));
+        ds.nc_k = dj.value("nc_k", std::max(1, EnvInt("MTG_DUEL_NC_K", duel::kDefaultNcK)));
         if (ds.nc_k < 1 || ds.nc_k > 16)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel nc_k must be 1..16"); }
         ds.fov_window_k = dj.value("fov_window_k", std::min(ds.nc_k, duel::kFovKMax));

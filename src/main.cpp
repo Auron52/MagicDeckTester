@@ -10692,6 +10692,11 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
         c.develop_alt = true;
         c.fov_race_ties = true;
         c.nc = EnvOn("MTG_DUEL_NC", true);   // non-clairvoyant duels (USER 2026-12-10), as the batch manifest default
+        // K joint samples per NC decision and the response windows' determinisations, as the batch manifest default
+        // (BatchRunner: "nc_k" = MTG_DUEL_NC_K else duel::kDefaultNcK; "fov_window_k" follows the side's K). USER
+        // 2026-12-13: "We do need the duel-viewer to act the same as normal play." The human side A never samples.
+        c.nc_k = std::max(1, std::min(EnvInt("MTG_DUEL_NC_K", duel::kDefaultNcK), 16));
+        c.fov_k = std::min(c.nc_k, duel::kFovKMax);
     };
     defaults(dc.a);
     defaults(dc.b);
