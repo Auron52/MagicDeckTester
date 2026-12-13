@@ -5831,6 +5831,7 @@ public:
     // no progress term), and nothing after combat moves it.
     bool HorizonM2GradeInertOptIn() const override { return PostCombatCannotKillOptIn(); }
     bool OffersPaidBuyback(const GameState& s, const CardDefinition& def) const override;
+    bool FreeBuybackDominatesPlain(const GameState& s, const CardDefinition& def) const override;
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
     bool AdmitCounterRiderCard(const GameState& s, int controller,
                                const CardDefinition& rider) const override;

@@ -30917,6 +30917,18 @@ bool BuybackProvider::OffersPaidBuyback(const GameState& s, const CardDefinition
     return true;
 }
 
+bool BuybackProvider::FreeBuybackDominatesPlain(const GameState&, const CardDefinition&) const
+{
+    // DEFAULT ON (sound dominance fold, 2026-12-13): checked card by card against Buyback.cod, nothing in the pool
+    // reads the graveyard or a card going there (no threshold, delve, flashback, dies or graveyard watcher), so a
+    // buyback cast that costs exactly the plain bill is the plain cast plus the card back in hand. The extra card can
+    // only be discarded at cleanup (the same graveyard) or kept. Without the fold the greedy playout and the d0 runner
+    // took the plain twin (emitted first), so a Crystal / Anvil board never recast Sprout Swarm at all beyond the
+    // horizon, and the search could not see the token loop (analysis-Buyback.md, 2026-12-13). =0 restores the twin.
+    static const bool env = EnvOn("MTG_BUYBACK_FREE_FOLD", true);
+    return env && !HumanPlayActive() && !DecisionUnpruned();
+}
+
 bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
 {
     static const bool prune = EnvOn("MTG_BUYBACK_CAPSIZE_PRUNE", true); // DEFAULT ON; =0 restores full autonomous casts

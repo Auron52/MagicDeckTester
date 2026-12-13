@@ -62377,6 +62377,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // bought-back and ordinary bills. The marker survives the stack for the return-to-hand replacement.
     {
         const std::size_t initial = actions.size();
+        std::vector<std::size_t> plain_dominated;   // plain twins of a FREE buyback (erased after the loop)
         for (std::size_t i = 0; i < initial; ++i)
         {
             const Action& base = actions[i];
@@ -62396,8 +62397,17 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             v.cost.red += std::max(0, bought.red - ordinary.red);
             v.cost.green += std::max(0, bought.green - ordinary.green);
             v.cost.colorless += std::max(0, bought.colorless - ordinary.colorless);
+            // FREE BUYBACK: the paid bill equals the plain one, so the plain twin is dominated where the provider
+            // vouches nothing rewards the card reaching the graveyard (FreeBuybackDominatesPlain; Buyback only).
+            const bool free_bb = bought.generic == ordinary.generic && bought.white == ordinary.white
+                && bought.blue == ordinary.blue && bought.black == ordinary.black && bought.red == ordinary.red
+                && bought.green == ordinary.green && bought.colorless == ordinary.colorless;
+            if (free_bb && !HumanPlayActive() && ResolveProvider(state).FreeBuybackDominatesPlain(state, *base.def))
+            { plain_dominated.push_back(i); }
             actions.push_back(std::move(v));
         }
+        for (auto it = plain_dominated.rbegin(); it != plain_dominated.rend(); ++it)
+        { actions.erase(actions.begin() + static_cast<std::ptrdiff_t>(*it)); }
     }
 
     // A noncreature convoke spell can tap any payable number of available bodies. The existing
@@ -95142,6 +95152,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 }
                 if (d && d->params.etb_blink_permanent) { w.Put("#F"); w.Int(act.chosen_x); }
                 if (d && CastCarriesEtbChoice(*d)) { w.Put("#EC"); w.Int(act.chosen_x); }
+                if (d && d->params.anvil_imprint_nonland) { w.Put("#AV"); w.Int(act.chosen_x); }   // Semblance Anvil's imprinted card (0 = decline)
                 if (d && d->params.etb_treasurify_each_player) { w.Put("#L"); w.Int(act.chosen_x); }
                 if (d && d->params.etb_each_player_sacrifice_creature) { w.Put("#FB"); w.Int(act.chosen_x); }
                 if (act.devour_count >= 0) { w.Put("#D"); w.Int(act.devour_count); }
@@ -102274,6 +102285,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                         // without the key the dedup keeps one and the rest are unfindable. Gated on
                         // the params (CastCarriesEtbChoice), so no other deck's signature moves.
                         if (cd && CastCarriesEtbChoice(*cd)) { k += "#EC"; k += std::to_string(act.chosen_x); }
+                        // SEMBLANCE ANVIL'S IMPRINT (Buyback, 2026-12-13): CollectActions fans the decline plus one
+                        // variant per imprintable card (chosen_x = its m_number), and the imprinted card's TYPE
+                        // decides which spells the Anvil discounts -- an instant imprint is what makes Sprout Swarm
+                        // loop. Without this key every variant collapsed onto the first-ranked one (the decline,
+                        // pushed first), so an Anvil was NEVER imprinted in autonomous play at any budget and the
+                        // deck's combo was unfindable. Gated on the param: no other deck's signature moves.
+                        if (cd && cd->params.anvil_imprint_nonland) { k += "#AV"; k += std::to_string(act.chosen_x); }
                         // Kitesail Larcenist: distinct Treasure targets (and "none", and the
                         // human-only choose-on-resolution variant) are DISTINCT plans; gated.
                         if (cd && cd->params.etb_treasurify_each_player) { k += "#L"; k += std::to_string(act.chosen_x); }

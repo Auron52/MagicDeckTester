@@ -1534,6 +1534,12 @@ public:
     // A paid buyback cast returns its physical card to hand. Decks with a repeatable
     // loop may stop offering the paid variant after its payoff is already secured.
     virtual bool OffersPaidBuyback(const GameState&, const CardDefinition&) const { return true; }
+    // FREE BUYBACK DOMINATES THE PLAIN CAST (a provider VOUCH, default false -> byte-identical): when the paid
+    // variant's bill equals the ordinary one (Memory Crystal reducing the buyback to nothing, or Semblance Anvil
+    // absorbing it), the bought-back cast is the plain cast plus the card back in hand. That dominates only where
+    // nothing in the pool rewards the card reaching the graveyard (threshold, delve, flashback, a dies/graveyard
+    // watcher), which the deck vouches for. True -> the autonomous enumerator drops the plain twin.
+    virtual bool FreeBuybackDominatesPlain(const GameState&, const CardDefinition&) const { return false; }
     virtual bool OffersSuspend(const GameState& /*s*/, int /*controller*/, const CardDefinition& /*def*/) const
     { return true; }
 

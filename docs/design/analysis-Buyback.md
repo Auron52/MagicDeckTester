@@ -673,3 +673,84 @@ pre-keep-table bottom trials, which are those same games. Remaining sound work, 
    USER-adopted (`MTG_LEAF_GRADE_NOWIN`); any cheaper grading of Buyback's no-win rollouts is a USER decision.
 4. W = 2 root put-back wave: play-neutral on 60 games, -4 to -6% units. Worth a larger held-out sample and,
    being engine-wide, a cross-deck check (Donate, Cyclone, Niv, Worldfire hold Brainstorm) before any default.
+## User prunes ON, bucket discard heuristic, early-win diagnosis (2026-12-13)
+
+USER correction (2026-12-13): *"It doesn't seem like you have made the prunes I mentioned yet?"* The user's prunes
+had been built DEFAULT OFF as experiments. They are USER-directed, so they are now DEFAULT ON; `=0` restores each;
+human play and `MTG_UNPRUNED` keep every legal option.
+
+| Lever | Default | What it does |
+|---|---|---|
+| `MTG_BUYBACK_POOL_FETCH` | ON | autonomous fetches take Breeding Pool while life > 3 and a Pool is left |
+| `MTG_BUYBACK_SPRAWL_BLUE_RULE` | ON | Utopia Sprawl names blue unless 2+ blue and < 2 green sources |
+| `MTG_BUYBACK_ANVIL_FODDER` | ON | Anvil imprints Burst/Capsize when held, else the keep-bucket order's instants; never the last Sprout |
+| `MTG_BUYBACK_DISCARD_ORDER` | ON | cleanup: the keep buckets' shed order; the candidate set is the lowest key's TIE SET |
+| `MTG_BUYBACK_BRAINSTORM_BUCKETS` (new, replaces `_TWO_PLANS` and `_SINGLE`) | ON | Brainstorm put-back fan = the two most expendable cards by the buckets, both orders, every pair a boundary tie admits (<= 12) |
+
+`MTG_BUYBACK_DISCARD_SINGLE`, `MTG_BUYBACK_BRAINSTORM_SINGLE` and `MTG_BUYBACK_BRAINSTORM_TWO_PLANS` are DELETED
+(a one-candidate truncation is the greedy shape; ties now branch).
+
+### The keep buckets (`buybackbuckets::KeepKeys`, DecisionProviders.cpp)
+
+The keys (tier*1000 + in-bucket priority, higher keeps): first Sprout 90; route Anvil 85 / Crystal 80 (always above
+a second Anvil once one Anvil is held or on board, USER 2026-12-13); three mana slots 70 (usable drop, an early
+accelerator, an early second land), one draw 65 when a piece or Anvil fuel is missing (else 55), the fourth mana
+60, further draws 50, Burst/Capsize as fuel for a kept Anvil 45, extra mana 30, extra Sprout 20, inert 15, late
+Exploration 10, surplus reducers 5. Ties of different names branch. Consumers: cleanup (lowest tie set searched),
+Brainstorm put-back (two most expendable, every boundary tie, both orders), Anvil imprint order. Fixtures re-derived
+by hand: `rank_early` puts back Exploration + the Forest/Island tie; `rank_late` Birds + Exploration;
+`crystal_next_draw` the surplus Crystal + Spell Burst; new `buyback_cleanup_crystal_over_second_anvil`.
+Commit `b5e87bfb4`; all 751 scenarios pass.
+
+### Pooled A/B `up1/` (binary `b5e87bfb4`, 40 paired games per cell, d5 b20 seeds 8800+g / d3 b20 8900+g, max turn 8)
+
+| Cell | Arm | Avg turn | Win turns (7/8/none) | Net turns vs prunes-off | CPU/game | x Hinata | Worst game |
+|---|---|---:|---|---:|---:|---:|---|
+| d5 b20 | prunes off (`ctl`) | 8.625 | 1/13/26 | -- | 56.5 s | 6.34x | g37 330 s |
+| d5 b20 | prunes ON (`up`) | 8.650 | 1/12/27 | +1 (3 better, 4 worse) | 43.4 s | 4.87x | g37 275 s |
+| d3 b20 | prunes off | 8.550 | 2/14/24 | -- | 108.2 s | 18.57x | g37 1,140 s |
+| d3 b20 | prunes ON | 8.600 | 2/12/26 | +2 (1 better, 3 worse) | 75.7 s | 12.99x | g37 855 s |
+
+Hinata 8.9 s / 5.8 s CPU per game (d5 / d3) in the same run. The prunes cut CPU 23% (d5) / 30% (d3) and units
+30% / 39%. Slower games: d3 g1, g20, g32; d5 g11, g27, g35, g36 (each a turn-8 win becoming a no-win).
+
+**This A/B cannot judge the prunes, because the combo never fires in either arm.** Every no-win and every win in
+both arms was replayed single-game (84 replays, every outcome identical to the batch; `logs/buyback/repro/`):
+**not one Semblance Anvil was ever imprinted, in any game, in either arm.** All wins (turn 7-8) are Saproling
+beatdown from one Sprout cast per main phase. So the slower games are beatdown-race noise between two arms that
+both lack the deck's engine, and the turn-8 classification below is a classification of that defect.
+
+### Turn-8 classification (prunes-ON arm, 77 games at turn 8 or unwon)
+
+(b) combo assembled but not executed / not assemblable because of engine defects: **all of them** in the sense that
+the route (instant-imprinted Anvil + Crystal or a second instant Anvil) was never on the battlefield in any game.
+Mulligans to <= 6: 12 games (d3 g8(win 8), g10, g15, g16, g34, g37, g39(win 8); d5 g16(win 8), g18, g25(win 8),
+g33, g37(win 8) -- counted from `mulliganSequence`); mana-screw (< 3 mana sources by T4): 7 games (d3 g2, g10, g11, g19; d5 g0,
+g17, g18). Neither is the reason a game reaches turn 8: the two defects below are, and (c)/(d) cannot be told apart
+until they are fixed.
+
+Two defects found, both reproduced on scenario fixtures (`logs/buyback/repro/`):
+
+1. **Anvil imprint variants were deduped away (FIXED).** CollectActions fans the decline plus one variant per
+   imprintable card (`chosen_x` = its number), but the plan-name dedup signature (TurnSolver, beside `#EC`) did
+   not key `chosen_x` for `anvil_imprint_nonland`, so every variant collapsed onto the first-ranked one -- the
+   decline, pushed first. An Anvil was never imprinted at any budget (the devour lesson again). Fix: `#AV` key in
+   both name-dedup signatures, gated on the param. Rollouts now apply imprinted Anvils (184 of 395 Anvil applies
+   in `combo1.json` at d5 b20). Same gap, NOT fixed here (other decks' play): `lens_imprint_land` (Extraplanar
+   Lens, Snow) and `scepter_imprint_instant` (Isochron Scepter) carry their pick in `chosen_x` too and have no key
+   in those signatures, so their imprint variants also collapse to the first-ranked one.
+2. **A bought-back Sprout Swarm is cast at most ONCE PER MAIN PHASE (OPEN, the real blocker).** `loop2.json`:
+   six Forests, two Memory Crystals (free buyback), Sprout in hand, opponent at 3, max turn 7 -- three casts on
+   turn 6 win; the engine casts once in main 2 and never recasts, at d3 b3000 as at d5 b20, and the d0 runner the
+   same. The existing fixtures only ever asserted one cast in main 1 and one in main 2, so the same-main recast
+   was never tested. Until a returned Sprout is recast in the same main phase, the infinite-token route cannot
+   exist, the imprint has no value over the decline (ties -> decline), and every game is beatdown to turn 8.
+   Suspects (not yet isolated): the executor's/re-solve's handling of the hand-entry breakpoint after a paid
+   buyback (`AIEngine.cpp` ~5970 `rdb_hand`, `put_in_hand_armed` ~6274) and the search's apply (`TurnSolver.cpp`
+   ~84095 `hand_at_cast`, `EnterHand(Recur)` ~86818); `MTG_FS_ROOT_DUMP=6` shows the root plan
+   `Sprout Swarm>buyback:mana` with `bp=-1` (no breakpoint continuation).
+
+Also landed: **free buyback dominates the plain cast** (`MTG_BUYBACK_FREE_FOLD`, DEFAULT ON, sound; provider vouch
+`FreeBuybackDominatesPlain`, Buyback only). When the bought-back bill equals the plain bill (two Crystals, or Anvil
++ Crystal), the plain twin was emitted first and the greedy playout and d0 runner took it, so beyond the horizon a
+Sprout was never even bought back. Fixture `buyback_free_buyback_dominates_plain.json` (fails with the fold off).
