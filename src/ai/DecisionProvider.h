@@ -3853,6 +3853,18 @@ public:
     // admit a cast that a legal prefix could enable; admission must then use the prefix actually
     // chosen by this subset. Defaults incur no board copy or per-subset virtual call.
     virtual bool RestrictsSelectedPrefixActions() const { return false; }
+    // OrchardTapReadCapacity -- the per-TAP form of a provider's Orchard reader fold: the most Forbidden Orchard
+    // pre-cast taps one plan's readers can read, given the plan's OTHER actions `acts` and the board they see. A plan
+    // holding more taps than this has an unread tap, which the reader fold's own argument shows weakly dominated by
+    // leaving that Orchard untapped (the Spirit still comes by the last priority; the mana stays available), and the
+    // sub-plan without it is enumerated too. 0 = no tap is read; INT_MAX = no bound (the default: nothing folds).
+    // OrchardTapReadCapacityAny: an upper bound of that over EVERY action the board could produce (hand, graveyard,
+    // own battlefield), so a host may skip Orchard prefixes no tail could ever admit. Both read only our own permanents
+    // and hand, which an Orchard tap does not change, so the pre-tap board gives the post-tap answer.
+    virtual int OrchardTapReadCapacity(const GameState& board, const std::vector<const Action*>& acts) const
+    { (void)board; (void)acts; return std::numeric_limits<int>::max(); }
+    virtual int OrchardTapReadCapacityAny(const GameState& board) const
+    { (void)board; return std::numeric_limits<int>::max(); }
     virtual bool SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
                                                const std::vector<int>& sel, bool is_pre_combat) const
     { (void)prefix; (void)cands; (void)sel; (void)is_pre_combat; return true; }

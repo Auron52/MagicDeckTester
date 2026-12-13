@@ -2647,6 +2647,9 @@ public:
                                       const std::vector<int>& sel, bool is_pre_combat) const override;
     bool CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
                                      bool is_pre_combat) const override;
+    // ORCHARD TAP READ CAPACITY (a sound fold; the per-tap form of the reader fold, DecisionProviders.cpp).
+    int OrchardTapReadCapacity(const GameState& board, const std::vector<const Action*>& acts) const override;
+    int OrchardTapReadCapacityAny(const GameState& board) const override;
     // ORCHARD ANY-COLOUR TAP (see DecisionProvider.h / TurnSolver CollectBankManaActions): one tap per Orchard, wild float.
     bool OrchardTapFloatsAnyColour() const override { return true; }
 };

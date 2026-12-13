@@ -3756,36 +3756,82 @@ int CreatureGivingProvider::BankManaTapEval(const GameState& s, const Permanent&
 // so refusing it is a sound fold, not a heuristic. The plan without the tap is always still offered.
 bool CreatureGivingProvider::RestrictsSelectedPrefixActions() const { return true; }
 
-// The reader test shared by both routes that put a bare Orchard tap ahead of a plan's casts. `acts` are the plan's
-// OTHER actions (the casts that follow the tap); `prefix` is the board those casts see.
-static bool CgOrchardTapIsRead(const GameState& prefix, const std::vector<const Action*>& acts)
+// The reader test shared by both routes that put a bare Orchard tap ahead of a plan's casts, in its PER-TAP form
+// (ORCHARD TAP READ CAPACITY, a sound fold; 2026-12-13). `acts` are the plan's OTHER actions (the casts that follow
+// the tap); `prefix` is the board those casts see. Returns how many Orchard pre-taps the plan can read:
+//   * UNBOUNDED (INT_MAX) -- every extra Spirit is read: a drain watcher of ours on the battlefield (each Spirit's
+//     drain lands now), a bigger untapped source (pinning the Orchard keeps it), a cast whose effect reads the
+//     opposing board (Massacre Wurm's sweep kills each Spirit, Blasphemous Act costs 1 less per creature) or a drain
+//     watcher cast in the plan (kept conservatively; the doc above shows the tap forfeits that drain);
+//   * ONE PER LAND-LEAVING READER -- a sacrifice-a-land cast (Crop Rotation) or a land-bounce cast sacrifices /
+//     returns ONE land, and a bounce land in hand (Azorius Chancery, the turn's one land drop) returns ONE: only that
+//     land's Orchard tap is read (its Spirit would otherwise be lost); every other tap is unread.
+// An unread tap is weakly dominated by the same plan without it (the reader fold's argument, per tap): the Spirit
+// still comes at the last priority, before the next upkeep, and the untapped Orchard keeps its mana for the turn.
+// The plan without that tap is enumerated too (every subset of the taps is, in both routes), and whichever land the
+// reader takes, one of those sub-plans holds exactly its tap. The previous all-or-nothing test (any reader admits
+// every tap) is this with capacity > 0; it admitted {tap A, tap B, Crop Rotation}, of which one tap is always unread.
+static int CgOrchardTapCapacity(const GameState& prefix, const std::vector<const Action*>& acts)
 {
+    constexpr int kUnbounded = std::numeric_limits<int>::max();
+    int cap = 0;
     for (const Action* a : acts)
     {
         const CardDefinition* d = a->def != nullptr ? a->def : CardDatabase::Instance().LookupInterned(a->card_name);
         if (d == nullptr) { continue; }
         const CardParams& q = d->params;
-        if (q.etb_opp_creatures_debuff > 0 || q.sacrifice_land || q.etb_bounce_land
-            || q.cost_less_per_creature_on_battlefield || q.opp_creature_enters_life_loss > 0
-            || q.opp_dies_life_loss > 0)
-        { return true; }
+        if (q.etb_opp_creatures_debuff > 0 || q.cost_less_per_creature_on_battlefield
+            || q.opp_creature_enters_life_loss > 0 || q.opp_dies_life_loss > 0) { return kUnbounded; }
+        if (q.sacrifice_land || q.etb_bounce_land) { ++cap; }
     }
     for (const Permanent& p : prefix.battlefield)
     {
         if (p.controller_index != prefix.active_player_index) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr) { continue; }
-        if (d->params.opp_creature_enters_life_loss > 0 || d->params.opp_dies_life_loss > 0) { return true; }
-        if (!p.tapped && !d->params.taps_spawn_opp_token && ManaProducedPerTap(*d) > 1) { return true; }
+        if (d->params.opp_creature_enters_life_loss > 0 || d->params.opp_dies_life_loss > 0) { return kUnbounded; }
+        if (!p.tapped && !d->params.taps_spawn_opp_token && ManaProducedPerTap(*d) > 1) { return kUnbounded; }
     }
     // A bounce land still in hand (Azorius Chancery) can be the turn's land drop later -- in main 2 too -- and
-    // return an untapped Orchard before the last-priority tap. Conservative: any such card in hand keeps the tap.
+    // return an untapped Orchard before the last-priority tap. Conservative: one per such card in hand.
     for (const Card& c : prefix.players[static_cast<std::size_t>(prefix.active_player_index)].hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d != nullptr && d->params.etb_bounce_land) { return true; }
+        if (d != nullptr && d->params.etb_bounce_land) { ++cap; }
     }
-    return false;
+    return cap;
+}
+static bool CgOrchardTapIsRead(const GameState& prefix, const std::vector<const Action*>& acts)
+{ return CgOrchardTapCapacity(prefix, acts) > 0; }
+
+int CreatureGivingProvider::OrchardTapReadCapacity(const GameState& board, const std::vector<const Action*>& acts) const
+{ return CgOrchardTapCapacity(board, acts); }
+
+// The bound over every action this board could produce: the per-plan capacity with every card that an action of ours
+// can name (hand, graveyard, exile, own battlefield) as one action. Capacity only grows with actions, so this bounds
+// every plan whose land-leaving readers come one per card (Creature Giving's Crop Rotation / Azorius Chancery: one cast
+// or one land drop each). MTG_ORCHARD_TAP_CAP_VERIFY checks the bound against every plan the walk would have visited.
+int CreatureGivingProvider::OrchardTapReadCapacityAny(const GameState& board) const
+{
+    const int me = board.active_player_index;
+    std::vector<Action> pseudo;
+    const Player& pl = board.players[static_cast<std::size_t>(me)];
+    pseudo.reserve(pl.hand.size() + pl.graveyard.size() + board.exile.size() + board.battlefield.size());
+    auto add = [&](const Card& c)
+    {
+        Action a;
+        a.card_name = c.m_name;
+        a.def = CardDatabase::Instance().LookupCached(c);
+        pseudo.push_back(std::move(a));
+    };
+    for (const Card& c : pl.hand) { add(c); }
+    for (const Card& c : pl.graveyard) { add(c); }
+    for (const Card& c : board.exile) { add(c); }   // castable-from-exile faces (conservative: every exiled card)
+    for (const Permanent& p : board.battlefield) { if (p.controller_index == me) { add(p.card); } }
+    std::vector<const Action*> acts;
+    acts.reserve(pseudo.size());
+    for (const Action& a : pseudo) { acts.push_back(&a); }
+    return CgOrchardTapCapacity(board, acts);
 }
 
 bool CreatureGivingProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
@@ -3799,7 +3845,10 @@ bool CreatureGivingProvider::SelectedPrefixActionsAllowed(const GameState& prefi
         const Action& a = cands[static_cast<std::size_t>(j)];
         if (TurnSolver::IsOrchardPreCastTap(a)) { bank = true; } else { rest.push_back(&a); }
     }
-    return !bank || CgOrchardTapIsRead(prefix, rest);
+    if (!bank) { return true; }
+    int taps = 0;
+    for (int j : sel) { if (TurnSolver::IsOrchardPreCastTap(cands[static_cast<std::size_t>(j)])) { ++taps; } }
+    return taps <= CgOrchardTapCapacity(prefix, rest);
 }
 
 // The COLLECTION-PREFIX route (TurnSolver ForEachOrchardCollectionPrefix: the searched host's EnumeratePlans and

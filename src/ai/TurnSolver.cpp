@@ -47717,12 +47717,79 @@ static thread_local AutomaticOrchardRequest g_automatic_orchard_request;
 // The explicit collection prefix is outside the selected tail's action list.
 // Bind its provider tail rule to this exact board, including the d0 argmax.
 static thread_local const GameState* g_collected_orchard_tail_board = nullptr;
+static thread_local int g_collected_orchard_tail_taps = 0;
+
+// ORCHARD TAP READ CAPACITY (a SOUND fold, DEFAULT ON, no lever; 2026-12-13). A bare Forbidden Orchard tap placed
+// ahead of a plan's casts is weakly dominated by the same plan without it unless a cast or a board watcher READS the
+// Spirit (DecisionProvider::OrchardTapReadCapacity): the Spirit still arrives at the last-priority tap, before the
+// next upkeep, and the untapped Orchard keeps its mana for the turn. The provider's reader fold used to admit EVERY
+// tap once any reader was present; its per-tap form admits only as many taps as the plan can read (one per
+// land-leaving reader: Crop Rotation sacrifices one land, Azorius Chancery returns one). Every sub-plan with fewer
+// taps is enumerated by both routes, so no line is lost. Default capacity is unbounded: inert for every provider
+// that does not override it. MTG_ORCHARD_TAP_CAP_VERIFY=1 keeps the old walk and menu and prints a MISMATCH line for
+// any plan the cheap checks would have dropped that the full test admits (diagnostic; play is unchanged under it).
+static bool OrchardTapCapVerify() { static const bool v = EnvOn("MTG_ORCHARD_TAP_CAP_VERIFY"); return v; }
+static int OrchardTapReadCapacityOf(const GameState& board, const std::vector<Action>& acts)
+{
+    std::vector<const Action*> rest;
+    rest.reserve(acts.size());
+    for (const Action& a : acts) { if (!TurnSolver::IsOrchardPreCastTap(a)) { rest.push_back(&a); } }
+    return ResolveProvider(board).OrchardTapReadCapacity(board, rest);
+}
+// A collection-route tail on the post-tap board is admitted only when its prefix's taps fit the tail's capacity.
+static bool CollectedOrchardTailWithinCapacity(const GameState& prefix_board, const std::vector<Action>& tail, int taps)
+{ return taps <= 0 || taps <= OrchardTapReadCapacityOf(prefix_board, tail); }
+// The selected route's Orchard tap CANDIDATES are dropped outright when no plan on this board can read a tap
+// (OrchardTapReadCapacityAny == 0): every subset holding one would be refused by the capacity test, so collecting
+// them only multiplies the subsets enumerated and refused (2^taps). Human play keeps every tap; VERIFY keeps them
+// so the per-subset checks above can compare.
+static bool OrchardTapCandidatesAdmissible(const GameState& state)
+{
+    return HumanPlayActive() || OrchardTapCapVerify()
+        || ResolveProvider(state).OrchardTapReadCapacityAny(state) > 0;
+}
+// The SELECTED route's cheap pre-check: a subset whose Orchard taps exceed the capacity read on the PRE-tap board is
+// dropped before SelectedOrchardPrefix::Prepare() copies the board. The taps change only the Orchards' tapped state
+// and the opponent's Spirits, neither of which a capacity reads, so the pre-tap and post-tap capacities agree; the
+// provider's own post-tap test (SelectedPrefixActionsAllowed) stays the authority. Under VERIFY nothing is dropped
+// early: the full test runs and a MISMATCH is printed when it admits a subset this check would have dropped.
+static bool SelectedOrchardTapsOverCapacity(const GameState& state, const std::vector<Action>& cands,
+    const std::vector<int>& sel)
+{
+    int taps = 0;
+    for (int j : sel) { if (TurnSolver::IsOrchardPreCastTap(cands[static_cast<std::size_t>(j)])) { ++taps; } }
+    if (taps == 0) { return false; }
+    std::vector<const Action*> rest;
+    rest.reserve(sel.size());
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (!TurnSolver::IsOrchardPreCastTap(a)) { rest.push_back(&a); }
+    }
+    return taps > ResolveProvider(state).OrchardTapReadCapacity(state, rest);
+}
+// VERIFY: an admitted collection-route plan whose prefix exceeds the entry board's walk bound would have been lost to
+// the walk cap (the walk is kept whole under the env, so it reaches here).
+static void OrchardTapCapVerifyAdmitted(const GameState& entry, const GameState& prefix_board,
+    const std::vector<Action>& prefix, const std::vector<Action>& tail, const char* site)
+{
+    const int cap_any = ResolveProvider(entry).OrchardTapReadCapacityAny(entry);
+    const int cap_plan = OrchardTapReadCapacityOf(prefix_board, tail);
+    if (static_cast<long long>(prefix.size()) > static_cast<long long>(cap_any) || cap_plan > cap_any)
+    { std::fprintf(stderr, "[orchard-tap-cap] MISMATCH walk site=%s turn=%d taps=%zu cap_any=%d cap_plan=%d\n",
+                   site, entry.turn_number, prefix.size(), cap_any, cap_plan); }
+}
+
 struct CollectedOrchardTailScope
 {
     const GameState* previous = g_collected_orchard_tail_board;
-    explicit CollectedOrchardTailScope(const GameState& board)
-    { g_collected_orchard_tail_board = ResolveProvider(board).RestrictsSelectedPrefixActions() ? &board : nullptr; }
-    ~CollectedOrchardTailScope() { g_collected_orchard_tail_board = previous; }
+    int previous_taps = g_collected_orchard_tail_taps;
+    CollectedOrchardTailScope(const GameState& board, int taps)
+    {
+        g_collected_orchard_tail_board = ResolveProvider(board).RestrictsSelectedPrefixActions() ? &board : nullptr;
+        g_collected_orchard_tail_taps = taps;
+    }
+    ~CollectedOrchardTailScope() { g_collected_orchard_tail_board = previous; g_collected_orchard_tail_taps = previous_taps; }
 };
 static bool CollectedOrchardTailSelectionAllowed(const GameState& board,
     const std::vector<Action>& cands, const std::vector<int>& sel, bool pre)
@@ -47731,7 +47798,8 @@ static bool CollectedOrchardTailSelectionAllowed(const GameState& board,
     std::vector<Action> tail;
     tail.reserve(sel.size());
     for (int j : sel) { tail.push_back(cands[static_cast<std::size_t>(j)]); }
-    return ResolveProvider(board).CollectedOrchardTailAllowed(board, tail, pre);
+    return ResolveProvider(board).CollectedOrchardTailAllowed(board, tail, pre)
+        && CollectedOrchardTailWithinCapacity(board, tail, g_collected_orchard_tail_taps);
 }
 
 struct AutomaticOrchardScope
@@ -70364,6 +70432,12 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
         int value;
     };
     std::unordered_map<std::uint64_t, std::vector<PrefixState>> seen;
+    // ORCHARD TAP READ CAPACITY (above): no tail can read more than `cap_any` taps, so a deeper prefix has no admitted
+    // tail. Unbounded (INT_MAX) for every provider that does not override it. Under the VERIFY env the walk is kept
+    // whole and each over-cap prefix's tails are checked at the visit sites instead.
+    const int cap_any = ResolveProvider(entry).OrchardTapReadCapacityAny(entry);
+    const bool cap_verify = OrchardTapCapVerify();
+    if (cap_any <= 0 && !cap_verify) { return; }
     std::function<void(const GameState&)> walk;
     walk = [&](const GameState& board)
     {
@@ -70392,6 +70466,7 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
         }
         if (!prefix.empty()) { visit(board, prefix); }
         if (OpponentHasLost(board) || (board.own_death_live && SelfHasLost(board))) { return; }
+        if (!cap_verify && static_cast<long long>(prefix.size()) >= static_cast<long long>(cap_any)) { return; }
         // No commutativity assumption: enumerate each actual remaining source
         // order, re-reading faces/provider gates after every ordinary trigger.
         // Newly entered sources are included. This bank segment uses a physical
@@ -70533,18 +70608,20 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
     }
     {
         AutomaticOrchardScope ordinary(state, nullptr, &replaced);
-        Plan tail = SolveUncachedBody(state, is_pre_combat, permit);
+        Plan tail = SolveUncachedBody(state, is_pre_combat, permit, OrchardTapCandidatesAdmissible(state));
         if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
             || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value)) { best = std::move(tail); }
     }
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
         {
-            CollectedOrchardTailScope tail_rule(prefix_board);
+            CollectedOrchardTailScope tail_rule(prefix_board, static_cast<int>(prefix.size()));
             Plan tail = SolveUncachedBody(prefix_board, is_pre_combat, permit,
                                            /*include_orchard_banks=*/false, &state);
-            if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat))
+            if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat)
+                || !CollectedOrchardTailWithinCapacity(prefix_board, tail.actions, static_cast<int>(prefix.size())))
             { return; }
+            if (OrchardTapCapVerify()) { OrchardTapCapVerifyAdmitted(state, prefix_board, prefix, tail.actions, "solve"); }
             AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(prefix_board, prefix));
             if ((tail.wins_this_turn && !best.wins_this_turn)
                 || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value))
@@ -72630,9 +72707,13 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         if (!better) { return; }
         if (selected_prefix_rule)
         {
+            const bool over_cap = SelectedOrchardTapsOverCapacity(state, cands, sel);
+            if (over_cap && !OrchardTapCapVerify()) { return; }
             if (!selected_prefix.Prepare()
                 || !provider.SelectedPrefixActionsAllowed(selected_prefix.Board(), cands, sel, is_pre_combat))
             { return; }
+            if (over_cap)
+            { std::fprintf(stderr, "[orchard-tap-cap] MISMATCH selected site=solve turn=%d\n", state.turn_number); }
         }
         // Only selected Orchard taps pin formerly flexible mana sources. Prove the would-be
         // replacement payable AFTER those exact faces execute; leave every legal colour offered.
@@ -99735,10 +99816,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         }
         if (selected_prefix_rule)
         {
+            const bool over_cap = any_orchard_precast && SelectedOrchardTapsOverCapacity(state, cands, sel);
+            if (over_cap && !OrchardTapCapVerify()) { _ct.label = "selected-prefix-cap"; return; }
             SelectedOrchardPrefix prefix(state, cands, sel, any_orchard_precast);
             if (!prefix.Prepare()
                 || !prefix_provider.SelectedPrefixActionsAllowed(prefix.Board(), cands, sel, is_pre_combat))
             { _ct.label = "selected-prefix-rule"; return; }
+            if (over_cap)
+            { std::fprintf(stderr, "[orchard-tap-cap] MISMATCH selected site=enum turn=%d\n", state.turn_number); }
             // PAYABLE AS EXECUTED (a sound dedupe; the searched twin of Solve's check at the argmax). A selected
             // Orchard tap runs BEFORE the casts with its pinned face, and every gate above priced the subset on the
             // PRE-tap board, where the Orchard still pays any colour. So {tap W, Crop Rotation} passed although the
@@ -104171,7 +104256,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     }
     {
         AutomaticOrchardScope ordinary(state, nullptr, &replaced);
-        auto tails = EnumeratePlansCoreOnBoard(state, is_pre_combat, true);
+        auto tails = EnumeratePlansCoreOnBoard(state, is_pre_combat, OrchardTapCandidatesAdmissible(state));
         plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end()));
     }
     // DEFAULT OFF; print-only allocation census for the collected-prefix walk.
@@ -104256,7 +104341,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
         {
-            CollectedOrchardTailScope tail_rule(prefix_board);
+            CollectedOrchardTailScope tail_rule(prefix_board, static_cast<int>(prefix.size()));
             auto tails = EnumeratePlansCoreOnBoard(prefix_board, is_pre_combat, false);
             ++prefixes;
             if (census && (tails.size() > 10000 || plans.size() > 100000))
@@ -104272,8 +104357,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             const auto owned = MakeCollectedOrchardPrefix(prefix_board, prefix);
             for (TurnSolver::Plan& tail : tails)
             {
-                if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat))
+                if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat)
+                    || !CollectedOrchardTailWithinCapacity(prefix_board, tail.actions, static_cast<int>(prefix.size())))
                 { continue; }
+                if (OrchardTapCapVerify()) { OrchardTapCapVerifyAdmitted(state, prefix_board, prefix, tail.actions, "enum"); }
                 AttachCollectedOrchardPrefix(tail, owned);
                 if (duplicate_of_ordinary(tail)) { continue; }
                 plans.push_back(std::move(tail));

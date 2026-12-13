@@ -424,3 +424,38 @@ three games took MAIN 3 s and CGF6 63 s (21x); d8 b0 3 s vs 54 s.
 
 Holds ON fix the d0 loss on held-out seeds too (-395 summed turns, 4 fewer unwon) and are ~neutral searched (-3 d5,
 +1 2HG). USER decision; both stay default OFF.
+
+### The ORCHARD TAP READ CAPACITY fold (priority 1; sound, DEFAULT ON, no lever; arm CGF8 = 3d54dce98 + this)
+
+**What the census showed** (gi5 b0, `S/g/dd`, `MTG_ENUM_REJECT_CENSUS` + `MTG_BP_DUP_DUMP=4`): ~550K of the 742K
+post-rules subsets at the T1 root were refused at `selected-prefix-rule`, each after a `Prepare()` board copy, and
+the T4 breakpoint waves were 73% dup-state applies. The dup plans were dominated by `{tap s24, tap s25, Crop
+Rotation, ...}` shapes: the reader fold was ALL-OR-NOTHING (one reader admitted every tap), so with two Orchards and
+one Crop Rotation it admitted two taps although Crop Rotation sacrifices ONE land.
+
+**The fold.** `DecisionProvider::OrchardTapReadCapacity(board, acts)` (default unbounded = inert for every provider
+that does not override it) returns how many pre-cast Orchard taps a plan can read; CG
+(`CgOrchardTapCapacity`, DecisionProviders.cpp) returns unbounded for a drain watcher of ours, a bigger untapped
+source, Massacre Wurm or a cost-per-creature cast, and **one per land-leaving reader** (a `sacrifice_land` cast, an
+`etb_bounce_land` act, a bounce land in hand). An unread tap is weakly dominated by the same plan without it (the
+Spirit still comes at the last-priority tap, before the next upkeep; the Orchard keeps its mana), and every sub-plan
+with fewer taps is enumerated by both routes, so no line is lost. `OrchardTapReadCapacityAny(board)` bounds it over
+every card an action can name (hand, graveyard, exile, own battlefield). Wiring (TurnSolver.cpp):
+- the selected route checks `taps <= capacity` on the PRE-tap board before `SelectedOrchardPrefix::Prepare()`
+  (census label `selected-prefix-cap`, both the searched enumeration and the greedy `Solve`); the provider's own
+  post-tap test (`SelectedPrefixActionsAllowed`, now per-tap too) stays the authority;
+- the tap CANDIDATES are not collected at all when `OrchardTapReadCapacityAny == 0` (no subset with one could pass);
+- the collection-prefix walk stops at `prefix.size() >= cap_any` and every collected tail must satisfy
+  `prefix taps <= capacity(tail)` (both visit sites and the in-enumeration `CollectedOrchardTailSelectionAllowed`).
+- `MTG_ORCHARD_TAP_CAP_VERIFY=1` keeps the whole walk and every candidate and prints `[orchard-tap-cap] MISMATCH`
+  where the full test admits a plan a cheap check would have dropped. Unit test: "CG Orchard: tap read capacity
+  admits one tap per land-leaving reader, every tap under a drain watcher" (test_rfx_pipeline.cpp).
+
+**Measured** (`S/runs/cgf8`, full CG manifest, 32 threads, one lock; holds OFF):
+- VERIFY: **0 MISMATCH lines; CGF8v byte-identical to CGF8 on every row** (all 10 rows, d0 and b0 included).
+- CGF6 -> CGF8 outcomes: identical except reg d0 s2002 (1 slower / 2 faster, -93, unwon 22 -> 21) and reg d5 s3003
+  (1 slower, +1).
+- Cost (units, CPU-s): b0 rows reg d3 s30001 2.73M -> 2.39M units (301 -> 255 s), reg d5 s30001 1.99M -> 1.73M
+  (241 -> 201 s); budgeted rows ~-10% CPU (reg d5 s2002 707 -> 627 s, s3003 630 -> 563 s) at ~equal units. MAIN on
+  the same rows: 1.43M / 0.87M b0 units, 439 / 376 s. **Still ~1.4-2x MAIN**: the fold removes the multi-tap shapes,
+  not the one-tap-per-reader ones, and gi12 still abandons at 2M units on both b0 rows (MAIN does not).

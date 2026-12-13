@@ -5143,6 +5143,58 @@ TEST_CASE("CG Orchard: no collection-route plan duplicates a selected-route plan
     INFO("collection-route plans kept: " << collected);
 }
 
+TEST_CASE("CG Orchard: tap read capacity admits one tap per land-leaving reader, every tap under a drain watcher")
+{
+    // ORCHARD TAP READ CAPACITY (TurnSolver.cpp / DecisionProviders.cpp, a sound fold, DEFAULT ON): Crop Rotation
+    // sacrifices ONE land, so of two pre-cast Orchard taps at most one is read; the other Spirit comes at the
+    // last-priority tap anyway. {tap A, tap B, Crop Rotation} is dominated by {tap A, Crop Rotation} and its twin.
+    GameState s = ArmedState();
+    s.m_provider = &CgP();
+    s.phase = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 23101);
+    PutRfx(s, "Forbidden Orchard", 23102);
+    PutRfx(s, "Forest", 23103);
+    PutRfx(s, "Forest", 23104);
+    HandRfx(s, "Crop Rotation", 23110);
+    for (int i = 0; i < 10; ++i)
+    { Card m = DefRfx("Forest").card; m.m_number = 23130 + i; s.players[0].library.push_back(m); }
+    const DecisionProvider& prov = CgP();
+    Action cr = HandCastRfx(s, "Crop Rotation");
+    CHECK(prov.OrchardTapReadCapacity(s, {}) == 0);
+    CHECK(prov.OrchardTapReadCapacity(s, {&cr}) == 1);
+    CHECK(prov.OrchardTapReadCapacityAny(s) == 1);
+    const std::vector<Action> cands{OrchardTapRfx(23101, '*'), OrchardTapRfx(23102, '*'), cr};
+    CHECK(prov.SelectedPrefixActionsAllowed(s, cands, {0, 2}, true));
+    CHECK(prov.SelectedPrefixActionsAllowed(s, cands, {1, 2}, true));
+    CHECK_FALSE(prov.SelectedPrefixActionsAllowed(s, cands, {0, 1, 2}, true));
+    CHECK_FALSE(prov.SelectedPrefixActionsAllowed(s, cands, {0}, true));
+    CHECK(prov.SelectedPrefixActionsAllowed(s, cands, {2}, true));
+
+    // The menu: no plan carries two Orchard taps; a one-tap Crop Rotation plan survives.
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    int one_tap_cr = 0;
+    for (const auto& p : plans)
+    {
+        int taps = 0;
+        for (const Action& a : p.actions) { if (TurnSolver::IsOrchardPreCastTap(a)) { ++taps; } }
+        CHECK(taps <= 1);
+        if (taps == 1 && CastsRfx(p, "Crop Rotation")) { ++one_tap_cr; }
+    }
+    CHECK(one_tap_cr >= 1);
+
+    // A drain watcher of ours reads every Spirit: capacity is unbounded and both taps are admitted.
+    GameState w = s;
+    PutRfx(w, "Suture Priest", 23105);
+    CHECK(prov.OrchardTapReadCapacity(w, {}) == std::numeric_limits<int>::max());
+    CHECK(prov.SelectedPrefixActionsAllowed(w, cands, {0, 1}, true));
+
+    // Every other provider leaves the capacity unbounded (the fold is inert there).
+    static const GenericProvider base;
+    CHECK(base.OrchardTapReadCapacity(s, {}) == std::numeric_limits<int>::max());
+    CHECK(base.OrchardTapReadCapacityAny(s) == std::numeric_limits<int>::max());
+}
+
 TEST_CASE("CG Orchard: the lethal end-step tap fires only when the Spirits' drain kills now")
 {
     GameState s = CgOrchardBoard();   // Orchard (untapped), Forest, Suture Priest
