@@ -1,0 +1,22 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T19:57:07.605377+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i136-cpumem",
+  "binary_sha256": "ea1779d44871a1eea2ed7b18aa3d3d9924f1f21f5a41596015a6f291f7e423de",
+  "jobs": 3450,
+  "workers": 24,
+  "rss_cap_gb": 30,
+  "permutation_seed": 1042,
+  "reference": "cpupop1039 cand (i134, forward order)",
+  "engine_own_exit": 0,
+  "result": {
+    "non_aa_games": 34000,
+    "non_aa_differing": 0,
+    "non_aa_diff": [],
+    "aa_games": 500,
+    "aa_differing_vs_forward": 0,
+    "aa_diff": [],
+    "aa_differing_vs_i134": 0
+  },
+  "analysed_utc": "2026-12-13T20:26:35.371873+00:00"
+}

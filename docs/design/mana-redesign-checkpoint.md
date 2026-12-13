@@ -326,6 +326,11 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
 - **memcap1046 RUNNING** (task bzl3hfjyl, timer 91cdc328): isolation1042.py on i136, 24 workers, shuffled 34,500 trial
   jobs vs cpupop1039 wins-cand (AA vs isolation1042-aa-forward via symlink). RSS 5.3 G at 7 min (isolation1042: 16.9 G
   at 10 min). Next big run: fresh population on i137 (seeds 1519000-1519999) as the integrated quality check.
+- **memcap1046 COMPLETE** (logs/mana-proto-a/memcap1046/): i136 (CPU + byte caps), shuffled 34,500 trial jobs, 24
+  workers: non-AA 34,000 / AA 500 **0 differing** (vs cpupop1039 cand and vs isolation1042-aa-forward). Heartbeat RSS
+  **6.5 -> 7.8 G** (isolation1042 uncapped, same jobs/workers: 16.9 -> 22.4 -> 24.8 G).
+- **fresh1049 RUNNING** (task b9gul3di6, timer b8c94a14): freshN.py on S8/mtg-i137-fd (src af72a96e = c2d7d3ff5),
+  seeds 1519000-1519999, **28 workers** (memory no longer binds), cap 30. Integrated quality check of all three fixes.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation

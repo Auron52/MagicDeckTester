@@ -1,0 +1,3 @@
+[batch] heartbeat: 24/24 workers busy (100%)  slowest 0.04h trial__Gods_fresh_c18 gi=1500188  rss=6.5G fsl=0M/0M(of 6434M) plan=896M/3199M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 24/24 workers busy (100%)  slowest 0.08h trial__BloodSun_fresh_c27  [RUNNING] gi=1500274  rss=7.8G fsl=0M/0M(of 6434M) plan=106M/3199M(of 3200M) t2=46.0MB/1024.0MB  -> logs/batch/he
+[batch] heartbeat: 0/24 workers busy (0%)  slowest 0.11h trial__BloodSun_fresh_c27 gi=1500274  rss=3.2G fsl=0M/0M(of 6434M) plan=0M/3199M(of 3200M) t2=0.0MB/1024.0MB  -> logs/batch/heartbeat.txt
