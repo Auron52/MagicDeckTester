@@ -49,6 +49,10 @@
 
 namespace manasolve
 {
+// LineQuery.cpp: the one step LineQueryFromPlan builds for a plan holding only `action` (land decided, no land,
+// searched order), up to Step::anchor_approx -- without the plan copy and the query around it. Declared here, not in
+// LineQuery.h, because only the augment summaries below use it.
+Step SingleActionStep(const GameState& state, const Action& action);
 namespace
 {
 using Mask = unsigned;
@@ -1833,26 +1837,25 @@ const BoardModel& BoardPart(const LineQuery& q)
     return t_board_part;
 }
 
+// One step's fact (LineFacts, below): 1 = a land step that enters tapped.
+char StepEntersTapped(const GameState& s, const Step& st)
+{
+    if (st.kind != StepKind::Land || st.def == nullptr) { return 0; }
+    const CardDefinition* ld = st.pins.fetch_target.empty() ? st.def : CardDatabase::Instance().Lookup(st.pins.fetch_target);
+    if (ld == nullptr) { return 0; }
+    // The generic predicate prices the ordinary entry. A declared rad
+    // mode additionally chooses to enter tapped; it cannot supply mana
+    // until an untap. Blood Sun removes that optional replacement.
+    const bool chosen_tapped = st.pins.rad_mode > 0 && ld->params.etb_optional_tapped_rad > 0
+        && !LandNonManaAbilitiesSuppressed(s);
+    return chosen_tapped || LandWouldEnterTapped(s, *ld) ? 1 : 0;
+}
 // The line facts read off the board (a land step's enters-tapped bit) and the line half of the key.
 void LineFacts(const LineQuery& q, std::vector<char>& let)
 {
     const GameState& s = *q.board;
     let.assign(q.steps.size(), 0);
-    for (std::size_t i = 0; i < q.steps.size(); ++i)
-    {
-        const Step& st = q.steps[i];
-        if (st.kind != StepKind::Land || st.def == nullptr) { continue; }
-        const CardDefinition* ld = st.pins.fetch_target.empty() ? st.def : CardDatabase::Instance().Lookup(st.pins.fetch_target);
-        if (ld != nullptr)
-        {
-            // The generic predicate prices the ordinary entry. A declared rad
-            // mode additionally chooses to enter tapped; it cannot supply mana
-            // until an untap. Blood Sun removes that optional replacement.
-            const bool chosen_tapped = st.pins.rad_mode > 0 && ld->params.etb_optional_tapped_rad > 0
-                && !LandNonManaAbilitiesSuppressed(s);
-            let[i] = chosen_tapped || LandWouldEnterTapped(s, *ld) ? 1 : 0;
-        }
-    }
+    for (std::size_t i = 0; i < q.steps.size(); ++i) { let[i] = StepEntersTapped(s, q.steps[i]); }
 }
 // The line half of the key, in three parts so augment's fast probe (ResourceAugmentMemoProbe) can assemble the same
 // bytes from per-candidate step fragments: the head, one fragment per step (a function of the board and that step
@@ -3652,14 +3655,17 @@ public:
         // The key first, without copying the board part (a memo hit -- most asks -- needs nothing else).
         std::vector<char> let;
         LineFacts(q, let);
-        std::string key = BoardPart(q).key;
+        // One board-part lookup per query: nothing below calls BoardPart before the copy (StepKey reads only the
+        // engine board), so the cached part is still this query's and a second fingerprint would be a repeat.
+        const BoardModel& part = BoardPart(q);
+        std::string key = part.key;
         AppendLineKey(q, let, key);
         if (q.augment) { KeyInt(key, -2); KeyInt(key, q.augment_ext ? 1 : 0); }
         // Gate queries omit the certificate to save work. A final-plan payment must not reuse their cached
         // Payable verdict without its taps, so keep certificate-bearing augment queries in a separate memo slot.
         if (q.augment && q.want_cert) { KeyInt(key, -3); }
         t_last_key = key;
-        auto it = t_memo.find(key);
+        auto it = memo ? t_memo.find(key) : t_memo.end();   // an unmemoized query never reads the entry
         if (memo && it != t_memo.end())
         {
             Verdict hit = it->second.v;
@@ -3668,7 +3674,7 @@ public:
             if (q.budget != nullptr && it->second.units > 0) { q.budget->Consume(it->second.units); }   // replay the charge
             return RepairLifeWitness(q, std::move(hit), it->second.life_bound);
         }
-        BoardModel bm = BoardPart(q);
+        BoardModel bm = part;
         bm.land_enters_tapped = std::move(let);
         bm.key = std::move(key);
         v = q.augment ? SolveAugmentUncached(q, bm) : SolveUncached(q, bm);
@@ -4421,6 +4427,7 @@ struct AugBoard
     // inside S -- per source, its lanes that meet S, capped at the source's whole tap.
     long long Sup[64] = {};
 };
+struct AugPartCache;
 struct AugPre
 {
     std::uint64_t tag = 0;
@@ -4431,6 +4438,8 @@ struct AugPre
     LineQuery q0;          // the empty line on this board (its keeps / controller: the board part's identity)
     std::string part;      // the board part's key
     std::vector<AugCand> c;
+    AugPartCache* pc = nullptr;   // the cross-scope cache entry of `part` (valid while pc_gen == t_aug_gen)
+    std::uint64_t pc_gen = 0;
 };
 thread_local AugPre t_augpre;
 thread_local long long t_aug_asks = 0, t_aug_refused = 0, t_aug_rebuilds = 0, t_aug_cand_builds = 0;
@@ -4438,9 +4447,23 @@ thread_local std::string t_aug_last;   // MTG_AUGMENT_PREFILTER_CHECK: the last 
 thread_local std::string t_aug_fast_key;   // the last fast probe's key (MTG_AUGMENT_KEY_CHECK)
 // Cross-scope caches, keyed by exact model keys (the board part's key; + a step's fragment): the same board and step
 // recur across many enumerations, and these are what the solver's own memo keys on, so a hit is exact.
-thread_local std::unordered_map<std::string, AugBoard> t_aug_boards;
-thread_local std::unordered_map<std::string, AugCand> t_aug_cands;
+// Two levels: per board part, its numbers and its candidates keyed by (cost context, step fragment). Equivalent to one
+// map keyed by part + cost context + fragment, without building and hashing the long part key once per candidate.
+struct AugPartCache
+{
+    bool has_board = false;
+    AugBoard b;
+    std::unordered_map<std::string, AugCand> cands;
+};
+thread_local std::unordered_map<std::string, AugPartCache> t_aug_parts;
+thread_local std::size_t t_aug_board_n = 0, t_aug_cand_n = 0;
+thread_local std::uint64_t t_aug_gen = 1;   // bumped when t_aug_parts is cleared (AugPre::pc goes stale)
 constexpr std::size_t kAugCacheMax = 400000;
+AugPartCache& AugPartFor(AugPre& P)
+{
+    if (P.pc == nullptr || P.pc_gen != t_aug_gen) { P.pc = &t_aug_parts[P.part]; P.pc_gen = t_aug_gen; }
+    return *P.pc;
+}
 
 // LineQueryFromPlan's section for an action under a searched order (the plan's vector order within a section):
 // 0 land plays, 1 sac-for-mana / suspend, 2 the cast section (hand casts but sac-land ones, Vial puts), 3 sac-land
@@ -4500,8 +4523,9 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
     P.q0 = LineQueryFromPlan(st, empty, pre);
     const BoardModel& bm = BoardPart(P.q0);
     P.part = bm.key;
-    auto it = t_aug_boards.find(P.part);
-    if (it != t_aug_boards.end()) { P.b = it->second; }
+    P.pc = nullptr;
+    auto it = t_aug_parts.find(P.part);
+    if (it != t_aug_parts.end() && it->second.has_board) { P.b = it->second.b; P.pc = &it->second; P.pc_gen = t_aug_gen; }
     else
     {
         AugBoard& b = P.b;
@@ -4524,8 +4548,9 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
                 }
             }
         }
-        if (t_aug_boards.size() >= kAugCacheMax) { t_aug_boards.clear(); }
-        t_aug_boards.emplace(P.part, b);
+        if (t_aug_board_n >= kAugCacheMax) { t_aug_parts.clear(); t_aug_board_n = 0; t_aug_cand_n = 0; ++t_aug_gen; }
+        AugPartCache& pc = AugPartFor(P);
+        pc.b = b; pc.has_board = true; ++t_aug_board_n;
     }
     P.lmax = P.b.lmax;
     if (plan_land)
@@ -4549,6 +4574,30 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
 void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::size_t j, AugPre& P)
 {
     AugCand& o = P.c[j];
+    // A cache hit needs only the key fragment of the one step LineQueryFromPlan builds for {acts[j]} (SingleActionStep:
+    // that query always holds exactly this one step and no continuation), so the query itself is built on a miss only.
+    std::string frag;
+    {
+        const Step s1 = SingleActionStep(st, acts[j]);
+        StepKey(st, s1, StepEntersTapped(st, s1), frag);
+    }
+    // The one-step query's keeps / controller against the empty line's: BuildLineQuery sets no keeps, and both take the
+    // active player as controller.
+    const bool same_part = P.q0.keep_untapped.empty() && P.q0.controller == st.active_player_index;
+    std::string ck;
+    if (same_part)
+    {
+        KeyInt(ck, P.cost_context ? 1 : 0); ck += frag;
+        AugPartCache& pc = AugPartFor(P);
+        auto it = pc.cands.find(ck);
+        if (it != pc.cands.end())
+        {
+            o = it->second;   // every field: the reset below is overwritten anyway
+            o.frag = std::move(frag);
+            o.cat = SearchedSection(acts[j]);
+            return;
+        }
+    }
     if (P.lazy_reset)
     {
         const AugCand empty;
@@ -4560,22 +4609,6 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     if (q1.steps.size() != 1 || q1.has_continuation) { return; }
     std::vector<char> let;
     LineFacts(q1, let);
-    std::string frag;
-    StepKey(st, q1.steps[0], let[0], frag);
-    const bool same_part = q1.keep_untapped == P.q0.keep_untapped && q1.controller == P.q0.controller;
-    std::string ck;
-    if (same_part)
-    {
-        ck = P.part; KeyInt(ck, P.cost_context ? 1 : 0); ck += frag;
-        auto it = t_aug_cands.find(ck);
-        if (it != t_aug_cands.end())
-        {
-            o = it->second;
-            o.frag = std::move(frag);
-            o.cat = SearchedSection(acts[j]);
-            return;
-        }
-    }
     ++t_aug_cand_builds;
     {
         const CardDefinition* d = acts[j].def ? acts[j].def : CardDatabase::Instance().LookupInterned(acts[j].card_name);
@@ -4589,9 +4622,10 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     {
         if (same_part)
         {
-            if (t_aug_cands.size() >= kAugCacheMax) { t_aug_cands.clear(); }
+            if (t_aug_cand_n >= kAugCacheMax)
+            { for (auto& e : t_aug_parts) { e.second.cands.clear(); } t_aug_cand_n = 0; }
             AugCand stored = o; stored.frag.clear(); stored.cat = -1;
-            t_aug_cands.emplace(std::move(ck), stored);
+            if (AugPartFor(P).cands.emplace(std::move(ck), stored).second) { ++t_aug_cand_n; }
             o.frag = std::move(frag);
             o.cat = SearchedSection(acts[j]);
         }
@@ -4926,13 +4960,15 @@ bool ResourceAugmentMayPay(const GameState& st, const std::vector<Action>& acts,
     if (tag != t_augpre.tag || t_augpre.c.size() != acts.size()) { AugBuild(st, acts, plan_land, pre_combat, t_augpre); t_augpre.tag = tag; }
     AugPre& P = t_augpre;
     if (P.b.unsafe) { return true; } // No bound verdict; the fast probe retains the known non-answer.
+    // A scaled board has no bound verdict either, and no reader of this scope's summaries (the walk widening, the fast
+    // probe) looks at a candidate on a scaled board: do not build them.
+    if (P.scaled) { return true; }
     for (int j : sel)
     {
         const std::size_t u = static_cast<std::size_t>(j);
         if (u >= P.c.size()) { return true; }
         if (P.c[u].state == 0) { AugBuildCand(st, acts, u, P); }
     }
-    if (P.scaled) { return true; }
     long long need = 0, K = 1 + P.b.untappers, A = 0;
     bool grant = false, dork = false;
     for (int j : sel)

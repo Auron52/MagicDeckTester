@@ -484,6 +484,13 @@ bool RealiseAddedManaOrder(const GameState& state, TurnSolver::Plan& plan, bool 
     return true;
 }
 
+Step SingleActionStep(const GameState& state, const Action& action)
+{
+    // BuildLineQuery on a one-action plan pushes exactly MakeStep(state, actions[0], 0) whichever section holds it;
+    // only Step::anchor_approx (read by neither StepKey nor LineFacts) depends on the section.
+    return MakeStep(state, action, 0);
+}
+
 LineQuery LineQueryFromPlan(const GameState& state, const TurnSolver::Plan& plan, bool pre_combat)
 {
     if (plan.mana_solver_added && !plan.searched_order && ManaIdealOrderEnabled())
