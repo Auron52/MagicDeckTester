@@ -4969,3 +4969,76 @@ TEST_CASE("DotH upkeep response: Priest lethal stops before sacrifice or search"
     CHECK(s.floating_mana.blue == 1);
     CHECK(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
 }
+
+namespace
+{
+struct CgResponseOutcome { int rank; int taps; int opp_life; bool resolved; };
+// Every rank of ordinal 0's flattened menu, each on its own copy (the boundary fan's walk, by hand).
+std::vector<CgResponseOutcome> CgResponseWalk(const GameState& base)
+{
+    int size = 0;
+    {
+        GameState probe = base;
+        DothProbeScope scope;
+        PerformUpkeepSacTutor(probe);
+        size = scope.Read().size[0];
+    }
+    std::vector<CgResponseOutcome> out;
+    for (int r = 0; r < size; ++r)
+    {
+        GameState s = base;
+        s.scripted_doth_put = DothPinPack(1, &r);
+        PerformUpkeepSacTutor(s);
+        int taps = 0;
+        for (const Permanent& p : s.battlefield)
+        { taps += p.card.m_name == "Forbidden Orchard" && p.tapped; }
+        out.push_back({r, taps, s.players[1].life, Find(s, 22000) == nullptr});
+    }
+    return out;
+}
+}
+
+TEST_CASE("DotH upkeep response: a nonlethal Orchard response is a searched rank")
+{
+    // Three bodies, opponent at 40: no immediate win, so the provider's default declines (28).
+    // Tapping in response adds a body each Wurm kills: one Orchard -> 24, both -> 20.
+    const GameState base = CgUpkeepResponseRfx(3, 40);
+    const auto walk = CgResponseWalk(base);
+    REQUIRE(walk.size() >= 3);
+    CHECK(walk[0].taps == 0); CHECK(walk[0].opp_life == 28); CHECK(walk[0].resolved);
+    bool one = false, two = false;
+    for (const auto& o : walk)
+    {
+        CHECK(o.resolved);
+        CHECK(o.taps <= 2);
+        if (o.taps == 1 && o.opp_life == 24) { one = true; }
+        if (o.taps == 2 && o.opp_life == 20) { two = true; }
+    }
+    CHECK(one); CHECK(two);
+}
+
+TEST_CASE("DotH upkeep response: a response can repair the resolution-time recheck")
+{
+    // The trigger was put on the stack with three opposing creatures; one is gone before it resolves.
+    GameState base = CgUpkeepResponseRfx(3, 40);
+    REQUIRE(base.upkeep_sac_tutor_triggers.size() == 1);
+    base.battlefield.erase(std::find_if(base.battlefield.begin(), base.battlefield.end(),
+        [](const Permanent& p) { return p.card.m_number == 22100; }));
+    {
+        GameState s = base;   // unpinned (the playout policy): the recheck fails, nothing is tapped
+        PerformUpkeepSacTutor(s);
+        CHECK(Find(s, 22000) != nullptr);
+        CHECK_FALSE(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
+    }
+    const auto walk = CgResponseWalk(base);
+    REQUIRE(walk.size() >= 2);
+    CHECK_FALSE(walk[0].resolved); CHECK(walk[0].taps == 0);
+    bool repaired = false;
+    for (const auto& o : walk)
+    {
+        if (o.rank == 0) { continue; }
+        CHECK(o.resolved); CHECK(o.taps >= 1);
+        if (o.taps == 1 && o.opp_life == 28) { repaired = true; }   // 2 + 1 Spirit, each killed by both Wurms
+    }
+    CHECK(repaired);
+}
