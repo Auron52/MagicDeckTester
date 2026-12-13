@@ -288,6 +288,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             const std::string oracle = entry.contains("oracle_text") && entry["oracle_text"].is_string()
                                      ? entry["oracle_text"].get<std::string>() : std::string();
             def.census = ClassifyCensusOracle(def.card.m_name.str(), oracle, kws);
+            ApplyCensusParams(def.census, def);   // the structured params win where they encode the trait
         }
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.
         if (def.params.all_nonbasic_land_types) { def.card.m_subtypes.SetAllNonbasicLandTypes(true); }
@@ -3511,4 +3512,33 @@ CardDefinition::CensusTraits ClassifyCensusOracle(const std::string& name, const
         t.mask |= T::Ability;
     }
     return t;
+}
+
+// The PARAMS-FIRST overlay on the oracle classifier (WP-S0): where cards.json `parameters` (or the parsed keywords)
+// already encode a trait, the census reads them, and the oracle text stays only the fallback for what no param holds.
+void ApplyCensusParams(CardDefinition::CensusTraits& t, const CardDefinition& def)
+{
+    using T = CardDefinition::CensusTraits;
+    const CardParams& p = def.params;
+    if (def.card.HasKeyword(Keyword::Flash)) { t.mask |= T::Flash; }
+    // Hand abilities: cycling and channel carry their mana cost as params; the cheapest one is the precheck's cost.
+    bool have_hand = false;
+    ManaCost hand;
+    for (const std::optional<ManaCost>* c : { &p.cycling_cost, &p.channel_cost })
+    {
+        if (!c->has_value()) { continue; }
+        if (!have_hand || CensusTotal(**c) < CensusTotal(hand)) { hand = **c; }
+        have_hand = true;
+    }
+    if (have_hand) { t.mask |= T::HandAbility; t.hand_cost = hand; }
+    // Non-mana activated abilities with no {T} whose cost is a param (firebreathing, a team pump): the cheapest is kept,
+    // and a no-{T} ability is preferred at equal cost (usable more often), as the oracle path does.
+    for (const std::optional<ManaCost>* c : { &p.firebreathing_cost, &p.team_pump_cost })
+    {
+        if (!c->has_value()) { continue; }
+        const int tot = CensusTotal(**c);
+        if (!t.Has(T::Ability) || tot < CensusTotal(t.ability_cost) || (tot == CensusTotal(t.ability_cost) && t.ability_taps))
+        { t.ability_cost = **c; t.ability_taps = false; }
+        t.mask |= T::Ability;
+    }
 }

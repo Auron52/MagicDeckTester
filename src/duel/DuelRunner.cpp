@@ -2504,7 +2504,7 @@ struct Side
     int gw_windows = 0, gw_taken = 0;
     long long gw_scored = 0, gw_cpu_us = 0;
     // WP-S0: the priority-point census of THIS side's real turns (MTG_DUEL_CENSUS=1; the [duel-census] line only).
-    duelcensus::Tally census;
+    duelcensus::Tally census_tally;
     long long fov_scored = 0, fov_cpu_us = 0;
     long long fov_cpu_x_us = 0, fov_cpu_y_us = 0, fov_cpu_pitch_us = 0;   // the scorer's CPU by part (instrumentation)
     int pitch_n = 0;               // searched Force of Vigor pitches (SearchPitch)
@@ -4307,10 +4307,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // WP-S0 PRIORITY-POINT CENSUS (duel/DuelCensus.h; MTG_DUEL_CENSUS=1, default off). LOGGING ONLY: it
                 // reads X's real state and Y's own (idle) state at each engine event of this turn and changes nothing.
                 static const bool s_census = EnvOn("MTG_DUEL_CENSUS");
-                duelcensus::Ctx census_ctx{ &X.st, &Y.st, &X.census };
+                duelcensus::Ctx census_ctx{ &X.st, &Y.st, &X.census_tally };
                 if (s_census)
                 {
-                    X.census.BeginTurn();
+                    X.census_tally.BeginTurn();
                     duelcensus::t_ctx = &census_ctx;
                     duelcensus::t_census = &duelcensus::OnEvent;
                 }
@@ -4319,7 +4319,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 {
                     duelcensus::t_census = nullptr;
                     duelcensus::t_ctx = nullptr;
-                    X.census.EndTurn();
+                    X.census_tally.EndTurn();
                 }
                 nck::t_k = 1;
                 nck::t_sample = nullptr;
@@ -4638,7 +4638,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             const Side& x = *xp;
             const Side& y = xp == &A ? B : A;
             std::fprintf(stderr, "[duel-census] job=%s gi=%d active=%s holder=%s %s\n", cfg.job, gi, x.cfg->name.c_str(),
-                         y.cfg->name.c_str(), x.census.Format().c_str());
+                         y.cfg->name.c_str(), x.census_tally.Format().c_str());
         }
     }
     // The engines and states are torn down on their own threads (thread-affine caches in their destructors).

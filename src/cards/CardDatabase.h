@@ -6226,6 +6226,9 @@ struct CardDefinition
 // parenthesised reminder text are stripped here), `keywords` its keywords array. Public for the unit tests.
 CardDefinition::CensusTraits ClassifyCensusOracle(const std::string& name, const std::string& oracle,
                                                   const std::vector<std::string>& keywords);
+// The params-first overlay (cards.json `parameters` / parsed keywords win over the oracle text where they encode the
+// trait: flash, cycling_cost / channel_cost, firebreathing_cost / team_pump_cost). Applied right after the classifier.
+void ApplyCensusParams(CardDefinition::CensusTraits& t, const CardDefinition& def);
 
 // The lockstep disjunction for CardDefinition::enter_watcher: TRUE iff FireCreatureEnterWatchers
 // (core/SpellEffects.h) has a clause that could fire for this definition. Six terms, one per `if`
