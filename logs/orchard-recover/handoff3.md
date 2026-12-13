@@ -23,7 +23,18 @@ Crackle, Spasm, Magma Opus) are kept; a main-2 plan that pre-taps and casts no r
 With `MTG_HINATA_PAYOFF_ORCHARD_PREP` ON and Hinata in play, explicit Orchard banks are refused anyway (automatic
 preparations, untouched by the fold). Recorded in the doc.
 
-## Running jobs (mine) -- do NOT kill the tier
+## UPDATE 07:17 UTC: THE TIER ABORTED -- it must be rerun (step 0 below)
+`$S/tier_b6/STATUS` = `rc=137 secs=406`: the engine hit the RSS cap (12.13G > `MTG_RSS_CAP_GB=12`) after 6.8 min and
+aborted; **no job finished** (out.txt has 0 `played=` lines). In flight were the Hinata d5 smoke/regression games, both
+arms, many past 300 s (the `__BASE` arm carries HEAD's branching explosion, e.g. hinata_smoke_d5 BASE gi2 at 376 s).
+The box had ~3 GB free (Codex PID 2688203 plus other sessions' compiles beside it). The chained `mtg-test` build
+(`$S/val/build_test.sh`, PID 3267013) therefore goes next: it takes the lock now and builds.
+**Step 0 for the next agent:** rerun the tier under the lock with a smaller worker count, recording the reason (rss cap)
+and the count, e.g. `bash $S/run_tier.sh $S/mtg-b6 $S/tier_b6r 16 $S/hs_tier_ab.json` (it reads `MTG_RSS_CAP_GB` /
+`MTG_MEM_BUDGET_MB` from the env; defaults 12 / 8000). Check `free -g` first. Optionally split the BASE arm off only if
+memory forces it (a split is a second barrier; prefer fewer threads in ONE batch). Use a PID waiter on the new runner.
+
+## Running jobs (mine) -- as written before the abort
 1. **Tier A/B batch** (one pooled `mtg --batch`, 32 threads, under `claude_box.lock`):
    - runner PID **3258683** (`$S/run_tier.sh`), engine PID **3279558**, started 07:10 UTC.
    - binary `$S/mtg-b6`; manifest `$S/hs_tier_ab.json` (44 jobs, 10,490 games: each `hs_tier.json` row plain = all folds
