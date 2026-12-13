@@ -7612,13 +7612,20 @@ bool HinataProvider::AutomaticOrchardPreparations(const GameState& s, bool pre,
     return !preparations.empty();
 }
 
+// MTG_HINATA_ORCHARD_HOLD_EVAL (DEFAULT ON): see BankManaTapEval and GreedyPrefixValueAdjustment below.
+static bool HinataOrchardHoldEvalOn()
+{
+    static const bool hold = EnvOn("MTG_HINATA_ORCHARD_HOLD_EVAL", true);
+    return hold;
+}
+
 int HinataProvider::BankManaTapEval(const GameState& s, const Permanent& source,
                                    const CardDefinition* def, bool is_pre_combat) const
 {
     if ((HinataOrchardJointEvalOn() || HinataPayoffOrchardPrepOn())
         && def != nullptr && def->params.taps_spawn_opp_token)
     { return -1; }
-    // MTG_HINATA_ORCHARD_HOLD_EVAL (DEFAULT ON; =0 restores the default tap value 2; Stuffy's
+    // MTG_HINATA_ORCHARD_HOLD_EVAL (DEFAULT ON; =0 restores the default tap value 2 and drops the Soulfire credit below; Stuffy's
     // MTG_STUFFY_ORCHARD_HOLD_EVAL twin; docs/design/orchard-deck-slowdown-recovery.md, "Hinata depth 0"). The tap's
     // value belongs to the reader it feeds, which the tail already prices; a flat +2 per tap let the greedy rank a
     // collected Orchard prefix (SolveCrackFirst) above the same tail without it on the tap bonus alone -- including a
@@ -7626,18 +7633,27 @@ int HinataProvider::BankManaTapEval(const GameState& s, const Permanent& source,
     // colour-short every turn, the game never won) and an R face that strands the blue a post-breakpoint Reality
     // Spasm chain needs (d0 regression gi176). At -1 a prefix wins only when its tail is worth more. In search this
     // only ORDERS plans (the pre-tap plans still exist and are scored); the greedy is the permitted heuristic site.
-    static const bool hold = EnvOn("MTG_HINATA_ORCHARD_HOLD_EVAL", true);
-    if (def != nullptr && def->params.taps_spawn_opp_token && hold) { return -1; }
+    if (def != nullptr && def->params.taps_spawn_opp_token && HinataOrchardHoldEvalOn()) { return -1; }
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
 }
 
-bool HinataProvider::HasGreedyPrefixValueAdjustment() const { return HinataOrchardJointEvalOn(); }
+// The hold eval's other half: the SOULFIRE CREDIT (same lever, MTG_HINATA_ORCHARD_HOLD_EVAL). GREEDY ONLY: this hook
+// is read solely by SolveUncachedBody (the depth-0 runner and the beyond-horizon playout, behind a GreedyPermit),
+// never by a node with search depth left. A Spirit made by an Orchard tapped BEFORE Soulfire Eruption is one more
+// legal target (CR 601.2c), so under Hinata one generic mana less; the tail's own value cannot see that, and at -1
+// per tap the greedy never took the legal pre-tap. Pre-Coin reached the same board illegally, by targeting the Spirit
+// that Soulfire's own payment tap created (d0 smoke gi64 / gi331, regression gi826: 4 targets for {2}{R}{R}{R}, then
+// Reality Spasm + Crackle the same turn; with the hold eval alone, 3 targets for {3}{R}{R}{R} and no Crackle). Credit
+// 2 per generic mana the selected Orchard prefix saves a selected Soulfire (the JOINT_EVAL arm's formula), so a tap
+// that feeds Soulfire nets +1 and a bare tap stays at -1.
+bool HinataProvider::HasGreedyPrefixValueAdjustment() const
+{ return HinataOrchardJointEvalOn() || HinataOrchardHoldEvalOn(); }
 
 int HinataProvider::GreedyPrefixValueAdjustment(const GameState& before, const GameState& prefix,
                                                 const std::vector<Action>& cands,
                                                 const std::vector<int>& sel, bool) const
 {
-    if (!HinataOrchardJointEvalOn() || !HinataInPlay(before)) { return 0; }
+    if (!(HinataOrchardJointEvalOn() || HinataOrchardHoldEvalOn()) || !HinataInPlay(before)) { return 0; }
     int saved = 0;
     for (int j : sel)
     {
