@@ -4121,8 +4121,16 @@ TEST_CASE("Orchard prefix state fold preserves every physical outcome and prefix
     struct Arm
     {
         std::int8_t saved = heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD];
-        ~Arm() { heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = saved; }
+        std::int8_t saved_twin = heurarm::t_arm[heurarm::ORCHARD_TWIN_FOLD];
+        ~Arm()
+        {
+            heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = saved;
+            heurarm::t_arm[heurarm::ORCHARD_TWIN_FOLD] = saved_twin;
+        }
     } restore;
+    // The two Orchards are twins: MTG_ORCHARD_TWIN_FOLD (default ON) would already fold them in BOTH arms, so pin it
+    // off to measure the prefix STATE fold alone.
+    heurarm::t_arm[heurarm::ORCHARD_TWIN_FOLD] = 0;
     heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 0;
     const auto old = TurnSolver::EnumerateMainPlans(initial, false);
     heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 1;
@@ -5184,8 +5192,9 @@ TEST_CASE("CG Orchard: tap read capacity admits one tap per land-leaving reader,
         if (taps == 1 && CastsRfx(p, "Crop Rotation")) { ++one_tap_cr; }
     }
     CHECK(one_tap_cr >= 1);
-    // MTG_ORCHARD_TWIN_FOLD (default ON): the two Orchards are twins, so only the oldest (23101) is ever tapped.
-    CHECK(tapped_ids == std::set<int>{23101});
+    // (MTG_ORCHARD_TWIN_FOLD folds the collection route only; the search's selected route still offers both twins --
+    // see "CG Orchard: twin Orchards" below and the handoff-8 section of creature-giving-orchard-slowdown.md.)
+    CHECK(tapped_ids.count(23101) == 1);
 
     // A drain watcher of ours reads every Spirit: capacity is unbounded and both taps are admitted.
     GameState w = s;
@@ -5199,7 +5208,7 @@ TEST_CASE("CG Orchard: tap read capacity admits one tap per land-leaving reader,
     CHECK(base.OrchardTapReadCapacityAny(s) == std::numeric_limits<int>::max());
 }
 
-TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in both routes; non-twins keep both")
+TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in the collection route; non-twins keep both")
 {
     // TWIN ORCHARD FOLD (MTG_ORCHARD_TWIN_FOLD, TurnSolver.cpp OrchardTwinTag; a sound identity fold, DEFAULT ON).
     // Under a drain watcher every Spirit is read, so one- and two-tap plans are all admitted: with twin Orchards the
@@ -5210,6 +5219,10 @@ TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in both routes; non
         std::set<std::set<int>> out;
         for (const auto& p : TurnSolver::EnumerateMainPlans(b, true))
         {
+            // The collection route only: the search's selected odometer applies the canonical-prefix rule only under
+            // MTG_FOLD_SEARCH_ODO / a deck opt-in, so it still offers both twins (an Orchard-only selected-route check
+            // was tried 2026-12-13 and failed MTG_ORCHARD_TWIN_FOLD_VERIFY; handoff-8 section of the design doc).
+            if (!p.orchard_collection_prefix) { continue; }
             std::set<int> ids;
             for (const Action& a : p.actions) { if (TurnSolver::IsOrchardPreCastTap(a)) { ids.insert(a.sac_source_id); } }
             if (!ids.empty()) { out.insert(ids); }

@@ -519,3 +519,82 @@ any-of-groups requirement per Orchard-tap digit; the dependency jump skips the v
 stays the authority; the same plan set survives. Declines when a reader is an independent bit or forced, above 64
 groups, and under `MTG_ORCHARD_TAP_CAP_VERIFY`, which instead prints `[orchard-tap-cap] MISMATCH dep` for any subset
 the dependency would have skipped that the full test admits.
+
+## Handoff-8 session (2026-12-13, from 15:00 UTC): VERIFY, census, pooled batch, and the selected-route twin gap
+
+### VERIFY of 6e377158e (CGF11), both folds default ON
+- gi5 b0 (reg d5 s30001): `[orchard-twin-verify] calls=17832 folded_plans=37809 unfolded_plans=39403 unmatched=0`;
+  `[equip-dep-skip] VERIFY unsound=0 dep_miss=0 verdict_miss=0`; `MTG_ORCHARD_TAP_CAP_VERIFY`: 0 `MISMATCH` lines
+  (exercised: with the dependency off the same game refuses 461,480 subsets at `selected-prefix-cap`).
+- The 17 residual games at row settings, all three verifiers in one process: twin `calls=11638 folded=84617
+  unfolded=94814 unmatched=0`, equip-dep-skip clean, 0 `MISMATCH` lines.
+
+### gi5 b0 T1 census vs MAIN (MAIN 145,595 units / 63,238 emitted plans)
+| arm | units | emitted | enum_enter | selected-prefix-cap refusals |
+|---|---|---|---|---|
+| both off (== CGF8, census identical) | 501,072 x3.44 | 132,941 x2.10 | 602,592 x9.23 | 461,496 |
+| twin only (TAP_DEP=0) | 452,936 x3.11 | 131,339 x2.08 | 600,974 x9.20 | 461,480 |
+| dep only (TWIN_FOLD=0) | 501,072 x3.44 | 132,941 x2.10 | 141,250 x2.16 | 3,287 |
+| both (default) | 452,936 x3.11 | 131,339 x2.08 | 139,648 x2.14 | 3,287 |
+TAP_DEP is cost only, as designed: the plan set and the units are unchanged, and 99.3% of the refused subsets are no
+longer generated. The twin fold removes 1.2% of plans and 9.6% of units.
+
+### gi12 b0 (reg s30001): the abandon persists
+CGF11 still abandons T1 at 2,000,000 units on d3 and d5; MAIN plays the whole game in 703,124 (d3) / 448,481 (d5) units
+and wins T4. d3 T1 census MAIN -> CGF11: cand_scored x1.65, walk_enter (greedy) x5.47, u_la_bp_wave x4.42,
+enum_emitted x2.53, and above all `dedup_dup` 16,318 -> 206,485 (x12.65; 54% of scored candidates reach a state a
+sibling already reached, MAIN 7%), `dedup_copy_perm` 16,112 -> 104,037 (x6.46: duplicates recognisable from the plan
+alone, i.e. copies swapped). The duplicates, not new lines, are the extra branching.
+
+### Root cause of part of it: the twin fold never reached the SEARCH's selected route
+The unit suite on 6e377158e failed 3 tests (4906/4909): both new CG Orchard tests and the older "Orchard prefix state
+fold" test. Per-route counts on the twin test board: the collection walk folds (`C|23102,Crop` gone), but the
+selected route keeps `{23101}`, `{23102}`, `{Crop,23101}`, `{Crop,23102}`. The act-source canonical-prefix clause
+(`DupEquivReject`) runs only when `from_odometer` is set, and the SEARCH's plan odometer sets it only under
+`MTG_FOLD_SEARCH_ODO` or a deck opt-in (`FoldSearchOdometerOn`); Creature Giving has neither. So the twin tags folded
+the walk and the greedy Solve (whose call passes `from_odometer=true`) but not the enumeration. VERIFY could not see
+it: it checks soundness, not completeness.
+Tried and REMOVED: `SelectedOrchardTwinNonCanonical`, the same canonical-prefix rule restricted to twin Orchard taps,
+checked first in the enumeration's selected-prefix block (CGF12, never committed). It passed the unit suite (4909/4909)
+but FAILED `MTG_ORCHARD_TWIN_FOLD_VERIFY`: gi5 `calls=13748 folded=29619 unfolded=32807 unmatched=108`, residual 17
+`calls=12634 folded=80352 unfolded=111624 unmatched=3508`, plus 2 `[orchard-tap-cap] MISMATCH` lines in each. The
+unmatched plans are single Orchard taps and tap + Soul Warden/Suture Priest/Varchild/Crop Rotation lines on T3-T4
+(e.g. `Forbidden Orchard#24/-1` alone), so on those boards the ord-0 twin's subset is refused or priced differently
+downstream (capacity / SelectedPrefixActionsAllowed / payability are id-sensitive), and the canonical choice loses the
+line. It also did not remove the gi12 abandon (2M units at T1 on d3 and d5 either way). NEXT: find which downstream
+test is asymmetric between twins (start from `S/g/ver12r/err` and `S/g/cen12/*VERIFY*.err`), fix that asymmetry, then
+retry the selected-route fold. Until then the unit tests assert the collection-route fold only, and the older "Orchard
+prefix state fold" test pins the twin fold off in both arms (its two Orchards are twins, so the twin fold had folded
+its "unfolded" arm as well).
+
+### Pooled batch big11 (CGF11; 346 jobs, 315,352 games, 510 s at 32 threads)
+CG rows x {ON, TWOFF, DEPOFF, BOTHOFF}: every arm has per-game outcomes IDENTICAL to CGF8 on every row (0 slower / 0
+faster); BOTHOFF is byte-identical to CGF8 (digest and units). Holds are OFF in every arm (the record). Step table vs
+MAIN (`S/runs/cgf8/MAIN.log`), default arm:
+
+| row | MAIN avg | ON avg | per-game vs MAIN slower/faster/sum | units ON/MAIN (CGF8/MAIN) | cpu ON/MAIN |
+|---|---|---|---|---|---|
+| 2HG smoke d5 | 5.000 | 4.920 | 2/6/-4 | x1.43 (x1.42) | x1.41 |
+| reg d0 s2002 | 5.571 | 5.606 | 34/6/+665 | - | x1.20 |
+| reg d3 s2002 | 4.530 | 4.530 | 1/1/+0 | x1.48 (x1.50) | x1.51 |
+| reg d3 s30001 b0 | 4.750 | 4.842 | 1/0/+1 (gi12 abandoned, 19/20) | x1.56 (x1.67) | x2.86 |
+| reg d5 s2002 | 4.624 | 4.619 | 16/18/-2 | x1.57 (x1.60) | x1.40 |
+| reg d5 s30001 b0 | 4.750 | 4.842 | 1/0/+1 (gi12 abandoned, 19/20) | x1.85 (x1.99) | x3.79 |
+| reg d5 s3003 | 4.595 | 4.602 | 12/9/+3 | x1.57 (x1.60) | x1.48 |
+| smoke d0 | 5.518 | 5.542 | 27/7/+474 | - | x1.60 (pooled-run d0 cpu is noise) |
+| smoke d3 | 4.620 | 4.640 | 1/0/+1 | x1.35 (x1.37) | x1.38 |
+| smoke d5 | 4.633 | 4.647 | 4/2/+2 | x1.50 (x1.50) | x1.47 |
+
+The 17 residual games: all 17 still one turn later than MAIN (unchanged from CGF8).
+
+### Cross-deck held-out d0 lever A/B (s7007, 76 rows x 1000 games; summed turns, unwon = 99)
+TOTAL vs off: A 574 slower / 1418 faster / -37,230; B 540/1556/-59,440; H 530/1562/-59,634; C (creature_giving,
+blackdrain only) 0/8/-10. None of A, B, H is a clean win: each is net positive on some deck that moves.
+A: cyclone +2110, donate +731, walls +182, gods +98, creaturelessburn +91, hydras +91, minotaur +89, merfolkturns +82,
+hinata +8, morph/pirates/vampires +6/+7/+7 and others small. B: cyclone +5674, donate +1926, dragonstorm +288,
+fluctuator +115, minotaur +96, stuffy +95, hydras +73, elementals +22, mirrorwing +20, worldfire +9. H: as B plus
+mirrorwing +201 (hydras -15). C is net <= 0 on both decks it was run on. All stay DEFAULT OFF (USER decision).
+
+### CG smoke (no accept, MTG_PGO=0, CGF11 binary)
+Scenarios 725/725. CG rows FAIL against the committed GT, as expected for this branch (GT predates it): searched 2
+slower / 63 faster / 138 play-changed; the 2 slower are the known residuals 2HG gi34/gi43. d0 18 slower / 25 faster.
