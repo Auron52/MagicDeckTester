@@ -4252,6 +4252,7 @@ static void WriteBottomDecisionJson(std::ostream& os, const std::vector<Card>& h
         JsonStr(os, hand[ai_pick].m_name);
     }
     os << " },\n";
+    d.HeuristicDefault(ai_pick >= 0 && ai_pick < static_cast<int>(hand.size()) ? ai_pick : 0);   // the common default key
     d.Array("ai_set", ai_set.size(), [&](std::size_t i) { os << ai_set[i]; });
     d.Note("reply the hand INDEX (0-based) of the card to put on the bottom (step "
            + std::to_string(step + 1) + " of " + std::to_string(total) + ")");

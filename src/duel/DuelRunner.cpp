@@ -2761,6 +2761,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
 {
     std::vector<ForecastTurn> out;
     AIEngine ai(yai);
+    ai.DetachExternalControl();   // a probe plays as the engine, never the viewer's human
     ai.SetLogger(nullptr);
     ai.DropCommittedLineForCtrlInject();
     // TURN BUDGET (SideConfig::turn_budget_ms) is Y's OWN in-duel budget; the other side's model of Y keeps
@@ -2998,6 +2999,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         // does not land on X's real post-shuffle order.
         if (yc.nc) { nclib::RekeySalts(xs, nclib::Mix(FovDetSeed(r.win_seed, det), 0x58534C54ull)); }
         xai.emplace(*r.x_ai);
+        xai->DetachExternalControl();   // a probe plays as the engine, never the viewer's human
         xai->SetLogger(nullptr);
         xai->DropCommittedLineForCtrlInject();
         xai->SetSearchSettings(xc.depth, x_ms);
@@ -3042,6 +3044,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         Apply(*ys, msgs);
         if (!yc.nc) { ys->players[0].library.Shuffle(FovDetSeed(r.win_seed, det) ^ 0x5953454544ull); }
         yai.emplace(*r.y_ai);
+        yai->DetachExternalControl();
         yai->SetLogger(nullptr);
         yai->DropCommittedLineForCtrlInject();
         yai->SetSearchSettings(yc.depth, y_ms);
@@ -3189,6 +3192,7 @@ int SearchPitch(const SideConfig& ycfg, const AIEngine& yai, const GameState& st
             if (ycfg.nc) { NcBlind(ycfg, g, seed); }   // NC: sample the unknown order, keep what Y knows
             else         { me.library.Shuffle(seed); }
             AIEngine ai(yai);
+            ai.DetachExternalControl();
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
             TurnSolver::ClearPerGameCaches();
@@ -3380,6 +3384,7 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
             if (X.cfg->nc) { NcBlind(*X.cfg, g, seed); }
             else           { g.players[0].library.ShuffleByKey(seed); }
             AIEngine ai(*X.ai);
+            ai.DetachExternalControl();
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
             TurnSolver::ClearPerGameCaches();
