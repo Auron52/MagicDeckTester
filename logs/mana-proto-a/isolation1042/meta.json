@@ -1,0 +1,22 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T13:53:42.236579+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i135-keyfix",
+  "binary_sha256": "777a527e257ba2c32efdbc9ce542bb94fd01449376bb32c1c41ac54dc0cf82ef",
+  "jobs": 3450,
+  "workers": 24,
+  "rss_cap_gb": 30,
+  "permutation_seed": 1042,
+  "reference": "cpupop1039 cand (i134, forward order)",
+  "engine_own_exit": 0,
+  "result": {
+    "non_aa_games": 34000,
+    "non_aa_differing": 0,
+    "non_aa_diff": [],
+    "aa_games": 500,
+    "aa_differing_vs_forward": 0,
+    "aa_diff": [],
+    "aa_differing_vs_i134": 0
+  },
+  "analysed_utc": "2026-12-13T14:24:49.706694+00:00"
+}

@@ -248,7 +248,9 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   vs A@HEAD: wdef 77 fp moved, 2 better (1510089 A 5 -> 4 = original; 1512798 6 -> 5), 0 worse; wlate 81 moved,
   3 better (+1504094 6 -> 5), 1 worse (1506053 5 -> 6, recovers at d8/b0 in both arms, digest = A@HEAD's).
   vs original: wdef 74 earlier / 33 later, wlate 75 / 34. VARIANT CHOICE IS THE USER'S (reported 2026-12-13).
-- isolation1042 running (shuffled order of cpupop1039's 34,500 jobs on i135; non-AA must equal cpupop1039 cand).
+- **isolation1042 COMPLETE (14:24 UTC; logs/mana-proto-a/isolation1042/):** cpupop1039's 34,500 trial jobs in a shuffled
+  order (permutation seed 1042) on i135, 24 workers: 34,000 non-AA games identical to cpupop1039 cand (i134, forward);
+  500 AA games identical to i135 forward and to i134. No A game depends on what ran before it on its thread.
 
 ## Current source and validation
 
