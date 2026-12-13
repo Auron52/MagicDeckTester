@@ -1605,6 +1605,7 @@ BoardModel BuildBoardPart(const LineQuery& q)
     const int a = s.active_player_index;
     bm.fodder_outlet = LiveSacPayOutlet(s, a);
     if (a != q.controller) { bm.hard = "query controller is not the active player"; }
+    bm.srcs.reserve(s.battlefield.size() + 2);
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != a) { continue; }
@@ -1621,13 +1622,13 @@ BoardModel BuildBoardPart(const LineQuery& q)
             if (!BoardSourceOf(s, u, src, why) || src.kind != SrcKind::Plain || src.lanes.empty()) { continue; }
             if (!why.empty()) { bm.soft.push_back(why); }
             src.tapped_now = true;
-            bm.srcs.push_back(src);
+            bm.srcs.push_back(std::move(src));
             continue;
         }
         if (!BoardSourceOf(s, p, src, why)) { bm.soft.push_back(why); continue; }
         if (!why.empty()) { bm.soft.push_back(why); }
         if (src.lanes.empty() && src.fed_out.empty()) { continue; }
-        bm.srcs.push_back(src);
+        bm.srcs.push_back(std::move(src));
     }
     // The floating pool.
     {
@@ -1719,6 +1720,7 @@ std::string BoardFingerprint(const LineQuery& q)
 {
     const GameState& s = *q.board;
     std::string k;
+    k.reserve(128 + 64 * s.battlefield.size());   // cpu1043: one allocation (each permanent appends ~6-9 KeyInts)
     KeyInt(k, reinterpret_cast<long long>(&s));
     KeyInt(k, static_cast<int>(s.phase) | (s.active_player_index << 8) | (q.controller << 16));
     KeyInt(k, s.turn_number);
@@ -4502,6 +4504,21 @@ struct AugCand
     std::string frag;
     signed char cat = -1;
 };
+// A cached summary into a scope's slot (cpu1043): every field but the per-scope frag / cat (the caller sets both), and
+// tap_sup only when tap_num != 0 -- its one reader (ResourceAugmentMayPay's sup_of) reads o.tap_sup only for a candidate
+// whose tap_num matches a nonzero gone_num, so a zero-tap_num slot's tap_sup is never read. Saves the 512-byte copy on
+// most hits (the walk widening copies a summary per candidate per enumeration).
+void CopySummary(AugCand& o, const AugCand& c)
+{
+    o.cost_proof = c.cost_proof; o.state = c.state; o.walk_finite = c.walk_finite;
+    o.grant = c.grant; o.hasteable_dork = c.hasteable_dork;
+    o.bill = c.bill; o.news = c.news; o.bonus = c.bonus; o.untap_n = c.untap_n; o.retap_n = c.retap_n; o.retap_cap = c.retap_cap;
+    std::copy(std::begin(c.mk), std::end(c.mk), std::begin(o.mk));
+    std::copy(std::begin(c.mamt), std::end(c.mamt), std::begin(o.mamt));
+    o.nm = c.nm;
+    o.tap_num = c.tap_num; o.tap_cap = c.tap_cap;
+    if (c.tap_num != 0) { std::copy(std::begin(c.tap_sup), std::end(c.tap_sup), std::begin(o.tap_sup)); }
+}
 // The board's numbers, a function of the board part alone (cached across scopes by the part's key).
 struct AugBoard
 {
@@ -4603,8 +4620,15 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
         const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         return NoncombatCostDef(d);
     });
-    TurnSolver::Plan empty; empty.land_decided = true; empty.searched_order = true;
-    P.q0 = LineQueryFromPlan(st, empty, pre);
+    // The empty line's query, set in place (cpu1043): every reader of P.q0 -- BoardPart (BoardFingerprint and
+    // BuildBoardPart read board, controller and keep_untapped) and AugBuildCand (keep_untapped, controller) -- sees
+    // exactly what LineQueryFromPlan(st, <empty searched plan>, pre) gave it: this board, the active player as
+    // controller, no keeps (BuildLineQuery never sets keeps). The plan copy and the rest it built had no reader here.
+    P.q0.board = &st;
+    P.q0.controller = st.active_player_index;
+    P.q0.pre_combat = pre;
+    P.q0.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+    P.q0.keep_untapped.clear();
     const BoardModel& bm = BoardPart(P.q0);
     P.part = bm.key;
     P.pc = nullptr;
@@ -4658,29 +4682,35 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
 void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::size_t j, AugPre& P)
 {
     AugCand& o = P.c[j];
-    // A cache hit needs only the key fragment of the one step LineQueryFromPlan builds for {acts[j]} (SingleActionStep:
-    // that query always holds exactly this one step and no continuation), so the query itself is built on a miss only.
-    std::string frag;
-    {
-        const Step s1 = SingleActionStep(st, acts[j]);
-        StepKey(st, s1, StepEntersTapped(st, s1), frag);
-    }
     // The one-step query's keeps / controller against the empty line's: BuildLineQuery sets no keeps, and both take the
     // active player as controller.
     const bool same_part = P.q0.keep_untapped.empty() && P.q0.controller == st.active_player_index;
+    // A cache hit needs only the key fragment of the one step LineQueryFromPlan builds for {acts[j]} (SingleActionStep:
+    // that query always holds exactly this one step and no continuation), so the query itself is built on a miss only.
+    // cpu1043: the cache key (cost context + fragment) is written in one reused per-thread buffer, and the fragment is its
+    // tail (bytes 8..) -- the same bytes as before. Only a same-part candidate has a reader of its fragment (the cache
+    // key, the fast probe's o.frag); any other one never stores or reads it, so it is not built. A miss copies the buffer
+    // into its own exact-size key at once: nothing below reads the buffer again (a nested build may reuse it).
     std::string ck;
     if (same_part)
     {
-        KeyInt(ck, P.cost_context ? 1 : 0); ck += frag;
+        thread_local std::string t_ck;
+        t_ck.clear();
+        KeyInt(t_ck, P.cost_context ? 1 : 0);
+        {
+            const Step s1 = SingleActionStep(st, acts[j]);
+            StepKey(st, s1, StepEntersTapped(st, s1), t_ck);
+        }
         AugPartCache& pc = AugPartFor(P);
-        auto it = pc.cands.find(ck);
+        auto it = pc.cands.find(t_ck);
         if (it != pc.cands.end())
         {
-            o = it->second;   // every field: the reset below is overwritten anyway
-            o.frag = std::move(frag);
+            CopySummary(o, it->second);
+            o.frag.assign(t_ck, sizeof(long long), std::string::npos);
             o.cat = SearchedSection(acts[j]);
             return;
         }
+        ck = t_ck;
     }
     if (P.lazy_reset)
     {
@@ -4709,8 +4739,8 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
             if (t_aug_cand_n >= kAugCacheMax)
             { for (auto& e : t_aug_parts) { e.second.cands.clear(); } t_aug_cand_n = 0; }
             AugCand stored = o; stored.frag.clear(); stored.cat = -1;
+            o.frag.assign(ck, sizeof(long long), std::string::npos);
             if (AugPartFor(P).cands.emplace(std::move(ck), stored).second) { ++t_aug_cand_n; }
-            o.frag = std::move(frag);
             o.cat = SearchedSection(acts[j]);
         }
     };
