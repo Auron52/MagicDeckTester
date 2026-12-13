@@ -865,3 +865,36 @@ Every one of the 48 b20 replays matched the batch.
 Not done (parent stop, box handed over for landing): the b100/b200 recovery of a fresh-seed amendment check, the
 bottomer trace for d3 g2, and traces of d5 g1 and the (c) games. Logs: `build/scratch/buyback/ab5/` (`out.txt`,
 `rep/<arm>_d<d>_g<g>_b<b>/`, `rep/summary.txt`, `t8c_b20.txt`, `gdiff.py`).
+
+## USER rulings 2026-12-13 (night): Anvil never blank, Birds over a mana-losing Sprawl (commit 1f9d99f53)
+
+USER, verbatim: "The imprint nothing option should never be used by search. We should either not cast it or
+imprint something." and "The T1 play has nothing to do with cast order. But yes, Birds is a better T1 play, just
+like Sprawl is a better play later, since it can potentially be cast without losing mana."
+
+* `MTG_BUYBACK_ANVIL_NO_BLANK` (DEFAULT ON): provider hook `AnvilImprintDeclineSearched`; with nothing eligible
+  (e.g. only the last Sprout) Anvil is not cast. Human play and MTG_UNPRUNED keep the decline.
+* `MTG_BUYBACK_BIRDS_OVER_SPRAWL` (DEFAULT ON): with Birds in hand, Sprawl is not offered unless an untapped Forest
+  host plus a second {G} payer can exist this turn (open land drops counted).
+* Playout recast hardening: the frame and HorizonLeaf permit carry the rollout turn's recorded depth (guarded
+  <= 0), not an assumed 0. No new permit site.
+* Fixtures: 6 new menu fixtures; `buyback_anvil_protect_last_sprout` now expects no Anvil cast. Scenarios 765/765.
+
+### ab6 (fresh seeds 9400+ d5 / 9500+ d3, 60 paired per cell, b20, max_turns 8; unwon = 9)
+
+| cell | arm | avg | net | better/worse | cpu/game | x Hinata |
+|---|---|---|---|---|---|---|
+| d3 b20 | off | 7.683 | | | 22.3 s | 6.04 |
+| d3 b20 | on  | 7.617 | -4 | 5 / 3 | 21.3 s | 5.75 |
+| d5 b20 | off | 7.467 | | | 33.4 s | 8.03 |
+| d5 b20 | on  | 7.467 | 0 (35 vs 34 wins) | 3 / 5 | 28.8 s | 6.93 |
+
+Slower games re-run at b100 / b200 (on arm): d3 g25 recovers at b200, g43 at b100; d5 g11, g16, g17 at b100,
+g29 at b200; d5 g14 ends BETTER than off at b100+ (6 vs 9). Only **d3 g29** stays slower (off 5 / on 7 at every
+budget). Mechanism: no Birds in hand; T1 off casts Brainstorm, on casts Sprawl (the blank Anvil's removal from
+rollouts shifts the d3 valuation). Off later draws Capsize and imprints it on T3 (loop T4); on has only MC MC SA +
+the last Sprout, imprints the spare Anvil (the USER fallback order) and loops on T6 when Capsize arrives. Not a
+misplay by either rule; a different T1 branch and its draws.
+
+Cost: both arms are far above the 3x gate at b20 on these seeds (5.8-8.0x Hinata). The win rate by T8 is ~57%
+(34-35 of 60) in BOTH arms: the deck-level slowness is not from these prunes.
