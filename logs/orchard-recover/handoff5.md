@@ -52,7 +52,7 @@ smoke d3 g39 T6. Units rose b6 -> b11: bisect running (`$C/hb7`, `hb9`, `hb10`, 
 
 - **chain_f** PID 3381860 (`$S/val/chain_f.sh`, STATUS `$S/val/chain_f.STATUS`, DONE line at end): holds the big lock,
   running the full Hinata+Stuffy tier on b11 (mtg-b11 PID 3410256) -> `$S/tier_b11/{w,out.txt}`.
-- **b12 lane build** box_lane PID 3411460 (build.sh 3413996), log `$S/val/build_b12.log` ('>>> done' on success).
+- **b12 lane build**: DONE, compiled clean (rc=0); `$S/mtg-b12` copied 10:51 UTC (copy_b12.STATUS "copied").
 - **copy_b12** PID 3416632 (detached): after 3411460 exits copies build/Release/mtg -> `$S/mtg-b12`; STATUS
   `$S/val/copy_b12.STATUS` ("copied" or "BUILD FAILED"). If the build fails, fix the compile, rebuild, copy by hand.
 - **chain_g** PID 3416431 (`$S/val/chain_g.sh`, STATUS `$S/val/chain_g.STATUS`, DONE at end): waits for `$S/mtg-b12`
