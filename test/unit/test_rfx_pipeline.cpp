@@ -5184,9 +5184,8 @@ TEST_CASE("CG Orchard: tap read capacity admits one tap per land-leaving reader,
         if (taps == 1 && CastsRfx(p, "Crop Rotation")) { ++one_tap_cr; }
     }
     CHECK(one_tap_cr >= 1);
-    // NOTE (open, 2026-12-13): the selected route does NOT fold twin Orchards today -- both ids appear -- so a
-    // twin-Orchard canonical fold remains a candidate (docs/design/creature-giving-orchard-slowdown.md).
-    CHECK(!tapped_ids.empty());
+    // MTG_ORCHARD_TWIN_FOLD (default ON): the two Orchards are twins, so only the oldest (23101) is ever tapped.
+    CHECK(tapped_ids == std::set<int>{23101});
 
     // A drain watcher of ours reads every Spirit: capacity is unbounded and both taps are admitted.
     GameState w = s;
@@ -5198,6 +5197,47 @@ TEST_CASE("CG Orchard: tap read capacity admits one tap per land-leaving reader,
     static const GenericProvider base;
     CHECK(base.OrchardTapReadCapacity(s, {}) == std::numeric_limits<int>::max());
     CHECK(base.OrchardTapReadCapacityAny(s) == std::numeric_limits<int>::max());
+}
+
+TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in both routes; non-twins keep both")
+{
+    // TWIN ORCHARD FOLD (MTG_ORCHARD_TWIN_FOLD, TurnSolver.cpp OrchardTwinTag; a sound identity fold, DEFAULT ON).
+    // Under a drain watcher every Spirit is read, so one- and two-tap plans are all admitted: with twin Orchards the
+    // menu holds {23101} and {23101, 23102} but never {23102} alone (its mirror). Make the two Orchards differ and
+    // both single-tap lines come back.
+    auto tap_sets = [](const GameState& b)
+    {
+        std::set<std::set<int>> out;
+        for (const auto& p : TurnSolver::EnumerateMainPlans(b, true))
+        {
+            std::set<int> ids;
+            for (const Action& a : p.actions) { if (TurnSolver::IsOrchardPreCastTap(a)) { ids.insert(a.sac_source_id); } }
+            if (!ids.empty()) { out.insert(ids); }
+        }
+        return out;
+    };
+    GameState s = ArmedState();
+    s.m_provider = &CgP();
+    s.phase = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 23101);
+    PutRfx(s, "Forbidden Orchard", 23102);
+    PutRfx(s, "Forest", 23103);
+    PutRfx(s, "Suture Priest", 23105);
+    HandRfx(s, "Crop Rotation", 23110);
+    for (int i = 0; i < 10; ++i)
+    { Card m = DefRfx("Forest").card; m.m_number = 23130 + i; s.players[0].library.push_back(m); }
+    const auto twins = tap_sets(s);
+    CHECK(twins.count(std::set<int>{23101}) == 1);
+    CHECK(twins.count(std::set<int>{23101, 23102}) == 1);
+    CHECK(twins.count(std::set<int>{23102}) == 0);
+
+    GameState d = s;
+    for (Permanent& q : d.battlefield) { if (q.card.m_number == 23102) { q.entered_this_turn = true; } }
+    const auto distinct = tap_sets(d);
+    CHECK(distinct.count(std::set<int>{23101}) == 1);
+    CHECK(distinct.count(std::set<int>{23102}) == 1);
+    CHECK(distinct.count(std::set<int>{23101, 23102}) == 1);
 }
 
 TEST_CASE("CG Orchard: the lethal end-step tap fires only when the Spirits' drain kills now")

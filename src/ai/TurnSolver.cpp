@@ -47768,6 +47768,96 @@ static bool SelectedOrchardTapsOverCapacity(const GameState& state, const std::v
     }
     return taps > ResolveProvider(state).OrchardTapReadCapacity(state, rest);
 }
+// ORCHARD TAP READER DEPENDENCY (MTG_ORCHARD_TAP_DEP, cost only, DEFAULT ON; =0 leaves the refusal to the per-subset
+// test above). SelectedOrchardTapsOverCapacity refused Creature Giving's one-tap subsets that hold no reader only
+// AFTER the odometer had generated them and every rules and mana gate had run (gi5 b0 T1: ~461K refusals, the
+// census's `selected-prefix-cap`). When the board term of the capacity is 0 (no drain watcher of ours, no bigger
+// untapped source, no bounce land in hand), a subset with a tap passes only if one of its other actions reads a tap
+// (capacity({a}) > 0: a land-leaving reader, or an action that makes the capacity unbounded on its own). That is a
+// NECESSARY condition of the test above, so the odometer may require it per Orchard-tap digit with the equip-piece
+// dependency it already walks (an any-of-groups requirement: EquipPieceDepViolated / the dep jump) and never
+// generate those subsets; the test above stays the authority for every subset that is generated. The same set of
+// plans survives. CONTRACT it relies on (DecisionProvider::OrchardTapReadCapacity): with a 0 board term, a set of
+// actions has capacity > 0 only if one of its actions has capacity > 0 alone (true of CG's per-reader sum; every
+// other provider is unbounded, so this never arms there). Declines (adds nothing) when a reader sits outside the
+// groups (an independent bit or a forced auto_sel action), when the odometer is wider than 64 groups, and under
+// MTG_ORCHARD_TAP_CAP_VERIFY, which instead reports any subset the dependency would have skipped that the full test
+// admits ([orchard-tap-cap] MISMATCH dep).
+static bool OrchardTapDepOn()
+{
+    static const bool env = EnvOn("MTG_ORCHARD_TAP_DEP", true);
+    return heurarm::Flag(heurarm::ORCHARD_TAP_DEP, env);
+}
+static bool OrchardTapReads(const DecisionProvider& prov, const GameState& state, const Action& a)
+{
+    if (TurnSolver::IsOrchardPreCastTap(a)) { return false; }
+    const std::vector<const Action*> one{&a};
+    return prov.OrchardTapReadCapacity(state, one) > 0;
+}
+static void AppendOrchardTapReaderDeps(const GameState& state, const std::vector<Action>& cands,
+                                       const std::vector<std::vector<int>>& groups,
+                                       const std::vector<int>& independent, const std::vector<int>& auto_sel,
+                                       bool cap_live, EquipPieceDeps& out)
+{
+    if (!cap_live || !OrchardTapDepOn() || OrchardTapCapVerify() || HumanPlayActive() || groups.size() > 64) { return; }
+    std::vector<int> tap_groups;
+    for (std::size_t g = 0; g < groups.size(); ++g)
+    {
+        if (groups[g].empty()) { continue; }
+        bool all_taps = true;
+        for (int j : groups[g]) { if (!TurnSolver::IsOrchardPreCastTap(cands[static_cast<std::size_t>(j)])) { all_taps = false; break; } }
+        if (all_taps) { tap_groups.push_back(static_cast<int>(g)); }
+    }
+    if (tap_groups.empty()) { return; }
+    const DecisionProvider& prov = ResolveProvider(state);
+    if (prov.OrchardTapReadCapacity(state, std::vector<const Action*>{}) > 0) { return; }
+    for (int j : independent) { if (OrchardTapReads(prov, state, cands[static_cast<std::size_t>(j)])) { return; } }
+    for (int j : auto_sel)    { if (OrchardTapReads(prov, state, cands[static_cast<std::size_t>(j)])) { return; } }
+    std::uint64_t readers = 0;
+    for (std::size_t g = 0; g < groups.size(); ++g)
+    {
+        for (int j : groups[g])
+        { if (OrchardTapReads(prov, state, cands[static_cast<std::size_t>(j)])) { readers |= 1ull << g; break; } }
+    }
+    for (int g : tap_groups)
+    {
+        std::vector<std::array<PieceReq, 2>> req(groups[static_cast<std::size_t>(g)].size());
+        for (auto& r : req) { r[0] = { true, readers }; }   // readers == 0: no subset with this tap can pass
+        out.gs.push_back(g);
+        out.req.push_back(std::move(req));
+        out.gs_mask |= 1ull << g;
+    }
+    // EquipPieceDepAdvance scans gs from the HIGHEST group down and stops early, so gs must stay ascending (an
+    // Orchard tap digit appended after an equip digit of a higher index would break that).
+    if (!std::is_sorted(out.gs.begin(), out.gs.end()))
+    {
+        std::vector<std::size_t> ord(out.gs.size());
+        for (std::size_t i = 0; i < ord.size(); ++i) { ord[i] = i; }
+        std::sort(ord.begin(), ord.end(), [&](std::size_t x, std::size_t y) { return out.gs[x] < out.gs[y]; });
+        std::vector<int> gs;
+        std::vector<std::vector<std::array<PieceReq, 2>>> req;
+        for (std::size_t i : ord) { gs.push_back(out.gs[i]); req.push_back(std::move(out.req[i])); }
+        out.gs = std::move(gs);
+        out.req = std::move(req);
+    }
+    out.needed.clear();
+    std::uint64_t needed_mask = 0;
+    for (const auto& req : out.req) { for (const auto& r : req) { needed_mask |= r[0].groups | r[1].groups; } }
+    for (int g = 0; g < 64; ++g) { if (needed_mask & (1ull << g)) { out.needed.push_back(g); } }
+}
+// MTG_ORCHARD_TAP_CAP_VERIFY: would the dependency above have skipped this subset? (A tap, a 0 board term, no reader.)
+static bool OrchardTapDepWouldSkip(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    const DecisionProvider& prov = ResolveProvider(state);
+    bool tap = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (TurnSolver::IsOrchardPreCastTap(a)) { tap = true; continue; }
+        if (OrchardTapReads(prov, state, a)) { return false; }
+    }
+    return tap && prov.OrchardTapReadCapacity(state, std::vector<const Action*>{}) <= 0;
+}
 // VERIFY: an admitted collection-route plan whose prefix exceeds the entry board's walk bound would have been lost to
 // the walk cap (the walk is kept whole under the env, so it reaches here).
 static void OrchardTapCapVerifyAdmitted(const GameState& entry, const GameState& prefix_board,
@@ -47870,6 +47960,75 @@ static bool AutomaticOrchardSelectionAllowed(const GameState& s, const std::vect
     return false;
 }
 
+// TWIN ORCHARD FOLD (MTG_ORCHARD_TWIN_FOLD, a sound identity fold, DEFAULT ON; =0 offers every physical Orchard).
+// Two untapped Orchards of ours are INTERCHANGEABLE when they are the same Permanent in every field but the object
+// id (OrchardsInterchangeable, the test the orchard-recover branch's MTG_ORCHARD_PREFIX_SYMMETRY_FOLD uses in the
+// collection walk) and no other permanent refers to either id. Tapping one and tapping the other then make boards
+// that are equal once the two ids are swapped, and every later tap, cast and payment on one has its mirror on the
+// other. Before this, an Orchard tap carried no equiv_tag at all (only casts and ActivationEquivTag activations
+// did), so the act-source fold never saw twin Orchards and BOTH routes offered each line once per physical Orchard:
+// Creature Giving's selected route kept {tap s24, Crop Rotation} and {tap s25, Crop Rotation}. The fold stamps one
+// tag per (class, face) on the taps, and the existing machinery does the rest: FinalizeFoldTags validates the class
+// (field-identical members, one action per source), the canonical-prefix rule keeps the oldest member in every
+// odometer (the selected route and the greedy), and the collection walk taps only the lowest-ordinal unused member
+// (ForEachOrchardCollectionPrefix). Human play is never folded (FinalizeFoldTags clears every tag there).
+// MTG_ORCHARD_TWIN_FOLD_VERIFY=1 re-enumerates every searched menu that holds a twin class with the fold off and
+// checks that each unfolded plan reaches, up to the twins' identity swap, the board of some folded plan.
+static thread_local int t_orchard_twin_unfold = 0;
+static bool OrchardTwinFoldOn()
+{
+    static const bool env = EnvOn("MTG_ORCHARD_TWIN_FOLD", true);
+    return heurarm::Flag(heurarm::ORCHARD_TWIN_FOLD, env) && t_orchard_twin_unfold == 0 && !HumanPlayActive();
+}
+static bool OrchardIdReferenced(const GameState& board, int id)
+{
+    for (const Permanent& q : board.battlefield)
+    {
+        if (q.aura_attached_to == id || q.equipped_to == id || q.paired_with == id || q.islandize_target == id)
+        { return true; }
+    }
+    return false;
+}
+static bool OrchardsInterchangeable(const GameState& board, const Permanent& a, const Permanent& b)
+{
+    if (a.card.m_number == b.card.m_number) { return false; }
+    Permanent c = a;
+    c.card.m_number = b.card.m_number;
+    return c == b && !OrchardIdReferenced(board, a.card.m_number) && !OrchardIdReferenced(board, b.card.m_number);
+}
+static bool IsOwnUntappedOrchard(const GameState& board, const Permanent& q)
+{
+    if (q.controller_index != board.active_player_index || q.tapped) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+    return d != nullptr && d->params.taps_spawn_opp_token;
+}
+// The id of p's twin class representative (the first interchangeable untapped Orchard of ours in battlefield order,
+// possibly p itself), or 0 when p has no twin on this board.
+static int OrchardTwinRep(const GameState& board, const Permanent& p)
+{
+    int rep = 0;
+    bool twin = false;
+    for (const Permanent& q : board.battlefield)
+    {
+        if (&q == &p) { if (rep == 0) { rep = p.card.m_number; } continue; }
+        if (!IsOwnUntappedOrchard(board, q) || !OrchardsInterchangeable(board, q, p)) { continue; }
+        twin = true;
+        if (rep == 0) { rep = q.card.m_number; }
+    }
+    return twin ? rep : 0;
+}
+static int OrchardTwinTag(const GameState& board, const Permanent& p, char face)
+{
+    if (!OrchardTwinFoldOn() || !FoldActSourcesOn() || !PermIsPlainForFold(board, p)) { return 0; }
+    const int rep = OrchardTwinRep(board, p);
+    if (rep == 0) { return 0; }
+    std::uint64_t h = 0x0C4A2D7317ull;
+    h ^= static_cast<std::uint64_t>(rep) + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2);
+    h ^= static_cast<std::uint64_t>(static_cast<unsigned char>(face)) + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2);
+    h ^= h >> 29; h *= 0xBF58476D1CE4E5B9ull; h ^= h >> 32;
+    return static_cast<int>(h & 0x1FFFFFFFull) | 0x20000000;
+}
+
 // The ordinary bank menu, shared by collection and pre-collection Orchard
 // discovery. Do not call the full hand/target collector merely to obtain taps.
 static std::vector<Action> CollectBankManaActions(const GameState& state, bool is_pre_combat,
@@ -47944,6 +48103,7 @@ static std::vector<Action> CollectBankManaActions(const GameState& state, bool i
                 a.sac_victim_id = 7;
                 a.eval = ResolveProvider(state).BankManaTapEval(state, p, pd, is_pre_combat);
                 a.is_noncreature = true;
+                a.equiv_tag = OrchardTwinTag(state, p, '*');   // MTG_ORCHARD_TWIN_FOLD (0 = no twin)
                 actions.push_back(std::move(a));
                 continue;
             }
@@ -47961,6 +48121,9 @@ static std::vector<Action> CollectBankManaActions(const GameState& state, bool i
                 a.sac_victim_id = face_index == std::string::npos ? 0 : static_cast<int>(face_index) + 1;
                 a.eval = ResolveProvider(state).BankManaTapEval(state, p, pd, is_pre_combat);
                 a.is_noncreature = true;
+                // MTG_ORCHARD_TWIN_FOLD: one tag per (class, face). A multi-face Orchard offers several actions on
+                // one source, which FinalizeFoldTags' CONDITION 2 refuses, so the fold declines here by design.
+                if (orchard) { a.equiv_tag = OrchardTwinTag(state, p, face); }
                 actions.push_back(std::move(a));
             }
         }
@@ -70472,12 +70635,12 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
         // Newly entered sources are included. This bank segment uses a physical
         // source once; an untap/interleaved casting segment is a separate space.
         std::vector<Action> offers = CollectBankManaActions(board, is_pre_combat, true);
-        // INTERCHANGEABLE ORCHARDS (the act-source fold's canonical-prefix rule, the one the selected route already
-        // applies to these same taps through FinalizeFoldTags; sound, DEFAULT ON with that fold): of a class of
-        // twin Orchards only the lowest-ordinal unused member is tapped next, so {s24} is walked and its twin
-        // {s25} is not. MTG_ORCHARD_WALK_TWIN_FOLD=0 restores the unfolded walk.
-        static const bool s_twin = EnvOn("MTG_ORCHARD_WALK_TWIN_FOLD", true);
-        if (s_twin && offers.size() > 1) { FinalizeFoldTags(board, offers); }
+        // TWIN ORCHARDS (MTG_ORCHARD_TWIN_FOLD, see OrchardTwinTag): the act-source fold's canonical-prefix rule,
+        // the one the selected route applies to these same taps through FinalizeFoldTags. Of a class of twin
+        // Orchards only the lowest-ordinal unused member is tapped next, so {s24} is walked and its twin {s25} is
+        // not. The tags are stamped only while the fold is on, so with it off this is the unfolded walk.
+        const bool s_twin = std::any_of(offers.begin(), offers.end(), [](const Action& o) { return o.equiv_tag != 0; });
+        if (s_twin) { FinalizeFoldTags(board, offers); }
         for (const Action& bank : offers)
         {
             if (std::find(used.begin(), used.end(), bank.sac_source_id) != used.end()) { continue; }
@@ -70495,6 +70658,8 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
             GameState after = board;
             if (!TurnSolver::ApplyOrchardPreCastTaps(after, std::vector<Action>{bank})) { continue; }
             prefix.push_back(bank);
+            prefix.back().equiv_tag = 0;   // walk metadata only: the prefix carries the tap as it always did
+            prefix.back().equiv_ord = 0;
             used.push_back(bank.sac_source_id);
             walk(after);
             used.pop_back();
@@ -72726,6 +72891,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         {
             const bool over_cap = SelectedOrchardTapsOverCapacity(state, cands, sel);
             if (over_cap && !OrchardTapCapVerify()) { return; }
+            if (!over_cap && OrchardTapCapVerify() && OrchardTapDepWouldSkip(state, cands, sel))
+            { std::fprintf(stderr, "[orchard-tap-cap] MISMATCH dep site=solve turn=%d\n", state.turn_number); }
             if (!selected_prefix.Prepare()
                 || !provider.SelectedPrefixActionsAllowed(selected_prefix.Board(), cands, sel, is_pre_combat))
             { return; }
@@ -73764,6 +73931,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // Byte-identical (SubsetHasStrandedEquip rejects the same positions); see BuildEquipPieceDeps.
     EquipPieceDeps equip_deps;
     if (EquipPieceDepsEnabled()) { BuildEquipPieceDeps(state, cands, groups, group_hand_index, auto_sel, equip_deps); }
+    AppendOrchardTapReaderDeps(state, cands, groups, independent, auto_sel, selected_prefix_rule, equip_deps);   // MTG_ORCHARD_TAP_DEP
     // Choice-independent inputs to the two splice predicates (name ids, copy positions, hand counts),
     // plus the lowest odometer digit that can change any predicate. See BuildSpliceOdometerIndex.
     std::unique_ptr<SpliceOdometerIndex> sidx_owned;
@@ -99835,6 +100003,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         {
             const bool over_cap = any_orchard_precast && SelectedOrchardTapsOverCapacity(state, cands, sel);
             if (over_cap && !OrchardTapCapVerify()) { _ct.label = "selected-prefix-cap"; return; }
+            if (!over_cap && any_orchard_precast && OrchardTapCapVerify() && OrchardTapDepWouldSkip(state, cands, sel))
+            { std::fprintf(stderr, "[orchard-tap-cap] MISMATCH dep site=enum turn=%d\n", state.turn_number); }
             SelectedOrchardPrefix prefix(state, cands, sel, any_orchard_precast);
             if (!prefix.Prepare()
                 || !prefix_provider.SelectedPrefixActionsAllowed(prefix.Board(), cands, sel, is_pre_combat))
@@ -100941,6 +101111,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // Equip piece dependencies (mirrors Solve). See BuildEquipPieceDeps.
     EquipPieceDeps equip_deps;
     if (EquipPieceDepsEnabled()) { BuildEquipPieceDeps(state, cands, groups, group_hand_index, auto_sel, equip_deps); }
+    AppendOrchardTapReaderDeps(state, cands, groups, independent, auto_sel, selected_prefix_rule && any_orchard_precast, equip_deps);   // MTG_ORCHARD_TAP_DEP
     // Choice-independent inputs to the two splice predicates + the lowest predicate-relevant odometer
     // digit (mirrors Solve). See BuildSpliceOdometerIndex / MinPredicateDigit.
     std::unique_ptr<SpliceOdometerIndex> sidx_owned;
@@ -104249,7 +104420,85 @@ static bool CrackFirstCompose(TurnSolver::Plan& q, const Action& crack, int r)
     return true;
 }
 
+static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& state, bool is_pre_combat);
+
+// MTG_ORCHARD_TWIN_FOLD_VERIFY=1 (a check, never a play change): every searched menu whose root holds a twin Orchard
+// class is enumerated a second time with the fold off. Each unfolded plan is applied, and its board, with every twin
+// id renamed to its class representative and the battlefield sorted, must equal the same canonical board of some
+// folded plan. Counts print at exit; `unmatched` must be 0 before the fold may stay on.
+namespace orchtwinverify
+{
+inline std::atomic<long long> calls{0}, folded{0}, unfolded{0}, unmatched{0};
+struct Printer { ~Printer() { if (EnvOn("MTG_ORCHARD_TWIN_FOLD_VERIFY")) { std::fprintf(stderr,
+    "[orchard-twin-verify] calls=%lld folded_plans=%lld unfolded_plans=%lld unmatched=%lld\n",
+    calls.load(), folded.load(), unfolded.load(), unmatched.load()); } } };
+inline Printer printer;
+inline GameState Canon(GameState b, const std::unordered_map<int, int>& rep)
+{
+    auto rn = [&rep](Card& c) { auto it = rep.find(c.m_number); if (it != rep.end()) { c.m_number = it->second; } };
+    for (Permanent& q : b.battlefield) { rn(q.card); }
+    for (Player& pl : b.players)
+    {
+        for (Card& c : pl.graveyard) { rn(c); }
+        for (Card& c : pl.hand) { rn(c); }
+    }
+    for (Card& c : b.exile) { rn(c); }
+    std::stable_sort(b.battlefield.begin(), b.battlefield.end(), [](const Permanent& x, const Permanent& y)
+        { return std::make_tuple(x.card.m_number, x.tapped ? 1 : 0) < std::make_tuple(y.card.m_number, y.tapped ? 1 : 0); });
+    return b;
+}
+}   // namespace orchtwinverify
+
 static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
+{
+    std::vector<TurnSolver::Plan> plans = EnumeratePlansCoreBody(state, is_pre_combat);
+    static const bool s_verify = EnvOn("MTG_ORCHARD_TWIN_FOLD_VERIFY");
+    if (!s_verify || !OrchardTwinFoldOn()) { return plans; }
+    std::unordered_map<int, int> rep;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (!IsOwnUntappedOrchard(state, q)) { continue; }
+        const int r = OrchardTwinRep(state, q);
+        if (r != 0) { rep[q.card.m_number] = r; }
+    }
+    if (rep.empty()) { return plans; }
+    orchtwinverify::calls.fetch_add(1, std::memory_order_relaxed);
+    ++t_orchard_twin_unfold;
+    const std::vector<TurnSolver::Plan> full = EnumeratePlansCoreBody(state, is_pre_combat);
+    --t_orchard_twin_unfold;
+    orchtwinverify::folded.fetch_add(static_cast<long long>(plans.size()), std::memory_order_relaxed);
+    orchtwinverify::unfolded.fetch_add(static_cast<long long>(full.size()), std::memory_order_relaxed);
+    std::unordered_map<std::uint64_t, std::vector<GameState>> seen;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        GameState b = state;
+        ApplyPlanDirect(b, p, is_pre_combat);
+        GameState c = orchtwinverify::Canon(std::move(b), rep);
+        seen[boardid::BoardHash(c)].push_back(std::move(c));
+    }
+    for (const TurnSolver::Plan& p : full)
+    {
+        GameState b = state;
+        ApplyPlanDirect(b, p, is_pre_combat);
+        const GameState c = orchtwinverify::Canon(std::move(b), rep);
+        auto it = seen.find(boardid::BoardHash(c));
+        bool hit = false;
+        if (it != seen.end())
+        { for (const GameState& g : it->second) { if (boardid::BoardsEqual(g, c)) { hit = true; break; } } }
+        if (hit) { continue; }
+        if (orchtwinverify::unmatched.fetch_add(1, std::memory_order_relaxed) < 40)
+        {
+            std::string sig;
+            for (const Action& a : p.actions)
+            { sig += a.card_name.str() + "#" + std::to_string(a.sac_source_id) + "/" + std::to_string(a.hand_index) + ";"; }
+            std::fprintf(stderr, "[orchard-twin-verify] UNMATCHED turn=%d pre=%d prefix=%d plan=%s\n", state.turn_number,
+                         int(is_pre_combat), int(static_cast<bool>(p.orchard_collection_prefix)), sig.c_str());
+        }
+    }
+    return plans;
+}
+
+static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& state, bool is_pre_combat)
 {
     std::vector<TurnSolver::Plan> plans;
     std::vector<int> replaced;
@@ -104308,9 +104557,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     };
     // The ordinary route's Orchard-tap plans, taps moved first (the order both appliers run them in).
     // The interchangeable-copy tags (equiv_tag / equiv_ord, FinalizeFoldTags) are ENUMERATION metadata the selected
-    // route stamps on twin Orchards' taps and the walk's prefix never carries: they do not reach either applier, so
-    // a pair differing only there is the same line (2026-12-13 gi5 b0: 400 of 400 sampled near-misses differed only
-    // in a tap's tags and reached BoardsEqual states). Cleared on both sides before the comparison.
+    // route's taps carry under MTG_ORCHARD_TWIN_FOLD (OrchardTwinTag) and the walk's prefix never carries: they do not
+    // reach either applier, so a pair differing only there is the same line. Cleared on both sides before the
+    // comparison. (Before the twin fold no tap was ever tagged, so this was inert; with it, it is load-bearing.)
     auto clear_tags = [](TurnSolver::Plan& n)
     { for (Action& a : n.actions) { if (TurnSolver::IsOrchardPreCastTap(a)) { a.equiv_tag = 0; a.equiv_ord = 0; } } };
     auto taps_first = [&clear_tags](const TurnSolver::Plan& p)
