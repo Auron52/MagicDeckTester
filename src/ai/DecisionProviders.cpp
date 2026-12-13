@@ -30891,38 +30891,6 @@ bool BuybackProvider::PostCombatCannotKillOptIn() const
     return on && !HumanPlayActive() && !DecisionUnpruned();
 }
 
-// THE HELD-LAND RESTRICTION (MTG_BUYBACK_NO_HOLD_LAND, DEFAULT OFF; Buyback perf part 2, analysis-Buyback.md). On the
-// turn's first drop, with a land in hand that is not a bounce land (Simic Growth Chamber must return a land, so holding
-// it can pay), the pre-combat "play no land" plan family (alone and with casts) is dropped from autonomous search unless
-// a Brainstorm or an Exploration is in hand. Card by card against Buyback.cod, a land held instead of played pays only as Brainstorm
-// put-back fodder: nothing has landfall or counts lands in hand, Exploration's extra drops are fed sooner by a land
-// played now, a fetchland's shuffle can only matter after a Brainstorm, Anvil imprints nonland cards, and a held land
-// can only add a cleanup discard. It is NOT a dominance (a Brainstorm drawn on a later turn could use the held land, and
-// a land drawn mid-phase by Whispers could be the better drop), so it is a provider restriction judged by its held-out
-// A/B. The idle pass ("do nothing more") is re-appended and scored by IdlePassMissing regardless (USER hard rule
-// 2026-11-22). Human play and MTG_UNPRUNED keep the family. Measured share before the lever: 18% of the root-candidate
-// units of four heavy d5 games went to these plans (perf part 2).
-bool BuybackProvider::NoLandPlanDominated(const GameState& s) const
-{
-    static const bool env = EnvOn("MTG_BUYBACK_NO_HOLD_LAND");   // DEFAULT OFF; =1 -> on
-    if (!heurarm::Flag(heurarm::BUYBACK_NO_HOLD_LAND, env) || DecisionUnpruned() || HumanPlayActive()) { return false; }
-    const Player& ap = s.players[static_cast<std::size_t>(s.active_player_index)];
-    if (ap.lands_played_this_turn > 0) { return false; }
-    bool land = false;
-    for (const Card& c : ap.hand)
-    {
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d == nullptr) { continue; }
-        if (d->params.put_back_from_hand > 0) { return false; }   // Brainstorm: a held land is its fodder
-        // Exploration: "land, Exploration, second land" on one turn is reached only through the no-land family
-        // (ab8 g30: T1 Forest + Exploration + Forest + Birds won T6; with the family dropped, T1 Forest + Birds, unwon).
-        if (d->params.static_extra_land_drops > 0) { return false; }
-        if (c.m_impulse_no_land || c.m_is_staged) { continue; }
-        if (d->card.IsLand() && !d->params.etb_bounce_land) { land = true; }
-    }
-    return land;
-}
-
 bool BuybackProvider::OffersPaidBuyback(const GameState& s, const CardDefinition& def) const
 {
     if (DecisionUnpruned()) { return true; }

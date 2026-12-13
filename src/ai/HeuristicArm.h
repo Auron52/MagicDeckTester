@@ -1260,7 +1260,6 @@ enum Slot : int
     BUYBACK_BIRDS_OVER_SPRAWL, // MTG_BUYBACK_BIRDS_OVER_SPRAWL  Buyback (USER ruling 2026-12-13: "Birds is a better T1 play, just like Sprawl is a better play later, since it can potentially be cast without losing mana."): with Birds of Paradise in hand, Utopia Sprawl is not offered when no untapped Forest host plus a second {G} payer can exist this turn (the host would pay for it). DEFAULT ON (USER-directed); =0 -> Sprawl always offered
     HORIZON_M1_NO_REACH,      // MTG_HORIZON_M1_NO_REACH  Buyback perf (2026-12-13): on the HORIZON turn (turn >= max_turns) a ROLLOUT turn of a deck that vouches HorizonM1GradeInertOptIn plays its pre-combat main idle (no land, no cast): no main-1 plan can add that turn's damage or move the life-only no-win grade, so the idle plan scores the maximum. Rollouts only (the real game's own decision is untouched). DEFAULT ON; =0 searches it
     HORIZON_M2_NO_REACH,      // MTG_HORIZON_M2_NO_REACH  Buyback perf part 1 (2026-12-13): on the HORIZON turn (turn >= max_turns) a searched second main of a deck that vouches HorizonM2GradeInertOptIn returns the empty plan: no post-combat plan can kill or move the life-only no-win grade, so every m2 candidate scores what the empty plan scores. An identity on every rollout's answer (win turn and grade). DEFAULT ON; =0 searches it
-    BUYBACK_NO_HOLD_LAND,     // MTG_BUYBACK_NO_HOLD_LAND  Buyback perf part 2 (2026-12-13): autonomous search drops the pre-combat "play no land" plan family (NoLandPlanDominated) on the turn's first drop while a non-bounce land is in hand and no Brainstorm or Exploration is in hand. A HEURISTIC restriction, not a dominance (a held land is Brainstorm put-back fodder only if a Brainstorm is drawn later); the idle pass is re-appended (IdlePassMissing). DEFAULT OFF pending a held-out A/B; =1 -> on
     COUNT
 };
 
@@ -2465,7 +2464,6 @@ inline const char* Name(int slot)
         "MTG_BUYBACK_BIRDS_OVER_SPRAWL",
         "MTG_HORIZON_M1_NO_REACH",
         "MTG_HORIZON_M2_NO_REACH",
-        "MTG_BUYBACK_NO_HOLD_LAND",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

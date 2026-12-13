@@ -5834,7 +5834,6 @@ public:
     // kind, Sprout Swarm's Saprolings and Birds enter summoning-sick, Capsize bouncing a passive opponent's land changes
     // no combat, and convoke can only TAP a would-be attacker. So a horizon-turn main 1 cannot raise that turn's damage.
     bool HorizonM1GradeInertOptIn() const override { return PostCombatCannotKillOptIn(); }
-    bool NoLandPlanDominated(const GameState& s) const override;
     bool OffersPaidBuyback(const GameState& s, const CardDefinition& def) const override;
     bool FreeBuybackDominatesPlain(const GameState& s, const CardDefinition& def) const override;
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
