@@ -70579,7 +70579,7 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
         if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
             || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value)) { best = std::move(tail); }
     }
-    // SAME-PLAN ORCHARD PROMOTION (MTG_GREEDY_ORCHARD_PROMOTE, DEFAULT ON; greedy only: the d0 runner and the
+    // SAME-PLAN ORCHARD PROMOTION (MTG_GREEDY_ORCHARD_PROMOTE, DEFAULT OFF (session 8, below); greedy only: the d0 runner and the
     // beyond-horizon playout). docs/design/orchard-deck-slowdown-recovery.md, session 5. A Spirit made by an Orchard
     // tapped BEFORE Soulfire Eruption is one more Soulfire target (CR 601.2c): one more exiled card. Pre-Coin had that
     // Spirit for free (made at turn start); most d0 games still slower than pre-Coin diverge at exactly such a
@@ -70592,7 +70592,10 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
     // (Session 6: a generalised form -- any plan, promoted only when executing both showed it dominating -- measured
     // WORSE on Hinata d0, +23 net games against +19, and cost 45x the d0 CPU (an ApplyPlan pair in nearly every greedy
     // solve), so this Soulfire-only form was restored.)
-    static const bool s_promote_env = EnvOn("MTG_GREEDY_ORCHARD_PROMOTE", true);
+    // DEFAULT OFF since session 8: the pooled HELD-OUT A/B (seeds 7007 / 9009, 2,000 d0 games) measured it WORSE on
+    // Hinata d0 (lever on: 31 games slower, 18 faster) and mixed in search (Hinata +2, Hinata2HG -1); the regression
+    // seeds' -3 did not hold out. Kept as a lever only until the USER rules on deleting it.
+    static const bool s_promote_env = EnvOn("MTG_GREEDY_ORCHARD_PROMOTE", false);
     const bool s_promote = heurarm::Flag(heurarm::GREEDY_ORCHARD_PROMOTE, s_promote_env);
     std::vector<std::pair<Plan, std::size_t>> promote;   // (tail with its prefix attached, prefix size)
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
