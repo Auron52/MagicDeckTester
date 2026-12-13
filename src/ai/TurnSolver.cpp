@@ -13588,6 +13588,35 @@ static std::string NonconvWitnessPlan(const TurnSolver::Plan& plan)
     return os.str();
 }
 
+// MTG_ENUM_REJECT_CENSUS=1 -- diagnostic (default OFF, print-only): EnumeratePlans' subsets that passed the rule
+// battery, counted by the gate that dropped them (the SeqChainTrace label; "EMITTED" for a survivor) and by context
+// (`ctx` bits, set by the walk: 1 = a collected-Orchard-prefix tail walk, 2 = the subset holds an Orchard pre-cast tap,
+// 4 = wild mana floating on the board). Printed at exit. Changes no decision.
+namespace rejcensus
+{
+    inline bool On() { static const bool v = EnvOn("MTG_ENUM_REJECT_CENSUS"); return v; }
+    inline std::mutex g_mu;
+    inline std::map<std::string, std::uint64_t>* g_counts = new std::map<std::string, std::uint64_t>();
+    inline void Note(const char* label, int ctx)
+    {
+        std::string k = std::string(label ? label : "?") + " ctx=" + std::to_string(ctx);
+        std::lock_guard<std::mutex> lk(g_mu);
+        ++(*g_counts)[k];
+    }
+    struct Dumper
+    {
+        ~Dumper()
+        {
+            if (!On()) { return; }
+            std::lock_guard<std::mutex> lk(g_mu);
+            std::fprintf(stderr, "\n=== ENUM REJECT CENSUS (post-rules subsets; ctx 1=prefix walk 2=orchard tap 4=wild float) ===\n");
+            for (const auto& kv : *g_counts)
+            { std::fprintf(stderr, "[rejcensus] %-40s %llu\n", kv.first.c_str(), static_cast<unsigned long long>(kv.second)); }
+        }
+    };
+    inline Dumper g_dumper;
+}
+
 struct SeqChainTrace
 {
     bool armed = false;
@@ -13596,8 +13625,11 @@ struct SeqChainTrace
     const std::vector<int>* sel = nullptr;
     const char* label = "early-gate";
     int pool_total = -1;   // set by eval_and_push once the pool is in scope
+    int census_ctx = -1;   // MTG_ENUM_REJECT_CENSUS: >= 0 once the subset passed the rule battery
+    bool emitted = false;  // MTG_ENUM_REJECT_CENSUS: the subset reached the emit
     ~SeqChainTrace()
     {
+        if (census_ctx >= 0) { rejcensus::Note(emitted ? "EMITTED" : label, census_ctx); }
         if (!armed) { return; }
         std::string names;
         for (int j : *sel)
@@ -19190,11 +19222,24 @@ static bool EvalCastTokensOn()
 // Uses the current turn number against an assumed 6-turn average game length for
 // aggressive decks, so creatures placed early score higher than late-game drops.
 // Callers subtract 1 for non-haste creatures (they miss the current attack step).
+//
+// THE HARD-CODED TURN-6 HORIZON (root-caused 2026-12-13, docs/design/greedy-turn6-horizon.md). The constant dates
+// from the first TurnSolver commit (a88e7096f, 2026-06-02: "ExpectedAttacks decreases with turn number (5 on turn 1,
+// 1 on turn 5+) so late creatures are valued below burn"), a tempo heuristic for the aggro decks of the time that
+// was never revisited. From turn 6 it returns 1, so a non-haste creature (the caller subtracts the summoning-sick
+// attack) scores 0: the d0 runner and the beyond-horizon playout then drop a castable Massacre Wurm or Hunted
+// Phantasm on any eval tie. MTG_GREEDY_HORIZON_FLOOR (DEFAULT OFF, the USER's call after a held-out A/B) floors the
+// horizon at the NEXT turn: a plan that does not win this turn leaves a game that goes on at least one more turn.
+static bool GreedyHorizonFloorOn()
+{
+    static const bool env = EnvOn("MTG_GREEDY_HORIZON_FLOOR");
+    return heurarm::Flag(heurarm::GREEDY_HORIZON_FLOOR, env);
+}
 static int ExpectedAttacks(const GameState& state)
 {
     // +1: include the current turn's attack step (haste creatures attack now).
     int remaining = 6 - state.turn_number + 1;
-    return std::max(1, std::min(remaining, 5));
+    return std::max(GreedyHorizonFloorOn() ? 2 : 1, std::min(remaining, 5));
 }
 
 // What the greedy chooser (TurnSolver::Solve -- the d0 runner and the playout beyond the horizon) charges a
@@ -19496,6 +19541,12 @@ static int EvalCard(const CardDefinition& def, const GameState& state, int chose
                   || HasConditionalSelfHaste(def.card, state.battlefield, state.active_player_index);
         int  attacks = ExpectedAttacks(state);
         if (!haste && attacks > 0) { --attacks; }
+        // MTG_GREEDY_CREATURE_ATTACK_FLOOR (DEFAULT OFF; the USER's call after a held-out A/B): a creature cast now
+        // is credited at least its next-turn attack, so a castable body never scores 0 past the turn-6 horizon.
+        {
+            static const bool s_floor_env = EnvOn("MTG_GREEDY_CREATURE_ATTACK_FLOOR");
+            if (attacks < 1 && heurarm::Flag(heurarm::GREEDY_CREATURE_ATTACK_FLOOR, s_floor_env)) { attacks = 1; }
+        }
         // MTG_EVAL_COMBAT_TOKEN_SELF (default OFF): the tokens this body's OWN connections make (Spawning Kraken is a
         // Kraken; Koma watches itself; Millicent is a nontoken Spirit), once per own attack in the horizon.
         int token_credit = 0;
@@ -70530,6 +70581,70 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
     return best;
 }
 
+// MTG_GREEDY_SWEEP_DRAIN_PROJ (DEFAULT OFF; the USER's call after a held-out A/B): the greedy chooser's this-turn win
+// projection credits an ETB opposing-creature sweep (etb_opp_creatures_debuff: Massacre Wurm, "-2/-2 to creatures
+// your opponents control" + "whenever a creature an opponent controls dies, that player loses 2 life"). Without it
+// the projection reads a lethal Wurm as 0 face damage (CG d0 gi53 T8 chose Defense of the Heart at 100 over the kill).
+// Kills = opposing creatures whose toughness - damage the sweep(s) take to 0 (the SacTutorBurstScorer model), each
+// draining every death watcher of ours: those on the battlefield plus every watcher the plan casts (optimistic: the
+// cast order is not checked -- a projection term, never a win; execution decides). Gifts the plan makes (Hunted
+// Phantasm's tokens) join the swept board first, as the provider's cast order puts the sweeper last.
+static bool GreedySweepDrainProjOn()
+{
+    static const bool env = EnvOn("MTG_GREEDY_SWEEP_DRAIN_PROJ");
+    return heurarm::Flag(heurarm::GREEDY_SWEEP_DRAIN_PROJ, env);
+}
+static int SweepDrainReach(const GameState& board, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    auto cast_def = [&](int j) -> const CardDefinition*
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { return nullptr; }
+        return a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    };
+    bool sweeps = false;
+    for (int j : sel)
+    {
+        const CardDefinition* d = cast_def(j);
+        if (d != nullptr && d->params.etb_opp_creatures_debuff > 0) { sweeps = true; break; }
+    }
+    if (!sweeps) { return 0; }
+    const int me = board.active_player_index;
+    int watch = 0;
+    std::vector<int> margin;
+    for (const Permanent& p : board.battlefield)
+    {
+        if (p.controller_index == me)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr) { watch += d->params.opp_dies_life_loss; }
+        }
+        else if (p.card.IsCreature() || p.is_animated) { margin.push_back(p.EffectiveToughness() - p.damage); }
+    }
+    for (int j : sel)
+    {
+        const CardDefinition* d = cast_def(j);
+        if (d == nullptr) { continue; }
+        watch += d->params.opp_dies_life_loss;
+        for (int k = 0; k < d->params.etb_opp_creates_tokens; ++k)
+        { margin.push_back(std::max(1, d->params.etb_created_token_toughness)); }
+    }
+    int drain = 0;
+    for (int j : sel)
+    {
+        const CardDefinition* d = cast_def(j);
+        if (d == nullptr || d->params.etb_opp_creatures_debuff <= 0) { continue; }
+        std::size_t live = 0;
+        for (int& m : margin)
+        {
+            m -= d->params.etb_opp_creatures_debuff;
+            if (m > 0) { margin[live++] = m; } else { drain += watch; }
+        }
+        margin.resize(live);
+    }
+    return drain;
+}
+
 TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_pre_combat,
                                             const GreedyPermit& permit, bool include_orchard_banks,
                                             const GameState* prefix_value_entry)
@@ -70943,6 +71058,21 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     int m = static_cast<int>(cands.size());
     Plan best;
     int  best_mask = 0;     // action mask of `best` (0 = the do-nothing default); ties keep min mask
+    // MTG_GREEDY_TIE_CASTS_MORE (DEFAULT OFF; the USER's call after a held-out A/B): an equal-rank subset that casts
+    // more beats the smaller mask (a 0-eval creature beside a bare Orchard tap). Read off best_sel, which every
+    // short-circuit's save/restore already keeps in step with `best`.
+    static const bool s_tie_casts_env = EnvOn("MTG_GREEDY_TIE_CASTS_MORE");
+    const bool tie_casts_more = heurarm::Flag(heurarm::GREEDY_TIE_CASTS_MORE, s_tie_casts_env);
+    auto cast_count = [&](const std::vector<int>& v)
+    {
+        int n = 0;
+        for (int j : v)
+        {
+            const Action::Kind k = cands[static_cast<std::size_t>(j)].kind;
+            if (k == Action::Kind::CastFromHand || k == Action::Kind::CastFromGraveyard) { ++n; }
+        }
+        return n;
+    };
     // MANA-VERDICT CACHE for the inline odometer walk (perf, 2026-09-08; byte-identical). The walk
     // visits every 2^num_ind independent-bit extension of each group selection CONSECUTIVELY, and
     // on a board whose independent actions are MANA-INERT (cost 0, no hybrid, no float/rock/mint
@@ -72278,8 +72408,14 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                               ? GreedyTrickStackCredit(state, cands, sel,
                                                        combined.ManaValue(), (credited ? eff : pool).Total())
                               : 0;
+        int sweep_drain = 0;
+        if (GreedySweepDrainProjOn())
+        {
+            if (selected_prefix.HasTaps() && !selected_prefix.Prepare()) { return; }
+            sweep_drain = SweepDrainReach(selected_prefix.HasTaps() ? selected_prefix.Board() : state, cands, sel);
+        }
         bool wins = (projected_atk + boros_extra + direct_dmg + extra_lethal + cannons_dmg + herald_dmg + freecast_dmg + kill_combo_dmg + ping_reach
-                     + trick_stack)
+                     + trick_stack + sweep_drain)
                     >= state.Opponent().life;
         // A NON-DAMAGE win this turn (Dimensional Infiltrator decking them out). Rides the same
         // has_extra_lethal gate, so a deck with no such model never calls it and stays
@@ -72487,6 +72623,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                  && verified_win != std::binary_search(best_sel.begin(), best_sel.end(), route_win_j))
         { better = verified_win; }                                               // a VERIFIED win dominates a projected one
         else if (rank_value != best.value) { better = rank_value > best.value; } // then higher (learned) value
+        else if (tie_casts_more && cast_count(sel) != cast_count(best_sel)) { better = cast_count(sel) > cast_count(best_sel); }
         else if (sel_wide || (!best_sel.empty() && best_sel.back() >= 32))   // either mask aliases
         { better = CanonSubsetMaskLess(sel, best_sel, best_mask); }
         else                               { better = mask < best_mask; }        // tie -> smallest mask
@@ -98399,6 +98536,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             }
         }
         if (enumstats::Enabled()) { enumstats::g_e_rules.fetch_add(1, std::memory_order_relaxed); }
+        if (rejcensus::On())
+        {
+            int ctx = g_collected_orchard_tail_board == &state ? 1 : 0;
+            for (int j : sel) { if (TurnSolver::IsOrchardPreCastTap(cands[static_cast<std::size_t>(j)])) { ctx |= 2; break; } }
+            if (state.floating_mana.wild > 0) { ctx |= 4; }
+            _ct.census_ctx = ctx;
+            if (std::strcmp(_ct.label, "early-gate") == 0) { _ct.label = "post-rules(unlabelled)"; }
+        }
         bool mana_ok = credited ? (eff.CanPay(combined) && eff_nc.CanPay(noncreature_combined))
                                  : (pool.CanPay(combined) && pool_noncreature.CanPay(noncreature_combined));
         if (mana_ok && big_only.live
@@ -99721,6 +99866,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         // co-planned draw has a distinct reachable result when moved before that draw. Keep both
         // plan orders so the search can choose from the actual post-draw states.
         if (BfCensusOn()) { bfcensus::g_subsets_scored[1].fetch_add(1, std::memory_order_relaxed); }
+        _ct.emitted = true;
         if (enumstats::Enabled())
         {
             enumstats::g_e_surv.fetch_add(1, std::memory_order_relaxed);
@@ -137554,6 +137700,30 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                         else { wave_key_slot.emplace(wk, slot_id); }
                     }
                     if (bpshapes::On()) { bpshapes::NoteFresh(state, depth, fresh_wk); }   // MTG_BP_WAVE_SHAPES
+                    // MTG_BP_DUP_DUMP=<turn> -- diagnostic (default 0 = off, print-only): every wave candidate applied at
+                    // that turn, with its post-apply dedup key, so a dup-state apply can be paired with the plan that
+                    // first reached the same state (MTG_BP_DUP_DUMP_MAX lines, default 20000).
+                    {
+                        static const int s_dd = EnvInt("MTG_BP_DUP_DUMP", 0);
+                        static const int s_dd_max = EnvInt("MTG_BP_DUP_DUMP_MAX", 20000);
+                        static std::atomic<int> s_dd_n{0};
+                        if (s_dd > 0 && state.turn_number == s_dd && s_dd_n.fetch_add(1) < s_dd_max)
+                        {
+                            std::string acts, pre;
+                            for (const Action& a : v.actions)
+                            {
+                                acts += std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str() + ":s"
+                                      + std::to_string(a.sac_source_id) + ":h" + std::to_string(a.hand_index) + ":f"
+                                      + a.chosen_float_color.str() + ";";
+                            }
+                            for (int x : v.bp_pre) { pre += std::to_string(x); pre += ","; }
+                            std::fprintf(stderr, "[bpdup] T%d d%d %s key=%016llx%016llx node=%016llx land=%s at=%d choice=%d pre=[%s] plan=[%s]\n",
+                                         state.turn_number, depth, fresh_wk ? "FRESH" : "DUP",
+                                         static_cast<unsigned long long>(wk.h1), static_cast<unsigned long long>(wk.h2),
+                                         static_cast<unsigned long long>(boardid::BoardHash(state)),
+                                         v.land_to_play.c_str(), v.bp_at, v.bp_choice, pre.c_str(), acts.c_str());
+                        }
+                    }
                     if (!fresh_wk) { continue; }
                 }
                 _dhs.fresh = true;

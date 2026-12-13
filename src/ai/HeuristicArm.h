@@ -1247,6 +1247,10 @@ enum Slot : int
     COIN_TAVERN_KEEP_ENGINE,  // MTG_COIN_TAVERN_KEEP_ENGINE  Coin Flip: no coin-engine Tavern victim while a land/Treasure can pay (CoinFlipProvider::TavernVictimCandidates). DEFAULT ON since 2026-12-10 (USER)
     COIN_TAVERN_LAND_REP,     // MTG_COIN_TAVERN_LAND_REP  Coin Flip: land victims = the cheapest tapped + cheapest untapped land only. DEFAULT ON since 2026-12-10 (USER)
     HINATA_PAYOFF_ORCHARD_PREP, // Concrete pre-declaration payoff preparation; DEFAULT OFF (rides MTG_HINATA_ALL_MAIN2).
+    GREEDY_TIE_CASTS_MORE,    // MTG_GREEDY_TIE_CASTS_MORE  greedy Solve (d0 runner / beyond-horizon playout): on an equal rank prefer the subset that CASTS more before the smaller mask (CG d0 gi53: {Orchard tap} = 2 tied {tap, Massacre Wurm} = 2 and the cast was dropped). DEFAULT OFF (USER after a held-out A/B)
+    GREEDY_CREATURE_ATTACK_FLOOR, // MTG_GREEDY_CREATURE_ATTACK_FLOOR  EvalCard: a non-haste creature cast now is credited at least ONE attack (power x DMG) instead of 0 from turn 6 (ExpectedAttacks' hard-coded horizon). DEFAULT OFF (USER after a held-out A/B)
+    GREEDY_SWEEP_DRAIN_PROJ,  // MTG_GREEDY_SWEEP_DRAIN_PROJ  greedy Solve's this-turn win projection credits an ETB opposing-creature sweep (etb_opp_creatures_debuff: Massacre Wurm) x the death-drain watchers (opp_dies_life_loss). DEFAULT OFF (USER after a held-out A/B)
+    GREEDY_HORIZON_FLOOR,     // MTG_GREEDY_HORIZON_FLOOR  ExpectedAttacks never ends the game THIS turn: the horizon is at least the next turn (floor 2 attacks incl. this one), so every creature, dork and eaten body keeps a next-turn value past turn 6. The principled form of the turn-6 horizon fix. DEFAULT OFF (USER after a held-out A/B)
     COUNT
 };
 
@@ -2438,6 +2442,10 @@ inline const char* Name(int slot)
         "MTG_COIN_TAVERN_KEEP_ENGINE",
         "MTG_COIN_TAVERN_LAND_REP",
         "MTG_HINATA_PAYOFF_ORCHARD_PREP",
+        "MTG_GREEDY_TIE_CASTS_MORE",
+        "MTG_GREEDY_CREATURE_ATTACK_FLOOR",
+        "MTG_GREEDY_SWEEP_DRAIN_PROJ",
+        "MTG_GREEDY_HORIZON_FLOOR",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

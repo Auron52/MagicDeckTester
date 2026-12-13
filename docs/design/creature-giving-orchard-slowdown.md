@@ -410,3 +410,17 @@ MAIN at 10x reproduces its 1x turns on all 17 (18 s). **CGF6 at 10x recovers 14 
 of the extra branching (priority 1 below), not because a line is missing. Still slower at 10x: 2HG smoke d5 gi43
 (5 -> 6), reg d5 s3003 gi304 (4 -> 5), gi423 (4 -> 5): next d5 b0 then d8 b0 (`S/g/r3b0`).
 smoke d3 gi11 (the traced Orchard-first sample) is no longer slower at CGF6 (MAIN 4, CGF6 4).
+At d5 b0 and at d8 b0 (`S/g/r3b0`) all three of those recover to MAIN's turn (gi43 5, gi304 4, gi423 4), so **all
+17 residual games are BUDGET-class**: none needs a line the engine cannot find. The cost is the defect: d5 b0 on the
+three games took MAIN 3 s and CGF6 63 s (21x); d8 b0 3 s vs 54 s.
+
+### The held-out hold A/B (seed 7007; `S/runs/holdab`; d5 b30 300 games, d0 1000, 2HG d5 100; lane, 2 threads)
+
+| comparison | d5 slow/fast/sum | d0 slow/fast/sum (unwon) | 2HG d5 slow/fast/sum | wall (2 thr) |
+|---|---|---|---|---|
+| MAIN -> CGF6 (holds OFF, record) | 16 / 7 / +8 | 32 / 4 / +392 (14 -> 18) | 3 / 9 / -6 | 112 s -> 270 s |
+| MAIN -> CGF6on (both holds ON) | 13 / 7 / +5 | 3 / 6 / -3 (14 -> 14) | 4 / 9 / -5 | 112 s -> 184 s |
+| CGF6 -> CGF6on | 0 / 3 / -3 | 4 / 35 / -395 (18 -> 14) | 1 / 0 / +1 | |
+
+Holds ON fix the d0 loss on held-out seeds too (-395 summed turns, 4 fewer unwon) and are ~neutral searched (-3 d5,
++1 2HG). USER decision; both stay default OFF.
