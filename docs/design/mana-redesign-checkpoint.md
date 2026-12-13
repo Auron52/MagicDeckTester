@@ -296,6 +296,12 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   release-every-100-games 500 games 0 diffs; byte-cap build (c128/c8) under test.
 - **fresh1047 RUNNING** (task bd5n0ucz8, timer ed315fe1): same as fresh1045 on seeds 1518000-1518999; log
   S8/fresh1047.log.
+- **fresh1047 COMPLETE** (same binary, seeds 1518000-1518999; logs/mana-proto-a/fresh1047-complete/): decks 5 better /
+  64 tie / **0 worse**; games 33 earlier / 2 later / 423 same-turn digest changes; CPU 1.083; FD 7 games, ALL in both
+  arms (no A-only FD). Better: Elves -0.015 (se 0.0038), AA -0.010 (se 0.0035), EDF -0.004, Bruna/Fungus -0.001. Later:
+  AA 1518835 (6->7) and EDF 1518349 (5->6) BOTH recover at d8/b0 digest-identical across arms, no FD.
+  Three fresh populations (fresh1036/1045/1047, 414K games): 0 worse decks in each; only unrecovered game EDF 1517114.
+- **cpupop1043 RUNNING** (task brb1coahb, timer fd1af20b): i135 vs S8/cpu1043/mtg-c2, 20 workers, cap 30.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation

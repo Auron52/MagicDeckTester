@@ -1,0 +1,34 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T18:45:49.097328+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i135-keyfix",
+  "binary_sha256": "777a527e257ba2c32efdbc9ce542bb94fd01449376bb32c1c41ac54dc0cf82ef",
+  "targets": [
+    "AccomplishedAlchemist:1518835",
+    "EldraziDisplacerFlicker:1518349"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__AccomplishedAlchemist_1518835_d8b0": {
+      "wt": 6,
+      "digest": "2f321d755102d2ef"
+    },
+    "trial__AccomplishedAlchemist_1518835_d8b0": {
+      "wt": 6,
+      "digest": "2f321d755102d2ef"
+    },
+    "old__EldraziDisplacerFlicker_1518349_d8b0": {
+      "wt": 5,
+      "digest": "f2f978a17f347252"
+    },
+    "trial__EldraziDisplacerFlicker_1518349_d8b0": {
+      "wt": 5,
+      "digest": "f2f978a17f347252"
+    }
+  },
+  "cli_banners": 4,
+  "completed_utc": "2026-12-13T18:47:10.069829+00:00"
+}
