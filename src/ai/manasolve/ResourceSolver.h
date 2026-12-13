@@ -116,5 +116,12 @@ void ResourceAuraPriorityStats(long long& probes, long long& hits, long long& ns
 const std::string& ResourceLastModelKey();
 std::size_t ResourceMemoSize();
 void ResourceMemoClear();
+// MTG_MANA_MEM_STATS (diagnostic): this thread's cross-game caches -- names, entry counts, and a full release (call only
+// after the thread's last game; BatchRunner measures the allocator's in-use bytes around each release).
+int ResourceCacheKinds();
+const char* ResourceCacheName(int k);
+std::size_t ResourceCacheEntries(int k);
+std::size_t ResourceCacheEstBytes(int k);   // the byte caps' estimate (memo, aug parts, aug candidates; else 0)
+void ResourceCacheRelease(int k);
 
 }  // namespace manasolve

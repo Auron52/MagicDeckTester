@@ -100,6 +100,9 @@ struct AugScope
 
 // Per-game counters (called from shadow::GameBegin / GameEnd).
 void GameBegin();
+// MTG_MANA_MEM_STATS (diagnostic): augment's landed boards held by this thread, and their release (after the last game).
+std::size_t LandedBoardsHeld();
+void LandedBoardsRelease();
 // The game's result, before GameEnd (BatchRunner): its win turn, global game index, and a fingerprint of the final
 // state (turn, lives, every zone's names) -- two arms whose fingerprints and win turns match played the same game.
 void NoteResult(const GameState& end, int win_turn, int global_gi);

@@ -37,6 +37,7 @@
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <functional>
@@ -3478,6 +3479,51 @@ thread_local int t_life_proof_depth = 0;
 thread_local std::array<long long, 6> t_life_work{};
 constexpr std::size_t kMemoMax = 200000;
 
+// BYTE CAPS ON A'S CROSS-GAME CACHES (mem1044, 2026-12-13). The memo and augment's part / candidate caches were capped
+// by ENTRY count only (200,000 memo entries, 400,000 boards, 400,000 candidates), which at the measured ~1.25 KB per memo
+// entry, ~1.3 KB per board and ~0.8 KB per candidate let one worker thread hold ~1.1 GB, and jemalloc keeps a
+// thread's high-water mark resident: 24 workers reached the 30 GB RSS cap in long pooled batches. Each cache now also
+// clears when its estimated heap bytes pass its share of a per-thread budget. EXACT: every one of these caches is keyed
+// by complete model keys (a hit returns what a recomputation returns, and a memo hit replays the stored units), and
+// each was already cleared wholesale at its entry cap -- a byte cap only moves where that clear happens. Verified on
+// identity runs (win turn, digest and units of every game unchanged). MTG_MANA_CACHE_MB=<n> (value-carrying, for
+// measurement; unset / empty / 0 = the default) sets the per-thread budget in MB: half to the memo, a quarter each to
+// augment's boards and candidates.
+std::size_t CacheBudgetBytes()
+{
+    static const std::size_t v = []
+    {
+        const char* e = std::getenv("MTG_MANA_CACHE_MB");
+        const long long mb = e != nullptr ? std::atoll(e) : 0;
+        return static_cast<std::size_t>(mb > 0 ? mb : 128) << 20;
+    }();
+    return v;
+}
+std::size_t MemoBytesMax() { return CacheBudgetBytes() / 2; }
+std::size_t AugPartBytesMax() { return CacheBudgetBytes() / 4; }
+std::size_t AugCandBytesMax() { return CacheBudgetBytes() / 4; }
+// Heap bytes of an object's owned buffers (estimates: capacity times element size, strings past the SSO buffer).
+std::size_t HeapBytes(const std::string& s) { return s.capacity() > 15 ? s.capacity() + 1 : 0; }
+template <class T> std::size_t VecBytes(const std::vector<T>& v) { return v.capacity() * sizeof(T); }
+std::size_t HeapBytes(const TurnSolver::PreTap& t)
+{ return HeapBytes(t.name) + VecBytes(t.aura_colors) + VecBytes(t.combo) + VecBytes(t.feed_colors); }
+std::size_t HeapBytes(const Verdict& v)
+{
+    std::size_t n = VecBytes(v.cert.order) + VecBytes(v.cert.per_step) + VecBytes(v.cert.script) + HeapBytes(v.unmodeled_reason)
+                  + VecBytes(v.stats.uses);
+    for (const StepPayment& sp : v.cert.per_step) { n += VecBytes(sp.taps); for (const Tap& t : sp.taps) { n += HeapBytes(t.tap); } }
+    for (const manaoracle::PayOption& o : v.cert.script)
+    {
+        n += VecBytes(o.taps) + VecBytes(o.creature_route) + HeapBytes(o.what);
+        for (const TurnSolver::PreTap& t : o.taps) { n += HeapBytes(t); }
+    }
+    for (const ChoiceUse& u : v.stats.uses) { n += HeapBytes(u.kind); }
+    return n;
+}
+// An unordered_map node: the value plus the next pointer and the cached hash; and the bucket slot it adds.
+template <class K, class V> constexpr std::size_t kNodeBytes = sizeof(std::pair<const K, V>) + 3 * sizeof(void*);
+thread_local std::size_t t_memo_bytes = 0;
+
 // A conservative bound, not a price: count each scripted activation once,
 // including a paid host whose Aura supplies the units. Suppressed abilities
 // and prevented damage may make it too high; the engine check below decides.
@@ -3773,8 +3819,13 @@ public:
         const long long life_bound = v.kind == Verdict::Payable ? CertificateLifeBound(q, v.cert) : 0;
         if (memo && v.kind != Verdict::Capped)
         {
-            if (t_memo.size() >= kMemoMax) { t_memo.clear(); }
-            t_memo.emplace(bm.key, MemoEntry{ v, v.stats.units, life_bound });
+            if (t_memo.size() >= kMemoMax || t_memo_bytes >= MemoBytesMax()) { t_memo.clear(); t_memo_bytes = 0; }
+            const auto ins = t_memo.emplace(bm.key, MemoEntry{ v, v.stats.units, life_bound });
+            if (ins.second)
+            {
+                t_memo_bytes += kNodeBytes<std::string, MemoEntry> + HeapBytes(ins.first->first)
+                              + HeapBytes(ins.first->second.v);
+            }
         }
         v = RepairLifeWitness(q, std::move(v), life_bound);
         if (TraceOn(*q.board)) { TraceQuery(q, bm, v); }
@@ -4541,11 +4592,18 @@ struct AugPartCache
 };
 thread_local std::unordered_map<std::string, AugPartCache> t_aug_parts;
 thread_local std::size_t t_aug_board_n = 0, t_aug_cand_n = 0;
+thread_local std::size_t t_aug_part_bytes = 0, t_aug_cand_bytes = 0;   // estimated heap bytes (the byte caps above)
 thread_local std::uint64_t t_aug_gen = 1;   // bumped when t_aug_parts is cleared (AugPre::pc goes stale)
 constexpr std::size_t kAugCacheMax = 400000;
+void AugPartsClear() { t_aug_parts.clear(); t_aug_board_n = 0; t_aug_cand_n = 0; t_aug_part_bytes = 0; t_aug_cand_bytes = 0; ++t_aug_gen; }
 AugPartCache& AugPartFor(AugPre& P)
 {
-    if (P.pc == nullptr || P.pc_gen != t_aug_gen) { P.pc = &t_aug_parts[P.part]; P.pc_gen = t_aug_gen; }
+    if (P.pc == nullptr || P.pc_gen != t_aug_gen)
+    {
+        const auto ins = t_aug_parts.try_emplace(P.part);
+        if (ins.second) { t_aug_part_bytes += kNodeBytes<std::string, AugPartCache> + HeapBytes(ins.first->first); }
+        P.pc = &ins.first->second; P.pc_gen = t_aug_gen;
+    }
     return *P.pc;
 }
 
@@ -4632,7 +4690,7 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
                 }
             }
         }
-        if (t_aug_board_n >= kAugCacheMax) { t_aug_parts.clear(); t_aug_board_n = 0; t_aug_cand_n = 0; ++t_aug_gen; }
+        if (t_aug_board_n >= kAugCacheMax || t_aug_part_bytes >= AugPartBytesMax()) { AugPartsClear(); }
         AugPartCache& pc = AugPartFor(P);
         pc.b = b; pc.has_board = true; ++t_aug_board_n;
     }
@@ -4706,10 +4764,12 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     {
         if (same_part)
         {
-            if (t_aug_cand_n >= kAugCacheMax)
-            { for (auto& e : t_aug_parts) { e.second.cands.clear(); } t_aug_cand_n = 0; }
-            AugCand stored = o; stored.frag.clear(); stored.cat = -1;
-            if (AugPartFor(P).cands.emplace(std::move(ck), stored).second) { ++t_aug_cand_n; }
+            if (t_aug_cand_n >= kAugCacheMax || t_aug_cand_bytes >= AugCandBytesMax())
+            { for (auto& e : t_aug_parts) { e.second.cands.clear(); } t_aug_cand_n = 0; t_aug_cand_bytes = 0; }
+            AugCand stored = o; std::string().swap(stored.frag); stored.cat = -1;   // swap: the copy's buffer goes too
+            const auto ins = AugPartFor(P).cands.emplace(std::move(ck), stored);
+            if (ins.second)
+            { ++t_aug_cand_n; t_aug_cand_bytes += kNodeBytes<std::string, AugCand> + HeapBytes(ins.first->first); }
             o.frag = std::move(frag);
             o.cat = SearchedSection(acts[j]);
         }
@@ -5436,6 +5496,59 @@ std::vector<int> ResourceIdealOrder(const LineQuery& q, int* conflicts)
 }
 const std::string& ResourceLastModelKey() { return t_last_key; }
 std::size_t ResourceMemoSize() { return t_memo.size(); }
-void ResourceMemoClear() { t_memo.clear(); }
+void ResourceMemoClear() { t_memo.clear(); t_memo_bytes = 0; }
+
+// MTG_MANA_MEM_STATS (diagnostic, default off; read by BatchRunner): this thread's cross-game caches by entry count, and
+// a release of each (the container is swapped with an empty one, so its bucket array goes too) so the worker can measure
+// the bytes each one held. ResourceCacheRelease is called only after the worker's last game.
+int ResourceCacheKinds() { return 8; }
+const char* ResourceCacheName(int k)
+{
+    static const char* const names[] = { "memo", "board_parts", "aug_parts", "aug_cands", "augpre_landed", "sr", "prefix_pool",
+                                         "augpre" };
+    return k >= 0 && k < 8 ? names[k] : "?";
+}
+std::size_t ResourceCacheEntries(int k)
+{
+    switch (k)
+    {
+    case 0: return t_memo.size();
+    case 1: return t_board_parts.size();
+    case 2: return t_aug_parts.size();
+    case 3: { std::size_t n = 0; for (const auto& e : t_aug_parts) { n += e.second.cands.size(); } return n; }
+    case 4: return t_augpre_landed.size();
+    case 5: return t_sr_refused.size() + t_sr_frags.size() + t_sr_boards.size() + t_sr_gate.size() + t_sr_landed.size();
+    case 6: return t_prefix_pool.size();
+    case 7: return t_augpre.c.size();
+    default: return 0;
+    }
+}
+std::size_t ResourceCacheEstBytes(int k)
+{
+    return k == 0 ? t_memo_bytes : k == 2 ? t_aug_part_bytes : k == 3 ? t_aug_cand_bytes : 0;
+}
+void ResourceCacheRelease(int k)
+{
+    switch (k)
+    {
+    case 0: std::unordered_map<std::string, MemoEntry>().swap(t_memo); t_memo_bytes = 0; std::string().swap(t_last_key); break;
+    case 1: std::unordered_map<std::string, BoardModel>().swap(t_board_parts); t_board_cur = nullptr;
+            std::string().swap(t_board_fp); break;
+    case 2: std::unordered_map<std::string, AugPartCache>().swap(t_aug_parts); t_aug_board_n = 0; t_aug_cand_n = 0;
+            t_aug_part_bytes = 0; t_aug_cand_bytes = 0; ++t_aug_gen; break;
+    case 3: for (auto& e : t_aug_parts) { std::unordered_map<std::string, AugCand>().swap(e.second.cands); }
+            t_aug_cand_n = 0; t_aug_cand_bytes = 0; break;
+    case 4: std::unordered_map<std::uint64_t, AugPre>().swap(t_augpre_landed); break;
+    case 5: ResourceScaledRefusalClear();
+            std::unordered_map<std::uint64_t, SrScope>().swap(t_sr_gate);
+            std::unordered_map<std::uint64_t, SrScope>().swap(t_sr_landed);
+            std::unordered_map<std::string, std::uint32_t>().swap(t_sr_boards);
+            std::unordered_map<std::string, std::uint32_t>().swap(t_sr_frags);
+            std::unordered_set<std::string>().swap(t_sr_refused); break;
+    case 6: std::vector<std::unique_ptr<GameState>>().swap(t_prefix_pool); break;
+    case 7: t_augpre = AugPre{}; break;
+    default: break;
+    }
+}
 
 }  // namespace manasolve
