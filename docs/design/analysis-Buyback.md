@@ -898,3 +898,19 @@ misplay by either rule; a different T1 branch and its draws.
 
 Cost: both arms are far above the 3x gate at b20 on these seeds (5.8-8.0x Hinata). The win rate by T8 is ~57%
 (34-35 of 60) in BOTH arms: the deck-level slowness is not from these prunes.
+
+## Horizon main-1 fold and the Stage 4 profile (2026-12-13, Claude)
+
+`MTG_HORIZON_M1_NO_REACH` (commit 715c0af55, default ON): on the last rollout turn the grade is
+opponent life only, and nothing Buyback casts in main 1 can add damage to that turn's combat (the
+Saprolings made that turn are summoning-sick), so the rollout plays main 1 idle. The deck vouches it
+via `HorizonM1GradeInertOptIn`. It is a sound identity fold: at d1/d2 b0, 16 games each, all 32
+on/off pairs were byte-identical, and CPU fell from 3,424 s to 2,670 s (-22%).
+
+Stage 4 profile: `scripts/analyze_deck.py decks/Buyback/Buyback.cod --no-rebuild
+--no-cost-diagnostic --analyzer-seed 61200` on 715c0af55 (6 cores), 1,000 depth-5 b20 games,
+card-scores-only baseline profile (`decks/Buyback/Buyback.profile.json`, 16 cards, no hand-score
+gate, default land window). The play viewer needs a profile to offer the deck. The cost-aggregate
+diagnostic is UN-RUN (it plays unbounded d3 games, hours on this deck) and is still owed. The
+discard analysis was still running at landing; it is report-only, and the user's ruling (keep
+buckets) stands regardless.
