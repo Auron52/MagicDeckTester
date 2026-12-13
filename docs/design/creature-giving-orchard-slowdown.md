@@ -400,3 +400,13 @@ Fix candidates (all d0/playout POLICY, default OFF, USER's call after a held-out
 subset that casts more before the smaller mask; (B) an eval floor for castable creatures; (C) credit Wurm-style ETB
 sweep x `opp_dies_life_loss` in the win projection (`ExtraLethalDamage`). `MTG_ORCHARD_GREEDY_HOLD=1` removes the
 Orchard trigger only.
+
+## Handoff-6 session (2026-12-13, from 10:50 UTC)
+
+### The 17 residual searched slower games at 10x budget (`S/runs/r10`, d5 b300 / d3 b100, MAIN and CGF6 alike)
+
+MAIN at 10x reproduces its 1x turns on all 17 (18 s). **CGF6 at 10x recovers 14 of 17** (to MAIN's turn) but needs
+**135 s against MAIN's 18 s (7.5x)** for the same 17 games: these 14 are BUDGET losses, and the budget binds because
+of the extra branching (priority 1 below), not because a line is missing. Still slower at 10x: 2HG smoke d5 gi43
+(5 -> 6), reg d5 s3003 gi304 (4 -> 5), gi423 (4 -> 5): next d5 b0 then d8 b0 (`S/g/r3b0`).
+smoke d3 gi11 (the traced Orchard-first sample) is no longer slower at CGF6 (MAIN 4, CGF6 4).
