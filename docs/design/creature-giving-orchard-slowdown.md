@@ -310,3 +310,25 @@ MAIN does. This is a rules fix for every Orchard deck (Hinata and Stuffy too): p
 
 (measurements of CGF3 = + prepay fix and CGF4 = + as-executed check follow)
 
+
+## Handoff-5 session (2026-12-13, from 09:10 UTC): holds-OFF arms, the Varchild-only arm, the per-face folds
+
+Comparison of record is the holds-OFF build (both hold switches are USER-owned, default OFF); holds-ON is reported only
+as the hold A/B. Runs in flight (scratch S=build/scratch/claude-cg-orchard):
+- `S/runs/hoff/`: CGF5 (HEAD src 4490023cd, holds default OFF), CGF4off / CGF3off / CGF2off (those binaries with
+  `MTG_ORCHARD_GREEDY_HOLD=0 MTG_CG_ORCHARD_HOLD_EVAL=0`), CGF5on (both holds =1), full manifest incl. the s30001 b0 rows.
+- VONLY = MAIN (b1fec9f78) + the five Defense-snapshot commits only, branch `wip/cg-vonly-claude` 0987a7a37 (worktree
+  `.claude/worktrees/cg-vonly`; conflicts resolved by hand: CMakeLists kept MAIN's unit list, the Coin-only
+  ObservedResolutionContext block dropped, Dominance size asserts re-derived: GameState 1848, Permanent 336).
+  `S/runs/vfed/`: VONLY and CfedPre (= Cfed without the snapshot, 350a4e245), full manifest.
+- Census, reg d5 s30001 gi5 at b0 (`MTG_TURN_CENSUS_UNLIMITED`, S/g/cen5): MAIN 145,595 units on T1 (depth 5 done);
+  CGF5 2,000,000 (ceiling, depth 4): enumerations x105 (6.88M vs 65K), odometer visits x66, plans emitted x4.3,
+  applies x13.5. The enumerations are the collection-prefix walk re-enumerating the whole tail once per Orchard FACE.
+
+Folds being built (CGF6, uncommitted at this checkpoint):
+- ANY-COLOUR ORCHARD TAP (`DecisionProvider::OrchardTapFloatsAnyColour`, Creature Giving only): one pre-cast tap action
+  per Orchard, face '*'; `ApplyKruphixBankTap` floats the unit as `wild`. Covers the "(a) any colour" and "(b) one
+  colour when unspent" proposals. Hinata keeps literal faces (its preparations allocate colours).
+- CROSS-ROUTE DUPLICATE FOLD (EnumeratePlansCore): a collection-route plan equal (every Plan field but value and
+  provenance, taps first) to a selected-route plan is dropped. `MTG_ORCHARD_ROUTE_DEDUP_VERIFY=1` applies both copies
+  and reports a state mismatch.
