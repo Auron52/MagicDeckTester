@@ -7611,8 +7611,7 @@ int HinataProvider::BankManaTapEval(const GameState& s, const Permanent& source,
     // Spasm chain needs (d0 regression gi176). At -1 a prefix wins only when its tail is worth more. In search this
     // only ORDERS plans (the pre-tap plans still exist and are scored); the greedy is the permitted heuristic site.
     static const bool hold = EnvOn("MTG_HINATA_ORCHARD_HOLD_EVAL", true);
-    if (def != nullptr && def->params.taps_spawn_opp_token
-        && heurarm::Flag(heurarm::HINATA_ORCHARD_HOLD_EVAL, hold)) { return -1; }
+    if (def != nullptr && def->params.taps_spawn_opp_token && hold) { return -1; }
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
 }
 
