@@ -2191,6 +2191,27 @@ static std::atomic<long long> g_dvs_p2_site[unitsite::kSiteCount];
 // MTG_ROLLOUT_STATS: slack-0 rollout turns (see Slack0Scope in SimulateToEndImpl).
 static std::atomic<long long> g_nested_exh_skipped{0};   // MTG_NESTED_EXH_AXIS (see NestedExhAxisW)
 static std::atomic<long long> g_nested_exh_pb_skipped{0};   // MTG_NESTED_EXH_PUTBACK (see NestedExhPutBackW)
+// THE ROOT PUT-BACK RANK WAVE (MTG_ROOT_PUTBACK_WAVE, per-job; DEFAULT OFF) -- the design's B1
+// (docs/design/cantrip-search-optimization.md section 3.4), the search-window twin of MTG_NESTED_EXH_PUTBACK above.
+// Buyback perf part 1 (analysis-Buyback.md): Brainstorm put-back variants are ~50% of Buyback's pass-root units
+// (a 9-11 class hand fans into 70-110 ordered pairs per Brainstorm base, each scored by a full rollout), and the
+// depth-1 pass runs every one of them to the 25x overrun ceiling. Under a FINITE budget, FullSearchLine's pre-combat
+// loop walks every candidate that is not a put-back variant of rank >= W first (the wave), then the deferred ranks in
+// their list order, each admitted only while the decision budget is not exhausted. Returns 0 (off) or W >= 2: the
+// provider's default put-back (the base, rank 0) and its next rank are always in the wave, so the fan still branches.
+// SHAPE: a budget-staged admission order, never a gate -- inert at an unlimited budget (no reorder at all), and a
+// larger budget reaches proportionally more of the tranche. Lossy at a finite budget (a deferred rank may hold the
+// best line), so it earns adoption by the held-out A/B. Human play and MTG_UNPRUNED keep the plain order.
+static int RootPutBackWaveW()
+{
+    static const bool env  = EnvOn("MTG_ROOT_PUTBACK_WAVE");    // DEFAULT OFF; =1 -> W = MTG_ROOT_PUTBACK_WAVE_W
+    static const bool env6 = EnvOn("MTG_ROOT_PUTBACK_WAVE6");   // DEFAULT OFF; =1 -> W = 6
+    if (heurarm::Flag(heurarm::ROOT_PUTBACK_WAVE6, env6)) { return 6; }
+    if (!heurarm::Flag(heurarm::ROOT_PUTBACK_WAVE, env)) { return 0; }
+    static const int w = std::max(2, EnvInt("MTG_ROOT_PUTBACK_WAVE_W", 2));
+    return w;
+}
+static std::atomic<long long> g_root_pbw_deferred{0}, g_root_pbw_skipped{0};   // MTG_ROOT_PUTBACK_WAVE counters
 namespace slack0diag
 {
 inline std::atomic<long long> g_units[5], g_n[5];
@@ -3118,6 +3139,8 @@ namespace
             std::cerr << "[rollout-stats] units_total=" << site_tot << "\n";
             std::cerr << "[rollout-stats] nested_exh_axis skipped=" << g_nested_exh_skipped.load()
                       << " putback_skipped=" << g_nested_exh_pb_skipped.load() << "\n";
+            std::cerr << "[rollout-stats] root_putback_wave deferred=" << g_root_pbw_deferred.load()
+                      << " skipped=" << g_root_pbw_skipped.load() << "\n";
             {
                 static const char* kR[5] = { "kill-only ARMED", "off: extra-turn deck", "off: no searched m2", "off: m2 fixpoint", "off: other" };
                 for (int r = 0; r < 5; ++r)
@@ -36080,12 +36103,16 @@ inline Report g_report;
 namespace vampaxis
 {
 enum Axis { kExact, kDisc, kMad, kPin, kVictim, kBp, kLand, kOrder, kVial, kCondAll, kPitfAll, kBloodAll,
-            kLandSlot, kLandName, kLandHold, kDiscCond, kDiscPitf, kDiscBlood, kN };
+            kLandSlot, kLandName, kLandHold, kDiscCond, kDiscPitf, kDiscBlood,
+            // Buyback perf part 1 (2026-12-13): the buyback pin, the convoke count split, an X / as-enters colour pin
+            // (Utopia Sprawl's colour rides chosen_x), and the Brainstorm put-back rank.
+            kBuybackPin, kConvokeSplit, kChosenX, kPutBackRank, kN };
 static const char* kAxisNames[kN] = {
     "exact-duplicate", "discard-name", "madness-answer", "discard+madness", "pitf-victim",
     "breakpoint-arm", "land-choice", "action-order", "vial-vs-cast", "condemned-pump(any)",
     "pitfighter-act(any)", "blood-act(any)", "land-slot(timing)", "land-name", "land-or-hold",
-    "condemned-discard", "pitfighter-discard", "blood-discard" };
+    "condemned-discard", "pitfighter-discard", "blood-discard",
+    "buyback-pin", "convoke-split", "chosen-x/colour", "putback-rank" };
 inline bool On() { static const bool v = EnvOn("MTG_VAMP_AXIS_CENSUS"); return v; }
 // Buckets: [real game | bottom trial] x [searched | inside a playout (g_rollout_nest > 0)].
 constexpr int kB = 4;
@@ -36131,13 +36158,13 @@ inline std::uint64_t ActH(const Action& a, int ax)
     h = Mix(h, NameH(a.card_name));
     h = Mix(h, static_cast<std::uint64_t>(a.ability_mode));
     h = Mix(h, static_cast<std::uint64_t>(a.gy_exile_mode));
-    h = Mix(h, static_cast<std::uint64_t>(a.chosen_x));
+    if (ax != kChosenX) { h = Mix(h, static_cast<std::uint64_t>(a.chosen_x)); }
     h = Mix(h, static_cast<std::uint64_t>(a.sac_source_id));
     if (ax != kVictim) { h = Mix(h, static_cast<std::uint64_t>(static_cast<std::uint64_t>(a.sac_victim_id))); }
     h = Mix(h, static_cast<std::uint64_t>(a.sac_count));
-    h = Mix(h, NameH(a.tutor_target));
+    if (ax != kBuybackPin || a.tutor_target.str().compare(0, 8, "buyback:") != 0) { h = Mix(h, NameH(a.tutor_target)); }
     h = Mix(h, static_cast<std::uint64_t>(a.enchant_target));
-    if (ax != kVial)
+    if (ax != kVial && ax != kConvokeSplit)
     {
         h = Mix(h, static_cast<std::uint64_t>(a.convoke_green));
         h = Mix(h, static_cast<std::uint64_t>(a.convoke_other));
@@ -36198,7 +36225,7 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
                           p.well_combat_pay,
                           p.tapmode_choice,
                           p.freshmode_choice, p.vial_charge_choice, p.atk_dork_release, p.bounce_choice,
-                          p.etbdig_choice, p.etbcounter_choice, p.ponder_choice, p.putback_choice,
+                          p.etbdig_choice, p.etbcounter_choice, p.ponder_choice, ax == kPutBackRank ? -7 : p.putback_choice,
                           p.combat_landfall_target_choice, p.combat_crack_choice, p.lackey_choice,
                           p.saga_target_choice, p.saga_ch1_choice, p.sweep_choice, p.le_fire_choice };
     for (int x : extra) { h = Mix(h, static_cast<std::uint64_t>(x + 7)); }
@@ -136298,8 +136325,43 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // (nothing below keeps a reference to `p` past it -- picks are copies, positions are p_pos).
     TurnSolver::Plan pre_syn;
     const std::size_t pre_n = pre_view.size();
-    for (std::size_t pre_i = 0; pre_i < pre_n; ++pre_i)
+    // MTG_ROOT_PUTBACK_WAVE (B1, see RootPutBackWaveW): under a finite budget, put-back variants of rank >= W are
+    // walked after every other candidate (positions >= rpw_split of rpw_order), each only while the budget is not
+    // exhausted. Off, unlimited, human or unpruned: rpw_order stays empty and the loop is the plain index order.
+    std::vector<std::uint32_t> rpw_order;
+    std::size_t rpw_split = pre_n;
+    if (budget != nullptr && !budget->Unlimited() && pre_n > 1 && !HumanPlayActive() && !DecisionUnpruned())
     {
+        if (const int rpw_w = RootPutBackWaveW(); rpw_w > 0)
+        {
+            std::vector<std::uint32_t> tail;
+            rpw_order.reserve(pre_n);
+            for (std::size_t i = 0; i < pre_n; ++i)
+            {
+                const TurnSolver::Plan* proto = nullptr;
+                int k = -1;
+                if (!pre_view.PutBackClone(i, proto, k)) { k = pre_view.Shared(i).putback_choice; }
+                if (k >= rpw_w) { tail.push_back(static_cast<std::uint32_t>(i)); }
+                else            { rpw_order.push_back(static_cast<std::uint32_t>(i)); }
+            }
+            if (tail.empty()) { rpw_order.clear(); }
+            else
+            {
+                rpw_split = rpw_order.size();
+                rpw_order.insert(rpw_order.end(), tail.begin(), tail.end());
+                g_root_pbw_deferred.fetch_add(static_cast<long long>(tail.size()), std::memory_order_relaxed);
+            }
+        }
+    }
+    for (std::size_t rpw_k = 0; rpw_k < pre_n; ++rpw_k)
+    {
+        const std::size_t pre_i = rpw_order.empty() ? rpw_k : static_cast<std::size_t>(rpw_order[rpw_k]);
+        if (rpw_k >= rpw_split && budget->Exhausted())
+        {   // the deferred tranche, budget spent: a truncation like every budget bail (memos must not store it)
+            ++g_fs_trunc_events;
+            g_root_pbw_skipped.fetch_add(1, std::memory_order_relaxed);
+            continue;
+        }
         const TurnSolver::Plan& p = pre_view.At(pre_i, pre_syn);
         if (idproj_root != 0 && budget != nullptr && g_rollout_nest == 0 && p16::t_hyb_nest == 1)   // MTG_IDPROJ_TRACE
         {
@@ -136329,6 +136391,21 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             ax += " pb=" + std::to_string(p.putback_choice) + " pbg=" + std::to_string(p.putback_group)
                 + " po=" + std::to_string(p.ponder_choice) + " lt=" + std::to_string(p.looktake_choice)
                 + " bp=" + std::to_string(p.bp_choice);
+            if (!p.land_to_play.empty()) { ax += " ltp=" + p.land_to_play + (p.fetch_target.empty() ? "" : ">" + p.fetch_target); }
+            // Every action's searched axes (buyback pin, X / colour pin, convoke split, Aura host, fetch target),
+            // so PlanDesc-identical candidates can be told apart.
+            ax += " acts=";
+            for (const Action& a : p.actions)
+            {
+                ax += std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str();
+                if (!a.tutor_target.empty()) { ax += "/tt=" + a.tutor_target.str(); }
+                if (a.chosen_x != 0) { ax += "/x=" + std::to_string(a.chosen_x); }
+                if (a.convoke_green || a.convoke_other) { ax += "/cv=" + std::to_string(a.convoke_green) + "." + std::to_string(a.convoke_other); }
+                if (a.enchant_target != 0) { ax += "/en=" + std::to_string(a.enchant_target); }
+                if (!a.land_fetch_target.empty()) { ax += "/ft=" + a.land_fetch_target.str(); }
+                if (!a.remand_by.empty()) { ax += "/rb=" + a.remand_by.str(); }
+                ax += ";";
+            }
             std::cerr << (std::string(buf) + sites + ax + " plan=" + PlanDesc(p) + "\n");
         }
         const int p_pos  = static_cast<int>(pre_i);

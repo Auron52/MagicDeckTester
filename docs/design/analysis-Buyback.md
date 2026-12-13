@@ -494,3 +494,54 @@ strings repeat heavily (eight `Whispers, Sprawl`, eight `Sprawl`, five
 details. Per the user's 2026-12-05 ruling, trial-only shortcuts do not count
 toward the gate; the route is cheaper play search (fewer root candidates,
 cheaper rollouts), which shrinks the bottom trials proportionally.
+
+## PERF, part 1 (Claude perf agent, 2026-12-12/13)
+
+Scratch: `build/scratch/buyback/` (`tr2/` traces, `t4/` self-counter recovery, `ab2/` round-1 A/B; tools
+`cand.py` per-candidate decomposition, `agg.py` axis aggregate, `mkab.py` pooled manifest, `ana.py` A/B table).
+Six threads throughout. Wall is shared-box CPU time; units are the deterministic measure.
+
+### Decomposition (traces of d5 g3 / g11 / g29 and d3 g13 of the ab1 control, `MTG_IDPROJ_TRACE` +
+`MTG_P17_LEDGER`)
+
+The `[idproj]` line now also prints the land drop (`ltp=`) and every action's searched axes (`acts=`: buyback
+pin, X / colour pin, convoke split, Aura host, fetch target, remand rider). Print-only; the four traced games
+reproduce the ab1 digests and units exactly.
+
+* **Where the units go (all four games, 11.07M units):** `rollout_step` 32%, `greedy_fallback` (the playout's
+  per-turn greedy solve) 31%, `la_cand` (nested per-turn candidates inside rollouts) 28%, `la_bp_wave` 3%,
+  `enum_charge` 2.5%, everything in the search window itself (`fs_pre`, `fs_main2`, `fs_bp_node`) under 3%.
+  A pass-root candidate costs 1 unit when the post-apply dedup or a fold answers it, otherwise ~0.3-11K: one
+  rollout from the root turn to turn 8, whose every turn runs a depth-1 nested solve (`la_cand`) and plays each
+  nested candidate out greedily (`rollout_step` + `greedy_fallback`, about one of each per playout turn).
+  Buyback's games run to turn 8, so its rollouts are long; that, not wider menus, is the per-candidate cost.
+* **The bottom trials are 73% of the CPU** (`[bottom-cost]` 821 s of 1,124 s; three of the four games
+  mulliganed, 22 trial games). The trials are full games at play settings, so every play saving shrinks them by
+  the same factor (USER 2026-12-05: no trial-only levers).
+* **Which root axis carries the units** (`agg.py`, 14.5K pass-root candidates, 8.98M units under them; the
+  classes overlap): **Brainstorm put-back variants (rank >= 1) 53.2%** (7,632 candidates), Brainstorm bases a
+  further 10.5%, paid buyback 8.3% (835), convoke split 2.0% (1,138), Spell Burst rider 0.0% (138 candidates,
+  1,592 units; its cost is enumeration wall, not units), plans with no land drop 64% (mostly turns with no land
+  in hand; the hold class is not separable from the trace).
+* **g11 T3 (real game, 33 candidates, 36.9K units):** the repeated `PlanDesc` strings are three land drops
+  (Forest / Simic Growth Chamber / none) x two Sprawl colours (blue `x=2`, green `x=5`) x the spell subset.
+  Every green-Sprawl twin of an already-scored blue one cost 1 unit (answered without a rollout), as did the
+  pure re-orders; the 4 `<pass>` rows are land-drop choices (Chamber twice, differing in a plan field the trace
+  does not name). No identity or dominance fold is left among them: the land drop is a real choice (a land held in
+  hand is Brainstorm put-back fodder), Sprawl's colour is a real choice, and the costly rows are distinct
+  states.
+* **d3 g13 T2 (real game, 450,492 units, cut at the 25x ceiling):** six bases (three land drops x two Sprawl
+  colours) with Brainstorm, then base 0's put-back fan, pb = 1..73 (a 9-class hand), each 0.7-9K units; ranks
+  44-73 were the clamped duplicates the existing put-back fold answers for 1 unit. The ceiling cut the pass
+  before the other bases' fans. **T3 (394,108 units, cut):** five Brainstorm bases (two fetchlands or no land x
+  Crystal / Sprout) x ~109 put-back ranks each: 568 put-back rollouts held ~370K of the 394K units.
+* **d5 g3 T2 (bottom trial, 182 candidates, cut at 450K):** 140 of the 182 are put-back variants of three
+  Brainstorm bases; the ceiling tripped at i = 91, the rest cost 1 unit each.
+
+Identity / dominance check per axis: put-back pairs are already folded by card class (`PutBackCandidates`) and
+clamped ranks by `MTG_PUTBACK_FOLD`; two orders of one pair reach different futures (the next two draws), so
+nothing there is an identity. Sprawl colour: real. Land drop vs hold: real. Fetch Heath vs Delta: different
+cards left in hand. Convoke split: tapping one more summoning-sick body instead of a land is dominant only when
+the land it frees can pay what the body could (a green pip); with Islands it is not, and the engine payer is a
+heuristic, so it is not a provable fold, and it is 2% of the units. Paid buyback: real. **The one sound
+dominance fold available is the Spell Burst self-counter rider** (below).

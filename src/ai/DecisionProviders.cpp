@@ -30932,14 +30932,19 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
 bool BuybackProvider::AdmitCounterRiderCard(const GameState& s, int controller,
                                              const CardDefinition& rider) const
 {
-    static const bool prune_env = EnvOn("MTG_BUYBACK_SELF_COUNTER_PRUNE"); // DEFAULT OFF; =1 tests passive Goldfish dominance
+    // DEFAULT ON since 2026-12-13 (sound Goldfish dominance fold, analysis-Buyback.md "PERF, part 1"); =0 restores
+    // the full autonomous rider. Human play and MTG_UNPRUNED always keep it.
+    static const bool prune_env = EnvOn("MTG_BUYBACK_SELF_COUNTER_PRUNE", true);
     const bool prune = heurarm::Flag(heurarm::BUYBACK_SELF_COUNTER_PRUNE, prune_env);
     if (prune && !HumanPlayActive() && !DecisionUnpruned()
         && rider.card.m_name == InternedName("Spell Burst"))
     {
-        // The passive opponent casts nothing, and this deck has no cast or
-        // graveyard payoff. Countering our own spell only spends mana and
-        // prevents its resolution. The physical Burst remains imprint fodder.
+        // DOMINANCE, not a heuristic: the passive opponent casts nothing, and none of this pool's 16 cards has a
+        // cast trigger, a graveyard payoff, or a reason to want its own spell gone. "Cast X, counter it with
+        // Spell Burst" leaves X in the graveyard and spends X's bill plus Burst's {X}{U} (+ buyback); the sibling
+        // plan that casts neither keeps X and Burst in hand and every mana source untapped -- a superset of
+        // resources (cleanup can still discard X if the hand is over seven). The physical Burst stays in hand as
+        // Anvil imprint fodder. Revisit if the list gains a cast/storm/graveyard payoff.
         return false;
     }
     return DeckProvider::AdmitCounterRiderCard(s, controller, rider);

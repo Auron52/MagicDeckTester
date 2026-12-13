@@ -1247,13 +1247,15 @@ enum Slot : int
     COIN_TAVERN_KEEP_ENGINE,  // MTG_COIN_TAVERN_KEEP_ENGINE  Coin Flip: no coin-engine Tavern victim while a land/Treasure can pay (CoinFlipProvider::TavernVictimCandidates). DEFAULT ON since 2026-12-10 (USER)
     COIN_TAVERN_LAND_REP,     // MTG_COIN_TAVERN_LAND_REP  Coin Flip: land victims = the cheapest tapped + cheapest untapped land only. DEFAULT ON since 2026-12-10 (USER)
     HINATA_PAYOFF_ORCHARD_PREP, // Concrete pre-declaration payoff preparation; DEFAULT OFF (rides MTG_HINATA_ALL_MAIN2).
-    BUYBACK_SELF_COUNTER_PRUNE, // MTG_BUYBACK_SELF_COUNTER_PRUNE  Buyback: omit Spell Burst's self-counter rider in autonomous Goldfish search; DEFAULT OFF (per-job arm slot for pooled A/Bs).
+    BUYBACK_SELF_COUNTER_PRUNE, // MTG_BUYBACK_SELF_COUNTER_PRUNE  Buyback: omit Spell Burst's self-counter rider in autonomous Goldfish search (sound dominance: no cast/graveyard payoff in the pool). DEFAULT ON since 2026-12-13 (analysis-Buyback.md PERF part 1: ab1 d3 net 0 / d5 g7 recovered at b100+b200); =0 -> full rider
     BUYBACK_POOL_FETCH, // MTG_BUYBACK_POOL_FETCH  Buyback: autonomous fetches prefer Breeding Pool when life > 3; DEFAULT OFF (per-job arm slot for pooled A/Bs).
     BUYBACK_SPRAWL_BLUE_RULE, // MTG_BUYBACK_SPRAWL_BLUE_RULE  Buyback: Utopia Sprawl names one color (blue unless 2+ blue and <2 green sources); DEFAULT OFF (per-job arm slot for pooled A/Bs).
     BUYBACK_ANVIL_FODDER, // MTG_BUYBACK_ANVIL_FODDER  Buyback: Semblance Anvil imprint candidates follow the instant-fodder rule; DEFAULT OFF (per-job arm slot for pooled A/Bs).
     BUYBACK_DISCARD_ORDER, // MTG_BUYBACK_DISCARD_ORDER  Buyback: cleanup discard follows the shared Buyback shed ranking; DEFAULT OFF (per-job arm slot for pooled A/Bs).
     BUYBACK_DISCARD_SINGLE, // MTG_BUYBACK_DISCARD_SINGLE  Buyback: one ranked cleanup discard candidate; DEFAULT OFF (per-job arm slot for pooled A/Bs).
     BUYBACK_BRAINSTORM_TWO_PLANS, // MTG_BUYBACK_BRAINSTORM_TWO_PLANS  Buyback: two-role Brainstorm put-back menu; DEFAULT OFF (per-job arm slot for pooled A/Bs).
+    ROOT_PUTBACK_WAVE,        // MTG_ROOT_PUTBACK_WAVE  Buyback perf part 1 (2026-12-13; cantrip-search-optimization.md section 3.4 B1, rank waves): in FullSearchLine's pre-combat plan loop (the search window, root included) under a FINITE budget, Brainstorm put-back variants of rank >= W (MTG_ROOT_PUTBACK_WAVE_W, default 2, never below 2) are walked AFTER every other candidate, each admitted only while the decision budget is not exhausted. Budget-staged admission: inert at an unlimited budget (identity order), complete at a large one. RE-PRICE (a play change under a budget). DEFAULT OFF pending a held-out A/B; =1 -> on
+    ROOT_PUTBACK_WAVE6,       // MTG_ROOT_PUTBACK_WAVE6  the same wave with W = 6 (a second width for pooled A/Bs; overrides MTG_ROOT_PUTBACK_WAVE). DEFAULT OFF
     COUNT
 };
 
@@ -2452,6 +2454,8 @@ inline const char* Name(int slot)
         "MTG_BUYBACK_DISCARD_ORDER",
         "MTG_BUYBACK_DISCARD_SINGLE",
         "MTG_BUYBACK_BRAINSTORM_TWO_PLANS",
+        "MTG_ROOT_PUTBACK_WAVE",
+        "MTG_ROOT_PUTBACK_WAVE6",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
