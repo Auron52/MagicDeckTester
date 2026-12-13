@@ -1221,3 +1221,8 @@ S=/workspaces/MagicDeckTester/build/scratch/duel. control-mode = dfff69fa1 (nck 
 - Silvergill DRAW-log fix and split-viewer default: the USER did not know what they meant; explained in chat. Silvergill
   is a log-only fix (play unchanged, digests move) -- landed with the normal GT accept; the split viewer is how
   "the duel-viewer acts the same as normal play" -- becomes the default once its gates pass.
+- Split viewer, USER 12-13 (verbatim): "I don't really mind as long as we split them properly. So it comes down to whether the cost is higher having the two processes or if there are other issues there or whether we think there is more likely going to be an issue with leakage if we put it in one process."
+  - Parent's recommendation given: split by default on Linux (leak-proof by construction; the in-process hooks run on the
+    real state and have leaked before, e.g. GenericWindow's DuelCounterMenu on X's real hand). OWED before the default
+    flips: measure split vs inproc CPU + wall per decision on the c14 parity duels; zero `[duel-split] GAP` lines on the
+    viewer's decks. Windows stays inproc until the child spawn is ported (POSIX only).
