@@ -4010,6 +4010,34 @@ TEST_CASE("Hinata Orchard prefix affordability: new Spirit enables pinned own-ta
     CHECK(found);
 }
 
+// MTG_SOULFIRE_COUNT_SIG: the autonomous plan dedup keyed Soulfire Eruption by name only, so every own-target count of
+// one subset collapsed to the first-ranked variant (on a post-Orchard-tap board the costs tie and own_targets=0 won).
+TEST_CASE("Soulfire own-target count is searched: the plan dedup keeps each count of one subset")
+{
+    const HinataOrchardJointArm arm;
+    GameState s = HinataOrchardJointBoard();
+    HandRfx(s, "Soulfire Eruption", 19020);
+    const auto counts = [&s]
+    {
+        std::set<int> ot;
+        for (const auto& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            if (JointOrchardBanks(p) != 0) { continue; }
+            for (const Action& a : p.actions)
+            { if (a.kind == Action::Kind::CastFromHand && a.card_name == "Soulfire Eruption") { ot.insert(a.soulfire_own_targets); } }
+        }
+        return ot;
+    };
+    const auto saved = heurarm::t_arm[heurarm::SOULFIRE_COUNT_SIG];
+    heurarm::t_arm[heurarm::SOULFIRE_COUNT_SIG] = 1;
+    const std::set<int> on = counts();
+    heurarm::t_arm[heurarm::SOULFIRE_COUNT_SIG] = 0;
+    const std::set<int> off = counts();
+    heurarm::t_arm[heurarm::SOULFIRE_COUNT_SIG] = saved;
+    CHECK(on.size() >= 2);
+    CHECK(on.size() > off.size());
+}
+
 TEST_CASE("Soulfire target declaration: a payment Spirit is too late, a pre-cast Spirit is legal")
 {
     const HinataFirstMainMechanicsArm first_main;

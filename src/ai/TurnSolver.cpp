@@ -11182,6 +11182,15 @@ static bool SubsetCastsUntapRitual(const std::vector<Action>& cands, const std::
     for (int j : sel) { if (IsUntapManaRitualCast(cands[static_cast<std::size_t>(j)])) { return true; } }
     return false;
 }
+// MTG_UNTAP_RITUAL_EXACT (DEFAULT ON; =0 = the widen alone): a subset the widened table admits must also pay in the
+// sequential walk (SubsetPayableSequential: each cast in order against a real GameState, the untap resolved between
+// casts) -- the widen is only a necessary condition, so without this the greedy could pick a Spasm line no order pays.
+static bool SubsetPayableSequential(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);
+static bool UntapRitualExactPays(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    static const bool on = EnvOn("MTG_UNTAP_RITUAL_EXACT", true);
+    return !on || SubsetPayableSequential(state, cands, sel);
+}
 // Lazily-built "every own source untapped" colour table for the re-ask (once per walk, and only when a
 // subset holding an untap ritual failed the presence gate). `have` is the table the gate rejected with.
 struct UntapRitualColors
@@ -72139,7 +72148,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             bool have_untap_c[5];
             if (!SubsetPayable(have_eff_c, cands, sel, &colour_demand)
                 && !(any_untap_ritual && SubsetCastsUntapRitual(cands, sel)
-                     && SubsetPayable(untap_colors.Widen(state, have_eff_c, have_untap_c), cands, sel, &colour_demand))
+                     && SubsetPayable(untap_colors.Widen(state, have_eff_c, have_untap_c), cands, sel, &colour_demand)
+                     && UntapRitualExactPays(state, cands, sel))
                 && !(any_etb_untapper && SubsetCastsEtbUntapper(cands, sel) && SubsetPayableWithFilters(state, cands, sel)))
             { mc_store_reject(); return; }
         }
@@ -99408,7 +99418,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         if (!sel_col_reducer && !fresh_filter_uncertain
             && !SubsetPayable(have_eff, cands, sel, &colour_demand)
             && !(any_untap_ritual && SubsetCastsUntapRitual(cands, sel)
-                 && SubsetPayable(untap_colors.Widen(state, have_eff, have_untap), cands, sel, &colour_demand)))
+                 && SubsetPayable(untap_colors.Widen(state, have_eff, have_untap), cands, sel, &colour_demand)
+                 && UntapRitualExactPays(state, cands, sel)))
         {
             _ct.label = "colour-exists";                    // ef-* labels overwrite on a failed rescue
             if (!exec_feas_rescues() && !manaoracle::t_gate_observe) { return; }
