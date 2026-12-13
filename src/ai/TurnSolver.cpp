@@ -91035,7 +91035,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // Forbidden Orchard: one opponent 1/1 Spirit per Orchard the active player controls this turn
     // (assume each is tapped for mana). Mirrors GameEngine (executor) at the same turn-start point
     // -> lockstep. Gated by s_fd_opp_spawns so MTG_LEGACY_SEARCH stays byte-identical to the old model.
-    if (s_fd_opp_spawns) { SpawnForbiddenOrchardTokensTurnStart(state); }
+    // CG-ORCHARD DIAGNOSTIC ARM MAIN: moved to the main-1 head (SimulateUpkeepAfterArrivals), lockstep with BeginMainPhase.
     // ENCHANTED EVENING + OPALESCENCE: an MV-0 spawn body dies as it appears (lockstep twin: GameEngine::UntapStep's
     // spawn site). A no-op without deck_has_type_statics.
     TypeStaticsSbaCheckpoint(state);
@@ -91302,6 +91302,8 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // in lockstep (the executor's order is draw step, then main phase). Getting this on the wrong
     // side of the draw would mill a different set of cards in the rollout than in the real game.
     // No-op at 0 rad counters, i.e. everywhere but a deck holding Mariposa Military Base.
+    // CG-ORCHARD DIAGNOSTIC ARM MAIN: the per-Orchard Spirit at the beginning of main 1 (lockstep with GameEngine::BeginMainPhase).
+    { static const bool s_main_spawn = !EnvOn("MTG_LEGACY_SEARCH"); if (s_main_spawn) { SpawnForbiddenOrchardTokensTurnStart(state); } }
     ApplyRadMill(state, state.active_player_index);
     PerformKlothysFirstMain(state);
     MergeStagedToHandEnd(state);   // main 1's head: the executor's staged merge (see the helper)

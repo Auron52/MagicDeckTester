@@ -611,7 +611,7 @@ void GameEngine::UntapStep(GameState& state)
     // Forbidden Orchard: one opponent 1/1 Spirit per Orchard the active player controls this turn
     // (assume each is tapped for mana). Same point + order as the rollout (TurnSolver SimulateToEnd)
     // so the executor and the search stay in lockstep. On-play copies are handled in TryPlaySpecificLand.
-    SpawnForbiddenOrchardTokensTurnStart(state);
+    // CG-ORCHARD DIAGNOSTIC ARM MAIN: the turn-start Spirit moved to the beginning of main 1 (BeginMainPhase).
     // ENCHANTED EVENING + OPALESCENCE: a spawn body (and an Orchard Spirit) is a definition-less token of mana value
     // 0 -- under both statics a 0/0 enchantment creature, dead to the toughness SBA as it appears (these sites push
     // directly, no enter cascade). Lockstep twin: the rollout's spawn site. A no-op without deck_has_type_statics.
@@ -1092,6 +1092,8 @@ void GameEngine::BeginMainPhase(GameState& state, bool is_pre_combat)
 
     // Rad counters mill at the beginning of the PREcombat main only (see ApplyRadMill). Before the
     // logger's phase marker so the mill is not attributed to a cast. Lockstep with the rollout.
+    // CG-ORCHARD DIAGNOSTIC ARM MAIN: the per-Orchard Spirit at the beginning of main 1 instead of turn start.
+    if (is_pre_combat) { SpawnForbiddenOrchardTokensTurnStart(state); }
     if (is_pre_combat) { ApplyRadMill(state, state.active_player_index); }
     if (is_pre_combat) { PerformKlothysFirstMain(state); }
 }
