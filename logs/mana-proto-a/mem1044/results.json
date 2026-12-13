@@ -1,0 +1,33 @@
+{
+  "what": "mem1044 (2026-12-13): RSS growth of long pooled batches under mana prototype A. All runs: fresh1036's jobs, chunks c0-c4 of all 69 decks (345 jobs, 3,450 games), chunk-major order, 1 thread, small lane, outputs S8/mem1044/<run>/ (rss.tsv sampled every 20 s).",
+  "q1_rss_gb_one_thread": {
+    "q1old (original engine, mtg-i135-keyfix)": {"p10": 0.16, "p50": 0.26, "p90": 0.31, "max_transient": 3.12},
+    "q1trial (A, mtg-i135-keyfix)": {"p10": 0.60, "p50": 1.02, "p90": 1.18, "max_transient": 4.01},
+    "c128 (A, byte caps default 128 MB/thread)": {"p10": 0.25, "p50": 0.36, "p90": 0.43, "max_transient": 3.22},
+    "c8 (A, MTG_MANA_CACHE_MB=8)": {"p10": 0.15, "p50": 0.26, "p90": 0.32, "max_transient": 3.14},
+    "note": "the 3-4 GB maxima are one transient game (~job 172) in BOTH engines, not retained."
+  },
+  "per_cache_bytes_per_entry_measured": {
+    "method": "jemalloc thread.deallocated delta while releasing each cache (exact per thread), d2rel/c128/c8 [mana-mem-bytes]",
+    "memo": "1,160-1,320 B/entry; entry cap 200,000 => ~250 MB per thread at cap",
+    "aug_parts (boards)": "1,150-1,340 B/entry; cap 400,000 boards => ~520 MB per thread at cap",
+    "aug_cands": "800-1,110 B/entry; cap 400,000 => ~320-440 MB per thread at cap",
+    "board_parts": "0.7-3.5 KB/entry, cap 1,024 => <=3.6 MB",
+    "augpre_landed/landed/sr/prefix_pool/augpre": "< 1 MB together",
+    "uncapped census (d2census, 1 thread)": "thread_net 588 MB at 200 games, 636 MB at 400 (memo 72,689, aug_parts 62,697, aug_cands 399,312); allocated 663 MB vs resident 704 MB -- live data, not fragmentation; d2rel (release every 100 games) RSS fell 685 -> 197 MB, so jemalloc does return it"
+  },
+  "identity_vs_q1trial": {
+    "fields": "per job: played/avg/digest/units (batch.out) and the .wins/.units files (every game's win turn, final digest, units); per game: [mana-play] wt and final-state fp",
+    "d1trial (diag census build)": "1,550 games, 0 diffs",
+    "d2census (jemalloc census build)": "720 games, 0 diffs",
+    "d2rel (every cache released every 100 games)": "500 games, 0 diffs",
+    "c128 (byte caps, default)": "3,450 games, 0 diffs",
+    "c8 (byte caps, 8 MB/thread: memo/aug cleared many times per heavy game)": "3,450 games, 0 diffs"
+  },
+  "work_cost_deterministic_counters_sum_over_3450_games": {
+    "aug cand builds (pf[3])": {"uncapped": 2759858, "c128": 2890209, "c8": 4214750},
+    "gate full-route solves (rgate[1])": {"uncapped": 956110, "c128": 994769, "c8": 1765959},
+    "gate time s (gate[5], contended)": {"uncapped": 49.6, "c128": 52.0, "c8": 60.8},
+    "total batch cpu s (contended, noisy)": {"c128": 4326, "c8": 4203}
+  }
+}
