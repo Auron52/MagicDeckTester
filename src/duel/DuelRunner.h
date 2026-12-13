@@ -17,6 +17,13 @@ class DecisionProvider;
 
 namespace duel
 {
+// THE DEFAULT K (joint samples of the unknown cards per NC decision, src/ai/NcK.h; docs/design/duel-nc.md 6.9 / 7.7).
+// INTERIM 4 (USER 2026-12-13: "if it means the number of unknown card samples we take it has to be higher than 1. It's
+// not clear to me whether even 4 is enough ... We may need something higher like 8"); 4 vs 8+ is the USER's call after
+// the K A/B. ONE constant for every route: the batch manifest default (BatchRunner, MTG_DUEL_NC_K overrides), the
+// SideConfig default, the split viewer's JSON fallback and the human-duel viewer's AI side ("We do need the duel-viewer
+// to act the same as normal play"). A human side always decides with one sample (it is not searched).
+constexpr int kDefaultNcK = 4;
 struct SideConfig
 {
     std::string name;                                  // "A" / "B" in the log
@@ -113,10 +120,10 @@ struct SideConfig
     // candidate, pass included, is scored over `fov_k` shuffles of the hidden zones (the same K seeds for every
     // candidate) and compared on the per-key sums. Removes no candidate. Manifest "fov_window_k" (1..kFovKMax, default 1).
     int fov_k = 1;
-    // K JOINT SAMPLES PER NC DECISION (src/ai/NcK.h; manifest "nc_k", default 1): with `nc`, this side's main-phase root plan
+    // K JOINT SAMPLES PER NC DECISION (src/ai/NcK.h; manifest "nc_k", default kDefaultNcK = 4): with `nc`, this side's main-phase root plan
     // is chosen on the expected outcome over K joint samples of its unseen library and the other side's hidden hand +
     // library (one development forecast per sample). Only on the side's real turns; a human side decides by itself.
-    int nc_k = 1;
+    int nc_k = kDefaultNcK;
     // NON-CLAIRVOYANT ABOUT ITS OWN LIBRARY (USER 2026-12-10, docs/design/duel-nc.md): this side's real decisions run
     // the known-respecting blind search (gamesetup::t_setup.blind_salt on its own thread: every search, rollout, trial
     // game and resolution choice reads a copy whose unknown library positions are re-randomised and whose shuffle salts

@@ -2513,7 +2513,7 @@ void SideScalarsFromJson(const json& j, SideConfig& c)
     c.fov_close_opp = j.at("fov_close_opp").get<bool>();
     c.fov_k = j.at("fov_k").get<int>();
     c.nc = j.at("nc").get<bool>();   // NON-CLAIRVOYANT DUELS (docs/design/duel-nc.md)
-    c.nc_k = j.value("nc_k", 1);              // K joint samples per NC decision (NcK.h; duel-nc.md 7)
+    c.nc_k = j.value("nc_k", kDefaultNcK);              // K joint samples per NC decision (NcK.h; duel-nc.md 7)
     c.nc_known = j.value("nc_known", true);   // public card knowledge (duel-nc.md 7.5)
 }
 json DuelSpecToJson(const DuelConfig& c)
