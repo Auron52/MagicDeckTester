@@ -355,3 +355,32 @@ Soulfire's targets (optional, any number), Crackle and Reality Spasm discounts. 
 **Unit tests and scenarios on `mtg-b8` (ba933fafa):** all 4902 unit cases pass. `unit_par` exits 3 because one
 case ("An attempted draw from an empty library is unsatisfied", test_gods_dredge.cpp) ran and passed but a stderr
 diagnostic split its duration line. That is a counting artifact, unrelated to Orchard. Scenarios: 726/726 pass.
+
+## Session 5 (Claude, 2026-12-13): binaries, the Soulfire target credit, and the greedy's Orchard branching
+
+**Binaries.** `mtg-b9` = 2672383cf (hold eval + Soulfire generic credit). `mtg-b10` = b87cf8f72: b9 + e96f4eb3b (Soulfire
+TARGET credit, below) + the two Creature Giving commits cherry-picked from `wip/cg-orchard-claude` (119e90506 = 9919fc478,
+the whole-turn prepay's Orchard taps now make their Spirits; b87cf8f72 = c3d4aca2e, a selected Orchard-tap plan must be
+payable as executed with its pinned face). Every measurement from b10 on includes both CG commits; b9 and earlier do not.
+
+**The 49 d0 residual games, re-read.** `pretapcheck2.py` (scratch) finds, per game, the first phase where the old and new
+traces differ in actions OR in our own board/hand, and the Spirit gap there. 39 games: the gap is no larger than the
+number of Orchards pre-Coin itself tapped in that same phase ("SAME"), and in all but a handful the phase's first
+differing action is a Soulfire Eruption with one or two fewer opposing creatures, i.e. fewer exiled cards, a different
+library and a different game from there. The legal twin of pre-Coin's phase is to tap those same Orchards for {R}
+before the Soulfire: the float pays one of Soulfire's {R}{R}{R} and the Spirit is one more target. 6 games ("EXTRA"):
+the gap is covered by untapped Orchards, but pre-Coin used fewer of them in that phase, so a pre-tap commits Orchard
+mana that pre-Coin spent in a later phase. 4 games ("NOGAP"): the 3 own-payment-Spirit games (gi64, gi331, gi826) and
+gi267 (an Orchard played that turn: pre-Coin's ETB Spirit; the legal twin is the same R pre-tap before T7's Soulfire).
+
+**The Soulfire target credit (e96f4eb3b, `MTG_HINATA_ORCHARD_SOULFIRE_TARGET_CREDIT`, default ON under the hold eval,
+greedy only).** The hold eval prices a bare Orchard pre-tap at -1, and the tail's value cannot see an extra exiled
+card, so the greedy never took the R pre-tap. `GreedyPrefixValueAdjustment` now credits 2 per Spirit the prefix adds
+that a RED float pays for (with or without Hinata), when the selection casts Soulfire. Net +1 per such tap.
+
+**Census b6 vs pre-Coin (17 Hinata games), read for what the units hide.** Search candidates are lower than pre-Coin
+(la_cand 413,663 vs 477,913), but the GREEDY scored 10.5M subsets against pre-Coin's 1.2M (8.7x), and search subsets
+936K vs 536K. Units do not count greedy subsets (`bf_scored`), which is why units read +10% while per-game CPU read
++50% (150 s vs 100 s). The greedy carries each Orchard twice: as an odometer group in the ordinary walk (each Orchard
+multiplies every subset by 1 + its demanded faces, priced on the PRE-tap board) and again in the collected-prefix walk
+(`ForEachOrchardCollectionPrefix`, which scores each tap sequence's tail on the real post-tap board).

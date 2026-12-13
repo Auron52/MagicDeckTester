@@ -7657,7 +7657,7 @@ int HinataProvider::BankManaTapEval(const GameState& s, const Permanent& source,
 // tap the greedy never took it. Credit 2 per Spirit the prefix adds that a red float pays for (net +1 per such tap).
 static bool HinataOrchardSoulfireTargetCreditOn()
 {
-    static const bool on = EnvOn("MTG_HINATA_ORCHARD_SOULFIRE_TARGET_CREDIT", true);
+    static const bool on = EnvOn("MTG_HINATA_ORCHARD_SOULFIRE_TARGET_CREDIT", false);   // DEFAULT OFF (measured worse: d0 +33 vs +25 net games; see MTG_GREEDY_ORCHARD_SOULFIRE_PROMOTE)
     return on && HinataOrchardHoldEvalOn() && !HinataOrchardJointEvalOn();
 }
 bool HinataProvider::HasGreedyPrefixValueAdjustment() const
