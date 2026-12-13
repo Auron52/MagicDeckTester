@@ -1,0 +1,462 @@
+{
+  "seed": 4, "game_index": 3, "win_turn": 5, "won": true,
+  "mulligan": { "count": 0, "bottom": [] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "orchard_tap_trigger": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 1, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": true,
+  "to_bottom": 0,
+  "hand": [{ "num": 31, "name": "Mountain" }, { "num": 15, "name": "Incinerate" }, { "num": 16, "name": "Incinerate" }, { "num": 23, "name": "Lightning Bolt" }, { "num": 60, "name": "Wheel of Fortune" }, { "num": 32, "name": "Mountain" }, { "num": 33, "name": "Mountain" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Mountain", "cast=Lightning Bolt"], "decision": {
+  "decision_index": 1,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 15, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 16, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 23, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 31, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": [], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Mountain; cast: Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Lightning Bolt"], "actions": [{ "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 1, "summary": "land=Mountain; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Mountain", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 2,
+  "type": "target",
+  "source": "Lightning Bolt",
+  "turn": 1,
+  "per_target_damage": 3, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 1, "num": 31, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 15, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 16, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 23, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 32, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }, { "kind": "permanent", "index": 0, "label": "2/2 Creature (opponent)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }, { "index": 2, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 0 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 3 damage (up to 1 target(s)). Default = the AI's pick (face)."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 3,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 1, "kind": "damage", "text": "🔥 Lightning Bolt: 3 to opponent (20→17)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 1, "num": 31, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 15, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 16, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 32, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Lightning Bolt"], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 4,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 1, "num": 31, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 15, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 16, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 32, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Lightning Bolt"], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Mountain", "cast=Incinerate"], "decision": {
+  "decision_index": 5,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Magma Jet" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Peat Bog (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 2, "num": 31, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 15, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 16, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 27, "name": "Magma Jet", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 32, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 33, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Lightning Bolt"], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 3, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Peat Bog", "idx": 1, "num": 100046, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Mountain; cast: Incinerate → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Incinerate"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }] },
+    { "index": 1, "summary": "land=Mountain; cast: Magma Jet → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Magma Jet"], "actions": [{ "card": "Magma Jet", "burn_target": "opponent" }] },
+    { "index": 2, "summary": "land=Mountain; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Mountain", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 6,
+  "type": "target",
+  "source": "Incinerate",
+  "turn": 2,
+  "per_target_damage": 3, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 2, "num": 31, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 4, "num": 32, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 15, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 16, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 27, "name": "Magma Jet", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 33, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Lightning Bolt"], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 3, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Peat Bog", "idx": 1, "num": 100046, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }, { "kind": "permanent", "index": 0, "label": "2/2 Creature (opponent)" }, { "kind": "permanent", "index": 3, "label": "2/2 Creature (opponent)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }, { "index": 2, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 0 }] }, { "index": 3, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 3 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 3 damage (up to 1 target(s)). Default = the AI's pick (face)."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 7,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 2, "kind": "damage", "text": "🔥 Incinerate: 3 to opponent (17→14)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 2, "num": 31, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 4, "num": 32, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 16, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 27, "name": "Magma Jet", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 33, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Incinerate", "Lightning Bolt"], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 3, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Peat Bog", "idx": 1, "num": 100046, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 2, "num": 31, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 4, "num": 32, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 16, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 27, "name": "Magma Jet", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 33, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Incinerate", "Lightning Bolt"], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 3, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Peat Bog", "idx": 1, "num": 100046, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "cast_order": ["**", "land=Mountain", "cast=Lightning Bolt", "cast=Incinerate"], "decision": {
+  "decision_index": 9,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Lightning Bolt" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Mountain" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 3, "num": 31, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 5, "num": 32, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 16, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 24, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 27, "name": "Magma Jet", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 33, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Incinerate", "Lightning Bolt"], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Mountain; cast: Wheel of Fortune", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Wheel of Fortune"], "actions": [{ "card": "Wheel of Fortune" }] },
+    { "index": 1, "summary": "land=Mountain; cast: Incinerate → opponent, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Incinerate", "Lightning Bolt"], "cast_order_canonical": ["Incinerate", "Lightning Bolt"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 2, "summary": "land=Mountain; cast: Lightning Bolt → opponent, Magma Jet → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Lightning Bolt", "Magma Jet"], "cast_order_canonical": ["Lightning Bolt", "Magma Jet"], "actions": [{ "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Magma Jet", "burn_target": "opponent" }] },
+    { "index": 3, "summary": "land=Mountain; cast: Incinerate → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Incinerate"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }] },
+    { "index": 4, "summary": "land=Mountain; cast: Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Lightning Bolt"], "actions": [{ "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 5, "summary": "land=none; cast: Incinerate → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Incinerate"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }] },
+    { "index": 6, "summary": "land=none; cast: Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Lightning Bolt"], "actions": [{ "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 7, "summary": "land=Mountain; cast: Magma Jet → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Magma Jet"], "actions": [{ "card": "Magma Jet", "burn_target": "opponent" }] },
+    { "index": 8, "summary": "land=none; cast: Magma Jet → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Magma Jet"], "actions": [{ "card": "Magma Jet", "burn_target": "opponent" }] },
+    { "index": 9, "summary": "land=Mountain; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Mountain", "casts": [], "actions": [] },
+    { "index": 10, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 10,
+  "type": "target",
+  "source": "Lightning Bolt",
+  "turn": 3,
+  "per_target_damage": 3, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 3, "num": 31, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 5, "num": 32, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 7, "num": 33, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 16, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 24, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 27, "name": "Magma Jet", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Incinerate", "Lightning Bolt"], "library_size": 51, "land_drops_left": 0, "floating_mana": {"R": 3} },
+  "opponent": { "life": 14, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }, { "kind": "permanent", "index": 0, "label": "2/2 Creature (opponent)" }, { "kind": "permanent", "index": 4, "label": "2/2 Creature (opponent)" }, { "kind": "permanent", "index": 6, "label": "2/2 Creature (opponent)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }, { "index": 2, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 0 }] }, { "index": 3, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 4 }] }, { "index": 4, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 6 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 3 damage (up to 1 target(s)). Default = the AI's pick (face)."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 11,
+  "type": "target",
+  "source": "Incinerate",
+  "turn": 3,
+  "per_target_damage": 3, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 3, "num": 31, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 5, "num": 32, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 7, "num": 33, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 16, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 27, "name": "Magma Jet", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Incinerate", "Lightning Bolt", "Lightning Bolt"], "library_size": 51, "land_drops_left": 0, "floating_mana": {"R": 2} },
+  "opponent": { "life": 11, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }, { "kind": "permanent", "index": 0, "label": "2/2 Creature (opponent)" }, { "kind": "permanent", "index": 4, "label": "2/2 Creature (opponent)" }, { "kind": "permanent", "index": 6, "label": "2/2 Creature (opponent)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }, { "index": 2, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 0 }] }, { "index": 3, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 4 }] }, { "index": 4, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 6 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 3 damage (up to 1 target(s)). Default = the AI's pick (face)."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 12,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "damage", "text": "🔥 Lightning Bolt: 3 to opponent (14→11)" }, { "turn": 3, "kind": "damage", "text": "🔥 Incinerate: 3 to opponent (11→8)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 3, "num": 31, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 5, "num": 32, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 7, "num": 33, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 27, "name": "Magma Jet", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Incinerate", "Incinerate", "Lightning Bolt", "Lightning Bolt"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 8, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 13,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 3, "num": 31, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 5, "num": 32, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 7, "num": 33, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 27, "name": "Magma Jet", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Incinerate", "Incinerate", "Lightning Bolt", "Lightning Bolt"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 8, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 4, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 6, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "cast_order": ["**", "land=Mountain", "cast=Wheel of Fortune"], "decision": {
+  "decision_index": 14,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Mountain" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Dwarven Ruins (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 4, "num": 31, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 6, "num": 32, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 8, "num": 33, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 27, "name": "Magma Jet", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 34, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 60, "name": "Wheel of Fortune", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }], "graveyard": ["Incinerate", "Incinerate", "Lightning Bolt", "Lightning Bolt"], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 8, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 5, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 7, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Dwarven Ruins", "idx": 3, "num": 100025, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Wheel of Fortune", "declared_order_payability": "not_verified", "land": null, "casts": ["Wheel of Fortune"], "actions": [{ "card": "Wheel of Fortune" }] },
+    { "index": 1, "summary": "land=Mountain; cast: Wheel of Fortune", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Wheel of Fortune"], "actions": [{ "card": "Wheel of Fortune" }] },
+    { "index": 2, "summary": "land=none; cast: Magma Jet → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Magma Jet"], "actions": [{ "card": "Magma Jet", "burn_target": "opponent" }] },
+    { "index": 3, "summary": "land=Mountain; cast: Magma Jet → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Magma Jet"], "actions": [{ "card": "Magma Jet", "burn_target": "opponent" }] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] },
+    { "index": 5, "summary": "land=Mountain; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Mountain", "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 15,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Mountain" }, { "turn": 4, "card": "Searing Blaze" }, { "turn": 4, "card": "Boltwave" }, { "turn": 4, "card": "Browbeat" }, { "turn": 4, "card": "Boltwave" }, { "turn": 4, "card": "Lightning Bolt" }, { "turn": 4, "card": "Pyromancer Ascension" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 4, "num": 31, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 6, "num": 32, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 8, "num": 33, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 9, "num": 34, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 1, "name": "Boltwave", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 2, "name": "Boltwave", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 5, "name": "Browbeat", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }, { "num": 25, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 35, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 49, "name": "Pyromancer Ascension", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 54, "name": "Searing Blaze", "cost": "{R}{R}", "mv": 2, "kind": "nonpermanent" }], "graveyard": ["Incinerate", "Incinerate", "Lightning Bolt", "Lightning Bolt", "Magma Jet", "Wheel of Fortune"], "library_size": 43, "land_drops_left": 0 },
+  "opponent": { "life": 8, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 5, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 7, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Dwarven Ruins", "idx": 3, "num": 100025, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 43, "hand_size": 7, "graveyard": ["Creative Technique", "Maelstrom Wanderer", "Mossfire Valley", "Mountain", "Remote Farm", "Remote Farm", "Saprazzan Skerry"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Boltwave", "declared_order_payability": "not_verified", "land": null, "casts": ["Boltwave"], "actions": [{ "card": "Boltwave" }] },
+    { "index": 1, "summary": "land=none; cast: Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Lightning Bolt"], "actions": [{ "card": "Lightning Bolt", "burn_target": "opponent" }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 16,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "damage", "text": "🔥 Boltwave: 3 to opponent (8→5)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 4, "num": 31, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 6, "num": 32, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 8, "num": 33, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 9, "num": 34, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 2, "name": "Boltwave", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 5, "name": "Browbeat", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }, { "num": 25, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 35, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 49, "name": "Pyromancer Ascension", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 54, "name": "Searing Blaze", "cost": "{R}{R}", "mv": 2, "kind": "nonpermanent" }], "graveyard": ["Boltwave", "Incinerate", "Incinerate", "Lightning Bolt", "Lightning Bolt", "Magma Jet", "Wheel of Fortune"], "library_size": 43, "land_drops_left": 0 },
+  "opponent": { "life": 5, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 5, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 7, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Dwarven Ruins", "idx": 3, "num": 100025, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 43, "hand_size": 7, "graveyard": ["Creative Technique", "Maelstrom Wanderer", "Mossfire Valley", "Mountain", "Remote Farm", "Remote Farm", "Saprazzan Skerry"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 17,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 4, "num": 31, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 6, "num": 32, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 8, "num": 33, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 9, "num": 34, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 2, "name": "Boltwave", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 5, "name": "Browbeat", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }, { "num": 25, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 35, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 49, "name": "Pyromancer Ascension", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 54, "name": "Searing Blaze", "cost": "{R}{R}", "mv": 2, "kind": "nonpermanent" }], "graveyard": ["Boltwave", "Incinerate", "Incinerate", "Lightning Bolt", "Lightning Bolt", "Magma Jet", "Wheel of Fortune"], "library_size": 43, "land_drops_left": 0 },
+  "opponent": { "life": 5, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 5, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 7, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Dwarven Ruins", "idx": 3, "num": 100025, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }], "library_size": 43, "hand_size": 7, "graveyard": ["Creative Technique", "Maelstrom Wanderer", "Mossfire Valley", "Mountain", "Remote Farm", "Remote Farm", "Saprazzan Skerry"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 2, "cast_order": ["**", "land=Mountain", "cast=Incinerate", "cast=Lightning Bolt", "cast=Boltwave"], "decision": {
+  "decision_index": 18,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Incinerate" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Svyelunite Temple (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 5, "num": 31, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 7, "num": 32, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 9, "num": 33, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 10, "num": 34, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 2, "name": "Boltwave", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 5, "name": "Browbeat", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }, { "num": 17, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 25, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 35, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 49, "name": "Pyromancer Ascension", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 54, "name": "Searing Blaze", "cost": "{R}{R}", "mv": 2, "kind": "nonpermanent" }], "graveyard": ["Boltwave", "Incinerate", "Incinerate", "Lightning Bolt", "Lightning Bolt", "Magma Jet", "Wheel of Fortune"], "library_size": 42, "land_drops_left": 1 },
+  "opponent": { "life": 5, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 6, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 8, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Dwarven Ruins", "idx": 3, "num": 100025, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }, { "name": "Svyelunite Temple", "idx": 4, "num": 100056, "tapped": true, "is_land": true }], "library_size": 42, "hand_size": 7, "graveyard": ["Creative Technique", "Maelstrom Wanderer", "Mossfire Valley", "Mountain", "Remote Farm", "Remote Farm", "Saprazzan Skerry"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Boltwave, Incinerate → opponent, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Boltwave", "Incinerate", "Lightning Bolt"], "cast_order_canonical": ["Boltwave", "Incinerate", "Lightning Bolt"], "actions": [{ "card": "Boltwave" }, { "card": "Incinerate", "burn_target": "opponent" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 1, "summary": "land=Mountain; cast: Boltwave, Browbeat, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Browbeat", "Lightning Bolt"], "cast_order_canonical": ["Boltwave", "Browbeat", "Lightning Bolt"], "actions": [{ "card": "Boltwave" }, { "card": "Browbeat" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 2, "summary": "land=Mountain; cast: Boltwave, Incinerate → opponent, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Incinerate", "Lightning Bolt"], "cast_order_canonical": ["Boltwave", "Incinerate", "Lightning Bolt"], "actions": [{ "card": "Boltwave" }, { "card": "Incinerate", "burn_target": "opponent" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 3, "summary": "land=none; cast: Boltwave, Lightning Bolt → opponent, Pyromancer Ascension", "declared_order_payability": "not_verified", "land": null, "casts": ["Boltwave", "Lightning Bolt", "Pyromancer Ascension"], "cast_order_canonical": ["Boltwave", "Lightning Bolt", "Pyromancer Ascension"], "actions": [{ "card": "Boltwave" }, { "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Pyromancer Ascension" }] },
+    { "index": 4, "summary": "land=none; cast: Boltwave, Pyromancer Ascension, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Boltwave", "Pyromancer Ascension", "Lightning Bolt"], "cast_order_canonical": ["Boltwave", "Pyromancer Ascension", "Lightning Bolt"], "actions": [{ "card": "Boltwave" }, { "card": "Pyromancer Ascension" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 5, "summary": "land=none; cast: Pyromancer Ascension, Boltwave, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Pyromancer Ascension", "Boltwave", "Lightning Bolt"], "cast_order_canonical": ["Pyromancer Ascension", "Boltwave", "Lightning Bolt"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Boltwave" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 6, "summary": "land=Mountain; cast: Boltwave, Lightning Bolt → opponent, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Lightning Bolt", "Searing Blaze"], "cast_order_canonical": ["Boltwave", "Lightning Bolt", "Searing Blaze"], "actions": [{ "card": "Boltwave" }, { "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 7, "summary": "land=Mountain; cast: Boltwave, Lightning Bolt → opponent, Pyromancer Ascension", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Lightning Bolt", "Pyromancer Ascension"], "cast_order_canonical": ["Boltwave", "Lightning Bolt", "Pyromancer Ascension"], "actions": [{ "card": "Boltwave" }, { "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Pyromancer Ascension" }] },
+    { "index": 8, "summary": "land=Mountain; cast: Boltwave, Pyromancer Ascension, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Pyromancer Ascension", "Lightning Bolt"], "cast_order_canonical": ["Boltwave", "Pyromancer Ascension", "Lightning Bolt"], "actions": [{ "card": "Boltwave" }, { "card": "Pyromancer Ascension" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 9, "summary": "land=Mountain; cast: Pyromancer Ascension, Boltwave, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Pyromancer Ascension", "Boltwave", "Lightning Bolt"], "cast_order_canonical": ["Pyromancer Ascension", "Boltwave", "Lightning Bolt"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Boltwave" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 10, "summary": "land=Mountain; cast: Boltwave, Incinerate → opponent, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Incinerate", "Searing Blaze"], "cast_order_canonical": ["Boltwave", "Incinerate", "Searing Blaze"], "actions": [{ "card": "Boltwave" }, { "card": "Incinerate", "burn_target": "opponent" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 11, "summary": "land=Mountain; cast: Incinerate → opponent, Lightning Bolt → opponent, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Incinerate", "Lightning Bolt", "Searing Blaze"], "cast_order_canonical": ["Incinerate", "Lightning Bolt", "Searing Blaze"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }, { "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 12, "summary": "land=Mountain; cast: Boltwave, Incinerate → opponent, Pyromancer Ascension", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Incinerate", "Pyromancer Ascension"], "cast_order_canonical": ["Boltwave", "Incinerate", "Pyromancer Ascension"], "actions": [{ "card": "Boltwave" }, { "card": "Incinerate", "burn_target": "opponent" }, { "card": "Pyromancer Ascension" }] },
+    { "index": 13, "summary": "land=Mountain; cast: Boltwave, Pyromancer Ascension, Incinerate → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Pyromancer Ascension", "Incinerate"], "cast_order_canonical": ["Boltwave", "Pyromancer Ascension", "Incinerate"], "actions": [{ "card": "Boltwave" }, { "card": "Pyromancer Ascension" }, { "card": "Incinerate", "burn_target": "opponent" }] },
+    { "index": 14, "summary": "land=Mountain; cast: Pyromancer Ascension, Boltwave, Incinerate → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Pyromancer Ascension", "Boltwave", "Incinerate"], "cast_order_canonical": ["Pyromancer Ascension", "Boltwave", "Incinerate"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Boltwave" }, { "card": "Incinerate", "burn_target": "opponent" }] },
+    { "index": 15, "summary": "land=Mountain; cast: Incinerate → opponent, Lightning Bolt → opponent, Pyromancer Ascension", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Incinerate", "Lightning Bolt", "Pyromancer Ascension"], "cast_order_canonical": ["Incinerate", "Lightning Bolt", "Pyromancer Ascension"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }, { "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Pyromancer Ascension" }] },
+    { "index": 16, "summary": "land=Mountain; cast: Incinerate → opponent, Pyromancer Ascension, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Incinerate", "Pyromancer Ascension", "Lightning Bolt"], "cast_order_canonical": ["Incinerate", "Pyromancer Ascension", "Lightning Bolt"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }, { "card": "Pyromancer Ascension" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 17, "summary": "land=Mountain; cast: Pyromancer Ascension, Incinerate → opponent, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Pyromancer Ascension", "Incinerate", "Lightning Bolt"], "cast_order_canonical": ["Pyromancer Ascension", "Incinerate", "Lightning Bolt"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Incinerate", "burn_target": "opponent" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 18, "summary": "land=none; cast: Boltwave, Lightning Bolt → opponent, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": null, "casts": ["Boltwave", "Lightning Bolt", "Searing Blaze"], "cast_order_canonical": ["Boltwave", "Lightning Bolt", "Searing Blaze"], "actions": [{ "card": "Boltwave" }, { "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 19, "summary": "land=none; cast: Boltwave, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Boltwave", "Lightning Bolt"], "cast_order_canonical": ["Boltwave", "Lightning Bolt"], "actions": [{ "card": "Boltwave" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 20, "summary": "land=none; cast: Boltwave, Incinerate → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Boltwave", "Incinerate"], "cast_order_canonical": ["Boltwave", "Incinerate"], "actions": [{ "card": "Boltwave" }, { "card": "Incinerate", "burn_target": "opponent" }] },
+    { "index": 21, "summary": "land=none; cast: Incinerate → opponent, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Incinerate", "Lightning Bolt"], "cast_order_canonical": ["Incinerate", "Lightning Bolt"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 22, "summary": "land=Mountain; cast: Boltwave, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Lightning Bolt"], "cast_order_canonical": ["Boltwave", "Lightning Bolt"], "actions": [{ "card": "Boltwave" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 23, "summary": "land=Mountain; cast: Boltwave, Incinerate → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Incinerate"], "cast_order_canonical": ["Boltwave", "Incinerate"], "actions": [{ "card": "Boltwave" }, { "card": "Incinerate", "burn_target": "opponent" }] },
+    { "index": 24, "summary": "land=Mountain; cast: Incinerate → opponent, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Incinerate", "Lightning Bolt"], "cast_order_canonical": ["Incinerate", "Lightning Bolt"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 25, "summary": "land=Mountain; cast: Boltwave, Pyromancer Ascension, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Pyromancer Ascension", "Searing Blaze"], "cast_order_canonical": ["Boltwave", "Pyromancer Ascension", "Searing Blaze"], "actions": [{ "card": "Boltwave" }, { "card": "Pyromancer Ascension" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 26, "summary": "land=Mountain; cast: Pyromancer Ascension, Boltwave, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Pyromancer Ascension", "Boltwave", "Searing Blaze"], "cast_order_canonical": ["Pyromancer Ascension", "Boltwave", "Searing Blaze"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Boltwave" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 27, "summary": "land=Mountain; cast: Lightning Bolt → opponent, Pyromancer Ascension, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Lightning Bolt", "Pyromancer Ascension", "Searing Blaze"], "cast_order_canonical": ["Lightning Bolt", "Pyromancer Ascension", "Searing Blaze"], "actions": [{ "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Pyromancer Ascension" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 28, "summary": "land=Mountain; cast: Pyromancer Ascension, Lightning Bolt → opponent, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Pyromancer Ascension", "Lightning Bolt", "Searing Blaze"], "cast_order_canonical": ["Pyromancer Ascension", "Lightning Bolt", "Searing Blaze"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 29, "summary": "land=Mountain; cast: Boltwave, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Searing Blaze"], "cast_order_canonical": ["Boltwave", "Searing Blaze"], "actions": [{ "card": "Boltwave" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 30, "summary": "land=Mountain; cast: Lightning Bolt → opponent, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Lightning Bolt", "Searing Blaze"], "cast_order_canonical": ["Lightning Bolt", "Searing Blaze"], "actions": [{ "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 31, "summary": "land=Mountain; cast: Incinerate → opponent, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Incinerate", "Searing Blaze"], "cast_order_canonical": ["Incinerate", "Searing Blaze"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 32, "summary": "land=none; cast: Boltwave, Browbeat", "declared_order_payability": "not_verified", "land": null, "casts": ["Boltwave", "Browbeat"], "cast_order_canonical": ["Boltwave", "Browbeat"], "actions": [{ "card": "Boltwave" }, { "card": "Browbeat" }] },
+    { "index": 33, "summary": "land=none; cast: Browbeat, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Browbeat", "Lightning Bolt"], "cast_order_canonical": ["Browbeat", "Lightning Bolt"], "actions": [{ "card": "Browbeat" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 34, "summary": "land=Mountain; cast: Boltwave, Browbeat", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Browbeat"], "cast_order_canonical": ["Boltwave", "Browbeat"], "actions": [{ "card": "Boltwave" }, { "card": "Browbeat" }] },
+    { "index": 35, "summary": "land=Mountain; cast: Browbeat, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Browbeat", "Lightning Bolt"], "cast_order_canonical": ["Browbeat", "Lightning Bolt"], "actions": [{ "card": "Browbeat" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 36, "summary": "land=Mountain; cast: Browbeat, Incinerate → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Browbeat", "Incinerate"], "cast_order_canonical": ["Browbeat", "Incinerate"], "actions": [{ "card": "Browbeat" }, { "card": "Incinerate", "burn_target": "opponent" }] },
+    { "index": 37, "summary": "land=none; cast: Boltwave, Pyromancer Ascension", "declared_order_payability": "not_verified", "land": null, "casts": ["Boltwave", "Pyromancer Ascension"], "cast_order_canonical": ["Boltwave", "Pyromancer Ascension"], "actions": [{ "card": "Boltwave" }, { "card": "Pyromancer Ascension" }] },
+    { "index": 38, "summary": "land=none; cast: Pyromancer Ascension, Boltwave", "declared_order_payability": "not_verified", "land": null, "casts": ["Pyromancer Ascension", "Boltwave"], "cast_order_canonical": ["Pyromancer Ascension", "Boltwave"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Boltwave" }] },
+    { "index": 39, "summary": "land=none; cast: Lightning Bolt → opponent, Pyromancer Ascension", "declared_order_payability": "not_verified", "land": null, "casts": ["Lightning Bolt", "Pyromancer Ascension"], "cast_order_canonical": ["Lightning Bolt", "Pyromancer Ascension"], "actions": [{ "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Pyromancer Ascension" }] },
+    { "index": 40, "summary": "land=none; cast: Pyromancer Ascension, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Pyromancer Ascension", "Lightning Bolt"], "cast_order_canonical": ["Pyromancer Ascension", "Lightning Bolt"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 41, "summary": "land=none; cast: Incinerate → opponent, Pyromancer Ascension", "declared_order_payability": "not_verified", "land": null, "casts": ["Incinerate", "Pyromancer Ascension"], "cast_order_canonical": ["Incinerate", "Pyromancer Ascension"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }, { "card": "Pyromancer Ascension" }] },
+    { "index": 42, "summary": "land=none; cast: Pyromancer Ascension, Incinerate → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Pyromancer Ascension", "Incinerate"], "cast_order_canonical": ["Pyromancer Ascension", "Incinerate"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Incinerate", "burn_target": "opponent" }] },
+    { "index": 43, "summary": "land=Mountain; cast: Browbeat, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Browbeat", "Searing Blaze"], "cast_order_canonical": ["Browbeat", "Searing Blaze"], "actions": [{ "card": "Browbeat" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 44, "summary": "land=Mountain; cast: Browbeat, Pyromancer Ascension", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Browbeat", "Pyromancer Ascension"], "cast_order_canonical": ["Browbeat", "Pyromancer Ascension"], "actions": [{ "card": "Browbeat" }, { "card": "Pyromancer Ascension" }] },
+    { "index": 45, "summary": "land=Mountain; cast: Boltwave, Pyromancer Ascension", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave", "Pyromancer Ascension"], "cast_order_canonical": ["Boltwave", "Pyromancer Ascension"], "actions": [{ "card": "Boltwave" }, { "card": "Pyromancer Ascension" }] },
+    { "index": 46, "summary": "land=Mountain; cast: Pyromancer Ascension, Boltwave", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Pyromancer Ascension", "Boltwave"], "cast_order_canonical": ["Pyromancer Ascension", "Boltwave"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Boltwave" }] },
+    { "index": 47, "summary": "land=Mountain; cast: Lightning Bolt → opponent, Pyromancer Ascension", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Lightning Bolt", "Pyromancer Ascension"], "cast_order_canonical": ["Lightning Bolt", "Pyromancer Ascension"], "actions": [{ "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Pyromancer Ascension" }] },
+    { "index": 48, "summary": "land=Mountain; cast: Pyromancer Ascension, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Pyromancer Ascension", "Lightning Bolt"], "cast_order_canonical": ["Pyromancer Ascension", "Lightning Bolt"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 49, "summary": "land=Mountain; cast: Incinerate → opponent, Pyromancer Ascension", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Incinerate", "Pyromancer Ascension"], "cast_order_canonical": ["Incinerate", "Pyromancer Ascension"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }, { "card": "Pyromancer Ascension" }] },
+    { "index": 50, "summary": "land=Mountain; cast: Pyromancer Ascension, Incinerate → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Pyromancer Ascension", "Incinerate"], "cast_order_canonical": ["Pyromancer Ascension", "Incinerate"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Incinerate", "burn_target": "opponent" }] },
+    { "index": 51, "summary": "land=none; cast: Boltwave, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": null, "casts": ["Boltwave", "Searing Blaze"], "cast_order_canonical": ["Boltwave", "Searing Blaze"], "actions": [{ "card": "Boltwave" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 52, "summary": "land=none; cast: Lightning Bolt → opponent, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": null, "casts": ["Lightning Bolt", "Searing Blaze"], "cast_order_canonical": ["Lightning Bolt", "Searing Blaze"], "actions": [{ "card": "Lightning Bolt", "burn_target": "opponent" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 53, "summary": "land=none; cast: Incinerate → opponent, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": null, "casts": ["Incinerate", "Searing Blaze"], "cast_order_canonical": ["Incinerate", "Searing Blaze"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 54, "summary": "land=none; cast: Browbeat", "declared_order_payability": "not_verified", "land": null, "casts": ["Browbeat"], "actions": [{ "card": "Browbeat" }] },
+    { "index": 55, "summary": "land=none; cast: Boltwave", "declared_order_payability": "not_verified", "land": null, "casts": ["Boltwave"], "actions": [{ "card": "Boltwave" }] },
+    { "index": 56, "summary": "land=none; cast: Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Lightning Bolt"], "actions": [{ "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 57, "summary": "land=none; cast: Incinerate → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Incinerate"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }] },
+    { "index": 58, "summary": "land=Mountain; cast: Browbeat", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Browbeat"], "actions": [{ "card": "Browbeat" }] },
+    { "index": 59, "summary": "land=Mountain; cast: Boltwave", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Boltwave"], "actions": [{ "card": "Boltwave" }] },
+    { "index": 60, "summary": "land=Mountain; cast: Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Lightning Bolt"], "actions": [{ "card": "Lightning Bolt", "burn_target": "opponent" }] },
+    { "index": 61, "summary": "land=Mountain; cast: Incinerate → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Incinerate"], "actions": [{ "card": "Incinerate", "burn_target": "opponent" }] },
+    { "index": 62, "summary": "land=Mountain; cast: Pyromancer Ascension, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Pyromancer Ascension", "Searing Blaze"], "cast_order_canonical": ["Pyromancer Ascension", "Searing Blaze"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 63, "summary": "land=none; cast: Pyromancer Ascension, Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": null, "casts": ["Pyromancer Ascension", "Searing Blaze"], "cast_order_canonical": ["Pyromancer Ascension", "Searing Blaze"], "actions": [{ "card": "Pyromancer Ascension" }, { "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 64, "summary": "land=none; cast: Pyromancer Ascension", "declared_order_payability": "not_verified", "land": null, "casts": ["Pyromancer Ascension"], "actions": [{ "card": "Pyromancer Ascension" }] },
+    { "index": 65, "summary": "land=Mountain; cast: Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Searing Blaze"], "actions": [{ "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 66, "summary": "land=Mountain; cast: Pyromancer Ascension", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Pyromancer Ascension"], "actions": [{ "card": "Pyromancer Ascension" }] },
+    { "index": 67, "summary": "land=none; cast: Searing Blaze → opponent + 2/2 Creature", "declared_order_payability": "not_verified", "land": null, "casts": ["Searing Blaze"], "actions": [{ "card": "Searing Blaze", "burn_target": "opponent + 2/2 Creature" }] },
+    { "index": 68, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] },
+    { "index": 69, "summary": "land=Mountain; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Mountain", "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 19,
+  "type": "target",
+  "source": "Incinerate",
+  "turn": 5,
+  "per_target_damage": 3, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 5, "num": 31, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 7, "num": 32, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 9, "num": 33, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 10, "num": 34, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 11, "num": 35, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 2, "name": "Boltwave", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 5, "name": "Browbeat", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }, { "num": 17, "name": "Incinerate", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 25, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Pyromancer Ascension", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 54, "name": "Searing Blaze", "cost": "{R}{R}", "mv": 2, "kind": "nonpermanent" }], "graveyard": ["Boltwave", "Incinerate", "Incinerate", "Lightning Bolt", "Lightning Bolt", "Magma Jet", "Wheel of Fortune"], "library_size": 42, "land_drops_left": 0, "floating_mana": {"R": 4} },
+  "opponent": { "life": 5, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 6, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 8, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Dwarven Ruins", "idx": 3, "num": 100025, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }, { "name": "Svyelunite Temple", "idx": 4, "num": 100056, "tapped": true, "is_land": true }], "library_size": 42, "hand_size": 7, "graveyard": ["Creative Technique", "Maelstrom Wanderer", "Mossfire Valley", "Mountain", "Remote Farm", "Remote Farm", "Saprazzan Skerry"] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }, { "kind": "permanent", "index": 0, "label": "2/2 Creature (opponent)" }, { "kind": "permanent", "index": 6, "label": "2/2 Creature (opponent)" }, { "kind": "permanent", "index": 8, "label": "2/2 Creature (opponent)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }, { "index": 2, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 0 }] }, { "index": 3, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 6 }] }, { "index": 4, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 8 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 3 damage (up to 1 target(s)). Default = the AI's pick (face)."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 20,
+  "type": "target",
+  "source": "Lightning Bolt",
+  "turn": 5,
+  "per_target_damage": 3, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 5, "num": 31, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 7, "num": 32, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 9, "num": 33, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 10, "num": 34, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 11, "num": 35, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 2, "name": "Boltwave", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 5, "name": "Browbeat", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent", "is_draw": true }, { "num": 25, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 49, "name": "Pyromancer Ascension", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 54, "name": "Searing Blaze", "cost": "{R}{R}", "mv": 2, "kind": "nonpermanent" }], "graveyard": ["Boltwave", "Incinerate", "Incinerate", "Incinerate", "Lightning Bolt", "Lightning Bolt", "Magma Jet", "Wheel of Fortune"], "library_size": 42, "land_drops_left": 0, "floating_mana": {"R": 2} },
+  "opponent": { "life": 2, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 6, "num": 500001, "is_land": false, "power": 2, "toughness": 2 }, { "name": "2/2 Creature", "idx": 8, "num": 500002, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Dwarven Ruins", "idx": 3, "num": 100025, "is_land": true }, { "name": "Mountain", "idx": 2, "num": 100037, "is_land": true }, { "name": "Peat Bog", "idx": 1, "num": 100046, "is_land": true }, { "name": "Svyelunite Temple", "idx": 4, "num": 100056, "tapped": true, "is_land": true }], "library_size": 42, "hand_size": 7, "graveyard": ["Creative Technique", "Maelstrom Wanderer", "Mossfire Valley", "Mountain", "Remote Farm", "Remote Farm", "Saprazzan Skerry"] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }, { "kind": "permanent", "index": 0, "label": "2/2 Creature (opponent)" }, { "kind": "permanent", "index": 6, "label": "2/2 Creature (opponent)" }, { "kind": "permanent", "index": 8, "label": "2/2 Creature (opponent)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }, { "index": 2, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 0 }] }, { "index": 3, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 6 }] }, { "index": 4, "label": "2/2 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 8 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 3 damage (up to 1 target(s)). Default = the AI's pick (face)."
+}
+}
+  ],
+  "final_events": [
+    { "turn": 5, "kind": "damage", "text": "🔥 Incinerate: 3 to opponent (5→2)" },
+    { "turn": 5, "kind": "damage", "text": "🔥 Lightning Bolt: 3 to opponent (2→-1)" },
+    { "turn": 5, "kind": "damage", "text": "🔥 Boltwave: 3 to opponent (-1→-4)" }
+  ]
+}
