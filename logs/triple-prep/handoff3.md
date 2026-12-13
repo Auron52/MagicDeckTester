@@ -89,7 +89,7 @@ the lazy FSLineWin order position by position), commit as its own exact-perf com
   .claude/worktrees/ (build.sh puts its build/ on the volume), run `MTG_BIN=<that> regression.sh --smoke` under the
   box lock, and diff test/results/smoke.env against S/smokeA-save/smoke.env key by key (digests must be equal).
   smokeA's files are saved in S/smokeA-save/ (result txt, smoke.env, batch.log with units per job).
-- bothB is queued/running (chain PID 3507292, S/bothB.log, S/bothB.DONE). Its FAILs vs GT will include the same
+- bothB was KILLED at 14:45 UTC (chain exit 144, just after its batch started: the subagent's background tasks end with the subagent). NOTHING of this agent is running now. RELAUNCH from the parent's own background task: `cd <worktree>; MTG_PGO=0 MTG_BIN=S/mtg-B-general flock /workspaces/MagicDeckTester/build/scratch/claude_box.lock bash test/regression.sh --both > S/bothB.log 2>&1` (tree must be at 2b908f8fc src; it is). (Old marker paths: S/bothB.log, S/bothB.DONE.) Its FAILs vs GT will include the same
   stale-GT set, so the general fix's movement must be read as B vs A: smoke tier = diff bothB's smoke keys against
   S/smokeA-save/smoke.env (digest/avg) and units per job against S/smokeA-save/batch.log; regression tier needs an
   A baseline too: after bothB, run `MTG_BIN=S/mtg-A-tripleonly regression.sh --regression` under the lock and diff.
