@@ -51692,6 +51692,8 @@ static void TapLand(Ctx& cx, int bf_idx)
     }
     TapSourceIntoFloat(cx.s, cx.me, p, *d, best, cx.s.floating_mana, nullptr,
                        /*for_creature=*/false, aura_colors.empty() ? nullptr : &aura_colors);
+    if (IsForbiddenOrchard(d) && !LandNonManaAbilitiesSuppressed(cx.s))
+    { SpawnOpponentSpirit(cx.s); }
 }
 
 // Pay a FLAT cost out of the float: coloured pips from their colour then from wild, {C} pips from

@@ -91303,7 +91303,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // side of the draw would mill a different set of cards in the rollout than in the real game.
     // No-op at 0 rad counters, i.e. everywhere but a deck holding Mariposa Military Base.
     // CG-ORCHARD DIAGNOSTIC ARM MAIN: the per-Orchard Spirit at the beginning of main 1 (lockstep with GameEngine::BeginMainPhase).
-    { static const bool s_main_spawn = !EnvOn("MTG_LEGACY_SEARCH"); if (s_main_spawn) { SpawnForbiddenOrchardTokensTurnStart(state); } }
+    // CG-ORCHARD DIAGNOSTIC ARM TAPONLY: no main-1 Spirit; Spirits come only from committed mana taps.
     ApplyRadMill(state, state.active_player_index);
     PerformKlothysFirstMain(state);
     MergeStagedToHandEnd(state);   // main 1's head: the executor's staged merge (see the helper)

@@ -1093,7 +1093,7 @@ void GameEngine::BeginMainPhase(GameState& state, bool is_pre_combat)
     // Rad counters mill at the beginning of the PREcombat main only (see ApplyRadMill). Before the
     // logger's phase marker so the mill is not attributed to a cast. Lockstep with the rollout.
     // CG-ORCHARD DIAGNOSTIC ARM MAIN: the per-Orchard Spirit at the beginning of main 1 instead of turn start.
-    if (is_pre_combat) { SpawnForbiddenOrchardTokensTurnStart(state); }
+    // CG-ORCHARD DIAGNOSTIC ARM TAPONLY: no main-1 Spirit; Spirits come only from committed mana taps.
     if (is_pre_combat) { ApplyRadMill(state, state.active_player_index); }
     if (is_pre_combat) { PerformKlothysFirstMain(state); }
 }
