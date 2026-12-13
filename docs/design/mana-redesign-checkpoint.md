@@ -271,6 +271,33 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   exact byte caps or per-game clears; CPU: top added decks Gods/Cyclone/Snow/EDF/AA/MeliraPod, remove work not lines;
   both: byte-identical games incl. units, small lane <=2 slots, no big runs, no PGO, 250K handoff rule).
 
+**Session 2026-12-13 17:50 UTC -- fresh1045 COMPLETE, agents relaunched:**
+- **fresh1045** (S8/mtg-i135-keyfix = 5f8c1cac4, seeds 1517000-1517999, 69 decks x 1,000/arm, 20 workers, no
+  RSS-cap kill; published logs/mana-proto-a/fresh1045-complete/): decks 7 better / 62 tie / **0 worse**; games 38
+  earlier / 4 later / 467 same-turn digest changes; per-game thread-CPU A/original **1.080**. Better: Elves -0.020
+  (se 0.0044), EDF -0.005, Bruna -0.004, AA/Beasts/MazesEnd/TreasureHunt -0.001. FD: 16 games, 15 in both arms
+  (original-engine), 1 A-only = EDF 1517114. Largest added CPU: EDF +1,003 s (1.40; 460 s of it is the single
+  unwon game 1517033, 660 -> 1,120 s), Gods +566, Snow +466, Cyclone +433, AA +424 (1.38).
+- **d8/b0 of the 4 later games** (S8/recover1019-f1045): AA 1517127 (4->6), 1517153 (3->4) recover with both arms
+  digest-identical; AA 1517399 (5->6) recovers (both 5, digests differ); **EDF 1517114 (4->5) does NOT recover: d8/b0
+  original 4, A 5, and A emits fd-diverge predicted 4 / realized 5 at d8/b0 too** -> an A forecast/execution defect,
+  not budget. Diagnosis agent fd1048 launched (worktree mana-proto-a-fd, branch wip/mana-proto-a-fd-20261213, scratch
+  S8/fd1048, brief logs/mana-proto-a/fd1048/brief.md).
+- **CPU agent (restart) DONE**: kept 55aa72fff on wip/mana-proto-a-cpu2-20261213 (ResourceSolver micro-opts,
+  -0.73% trial instructions = ~11% of A's addition; id2 1,000 games + is3 48 games byte-identical; Windows CI green).
+  Findings: A's added CPU on fresh1036 = AskImpl gate ~1,248 s (full solves 911), ResourceAugmentWalkExtra est.
+  1,400-2,000 s (228.6M board builds, almost never admits: Gods 30 positives in 12,703 probes), plan repair 294 s,
+  plan cert 53 s. EDF 1517033: 9.94M gate checks, 7.38M full-solve refusals at ~52 us = 382 s (86% of its +460 s);
+  memo keyed on board content so they are distinct (board, subset) pairs; only lever is how many subsets the gate is
+  asked (a design/quality question, not identity CPU). Population check owed, after fresh1047:
+  `CPUPOP_NAME=cpupop1043 CPUPOP_BASE=$S8/mtg-i135-keyfix CPUPOP_CAND=$S8/cpu1043/mtg-c2 CPUPOP_RSS_CAP_GB=40 python3 logs/mana-proto-a/fresh1017-prep/cpupopN.py`
+  (use cap 30, 20 workers while sessions live).
+- **Memory agent (restart) RUNNING**: Q1 confirmed A-specific (1 thread: trial p50 1.02 GB vs old 0.26 GB);
+  release-every-100-games 500 games 0 diffs; byte-cap build (c128/c8) under test.
+- **fresh1047 RUNNING** (task bd5n0ucz8, timer ed315fe1): same as fresh1045 on seeds 1518000-1518999; log
+  S8/fresh1047.log.
+- Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
+
 ## Current source and validation
 
 Published host fix **205074f8a4063001192b2c766c4503ea4a27f102**, parent7589.

@@ -1,0 +1,52 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-13T17:06:44.935240+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i135-keyfix",
+  "binary_sha256": "777a527e257ba2c32efdbc9ce542bb94fd01449376bb32c1c41ac54dc0cf82ef",
+  "targets": [
+    "AccomplishedAlchemist:1517127",
+    "AccomplishedAlchemist:1517153",
+    "AccomplishedAlchemist:1517399",
+    "EldraziDisplacerFlicker:1517114"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__AccomplishedAlchemist_1517127_d8b0": {
+      "wt": 4,
+      "digest": "c9d1da16b183199e"
+    },
+    "trial__AccomplishedAlchemist_1517127_d8b0": {
+      "wt": 4,
+      "digest": "c9d1da16b183199e"
+    },
+    "old__AccomplishedAlchemist_1517153_d8b0": {
+      "wt": 3,
+      "digest": "704b86dba784abc5"
+    },
+    "trial__AccomplishedAlchemist_1517153_d8b0": {
+      "wt": 3,
+      "digest": "704b86dba784abc5"
+    },
+    "old__AccomplishedAlchemist_1517399_d8b0": {
+      "wt": 5,
+      "digest": "51245a71d4d174f9"
+    },
+    "trial__AccomplishedAlchemist_1517399_d8b0": {
+      "wt": 5,
+      "digest": "004b5f0bb7294cf8"
+    },
+    "old__EldraziDisplacerFlicker_1517114_d8b0": {
+      "wt": 4,
+      "digest": "f32608ef025ddd46"
+    },
+    "trial__EldraziDisplacerFlicker_1517114_d8b0": {
+      "wt": 5,
+      "digest": "f71fd8f3d09d8054"
+    }
+  },
+  "cli_banners": 8,
+  "completed_utc": "2026-12-13T18:24:08.114621+00:00"
+}

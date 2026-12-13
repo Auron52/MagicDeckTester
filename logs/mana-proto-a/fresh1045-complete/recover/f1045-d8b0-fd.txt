@@ -1,0 +1,1 @@
+[fd-diverge] seed=1517114 job=trial__EldraziDisplacerFlicker_1517114_d8b0 gi=0 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=none blind_salt=-1
