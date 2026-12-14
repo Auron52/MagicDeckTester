@@ -20,10 +20,14 @@ live-job lists and next actions.
   deltas are in `logs/mana-proto-a/fresh1059-complete/pooled-eight.json` and
   the decision memo is `docs/design/mana-proto-a-validation-status-2026-12-14.md`.
 - Of fresh1059's seven later A games, Cyclone 1523884 recovers at d8/b0.
-  The other six, all AccomplishedAlchemist, are running in a two-slot replay
-  `S8/recover1019-f1059b/` (engine PID 441423 at 06:59 UTC). Do not cancel;
-  verify terminal engine exit, two CLI banners per game, all 12 win/unit
-  receipts and FD lines, then archive the results and update the memo.
+  The two-slot replay of the other six, all AccomplishedAlchemist, exited
+  137 at its 16 GiB memory cap after two hours with zero completed games;
+  its failed-attempt receipts are archived at
+  `logs/mana-proto-a/fresh1059-complete/recover/f1059b-2worker-cap16/`.
+  An A-only, one-worker, 30 GiB sequential retry is now running at
+  `S8/recover1019-f1059b-trial30/`, started 07:37 UTC, engine PID 478485
+  at launch. Do not cancel. Verify its terminal engine exit, six CLI banners,
+  six win/unit receipts and FD lines, then archive results and update the memo.
   EDF 1523110 is a separate A-only win at play and d8/b0, archived at
   `logs/mana-proto-a/fresh1059-complete/recover/f1059c/`.
 - The complete Alchemist fresh1059 slice uses 2.123× original CPU for 1.014×
@@ -45,7 +49,7 @@ live-job lists and next actions.
   the node-level counts cannot isolate the T3 H4 pass. Receipts:
   `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/shapes/`.
 
-**Next:** finish and archive the six Alchemist d8/b0 replays, recheck the
+**Next:** watch and archive the six A-only Alchemist d8/b0 replays, recheck the
 strict adoption gates, and present the evidence to the user. The pooled
 no-worse-deck gate currently fails on JumboCactuar and Cyclone, so hold
 adoption. Keep the shared branch unchanged. Run

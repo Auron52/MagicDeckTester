@@ -615,8 +615,21 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   9 better / 58 tie / 2 worse decks over 8,000 seeds per arm per deck:
   JumboCactuar +2, UnpredictableCyclone +1; NivMizzetCombo is now −1.
   Mixed-binary pooled CPU ratio 1.07131. Cyclone's later game recovers at
-  d8/b0; six Alchemist later games remain in live recovery. Strict adoption
+  d8/b0; six Alchemist later games still require recovery verdicts. Strict adoption
   bar still fails on the two pooled worse decks.
+- **Fresh1059 Alchemist d8/b0 memory cap and retry (2026-12-14 ~07:38 UTC):**
+  `S8/recover1019-f1059b/` submitted both arms of six later seeds on frozen
+  i137 at depth 8/unlimited. The first pair stayed in flight for two hours;
+  engine exit 137 at its 16 GiB RSS cap, zero game rows, 12 CLI banners.
+  Archive: `logs/mana-proto-a/fresh1059-complete/recover/f1059b-2worker-cap16/`.
+  The A-only jobs are now running sequentially with one worker and a 30 GiB
+  cap, same i137 source/binary and exact original A templates, in
+  `S8/recover1019-f1059b-trial30/` (engine PID 478485 at launch).
+  Runner script `S8/recover1019-f1059b-trial30-run.py`; do not cancel.
+  Terminal check: engine exit, six CLI banners, six `.wins` and `.units`,
+  FD lines, verdict versus original play-setting win turn. Archive receipts
+  and update the memo/handoff. If this cap also aborts, classify as
+  inconclusive, not a game loss.
 
 ## Current source and validation
 

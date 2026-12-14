@@ -38,7 +38,10 @@ is complete on seeds 1523000–1523999: 5 better / 62 tied / 2 worse decks,
 Its nine forecast-divergence seeds all occur in both arms. Cyclone 1523884's
 A loss (T5→T6) recovers to T5 in both arms
 at depth 8/unlimited, with different play digests; the [replay receipt](../../logs/mana-proto-a/fresh1059-complete/recover/f1059a/report.md)
-is archived. Six AccomplishedAlchemist later games are being replayed.
+is archived. The first [two-worker Alchemist replay](../../logs/mana-proto-a/fresh1059-complete/recover/f1059b-2worker-cap16/report.md)
+hit its 16 GiB RSS cap after two hours without completing a game. An A-only,
+one-worker 30 GiB replay of the six later seeds is running; until it finishes,
+their unlimited-depth recovery status is unverified.
 EDF seed 1523110 is a separate A gain: original is unwon by turn 8 and A wins
 on turn 8 at play settings, and the [depth-8/unlimited replay](../../logs/mana-proto-a/fresh1059-complete/recover/f1059c/report.md)
 retains the same result with no forecast divergence. This is a held-out
