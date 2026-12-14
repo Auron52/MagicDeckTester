@@ -30,6 +30,7 @@
 
 namespace duel
 {
+wire::json PublicScalarsOf(const GameState& s);
 wire::json PublicHandStampsOf(const GameState& s, bool known, bool reveal_hand);
 void ApplyPublicHandStamps(GameState& s, const wire::json& j, bool hand_revealed);
 }
@@ -288,6 +289,28 @@ TEST_CASE("duel NC: the model of the active side keeps only the counts of its ha
     CHECK(ma.m1_hand[0] == 3);
     CHECK(ma.combat_hand[0] == h.back().m_number);                // one combat arrival, named on the model's hand
     CHECK(ma.combat_hand[1] == 0);
+}
+
+TEST_CASE("duel NC: public scalar export drops private plan pins like the in-process model")
+{
+    GameState a = StateNc({ "Forest", "Island" }, 0);
+    GameState b = a;
+    a.scripted_echo = 3;
+    a.scripted_tectonic_keep = 7;
+    a.scripted_attack_put = 2;
+    b.scripted_echo = 9;
+    b.scripted_tectonic_keep = 1;
+    b.scripted_attack_put = 4;
+
+    const duel::wire::json exported_a = duel::PublicScalarsOf(a);
+    const duel::wire::json exported_b = duel::PublicScalarsOf(b);
+    CHECK(exported_a == exported_b);
+    const duel::wire::json& gs = exported_a.at("gs");
+    CHECK(gs.at("scripted_echo").get<int>() == GameState{}.scripted_echo);
+    CHECK(gs.at("scripted_tectonic_keep").get<int>() == GameState{}.scripted_tectonic_keep);
+    CHECK(gs.at("scripted_attack_put").get<int>() == GameState{}.scripted_attack_put);
+    CHECK(gs.at("turn_number").get<int>() == a.turn_number);
+    CHECK(a.scripted_echo == 3);   // export never mutates the real state
 }
 
 TEST_CASE("duel NC: split hand stamps respect a viewer's Telepathy and remap only hidden cards")
