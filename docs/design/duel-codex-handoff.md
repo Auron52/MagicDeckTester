@@ -1018,3 +1018,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   sequence before the M1 two-window gate can be called passed.
 * At this checkpoint K A/B has K8 1198/1199, K4 635/1199, K1 0; Telepathy has 17 TP and 1 NO `.wins`. Both
   M1 Force gates and the S1 build remain live. No final comparison or landing verdict changed.
+
+## 53. Codex continuation (2026-12-14 13:08 UTC)
+
+* The M1 replay now has a separate strict post-run trace scan. `m1forcesurvival/replay/scan_two_windows.py` requires
+  the replay's `ALL.DONE`, ten `.wins` files and both side JSON traces for every manifest job. It extracts actually
+  selected `window after-cast: Force of Vigor ...` responses and reports the first later **logged generic window**
+  in the same game/round/active side. It labels a match only as a candidate for manual trace review; an empty result
+  means the real two-window gate is unmet. `py_compile` and `bash -n` passed, and a preflight correctly refused the
+  unfinished replay. The separate watcher `scan_after.sh` is live as PID 672321, awaiting PID 665709's replay
+  `ALL.DONE`; it writes `analysis.txt` and `analysis.DONE` after completion.
+* The Telepathy agreement batch is still active: PID 546740 is using both assigned threads and its stderr had
+  advanced through round 8 of `NO__cyclone__e000_g19` at 13:06. The exact completion count was 17 TP and 1 NO.
+  K A/B was also live with K4 663/1199. These remain partial evidence; no final verdict or landing followed.
