@@ -929,3 +929,49 @@ reviewed/ported and the tracked source stamp updated. A waiting build may acquir
 the lock, release it while reporting SOURCE_HOLD, then rejoin flock after the
 hold is removed; other owners are not blocked by this proof work. That is
 intentional, not completion.
+
+### Narrow proof repair frozen for validation, 2026-12-14 04:50 UTC
+
+The final common repair is committed as17190838e plus428a91ec7, reviewed by
+root/CG/standby, and source-frozen at HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728.
+This review permits testing; it is not adoption or performance evidence.
+Both identity folds now run on completed served lists AFTER all axes and AFTER
+the positional memo bodies. Memos retain unfolded lists, so a fold from an
+ordinary context cannot leak into a foreign context through a cache hit.
+Active lazy layouts or any eager witness of the seven lazy families decline
+the whole list. Ordinary hand casts only, static/runtime no-breakpoint checks,
+receipt restoration per trial, and explicit installed-frame/observer/pointer
+standdowns replace the old broad terminal-board proof. Actual work stays charged.
+The required real Orchard sweep before every Reclamation is included.
+
+Release built PASS27/27 and was saved immutably as
+`build/scratch/claude-orchard/mtg-codex22-release` at04:29:06UTC. Detached one-slot
+source/unit queue4009313 is now compiling75/410 unit actions; focused/full units
+are pending. Root approved TEST-ONLY correction d1181f09a before the RFX unit
+translation unit began: absent Ornithopter becomes implemented Soul Warden.
+Exact audit, test hash and mixed-build timing are in handoff12; production407
+and the saved Release binary are unchanged. PGO4010567 waits UNIT_PASS without
+holding a lock, then joins BIG for full-affinity training. Existing old-heldout
+queue3974924 remains WAITING BIG. No running simulation was restarted/canceled.
+
+The fresh 62-job pool (40heldout arms plus22 unchanged regression rows), eight
+separately attributed branch-census partitions, strict comparison scripts and
+fresh d8 proof preparation/check are ready but NOT launched. Every slower
+searched case from all three comparisons must recover at d8/b0 against every
+reference alias; full result coverage is mandatory. No previous arm's savings
+are carried forward. A short fresh Hinata g39 diagnostic finished T5/35,534units
+but both identity folds compared0/dropped0, so it supplies no activation or
+savings evidence. The current guards remain intact pending actual measurements.
+
+Primary detached ownership timers4034568 (30minutes) and4034569 (separate2hours)
+have verified five-second heartbeats; observer session89988 is active. Shared
+Codex standby continues acknowledged coverage. Detached-session survival across
+agent interruption was tested, but closed-host/conversation continuation is not
+verified. Current exact processes/commands/waiters and superseding live state are
+in `logs/orchard-recover/handoff12-codex.md`; inherited b17 engine3596487 remains
+protected. Global reference scan PASS209 and safe-wrapper single-tree PASS
+allowed removal only of obsolete orchard-verify; required orchard-old remains.
+
+Root integration must add the Triple-only upkeep-response/native-priority
+foreign-context guards and audit its additional physical cast-source fields.
+Those symbols do not exist on this isolated source and were not added here.
