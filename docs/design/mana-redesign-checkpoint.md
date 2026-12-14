@@ -409,6 +409,13 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   candidate quality regression
   against the frozen baseline and must be explained or fixed before cherry-picking; it does
   not affect the A-vs-original paired difference on that seed. The q1 sample is incomplete.
+- **fresh1055 completed-deck CPU census (2026-12-14 03:41 UTC):** the 68 fully completed decks
+  account for 91,312,484 ms original and 97,961,536 ms A thread CPU, ratio 1.07282.
+  Hinata's two c69 jobs are excluded, so this is not the final 69-deck ratio. Per-deck A/original
+  ratios: Elves 1.2535, EDF 1.3803, AccomplishedAlchemist 1.1361, Bruna 1.2099,
+  JumboCactuar 1.2705 and NivMizzetCombo 1.1084. This census reads the 200 complete chunk
+  rows per deck from the still-running `S8/fresh1055/batch.out`; the final `result.json` will
+  replace it after Hinata completes.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation
