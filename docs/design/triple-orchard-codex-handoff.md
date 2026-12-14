@@ -84,9 +84,13 @@ Codex `/root` owns Triple Triad and coordination; `/root/orchard_hinata_stuffy_2
 `orchard-recover-claude`; `/root/orchard_creature_giving` owns only `cg-orchard-claude`.
 Do not edit those workers' files from the coordinating worktree. PRIMARY remains untouched.
 The concrete Codex goal is active. `/root/continuity_backup` verified repository access and
-acknowledged standby coverage for all three owners. Root's live yielded timer (exec cell 194,
-rearmed and verified at 03:02 UTC; prior cells 7/105 terminated)
-checks status every 29 minutes and separately notifies every two hours; the standby has its
+acknowledged standby coverage for all three owners. Root replaced live cell 194
+at 04:00 UTC when its second expected record was absent: detached timer PID
+**4019788**, script `rb/codex-root-status-timer.py`, log
+`rb/codex-root-status-timer.log`, verified live observer **exec cell 305 / session
+45334**. Old cell 194 was terminated only after replacement verification.
+The timer checks status every 29 minutes and separately notifies every two hours;
+the standby has its
 own verified 30-minute timer (current exec cell 70, rearmed at 03:04 UTC). These timers require an active host session. No exposed tool
 can create an automation to wake a closed conversation, so closed-session continuation is
 unavailable; the owners must keep their turns active through completion.
