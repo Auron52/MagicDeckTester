@@ -139400,6 +139400,15 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
         g_fsl_emul_heuristic_commit = emul_prev;
         const bool held_verified = ln.win_turn <= max_turns && ln.win_turn <= state.turn_number + com - 1;
         const bool take = l2.win_turn < cd_defer.win1 && !(held_verified && ln.win_turn <= l2.win_turn);
+        if (p17::On())
+        {
+            std::fprintf(stderr,
+                         "[p17-cd] T%d first=%d held=%d/c%d second=%d/c%d take=%d budget=%lld/%lld over=%d\n",
+                         state.turn_number, cd_defer.win1, ln.win_turn, com, l2.win_turn, c2, take ? 1 : 0,
+                         budget != nullptr ? budget->Used() : 0LL,
+                         budget != nullptr ? budget->Limit() : 0LL,
+                         budget != nullptr && budget->Overrun() ? 1 : 0);
+        }
         if (devseqstats::On())
         {
             devseqstats::g_cd_run.fetch_add(1, std::memory_order_relaxed);
