@@ -1,0 +1,310 @@
+{
+ "utc": "2026-12-14T13:21:38.984694+00:00",
+ "status": "FOUR_NORMAL_MATCHED_PHYSICAL_GAMES",
+ "turn_digest_units_equal": true,
+ "jobs": [
+  {
+   "name": "hinata_ho_d5_s7007__ns_diag_gi129",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 7136,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   },
+   "game_index": 129
+  },
+  {
+   "name": "hinata2hg_ho_d5_s7007__pay_diag_gi14",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 7021,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 14
+  },
+  {
+   "name": "hinata_smoke_d5_s1001_diag_gi24",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 1025,
+   "budget_ms": 30,
+   "weight": 5030,
+   "game_index": 24
+  },
+  {
+   "name": "hinata_smoke_d5_s1001_diag_gi46",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 1047,
+   "budget_ms": 30,
+   "weight": 5030,
+   "game_index": 46
+  }
+ ],
+ "arms": {
+  "jemalloc-sparse": {
+   "receipts": {
+    "hinata_ho_d5_s7007__ns_diag_gi129": {
+     "played": 1,
+     "avg": "7.0000",
+     "digest": "3beae4cf40c94be8",
+     "units": 5787261
+    },
+    "hinata2hg_ho_d5_s7007__pay_diag_gi14": {
+     "played": 1,
+     "avg": "8.0000",
+     "digest": "26a80b8e1f6c0c68",
+     "units": 78981
+    },
+    "hinata_smoke_d5_s1001_diag_gi46": {
+     "played": 1,
+     "avg": "5.0000",
+     "digest": "c0a6f6b67e158c8a",
+     "units": 1457959
+    },
+    "hinata_smoke_d5_s1001_diag_gi24": {
+     "played": 1,
+     "avg": "5.0000",
+     "digest": "807fe55b5a79313b",
+     "units": 124640
+    }
+   },
+   "wins": {
+    "hinata_ho_d5_s7007__ns_diag_gi129": "129 7 82faa9bb9ad98880\n",
+    "hinata2hg_ho_d5_s7007__pay_diag_gi14": "14 8 f8e10a307984aa21\n",
+    "hinata_smoke_d5_s1001_diag_gi24": "24 5 a2d206f950866e73\n",
+    "hinata_smoke_d5_s1001_diag_gi46": "46 5 c0145d97d99b2cc9\n"
+   },
+   "peak_committed_sample": {
+    "utc": "2026-12-14T12:11:57.701066+00:00",
+    "rss_kib": 3585628,
+    "swap_kib": 0,
+    "committed_kib": 3585628,
+    "host_available_kib": 15611260,
+    "host_swap_free_kib": 24616284,
+    "heap_profiles": 13
+   },
+   "last_sample": {
+    "utc": "2026-12-14T12:44:52.937581+00:00",
+    "rss_kib": 1086760,
+    "swap_kib": 0,
+    "committed_kib": 1086760,
+    "host_available_kib": 17915960,
+    "host_swap_free_kib": 24617140,
+    "heap_profiles": 560
+   },
+   "provenance": {
+    "kind": "jemalloc",
+    "command": [
+     "/workspaces/MagicDeckTester/build/scratch/claude-orchard/mtg-codex23-pgo",
+     "--batch",
+     "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex24-memory/manifest.json",
+     "--threads",
+     "2",
+     "--resume",
+     "--game-log-dir",
+     "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex24-memory/jemalloc-sparse/w"
+    ],
+    "binary_sha256": "5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7",
+    "manifest_sha256": "b5781fa18f5866b62b5609af37dc173e1d79b631c625477676ba448993e29054",
+    "diagnostic_env": {
+     "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+     "MALLOC_CONF": "prof:true,prof_gdump:false,prof_final:true,lg_prof_sample:20,lg_prof_interval:35,prof_prefix:/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex24-memory/jemalloc-sparse/profiles/heap",
+     "MTG_ENUM_HIWATER_KB": "65536",
+     "MTG_PLAN_POOL_STATS": "1",
+     "MTG_RSS_CAP_GB": "8"
+    },
+    "affinity": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31
+    ],
+    "limits": {
+     "process_committed_kib": 6291456,
+     "host_available_kib": 1048576,
+     "host_swap_free_kib": 8388608
+    },
+    "authority": "Root-approved bounded allocator diagnostic; exact-owned resource management only",
+    "quality_union": false
+   }
+  },
+  "libc-sparse": {
+   "receipts": {
+    "hinata_ho_d5_s7007__ns_diag_gi129": {
+     "played": 1,
+     "avg": "7.0000",
+     "digest": "3beae4cf40c94be8",
+     "units": 5787261
+    },
+    "hinata2hg_ho_d5_s7007__pay_diag_gi14": {
+     "played": 1,
+     "avg": "8.0000",
+     "digest": "26a80b8e1f6c0c68",
+     "units": 78981
+    },
+    "hinata_smoke_d5_s1001_diag_gi46": {
+     "played": 1,
+     "avg": "5.0000",
+     "digest": "c0a6f6b67e158c8a",
+     "units": 1457959
+    },
+    "hinata_smoke_d5_s1001_diag_gi24": {
+     "played": 1,
+     "avg": "5.0000",
+     "digest": "807fe55b5a79313b",
+     "units": 124640
+    }
+   },
+   "wins": {
+    "hinata_ho_d5_s7007__ns_diag_gi129": "129 7 82faa9bb9ad98880\n",
+    "hinata2hg_ho_d5_s7007__pay_diag_gi14": "14 8 f8e10a307984aa21\n",
+    "hinata_smoke_d5_s1001_diag_gi24": "24 5 a2d206f950866e73\n",
+    "hinata_smoke_d5_s1001_diag_gi46": "46 5 c0145d97d99b2cc9\n"
+   },
+   "peak_committed_sample": {
+    "utc": "2026-12-14T12:48:41.317715+00:00",
+    "rss_kib": 3578880,
+    "swap_kib": 0,
+    "committed_kib": 3578880,
+    "host_available_kib": 15884696,
+    "host_swap_free_kib": 24617184,
+    "heap_profiles": 0
+   },
+   "last_sample": {
+    "utc": "2026-12-14T13:20:29.918837+00:00",
+    "rss_kib": 3156148,
+    "swap_kib": 0,
+    "committed_kib": 3156148,
+    "host_available_kib": 15800244,
+    "host_swap_free_kib": 24617708,
+    "heap_profiles": 0
+   },
+   "provenance": {
+    "kind": "libc",
+    "command": [
+     "/workspaces/MagicDeckTester/build/scratch/claude-orchard/mtg-codex23-pgo",
+     "--batch",
+     "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex24-memory/manifest.json",
+     "--threads",
+     "2",
+     "--resume",
+     "--game-log-dir",
+     "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex24-memory/libc-sparse/w"
+    ],
+    "binary_sha256": "5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7",
+    "manifest_sha256": "b5781fa18f5866b62b5609af37dc173e1d79b631c625477676ba448993e29054",
+    "diagnostic_env": {
+     "MTG_ENUM_HIWATER_KB": "65536",
+     "MTG_PLAN_POOL_STATS": "1",
+     "MTG_RSS_CAP_GB": "8"
+    },
+    "affinity": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31
+    ],
+    "limits": {
+     "process_committed_kib": 6291456,
+     "host_available_kib": 1048576,
+     "host_swap_free_kib": 8388608
+    },
+    "authority": "Root-approved bounded allocator diagnostic; exact-owned resource management only",
+    "quality_union": false
+   }
+  }
+ },
+ "artifact_sha256": {
+  "jemalloc-sparse/w/hinata_ho_d5_s7007__ns_diag_gi129.wins": "dc345df831617e2fa184c6ec70dd97498c1e373583808539e1874a8010212526",
+  "jemalloc-sparse/w/hinata2hg_ho_d5_s7007__pay_diag_gi14.wins": "780e8f3770b3e89f7331399a97a06d25fd9dbe787385d5eada4bcba07b73af99",
+  "jemalloc-sparse/w/hinata_smoke_d5_s1001_diag_gi24.wins": "4ec6fe34c64834a78ccd25e928bcdc6ead6ab031ab7d7022189ff7d5906abb46",
+  "jemalloc-sparse/w/hinata_smoke_d5_s1001_diag_gi46.wins": "b9572d5b7488a0a39c9cf22ba9e743b79e6f3c8751f59c2bbaa98255bec92484",
+  "jemalloc-sparse/out.txt": "923dcc4b318d0a688c742ebd87f19121272bfc749f660dd0f3fbbc8ee48517c7",
+  "jemalloc-sparse/err.txt": "1a8926b196776457a42a172a3524e50eb61c1bbb588e3deb4f55f58ed2066a97",
+  "jemalloc-sparse/memory.jsonl": "fa1ee8b981dbc8a1287c5f0134e6e818ad9009d6b51b8dff8615794acef050ab",
+  "jemalloc-sparse/maps.txt": "12059229814ecb3365d6f27869aa2f82dfd5b57ff4b3e8d28de844384be05b87",
+  "jemalloc-sparse/provenance.json": "48cefcd2a5bb5707a5e8e804c74e4d4af9df3760d060e3b82175fb8c7747e958",
+  "jemalloc-sparse/status.jsonl": "b4271a007a96800767e90c7c4426402e7ed8de2a520265871f75be734a2891f7",
+  "jemalloc-sparse/DONE": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+  "libc-sparse/w/hinata_ho_d5_s7007__ns_diag_gi129.wins": "dc345df831617e2fa184c6ec70dd97498c1e373583808539e1874a8010212526",
+  "libc-sparse/w/hinata2hg_ho_d5_s7007__pay_diag_gi14.wins": "780e8f3770b3e89f7331399a97a06d25fd9dbe787385d5eada4bcba07b73af99",
+  "libc-sparse/w/hinata_smoke_d5_s1001_diag_gi24.wins": "4ec6fe34c64834a78ccd25e928bcdc6ead6ab031ab7d7022189ff7d5906abb46",
+  "libc-sparse/w/hinata_smoke_d5_s1001_diag_gi46.wins": "b9572d5b7488a0a39c9cf22ba9e743b79e6f3c8751f59c2bbaa98255bec92484",
+  "libc-sparse/out.txt": "a103c4c58a57ea110a54da9c59751856462df9f5a2f6aec4eb3766b1693d006c",
+  "libc-sparse/err.txt": "0216744ff4ea9682988799bde79dc3aab911e91bac7bf917067272848a3d8900",
+  "libc-sparse/memory.jsonl": "4235223f8293074bc9dfef8fdfd0df96730fda8924c18931c1ed77afa028fef9",
+  "libc-sparse/maps.txt": "f2cb69aa0c4bb1bb9b2f3160c81e5500ddaf4b6922bfd18a460346538fb0e6a1",
+  "libc-sparse/provenance.json": "114ea16605ffce2e6d275c7230e687d37d57cfb17d070edfe2607a45f8f4b423",
+  "libc-sparse/status.jsonl": "d0a0d3431bbe8f5d190f1e57a108ecd596b80695c325fb456e09fff567e3ff13",
+  "libc-sparse/DONE": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+ },
+ "limits": "Diagnostic only; allocator sampling changes overhead and phase overlap. No wall/CPU performance verdict, no full quality/census verdict; diagnostics excluded from validation union."
+}

@@ -1056,3 +1056,28 @@ At 12:44:54 UTC the jemalloc probe completed all four physical games normally
 The matched comparison is pending. H/S quality remains unqueued while root's
 viewer landing/full smoke has priority. Current detailed receipts and continuation
 instructions are in handoff14 and its next ownership checkpoint.
+
+### Matched allocator diagnostic completed, 2026-12-14 13:20 UTC
+
+Both four-game arms completed normally (DONE0), and the strict comparator
+confirmed identical physical win rows, turns, play digests and search units for
+all four literal games. The result and artifact hashes are preserved in
+`logs/orchard-recover/codex24-memory-comparison.json`; current continuation is
+`logs/orchard-recover/handoff16-codex.md`. Source407 and immutablePGO5d7b6af5
+remain frozen. This diagnostic is excluded from the quality union and census.
+
+The sampled process peaks were effectively equal: jemalloc3,585,628KiB versus
+libc3,578,880KiB RSS+swap, with zero swap. Last samples were1,086,760KiB and
+3,156,148KiB respectively, showing different physical retention shapes while
+leaving the large live peak intact. Breakpoint enumeration and its Plan copies,
+Orchard prefixes and subdecision axes dominate the sampled-live allocations;
+the earlier3,385,083,537byte estimate and262,838plan/~1,759,234KiB single list
+remain the concrete allocation findings. No CPU/wall adoption claim follows.
+
+Root reviewed the next fourworker/full-affinity strategy, retaining the14GiB
+RSS+swap guard/reserves and unchanged source/default cache budgets. The runner
+requires the engine to acknowledge all297 saved records/3jobs, actual jemalloc
+maps, and frozen-input verification after normal exit. The original56remaining
+jobs/22,870games and all later strict quality, slower-game d8/b0 and fresh census
+gates remain required. H/S is still UNQUEUED until root coordinates it after
+the viewer landing/full smoke. No GT is accepted and no recovery is declared.

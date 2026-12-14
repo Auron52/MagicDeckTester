@@ -117,3 +117,38 @@ comparison and rootviewer BIGsmoke. Root requested exactly one additional
 provenance invariant: verify(audit) again after normal child end. Added that call
 before normal result evidence, with POSTRUN_FROZEN_INPUTS_VERIFIED status; syntax
 and boundary selftests pass. No other guard expansion. Still NO queue or launch.
+
+## Matched diagnostic normal completion — 2026-12-14 13:20:31 UTC
+
+Own exact-chain observer19 delivered CHAIN_TERMINAL/DONE0 from waiter63807;
+both arm DONE files and chain.DONE contain0. Libc launcher50180/guard50192/
+engine50197 and chain35996 finished normally; no signal or duplicate run.
+`python3 $S/codex24-memory/compare.py` PASSED
+FOUR_NORMAL_MATCHED_PHYSICAL_GAMES. Four physical wins files are byte-equal;
+played/turn/aggregate digest/units match, no abandonment:
+
+| Physical game | Turn | Aggregate digest | Units |
+| --- | ---: | --- | ---: |
+| Hinata ns seed7136 gi129 | 7 | 3beae4cf40c94be8 | 5,787,261 |
+| Hinata2HG pay seed7021 gi14 | 8 | 26a80b8e1f6c0c68 | 78,981 |
+| Hinata smoke seed1025 gi24 | 5 | 807fe55b5a79313b | 124,640 |
+| Hinata smoke seed1047 gi46 | 5 | c0a6f6b67e158c8a | 1,457,959 |
+
+Peak sampled RSS+swap: jemalloc3,585,628KiB versus libc3,578,880KiB, swap0 in
+both. Last sample: jemalloc1,086,760KiB versus libc3,156,148KiB. This is evidence
+of different physical retention shapes, NOT proof jemalloc removes the large
+live peak. Sparse live estimate3,385,083,537bytes is dominated by breakpoint
+enumeration/Plan copies/Orchard prefixes/subdecision axes; measured single
+262,838plan breakpoint list~1,759,234KiB. Do not claim all memory is caches,
+a compiler bug, or a wall/CPU improvement. Diagnostics remain excluded from
+quality/census/performance adoption evidence.
+
+Exact hashed receipts/maps/provenance/memory peaks are in
+`$S/codex24-memory/comparison.json` and tracked copy
+`codex24-memory-comparison.json` beside this handoff. Source407 and binary5d7b
+reverified after comparison; frozen inputs unchanged. Active job registry retires
+only these normally completed diagnostic processes. Owner timers62438/39 remain;
+observer19 now watches timer fires. No long H/S engine active. Next: root's final
+fourworker strategy/BIG coordination after its viewer landing smoke, THEN explicit
+R4 launch with exact waiter/maps/resume receipt and tracked checkpoint. R4 remains
+UNQUEUED; census/d8 followups remain unlaunched. All other gates remain unfinished.
