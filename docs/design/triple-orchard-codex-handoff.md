@@ -1,5 +1,19 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## First adaptive bottoming wave active — 2026-12-14 21:33 UTC
+
+Actual native log starts sub-refine wave1 at8693s:398,465batches, r_batch8.
+At8701s monitor rollsub845,618, split94/752 and journal3299694/0s old,
+all smaller-hand floor sides still844,866/844,866; spec7=180,934, idle0%.
+The apparent2rollouts/s monitor value spans the300s reporting window; this
+wave was only8seconds old, so it is not evidence of sub-table starvation.
+Default flip_eps0.1 retained; the printed0.2 price is counterfactual only,
+not an authorized or applied table/recipe change. Candidate absent, overall
+phase remains floor until sub-tables converge. No terminal, guard, acceptance
+or ETA claim. Progress1060 completed normally on actual subwave transition;
+canonical completion944 and generator212981/213060 remain active. Native
+inputs unchanged; root sole active owner, timers/next actions as below.
+
 ## Initial sample coverage complete — 2026-12-14 21:28 UTC
 
 Actual8401s native monitor: all2,454,776 seven-card sides sampled at the
