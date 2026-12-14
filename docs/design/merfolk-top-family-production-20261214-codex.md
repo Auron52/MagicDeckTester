@@ -1,5 +1,18 @@
 # Merfolk top-cast grouping repair
 
+Revised grouping gate completed normally14:58:11; independent audit14:58:32
+verified all504 physical pairs and frozen source/cards/apparatus. Merfolk500:
+499wins each, same one nonwin, no slower/faster turns, same24GEN5 digest restorations
+and13historical differences. Revised Merfolk results equal the first deletion
+candidate throughout. Triple4: two wins and two nonwins each, all turns/digests
+identical; work counts identical except seed1 uses24fewer units. Both actual child
+environments/full32CPU affinity matched, with two workers per arm. Full5195units/
+3879838assertionsPASS. Audited JSON is merfolk-top-family-multiple-20261214-codex.json.
+This settles the bounded repair check, not broad quality/cost/admission. Next:
+integrate revised grouping into combined candidate and run current official units.
+Earlier full-deletion slowdown remains preserved; no shared landing or generation.
+
+
 Current revision b77410c842 is running the pooled504 gate under
 `build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/`: launcher144780,
 runner144792, completion145037/session85652/cell457. Official default and explicit

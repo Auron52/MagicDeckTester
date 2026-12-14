@@ -1,0 +1,905 @@
+{
+  "audit": {
+    "utc": "2026-12-14T14:58:32.050434+00:00",
+    "scope": "bounded Release development: revised actual-alternative grouping, full current units and matching pooled504 physical pairs; no long-run timing/adoption/generation claim",
+    "source": "eeb8221622e8b8b0903d66d4429f55d28f8f027e",
+    "test": "e6090ad77b85b47cf98d0ea9407ea9639cd43fcb",
+    "full_units": 5195,
+    "full_assertions": 3879838,
+    "games": 504,
+    "perdeck": {
+      "decks/Merfolk Turns/Merfolk Turns.cod": {
+        "games": 500,
+        "slower": 0,
+        "faster": 0,
+        "turn_delta": 0,
+        "baseline_wins": 499,
+        "candidate_wins": 499
+      },
+      "decks/Triple Triad/Triple Triad.cod": {
+        "games": 4,
+        "slower": 0,
+        "faster": 0,
+        "turn_delta": 0,
+        "baseline_wins": 2,
+        "candidate_wins": 2
+      }
+    },
+    "restored_GEN5": 24,
+    "remaining_GEN5": 13,
+    "rows": [
+      {
+        "name": "merfolkturns_smoke_d3_s1001",
+        "games": 50,
+        "baseline_wins": 50,
+        "candidate_wins": 50,
+        "differences": [
+          {
+            "gi": 43,
+            "physical_seed": 1044,
+            "baseline": [
+              5,
+              "9761e863fb2011f3"
+            ],
+            "candidate": [
+              5,
+              "e06aebd0a59891b1"
+            ],
+            "baseline_units": 13558,
+            "candidate_units": 13554
+          }
+        ],
+        "slower": [],
+        "faster": [],
+        "turn_changes": 0,
+        "baseline_units": 664286,
+        "candidate_units": 664026,
+        "unit_differences": 6,
+        "vs_first_deletion": [],
+        "restored_GEN5": [
+          43
+        ],
+        "remaining_GEN5": [
+          {
+            "gi": 17,
+            "archive": [
+              6,
+              "b4376316426ef6d0"
+            ],
+            "candidate": [
+              6,
+              "dd5211d1a684306d"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "merfolkturns_smoke_d5_s1001",
+        "games": 100,
+        "baseline_wins": 100,
+        "candidate_wins": 100,
+        "differences": [
+          {
+            "gi": 43,
+            "physical_seed": 1044,
+            "baseline": [
+              5,
+              "9761e863fb2011f3"
+            ],
+            "candidate": [
+              5,
+              "e06aebd0a59891b1"
+            ],
+            "baseline_units": 29718,
+            "candidate_units": 29714
+          },
+          {
+            "gi": 86,
+            "physical_seed": 1087,
+            "baseline": [
+              5,
+              "9ce4c18e99cf592c"
+            ],
+            "candidate": [
+              5,
+              "a9d24fbdbd532e28"
+            ],
+            "baseline_units": 23143,
+            "candidate_units": 23141
+          }
+        ],
+        "slower": [],
+        "faster": [],
+        "turn_changes": 0,
+        "baseline_units": 2990122,
+        "candidate_units": 2989948,
+        "unit_differences": 11,
+        "vs_first_deletion": [],
+        "restored_GEN5": [
+          43,
+          86
+        ],
+        "remaining_GEN5": [
+          {
+            "gi": 17,
+            "archive": [
+              6,
+              "b4376316426ef6d0"
+            ],
+            "candidate": [
+              6,
+              "dd5211d1a684306d"
+            ]
+          },
+          {
+            "gi": 65,
+            "archive": [
+              6,
+              "29f4884375ac73db"
+            ],
+            "candidate": [
+              6,
+              "08fdbde7fecfc691"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d3_s2002",
+        "games": 50,
+        "baseline_wins": 50,
+        "candidate_wins": 50,
+        "differences": [
+          {
+            "gi": 9,
+            "physical_seed": 2011,
+            "baseline": [
+              5,
+              "7d140f36025f9bef"
+            ],
+            "candidate": [
+              5,
+              "ee64f89629287bba"
+            ],
+            "baseline_units": 10286,
+            "candidate_units": 10286
+          },
+          {
+            "gi": 31,
+            "physical_seed": 2033,
+            "baseline": [
+              4,
+              "779ea0262d130321"
+            ],
+            "candidate": [
+              4,
+              "17041444b0e689aa"
+            ],
+            "baseline_units": 8944,
+            "candidate_units": 8587
+          },
+          {
+            "gi": 41,
+            "physical_seed": 2043,
+            "baseline": [
+              6,
+              "4a636edd1c8d5838"
+            ],
+            "candidate": [
+              6,
+              "48cf08adddafc4ee"
+            ],
+            "baseline_units": 28863,
+            "candidate_units": 10093
+          },
+          {
+            "gi": 42,
+            "physical_seed": 2044,
+            "baseline": [
+              6,
+              "ca96e861fb42f5a2"
+            ],
+            "candidate": [
+              6,
+              "32822e6560b51828"
+            ],
+            "baseline_units": 4587,
+            "candidate_units": 4587
+          }
+        ],
+        "slower": [],
+        "faster": [],
+        "turn_changes": 0,
+        "baseline_units": 855639,
+        "candidate_units": 837462,
+        "unit_differences": 4,
+        "vs_first_deletion": [],
+        "restored_GEN5": [
+          9,
+          31,
+          41,
+          42
+        ],
+        "remaining_GEN5": [
+          {
+            "gi": 4,
+            "archive": [
+              5,
+              "105a29a6fe51b197"
+            ],
+            "candidate": [
+              5,
+              "5fabd79e3cd6868c"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d5_s2002",
+        "games": 150,
+        "baseline_wins": 150,
+        "candidate_wins": 150,
+        "differences": [
+          {
+            "gi": 9,
+            "physical_seed": 2011,
+            "baseline": [
+              5,
+              "7d140f36025f9bef"
+            ],
+            "candidate": [
+              5,
+              "ee64f89629287bba"
+            ],
+            "baseline_units": 10377,
+            "candidate_units": 10377
+          },
+          {
+            "gi": 31,
+            "physical_seed": 2033,
+            "baseline": [
+              4,
+              "779ea0262d130321"
+            ],
+            "candidate": [
+              4,
+              "17041444b0e689aa"
+            ],
+            "baseline_units": 21983,
+            "candidate_units": 21626
+          },
+          {
+            "gi": 41,
+            "physical_seed": 2043,
+            "baseline": [
+              6,
+              "4a636edd1c8d5838"
+            ],
+            "candidate": [
+              6,
+              "48cf08adddafc4ee"
+            ],
+            "baseline_units": 29163,
+            "candidate_units": 38435
+          },
+          {
+            "gi": 42,
+            "physical_seed": 2044,
+            "baseline": [
+              6,
+              "ca96e861fb42f5a2"
+            ],
+            "candidate": [
+              6,
+              "32822e6560b51828"
+            ],
+            "baseline_units": 8105,
+            "candidate_units": 8105
+          },
+          {
+            "gi": 69,
+            "physical_seed": 2071,
+            "baseline": [
+              5,
+              "028f7fa86d09895a"
+            ],
+            "candidate": [
+              5,
+              "a09e694256bd5484"
+            ],
+            "baseline_units": 42219,
+            "candidate_units": 42218
+          },
+          {
+            "gi": 80,
+            "physical_seed": 2082,
+            "baseline": [
+              6,
+              "1cb78e62a64b404d"
+            ],
+            "candidate": [
+              6,
+              "132d47e3ed4ee2b5"
+            ],
+            "baseline_units": 148507,
+            "candidate_units": 183161
+          },
+          {
+            "gi": 149,
+            "physical_seed": 2151,
+            "baseline": [
+              6,
+              "cea0872a41e43b1f"
+            ],
+            "candidate": [
+              6,
+              "abf7308547796295"
+            ],
+            "baseline_units": 76672,
+            "candidate_units": 76776
+          }
+        ],
+        "slower": [],
+        "faster": [],
+        "turn_changes": 0,
+        "baseline_units": 4348585,
+        "candidate_units": 4393184,
+        "unit_differences": 16,
+        "vs_first_deletion": [],
+        "restored_GEN5": [
+          9,
+          31,
+          41,
+          42,
+          69,
+          80,
+          149
+        ],
+        "remaining_GEN5": [
+          {
+            "gi": 4,
+            "archive": [
+              5,
+              "e3563c8c709a1c38"
+            ],
+            "candidate": [
+              5,
+              "ba97ddace0ed1d64"
+            ]
+          },
+          {
+            "gi": 71,
+            "archive": [
+              4,
+              "525ae8d0e1e010f0"
+            ],
+            "candidate": [
+              4,
+              "f30ab35f9e5ea62f"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d5_s3003",
+        "games": 150,
+        "baseline_wins": 149,
+        "candidate_wins": 149,
+        "differences": [
+          {
+            "gi": 20,
+            "physical_seed": 3023,
+            "baseline": [
+              5,
+              "3815c769975b5c2d"
+            ],
+            "candidate": [
+              5,
+              "46bded54baf55312"
+            ],
+            "baseline_units": 39375,
+            "candidate_units": 39369
+          },
+          {
+            "gi": 27,
+            "physical_seed": 3030,
+            "baseline": [
+              6,
+              "bf44a840d4c9eeb5"
+            ],
+            "candidate": [
+              6,
+              "852556ff4f9e73ac"
+            ],
+            "baseline_units": 60974,
+            "candidate_units": 60974
+          },
+          {
+            "gi": 49,
+            "physical_seed": 3052,
+            "baseline": [
+              5,
+              "bf6e04bd3a41bfa4"
+            ],
+            "candidate": [
+              5,
+              "cb7465c173bf1b4b"
+            ],
+            "baseline_units": 18474,
+            "candidate_units": 18476
+          },
+          {
+            "gi": 66,
+            "physical_seed": 3069,
+            "baseline": [
+              6,
+              "a2ec603dec35b092"
+            ],
+            "candidate": [
+              6,
+              "1f5e467113528065"
+            ],
+            "baseline_units": 13805,
+            "candidate_units": 13805
+          },
+          {
+            "gi": 106,
+            "physical_seed": 3109,
+            "baseline": [
+              5,
+              "68800271b30e2319"
+            ],
+            "candidate": [
+              5,
+              "0f9f0bd9fbc5cd41"
+            ],
+            "baseline_units": 12793,
+            "candidate_units": 12793
+          },
+          {
+            "gi": 110,
+            "physical_seed": 3113,
+            "baseline": [
+              7,
+              "363c5006d49f6dc6"
+            ],
+            "candidate": [
+              7,
+              "c88b7d4d7da0337d"
+            ],
+            "baseline_units": 56409,
+            "candidate_units": 56410
+          },
+          {
+            "gi": 129,
+            "physical_seed": 3132,
+            "baseline": [
+              5,
+              "1111a826940a8d51"
+            ],
+            "candidate": [
+              5,
+              "ce3306f4de08cdb8"
+            ],
+            "baseline_units": 15667,
+            "candidate_units": 15667
+          },
+          {
+            "gi": 132,
+            "physical_seed": 3135,
+            "baseline": [
+              6,
+              "3adf79505c83d116"
+            ],
+            "candidate": [
+              6,
+              "fb264facbdcb6ac4"
+            ],
+            "baseline_units": 14363,
+            "candidate_units": 14363
+          },
+          {
+            "gi": 139,
+            "physical_seed": 3142,
+            "baseline": [
+              6,
+              "bab48e21b5cb0158"
+            ],
+            "candidate": [
+              6,
+              "ec2ac6ef6ba65330"
+            ],
+            "baseline_units": 17617,
+            "candidate_units": 12740
+          },
+          {
+            "gi": 145,
+            "physical_seed": 3148,
+            "baseline": [
+              6,
+              "8f33aee4a8514dce"
+            ],
+            "candidate": [
+              6,
+              "b174051cd680a71e"
+            ],
+            "baseline_units": 38337,
+            "candidate_units": 38337
+          }
+        ],
+        "slower": [],
+        "faster": [],
+        "turn_changes": 0,
+        "baseline_units": 3757976,
+        "candidate_units": 3756361,
+        "unit_differences": 11,
+        "vs_first_deletion": [],
+        "restored_GEN5": [
+          20,
+          27,
+          49,
+          66,
+          106,
+          110,
+          129,
+          132,
+          139,
+          145
+        ],
+        "remaining_GEN5": [
+          {
+            "gi": 3,
+            "archive": [
+              7,
+              "16bf9e56a31bc168"
+            ],
+            "candidate": [
+              7,
+              "07357906bfc7f546"
+            ]
+          },
+          {
+            "gi": 4,
+            "archive": [
+              6,
+              "d174503479834345"
+            ],
+            "candidate": [
+              6,
+              "a3ea2a5502b2441d"
+            ]
+          },
+          {
+            "gi": 79,
+            "archive": [
+              5,
+              "6f160d063672e914"
+            ],
+            "candidate": [
+              5,
+              "e57c02b22263ad49"
+            ]
+          },
+          {
+            "gi": 93,
+            "archive": [
+              5,
+              "3257b7bde49bd98b"
+            ],
+            "candidate": [
+              5,
+              "a12a2cd723e6059d"
+            ]
+          },
+          {
+            "gi": 124,
+            "archive": [
+              6,
+              "410433d44d497ac1"
+            ],
+            "candidate": [
+              5,
+              "6f46f693b9c5694d"
+            ]
+          },
+          {
+            "gi": 130,
+            "archive": [
+              6,
+              "4f3b9adbe0d6f4c7"
+            ],
+            "candidate": [
+              5,
+              "6ba344ed200088e6"
+            ]
+          },
+          {
+            "gi": 143,
+            "archive": [
+              5,
+              "2c52ac5525ecd2e0"
+            ],
+            "candidate": [
+              5,
+              "efeaa7488ea81843"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "s8_g7",
+        "games": 1,
+        "baseline_wins": 1,
+        "candidate_wins": 1,
+        "differences": [],
+        "slower": [],
+        "faster": [],
+        "turn_changes": 0,
+        "baseline_units": 9137549,
+        "candidate_units": 9137549,
+        "unit_differences": 0
+      },
+      {
+        "name": "s1_g0",
+        "games": 1,
+        "baseline_wins": 1,
+        "candidate_wins": 1,
+        "differences": [],
+        "slower": [],
+        "faster": [],
+        "turn_changes": 0,
+        "baseline_units": 3994752,
+        "candidate_units": 3994728,
+        "unit_differences": 1
+      },
+      {
+        "name": "s2_g1",
+        "games": 1,
+        "baseline_wins": 0,
+        "candidate_wins": 0,
+        "differences": [],
+        "slower": [],
+        "faster": [],
+        "turn_changes": 0,
+        "baseline_units": 527063,
+        "candidate_units": 527063,
+        "unit_differences": 0
+      },
+      {
+        "name": "s6_g5",
+        "games": 1,
+        "baseline_wins": 0,
+        "candidate_wins": 0,
+        "differences": [],
+        "slower": [],
+        "faster": [],
+        "turn_changes": 0,
+        "baseline_units": 727079,
+        "candidate_units": 727079,
+        "unit_differences": 0
+      }
+    ],
+    "nonwin_scoring": "0andnegative both nonwins, worse than all positive turns",
+    "note": "Frozen source/cards/apparatus verified. Historical GEN5 only context, not full old-global-cards parity. No broad quality/cost/adoption/generation claim."
+  },
+  "receipt": {
+    "owner": "/root",
+    "pid": 144792,
+    "head": "b77410c842af2f53f684769764af292dc4d99ea2",
+    "started": "2026-12-14T14:40:09.404171+00:00",
+    "trees": {
+      "src": "eeb8221622e8b8b0903d66d4429f55d28f8f027e",
+      "test": "e6090ad77b85b47cf98d0ea9407ea9639cd43fcb"
+    },
+    "input_hashes": {
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/mtg-nativefold-v5": "4f958fb0002e00b47ce8120e4e10b390bf86a48f76211e261f4561c368c8801e",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/manifest.json": "20608eac4b78136e57ae0ea74f4fed6e3bd836e5301e44967367652c4225424e",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/subTp1ctl/manifest.json": "64bdbb87079cfc7b87369ffcc279a469b4a517131710d22f3369ca07b9088cf9",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/budget-v5-paired/manifest.json": "f6e065066173e48056077833fbd42526aab8f46eaa40adb4626ae6a966e7d9e5",
+      "/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/src/cards/data/cards.json": "58f566277cefb66c8c06be92bbfb04c1e1c2a1f6d78bfe692f1c2d3366e23477",
+      "/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/src/ai/TurnSolver.cpp": "a5b3beb6ea7349499caa73c883bf10dbd8be8bdeb07d0eef3bc2763ead2c82d7",
+      "/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/src/core/UpkeepPriority.h": "a453422efb55ad7cb9ff3f240ba79c1ad220a83c0f4748589e776e23f89800ca",
+      "/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/decks/Merfolk Turns/Merfolk Turns.cod": "23d4e7000ce1f39177959938628da0dd12155740f1befed8b79e071c859d79ff",
+      "/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/decks/Merfolk Turns/Merfolk Turns.keepmodel.exhaustive.profile.json.gz": "7d167bacfee1c0c3fa5b84bba8aed05a5472974731b0ecc680baa2add1535c46",
+      "/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/decks/Merfolk Turns/Merfolk Turns.keepmodel.exhaustive.raw.json.gz": "c6dbc38103367d005a46503e04f2640ead9df19e2149ec5fc0558fd09216266c",
+      "/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/decks/Merfolk Turns/Merfolk Turns.profile.json": "e8c830e1319b57e0eaec66d100f640322b5c0ce6deeae736c7ccbf116a87d3a0",
+      "/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/decks/Merfolk Turns/Merfolk Turns.value.json": "2ee0ec5e9c05eb0f6bfe4691722f867e49d848069cf0b84bb60287295cc13820",
+      "/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/decks/Triple Triad/Triple Triad.cod": "1700a34d9be653ed9c5d2a7732c29154998aa9686e80602c638b5464cabec9a9",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/mtg": "f1f7ae3e3676cf0350a51606793c11cff4cd9b74a8f89fdd365e682cdff92c4f",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/mtg-analyze": "2f262827c20a2c5ec811fc2aa6a934bf1ab5f154e8da8df5476e25ec69a375f4",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/mtg-test": "4d9810daab02987833932c50a8b25e1c948e80a986f02c6d32df76c4796e7901"
+    },
+    "deck_sibling_names": {
+      "/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/decks/Merfolk Turns": [
+        "Merfolk Turns.cod",
+        "Merfolk Turns.keepmodel.exhaustive.profile.json.gz",
+        "Merfolk Turns.keepmodel.exhaustive.raw.json.gz",
+        "Merfolk Turns.profile.json",
+        "Merfolk Turns.value.json"
+      ],
+      "/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/decks/Triple Triad": [
+        "Triple Triad.cod"
+      ]
+    },
+    "scope": "bounded Release development: revised actual-alternative grouping, full current units and matching pooled504 physical pairs; no long-run timing/adoption/generation claim",
+    "passed": [
+      "official_default_mtg_and_analyze",
+      "official_current_explicit_unit_target",
+      "focused_units",
+      "full_units",
+      "baseline_504_normal",
+      "candidate_504_normal"
+    ],
+    "stage": "COMPLETE_REVIEW_504_PAIRS",
+    "updated": "2026-12-14T14:58:11.785533+00:00",
+    "binaries": {
+      "mtg": {
+        "path": "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/mtg",
+        "sha256": "f1f7ae3e3676cf0350a51606793c11cff4cd9b74a8f89fdd365e682cdff92c4f"
+      },
+      "mtg-analyze": {
+        "path": "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/mtg-analyze",
+        "sha256": "2f262827c20a2c5ec811fc2aa6a934bf1ab5f154e8da8df5476e25ec69a375f4"
+      },
+      "mtg-test": {
+        "path": "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/mtg-test",
+        "sha256": "4d9810daab02987833932c50a8b25e1c948e80a986f02c6d32df76c4796e7901"
+      }
+    },
+    "focused_unit_cases": 89,
+    "full_unit_cases": 5195,
+    "baseline_command": [
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/mtg-nativefold-v5",
+      "--batch",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/manifest.json",
+      "--threads",
+      "2",
+      "--game-log-dir",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/baseline"
+    ],
+    "candidate_command": [
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/mtg",
+      "--batch",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/manifest.json",
+      "--threads",
+      "2",
+      "--game-log-dir",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/candidate"
+    ],
+    "games": 504,
+    "differences": 24,
+    "turn_changes": 0,
+    "slower": 0,
+    "faster": 0
+  },
+  "actual_process_checks": {
+    "actual-baseline-process.json": {
+      "utc": "2026-12-14T14:48:35.535708+00:00",
+      "stage": "RUN_BASELINE_504",
+      "processes": [
+        {
+          "pid": 146418,
+          "argv": [
+            "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/mtg-nativefold-v5",
+            "--batch",
+            "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/manifest.json",
+            "--threads",
+            "2",
+            "--game-log-dir",
+            "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/baseline"
+          ],
+          "affinity": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "env": {
+            "MTG_PGO": "0",
+            "MTG_BUILD_JOBS": "2",
+            "MTG_BUILD_STAGED": "1",
+            "MTG_RSS_CAP_GB": "4",
+            "MTG_DUMP_WINS": "1",
+            "MTG_DUMP_UNITS": "1"
+          }
+        }
+      ]
+    },
+    "actual-candidate-process.json": {
+      "utc": "2026-12-14T14:53:12.395569+00:00",
+      "stage": "RUN_CANDIDATE_504",
+      "processes": [
+        {
+          "pid": 147656,
+          "argv": [
+            "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/mtg",
+            "--batch",
+            "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/manifest.json",
+            "--threads",
+            "2",
+            "--game-log-dir",
+            "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/candidate"
+          ],
+          "affinity": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "env": {
+            "MTG_PGO": "0",
+            "MTG_BUILD_JOBS": "2",
+            "MTG_BUILD_STAGED": "1",
+            "MTG_RSS_CAP_GB": "4",
+            "MTG_DUMP_WINS": "1",
+            "MTG_DUMP_UNITS": "1"
+          }
+        }
+      ]
+    }
+  },
+  "receipt_hashes": {
+    "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/run.py": "77f85eae52182df65563860b9bdb3695b4619d75a7b697874453d52e62523d1e",
+    "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/status.json": "821861a6034c4cb940df9f895e01de7ddd32bebc54245e39404e2e4f6d682b79",
+    "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/audit.py": "88c59ae550c5556e73f2571949dd5fc68e32673abecb0b36d6435195001c513d",
+    "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/audit.json": "b6d7f3f8643b86843db103d505c41bd893caa496da1549d9e80525b05ae0c84c",
+    "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/manifest.json": "20608eac4b78136e57ae0ea74f4fed6e3bd836e5301e44967367652c4225424e",
+    "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/comparison.json": "92ae84efb59fb0b063904efa11356411c19f3e3c47178b9d37147fd3595a45bd"
+  }
+}

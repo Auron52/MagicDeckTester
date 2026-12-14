@@ -35,6 +35,17 @@ readiness and CMC Burn/Donate fallback; no artifact generation has started.
   Seed7002/gi1 decision311/T7 is legal dig/coin_flip_keep Frenetic Efreet.
   Unchangedpins; no failure/fullsweepclaim. Coin docs76312470a committed+pushed;
   fixed400-decision guard needs finite-batch review before expensive fullwalk.
+- Revised504 gate NORMAL14:58:11, independentaudit14:58:32: all500Merfolk+
+  4Triple turns/outcomes identical vs baseline, no slower/faster games. Merfolk
+  restores24GEN5 digests/remaining13, exactlysame as firstdeletion. Triple all
+  digestsidentical; s1units24lower, other3exact. New tracked JSON includes full
+  indexed audit/pins/actual env+affinity. Completion457 drainednormal0. Root next
+  integrates revised patch into combinedtree, then officialcurrent units.
+- H/S R5 NORMAL14:55:20 (guardedfalse/maps+resumetrue), strict62jobs/23545union
+  PASS. Hinataheldout2300net+13turns FAIL; Stuffy2275net-8turns scopedPASS. Census
+  firstlaunch148778 failedclosed beforeENGINE_READY onempty actualenviron subset,
+  no gameoutput; ownerHS6 investigating startup-read apparatus, no blindretry.
+  No quality/adoption/GT pass. Root438 redundantcompletiondrainednormal0.
 - Earlier complete top-family deletion519e17078 passed5195units/3879838asserts
   and500pairs, restored24historicalGEN5digests, but fourTriple probe had severe
   live slowdown. Root retired ONLY superseded owned probe135840 at14:35:12,
