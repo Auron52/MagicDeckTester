@@ -810,7 +810,7 @@ Census4043555 exited normally; completion432 and admission488 both actually repo
 |---|---:|---:|---:|---:|---|
 | gi12 d3 b0 | 703122 | 2000000 | 292043 | 746595 | MAIN T4; CG20 played0/capped |
 | gi12 profile d5 b0 | 448479 | 2000000 | 175667 | 742672 | MAIN T4; CG20 played0/capped |
-| gi5 profile d5 b0 | 145595 | 438568 | 63238 | 125244 | MAIN T4; CG20 T5 |
+| gi5 profile d5 b0 | 145595 | 438568 | 63238 | 125244 | MAIN T5; CG20 T5 |
 
 The first two CG20 counts are partial at the explicit2M abandon cap, not complete game costs. Their empty wins files exposed an analysis bug: any(turn<=0) is false on an empty result set. The report now also detects missing expected manifest game indices and correctly labels both censored; preserved original `final_evidence_report.before-empty-wins-fix.py`, syntax parsed and actual missing gi12 checked. Complete gi5 is3.012x units/1.981x emitted. **No-extra-branches target remains unmet.** No old unsound fold savings or zero-unmatched claim is adopted.
 
