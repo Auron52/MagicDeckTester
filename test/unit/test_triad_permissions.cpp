@@ -3206,3 +3206,20 @@ TEST_CASE("native boundary priority: a live Horn axis retains its independent re
     CHECK((old_axes & 2) != 0); CHECK(old_axes == new_axes);
     CHECK(old_crossings == new_crossings); CHECK(old_folds == 0); CHECK(new_folds == 0);
 }
+
+TEST_CASE("native boundary priority: an outer line hold disables the identity fold")
+{
+    HumanPlaySuppress autonomous; PrioritySearchScope searched;
+    const auto initial = CommutingNativeBoundary();
+    int old_crossings = 0, old_folds = 0, new_crossings = 0, new_folds = 0;
+    const auto run = [&](bool fold, int* crossings, int* folds)
+    {
+        ManaCost reserve; reserve.blue = 1;
+        LineUnpaidCostScope outer(reserve);
+        return NativePriorityBoundaryOutcomesForTest(initial,fold,crossings,folds,nullptr);
+    };
+    const auto old = run(false,&old_crossings,&old_folds);
+    const auto folded = run(true,&new_crossings,&new_folds);
+    CheckSameBoundarySet(old,folded);
+    CHECK(old_crossings == new_crossings); CHECK(old_folds == 0); CHECK(new_folds == 0);
+}

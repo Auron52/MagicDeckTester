@@ -48,11 +48,13 @@ Only after the cost gate is met proceed to baseline-profile generation and remai
 Stage-5/Codex-play verification. Current commands, waiters, and source-backup caveat
 are in the coordinating handoff.
 
-Candidate optimization implemented in WIP `07d012c7c` (unbuilt/unverified): `BoundaryFan::Cross` replays
+Candidate optimization implemented in WIP `07d012c7c` with subsequent conservative
+scope hardening (unbuilt/unverified): `BoundaryFan::Cross` replays
 each adaptive priority prefix from the crossing root. Commuting mana taps can reach
 the same first uncovered priority offer repeatedly. A per-fan visited table keeps
 the first prefix and suppresses only repeated expansions after complete board
-equality and ordered-menu equality. The comparison copy erases only the fully
+equality and ordered-menu equality, retaining the identical complete history
+before a trailing run of at least two audited plain-land taps. The comparison copy erases only the fully
 consumed response script and cursor; the actual replay retains both. Full
 board equality includes phase/step, stack order, pools, physical card origins,
 permissions, and all other state. Hashes would select buckets, never decide equality.
@@ -70,8 +72,12 @@ repeat work; it must never remove an unexplored branch. Required evidence before
 adoption: unlimited complete-outcome-set equality with and without folding,
 commuting-tap reduction, retained tutor/color/target distinctions, and legacy-axis
 stand-down coverage, then paired budgeted games and another pooled cost gate.
-The queued build now includes three tests for these obligations; passing evidence
-is still pending. It first builds the one-block attribution arm from frozen
+The queued build now includes four tests for these obligations; passing evidence
+is still pending. An independent source review found active line-payment TLS
+can survive outside an apply; the fold now requires neutral line context and no
+pending look-top work, and excludes non-plain/effectful land taps. Its 128-entry
+cache is a memory bound only. This narrower proof does not equate arbitrary
+spell histories from equal final boards. The chain first builds the one-block attribution arm from frozen
 pre-fold source, then restores and builds the candidate and runs focused/full units.
 
 Trial roots must remain in the measured cost: in seed 8 gi7, 139 of 149 roots

@@ -133458,33 +133458,70 @@ inline bool On()
 }
 // Identity at an already-reached, first uncovered priority offer. A hash only
 // chooses a bucket; full state and the exact ordered offer decide equivalence.
-// Only the exhausted script's provenance is erased, in a comparison COPY. The
-// real crossing always replays its original script from the original root.
+// Only a trailing run of audited plain land taps may differ. Earlier choices
+// remain exact: equal boards alone do not capture all spell/payment receipts.
+// The exhausted script is erased in a comparison COPY; the cache retains its
+// earlier prefix, and real crossings always replay from the original root.
 class SeenOffers
 {
 public:
     bool First(const GameState& state, const std::vector<UpkeepResponseChoice>& offer)
     {
+        const auto script = state.scripted_upkeep_responses;
+        std::size_t prefix = script->choices.size();
+        while (prefix > 0 && PlainLandTap(state,script->choices[prefix - 1])) { --prefix; }
+        if (script->choices.size() - prefix < 2) { return true; }
         GameState key = state;
         key.scripted_upkeep_responses = {}; key.upkeep_response_cursor = 0;
         auto hash = boardid::BoardHash(key);
         hash = boardid::Mix(hash, static_cast<std::uint64_t>(key.phase));
         hash = boardid::Mix(hash, static_cast<std::uint64_t>(key.step));
+        hash = boardid::Mix(hash, prefix);
         auto found = entries_.find(hash);
         if (found != entries_.end())
         {
             for (const auto& entry : found->second)
-            { if (entry.offer == offer && boardid::BoardsEqual(entry.state,key)) { return false; } }
+            {
+                // Preserve every choice before the trailing plain-tap run:
+                // spell/activation order can leave receipts outside GameState.
+                if (entry.prefix == prefix && entry.offer == offer
+                    && std::equal(script->choices.begin(),script->choices.begin() + prefix,
+                                  entry.script->choices.begin())
+                    && boardid::BoardsEqual(entry.state,key)) { return false; }
+            }
         }
         // Bounded identity cache, never a frontier bound. Forgetting an identity
         // merely repeats its work; every pending and newly found branch remains.
-        if (size_ == 4096) { Clear(); }
-        entries_[hash].push_back({std::move(key),offer}); ++size_;
+        // Keep retained boards/scripts small even in a mana-heavy native window.
+        if (size_ == 128) { Clear(); }
+        entries_[hash].push_back({std::move(key),offer,script,prefix}); ++size_;
         return true;
     }
     void Clear() { entries_.clear(); size_ = 0; }
 private:
-    struct Entry { GameState state; std::vector<UpkeepResponseChoice> offer; };
+    static bool PlainLandTap(const GameState& state, const UpkeepResponseChoice& choice)
+    {
+        const auto& tap = choice.mana;
+        if (choice.kind != UpkeepResponseChoice::Kind::Mana || tap.num <= 0
+            || tap.sac_crack || tap.sac_fodder || tap.feed_color >= 0) { return false; }
+        const auto source = std::find_if(state.battlefield.begin(),state.battlefield.end(),
+            [&](const Permanent& p) { return p.card.m_number == tap.num; });
+        if (source == state.battlefield.end() || source->is_animated || source->card.IsCreature()) { return false; }
+        const auto* def = CardDatabase::Instance().LookupCached(source->card);
+        if (!def || !def->card.IsLand() || IsForbiddenOrchard(def)
+            || EffectiveTapSelfDamage(state,*def) > 0 || def->params.tap_opponent_lifegain > 0
+            || def->params.tap_mana_damage_each_opponent > 0) { return false; }
+        Permanent ready = *source; ready.tapped = false;
+        const auto offer = HumanPreTapOfferFor(state,ready);
+        return offer.route == HumanPreTapOffer::Route::Plain && offer.fed_faces.empty();
+    }
+    struct Entry
+    {
+        GameState state;
+        std::vector<UpkeepResponseChoice> offer;
+        UpkeepResponseScriptRef script;
+        std::size_t prefix;
+    };
     std::unordered_map<std::uint64_t,std::vector<Entry>> entries_;
     std::size_t size_ = 0;
 };
@@ -134036,6 +134073,10 @@ private:
         // A nested apply/derivation can publish breakpoint receipts to its
         // caller outside GameState. The audited native folds are root crossings.
         if (!nativepriorityfold::On() || g_apd_depth > 0 || g_bp_enum_depth > 0
+            || !(g_line_unpaid_cost == ManaCost{}) || g_line_hold_has_acts || g_line_reducer_credit != 0
+            || g_line_noncreature_mv != 0 || g_line_noncreature_left != -1 || g_line_keep_bound != 0
+            || g_line_seq || g_line_haste_takers != 0 || g_own_etb_depth != 0
+            || g_look_top_draining || !g_pending_look_top.empty() || sx.dmg_events_armed
             || !upkeep_ || echo_.size() > 1 || doth_ || tutor_ || stut_
             || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_
             || fu_ || horn_ || ulk_ || cl_ || upkeep_invalid_ || !sx.triad_rules_observable

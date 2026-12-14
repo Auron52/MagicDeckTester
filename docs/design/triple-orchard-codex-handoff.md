@@ -7,9 +7,9 @@ Codex `/root` owns Triple Triad and coordination; `/root/orchard_hinata_stuffy_2
 `orchard-recover-claude`; `/root/orchard_creature_giving` owns only `cg-orchard-claude`.
 Do not edit those workers' files from the coordinating worktree. PRIMARY remains untouched.
 The concrete Codex goal is active. `/root/continuity_backup` verified repository access and
-acknowledged standby coverage for all three owners. Root's live yielded timer (exec cell 105,
-rearmed and verified at 02:24:24 UTC; prior timer cell 7 terminated)
-checks status every 30 minutes and separately notifies every two hours; the standby has its
+acknowledged standby coverage for all three owners. Root's live yielded timer (exec cell 194,
+rearmed and verified at 03:02 UTC; prior cells 7/105 terminated)
+checks status every 29 minutes and separately notifies every two hours; the standby has its
 own verified 30-minute timer. These timers require an active host session. No exposed tool
 can create an automation to wake a closed conversation, so closed-session continuation is
 unavailable; the owners must keep their turns active through completion.
@@ -70,13 +70,20 @@ verification/cost. It uses the current affinity (32 build jobs); only changed
 targets compile. No inherited engine process was cancelled.
 
 Root checkpoint at 02:46 UTC: the isolated native boundary exact-offer fold is
-implemented in `src/ai/TurnSolver.cpp`, with three tests in
+implemented in `src/ai/TurnSolver.cpp`, with four tests in
 `test/unit/test_triad_permissions.cpp`, but is UNBUILT/UNVERIFIED. The original
 prototype remains in `rb/codex-native-priority-fold-prototype.txt`. The fold
 compares full normalized boards and ordered first-offer menus; excludes own and
 inherited legacy probes; clears only its bounded identity cache, never a frontier.
 Tests compare unlimited complete outcome sets, replay every retained script, and
-require stand-down for an inherited DotH probe and an actual live Horn fan axis.
+require stand-down for an inherited DotH probe, an actual live Horn fan axis, and
+an outer line hold. Independent review narrowed the implementation further:
+only a trailing run of at least two plain land taps may differ; every earlier
+choice is retained and compared exactly. No filters, sacrifice taps, animated
+lands, Orchard gifts, pain/drip/ping taps, active line-payment holds/sequences,
+armed damage events or pending look-top queue/depth/drain are eligible. The
+cache is capped at 128 identities; clearing it repeats work, never drops a
+frontier. This is a commuting-plain-tap proof, not arbitrary-history equivalence.
 After its attribution build restores current source, the existing queued script
 builds `mtg` + `mtg-test`, freezes `rb/mtg-nativefold` and
 `rb/mtg-test-nativefold`, then runs focused/full units. Logs/status are
@@ -95,7 +102,13 @@ original wrapper exits and releases when the detached child ends. The queued
 wrapper itself remains attached until admission and can be restored if lost
 before starting; the actual long build then survives owner interruption.
 Build jobs adapt to current affinity and available RAM: 4 GiB per core-source
-job, 1.4 GiB per unit-source job, plus 2 GiB reserve. The fold also stands down
+job, 1.4 GiB per unit-source job, plus 2 GiB reserve; wait if one job cannot fit.
+After unit gates, the same chain runs strict 500-game Merfolk attribution with
+current affinity (`rb/codex-verify-no-topgate.py`, output `rb/subNoTopgate/`,
+comparison log `rb/codex-no-topgate.compare.log`). Its comparator rejects missing,
+partial, duplicate or extra win rows. Prepared but unlaunched subsequent census:
+`rb/codex-cen-nativefold.sh` (same four games/settings as cen7).
+The fold also stands down
 inside nested apply/derivation contexts, whose breakpoint receipts live outside
 `GameState`. No simulation setting or inherited engine process changed.
 Lazy VERIFY completed rc=0 at 02:15:51 UTC: 81,455 lists / 21,425,557 entries,
