@@ -1,0 +1,38 @@
+{
+  "status": "COMPLETE",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "targets": [
+    [
+      "fresh1049",
+      "JumboCactuar",
+      1519021
+    ],
+    [
+      "fresh1051",
+      "JumboCactuar",
+      1520125
+    ],
+    [
+      "fresh1055",
+      "NivMizzetCombo",
+      1521226
+    ],
+    [
+      "fresh1055",
+      "NivMizzetCombo",
+      1521310
+    ]
+  ],
+  "budgets_ms": [
+    20,
+    40,
+    80
+  ],
+  "jobs": 24,
+  "scope": "Focused play-budget sensitivity only; no adoption/default/GT/ledger change.",
+  "engine_own_exit": 0,
+  "completed_utc": "2026-12-14T05:40:07.840059+00:00",
+  "controls_verified": true,
+  "fd_lines": 0
+}

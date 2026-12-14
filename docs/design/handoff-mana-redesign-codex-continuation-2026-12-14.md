@@ -19,6 +19,11 @@ changed. The frozen i137 source tree and binary SHA below remain authoritative.
   +2 summed paired turns. Historical mixed-binary A/original thread CPU ratio
   is 1.070666. The updated decision memo is
   `docs/design/mana-proto-a-validation-status-2026-12-14.md`.
+- A focused frozen-i137 20/40/80 ms sweep of the four known later Jumbo/Niv
+  seeds is archived at `logs/mana-proto-a/loss-budget1060/`. All four A losses
+  recover the earlier turn at 40 ms, but Niv 1521226's original arm changes
+  T6→T7→T6 across 20/40/80 ms. Keep the shipped settings and strict pooled
+  bar; this is budget-sensitivity diagnosis only.
 - The candidate's q1 sample finished all 880 identical jobs versus i137
   `fresh1049` (4,400 games per arm). Exact comparison and reproducer are in
   `logs/mana-proto-a/bpcomp1057-q1/`. Candidate improves EDF 1519426 in both

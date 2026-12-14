@@ -540,6 +540,14 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   wave +5,452, enumeration +3,493, main-phase search +3,770, breakpoint
   node +46. Nodes rise 246→1,077 and no-win line-memo reads 188→612.
   This attributes charged sites, not an exact pre-apply duplicate proof.
+- **Jumbo/Niv play-budget sweep complete (2026-12-14 ~05:39 UTC):** 24 one-game
+  i137 jobs cover four known later A seeds, both arms, explicit 20/40/80 ms;
+  every 20 ms win/digest/unit receipt matches its published population and
+  no FD appears. At 20→40 ms, Jumbo 1519021 moves 4/5→4/4, Jumbo 1520125
+  3/4→3/3, Niv 1521226 6/7→7/6, Niv 1521310 4/5→4/4. At 80 ms the four
+  pairs are 4/4, 3/3, 6/6, 4/4 respectively. Niv 1521226's original arm
+  is nonmonotone (T6→T7→T6); merely raising the shipped 20 ms play budget is
+  not a validated quality fix. Receipts and report: `logs/mana-proto-a/loss-budget1060/`.
 
 ## Current source and validation
 

@@ -12,8 +12,8 @@ Seven fresh 69-deck populations (`fresh1036`, `fresh1045`, `fresh1047`, `fresh10
 `fresh1051`, `fresh1055`, `fresh1057`) cover 7,000 held-out seeds per arm per deck.
 Pooled paired totals: 8 deck means improve, 59 tie and 2 are worse. Elves gains
 120 summed turns, EDF 29, AccomplishedAlchemist 26 and Bruna 14; NivMizzetCombo
-loses one turn and JumboCactuar loses two. Both Jumbo
-later games recover with identical play at depth 8/unlimited, so they are finite
+loses one turn and JumboCactuar loses two. Both Jumbo later games recover with
+identical play at depth 8/unlimited, so they are finite
 budget effects, but **+2 is still worse, not neutral** under the user's bar.
 Across these mixed i134/i135/i137 runs, A uses 1.0707 times original thread CPU.
 The [handoff](handoff-mana-redesign-to-codex-2026-12-14.md) and each published
@@ -31,6 +31,14 @@ is complete: 69 decks,
 game, AccomplishedAlchemist 1522482, [recovers](../../logs/mana-proto-a/fresh1057-complete/recover/f1057a/)
 at depth 8/unlimited. All seven forecast divergence seeds occurred in both arms.
 `fresh1059` is running on the next unused seed block, 1523000–1523999.
+
+A [focused play-budget sweep](../../logs/mana-proto-a/loss-budget1060/report.md)
+replays both Jumbo later seeds and both fresh1055 Niv later seeds on frozen
+i137. The 20 ms controls exactly reproduce the published games. Every A loss
+reaches the earlier turn at 40 ms, but Niv 1521226's original arm worsens
+T6→T7 at 40 ms before returning to T6 at 80 ms. This is a diagnostic of
+budget-sensitive search, not a play-setting fix; the shipped 20 ms pooled
+bar still fails for both decks.
 
 ## Composite breakpoint candidate
 
@@ -85,8 +93,9 @@ for the play-settings population.
    every later game at depth 8/unlimited.
 2. Explain and repair the composite candidate's Gods regression, then measure a
    69-deck held-out population and its CPU.
-3. Address JumboCactuar's finite-budget losses without removing useful lines;
-   recheck every deck's net total on the resulting large sample.
+3. Address JumboCactuar and NivMizzetCombo's finite-budget losses without
+   removing useful lines; recheck every deck's net total on a large held-out
+   sample after the change.
 
 EDF 1519700 should be treated as a shared engine completeness defect and fixed
 for both arms; its current failure is not evidence that A alone lacks the line.
