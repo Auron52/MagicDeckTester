@@ -1,8 +1,8 @@
 #pragma once
 // THE DUEL PRIORITY-POINT CENSUS (WP-S0 of docs/design/duel-stack-priority.md section 4). LOGGING ONLY: it counts, per
 // duel and per point kind, the priority points the stack plan WOULD open on each side's real turns, and how many of
-// them have a holder with a legal action, by a cheap precheck and no search. Its purpose is to replace the cost
-// projection of section 3.9 with measured counts. MTG_DUEL_CENSUS=1 turns it on (default off); the driver
+// them have a positive holder precheck, without constructing a legal menu or searching. Its purpose is to inform the
+// cost projection of section 3.9 with measured candidate counts. MTG_DUEL_CENSUS=1 turns it on (default off); the driver
 // (DuelRunner.cpp) installs the engine hook (core/DuelCensus.h) on the active side's thread for its real turn and prints
 // one [duel-census] line per side at the end of the duel. Play is byte-identical with it on or off: it only reads.
 //
@@ -15,11 +15,14 @@
 // landfall, which the engine's own watcher walk counts exactly. A trigger of the OTHER side's permanent (a projection in
 // the active state) is counted as FOREIGN (the G8 / Q3 set).
 //
-// THE PRECHECK (no search, no copy of the active state): does the holder hold an instant-speed SPELL it can pay for now
+// THE PRECHECK (no search, no copy of the active state): does the holder appear to hold an instant-speed SPELL it can pay
+// for now
 // (an Instant or a flash card; mana from its untapped sources whose projection is still untapped in the active state; an
 // alternative cost counts as payable), a payable HAND ability (cycling, channel), or a payable non-mana ACTIVATED
 // ability of a permanent it can use now (its {T} needs it untapped and not summoning sick)? A fetchland's crack alone is
-// reported apart (FETCH). For the existing windows (today's menus) the census also records whether the responder named
+// reported apart (FETCH). It is a candidate filter, not an exact legal-action count or a formal bound: a tap ability's
+// cost test can count mana from the permanent paying {T}, and the oracle traits can omit actions. For the existing
+// windows (today's menus) the census also records whether the responder named
 // the window (DuelResponseWindows) and whether its menu was non-empty (GenericWindow: the points searched today).
 #include "../core/DuelCensus.h"
 
@@ -40,7 +43,7 @@ enum Kind : int
 const char* KindName(int k);
 inline bool IsStep(int k) { return k <= KEndStep; }
 
-// The holder's precheck. Pre::Any() = it may have a legal action (fetch cracks excluded).
+// The holder's approximate precheck. Pre::Any() = a candidate action was found (fetch cracks excluded).
 struct Pre
 {
     bool spell = false, hand = false, perm = false, fetch = false;
