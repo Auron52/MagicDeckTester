@@ -1,24 +1,55 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~06:03 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~06:10 UTC)
 
 ## Active Codex takeover (2026-12-14)
 
 Objective remains completion of all three threads and their verification before one integrated landing.
 
-**Current snapshot (06:03 UTC; supersedes older running-stage descriptions below):**
+**Current snapshot (06:10 UTC; supersedes older running-stage descriptions below):**
 
 | Thread/stage | Current evidence and next action |
 |---|---|
 | Root native fold | Official focused 85 cases / 4514 assertions and full 5194 cases / 3,879,800 assertions PASS; build/source freeze ended. Native fold remains default ON, with broader quality/cost gates pending. |
 | Exact lazy run ordering | All 3 arms / all 5 games exact wins, digests and units; 2 lists / 5,616,716 entries verified, mismatch 0. Diagnostic ON 804.9 s vs OFF 754.1 s, so no gain demonstrated; default remains OFF. Launcher4042047/waiter420 ended. |
-| Small lane | CG20 candidate arm4065301 admitted slot2 at06:01; root guard4070556 follows. H/S unit build owns slot1; inherited H/S d8 owns slots3/4. |
-| Root native paired | COMPLETE06:01: all3 arms/all4 games exact wins/digests/units; strict independent24-file audit PASS, no slower case. Launcher4048435/Python4065667/waiter446 ended normally. Guard4070556 queued next; equal billed units do not establish inactivity. |
+| Small lane | CG unlimited/class diagnostic4078022 owns slot2; root suffix trace4078570 follows, waiter558. H/S unit build owns slot1; inherited H/S d8 owns slots3/4. |
+| Root native paired | COMPLETE06:01: all3 arms/all4 games exact wins/digests/units; strict independent24-file audit PASS, no slower case. Launcher4048435/Python4065667/waiter446 ended normally. Guard4070556 completed32 eligible/short-suffix offers; deeper suffix trace4078570 queued. Same-root census crossings fall ON in all4 despite equal total units. |
 | Hard cost case | `rb/codex-hard-tail-diagnostic.py` prepared only; requires both component paired gates. Do not claim a pooled cost verdict from it. |
 | Pooled cost/attribution | Inherited cost7 engine3962919 remains live, 12 workers, healthy memory, no complete aggregate yet. Original root comparator3951161 remains queued on BIG. |
 | Browser/protocol | Independent real engine protocol PASS rc0. JSDOM remains unverified because pinned dependency downloads time out; lockfile unchanged. No viewer server started. |
-| Other owners | H/S unit build254/410 at05:44:51, no errors; source407 frozen. Test-only no-dredge flags applied and audited8f28a7d9d. CG20 full4918 cases /3,862,031 assertions PASS; fresh MAIN census exactly reproduces all8 historical counters, candidate arm queued. Worker ledgers remain authoritative. |
+| Other owners | H/S unit build349/410, corrected RFX TU compiled; focused/full pending, source407 frozen. CG20 fresh census complete: g12d3+d5 hit2M cap, g5 completes sameT5 at3.012x units; branch target UNMET. Worker unlimited/class diagnostic4078022 running; ledgers authoritative. |
 | Continuity/safety | Root timer actually fired05:56:29 and separate TWO_HOUR_CHECK06:00:29; root checked ownership/progress on both, all4 agents active, goal ACTIVE. Reference scan completed rc0 over 208 worktrees/checkouts; all references protected. Closed-host wake remains unavailable. |
 
 
+
+
+
+**Activation/work checkpoint (06:10 UTC):** guard4070556/waiter512 ended rc0.
+All32 early offers pass the fold context guard, but29 have cursor0 and3 cursor1;
+all take the short-suffix return, so there is no later-path activity conclusion.
+`rb/realguard-diagnostic/summary.json` preserves this bounded sample. Root reviewed
+and queued **4078570** one-slot/cap6 via `rb/codex-real-suffix-launch.py`, watcher
+**exec558**. Pinned GDB script `rb/codex-standby-suffixtrace-20261214-0607.gdb`
+SHA `b7412b93eecd8d37efb217d8740a79b67f7e7cee42f8d39c6e2e57c37a945d83`.
+Only the accepted>=2 suffix site stops; compare counters are enabled solely while
+finishing that call, avoiding breakpoints on millions of irrelevant short offers.
+It records32 meaningful observations or normal game exit, uses s1_g0 and unique
+`rb/real-suffix-diagnostic/` outputs/heartbeat, no timeout or attach. Same full/paired
+gates and engine SHA checks apply. No new production source or build was changed.
+
+Independent ON/OFF census comparison matches all ordered root identities across
+149+21+23+12 rows, ignoring only wall/profiler time and contention. Recorded scope
+fan-cross sums OFF→ON are692775→611635 /69051→60320 /106413→101940 /
+182783→134492. For seed1 T6/root1 crossings32299→23568 and payment calls
+69424→51962. Some other scopes score more candidates with the same budget.
+Evidence `rb/nativefold-paired/census-counter-comparison.json`; sums can include
+nested work and are not the pooled cost gate. This demonstrates recorded work
+reduction despite exact total billed units; the direct hit trace remains useful.
+
+CG's six-arm fresh census finished: g12d3+d5 candidate played0/hit2M cap,
+while MAIN completed; g5 bothT5 but candidate438568 vs145595 units. Branch target
+remains UNMET. Worker launched necessary unlimited/class pool of only the2 censored
+cases as4078022 at06:07, one-slot/cap4/Release, unchanged source; its ledger owns
+exact gates/commands/watcher. H/S corrected RFX TU compiled at action348/410,
+now349/no errors, focused/full still pending. No inherited engine cancelled.
 
 
 **Native paired PASS (06:01 UTC):** `rb/nativefold-paired/status` is

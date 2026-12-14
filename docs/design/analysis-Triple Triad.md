@@ -98,11 +98,20 @@ remain unwon in all arms, so this does not replace broad held-out quality tests.
 Diagnostic wall sums were ON505.8 s /OFF528.5 s /old546.9 s (ON/OFF0.9571).
 These census-instrumented, contended Release timings are not the pooled cost gate.
 Equal finite-budget unit totals do not establish fold activation; every adaptive
-prefix remains billed. A SHA-pinned fresh-process GDB guard/cache/duplicate trace
-is queued as PID4070556, waiter512, after the current CG census arm. It requires
-this completed paired gate and never attaches to inherited engines. Evidence:
-`rb/nativefold-paired/{results,independent-audit}.json` and
-`rb/realguard-diagnostic/` (pending).
+prefix remains billed. The completed paired census does show reduced work: in the
+same seed1 gi0 T6/root1 scope, crossings fell32,299→23,568 and payment calls
+69,424→51,962, with identical units/outcome. Summed recorded `fan_cross` counters
+across identical ordered scopes fell in all four cases (OFF→ON): seed8 gi7
+692,775→611,635; seed1 gi0 69,051→60,320; seed2 gi1 106,413→101,940;
+seed6 gi5 182,783→134,492. These scope sums may include nested work; they are
+counter diagnostics, not pooled CPU cost. Some freed budget scores more candidates.
+The first SHA-pinned fresh-process GDB trace completed rc0: all32 early offers
+passed the context guard but had fewer than2 trailing eligible land taps. It did
+not sample later costly paths. A second trace4078570/waiter558 stops only at
+accepted >=2 suffixes and records actual board comparisons and duplicate returns.
+It is queued, has no timeout/attach, and uses unique evidence/heartbeat paths.
+Evidence: `rb/nativefold-paired/{results,independent-audit,census-counter-comparison}.json`,
+`rb/realguard-diagnostic/summary.json`, and `rb/real-suffix-diagnostic/` (pending).
 The original big-lock queue still runs only the 500-game attribution; see the
 coordinating handoff for exact commands, statuses and provenance.
 
