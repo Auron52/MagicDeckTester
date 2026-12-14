@@ -3357,6 +3357,14 @@ static void AgreeProbe(RespCtx& r, const GameState& s)
         ctrlblock::SetDuelBlockHook(&xd, &CaptureHook, &cap);
         {
             DuelLifeScope life_rec(xd);
+            // RunDuelTurn also scopes the reveal logger. Resolved cantrips and reveal effects use it for the
+            // real-turn draw trace; without it the probe can omit draws that the real turn records.
+            struct RevealScope
+            {
+                GameLogger* prev;
+                explicit RevealScope(GameLogger& logger) : prev(g_reveal_logger) { g_reveal_logger = &logger; }
+                ~RevealScope() { g_reveal_logger = prev; }
+            } reveal_scope(lg);
             // RunDuelTurn installs the real-turn blind draw/outcome choosers across stack resolution; PlayOutFrom
             // does not. Keep Ponder and other post-search reveals on the same decision path as X's real turn.
             AIEngine::BlindRealTurnScope blind_choosers(ai);
