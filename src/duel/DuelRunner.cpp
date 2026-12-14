@@ -2136,6 +2136,14 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
                            && yo.counter != Option::Counter::None;
         }
         (void)SbaKillDeadCreatures(g, "a duel response");
+        if (yo.drop_spell_targets_if_gone)
+        {
+            drop_now.erase(std::remove_if(drop_now.begin(), drop_now.end(), [&g](int n)
+            {
+                return std::any_of(g.battlefield.begin(), g.battlefield.end(),
+                                   [n](const Permanent& p) { return p.card.m_number == n; });
+            }), drop_now.end());
+        }
         if (spell_countered) { (void)ctrlinject::MoveCounteredSpell(g, *site.spell, dest_of(yo.counter)); }
         return spell_countered;
     };

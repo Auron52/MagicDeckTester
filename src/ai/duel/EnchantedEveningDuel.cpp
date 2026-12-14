@@ -536,6 +536,7 @@ void ForceMenuOptions(const duelresp::MenuCtx& c, std::vector<duelresp::Option>&
                 o.spell_def = force;
                 o.spell_number = card;
                 o.remap_spell_targets = true;
+                o.drop_spell_targets_if_gone = true;
                 for (int n : nums)
                 {
                     if (std::find(pending.perm.begin(), pending.perm.end(), n) != pending.perm.end())

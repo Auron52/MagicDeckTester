@@ -77,6 +77,10 @@ struct Option
     // (DuelRunner DropPinTargets), because a blinked permanent comes back under the SAME card number here although it is
     // a new object the spell cannot reach (CR 400.7). Empty = nothing dropped.
     std::vector<int> drop_spell_targets;
+    // Destroy effects may leave a legal target on the battlefield (indestructible, regeneration). For those options,
+    // invalidate a pending spell's pin only if the chosen target actually left after resolution and state actions.
+    // Blink options leave this false: the returned card has the same number here but is a new object (CR 400.7).
+    bool drop_spell_targets_if_gone = false;
 };
 
 // The window a responder's menu is asked for.
