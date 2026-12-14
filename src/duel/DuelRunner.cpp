@@ -3314,6 +3314,12 @@ static void AgreeProbe(RespCtx& r, const GameState& s)
         }
     };
     const Sw xsw = Sw::Read();
+    // The real turn has K joint samples and their corresponding Y forecasts installed on X's thread. A pooled
+    // scratch thread starts at K=1; without this copy the model and cold oracle compare K=1 choices to X's K>1
+    // choices, even when both have the same hand. Copy the context, not its stack address: this probe is synchronous.
+    if (nck::t_sample != &InstallNcKSample || nck::t_sample_ctx == nullptr) { return; }
+    const int xk = nck::t_k;
+    const NcKSamples x_samples = *static_cast<const NcKSamples*>(nck::t_sample_ctx);
     // Played twice: on Y's model of X (pred) and on X's real state (the oracle, orc) -- same engine, same settings.
     auto play = [&](GameState xd, bool model) -> std::vector<std::string>
     {
@@ -3322,8 +3328,15 @@ static void AgreeProbe(RespCtx& r, const GameState& s)
     t.Run([&]
     {
         const Sw saved = Sw::Read();
+        const int saved_k = nck::t_k;
+        const nck::SampleFn saved_sample = nck::t_sample;
+        void* const saved_sample_ctx = nck::t_sample_ctx;
+        NcKSamples samples = x_samples;
         xsw.Install();
         PrepareForecastThread(xc, r.gi);
+        nck::t_k = xk;
+        nck::t_sample = &InstallNcKSample;
+        nck::t_sample_ctx = &samples;
         // X's real decisions search BLIND under nc (InstallThreadSettings own_side: unknown library positions re-randomised
         // per search, known ones kept); the probe's engine searches the same way, so the model differs from X only in
         // what Y knows (a library top X knows and Y does not) and in the random draws.
@@ -3354,6 +3367,9 @@ static void AgreeProbe(RespCtx& r, const GameState& s)
         eng.SetLogger(nullptr);
         TurnSolver::ClearPerGameCaches();
         saved.Install();
+        nck::t_k = saved_k;
+        nck::t_sample = saved_sample;
+        nck::t_sample_ctx = saved_sample_ctx;
     });
     return lines;
     };
