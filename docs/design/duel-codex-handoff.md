@@ -1119,3 +1119,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   analysis, **not a TP-vs-NO verdict**.
 * At this checkpoint K4 had 744/1199 `.wins`, K8 1198/1199, K1 0; TP had 18/18 and NO 7/18. All major landing
   gates remain open.
+
+## 60. Codex continuation (2026-12-14 13:54 UTC)
+
+* The pending **Telepathy agreement completeness verifier was strengthened before it runs**. Its scratch
+  `tpland2/candidate/verify_ag.py` now requires each manifest job's single `.wins` game index/win turn to match its
+  `[duel]` row and digest shape; it also requires exactly one parseable, nonempty duel trace per job with the right
+  game index. The response classifications read those traces, so missing traces would make a final `resp` count
+  misleading. `py_compile` passed. A read-only preflight validated all 27 currently completed jobs (18 TP, 9 NO)
+  against `.wins`, `[duel]` rows and trace JSON; the full verifier correctly refused to run without `ag/DONE`.
+  `strict_after.sh` PID 642630 remains live and will invoke this stronger verifier after the batch.
+* K4 had reached 769/1199, K8 remained 1198/1199, K1 had not started. Telepathy agreement was 18 TP and 9 NO.
+  S1 and the viewer diagnostic remained in the small-lane queue; no landing verdict changed.
