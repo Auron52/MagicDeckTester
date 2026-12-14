@@ -31,7 +31,7 @@ with CMC Burn then Donate as fallbacks. Do not mark the broad task complete.
   Followup apparatus reviewed conditionally; no unsafe automatic resource retry.
 - Combined native units passed5223/3882939 previously; CG strict unrecovered24
   and branch/cost gate remain UNMET. Triple profile absent and not admitted.
-- Root timer4019788/observer378, <=30min checks and separate2h, plus same-type
+- Root timer4019788/observer418 (PID126165/session28025), <=30min checks and separate2h, plus same-type
   continuity_backup remain active. Actual14:00twohour and14:09ownership checked.
   Production completion cell401, Windows CI49304894418/cell405 and shared
   CI49299899632/cell366 are watched. No closed-host wake guarantee is available.
@@ -1629,3 +1629,10 @@ Root observer378 replaced276 only after verified READY; actual separate2h
 14:00:28 fire checked. Root timer4019788, shared backupcontinuity_backup and live
 PRIMARY viewer110960/8081 remain active. Shared Windows CI49299899632 is still
 building; watcher366 remains active. No artifact generation or adoption claim.
+
+14:13 timer-observer replacement: prior cell378 delivered neither actual14:00
+nor14:09 event, although the timer daemon and manually checked fires remained
+healthy. New observer126165/session28025/cell418 produced actualREADY with live
+owner/build/waiter/viewer PIDs and latest14:09fire. Retired cell378 only AFTER
+that proof. Timer4019788 unchanged; next14:38ownership/separate16:00twohour.
+Receipt persisted in rb/codex-root-ownership-checks.jsonl; backup notified.
