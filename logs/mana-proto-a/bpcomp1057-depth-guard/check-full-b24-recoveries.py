@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Reconcile every later game in the completed 1525000 population with d8 receipts."""
+"""Reconcile every later game in a completed b24 population with d8 receipts."""
 
+import argparse
 import gzip
 import hashlib
 import json
@@ -8,9 +9,10 @@ from pathlib import Path
 
 
 BASE = Path(__file__).resolve().parent
-POP = BASE / 'full-b24-1525000-complete'
-RECOVER = BASE / 'full-b24-recover'
-DEST = RECOVER / 'all-deck-summary'
+POPULATIONS = {
+    'full-b24-1525000': ('full-b24-1525000-complete', 'full-b24-recover', 1525000),
+    'full-b24-1526000': ('full-b24-1526000-complete', 'full-b24-1526000-recover', 1526000),
+}
 
 
 def sha256(path):
@@ -22,10 +24,18 @@ def sha256(path):
 
 
 def main():
-    assert not DEST.exists(), DEST
-    population = json.loads((POP / 'result.json').read_text())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--population', choices=POPULATIONS, default='full-b24-1525000')
+    args = parser.parse_args()
+    pop_name, recover_name, seed_base = POPULATIONS[args.population]
+    pop = BASE / pop_name
+    recover = BASE / recover_name
+    dest = recover / 'all-deck-summary'
+    assert not dest.exists(), dest
+    population = json.loads((pop / 'result.json').read_text())
     assert population['status'] == 'COMPLETE' and len(population['decks']) == 69
-    with gzip.open(POP / 'all-games.json.gz', 'rt') as stream:
+    assert population['seed_base'] == seed_base and population['games_per_arm'] == 1000
+    with gzip.open(pop / 'all-games.json.gz', 'rt') as stream:
         games = json.load(stream)
     assert set(games) == set(population['decks'])
     later = [(deck, row) for deck, result in sorted(population['decks'].items())
@@ -33,7 +43,7 @@ def main():
     recovered = []
     for deck, change in later:
         seed = change['gi']
-        target = RECOVER / f'{deck}-{seed}'
+        target = recover / f'{deck}-{seed}'
         receipt = json.loads((target / 'receipt.json').read_text())
         files = {str(path.relative_to(target)) for path in target.rglob('*')
                  if path.is_file() and path.name != 'receipt.json'}
@@ -55,15 +65,15 @@ def main():
                           'A_d8_digest': result['d8_replay']['digest'],
                           'A_d8_units': result['d8_replay']['units'],
                           'receipt_files': len(receipt)})
-    stage = DEST.with_name(DEST.name + '-staging')
+    stage = dest.with_name(dest.name + '-staging')
     assert not stage.exists(), stage
     stage.mkdir()
-    summary = {'status': 'COMPLETE', 'population': 'full-b24-1525000',
-               'population_receipt_sha256': sha256(POP / 'receipt.json'),
+    summary = {'status': 'COMPLETE', 'population': args.population,
+               'population_receipt_sha256': sha256(pop / 'receipt.json'),
                'later_count': len(later), 'recovered_count': len(recovered),
                'recoveries': recovered}
     (stage / 'result.json').write_text(json.dumps(summary, indent=2) + '\n')
-    lines = ['# Full 1525000 population: depth-8 recovery gate', '',
+    lines = [f'# Full {seed_base} population: depth-8 recovery gate', '',
              f'All {len(later)} A-later or lost games in the completed 69-deck',
              'population recovered by the original play turn at depth 8 with',
              'unlimited budget. Every replay exited 0 with no forecast divergence.',
@@ -80,8 +90,8 @@ def main():
     (stage / 'receipt.json').write_text(json.dumps({str(path.relative_to(stage)): sha256(path)
                                                    for path in sorted(stage.rglob('*')) if path.is_file()},
                                                   indent=2) + '\n')
-    stage.rename(DEST)
-    print(DEST / 'report.md')
+    stage.rename(dest)
+    print(dest / 'report.md')
 
 
 if __name__ == '__main__':
