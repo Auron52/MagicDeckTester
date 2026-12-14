@@ -100051,7 +100051,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         }
         if (selected_prefix_rule)
         {
-            if (any_orchard_precast && SelectedOrchardTwinNonCanonical(cands, sel))
+            // MTG_ORCHARD_TWIN_FOLD_SELECTED (DEFAULT OFF: LOSSY as measured, so the USER's call). The twin fold in the
+            // search's selected route FAILS MTG_ORCHARD_TWIN_FOLD_VERIFY even with the scratch mana_flex canonicalised
+            // (CGF16: gi5 unmatched=2, residual 17 unmatched=223; the collection walk's fold stays clean). Root cause
+            // (gi5 T4, {Soul Warden, Birds, Crop Rotation, tap Orchard}): which twin is pre-tapped changes WHICH cast the
+            // payer later pays with the other Orchard, so its Spirit enters before Soul Warden (no life) with #25
+            // pre-tapped and after it (+1 life) with #24 -- the payer is not symmetric in the twins, so the twins are
+            // not interchangeable on that board and the fold would lose the line.
+            static const bool s_twin_sel = EnvOn("MTG_ORCHARD_TWIN_FOLD_SELECTED");
+            if (s_twin_sel && any_orchard_precast && SelectedOrchardTwinNonCanonical(cands, sel))
             { _ct.label = "selected-orchard-twin"; return; }
             const bool over_cap = any_orchard_precast && SelectedOrchardTapsOverCapacity(state, cands, sel);
             if (over_cap && !OrchardTapCapVerify()) { _ct.label = "selected-prefix-cap"; return; }

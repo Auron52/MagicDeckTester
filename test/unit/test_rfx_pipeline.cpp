@@ -5167,9 +5167,10 @@ TEST_CASE("CG Orchard: an explicit tap the payer would make anyway is folded int
     CHECK(find(folded, true) == nullptr);
     CHECK(find(folded, false) != nullptr);
     CHECK(folded.size() < unfolded.size());
-    // The idle plan ("do nothing") survives the fold.
-    CHECK(std::any_of(folded.begin(), folded.end(), [](const TurnSolver::Plan& p)
-                      { return p.actions.empty() && p.land_to_play.empty(); }));
+    // A plan without taps is never dropped (the idle plan, "do nothing", included).
+    auto untapped = [](const std::vector<TurnSolver::Plan>& ps)
+    { return std::count_if(ps.begin(), ps.end(), [](const TurnSolver::Plan& p) { return !TapsOrchard(p); }); };
+    CHECK(untapped(folded) == untapped(unfolded));
 }
 
 TEST_CASE("CG Orchard: no collection-route plan duplicates a selected-route plan")
@@ -5257,7 +5258,7 @@ TEST_CASE("CG Orchard: tap read capacity admits one tap per land-leaving reader,
     CHECK(base.OrchardTapReadCapacityAny(s) == std::numeric_limits<int>::max());
 }
 
-TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in both routes; non-twins keep both")
+TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in the collection walk; non-twins keep both")
 {
     // TWIN ORCHARD FOLD (MTG_ORCHARD_TWIN_FOLD, TurnSolver.cpp OrchardTwinTag; a sound identity fold, DEFAULT ON).
     // Under a drain watcher every Spirit is read, so one- and two-tap plans are all admitted: with twin Orchards the
@@ -5278,7 +5279,10 @@ TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in both routes; non
         }
         return out;
     };
-    auto tap_sets = [&tap_sets_route](const GameState& b) { return tap_sets_route(b, true); };
+    // Presence is checked over BOTH routes: the cross-route dedup drops the walk's copy of a line the selected route
+    // already offers (identical up to the cached Action::def), so a tap set may live in either route.
+    auto tap_sets = [&tap_sets_route](const GameState& b)
+    { auto u = tap_sets_route(b, true); const auto v = tap_sets_route(b, false); u.insert(v.begin(), v.end()); return u; };
     auto sel_sets = [&tap_sets_route](const GameState& b) { return tap_sets_route(b, false); };
     GameState s = ArmedState();
     s.m_provider = &CgP();
@@ -5294,10 +5298,11 @@ TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in both routes; non
     const auto twins = tap_sets(s);
     CHECK(twins.count(std::set<int>{23101}) == 1);
     CHECK(twins.count(std::set<int>{23101, 23102}) == 1);
-    CHECK(twins.count(std::set<int>{23102}) == 0);
+    CHECK(tap_sets_route(s, true).count(std::set<int>{23102}) == 0);   // the walk folds the younger twin
+    // The selected route's twin fold is DEFAULT OFF (MTG_ORCHARD_TWIN_FOLD_SELECTED: it fails VERIFY, the payer is not
+    // symmetric in the twins), so that route offers the younger twin's tap as well.
     const auto twins_sel = sel_sets(s);
     CHECK(twins_sel.count(std::set<int>{23101}) == 1);
-    CHECK(twins_sel.count(std::set<int>{23102}) == 0);
 
     GameState d = s;
     for (Permanent& q : d.battlefield) { if (q.card.m_number == 23102) { q.entered_this_turn = true; } }

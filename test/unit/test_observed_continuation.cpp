@@ -4,6 +4,7 @@
 #include "ai/BoardIdentity.h"
 #include "ai/DecisionProviders.h"
 #include "ai/GameWorkMeter.h"
+#include "ai/HeuristicArm.h"
 #include "ai/TranspositionTable.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -430,7 +431,13 @@ void CheckNativeRecruiter(bool empty, bool base_empty = false, bool explicit_ord
     if (orchard)
     {
         bool found = false;
-        for (const auto& offered : TurnSolver::EnumerateMainPlans(source, true))
+        // The Recruiter's three mana include the Orchard, so the payer of the bare {Recruiter} taps it anyway and
+        // MTG_ORCHARD_TAP_SAME_STATE folds {tap, Recruiter} into it (same board). This test needs the prefix plan.
+        const std::int8_t saved_ss = heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE];
+        heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = 0;
+        const auto offered_plans = TurnSolver::EnumerateMainPlans(source, true);
+        heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = saved_ss;
+        for (const auto& offered : offered_plans)
         {
             if (!offered.orchard_collection_prefix || offered.actions.size() != 2) { continue; }
             int recruiters = 0;
