@@ -8,6 +8,13 @@
    "id": "8854e545ddab:land-buyback-p4",
    "joined": "2026-12-14T01:16:30Z",
    "note": ""
+  },
+  {
+   "branch": "wip/coin-viewer-controls-codex",
+   "host": "550a08fdc1f3",
+   "id": "550a08fdc1f3:wip/coin-viewer-controls-codex",
+   "joined": "2026-12-14T12:44:15Z",
+   "note": "Coin Flip manual Gambit milestones, Efreet512 count control, Tavern board sacrifice; six saved references preserved, focused/fullbrowser/strictreplay PASS"
   }
  ]
 }
