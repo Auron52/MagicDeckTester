@@ -1,5 +1,15 @@
 # Triple Triad and Orchard combined-source candidate
 
+Replacement r2 ACTUALLY launched15:12:29 UTC, driver154372/current official build
+childSID154468. Same frozen src48810/test24871, HEADebb9ce7c5 at launch. Exact
+completioncell537/session44434 READY verified; ownSID members are being observed
+(924553216bytes at15:12:48, including compiler), unlike the failed PGID attempt.
+Command: `bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family-r2/run.py --launch`.
+DriverSHA27f5a7c0b4215e40caf64f3363fc1e7a2d1ef7b03bf1d64999df6edd2696c1ee.
+Root goal/timer4019788/observer418 and shared standby active. Actual15:07:28 root
+fire checked15:09:18; next15:36/separate16:00. No current rebuild/unit PASS yet.
+
+
 Reviewed replacement preparation15:12 UTC (not yet launched): distinct directory
 rb/combined-source-20261214/revised-top-family-r2. DriverSHA
 27f5a7c0b4215e40caf64f3363fc1e7a2d1ef7b03bf1d64999df6edd2696c1ee;
