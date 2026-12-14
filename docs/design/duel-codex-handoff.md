@@ -1592,3 +1592,27 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   1122/1199 (K8 1198/1199, K1 unstarted). The required reference safety scan passed at 17:50 UTC across
   **118** checkouts/worktrees after the temporary quest worktree was removed: every modified or untracked reference
   is protected on origin or the autosave branch.
+
+## 85. Codex continuation (2026-12-14 18:05 UTC)
+
+* **Same-state K convergence has an isolated diagnostic source, pending its build and identity gate.** Worktree
+  `.claude/worktrees/duel-nck-convergence`, branch `wip/duel-nck-convergence`, commit `d231d55e9` adds
+  `MTG_NCK_CONVERGENCE_PROBE` (default off). With both duel sides set to K32 and an explicit response-window K4,
+  each live main-phase decision is independently solved at K4, K8, K16 and K32 on the same state and joint-sample
+  prefix; the K4 choice is played. The diagnostic line includes the job, side seed, turn, pre/post phase, and exact
+  hex-encoded chosen root keys. The batch parser, in addition to `AIEngine.cpp`, had a K16 cap and now accepts K32;
+  the viewer's `main.cpp` cap is unchanged because this probe is batch-only. The probe rejects a manifest without
+  both K32 sides and explicit `fov_window_k=4`.
+* Scratch inputs and reporter are under `build/scratch/duel/nckconv/`. `make_manifest.py` selects the first two K4
+  source jobs per opponent deck by name, without inspecting outcomes, yielding **40 fixed jobs**. The manifest SHA256
+  is `d0a4b2af8a2d2029528a83f5428dbad6ece005c68e5c9d4d14074edb1260d7be`. `report.py` reads the
+  exact keys per job and checks that seed belongs to that job; it reports K4/K8/K16 agreement with K32 and can
+  require complete `.wins`. A one-job K4-vs-probe identity pair is also fixed. The source-pinned small-lane Release
+  `mtg`/`mtg-test` build and focused NC-K units are queued in `nckconv/gate.sh`; the identity watcher waits for them.
+  No probe result or parity verdict exists yet. The big K A/B still holds BOX.lock, so do not launch the 40-job
+  probe until it frees. For the one-job identity, compare `.wins` byte-for-byte; if it fails, inspect whether the
+  K32 forecast preparation or shadow solves changed the K4 played trajectory before running the larger probe.
+* The K A/B interim report advanced to **1131** paired K8/K4 duels: EE wins 486 vs 475, a +1.0 percentage-point
+  paired difference (standard error 1.1 points), with K8 using 2.19× CPU. K4 had 1132/1199 done, K8 1198/1199,
+  K1 unstarted. This is not a final K selection; await complete K1 and K4, then use
+  `build/scratch/duel/nckK/final_report.py --require-complete` before advising the user.
