@@ -8,6 +8,34 @@ Frozen inputs against shared base `511b8c344c98aa413761e3bf7baa854b55973a15`:
 - H/S `08c940aa7ece553b3662249fdedb3adda10fbfcd`, source407fe5c34.
 - CG `e68d3d313e84527bd634ec88d2d346aa0dec53f4`, sourceb433dc86.
 
+## Latest verification: native crossing fixtures and full units PASS (12:11 UTC)
+
+Integrated13e887748, source1160f9edc76625d77318a1be4b7061f28b261aa1,
+test24871fdc39bc1c66919d5c32596dc871a4dc845c. Official mtg-test rebuild passed,
+focused9cases/2168assertions PASS12:09:00; full5223cases/3882939assertions PASS
+12:10:47, rc0. Immutable unitSHA2daccb959c8a5e936d8352a91c0ea4c02cdf3f1de105f8eb3d5c87173b6c7893.
+`rb/combined-source-20261214/crossing-fixtures/validation.json` is FULL_PASS.
+Completionobserver42/session68636 delivered terminalrc0. Added both reviewed tests
+only after attempt3 FULL_PASS; source stayed frozen. This completes the local
+combined compile/unit/native crossing gate, not gameplay/quality/cost/adoption.
+
+Next root work is exact non-Triple Merfolk attribution. New bounded four-arm
+counterfactual `rb/merfolk-newonly-20261214/` reproduced default difference and
+showed disabling existing MTG_BP_NEW_ONLY on both arms changes neither complete
+game turn sequence. Thus that filter does not explain seed1044/gi43 divergence.
+Fresh real solver diagnostics in rb/merfolk-solve-trace-20261214/ use supported
+MTG_TRACE_SOLVE(_TURN/_BOARD) and PLAN_DUMP; previous MTG_TRACE=search did not
+produce solver candidates. Structured game traces remain valid. Differences in
+candidate order are visible before final same-turn win; exact source cause open.
+No production ablation, no claimed exactparityPASS.
+
+H/S3 identified immutablePGO lacks libjemalloc DT_NEEDED despite buildcacheON;
+old/Release engines do load it. Sparse bounded allocator diagnostic underway,
+not part of quality union. No resumedvalidation retry/qualityverdict. Root and
+standby continue verified timers.208checkout reference scannerPASS, stale local
+warning superseded by exact remote-autosave blob checks12:10:51 for both Coin
+refs; receipt rb/coin-reference-safety-20261214.json. PRIMARYviewer unchanged8081.
+
 ## Current stage: attempt3 full units PASS; adding reviewed native crossing tests (12:07 UTC)
 
 Attempt3 official `./build.sh release -- --target mtg-test` passed12:05:16;
