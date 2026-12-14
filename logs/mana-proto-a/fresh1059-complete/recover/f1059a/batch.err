@@ -1,0 +1,20 @@
+box_lane: 05:39 running on 2 slot(s), MTG_RSS_CAP_GB=16: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/recover1019-f1059a/manifest.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/recover1019-f1059a/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/recover1019-f1059a/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__UnpredictableCyclone_1523884_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Cyclone
+[play] trial__UnpredictableCyclone_1523884_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Cyclone
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=16.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=old__UnpredictableCyclone_1523884_d8b0 gi=0 seed=1523884 lever=0 binds=0 reads=5151888 game_ns=122743908851 ggi=1523884 wt=5 fp=6860087384665872629 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[goldfish] SLOW-GAME 131469ms  job=old__UnpredictableCyclone_1523884_d8b0 gi=1523884 wt=5 units=843655  repro: --seed 1523884 --game-index 1523884 --games 1
+[mana-play] job=trial__UnpredictableCyclone_1523884_d8b0 gi=0 seed=1523884 lever=2 binds=0 reads=27738092 game_ns=194209255361 ggi=1523884 wt=5 fp=5868103736841897645 gate=13489366/6416/9614093/3868857/3834196/13267948467 rgate=0/9357/404/0/0/286358/0/9359051/0 tgate=0/337075174/17356789/0/0/5427585649/0/1628886828/5857044027 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=13489366/9359051/528889/70076 pc=131/131/24/0/107/101941779/0/0 repair=10024/9893/3115362324 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[goldfish] SLOW-GAME 207825ms  job=trial__UnpredictableCyclone_1523884_d8b0 gi=1523884 wt=5 units=1002244  repro: --seed 1523884 --game-index 1523884 --games 1
+[batch] heartbeat: 0/2 workers busy (0%)  slowest 0.06h trial__UnpredictableCyclone_1523884_d8b0 gi=1523884  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/216M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=16 win_stores=6 nowin_stores=1722 widened=177 full_refusals=0
+[game-line-cache] win_hits=22 nowin_hits=2156 stores=2450 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=303 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=2450 clears=0
+[solve-memo] hits=0 misses=0 clears=0
+[pb-fold-x] tables=64 | F3 mirror: groups=6 folded=0 verify ok=0 MISMATCH=0 | F4 strand: groups=0 folded=0 verify same=0 payment-only=0 MISMATCH=0 unmatched=0
+[pb-exact-width] exact_fans=196297 (of them tight-bound 196297) bound_fans=24898 exact_ranks=196297 (upper bound would emit 0) | verify resolutions=0 MISMATCH=0 (of them emitted > real: 0)
+[pb-lazy-cands] lazy_lists=60764 clones_not_materialised=346361 materialised_on_demand=20 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=43804 entries_not_materialised=276951 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0

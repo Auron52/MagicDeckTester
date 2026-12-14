@@ -49,6 +49,14 @@ changed. The frozen i137 source tree and binary SHA below remain authoritative.
   UTC, about 2,908/13,800 job results were written; the process is healthy.
   Its launcher `S8/launch1059.sh` retries an RSS-137 exit (up to three 20-worker
   resumes), then runs `analyze1017.py` and writes `final rc=` to the log.
+  A provisional paired scan at 05:44 UTC covered 38,980 games and found 19
+  earlier and seven later A wins. Cyclone 1523884's T5/T6 play-settings loss
+  recovers to T5/T5 at d8/b0 (different digests), archived at
+  `logs/mana-proto-a/fresh1059-complete/recover/f1059a/`. The other six later
+  games are AccomplishedAlchemist seeds 1523401, 1523453, 1523669, 1523850,
+  1523885 and 1523948; their d8/b0 replay is running as
+  `S8/recover1019-f1059b/` in the two-slot small lane. Rescan after more
+  chunks finish.
 
 Next: keep fresh1059 running, then verify terminal status, archive the same
 six artifacts plus wall, classify FDs by arm, replay every later game at d8/b0,

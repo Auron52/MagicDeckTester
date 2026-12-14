@@ -1,0 +1,25 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T05:39:18.646834+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "targets": [
+    "UnpredictableCyclone:1523884"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__UnpredictableCyclone_1523884_d8b0": {
+      "wt": 5,
+      "digest": "c8c11bbad8eedde9"
+    },
+    "trial__UnpredictableCyclone_1523884_d8b0": {
+      "wt": 5,
+      "digest": "88926f418d122332"
+    }
+  },
+  "cli_banners": 2,
+  "completed_utc": "2026-12-14T05:42:33.921656+00:00"
+}

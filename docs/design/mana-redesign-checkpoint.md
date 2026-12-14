@@ -548,6 +548,13 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   pairs are 4/4, 3/3, 6/6, 4/4 respectively. Niv 1521226's original arm
   is nonmonotone (T6→T7→T6); merely raising the shipped 20 ms play budget is
   not a validated quality fix. Receipts and report: `logs/mana-proto-a/loss-budget1060/`.
+- **Fresh1059 provisional later-game recovery (2026-12-14 ~05:45 UTC):**
+  Cyclone 1523884 changes original/A T5/T6 at play settings to T5/T5 at
+  depth 8/unlimited on frozen i137; the two replay digests differ. Engine
+  exit 0, two CLI depth/budget banners, no FD. The replay template matches
+  fresh1059 except job identity and seed fields. Receipt:
+  `logs/mana-proto-a/fresh1059-complete/recover/f1059a/`. Six newly observed
+  AccomplishedAlchemist later games are in a separate d8/b0 small-lane replay.
 
 ## Current source and validation
 

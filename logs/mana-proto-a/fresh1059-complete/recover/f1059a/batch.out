@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__UnpredictableCyclone_1523884_d8b0: played=1 avg=5.0000 digest=e7bfaf1196b68955 ms=131469 units=843655 cpu=122744 free_avg=0.0000 extra_avg=2.0000
+trial__UnpredictableCyclone_1523884_d8b0: played=1 avg=5.0000 digest=1661ef7ea307058f ms=207825 units=1002244 cpu=194209 free_avg=0.0000 extra_avg=2.0000
+=== BATCH done (2 jobs, 2 games) ===

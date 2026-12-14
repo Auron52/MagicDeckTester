@@ -1,0 +1,3 @@
+# Fresh1059 Cyclone later-game recovery
+
+Frozen i137, seed 1523884, both arms at depth 8/unlimited. Original and A win on turn 5; the play digests differ. Engine exit 0, two depth/budget CLI banners, and no forecast-divergence line. This resolves the turn-5/turn-6 play-settings loss as finite-budget sensitivity, without claiming identical play. The replay helper metadata retains its original `fresh1017` scope label; the old/trial manifest templates were checked byte-identical to fresh1059 except for name, seed, game index and games. The published fresh1059 game is still provisional until that full population completes.
