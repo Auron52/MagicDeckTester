@@ -80,6 +80,17 @@ cache is a memory bound only. This narrower proof does not equate arbitrary
 spell histories from equal final boards. The chain first builds the one-block attribution arm from frozen
 pre-fold source, then restores and builds the candidate and runs focused/full units.
 
+A separate exact-order experiment is implemented with default-OFF
+`MTG_PB_LAZY_RUN_ORDER`. It sorts virtual fan runs rather than repeatedly locating
+each virtual index during comparisons. Every fan shares its prototype's comparison
+key; stable sorting the runs and expanding must preserve the entire old index
+permutation. Default-OFF `MTG_PB_LAZY_RUN_ORDER_VERIFY` compares both permutations
+and reports actual coverage. A fifth new unit checks 64 layouts with ties,
+zero-width and adjacent fans, and ordering enabled/disabled. This is still
+unbuilt/unverified, with no measured gain claimed. The first candidate retains the
+old ordering by default so native-fold evidence stays separate; run ordering then
+needs its own ON/OFF game digest/unit identity and timing evidence.
+
 Trial roots must remain in the measured cost: in seed 8 gi7, 139 of 149 roots
 are mulligan-bottoming trial games. Its five-card keep considers the candidate
 pairs from seven cards; absent-profile bottoming inherits d5/b20. The default

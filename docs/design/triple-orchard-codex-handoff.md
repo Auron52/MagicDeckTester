@@ -1,4 +1,4 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~02:43 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~03:18 UTC)
 
 ## Active Codex takeover (2026-12-14)
 
@@ -10,7 +10,7 @@ The concrete Codex goal is active. `/root/continuity_backup` verified repository
 acknowledged standby coverage for all three owners. Root's live yielded timer (exec cell 194,
 rearmed and verified at 03:02 UTC; prior cells 7/105 terminated)
 checks status every 29 minutes and separately notifies every two hours; the standby has its
-own verified 30-minute timer. These timers require an active host session. No exposed tool
+own verified 30-minute timer (current exec cell 70, rearmed at 03:04 UTC). These timers require an active host session. No exposed tool
 can create an automation to wake a closed conversation, so closed-session continuation is
 unavailable; the owners must keep their turns active through completion.
 Cross-cell `store`/`load` did not retain values in this host check; use recorded
@@ -133,6 +133,33 @@ finish and release memory. Wrapper 3953777, build.sh and cmake remain alive.
 Exact resume is `kill -CONT 3954270` once memory pressure clears; CG owns that
 resume. Do not cancel inherited work without the user's request. Root's
 diagnostic source build is still unstarted.
+
+
+At 03:18 UTC a separate lazy-plan sorting experiment is implemented but remains
+UNBUILT/UNVERIFIED: `MTG_PB_LAZY_RUN_ORDER` defaults OFF. It stable-sorts one run
+per real entry or virtual fan, then expands their indices. Every fan shares one
+`MoveOrderLess` key, so the required result is the exact old stable permutation,
+including all ties. `MTG_PB_LAZY_RUN_ORDER_VERIFY` (also OFF) compares both full
+index vectors and reports checked lists/entries/mismatches. The fifth new unit
+compares both algorithms across 64 layouts with empty/zero-width/adjacent fans,
+repeated/all-equal keys, a real tail after the final fan, and sorting enabled/disabled.
+Independent read-only review found no permutation-equivalence blocker and requested
+those explicit tail/all-equal cases; they are now included. Expected full-suite count is 5194
+(previous 5189 + four native-fold tests + this ordering test); none has run yet.
+The candidate binary therefore measures the native fold alone by default. Run
+ordering needs separate ON/OFF verifier, digest/unit identity, and cost evidence;
+do not combine either optimization's performance claims. The focused test filter
+in the existing queued chain includes this unit; no extra build was launched.
+
+Cost7 at 03:13 UTC remains 12/12 busy after 57 minutes, with no aggregate row
+completed. Resident memory is about 16.1 GiB; host MemAvailable is 472 MiB.
+Swap has recovered to about 13.4 GiB free, but RAM admission remains unsafe.
+CG ninja stays paused; the original cost process and all settings are unchanged.
+The user stop/restart question remains unanswered. Build source remains unfrozen
+until `rb/codex-no-topgate.build.log` appears; after that, do not edit source until
+the chain completes. H/S has placed its queued build behind an explicit source
+hold while both Orchard owners repair speculative-proof isolation; its gate
+releases the shared lock while waiting. That old fold proof is not final evidence.
 
 Read-only attribution confirms s8's 139 probe roots are London-bottoming trial
 games, chiefly the 21 candidate pairs for a five-card keep, not repeated real
