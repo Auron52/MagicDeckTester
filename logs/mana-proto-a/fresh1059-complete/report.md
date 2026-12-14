@@ -24,7 +24,10 @@ as fresh1059.
 The seven later A games are six Accomplished Alchemist seeds (1523401,
 1523453, 1523669, 1523850, 1523885, 1523948) and Cyclone 1523884.
 Cyclone's [depth-8/unlimited replay](recover/f1059a/report.md) is T5/T5;
-the six Alchemist replays are still running in `S8/recover1019-f1059b/`.
+the first six-seed Alchemist replay hit its 16 GiB memory cap without a
+completed game. Its [failure receipt](recover/f1059b-2worker-cap16/report.md)
+is archived; an A-only sequential retry is running in
+`S8/recover1019-f1059b-trial30/`.
 EDF 1523110 is the one recovered win (original unwon/A T8). Its
 [depth-8/unlimited replay](recover/f1059c/report.md) stays original unwon/A
 T8, a useful A-only line the original cannot recover at that backstop. The
