@@ -384,6 +384,14 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   4/4 same digest; AA 1521764 5/5 different digests (A 2.54M d8/b0 units vs original 177k);
   Niv 1521310 4/4 same digest. Niv 1521226 A is still running (original 6).
   Recovery script PID 390632; fresh1055 driver PID 355413; fresh1057 driver PID 387783.
+- **Five complete fresh populations pooled (fresh1036/1045/1047/1049/1051, 5,000 seeds per arm per deck):**
+  8 deck means better, 60 tied, 1 worse. Summed paired win-turn deltas are Elves -86, EDF -21,
+  AccomplishedAlchemist -18, Bruna -11, Fungus/MazesEnd/TreasureHunt -2 each, Beasts -1,
+  NivMizzetCombo 0, JumboCactuar +2. Total A/original thread CPU is 1.0733; affected-deck ratios
+  include Elves 1.292, EDF 1.308, AccomplishedAlchemist 1.363 and JumboCactuar 1.204.
+  These populations span i134, i135 and i137 binaries, so the pooled CPU ratio is historical
+  cost evidence, not an i137-only estimate. JumboCactuar's +2 fails the user's strict per-deck
+  net <= 0 adoption bar even though both later games recover at d8/b0.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation
