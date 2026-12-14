@@ -1,0 +1,54 @@
+# H/S Orchard owner4 continuation — 2026-12-14 12:59 UTC
+
+Objective remains UNFINISHED. This checkpoint continues handoff15 (430a3bac1),
+handoff13's complete correctness/coverage gates and handoff14's allocation audit.
+Fresh same-type owner `/root/orchard_hinata_stuffy_4` replaces owner3 by root's
+explicit assignment. Own tree is `orchard-recover-claude`, branch
+`wip/orchard-recover-claude`; root owns PRIMARY/Triple/viewer and CG owns its tree.
+Do not touch their files/processes. No source, GT, deck or reference edit.
+
+Same concrete objective active in new owner thread
+`01a274a1-0239-7e90-aea2-fd6697a3a885`: complete existing H/S final validation,
+quality and census, diagnose measured memory, execute safe exact-source resumed
+validation, resolve correctness/every slower-game proof and produce auditable
+final evidence. A diagnostic or process launch never completes this objective.
+
+Shared same-type standby `/root/continuity_backup` acknowledged repository/tool
+access and <=30m owner checks, root-coordinated takeover only. Its existing
+4095203/observercell2/session71843/PID24160 remain its responsibility. No recursive
+standby. Owner4 timers **62438** (30m, next13:27:58UTC) and **62439** (separate2h,
+next14:57:58UTC), script `$S/codex23-owner-timer.py`, logs
+`codex23-owner4-{30m,2h}.jsonl`: actual ARMED and5s VERIFIED_HEARTBEAT inspected
+12:58:03. Active observer **cell5** reattached existing completion waiter
+**session98470**, with exact chain35996/waiter35998 preserved. Retired ONLY
+predecessor timers30794/30795 via exact pidfd after verifying replacement.
+No verified closed-host wakeup guarantee; keep current turn active.
+
+`S=/workspaces/MagicDeckTester/build/scratch/claude-orchard`.
+Frozen `HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728` and immutable
+`$S/mtg-codex23-pgo` SHA256
+`5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7`
+reverified12:58. Standalone/full-unit/official PGO evidence unchanged in15.
+
+Actual12:58 live identities: libc diagnostic launcher50180, guard50192,
+engine50197, chain35996 and waiter35998. Preserve them; do not launch duplicate.
+Three normal libc games match jemalloc turns/digests/units; smoke seed1025/gi24
+still pending, so libc DONE and chain.DONE correctly absent. Last12:58:39 sample
+RSS+swap3,153,244KiB/swap0, hostavailable15,447,908KiB, swapfree24,617,236KiB.
+
+Next: require BOTH diagnostic DONE0 and run `$S/codex24-memory/compare.py`.
+Report exact four-game turns/digests/units and physical-file equality plus actual
+allocation findings to root. Review prepared four-worker quality strategy in
+`$S/codex24-validation-review`. NO quality launch or BIG queue until root reviews
+paired results and coordinates with its viewer landing/default build/full smoke.
+Do not infer CPU/wall performance from sampled diagnostic; no source/cache/
+pruning shortcuts or automatic retries.
+
+Remaining gates unchanged: exact original62jobs/23,545physical-game disjoint
+union (sixwhole675 plus56remaining22,870;297immutablepartialrecords), --resume
+FIRSTlaunch and engine-authoritative identity/ceiling acceptance; strict heldout
+per-deck ALLnet<=0 and turnsum<=0; every searched slower game current-source d8/b0
+no abandonment/turn<=minimum reference; fresh attributable eight-partition census
+and zero-extra-branches target. Existing32worker unguarded census/d8 launchers
+MUST NOT run unchanged. Preserve oldreference/oldtree and obsolete b17 artifacts
+(UNKNOWN_IDE_SESSION_LOSS); never restart obsolete b17 engine.
