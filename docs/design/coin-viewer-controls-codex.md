@@ -43,3 +43,11 @@ picker, other sacrifice shapes retain their existing UI. DOM coverage includes
 cancel and exact second-land commit. Three engine scenario fixtures assert3tier/
 4Chance/512Efreet variants. No binary/liveviewerchange yet. Build via2slot lane
 MTG_PGO=0 MTG_BUILD_JOBS=2 MTG_BUILD_STAGED=1 ./build.sh release -- --target mtg.
+
+Build checkpoint12:22UTC: commit a2841f702 pushed, frozen src5da7a2155c86906981bf2cbac76710cd2a714d5f/test9f02cb7f25c9dc64cc41102f53883a2b92a135ef. Detached lane2/cap4
+launcher38423/driver38437 executing scratch coin-viewer-controls-20261214/validate.py.
+Actual completionwaiter38660 cell87/session75114 READY; source/test/tools freeze
+asserted before/after build. Build only mtg, then3scenarios+DOM+strict3Coinreference
+replay, immutablemtg SHA saved. Do not restart PRIMARY until fullresult and
+reviewable queue landing. Queue status only: staleBuybackP4 head; not joined.
+Root ownership fire12:13:28 checked and receipt persisted12:20:39; backup informed.
