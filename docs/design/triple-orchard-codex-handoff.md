@@ -1,8 +1,31 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Current owner and CMC scout — 2026-12-14 17:06 UTC
+## Current owner and CMC scout — 2026-12-14 17:41 UTC
 
 Orchard blocker review: [completed quality/census and next repair](orchard-recovery-blockers-20261214-codex.md).
+
+Latest actual ownership check: root17:32:28 fire audited17:32:54; shared17:38:59
+fire audited17:39:41. All six exact PID/starttimes live, PRIMARY HTTP200/references
+clean, sourcec9/test0d3/scriptscc85 clean; scout~4.98GB with no guard. Root750
+heartbeat records17:32; latest line not visibly replayed through wait, so manual
+audit is the evidence. Rootnext18:01:28/separate18:00:28; sharednext18:03:57/
+separate19:07. Standby is reviewing its observer transport, no takeover.
+
+Scout50-minute monitor:1,234,830tasks, journal1,234,543/current, idle0%. It remains
+initial floor/no completed projection. Completion710 remains active; no competing
+engine. Actual settings/contract unchanged. Native docs pushed a42e71bcd include
+read-only production-only coverage plans (unlimited backstops excluded): CMC525,
+Donate745,Coin790additionalgames, to be applied only at their own adoptions.
+
+CMC postgen preparation, not launched: `adoption-preparation/run_tiers.py`
+SHA2401f271b7f28228140c9ddba2e85626665865c4b5c70dcd65414041c15cfdb2;
+requires actual reviewed hard gates, preserved original regression, five enlarged
+rows and explicit current test-tree. baselineOFF first, then tableON only after
+coverage-only GT acceptance. WholeSID14/host4/SwapFree10 guards and immutable
+snapshots. Read-only prefixaudit SHA9e0fb28025d506cb0f6942c959751f4c4d7a91b39c2213777117d82ae4c3f82c
+selftests exactprefix success/changedoldgame rejection; original25GT logs/13,800games
+snapshot index7ad2cdec6f49c87e7157a43f98faa80dd480220ad916085288f3b8c0779784f0.
+No newtest/source/GT/artifactclaim. All paths under current CMC R2 directory.
 
 Codex `/root` owns the active objective and retains this turn. CMC Burn is the
 current artifact priority. Orchard remains blocked by measured quality and
