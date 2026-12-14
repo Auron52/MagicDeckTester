@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (08:34 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (09:03 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -47,10 +47,10 @@ CURRENT LIVE STATE (08:34 UTC; supersedes all historical IDs below):
   session34985 and3979153/session97198 also directly repolled live08:15.
 - Primary detached timers now4093355(owner30m)/4093356(separate2h), PPID1/selfSID/
   selfPGID, actual5sec VERIFIED_HEARTBEAT06:44:24. Observer4093438/session44897
-  LIVE. Actual new30m STATUS_FIRE07:02:56/07:32:56/08:02:56/08:32:56 and separate
+  LIVE. Actual new30m STATUS_FIRE07:02:56/07:32:56/08:02:56/08:32:56/09:02:56 and separate
   two-hour STATUS_FIRE08:32:56 verified through44897/log; dynamic
   snapshot included freshPGO/waiter/validation gate/oldHO/b17, all alive.
-  Next30m09:02:56, separate2h10:32:56 (preserved previous schedule).
+  Next30m09:32:56, separate2h10:32:56 (preserved previous schedule).
   Timer script S/codex23-owner-timer.py dynamically reads codex23-active-jobs.json,
   currently tracks freshPGO/waiter/oldHO/b17/gate and their actual status files.
   Atomically expanded08:17 to include verified validation waiter4094802, b17
@@ -63,7 +63,7 @@ CURRENT LIVE STATE (08:34 UTC; supersedes all historical IDs below):
   now detached timer4095203, actual06:48:59 selftest/heartbeat; observer212/
   session63998 (old211 completed after observer replacement). Prior118 retired
   after replacement verification. Actual ownership checks07:13:59/07:38:59/08:03:59/
-  08:28:59 verified all4 owners running, PGO/gate live; next08:53:57. Separate2h actual07:07:04 verified;
+  08:28:59/08:53:59 verified all4 owners running, PGO/gate live; next09:18:57. Separate2h actual07:07:04 verified;
   next2h09:07. No takeover.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
@@ -110,6 +110,18 @@ CURRENT LIVE STATE (08:34 UTC; supersedes all historical IDs below):
   one worker/plan673M of1003M; root cost latest6.17h heartbeat12/12busy/plan189M
   of277M, CPU advances/RSS2GiB. No final new result, no process touched and no
   duplicate work. Unit pass/queued work never completes the recovery objective.
+- Root-assigned bounded READ-ONLY review of Triple f048c1ee priority collector:
+  candidate nonspell span Suspend53875-53902, actual sac emitter53912 and
+  activation/channel block53915-61185 precedes retained cast transforms61193+.
+  Companion build48457-48489/append63939 separate. All inspected emitted kinds
+  are non-CastFromHand; no edit of an existing spell action found in that span.
+  Unconditional skip NOT certified: FinalizeFoldTags25200+ counts discarded
+  source-key collisions; aura-host fold31865+ reads other actions' named targets;
+  Chandra55811/55817 nests collect and a real payer probe. Root received exact
+  boundaries, conservative native-domain/fallback obligations and an analytic
+  Orchard-number1/Bolt-hand-slot1 tag-collision witness (NOT run). Keep top/free/
+  exile source emitter48624+, lazy spell sac_x_credits48529+ and later spell
+  transforms. No source edit/test/simulation; root owns any follow-up.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
 
