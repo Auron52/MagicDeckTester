@@ -174,3 +174,23 @@ only explicit historical unscored Hinata d3 s30001gi1 abandonment, and validates
 all played counts, averages and FNV case digests against each wins file. Independent
 fold reproduced all six complete archived jobs. CPU/census remains explicitly
 incomplete for resumed records; separate fresh census remains required.
+
+
+Root reconfirmed at12:29: finish matched normal diagnostics first; later census
+and d8 launchers MUST remain disabled until measured worker limit plus combined
+RSS+swap/host reserve guards cover them. Existing prepared launchers still use
+nproc32 without this guard and MUST NOT run unchanged. The eight census
+partitions require separately attributable process-global footers; root explicitly
+allows serial fresh processes, never partial-counter prefills as complete CPU or
+census proof. Each process still needs its own exact completion waiter/status
+coverage. No source/cache/pruning shortcut or new quality retry was made.
+
+
+Owner30 actual STATUS_FIRE 2026-12-14 12:36:26.486 UTC delivered both to
+`codex23-owner3-30m.jsonl` and active-turn notificationcell5. Checked at12:36:31:
+source407 unchanged; launcher35526/owner35538/engine35543, completionwaiter35585,
+matchedchain35996 and waiter35998 all alive. Sparse profiles advanced to434;
+three normal receipts unchanged, final smoke gi24 is still advancing allocation
+work at approximately1.13GiB RSS andzero swap. No resource guard and no quality
+or BIG queue. Next owner timer13:06:26UTC; separate two-hour timer14:06:26UTC.
+Reported concrete goal usage202,929; objective remains active/unfinished.
