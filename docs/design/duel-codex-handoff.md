@@ -1905,3 +1905,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   on the sampled hand; sending the real masks/arrays would expose private cards.
   Add a split/in-process focused parity test that exercises these stamps before
   claiming the viewer route is equivalent. No source-pinned branch was edited.
+
+## 102. Codex continuation (2026-12-14 20:07 UTC)
+
+* **The corrected Telepathy/viewer integration tree now compiles.**
+  `tpviewer_int/build2.DONE=rc=0` followed the full optimized Release build of
+  `mtg` and `mtg-test` (497/497 objects). The worktree is clean at pushed
+  `wip/duel-tpviewer-int` commit **`c3ea072bc`**. Its `mtg --version` reports that
+  commit, `src_dirty=false`, Release mode, and source tree
+  `8a8233a680c30848db7806657e157701ce8e931e`; the binary SHA-256 is
+  `febd1d5b470bbd0f701ec3a25d609c29ffcdb87fbe5b0c06168a341a458d0300`.
+  This closes the prior `ExportJsonOf` compile failure on the original integration
+  branch, but is not a unit or parity verdict. The prepared current-primary
+  combined landing tree `fc67fc860` has a different source tree because it also
+  integrates the S0 census; its own source-pinned build/full-unit, identity, smoke,
+  and parity watchers remain queued. The Telepathy-only landing tree is separate
+  and also remains queued.
