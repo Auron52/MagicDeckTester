@@ -715,14 +715,14 @@ MTG_ROLLOUT_STATS=1. Files: `build/scratch/claude-orchard/census/{hb21,sb21}/`.
 | Hinata | 1,340,828 | 2,070,151 | 1,583,885 | 514,625 | 639,383 |
 | Stuffy | 215,430 | 341,084 | 341,084 | 55,282 | 74,440 |
 
-The no-extra-branches target is still unmet. Current uncommitted work ports CG's
+The no-extra-branches target is still unmet. Commit2b3537897 ports CG's
 exact cross-route duplicate fold to H/S: normalized plan equality, identical hand
 provenance, and **production applied-board equality** before dropping the collected
 copy in favor of the ordinary copy. This deliberately does not resurrect the
 previously unsound all-or-nothing flat fold. Added an on/off outcome-set unit;
-compilation/VERIFY/census are next. No source build is currently running here:
-the owner's newly started 410-object unit rebuild was stopped early as superseded
-so source changes can finish before rebuilding once. No inherited process touched.
+compilation/VERIFY/census are next. The initial410-object unit rebuild was stopped
+early as superseded so source changes could finish before rebuilding once; the
+final frozen build is queued as recorded below. No inherited process touched.
 
 
 ### Codex source / queued verification checkpoint, 2026-12-14 02:10 UTC
@@ -794,3 +794,16 @@ actual nproc32. Compile concurrency is bounded by currently available memory
 (large engine frontend peak4GiB, test frontend1.4GiB, 2GiB reserve), because the
 protected Coin run, inherited b17 game and sibling compile stay live. Every
 future engine run remains capped at18GiB, <=20GiB limit.
+
+### Codex context handoff11, 2026-12-14 02:24 UTC
+
+Objective remains **unfinished**; the active goal is not marked complete. Full
+continuation is tracked in `logs/orchard-recover/handoff11-codex.md`: frozen
+source, exact queued commands/PIDs/waiters, unit/PGO/held-out/census/d8 stages,
+soundness guards, prior complete evidence, shared owners and protected runs.
+Parent will arrange a same-type replacement owner after this context handoff;
+shared backup `/root/continuity_backup` remains acknowledged and monitoring.
+No host facility guarantees a timer survives conversation closure; parent keeps
+the orchestration turn active. Both own launchers still WAITING as of02:24UTC.
+Current big-lock holder is Triple cost engine3962919; root diagnostic build is
+next before these queued stages. No inherited process was cancelled or duplicated.
