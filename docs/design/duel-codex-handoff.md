@@ -845,3 +845,10 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   This is an actual game divergence, not a display-only frame. The cause has not been established. Compare the
   opponent's Ponder decision and post-turn hidden zones at the first differing half before changing the viewer route.
   Seed 31 and the matched CPU replay remain pending. `verify_routes.py` must pass before viewer landing.
+
+## 41. Codex continuation (2026-12-14 11:15 UTC)
+
+* The stacked M1 Force menu gate is detached as PID 604123 in `build/scratch/duel/m1ariamenu/gate.sh`, waiting in
+  the small-job lane. It runs a Release `mtg-test`/`mtg` build, the `Duel M1:*` focused tests, then all units in
+  sequence. Logs and `rc=` markers are `m1ariamenu/{build,focused,unit}.{log,DONE}`; success writes `ALL.DONE`.
+  The script passed `bash -n` before launch. Its branch remains `876c57585`; no build or test verdict yet.
