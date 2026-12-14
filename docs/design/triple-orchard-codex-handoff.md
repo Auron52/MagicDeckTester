@@ -1491,3 +1491,23 @@ USER was told.
 - Backup refs for Triple: `backup/triple-pre-rebase-2026-12-13` and `backup/triple-pre-split-0dc5c7f1c-fixup`.
 - Claude's 2-hourly status cron for this work is deleted at handoff. Codex should arm its own status check if it runs
   this overnight.
+
+### 2026-12-14 13:01 UTC — viewer scope follows latest user reports
+
+Root continues ACTIVE objective. Isolated ready-fix tree coin-viewer-controls-codex
+now adds missing luck-counter serialization/badge (seed8 expected102) and explicit
+Thumb keep-win/keep-loss batch with stop/undo to existing Gambit1/2/3+remainingLuck,
+Efreet512 and Tavern physical-sacrifice fixes. Old queue lease was stopped during
+read-only safety scan, requeued and LEFT before debugging new scope; no lease held.
+Code997fc209d, checkpoint41d7f3211 pushed. New defaultRelease build+focused/full
+viewer and strict9Coinref validation runs scratch coin-viewer-controls-20261214/
+attempt4 (launcher62867/driver62881, actual completion observercell230).
+All9refs originalPRIMARY committedANDpushed (latestf64c2d987); copied into feature.
+LivePRIMARY server14086/8081 and old pinnedengine unchanged; no feature live yet.
+Seed8 countercheck RED proves old wire omitted102luck. Focused Thumb batch DOM PASS.
+Authoritative immediate handoff docs/design/coin-viewer-controls-codex.md in thattree.
+H/S3 rotated per250K rule: pushed430a3bac1/handoff15, then interrupted; freshsame-type
+H/S4 owns unchanged Orchard tree, d6401f9f3/handoff16, verified own timers/standby.
+Existing libc diagnostic/guard/chain untouched; noquality/BIG queue. Roottimer4019788
+observer49402/cell170, sharedbackupcontinuity_backup; no closed-host guarantee.
+Broad combined-unit PASS5223 remains; no broader quality/adoption/readiness claims.
