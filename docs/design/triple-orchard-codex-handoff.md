@@ -1,25 +1,45 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~09:53 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Combined-source integration candidate (2026-12-14 10:00 UTC)
+## Combined-source integration candidate building (2026-12-14 10:10 UTC)
 
-Root remains the active owner after automatic goal continuation. Coin Flip viewer
-4164410 stays live in PRIMARY. Root will prepare an isolated candidate at
+Root remains active owner. Isolated tree
 `.claude/worktrees/triple-orchard-integrated-codex`, branch
-`wip/triple-orchard-integration-codex`, starting from Triple982245335. Frozen
-source inputs are H/S08c940aa7 (src407fe5c34) and CGe68d3d313 (srcb433dc86).
-Apply their net source/unit-test changes against shared base511b8c344 serially,
-resolve overlaps deliberately, then add the prepared native-context guards and
-combined fixtures. This candidate is preparation, not adoption or landing; branch,
-held-out, d8 and pooled cost gates remain open. Never edit either worker tree or
-PRIMARY. No GT or suite rows are included. Candidate provenance and unresolved
-work belong in `docs/design/triple-orchard-integration-codex.md` in that tree.
+`wip/triple-orchard-integration-codex`, now has three concrete preparation commits:
+- f2aa98dcf: H/S net source integrated with Triple native end-step resumes/raw memo callbacks.
+- b74d49e2c: CG net source integrated; six conflicted paths resolved deliberately.
+- c8da5af3a: native/context/provenance proof declines and combined fixtures.
 
-Verified live processes: root ownership timer4019788 and observer4019892,
-standby timer4095203/observer265, CG BIG3949367/training4154560,
-H/S PGO4092991/validation4094768, protected old d8 3596487. CG training371/375
-complete; final quality/d8 have not started. Root attribution3951161 remains
-queued; no duplicate large process. Backup acknowledges root ownership and
-retains standby. Closed-host continuation remains unverified.
+Frozen inputs: Triple982245335, H/S08c940aa7 (src407fe5c34), CGe68d3d313
+(srcb433dc86), shared base511b8c344. Candidate src tree
+`b029c4b15d85745b534970bceaed9d0ec423bd59`, test tree
+`25cc54a7bb6743d42831032a97a2211f20c1be68`. **SOURCE FROZEN through build/tests.**
+No worker/PRIMARY source, GT or suite rows were edited. Candidate is preparation,
+not adoption/landing. No-extra-branches, held-out/d8 and pooled Triple cost remain open.
+
+Actual official Release build is live: lane launcher4170856/Python4170871,
+**shell91601 / completion waiter exec830**, actual READY received. Two small slots,
+4GiB per slot (8GiB total), staged heavy objects one at a time, then two compiler
+workers. Build-only Release is the short development check, not the long-run PGO
+engine. Wrapper `rb/combined-source-20261214/validate.py` pins committed src/test,
+then automatically runs focused Orchard/native and full unit suites if the build
+passes, saving immutable engine/tests and hashes. Status `validation.json` and
+`build.log`; no PASS claimed yet. Detailed tracked candidate ledger:
+`docs/design/triple-orchard-integration-codex.md` in that tree.
+
+Structural audit retains all input RFX test names (130/140/146 ->153 unique) and
+all input slot/env mappings (1211 unique combined slots, including existing aliases).
+Prefix canonicalizers never both filter one menu; diagnostic unfolded walks disable
+both. CG23 guard and selected-twin-OFF remain. Combined tests add ordinary positive
+proof and30 independent context/source declines, plus both-fold/each-fold outcome
+coverage against both-off for five-face Generic and any-colour CG. Still uncompiled.
+
+Root timer4019788/observer4019892 live; actual separate two-hour10:00:28 checked,
+receipt appended. Next ownership10:17:29. Standby4095203/observer265 actual10:08:59
+fire checked, acknowledges root ownership and frozen candidate; next10:33:57,
+separate11:07. CG BIG3949367/training4154560 advanced373/375 (only Coin d5/gen
+remain); H/S4092991/4094768 still wait; protected old b173596487 untouched.
+Coin viewer4164410 remains live and primary references clean10:10. Closed-host
+continuation remains unverified; no duplicate large process or generator started.
 
 ## Coin Flip viewer LIVE and independently verified (09:52 UTC)
 
