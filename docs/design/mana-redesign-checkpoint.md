@@ -697,6 +697,21 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   `logs/mana-proto-a/bpcomp1057-depth-guard/full-complete/known-jumbo/`.
   A matched 5,000-seed candidate Jumbo remeasure on current-i137 blocks
   will determine whether other gains offset the known +2.
+- **Matched candidate Jumbo remeasure complete (2026-12-14 ~16:37 UTC):**
+  candidate guard-on, seeds 1519000–1523999, 5,000 per arm, one pooled
+  1,000-job/10,000-game batch on the exact fresh1049/1051/1055/1057/1059
+  Jumbo play templates. Engine exit 0, all paired win/unit rows and input
+  hashes checked, no FD. Candidate Jumbo is **net +2**: block deltas
+  +1/+1/0/0/0, exactly 1519021 and 1520125 later under A, no earlier
+  offset. Mean original 4.0530/A 4.0534, paired delta +0.0004 (SE
+  0.000283); A/original CPU 1.2494 and units 1.0728 on this deck.
+  Compared per seed to frozen i137, only 1519019 changes win turn, T4→T3
+  in BOTH arms; paired deficit remains +2. Full receipt and per-seed diff:
+  `logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-i137five-complete/`.
+  This large matched sample **fails the user's strict every-deck net-≤0
+  adoption bar**, despite the new 1,000-seed candidate full population's
+  Jumbo net zero. Hold adoption. The first frozen Alchemist d8 profile
+  remains live and unresolved.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains

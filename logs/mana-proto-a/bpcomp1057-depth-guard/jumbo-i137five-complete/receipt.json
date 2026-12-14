@@ -1,0 +1,19 @@
+{
+  "scope": "matched candidate Jumbo current-i137 five populations",
+  "jobs": 1000,
+  "games": 10000,
+  "wins_tar_members": 2000,
+  "fd_lines": 0,
+  "files": {
+    "all-games.json.gz": "e4017ea32de359e996097d9c9fcb2fa4b60191b018ffcbed1f3aaec7900055b7",
+    "batch.err.gz": "c2af222bfd1723168761c862546ed1dead4f82b4acbc62c768e53816a5c530d6",
+    "batch.out": "95f1b5f6991c4349148eb7e5edc28fc8389015cc0d175e66ed8c653d0ef022c3",
+    "main69-table.md": "7271ba4dbee2a953b0173a9389b6be464cf12544eb8203d4d623bf7b46fb0652",
+    "manifest.json": "a46450423489944476e3d4e94854c666936a2043fe85e8b8f4a23dadcb01db0e",
+    "meta.json": "237dd98563a73b5308fddd72b1f8409dc52fde526f5578a849878a21ca993d0b",
+    "result.json": "a2036aece869bf2723f7998a8db8969e2a8ecae57c7047f67c21df2364fb7d90",
+    "vs-i137-five.json": "9a794b775d805f2fd67286fc4f42d7bdaf52a306965da1fb70227e47f3d71622",
+    "wall/all.txt": "cc2fead1da5ed901193d45574b93fe13fe5dcada7f04f7bd9202323524070596",
+    "wins.tar.gz": "bc00e2a96d3468971dda833a9f1c1141e29e44ed8d2130fb9adcd7d879d3b5fc"
+  }
+}

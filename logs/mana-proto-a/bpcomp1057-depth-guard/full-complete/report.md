@@ -83,19 +83,18 @@ frozen i137, with exit 0 and no forecast divergence:
 
 The four candidate d8/b0 jobs exited 0 with four CLI depth/budget banners
 and no forecast divergence. These remain finite-play-budget losses under
-the composite guard. They are not counterexamples to the d8 recovery gate,
-but they are known positive Jumbo Cactuar contributions outside the new
-held-out block. A matched 5,000-seed candidate remeasure on the current-i137
-population blocks is needed to see the deck's net result under this source.
+the composite guard. They are not counterexamples to the d8 recovery gate.
+The subsequent [matched 5,000-seed candidate remeasure](../jumbo-i137five-complete/report.md)
+on the five current-i137 blocks finds exactly these two later games, no
+offsetting earlier games, and Jumbo Cactuar **net +2**. This directly fails
+the strict per-deck net-≤0 bar on a larger matched sample.
 
-**Recommendation: hold adoption while testing the known gaps.** This
-candidate passes both strict gates in this 69-deck held-out block: every deck
-is net ≤ 0 and every later A game recovers at d8/b0. The prior frozen-i137
-Jumbo Cactuar losses persist exactly at play settings in candidate replays;
-the new seed block alone does not measure their pooled net. The six older
-frozen-i137 Alchemist d8/b0 checks and the
-composite's causal CPU cost also remain unresolved. Prototype A and the
-composite guard stay comparison-only pending that evidence and the user's
+**Recommendation: hold adoption.** This candidate passes both strict gates
+in this fresh 69-deck block, but the larger matched Jumbo sample is net +2
+and fails the user's per-deck bar. The six older frozen-i137 Alchemist
+d8/b0 checks and the composite's causal CPU cost also remain unresolved.
+Prototype A and the composite guard stay comparison-only pending a
+quality-preserving Jumbo repair, further validation and the user's
 adoption decision.
 
 `result.json`, `all-games.json.gz`, `main69-table.md`, `manifest.json`,

@@ -1,0 +1,46 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T16:35:16.638506+00:00",
+  "driver_pid": 673141,
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_commit": "65b01c460907d8097e881b4e9a3efae545d79f9c",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "nproc": 32,
+  "workers": 28,
+  "rss_cap_gb": 12.0,
+  "jobs": 1000,
+  "games": 10000,
+  "seed_base": 1519000,
+  "games_per_arm": 5000,
+  "decks": [
+    "JumboCactuar"
+  ],
+  "inputs": {
+    "src/cards/data/cards.json": "961c406fbaccdb5b366efa1f613c060585bb5a224545d80d0a1c85737131926d",
+    "src/ai/data/heuristic_defaults.env": "3892412d17225ff0b05eee916c0233e0b92e9682571d69aff7ae3be9020e10bc",
+    "decks/Jumbo Cactuar/Jumbo Cactuar.buckets.json": "62785f52412dd03c2e7eb3d7f47e3a4ea657406b622bed08b3530276ccda4009",
+    "decks/Jumbo Cactuar/Jumbo Cactuar.cod": "ec9591a1b23bfc83b5bd9f190606cc6b7b82a6468521d4595302edbbd020ae1a",
+    "decks/Jumbo Cactuar/Jumbo Cactuar.keepmodel.exhaustive.profile.json.gz": "eae48a75187604c2d37e78058a16e106fdd6d6ec37a379c6a01840aab6f0b45b",
+    "decks/Jumbo Cactuar/Jumbo Cactuar.keepmodel.exhaustive.raw.json.gz": "c92b965a71be9c90a4ab0f9dfc0991b32a57fb1e5ea3abc9b52626cde07d0dab",
+    "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json": "59e58059a32c7bc21647b597e6bba041550b37d3ed02d577abc01204f4237ee0",
+    "decks/Jumbo Cactuar/Jumbo Cactuar.value.DISABLED.json": "64811eb2b3330329abd0b220d7a776052d9157ce043e6131e8a65bbdc3a84def",
+    "decks/Jumbo Cactuar/Jumbo Cactuar.value.json": "c3d9cc103388fb5b0fb844bf0590f6854e74b3c41aac97af0038422f435217ae"
+  },
+  "scope": "Matched Jumbo current-i137 five seed blocks, composite candidate both flags on, play settings, comparison only",
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "adoption": false,
+  "engine_pid": 673176,
+  "engine_own_exit": 0,
+  "completed_engine_utc": "2026-12-14T16:38:00.584375+00:00",
+  "deck_mean_counts": {
+    "worse": 1
+  },
+  "game_change_counts": {
+    "same_turn_digest_changed": 9,
+    "later": 2
+  }
+}
