@@ -40,6 +40,13 @@ acceptance/adoption. Preserve journals/probe/cache. Donate follows as warranted;
 Coin corrected8 R5, overnight and Stage5c2 remain pending. Do not launch beside
 this ALONE phase. Original root objective remains unachieved.
 
+Adoption matrix review17:25: after hard A/B success, raise regression cmcburn2hg
+seed2002 50→75 and four overnightcmcburn play rows300→425 (Hinata floor), then
+run final three tiers pooled and attribute solo+2HG before each accept. Preserve
+original canonical regression evidence. No test change while current phase runs.
+After counts/GT move test0d3, preserve and replace old artifactR2/CoinR5 wrappers
+with explicit new test pins; source-c9 PGO remains valid without retraining.
+
 Fallback PGO R4 completed normally16:38:23, all96 namedCMC/Donate training games,
 verified frozen stamps/postpins; immutable binaries in guarded-pgo-r4-fallback-big:
 mtg SHA bdcd708a26b406decc2b56d05bb268a9baf969fcb6a0add9a059de582668ef06;
