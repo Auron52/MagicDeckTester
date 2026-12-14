@@ -1,0 +1,3637 @@
+{
+  "recorded": "2026-12-14T11:05:33.598257+00:00",
+  "source": {
+    "implementation": "c8a1c5783dd56cf32d29b430cd03da77d70e0f56",
+    "src_tree": "b433dc8676abcd64c00cb96c53a87fcd3f86baa8",
+    "unit_equivalent_source": "80d3983d2791993b1c5a888bf2e9b15d11515068",
+    "binary_sha256": "a0e75200b7389339fee979fb19d2e859617c21fedcaea2d6dde8afbfc7e2a847",
+    "compiler": "official PGO+LTO",
+    "training_jobs": 375,
+    "training_games": 9884,
+    "focused_cases": 44,
+    "focused_assertions": 2364,
+    "full_cases": 4918,
+    "full_assertions": 3862031
+  },
+  "flags": {
+    "MTG_ORCHARD_TWIN_FOLD_SELECTED": false,
+    "MTG_ORCHARD_GREEDY_HOLD": false,
+    "MTG_CG_ORCHARD_HOLD_EVAL": false,
+    "sound_narrowed_folds": true
+  },
+  "gates": {
+    "final_quality": "FAIL",
+    "all_target_recovery": "FAIL (strict report rc2)",
+    "no_extra_branches": "UNMET; unlimited hard sample5.316x/4.892x MAIN work units",
+    "searched_base_menu_verify": "UNEXERCISED checked0; targeted eligible-domain unit proof passes",
+    "gt_adoption": "NONE"
+  },
+  "attempt_census": {
+    "attempted": 6480,
+    "scored": 6476,
+    "capped_unscored": 4,
+    "scored_ON_vs_SSOFF": "all10 rows exact turns/digests/units",
+    "censor_notes": "Base capped attempts never rewritten as wins; all4 independent arm/depth unlimited replays recoveredT4 at2193970units."
+  },
+  "batch_report": {
+    "baseline": "historical MAIN; turns/units only, wall and CPU not paired",
+    "quality_status": "FAIL:99 scored base slowdowns;75 recover only at unlimited d8,24 match isolated upkeep-rule change;4 capped base attempts stay unscored though unlimited recovery passes",
+    "attempted_games": 6480,
+    "scored_games": 6476,
+    "censored_attempts": 4,
+    "rows": [
+      {
+        "name": "creature_giving2hg_smoke_d5_s1001",
+        "on_vs_main": {
+          "slower": 2,
+          "faster": 6,
+          "sum_turn_delta": -4,
+          "scored_pairs": 50,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "ssoff_vs_main": {
+          "slower": 2,
+          "faster": 6,
+          "sum_turn_delta": -4,
+          "scored_pairs": 50,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "on_vs_ssoff": {
+          "slower": 0,
+          "faster": 0,
+          "sum_turn_delta": 0,
+          "scored_pairs": 50,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "main_units": 1143853,
+        "on": {
+          "played": 50,
+          "avg": "4.9200",
+          "digest": "5ce462241177a251",
+          "wall_ms": 109699,
+          "units": 1577498,
+          "cpu_ms": 85049
+        },
+        "ssoff": {
+          "played": 50,
+          "avg": "4.9200",
+          "digest": "5ce462241177a251",
+          "wall_ms": 107279,
+          "units": 1577498,
+          "cpu_ms": 88553
+        },
+        "on_abandoned_indices": [],
+        "ssoff_abandoned_indices": [],
+        "on_censored_units": {},
+        "ssoff_censored_units": {},
+        "on_attempted_units_lower_bound": 1577498,
+        "ssoff_attempted_units_lower_bound": 1577498,
+        "unit_comparison_scope": "Completed work plus explicit abandonment-limit receipts; censored continuation work unknown. No full-work parity claim.",
+        "slower_game_indices": [
+          34,
+          43
+        ]
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002",
+        "on_vs_main": {
+          "slower": 34,
+          "faster": 6,
+          "sum_turn_delta": 665,
+          "scored_pairs": 1000,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 14,
+          "unwon_after": 21
+        },
+        "ssoff_vs_main": {
+          "slower": 34,
+          "faster": 6,
+          "sum_turn_delta": 665,
+          "scored_pairs": 1000,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 14,
+          "unwon_after": 21
+        },
+        "on_vs_ssoff": {
+          "slower": 0,
+          "faster": 0,
+          "sum_turn_delta": 0,
+          "scored_pairs": 1000,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 21,
+          "unwon_after": 21
+        },
+        "main_units": 0,
+        "on": {
+          "played": 1000,
+          "avg": "5.6060",
+          "digest": "9944bf85f744f11a",
+          "wall_ms": 30376,
+          "units": 0,
+          "cpu_ms": 1835
+        },
+        "ssoff": {
+          "played": 1000,
+          "avg": "5.6060",
+          "digest": "9944bf85f744f11a",
+          "wall_ms": 7549,
+          "units": 0,
+          "cpu_ms": 1289
+        },
+        "on_abandoned_indices": [],
+        "ssoff_abandoned_indices": [],
+        "on_censored_units": {},
+        "ssoff_censored_units": {},
+        "on_attempted_units_lower_bound": 0,
+        "ssoff_attempted_units_lower_bound": 0,
+        "unit_comparison_scope": "Completed work plus explicit abandonment-limit receipts; censored continuation work unknown. No full-work parity claim.",
+        "slower_game_indices": [
+          20,
+          34,
+          75,
+          85,
+          140,
+          142,
+          146,
+          169,
+          178,
+          218,
+          222,
+          225,
+          246,
+          279,
+          306,
+          312,
+          346,
+          381,
+          414,
+          463,
+          486,
+          487,
+          515,
+          524,
+          542,
+          611,
+          622,
+          724,
+          730,
+          756,
+          767,
+          802,
+          825,
+          944
+        ]
+      },
+      {
+        "name": "creature_giving_regression_d3_s2002",
+        "on_vs_main": {
+          "slower": 1,
+          "faster": 1,
+          "sum_turn_delta": 0,
+          "scored_pairs": 100,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "ssoff_vs_main": {
+          "slower": 1,
+          "faster": 1,
+          "sum_turn_delta": 0,
+          "scored_pairs": 100,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "on_vs_ssoff": {
+          "slower": 0,
+          "faster": 0,
+          "sum_turn_delta": 0,
+          "scored_pairs": 100,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "main_units": 917620,
+        "on": {
+          "played": 100,
+          "avg": "4.5300",
+          "digest": "5c3d802cfbb0f327",
+          "wall_ms": 85284,
+          "units": 1311140,
+          "cpu_ms": 71242
+        },
+        "ssoff": {
+          "played": 100,
+          "avg": "4.5300",
+          "digest": "5c3d802cfbb0f327",
+          "wall_ms": 97078,
+          "units": 1311140,
+          "cpu_ms": 80123
+        },
+        "on_abandoned_indices": [],
+        "ssoff_abandoned_indices": [],
+        "on_censored_units": {},
+        "ssoff_censored_units": {},
+        "on_attempted_units_lower_bound": 1311140,
+        "ssoff_attempted_units_lower_bound": 1311140,
+        "unit_comparison_scope": "Completed work plus explicit abandonment-limit receipts; censored continuation work unknown. No full-work parity claim.",
+        "slower_game_indices": [
+          72
+        ]
+      },
+      {
+        "name": "creature_giving_regression_d3_s30001",
+        "on_vs_main": {
+          "slower": 1,
+          "faster": 0,
+          "sum_turn_delta": 1,
+          "scored_pairs": 19,
+          "unknown_before": [],
+          "unknown_after": [
+            12
+          ],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "ssoff_vs_main": {
+          "slower": 1,
+          "faster": 0,
+          "sum_turn_delta": 1,
+          "scored_pairs": 19,
+          "unknown_before": [],
+          "unknown_after": [
+            12
+          ],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "on_vs_ssoff": {
+          "slower": 0,
+          "faster": 0,
+          "sum_turn_delta": 0,
+          "scored_pairs": 19,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "main_units": 1431411,
+        "on": {
+          "played": 19,
+          "avg": "4.8421",
+          "digest": "24e83cc07b9fcd14",
+          "wall_ms": 237069,
+          "units": 1874477,
+          "cpu_ms": 194214
+        },
+        "ssoff": {
+          "played": 19,
+          "avg": "4.8421",
+          "digest": "24e83cc07b9fcd14",
+          "wall_ms": 232183,
+          "units": 1874477,
+          "cpu_ms": 193094
+        },
+        "on_abandoned_indices": [
+          12
+        ],
+        "ssoff_abandoned_indices": [
+          12
+        ],
+        "on_censored_units": {
+          "12": 2000000
+        },
+        "ssoff_censored_units": {
+          "12": 2000000
+        },
+        "on_attempted_units_lower_bound": 3874477,
+        "ssoff_attempted_units_lower_bound": 3874477,
+        "unit_comparison_scope": "Completed work plus explicit abandonment-limit receipts; censored continuation work unknown. No full-work parity claim.",
+        "slower_game_indices": [
+          17
+        ]
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002",
+        "on_vs_main": {
+          "slower": 17,
+          "faster": 18,
+          "sum_turn_delta": -1,
+          "scored_pairs": 425,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "ssoff_vs_main": {
+          "slower": 17,
+          "faster": 18,
+          "sum_turn_delta": -1,
+          "scored_pairs": 425,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "on_vs_ssoff": {
+          "slower": 0,
+          "faster": 0,
+          "sum_turn_delta": 0,
+          "scored_pairs": 425,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "main_units": 6267071,
+        "on": {
+          "played": 425,
+          "avg": "4.6212",
+          "digest": "229719efcdc3fc95",
+          "wall_ms": 614418,
+          "units": 9546789,
+          "cpu_ms": 489839
+        },
+        "ssoff": {
+          "played": 425,
+          "avg": "4.6212",
+          "digest": "229719efcdc3fc95",
+          "wall_ms": 597731,
+          "units": 9546789,
+          "cpu_ms": 496485
+        },
+        "on_abandoned_indices": [],
+        "ssoff_abandoned_indices": [],
+        "on_censored_units": {},
+        "ssoff_censored_units": {},
+        "on_attempted_units_lower_bound": 9546789,
+        "ssoff_attempted_units_lower_bound": 9546789,
+        "unit_comparison_scope": "Completed work plus explicit abandonment-limit receipts; censored continuation work unknown. No full-work parity claim.",
+        "slower_game_indices": [
+          57,
+          95,
+          107,
+          134,
+          161,
+          187,
+          209,
+          226,
+          241,
+          244,
+          261,
+          351,
+          368,
+          391,
+          394,
+          405,
+          411
+        ]
+      },
+      {
+        "name": "creature_giving_regression_d5_s30001",
+        "on_vs_main": {
+          "slower": 1,
+          "faster": 0,
+          "sum_turn_delta": 1,
+          "scored_pairs": 19,
+          "unknown_before": [],
+          "unknown_after": [
+            12
+          ],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "ssoff_vs_main": {
+          "slower": 1,
+          "faster": 0,
+          "sum_turn_delta": 1,
+          "scored_pairs": 19,
+          "unknown_before": [],
+          "unknown_after": [
+            12
+          ],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "on_vs_ssoff": {
+          "slower": 0,
+          "faster": 0,
+          "sum_turn_delta": 0,
+          "scored_pairs": 19,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "main_units": 867711,
+        "on": {
+          "played": 19,
+          "avg": "4.8421",
+          "digest": "8c69aa88c3c8f5d8",
+          "wall_ms": 186143,
+          "units": 1381574,
+          "cpu_ms": 164050
+        },
+        "ssoff": {
+          "played": 19,
+          "avg": "4.8421",
+          "digest": "8c69aa88c3c8f5d8",
+          "wall_ms": 192033,
+          "units": 1381574,
+          "cpu_ms": 165539
+        },
+        "on_abandoned_indices": [
+          12
+        ],
+        "ssoff_abandoned_indices": [
+          12
+        ],
+        "on_censored_units": {
+          "12": 2000000
+        },
+        "ssoff_censored_units": {
+          "12": 2000000
+        },
+        "on_attempted_units_lower_bound": 3381574,
+        "ssoff_attempted_units_lower_bound": 3381574,
+        "unit_comparison_scope": "Completed work plus explicit abandonment-limit receipts; censored continuation work unknown. No full-work parity claim.",
+        "slower_game_indices": [
+          17
+        ]
+      },
+      {
+        "name": "creature_giving_regression_d5_s3003",
+        "on_vs_main": {
+          "slower": 11,
+          "faster": 9,
+          "sum_turn_delta": 2,
+          "scored_pairs": 425,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "ssoff_vs_main": {
+          "slower": 11,
+          "faster": 9,
+          "sum_turn_delta": 2,
+          "scored_pairs": 425,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "on_vs_ssoff": {
+          "slower": 0,
+          "faster": 0,
+          "sum_turn_delta": 0,
+          "scored_pairs": 425,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "main_units": 5661422,
+        "on": {
+          "played": 425,
+          "avg": "4.6000",
+          "digest": "f84ba103855ddb73",
+          "wall_ms": 541281,
+          "units": 8568431,
+          "cpu_ms": 435520
+        },
+        "ssoff": {
+          "played": 425,
+          "avg": "4.6000",
+          "digest": "f84ba103855ddb73",
+          "wall_ms": 500588,
+          "units": 8568431,
+          "cpu_ms": 424082
+        },
+        "on_abandoned_indices": [],
+        "ssoff_abandoned_indices": [],
+        "on_censored_units": {},
+        "ssoff_censored_units": {},
+        "on_attempted_units_lower_bound": 8568431,
+        "ssoff_attempted_units_lower_bound": 8568431,
+        "unit_comparison_scope": "Completed work plus explicit abandonment-limit receipts; censored continuation work unknown. No full-work parity claim.",
+        "slower_game_indices": [
+          7,
+          30,
+          90,
+          95,
+          109,
+          151,
+          208,
+          304,
+          376,
+          408,
+          423
+        ]
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001",
+        "on_vs_main": {
+          "slower": 27,
+          "faster": 7,
+          "sum_turn_delta": 474,
+          "scored_pairs": 1000,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 18,
+          "unwon_after": 23
+        },
+        "ssoff_vs_main": {
+          "slower": 27,
+          "faster": 7,
+          "sum_turn_delta": 474,
+          "scored_pairs": 1000,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 18,
+          "unwon_after": 23
+        },
+        "on_vs_ssoff": {
+          "slower": 0,
+          "faster": 0,
+          "sum_turn_delta": 0,
+          "scored_pairs": 1000,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 23,
+          "unwon_after": 23
+        },
+        "main_units": 0,
+        "on": {
+          "played": 1000,
+          "avg": "5.5420",
+          "digest": "a6fc44b2029a675a",
+          "wall_ms": 121241,
+          "units": 0,
+          "cpu_ms": 2566
+        },
+        "ssoff": {
+          "played": 1000,
+          "avg": "5.5420",
+          "digest": "a6fc44b2029a675a",
+          "wall_ms": 8619,
+          "units": 0,
+          "cpu_ms": 1365
+        },
+        "on_abandoned_indices": [],
+        "ssoff_abandoned_indices": [],
+        "on_censored_units": {},
+        "ssoff_censored_units": {},
+        "on_attempted_units_lower_bound": 0,
+        "ssoff_attempted_units_lower_bound": 0,
+        "unit_comparison_scope": "Completed work plus explicit abandonment-limit receipts; censored continuation work unknown. No full-work parity claim.",
+        "slower_game_indices": [
+          3,
+          18,
+          53,
+          80,
+          114,
+          165,
+          206,
+          251,
+          289,
+          317,
+          331,
+          405,
+          420,
+          423,
+          463,
+          506,
+          571,
+          597,
+          598,
+          749,
+          785,
+          892,
+          913,
+          952,
+          957,
+          970,
+          997
+        ]
+      },
+      {
+        "name": "creature_giving_smoke_d3_s1001",
+        "on_vs_main": {
+          "slower": 1,
+          "faster": 0,
+          "sum_turn_delta": 1,
+          "scored_pairs": 50,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "ssoff_vs_main": {
+          "slower": 1,
+          "faster": 0,
+          "sum_turn_delta": 1,
+          "scored_pairs": 50,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "on_vs_ssoff": {
+          "slower": 0,
+          "faster": 0,
+          "sum_turn_delta": 0,
+          "scored_pairs": 50,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "main_units": 456517,
+        "on": {
+          "played": 50,
+          "avg": "4.6400",
+          "digest": "27ebaf5d17f92a75",
+          "wall_ms": 43856,
+          "units": 600899,
+          "cpu_ms": 35239
+        },
+        "ssoff": {
+          "played": 50,
+          "avg": "4.6400",
+          "digest": "27ebaf5d17f92a75",
+          "wall_ms": 34888,
+          "units": 600899,
+          "cpu_ms": 30920
+        },
+        "on_abandoned_indices": [],
+        "ssoff_abandoned_indices": [],
+        "on_censored_units": {},
+        "ssoff_censored_units": {},
+        "on_attempted_units_lower_bound": 600899,
+        "ssoff_attempted_units_lower_bound": 600899,
+        "unit_comparison_scope": "Completed work plus explicit abandonment-limit receipts; censored continuation work unknown. No full-work parity claim.",
+        "slower_game_indices": [
+          17
+        ]
+      },
+      {
+        "name": "creature_giving_smoke_d5_s1001",
+        "on_vs_main": {
+          "slower": 4,
+          "faster": 2,
+          "sum_turn_delta": 2,
+          "scored_pairs": 150,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "ssoff_vs_main": {
+          "slower": 4,
+          "faster": 2,
+          "sum_turn_delta": 2,
+          "scored_pairs": 150,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "on_vs_ssoff": {
+          "slower": 0,
+          "faster": 0,
+          "sum_turn_delta": 0,
+          "scored_pairs": 150,
+          "unknown_before": [],
+          "unknown_after": [],
+          "unwon_before": 0,
+          "unwon_after": 0
+        },
+        "main_units": 2101566,
+        "on": {
+          "played": 150,
+          "avg": "4.6467",
+          "digest": "67c004a59319f9e0",
+          "wall_ms": 200600,
+          "units": 3084427,
+          "cpu_ms": 162960
+        },
+        "ssoff": {
+          "played": 150,
+          "avg": "4.6467",
+          "digest": "67c004a59319f9e0",
+          "wall_ms": 189989,
+          "units": 3084427,
+          "cpu_ms": 157340
+        },
+        "on_abandoned_indices": [],
+        "ssoff_abandoned_indices": [],
+        "on_censored_units": {},
+        "ssoff_censored_units": {},
+        "on_attempted_units_lower_bound": 3084427,
+        "ssoff_attempted_units_lower_bound": 3084427,
+        "unit_comparison_scope": "Completed work plus explicit abandonment-limit receipts; censored continuation work unknown. No full-work parity claim.",
+        "slower_game_indices": [
+          1,
+          17,
+          70,
+          131
+        ]
+      }
+    ]
+  },
+  "d8_recovery": {
+    "targets": 103,
+    "recovered": 79,
+    "unrecovered": 24,
+    "rows": [
+      {
+        "name": "creature_giving2hg_smoke_d5_s1001__ON__gi34",
+        "row": "creature_giving2hg_smoke_d5_s1001",
+        "source_arm": "ON",
+        "gi": 34,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1035,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 4384,
+          "units": 74173,
+          "cpu_ms": 2938
+        }
+      },
+      {
+        "name": "creature_giving2hg_smoke_d5_s1001__ON__gi43",
+        "row": "creature_giving2hg_smoke_d5_s1001",
+        "source_arm": "ON",
+        "gi": 43,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1044,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 5481,
+          "units": 81801,
+          "cpu_ms": 4569
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi20",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 20,
+        "MAIN": 5,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2022,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 2309,
+          "units": 17010,
+          "cpu_ms": 1342
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi34",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 34,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2036,
+        "target_effective_turn": 5,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 566,
+          "units": 12189,
+          "cpu_ms": 495
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi75",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 75,
+        "MAIN": 7,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2077,
+        "target_effective_turn": 7,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 6914,
+          "units": 145107,
+          "cpu_ms": 5380
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi85",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 85,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2087,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 9144,
+          "units": 117585,
+          "cpu_ms": 6884
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi140",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 140,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2142,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1767,
+          "units": 45511,
+          "cpu_ms": 1740
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi142",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 142,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2144,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1774,
+          "units": 29165,
+          "cpu_ms": 998
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi146",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 146,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2148,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 742,
+          "units": 10762,
+          "cpu_ms": 611
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi169",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 169,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2171,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 5944,
+          "units": 92994,
+          "cpu_ms": 4623
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi178",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 178,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2180,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 920,
+          "units": 9101,
+          "cpu_ms": 470
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi218",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 218,
+        "MAIN": 5,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2220,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1141,
+          "units": 15014,
+          "cpu_ms": 716
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi222",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 222,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2224,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 5045,
+          "units": 91346,
+          "cpu_ms": 4463
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi225",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 225,
+        "MAIN": 8,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2227,
+        "target_effective_turn": 8,
+        "d8": 7,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 15432,
+          "units": 309623,
+          "cpu_ms": 13426
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi246",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 246,
+        "MAIN": 6,
+        "ON": 8,
+        "SSOFF": 8,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2248,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 3930,
+          "units": 73935,
+          "cpu_ms": 2880
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi279",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 279,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2281,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 13391,
+          "units": 165671,
+          "cpu_ms": 12426
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi306",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 306,
+        "MAIN": 8,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2308,
+        "target_effective_turn": 8,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 941,
+          "units": 22468,
+          "cpu_ms": 902
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi312",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 312,
+        "MAIN": 8,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2314,
+        "target_effective_turn": 8,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1571,
+          "units": 36480,
+          "cpu_ms": 1346
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi346",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 346,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2348,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 8527,
+          "units": 153420,
+          "cpu_ms": 6479
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi381",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 381,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2383,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 654,
+          "units": 15850,
+          "cpu_ms": 590
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi414",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 414,
+        "MAIN": 8,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2416,
+        "target_effective_turn": 8,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1322,
+          "units": 30946,
+          "cpu_ms": 1175
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi463",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 463,
+        "MAIN": 7,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2465,
+        "target_effective_turn": 7,
+        "d8": 6,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 8513,
+          "units": 131911,
+          "cpu_ms": 5870
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi486",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 486,
+        "MAIN": 7,
+        "ON": 8,
+        "SSOFF": 8,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2488,
+        "target_effective_turn": 7,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 10816,
+          "units": 233958,
+          "cpu_ms": 9285
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi487",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 487,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2489,
+        "target_effective_turn": 5,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 302,
+          "units": 7275,
+          "cpu_ms": 249
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi515",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 515,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2517,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 590,
+          "units": 6480,
+          "cpu_ms": 357
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi524",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 524,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2526,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1177,
+          "units": 32311,
+          "cpu_ms": 1021
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi542",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 542,
+        "MAIN": 7,
+        "ON": 8,
+        "SSOFF": 8,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2544,
+        "target_effective_turn": 7,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1894,
+          "units": 17769,
+          "cpu_ms": 932
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi611",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 611,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2613,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 410,
+          "units": 7555,
+          "cpu_ms": 308
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi622",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 622,
+        "MAIN": 7,
+        "ON": 8,
+        "SSOFF": 8,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2624,
+        "target_effective_turn": 7,
+        "d8": 7,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 24148,
+          "units": 453170,
+          "cpu_ms": 21763
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi724",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 724,
+        "MAIN": 6,
+        "ON": 8,
+        "SSOFF": 8,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2726,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 284,
+          "units": 4880,
+          "cpu_ms": 190
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi730",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 730,
+        "MAIN": 7,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2732,
+        "target_effective_turn": 7,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1572,
+          "units": 39153,
+          "cpu_ms": 1499
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi756",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 756,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2758,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 610,
+          "units": 5639,
+          "cpu_ms": 199
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi767",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 767,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2769,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 380,
+          "units": 10935,
+          "cpu_ms": 379
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi802",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 802,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2804,
+        "target_effective_turn": 6,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 56,
+          "units": 1316,
+          "cpu_ms": 56
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi825",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 825,
+        "MAIN": 5,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2827,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 932,
+          "units": 25599,
+          "cpu_ms": 923
+        }
+      },
+      {
+        "name": "creature_giving_regression_d0_s2002__ON__gi944",
+        "row": "creature_giving_regression_d0_s2002",
+        "source_arm": "ON",
+        "gi": 944,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2946,
+        "target_effective_turn": 6,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 377,
+          "units": 6802,
+          "cpu_ms": 237
+        }
+      },
+      {
+        "name": "creature_giving_regression_d3_s2002__ON__gi72",
+        "row": "creature_giving_regression_d3_s2002",
+        "source_arm": "ON",
+        "gi": 72,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2074,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 970,
+          "units": 12489,
+          "cpu_ms": 474
+        }
+      },
+      {
+        "name": "creature_giving_regression_d3_s30001__ON__gi12",
+        "row": "creature_giving_regression_d3_s30001",
+        "source_arm": "ON",
+        "gi": 12,
+        "MAIN": 4,
+        "ON": null,
+        "SSOFF": null,
+        "base_censored": true,
+        "expected_flags": {},
+        "expected_seed": 30013,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 66783,
+          "units": 2193970,
+          "cpu_ms": 63830
+        }
+      },
+      {
+        "name": "creature_giving_regression_d3_s30001__ON__gi17",
+        "row": "creature_giving_regression_d3_s30001",
+        "source_arm": "ON",
+        "gi": 17,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 30018,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 744,
+          "units": 6850,
+          "cpu_ms": 371
+        }
+      },
+      {
+        "name": "creature_giving_regression_d3_s30001__SSOFF__gi12",
+        "row": "creature_giving_regression_d3_s30001",
+        "source_arm": "SSOFF",
+        "gi": 12,
+        "MAIN": 4,
+        "ON": null,
+        "SSOFF": null,
+        "base_censored": true,
+        "expected_flags": {
+          "MTG_ORCHARD_TAP_SAME_STATE": false
+        },
+        "expected_seed": 30013,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 69061,
+          "units": 2193970,
+          "cpu_ms": 67100
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi57",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 57,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2059,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 5154,
+          "units": 122372,
+          "cpu_ms": 4929
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi95",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 95,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2097,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 13178,
+          "units": 275095,
+          "cpu_ms": 10723
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi107",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 107,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2109,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1313,
+          "units": 11036,
+          "cpu_ms": 830
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi134",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 134,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2136,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1479,
+          "units": 27979,
+          "cpu_ms": 1039
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi161",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 161,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2163,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 10706,
+          "units": 150542,
+          "cpu_ms": 8460
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi187",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 187,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2189,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1150,
+          "units": 15649,
+          "cpu_ms": 995
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi209",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 209,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2211,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 72334,
+          "units": 1808441,
+          "cpu_ms": 70618
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi226",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 226,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2228,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 75,
+          "units": 1494,
+          "cpu_ms": 75
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi241",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 241,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2243,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 4828,
+          "units": 124618,
+          "cpu_ms": 4774
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi244",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 244,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2246,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 4754,
+          "units": 55986,
+          "cpu_ms": 3129
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi261",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 261,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2263,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 262,
+          "units": 5440,
+          "cpu_ms": 262
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi351",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 351,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2353,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 84949,
+          "units": 2466172,
+          "cpu_ms": 82526
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi368",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 368,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2370,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 3544,
+          "units": 85575,
+          "cpu_ms": 3280
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi391",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 391,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2393,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 2823,
+          "units": 31458,
+          "cpu_ms": 2501
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi394",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 394,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2396,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1282,
+          "units": 29113,
+          "cpu_ms": 1078
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi405",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 405,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2407,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 22147,
+          "units": 396035,
+          "cpu_ms": 20682
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s2002__ON__gi411",
+        "row": "creature_giving_regression_d5_s2002",
+        "source_arm": "ON",
+        "gi": 411,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 2413,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 321,
+          "units": 3772,
+          "cpu_ms": 160
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s30001__ON__gi12",
+        "row": "creature_giving_regression_d5_s30001",
+        "source_arm": "ON",
+        "gi": 12,
+        "MAIN": 4,
+        "ON": null,
+        "SSOFF": null,
+        "base_censored": true,
+        "expected_flags": {},
+        "expected_seed": 30013,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 74390,
+          "units": 2193970,
+          "cpu_ms": 71955
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s30001__ON__gi17",
+        "row": "creature_giving_regression_d5_s30001",
+        "source_arm": "ON",
+        "gi": 17,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 30018,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 733,
+          "units": 6850,
+          "cpu_ms": 383
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s30001__SSOFF__gi12",
+        "row": "creature_giving_regression_d5_s30001",
+        "source_arm": "SSOFF",
+        "gi": 12,
+        "MAIN": 4,
+        "ON": null,
+        "SSOFF": null,
+        "base_censored": true,
+        "expected_flags": {
+          "MTG_ORCHARD_TAP_SAME_STATE": false
+        },
+        "expected_seed": 30013,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 70156,
+          "units": 2193970,
+          "cpu_ms": 68917
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s3003__ON__gi7",
+        "row": "creature_giving_regression_d5_s3003",
+        "source_arm": "ON",
+        "gi": 7,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 3010,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 437,
+          "units": 10070,
+          "cpu_ms": 427
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s3003__ON__gi30",
+        "row": "creature_giving_regression_d5_s3003",
+        "source_arm": "ON",
+        "gi": 30,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 3033,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 18308,
+          "units": 441664,
+          "cpu_ms": 17139
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s3003__ON__gi90",
+        "row": "creature_giving_regression_d5_s3003",
+        "source_arm": "ON",
+        "gi": 90,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 3093,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 192,
+          "units": 4595,
+          "cpu_ms": 192
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s3003__ON__gi95",
+        "row": "creature_giving_regression_d5_s3003",
+        "source_arm": "ON",
+        "gi": 95,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 3098,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 15471,
+          "units": 292916,
+          "cpu_ms": 14552
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s3003__ON__gi109",
+        "row": "creature_giving_regression_d5_s3003",
+        "source_arm": "ON",
+        "gi": 109,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 3112,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 5983,
+          "units": 141341,
+          "cpu_ms": 5783
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s3003__ON__gi151",
+        "row": "creature_giving_regression_d5_s3003",
+        "source_arm": "ON",
+        "gi": 151,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 3154,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 358,
+          "units": 2924,
+          "cpu_ms": 208
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s3003__ON__gi208",
+        "row": "creature_giving_regression_d5_s3003",
+        "source_arm": "ON",
+        "gi": 208,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 3211,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 13773,
+          "units": 268311,
+          "cpu_ms": 11329
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s3003__ON__gi304",
+        "row": "creature_giving_regression_d5_s3003",
+        "source_arm": "ON",
+        "gi": 304,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 3307,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 9654,
+          "units": 190071,
+          "cpu_ms": 7962
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s3003__ON__gi376",
+        "row": "creature_giving_regression_d5_s3003",
+        "source_arm": "ON",
+        "gi": 376,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 3379,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 2324,
+          "units": 46163,
+          "cpu_ms": 2218
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s3003__ON__gi408",
+        "row": "creature_giving_regression_d5_s3003",
+        "source_arm": "ON",
+        "gi": 408,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 3411,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 2455,
+          "units": 26106,
+          "cpu_ms": 1756
+        }
+      },
+      {
+        "name": "creature_giving_regression_d5_s3003__ON__gi423",
+        "row": "creature_giving_regression_d5_s3003",
+        "source_arm": "ON",
+        "gi": 423,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 3426,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 29056,
+          "units": 594204,
+          "cpu_ms": 28460
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi3",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 3,
+        "MAIN": 7,
+        "ON": 8,
+        "SSOFF": 8,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1004,
+        "target_effective_turn": 7,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 8194,
+          "units": 158777,
+          "cpu_ms": 7406
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi18",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 18,
+        "MAIN": 4,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1019,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 914,
+          "units": 15368,
+          "cpu_ms": 644
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi53",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 53,
+        "MAIN": 6,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1054,
+        "target_effective_turn": 6,
+        "d8": 6,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 149106,
+          "units": 4857363,
+          "cpu_ms": 148508
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi80",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 80,
+        "MAIN": 5,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1081,
+        "target_effective_turn": 5,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 221,
+          "units": 5254,
+          "cpu_ms": 197
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi114",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 114,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1115,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 230,
+          "units": 2678,
+          "cpu_ms": 228
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi165",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 165,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1166,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 2435,
+          "units": 32413,
+          "cpu_ms": 1867
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi206",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 206,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1207,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 383,
+          "units": 4740,
+          "cpu_ms": 262
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi251",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 251,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1252,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 488,
+          "units": 5976,
+          "cpu_ms": 302
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi289",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 289,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1290,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 76840,
+          "units": 1871194,
+          "cpu_ms": 75310
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi317",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 317,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1318,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 112,
+          "units": 1736,
+          "cpu_ms": 112
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi331",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 331,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1332,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 433,
+          "units": 7447,
+          "cpu_ms": 433
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi405",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 405,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1406,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1462,
+          "units": 23137,
+          "cpu_ms": 1020
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi420",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 420,
+        "MAIN": 7,
+        "ON": 8,
+        "SSOFF": 8,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1421,
+        "target_effective_turn": 7,
+        "d8": 7,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 2305,
+          "units": 40440,
+          "cpu_ms": 1664
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi423",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 423,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1424,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 9046,
+          "units": 211996,
+          "cpu_ms": 8666
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi463",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 463,
+        "MAIN": 8,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1464,
+        "target_effective_turn": 8,
+        "d8": 6,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 3439,
+          "units": 50644,
+          "cpu_ms": 2631
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi506",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 506,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1507,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 2009,
+          "units": 26038,
+          "cpu_ms": 1455
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi571",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 571,
+        "MAIN": 7,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1572,
+        "target_effective_turn": 7,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 5081,
+          "units": 119259,
+          "cpu_ms": 4411
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi597",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 597,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1598,
+        "target_effective_turn": 6,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 48,
+          "units": 350,
+          "cpu_ms": 25
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi598",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 598,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1599,
+        "target_effective_turn": 4,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 850,
+          "units": 10171,
+          "cpu_ms": 559
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi749",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 749,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1750,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1036,
+          "units": 13339,
+          "cpu_ms": 687
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi785",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 785,
+        "MAIN": 8,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1786,
+        "target_effective_turn": 8,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 4818,
+          "units": 126516,
+          "cpu_ms": 4664
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi892",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 892,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1893,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1105,
+          "units": 10585,
+          "cpu_ms": 798
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi913",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 913,
+        "MAIN": 7,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1914,
+        "target_effective_turn": 7,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 343,
+          "units": 7417,
+          "cpu_ms": 306
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi952",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 952,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1953,
+        "target_effective_turn": 6,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 583,
+          "units": 7523,
+          "cpu_ms": 459
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi957",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 957,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1958,
+        "target_effective_turn": 5,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 1417,
+          "units": 18197,
+          "cpu_ms": 848
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi970",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 970,
+        "MAIN": 8,
+        "ON": -1,
+        "SSOFF": -1,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1971,
+        "target_effective_turn": 8,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 16698,
+          "units": 554118,
+          "cpu_ms": 16142
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d0_s1001__ON__gi997",
+        "row": "creature_giving_smoke_d0_s1001",
+        "source_arm": "ON",
+        "gi": 997,
+        "MAIN": 6,
+        "ON": 7,
+        "SSOFF": 7,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1998,
+        "target_effective_turn": 6,
+        "d8": 4,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 104,
+          "units": 1794,
+          "cpu_ms": 97
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d3_s1001__ON__gi17",
+        "row": "creature_giving_smoke_d3_s1001",
+        "source_arm": "ON",
+        "gi": 17,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1018,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 707,
+          "units": 17267,
+          "cpu_ms": 707
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d5_s1001__ON__gi1",
+        "row": "creature_giving_smoke_d5_s1001",
+        "source_arm": "ON",
+        "gi": 1,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1002,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 5776,
+          "units": 95361,
+          "cpu_ms": 5398
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d5_s1001__ON__gi17",
+        "row": "creature_giving_smoke_d5_s1001",
+        "source_arm": "ON",
+        "gi": 17,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1018,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 927,
+          "units": 17267,
+          "cpu_ms": 687
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d5_s1001__ON__gi70",
+        "row": "creature_giving_smoke_d5_s1001",
+        "source_arm": "ON",
+        "gi": 70,
+        "MAIN": 4,
+        "ON": 5,
+        "SSOFF": 5,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1071,
+        "target_effective_turn": 4,
+        "d8": 5,
+        "recovered": false,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 496,
+          "units": 7460,
+          "cpu_ms": 390
+        }
+      },
+      {
+        "name": "creature_giving_smoke_d5_s1001__ON__gi131",
+        "row": "creature_giving_smoke_d5_s1001",
+        "source_arm": "ON",
+        "gi": 131,
+        "MAIN": 5,
+        "ON": 6,
+        "SSOFF": 6,
+        "base_censored": false,
+        "expected_flags": {},
+        "expected_seed": 1132,
+        "target_effective_turn": 5,
+        "d8": 5,
+        "recovered": true,
+        "metrics": {
+          "played": 1,
+          "wall_ms": 7003,
+          "units": 175033,
+          "cpu_ms": 6869
+        }
+      }
+    ],
+    "scope": "Every final ON slower target versus minimum historical MAIN/current SSOFF, plus every explicit capped ON/OFF attempt. Capped base games remain unscored; these unlimited replays report recovery separately, without rewriting the original held-out row. Known Varchild correctness losses are retained, not silently filtered. This report does not accept GT or classify unexplained losses."
+  },
+  "d8_per_row": {
+    "creature_giving2hg_smoke_d5_s1001": {
+      "targets": 2,
+      "recovered": 2,
+      "unrecovered": 0,
+      "capped_targets": 0
+    },
+    "creature_giving_regression_d0_s2002": {
+      "targets": 34,
+      "recovered": 32,
+      "unrecovered": 2,
+      "capped_targets": 0
+    },
+    "creature_giving_regression_d3_s2002": {
+      "targets": 1,
+      "recovered": 1,
+      "unrecovered": 0,
+      "capped_targets": 0
+    },
+    "creature_giving_regression_d3_s30001": {
+      "targets": 3,
+      "recovered": 2,
+      "unrecovered": 1,
+      "capped_targets": 2
+    },
+    "creature_giving_regression_d5_s2002": {
+      "targets": 17,
+      "recovered": 7,
+      "unrecovered": 10,
+      "capped_targets": 0
+    },
+    "creature_giving_regression_d5_s30001": {
+      "targets": 3,
+      "recovered": 2,
+      "unrecovered": 1,
+      "capped_targets": 2
+    },
+    "creature_giving_regression_d5_s3003": {
+      "targets": 11,
+      "recovered": 7,
+      "unrecovered": 4,
+      "capped_targets": 0
+    },
+    "creature_giving_smoke_d0_s1001": {
+      "targets": 27,
+      "recovered": 25,
+      "unrecovered": 2,
+      "capped_targets": 0
+    },
+    "creature_giving_smoke_d3_s1001": {
+      "targets": 1,
+      "recovered": 0,
+      "unrecovered": 1,
+      "capped_targets": 0
+    },
+    "creature_giving_smoke_d5_s1001": {
+      "targets": 4,
+      "recovered": 1,
+      "unrecovered": 3,
+      "capped_targets": 0
+    }
+  },
+  "existing_isolation_join": {
+    "rows": [
+      {
+        "row": "creature_giving_regression_d0_s2002",
+        "gi": 515,
+        "physical_seed": 2517,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d0_s2002",
+        "gi": 611,
+        "physical_seed": 2613,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d3_s30001",
+        "gi": 17,
+        "physical_seed": 30018,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s2002",
+        "gi": 107,
+        "physical_seed": 2109,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s2002",
+        "gi": 134,
+        "physical_seed": 2136,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s2002",
+        "gi": 187,
+        "physical_seed": 2189,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s2002",
+        "gi": 226,
+        "physical_seed": 2228,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s2002",
+        "gi": 261,
+        "physical_seed": 2263,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s2002",
+        "gi": 351,
+        "physical_seed": 2353,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s2002",
+        "gi": 391,
+        "physical_seed": 2393,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s2002",
+        "gi": 394,
+        "physical_seed": 2396,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s2002",
+        "gi": 405,
+        "physical_seed": 2407,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s2002",
+        "gi": 411,
+        "physical_seed": 2413,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s30001",
+        "gi": 17,
+        "physical_seed": 30018,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s3003",
+        "gi": 7,
+        "physical_seed": 3010,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s3003",
+        "gi": 90,
+        "physical_seed": 3093,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s3003",
+        "gi": 95,
+        "physical_seed": 3098,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_regression_d5_s3003",
+        "gi": 151,
+        "physical_seed": 3154,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_smoke_d0_s1001",
+        "gi": 251,
+        "physical_seed": 1252,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_smoke_d0_s1001",
+        "gi": 317,
+        "physical_seed": 1318,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_smoke_d3_s1001",
+        "gi": 17,
+        "physical_seed": 1018,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_smoke_d5_s1001",
+        "gi": 1,
+        "physical_seed": 1002,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_smoke_d5_s1001",
+        "gi": 17,
+        "physical_seed": 1018,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      },
+      {
+        "row": "creature_giving_smoke_d5_s1001",
+        "gi": 70,
+        "physical_seed": 1071,
+        "MAIN": 4,
+        "VONLY": 5,
+        "CG23_d8": 5,
+        "matches_existing_isolated_upkeep_loss": true
+      }
+    ],
+    "all_match_existing_VONLY_isolation": true,
+    "scope": "Read-only exact join to preserved VONLY isolated Defense-upkeep-snapshot arm. No new trace or engine run."
+  },
+  "existing_MAIN_trace_facts": [
+    {
+      "row": "creature_giving_regression_d0_s2002",
+      "gi": 515,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d0_s2002__gi515_gi515.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": -1,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d0_s2002",
+      "gi": 611,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d0_s2002__gi611_gi611.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 1,
+        "new_visible": [],
+        "opp_life_prev": 15,
+        "opp_life_draw": -2,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d3_s30001",
+      "gi": 17,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d3_s30001__gi17_gi17.json",
+      "exists": false,
+      "facts": null
+    },
+    {
+      "row": "creature_giving_regression_d5_s2002",
+      "gi": 107,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s2002__gi107_gi107.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 16,
+        "opp_life_draw": 0,
+        "wurms_in": 2,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s2002",
+      "gi": 134,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s2002__gi134_gi134.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 15,
+        "opp_life_draw": -3,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s2002",
+      "gi": 187,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s2002__gi187_gi187.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": 1,
+        "wurms_in": 2,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s2002",
+      "gi": 226,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s2002__gi226_gi226.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": 1,
+        "wurms_in": 2,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s2002",
+      "gi": 261,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s2002__gi261_gi261.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 1,
+        "new_visible": [],
+        "opp_life_prev": 15,
+        "opp_life_draw": -2,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s2002",
+      "gi": 351,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s2002__gi351_gi351.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 1,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": 1,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s2002",
+      "gi": 391,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s2002__gi391_gi391.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 1,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": 1,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s2002",
+      "gi": 394,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s2002__gi394_gi394.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": -1,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s2002",
+      "gi": 405,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s2002__gi405_gi405.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 16,
+        "opp_life_draw": -2,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s2002",
+      "gi": 411,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s2002__gi411_gi411.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 1,
+        "new_visible": [],
+        "opp_life_prev": 15,
+        "opp_life_draw": -2,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s30001",
+      "gi": 17,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s30001__gi17_gi17.json",
+      "exists": false,
+      "facts": null
+    },
+    {
+      "row": "creature_giving_regression_d5_s3003",
+      "gi": 7,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s3003__gi7_gi7.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": 1,
+        "wurms_in": 2,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s3003",
+      "gi": 90,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s3003__gi90_gi90.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": -1,
+        "wurms_in": 1,
+        "orchards": 1,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s3003",
+      "gi": 95,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s3003__gi95_gi95.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": -1,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_regression_d5_s3003",
+      "gi": 151,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_regression_d5_s3003__gi151_gi151.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 1,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": 1,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_smoke_d0_s1001",
+      "gi": 251,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_smoke_d0_s1001__gi251_gi251.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 1,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": 1,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_smoke_d0_s1001",
+      "gi": 317,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_smoke_d0_s1001__gi317_gi317.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": 1,
+        "wurms_in": 2,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_smoke_d3_s1001",
+      "gi": 17,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_smoke_d3_s1001__gi17_gi17.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 16,
+        "opp_life_draw": 0,
+        "wurms_in": 2,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_smoke_d5_s1001",
+      "gi": 1,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_smoke_d5_s1001__gi1_gi1.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 1,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": 0,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_smoke_d5_s1001",
+      "gi": 17,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_smoke_d5_s1001__gi17_gi17.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 2,
+        "new_visible": [],
+        "opp_life_prev": 16,
+        "opp_life_draw": 0,
+        "wurms_in": 2,
+        "orchards": 0,
+        "varchild": 1
+      }
+    },
+    {
+      "row": "creature_giving_smoke_d5_s1001",
+      "gi": 70,
+      "trace": "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/g/vo/MAIN/creature_giving_smoke_d5_s1001__gi70_gi70.json",
+      "exists": true,
+      "facts": {
+        "win": 4,
+        "doth_resolved": 1,
+        "opp_prev_end": 1,
+        "new_visible": [],
+        "opp_life_prev": 17,
+        "opp_life_draw": 1,
+        "wurms_in": 1,
+        "orchards": 0,
+        "varchild": 1
+      }
+    }
+  ],
+  "classification_limits": "All24 match preserved MAIN->VONLY isolation4->5.22 exact prior MAIN traces establish Defense resolved with1\u20132 preceding opposing creatures and Varchild;21noOrchard,soleOrchardtapped.2seed30018 labels rely on isolation receipts without corresponding trace in vo/MAIN. No proof that every alternative legalT4 strategy is impossible; no new AI misplay established.75 other scored base slowdowns recover only with d8; profile/d0/budget quality remains FAIL. No speculative new run/source change authorized.",
+  "liveness": {
+    "original_owner": 3949367,
+    "original_engine": 4177035,
+    "original_engine_rc": 0,
+    "original_dispatcher_rc": 1,
+    "report_failure": "wins-only reader omitted4explicitUNITSabandonments; original failure archived",
+    "recovery_owner": 4179997,
+    "recovery_engine": 4193161,
+    "recovery_engine_rc": 0,
+    "recovery_report_rc": 2,
+    "started": "2026-12-14T10:58:15Z",
+    "ended": "2026-12-14T11:00:52Z",
+    "ten_minute_utilisation_check": "not reached; complete normal2m37s andBIGrelease",
+    "completion_waiter": 854,
+    "actual_completion_notification": "2026-12-14T11:00:56.661158+00:00"
+  },
+  "evidence_sha256": {
+    "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/runs/final_cgf23/manifest.json": "4aeb1ab07ddce92d44ba47101ca06d6c9d22eb69aef9158733f048b189e99892",
+    "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/runs/final_cgf23/batch.log": "f6cc84968b0482a0e70fee569fcccd258268f42fcfbe7b1fd6ee6b3a97188b71",
+    "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/runs/final_cgf23/batch.err": "f3a7b2bc4cc59342fabdfeb102d80c547c2edd1c8a606cf8e2d68731f1e47361",
+    "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/runs/final_cgf23/report.json": "4a88455a834d12e13459b6ec6eeb07fc8a60d34327eb46f1c4752ff37b792b5e",
+    "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/runs/final_cgf23/slower_d8/manifest.json": "20f3397fd6773d735275749bb555d191419e83d9d8a7edb9b52fa60f346aed3d",
+    "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/runs/final_cgf23/slower_d8/targets.json": "d736ef139afcf4f27426fbdccc2cd6f6a9a2c2a7c6dc456ee0c69d66b984dec5",
+    "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/runs/final_cgf23/slower_d8/batch.log": "2af4c2b594eadc118a3972a5c1463eaffd9a0325fc5c8983efc2c653312a1e34",
+    "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/runs/final_cgf23/slower_d8/batch.err": "40df4ed10e7156b5069dc8750ef450c1a94766573f9ffbbd0cc55bedadf2c17b",
+    "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/runs/final_cgf23/slower_d8/recovery.json": "b209e710ba8457e23a5cfdec79c84324f39a656ac6b50e80a8bb579c4aa2fee0",
+    "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/runs/final_cgf23/slower_d8/existing-upkeep-isolation-join.json": "5645df52d71512c1530d0ac7eda9c551ba6e3286fc3140adb168a296f2e3e29b",
+    "/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard/runs/final_cgf23/slower_d8/existing-main-upkeep-facts.json": "bd3d2e84c8e43537dd7580bb2203273cd0b28e5c0cdefb762ff462980e3166f4"
+  }
+}

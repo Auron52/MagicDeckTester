@@ -1,5 +1,47 @@
 # Creature Giving: the Coin Flip landing slowdown, step by step
 
+## Final validation outcome — 2026-12-14 11:06 UTC
+
+**Final quality gate FAIL. No-extra-branches target UNMET. No GT acceptance or adoption.** All authorized CG build/batch/recovery processes have finished; there is no active CG engine or queue. Parent owns the isolated combined integration candidate, which cannot inherit a passing CG quality claim. Current implementation is c8a1c5783dd56cf32d29b430cd03da77d70e0f56, src b433dc8676abcd64c00cb96c53a87fcd3f86baa8, byte-identical in source/test/build inputs to validated80d3983d2 (focused44/2364 and full4918/3,862,031 PASS). Official PGO+LTO training375jobs/9,884games and build PASSED; immutable engine SHA256 a0e75200b7389339fee979fb19d2e859617c21fedcaea2d6dde8afbfc7e2a847.
+
+Final pooled run attempted exactly6,480 games:6,476 scored and4 explicit UNITS-capped games. Every scored ON/SSOFF row has identical turns/digest/units. The4 capped attempts are gi12/physicalseed30013 at d3/d5 × ON/SSOFF, remain unscored in the original batch, and independently recovered turn4 under d8/b0 at2,193,970units each. The original wins-only report failure is archived and the repaired disjoint attempts census preserves it. Historical MAIN wall/CPU are non-comparable; units on capped rows are only attempted-work lower bounds. Selected twin and both user-owned lossy holding flags remained OFF in training, final batch and recovery; narrowed sound folds remained ON.
+
+Required final d8/b0 recovery finished **103/103 scored**, engine rc0, strict report rc2: **79 recovered /24 unrecovered**. Owner4179997 and engine4193161 ran10:58:15–11:00:52, normal2m37s and BIG release before a ten-minute utilisation check was due. Completion854 actually delivered11:00:56.661158 then completed; original34/773 completed earlier. Four capped arm cases are included in the79, with original profiles/flags and exact physical seed/index retained. Original results were never rewritten as wins.
+
+The24 remaining turn4→5 cases ALL exactly match preserved VONLY (MAIN + isolated Defense beginning-upkeep snapshot) turn5 receipts. For22 cases preserved MAIN traces directly show Defense resolved with only1–2 opposing creatures at prior end and Varchild present;21 have no Orchard and the sole Orchard in s3003gi90 is tapped. Those historical lines count same-upkeep Survivors illegally. The two seed30018 labels (s30001gi17 at d3/d5) have matching isolation receipts but no corresponding trace in `g/vo/MAIN`. This supports baseline-rule-error classification and a real game-state/trigger-timing change; it does not prove every alternative legal turn4 strategy impossible. Previous-upkeep tokens still count. No additional current AI misplay is established by these24, and the strict failures are retained without filtering.
+
+**Remaining actionable gates:**75 other scored base slowdowns recover only with deeper unlimited d8; shipped profile/d0/budget quality therefore still fails the requested per-game bar. Actual branch/work cost also remains above MAIN: hard unlimited sample5.316x/4.892x work units, emitted branches4.877x/4.684x. The guard hoist improves overhead only; no proven branch-reduction candidate remains. Searched guarded base-menu VERIFY is UNEXERCISED (checked0); eligible-domain unit proof passes. Broader APD equivalence, positional continuation normalization and all speculative candidates remain unproven and stopped. No replacement bulk run/source optimization is authorized in this closure.
+
+Exact per-game seeds, flags, outcomes, metrics, per-row aggregates, hashes and classification limits are tracked in [creature-giving-orchard-final-validation.json](creature-giving-orchard-final-validation.json). Scratch raw evidence remains under `S/runs/final_cgf23`, original failure under `strict-report-failure-20261214T102240Z`, isolation joins/facts under `slower_d8/existing-*`. `S=/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard`.
+
+| original row | exact d8 targets | recovered | unrecovered | capped arm cases |
+|---|---:|---:|---:|---:|
+| creature_giving2hg_smoke_d5_s1001 | 2 | 2 | 0 | 0 |
+| creature_giving_regression_d0_s2002 | 34 | 32 | 2 | 0 |
+| creature_giving_regression_d3_s2002 | 1 | 1 | 0 | 0 |
+| creature_giving_regression_d3_s30001 | 3 | 2 | 1 | 2 |
+| creature_giving_regression_d5_s2002 | 17 | 7 | 10 | 0 |
+| creature_giving_regression_d5_s30001 | 3 | 2 | 1 | 2 |
+| creature_giving_regression_d5_s3003 | 11 | 7 | 4 | 0 |
+| creature_giving_smoke_d0_s1001 | 27 | 25 | 2 | 0 |
+| creature_giving_smoke_d3_s1001 | 1 | 0 | 1 | 0 |
+| creature_giving_smoke_d5_s1001 | 4 | 1 | 3 | 0 |
+
+| row | physical game indices (all MAIN4 / VONLY5 / current d8 5) |
+|---|---|
+| creature_giving_regression_d0_s2002 | 515, 611 |
+| creature_giving_regression_d3_s30001 | 17 |
+| creature_giving_regression_d5_s2002 | 107, 134, 187, 226, 261, 351, 391, 394, 405, 411 |
+| creature_giving_regression_d5_s30001 | 17 |
+| creature_giving_regression_d5_s3003 | 7, 90, 95, 151 |
+| creature_giving_smoke_d0_s1001 | 251, 317 |
+| creature_giving_smoke_d3_s1001 | 17 |
+| creature_giving_smoke_d5_s1001 | 1, 17, 70 |
+
+Ownership timer403 ACTUALLY fired11:04:39.149499 and confirmed both recovery PIDs exited; ACTIVE_STAGE now records finished failed gates/no active PIDs. Goal remains active because its branch/quality objective is unachieved; next ownership11:29:39/separate2h11:58:08. Shared Codex standby4095203/265 remains read-only, root owns orchestration and H/S2 owns its tree. No closed-session wake guarantee. Continue only parent-requested explicit closure/integration coordination; do not start new speculative runs, change source, accept GT, or mark the objective achieved.
+
+## Historical checkpoints (superseded by the final outcome above)
+
 ### Final pooled attempt census and required recovery continuation (10:27 UTC)
 
 Engine4177035 completed normally at10:22:40. Original dispatcher3949367 stopped rc1 because its wins-only strict reader rejected missing physical indices; original report.log/STATUS/script versions and input hashes are preserved under `S/runs/final_cgf23/strict-report-failure-20261214T102240Z`. There was no timeout, crash or filter mismatch. Four explicit `.abandoned` receipts and matching stderr UNITS diagnostics identify gi12/physicalseed30013 in d3/d5 × ON/SSOFF, each at2,000,000units. These remain UNSCORED/unknown, never wins. Exact disjoint `.wins` + `.abandoned` union is6,480 attempted games:6,476 scored plus4 capped. `played` remains scored count. Aggregate work is completed units plus the explicit censor-limit lower bound; future continuation cost unknown, so no full-work parity claim.
