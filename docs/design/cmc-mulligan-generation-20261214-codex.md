@@ -76,3 +76,14 @@ GT changes. After that transition, prepare fresh reviewed validation/Donate/Coin
 wrappers with explicit new test pins and the original PGO build provenance.
 Old artifactR2 and prepared Coin invariantR5 are bound to test tree 0d3 and must not be
 launched or silently patched after the test tree changes. Preserve originals.
+
+Coverage-only audit preparation17:31 (not executed on generated artifacts):
+`build/scratch/codex-artifacts-20261214-r2/CMC_Burn/adoption-preparation/`
+contains an immutable copy of all25 original CMC GT logs /13,800games. Index SHA256
+`7ad2cdec6f49c87e7157a43f98faa80dd480220ad916085288f3b8c0779784f0`.
+Read-only `audit_coverage_extension.py` SHA256
+`9e0fb28025d506cb0f6942c959751f4c4d7a91b39c2213777117d82ae4c3f82c`
+requires exact original indices/results/digests and only525 specified new games.
+Synthetic exact-prefix success and changed-old-game rejection both passed. Its
+result alone cannot establish a normal engine terminal, tableOFF environment,
+artifact validity or GT acceptance; inspect those independent receipts as well.
