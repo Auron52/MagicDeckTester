@@ -1251,3 +1251,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   (`parity/after_identity.sh`); the parity watcher checks the new identity PID. The earlier PID references in
   sections 64/66 are superseded. None of these jobs has started. At this checkpoint Telepathy was 18 TP / 15 NO,
   K4 914/1199, K8 1198/1199, K1 0; the Telepathy-on-feature build was 20/521 objects.
+
+## 69. Codex continuation (2026-12-14 15:00 UTC)
+
+* **The next S1 point has a clean child WIP.** `wip/duel-s1-damage` at `fe27e17c8`, based on the unlanded upkeep
+  point `6915bfd94`, is committed and pushed. It opens the new empty `CombatDamage` priority site after the one-step
+  damage path and after each of the first-strike and regular damage steps in the two-step path. The site distinguishes
+  the first-strike point; a changed state tells the GameEngine to drop its committed line, and a game-ending response
+  after first-strike damage stops the regular step. The unit checks one vs two points and a no-op state signature.
+  `git diff --check` passed. This is **uncompiled and unvalidated**; do not land it before its parent and its own gates.
+* `s1damage/after_upkeep.sh` is live as PID 754095. It waits for the upkeep WIP's `ALL.DONE`, checks the pinned child
+  source/cleanliness, then queues a Release `mtg`/`mtg-test` build, focused damage-point test, and full units through
+  `box_lane.sh`. It records `{build,focused,units}.DONE`, `ALL.DONE` or `STOPPED`. Shell syntax passed. The child
+  branch must still get the full S1 I/D/SP identity gates before landing; this watcher covers U only.
+* The reference safety scan passed at 14:58 UTC across **111** checkouts/worktrees. A new clean worktree was added
+  after that scan; rerun the scan before closing this continuation. K4 reached 941/1199, K8 remained 1198/1199,
+  Telepathy agreement 18 TP / 16 NO, and the combined-tree Telepathy build reached 89/521 objects. No queued gate
+  changed its terminal verdict.
