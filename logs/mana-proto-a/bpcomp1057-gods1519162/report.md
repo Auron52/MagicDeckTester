@@ -94,3 +94,22 @@ but only three reach fresh post-states in the after-apply census. The extra
 work includes changed first-pass and deferred-pass costs. The large duplicate
 count is an after-apply observation; removing candidates before apply would
 need an exact identity proof that preserves EDF's useful composite line.
+
+`budget-sweep/p17/` adds the print-only P17 per-pass ledger to the same 20 ms
+pair, again preserving outcomes, digests and units. The turn-3 H4 pass has
+identical state key `b6c9479239172ee9` in both modes. Its added 12,761 units
+split exactly as follows:
+
+| Charged site | Off H4 | On H4 | Added |
+|---|---:|---:|---:|
+| Breakpoint wave | 1,838 | 7,290 | 5,452 |
+| Enumeration | 581 | 4,074 | 3,493 |
+| Main-phase search | 829 | 4,599 | 3,770 |
+| Breakpoint node | 33 | 79 | 46 |
+| **Total** | **3,281** | **16,042** | **12,761** |
+
+H4 also visits 1,077 nodes on versus 246 off, and its no-win line-memo reads
+rise from 188 to 612. The ledger locates the added priced work, but it does
+not prove which composite lines are necessary or that any pre-apply branches
+are interchangeable. Exact reuse or budget scheduling should be evaluated
+without deleting the EDF line.

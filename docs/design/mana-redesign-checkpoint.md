@@ -533,6 +533,13 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   in the after-apply census. Receipts: `bpcomp1057-gods1519162/budget-sweep/devseq/`.
   This is a game aggregate, not H4 attribution. Do not prune pre-apply on
   after-apply duplicate counts without an exact identity proof.
+- **Gods P17 H4 attribution (2026-12-14 ~05:39 UTC):** the on/off 20 ms
+  turn-3 H4 states have the same key `b6c9479239172ee9`. Print-only P17
+  receipts in `bpcomp1057-gods1519162/budget-sweep/p17/` preserve exact
+  win/digest/units and account for all 12,761 extra H4 units: breakpoint
+  wave +5,452, enumeration +3,493, main-phase search +3,770, breakpoint
+  node +46. Nodes rise 246→1,077 and no-win line-memo reads 188→612.
+  This attributes charged sites, not an exact pre-apply duplicate proof.
 
 ## Current source and validation
 

@@ -34,6 +34,9 @@ changed. The frozen i137 source tree and binary SHA below remain authoritative.
   79,930 units into 72,581 first-pass, 740 in-place second-pass and 6,609
   deferred second-pass units; 437 composite handouts produce only three fresh
   post-states. These are after-apply observations, not safe pre-apply pruning;
+  a P17 pass ledger splits H4's extra 12,761 units into breakpoint wave
+  +5,452, enumeration +3,493, main-phase search +3,770 and breakpoint
+  node +46. The state key is identical on/off. See the Gods replay report;
   **do not cherry-pick candidate bpc1**.
 - `fresh1059` is the only live big population, on seeds 1523000–1523999 with
   frozen i137, 28 workers, 30 GB cap. Driver PID 426108, heavy wrapper 426159,
