@@ -80,6 +80,26 @@ attach to or change an inherited engine. Do not rebuild the attribution diagnost
 again: its hash above is already verified. Future candidate-only builds must
 preserve these failed-run logs before using new status/artifact names.
 
+Eligibility diagnosis checkpoint (04:29 UTC): the immutable failing test's
+`SeenOffers::First` breakpoint did not fire; disassembly confirms Cross makes
+an actual call to that symbol (not an inlined-only path). Do not change cache
+identity or clear the ordered payment ledger on that evidence. A short fresh
+process is queued in one small-lane slot, session **75014**, scripts/logs
+`rb/codex-fold-guard.{gdb,log}`; it traces the first fold-ON guard path to the
+rejecting instruction. No inherited process is attached or changed. H/S has
+finished its Release engine and is rebuilding 412 unit actions in slot 1; CG19
+uses slot 2; the inherited H/S tail still owns slots 3/4. Root has no new build.
+Timer PID 4019788 wrote its scheduled **04:29:29 UTC STATUS_CHECK**. Root remains
+active; cost7 PID 3962919 remains live with healthy memory and its guard active.
+User authority permits appropriate cost-batch memory management if pressure
+returns; no restart has been needed.
+
+Combined-proof audit also includes `Plan::main_preparation`,
+`Plan::upkeep_responses`, `Action::land_exile_number`, `cast_card_number`,
+`free_mana_source_number`, and `exile_cast_source_number`. Audit these against
+the isolated ordinary-hand proof before combined landing; no worker source was
+changed for undefined Triple-only fields.
+
 Additional prepared diagnostic (03:53 UTC, NOT launched):
 `rb/codex-verify-nativefold.py` supersedes the single-arm census as the next
 native-fold experiment after FULL_PASS. It runs the same four costly d5/b20
