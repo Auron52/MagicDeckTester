@@ -721,6 +721,16 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   confirms the composite does not remove the old later play outcomes;
   d8/b0 on these older seeds is still owed separately. Receipts:
   `logs/mana-proto-a/bpcomp1057-depth-guard/old-aa1059-play/`.
+- **Five older AA candidate d8 recoveries (2026-12-14 ~16:48 UTC):**
+  exact candidate A-only depth-8/unlimited replays of old fresh1059 later
+  seeds 1523453, 1523669, 1523850, 1523885 and 1523948 all finish
+  with exit 0, one CLI banner, no FD and A at the original play win turn
+  (T4/T5/T5/T4/T5 respectively). Each used one worker under a 12 GiB cap;
+  receipts in `logs/mana-proto-a/bpcomp1057-depth-guard/old-aa1059-d8/`.
+  Candidate 1523401 d8 is now live separately at 12 GiB; frozen-i137
+  profiled 1523401 remains live under its 36 GiB cap. Neither first-seed
+  run has a verdict. Candidate wins on the other five do not close the
+  frozen-i137 d8 gate.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains

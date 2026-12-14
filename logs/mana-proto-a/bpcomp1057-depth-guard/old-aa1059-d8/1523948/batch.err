@@ -1,0 +1,12 @@
+box_lane: 16:47 running on 1 slot(s), MTG_RSS_CAP_GB=12: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523948-cap12/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523948-cap12/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523948-cap12/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__AccomplishedAlchemist_1523948_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=AccomplishedAlchemist
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__AccomplishedAlchemist_1523948_d8b0 gi=0 seed=1523948 lever=2 binds=0 reads=1558899 game_ns=10402982692 ggi=1523948 wt=5 fp=15568979951723432835 gate=1195103/3791/1190536/776/196055/3489192607 rgate=0/571254/2347/0/0/8951/0/416496/0 tgate=0/3143582105/32121100/0/0/85971677/0/78344980/149172745 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=1195103/416496/14062/8592 pc=11/11/1/0/10/20720074/0/0 repair=5675/5664/2821474833 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/90M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=3 win_stores=0 nowin_stores=459 widened=46 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=696 stores=784 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=65 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=793 clears=0
+[solve-memo] hits=0 misses=0 clears=0

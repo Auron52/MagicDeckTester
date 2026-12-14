@@ -69,7 +69,9 @@ attempts ended at memory caps without a win row. A cap exit is inconclusive.
 An exact [candidate play-settings replay](../old-aa1059-play/report.md)
 of those six older seeds preserves all six later A win-turn outcomes under
 the composite flags; some digests and units differ. Their candidate d8/b0
-recovery remains a separate check.
+recovery is a separate check. [Five have since recovered](../old-aa1059-d8/report.md)
+under the candidate; candidate seed 1523401 is still live. Those wins do
+not resolve the six frozen-i137 checks.
 
 ## Older Jumbo Cactuar losses on this candidate
 
