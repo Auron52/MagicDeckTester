@@ -1,0 +1,82 @@
+{
+  "settings_receipt": {
+    "owner": "/root",
+    "pid": 183799,
+    "started": "2026-12-14T16:40:30.507696+00:00",
+    "deck": "CMC Burn",
+    "phase": "settings",
+    "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+    "test": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+    "script_tree": "cc85d3c2546dd9365c53839b43aa6c0834a24f52",
+    "pins": {
+      "/workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/run.py": "514e70151d1f2007d96be4565d64aac4241740dc56e1ccf590a9ba16f07e05dd",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family-r2/session_guard.py": "5b4ae8de7694d325c289362fd0e941bba34fd24132034f920d3daaf2cb94457c",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn/CMC Burn.cod": "0a2bc7805ba91186dc7d98f65fde88b888155c569d68b53f7f0ee5114343c165",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/src/cards/data/cards.json": "3f4052bb8d0354098b833cc1e23d4694405b4b47179dd99d6889992a02034748",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg": "bdcd708a26b406decc2b56d05bb268a9baf969fcb6a0add9a059de582668ef06",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg-analyze": "f07af21732b4a399516f6d1bca45704ce5ae2bb18f12afebaae82a3621f7aff9"
+    },
+    "stage": "COMPLETE_SETTINGS",
+    "scope": "explicit serial alone-box settings/K, recommend scout, or canonical fast generation plus adoption; no generation auto-launch after scout",
+    "peak_committed_bytes": 1939447808,
+    "session_cap_bytes": 15032385536,
+    "host_reserve_bytes": 4294967296,
+    "alone_admission": "2026-12-14T16:40:33.317222+00:00",
+    "actual_nproc": 32,
+    "command": [
+      "python3",
+      "scripts/mullgen_finalize.py",
+      "decks/CMC Burn/CMC Burn.cod",
+      "--write"
+    ],
+    "environment": {
+      "MTG_RSS_CAP_GB": "14",
+      "MTG_BUILD_JOBS": "1",
+      "MTG_PGO_REQUIRE": "1",
+      "MTG_BIN": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg",
+      "MTG_ANALYZE_BIN": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg-analyze"
+    },
+    "child_pid": 183855,
+    "child_starttime": "71720450",
+    "last_observed": "2026-12-14T16:43:59.382367+00:00",
+    "members": [
+      {
+        "pid": 183855,
+        "pgid": 183855,
+        "sid": 183855,
+        "state": "S",
+        "starttime": "71720450",
+        "rss_bytes": 14376960,
+        "swap_bytes": 0
+      },
+      {
+        "pid": 184648,
+        "pgid": 183855,
+        "sid": 183855,
+        "state": "S",
+        "starttime": "71731140",
+        "rss_bytes": 1904275456,
+        "swap_bytes": 0
+      }
+    ],
+    "committed_bytes": 1918652416,
+    "host_available_bytes": 18206183424,
+    "returncode": 0,
+    "finished": "2026-12-14T16:43:59.884821+00:00",
+    "measured_contract": {
+      "mull_gen_budget_ms": 3,
+      "mull_gen_depth": 1,
+      "expected_buckets": 24
+    },
+    "profile_after_sha256": "4fef2687d2b69c0735e0a9d7d4502c8fed5940cd41f045107bccd38257e1ef1f",
+    "deck_sibling_hashes": {
+      "CMC Burn.cod": "0a2bc7805ba91186dc7d98f65fde88b888155c569d68b53f7f0ee5114343c165",
+      "CMC Burn.keepmodel.gencache.json": "33a1d467a9fb9ffc41ef9c120d6e3a93f29657f7f9f648ce45899494e2189b62",
+      "CMC Burn.profile.json": "4fef2687d2b69c0735e0a9d7d4502c8fed5940cd41f045107bccd38257e1ef1f"
+    }
+  },
+  "settings_log": "settings screen: no value sidecar -- the contract goes into CMC Burn.profile.json\n======================================================================\nPHASE F (1/2): mulligan-generation setting, by measurement\n======================================================================\nno value sidecar -- deriving against the deck's BUILT-IN play settings and writing\n  the generation contract into CMC Burn.profile.json (a sidecar must NOT be created for this: its mere\n  PRESENCE would activate the value hybrid in play).\ndeck=CMC Burn  play=d5 b20  [BuiltinDefaultPlay (deck ships no enabled value_play)]  value_trust_depth=None\n\nscoring 48 openers at R=24 against the play reference d5 b20 ...\n\nnoise ceiling of the reference (1 - rollout noise / label spread): 0.9728\narm             rho    fidel   units/roll     cost_x\nd1  b1      0.9879   1.0000         1405      0.170\nd2  b1      0.9871   1.0000         1613      0.195\nd3  b1      0.9871   1.0000         1688      0.204\nd1  b3      0.9879   1.0000         1392      0.168\nd2  b3      0.9887   1.0000         2069      0.250\nd3  b3      0.9882   1.0000         2396      0.290\nd3  b20     0.9995   1.0000         7239      0.876\nd5  b20     1.0000   1.0000         8266      1.000\n\nPICK: d1 b3  (rho 0.9879, fidelity 1.0000 >= floor 0.990, cheapest clearing it; 0.17x the play cost)\n  written to CMC Burn.profile.json\n\n======================================================================\nPHASE F (2/2): bucket count K -> value_play.expected_buckets\n======================================================================\n  discovered K = 24\n  RECORDED in CMC Burn.profile.json.\n  CONFIRM THIS NUMBER. Every later generation must match it or it refuses to run;\n  that is deliberate -- a silently different K means a differently-bucketed deck and a\n  hand space that can grow as C(K+6,7).\n",
+  "settings_log_sha256": "3bbe9db9d76b79a65a9e4e455547d7e0598cb1d8cb776424d8e0f7e0cff4d68e",
+  "status": "SETTINGS_COMPLETE_SCOUT_NEXT",
+  "adoption": false
+}
