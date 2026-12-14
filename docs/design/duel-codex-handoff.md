@@ -1415,3 +1415,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * K4 advanced to 1045/1199 while K8 remains 1198/1199 and K1 has not started. Telepathy agreement remains
   18 TP / 16 NO with its engine PID live. The combined-tree Telepathy build reached 271/521 objects; the cast-trigger
   and viewer builds still await lane admission. No gate reached a terminal verdict at this checkpoint.
+
+## 78. Codex continuation (2026-12-14 16:07 UTC)
+
+* **The viewer seed-21 diagnostic now covers every half-turn digest input.** The previous WIP printed only the
+  hand, top five library cards and graveyard, which could miss a changed library tail, exile, battlefield state,
+  life or turn number. `wip/duel-viewer-c15` is pushed and clean at `fb97535d5`. A shared, default-off
+  `HalfTurnDiagnostic` prints the full ordered hand/library/graveyard/exile numbers, battlefield
+  number/controller/tapped/damage/fade values, life, poison, turn, and the computed `HalfTurnDigest`, plus search
+  count, stacked-top card and stack size. Both in-process and split sites call the same formatter on B's real state.
+  The scratch `viewer_c17/analyze_diag.py` now checks and compares those fields; `py_compile` and `git diff --check`
+  passed. This is **unbuilt and unverified**.
+* The old viewer diagnostic watcher and its analyzer were stopped **before lane admission** (their build log was
+  empty), and the source-pinned chain was restarted on `fb97535d5`: `viewer_c17/diag.sh` PID **796804** waits for a
+  two-slot Release `mtg` build; `viewer_c17/analyze_after.sh` PID **796853** waits on that parent. Their shell syntax
+  passed. Earlier viewer watcher PIDs in sections 42/67 are superseded. The live viewer server in the primary tree
+  was not touched, and the viewer WIP has no modified or untracked references.
