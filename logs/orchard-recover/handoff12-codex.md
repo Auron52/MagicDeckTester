@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (07:20 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (07:35 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -41,9 +41,9 @@ CURRENT LIVE STATE (07:20 UTC; supersedes all historical IDs below):
   session10047 reverified live07:15; old cell10 is secondary.
 - Primary detached timers now4093355(owner30m)/4093356(separate2h), PPID1/selfSID/
   selfPGID, actual5sec VERIFIED_HEARTBEAT06:44:24. Observer4093438/session44897
-  LIVE. Actual new30m STATUS_FIRE07:02:56 verified through44897/log; dynamic
+  LIVE. Actual new30m STATUS_FIRE07:02:56 and07:32:56 verified through44897/log; dynamic
   snapshot included freshPGO/waiter/validation gate/oldHO/b17, all alive.
-  Next30m07:32:56, separate2h08:32:56 (preserved previous schedule).
+  Next30m08:02:56, separate2h08:32:56 (preserved previous schedule).
   Timer script S/codex23-owner-timer.py dynamically reads codex23-active-jobs.json,
   currently tracks freshPGO/waiter/oldHO/b17 and their actual status files.
   Old own timers4034568/69 retired ONLY AFTER replacement verification; they
