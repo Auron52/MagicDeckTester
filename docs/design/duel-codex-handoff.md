@@ -1161,5 +1161,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   first-action agreement 112/138 TP versus 28/144 NO and whole-turn agreement 85/138 TP versus 7/144 NO. The
   completion-order subset is not the 18-pair report or a landing verdict. The full batch and strict verifier remain
   live. K4 was 831/1199, K8 1198/1199, K1 unstarted; the K big process had 24 running worker threads at 14:04 UTC.
-* The reference safety scan started before the new worktree was added and passed on its then-current 109 checkouts;
-  re-run it for 110 before closing. Primary unrelated `test/ref_bench.json` and scratch text files remain untouched.
+* The reference safety scan started before the new worktree was added and passed on its then-current 109 checkouts.
+  The required second scan completed at 14:16 UTC and passed across **110 checkouts/worktrees**: every untracked or
+  modified reference is on origin or the autosave branch. Primary unrelated `test/ref_bench.json` and scratch text
+  files remain untouched.
