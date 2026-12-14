@@ -15,7 +15,6 @@
 #include "duel/DuelRunner.h"
 #include "runner/GoldFishRunner.h"
 
-#include <cstdlib>
 #include <memory>
 #include <set>
 #include <string>
@@ -37,7 +36,6 @@ void Load()
     (void)loaded;
 }
 
-bool t_unit_nc = false;   // TEMP DIAG (c16)
 // Policy: act whenever possible (the LAST option: block, exile, cast, take the damage, crack, sweep), or always pass.
 class ScriptedHuman final : public duel::HumanSide
 {
@@ -98,8 +96,6 @@ duel::DuelConfig HumanConfig(ScriptedHuman& h, const Decklist& ee, const Decklis
     c.game_index = 0;
     c.max_turns = 15;
     c.job = "unit-duel-human";
-    c.log = std::getenv("MTG_UNIT_DUEL_LOG") != nullptr;   // TEMP DIAG (c16)
-    if (t_unit_nc) { c.a.nc = true; c.b.nc = true; }   // TEMP DIAG (c16)
     // The viewer's per-half-turn record (main.cpp OnHalfTurn): the opponent's public zones and both REAL-state digests.
     c.on_half_turn = [&h](int round, bool a_moved, const GameState&, const GameState& b, const std::string& ad,
                           const std::string& bd)
@@ -220,8 +216,6 @@ TEST_CASE("Duel human side over the split: same questions, same public opponent,
         {
             for (bool act : { true, false })
             {
-                if (const char* f = std::getenv("MTG_UNIT_DUEL_SEED"); f != nullptr && std::to_string(s) != f) { continue; }   // TEMP DIAG (c16)
-                if (std::getenv("MTG_UNIT_DUEL_SEED") != nullptr && !act) { continue; }
                 ScriptedHuman h1(act), h2(act);
                 const duel::DuelResult r1 = RunHuman(h1, a, b, s, s + 100);
                 const duel::DuelResult r2 = RunHumanSplit(h2, ap, a, bp, b, s, s + 100);
@@ -243,35 +237,6 @@ TEST_CASE("Duel human side over the split: same questions, same public opponent,
     MESSAGE("duel_answer asks over the split: " << answers);
 }
 
-// TEMP DIAG (c16): attribute the seed-12 inproc != split difference. Runs only with MTG_UNIT_DUEL_ATTR set.
-TEST_CASE("Duel human side: DIAG attribution inproc vs peer vs split (EE vs Giants seed 12)")
-{
-    if (std::getenv("MTG_UNIT_DUEL_ATTR") == nullptr) { return; }
-    Load();
-    const std::string ap = ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod");
-    const std::string bp = ResolveHeuristicDefaultsPath("decks/Giants/Giants.cod");
-    const Decklist a = DeckLoader::LoadFromFile(ap);
-    const Decklist b = DeckLoader::LoadFromFile(bp);
-    const bool nc = std::getenv("MTG_UNIT_DUEL_NC") != nullptr;   // the viewer's setting: nc on, K = 4
-    auto show = [nc](const char* what, const ScriptedHuman& h, const duel::DuelResult& r)
-    { MESSAGE((nc ? "NC " : "") << what << " b_digest=" << r.b_digest << " a_life=" << r.a_life << " round=" << r.round << " pub=" << h.pub); };
-    t_unit_nc = nc;
-    { ScriptedHuman h(true); const auto r = RunHuman(h, a, b, 12, 112); show("inproc", h, r); }
-    { ScriptedHuman h(true); const auto r = RunHumanSplit(h, ap, a, bp, b, 12, 112); show("split", h, r); }
-    struct Arm { const char* n; bool ef, eb; int diag; };
-    const Arm arms[] = { { "peer", false, false, 0 }, { "peer_f", true, false, 0 }, { "peer_f_liveeng", true, false, 2 },
-                         { "peer_f_realhidden", true, false, 1 }, { "peer_f_both", true, false, 3 },
-                         { "peer_f_realstate_liveeng", true, false, 6 }, { "peer_fb", true, true, 0 } };
-    for (const Arm& m : arms)
-    {
-        ScriptedHuman h(true);
-        duel::t_fc_diag = m.diag;
-        const auto r = duel::RunDuelPeer(HumanConfig(h, a, b, 12, 112), m.ef, m.eb);
-        duel::t_fc_diag = 0;
-        show(m.n, h, r);
-    }
-    t_unit_nc = false;
-}
 #endif
 
 // THE LONDON PROCEDURE ENDS AT AN EMPTY HAND (AIEngine::HandleMulligan). A viewer-protocol driver whose answer to every
