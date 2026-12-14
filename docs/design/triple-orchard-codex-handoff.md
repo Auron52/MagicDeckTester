@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Two-hour check and bounded static review — 2026-12-14 20:03 UTC
+
+Actual root TWO_HOUR20:00:28.403793 audited20:01:05.139877; goal ACTIVE
+verified same call. All five current exact identities live, timers/observers
+fresh, PRIMARY HTTP200/refclean, native c9/0d3/cc85 frozen/clean. Gen memory
+5,123,551,232bytes, host15,150,751,744/freehostdisk10,620,829,696/no guard;
+1,310,720 additional floor tasks then, rolling backup present. Progress1017
+completed normally on that actual timer transition; current read-only1022
+READY20:02:08, separate actual completion944 active. Next root20:26:28/
+separate22:00:28; shared20:08:57/separate21:07. Root retains active turn/owner.
+
+R4 Orchard doc/JSON now record an additional conditional isolation hazard:
+IdHintScope's owned-map destructor replaces idhgame::t_prev, read by later
+hint misses, so restoring only g_idh_map need not restore hint contents if a
+future isolated trial enters a nested owning scope. That path's reachability
+in an accepted plain plan is unproven; current guard rejects before apply.
+Existing seven-input seam tests early rejection with empty frames, not future
+populated-object isolation. Required future sentinel/sibling/rejection/lethal
+checks recorded; no implementation, compiler, simulator or guard relaxation.
+Original Orchard source SHA and unapplied R4 patch unchanged. CMC remains alone.
+
 ## Actual ownership check — 2026-12-14 19:58 UTC
 
 Root STATUS19:57:28.406688 audited19:57:45.750307; goal ACTIVE verified

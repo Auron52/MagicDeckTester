@@ -33,3 +33,30 @@ Static review and actual git-apply-check pass; unapplied/uncompiled. Before runt
 use, apply on a private forward branch, official guarded build.sh, compare OFF/ON
 physical-game turns/digests/units, then inspect consumer-local counters. Keep all
 current native artifact inputs frozen until their dependent phases finish.
+
+## Additional isolation review — 2026-12-14 20:03 UTC
+
+A future pointer-only suspension needs more scrutiny than the seven frame
+pointers. `IdHintScope::~IdHintScope` moves its owned map into
+`idhgame::t_prev`; `IdHintFind` consults that previous-decision map on a current
+map miss. Nulling `g_idh_map` can permit a nested scope to own a new map. Thus a
+future isolated trial that enters such a scope could change the caller's later
+hint lookup even after restoring the original pointer. The current proof does
+not do this: it rejects the installed frame before apply. This is a conditional
+hazard for a proposed repair, not evidence of a live mutation or a proven
+reachable nested scope in an accepted plain plan.
+
+The existing seven-input unit seam tests early rejection and preservation with
+empty objects; it does not prove an isolation scheme preserves populated caller
+objects or the previous-decision map. Any forward isolation implementation needs
+sentinel contents in current and previous hint maps, caller-owned frame objects,
+and repeated sibling trials. It must preserve those contents on accepted,
+static-rejected, runtime-breakpoint-rejected and lethal trials, while retaining
+actual work charges. Unhandled foreign frames must continue to decline. Normal
+search keeps ID hints enabled; a diagnostic run with them disabled cannot prove
+the repair's quality or cost. These future tests and implementation remain UNRUN;
+the immediate next runtime step remains the prepared R4 attribution census.
+
+Source inspected without modification: IdHintFind130536, IdHintScope130555,
+its destructor130562, SearchFrameForTest139845, unit fixture4342. Original
+TurnSolver SHA and R4 patch above remain unchanged; no build or engine ran.

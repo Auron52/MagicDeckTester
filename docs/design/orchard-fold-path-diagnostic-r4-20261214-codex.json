@@ -78,5 +78,22 @@
     "default_hint_flag_on": true,
     "inference": "When a standard search IdHintScope owns or inherits its map, SearchFramesInstalled and ForeignContext are true; eligible completed-list proof consumers must decline context. This is a conditional source trace, not runtime attribution of all census cases.",
     "runtime_attribution": false
+  },
+  "isolation_review": {
+    "checked": "2026-12-14T20:02:50.107476+00:00",
+    "method": "read-only source and existing test inspection",
+    "positions": {
+      "hint_find": 130536,
+      "hint_scope": 130555,
+      "hint_scope_destructor": 130562,
+      "search_frame_seam": 139845,
+      "unit_fixture": 4342
+    },
+    "previous_decision_map": "idhgame::t_prev",
+    "conditional_hazard": "If a future null-pointer isolation trial owns a nested IdHintScope, its destructor can replace the previous-decision hint map. Restoring only g_idh_map would not restore that content. Reachability in an accepted plain-plan trial is unproven.",
+    "existing_test_scope": "early rejection with empty frame objects; not populated-content isolation coverage",
+    "implementation": false,
+    "runtime_tested": false,
+    "current_guard_changed": false
   }
 }
