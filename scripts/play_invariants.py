@@ -350,7 +350,10 @@ def run_sweep(deck, profile, seeds, games, max_turns, reveal):
     games_out = []
     for seed in seeds:
         for gi in range(games):
-            games_out.append(drive_game(deck, profile, seed, gi, max_turns, reveal))
+            # --seed is the exact shuffle seed; --game-index only controls global
+            # numbering/spawns. Match the batch/repro convention base+gi so a
+            # multi-game sample actually covers distinct shuffles.
+            games_out.append(drive_game(deck, profile, seed + gi, gi, max_turns, reveal))
     hard = [(g["seed"], g["gi"], f) for g in games_out for f in g["flags"]]
     adv = [(g["seed"], g["gi"], a) for g in games_out for a in g["advisories"]]
     total_dec = sum(g["decisions"] for g in games_out)
