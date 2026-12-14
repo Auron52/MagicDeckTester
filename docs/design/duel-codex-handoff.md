@@ -673,3 +673,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   landing candidate is clean with `git diff --check` passing. It remains gated on the fresh 36-job agreement batch and
   its reviewed disagreement classes. S0's 54 completed census duels are 54/54 byte-identical `.wins` and 54/54
   identical `[duel]` fields; the final 63-job gate remains open.
+
+## 31. Codex continuation (2026-12-14 08:32 UTC)
+
+* Strengthened the scratch K comparison report at `build/scratch/duel/nckK/final_report.py`. It now checks the exact
+  1,199-job manifest set per arm and rejects unexpected or conflicting duplicate `[duel]` rows. The normal invocation
+  remains a clearly labelled partial report; `--require-complete` also requires `ab/DONE` and all 3,597 jobs in both
+  `[duel]` rows and `.wins`. `py_compile` passes, the partial report runs, and `--require-complete` correctly exits
+  nonzero while the batch is unfinished. The first 260 K8/K4 pairs are an incomplete, deck-biased subset; do not use
+  them to choose K. The K1 arm has not begun.
+* A 20-minute marker/PID watch ended at 08:32 UTC: S0, K A/B, M1 build, Telepathy chain and integration-build shells
+  stayed live, with no final gate marker. During the watch S0 advanced from 55 to 57/63 census duels, K8 from 1139 to
+  1150/1199, and M1 compiled to 143/518 objects. The small-job lane remains full with S0 and M1; Telepathy's fresh
+  agreement and viewer/integration diagnostics are queued. No process was restarted or displaced.
