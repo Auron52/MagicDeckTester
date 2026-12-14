@@ -1004,3 +1004,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   The completed set is ordered by deck and K1 has zero results, so this is **no K verdict**. The output and paired
   rows are `ab/rep2.partial.{txt,csv}`. A syntax-checked watcher `ab/report_after.sh` is live as PID 660966; after
   `ab/DONE` it runs the final strict report into `ab/rep2.final.{txt,csv}` and writes `rep2.final.DONE`.
+
+## 52. Codex continuation (2026-12-14 13:00 UTC)
+
+* A targeted **M1 Force two-window replay is queued behind both source gates**. The ten fixed Anti-Lifegain K4
+  jobs in `build/scratch/duel/m1forcesurvival/replay/manifest.json` use real seeds from the current K manifest,
+  including earlier Force end-step and Remedy interactions. `after_gates.sh` is live as PID 665709. It waits for
+  `m1ariamenu/ALL.DONE` and `m1forcesurvival/ALL.DONE`, checks the survival branch at `b6ef0b369`, then runs
+  the ten traced games with two small-lane slots. It verifies ten `.wins` files and writes `batch.DONE`,
+  `coverage.DONE` and `ALL.DONE` (or `STOPPED`). The manifest generator and watcher passed `py_compile` and
+  `bash -n`; the watcher was observed sleeping. This is a scheduled exploratory replay, **not evidence that
+  AfterCast Force was selected and survived through the following window**. The trace must show that exact
+  sequence before the M1 two-window gate can be called passed.
+* At this checkpoint K A/B has K8 1198/1199, K4 635/1199, K1 0; Telepathy has 17 TP and 1 NO `.wins`. Both
+  M1 Force gates and the S1 build remain live. No final comparison or landing verdict changed.
