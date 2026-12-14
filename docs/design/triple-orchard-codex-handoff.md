@@ -1,6 +1,28 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Current ownership and combined build checkpoint (2026-12-14 10:26 UTC)
+## Merfolk attribution terminal result and bounded follow-up (10:27 UTC)
+
+Original queued root comparator3951161 was admitted after CG released BIG and
+ended10:24. Its detached chain failed the exact comparator, not the simulation:
+all500 games completed, all500 win turns now match GEN5, but28 play digests remain
+different across the5 rows (1/3/4/7/13). Removing only the misplaced paid-top
+PlanOpensBreakpoint block explains both prior turn changes, while the exact
+non-Triple behavior attribution remains OPEN. Original failed log/status and
+`rb/subNoTopgate/comparison.json` are preserved. Independent three-arm census is
+`rb/subNoTopgate/three-arm-attribution.json`; it compares GEN5, original full tip
+and no-topgate by physical index. No source fix or PASS is implied.
+
+Bounded follow-up: ONE physical game1044/gi43/d3b10, three sequential arms
+(GEN5+G4 cards, no-topgate+G4 cards, no-topgate+current cards), queued in ONE small
+slot/cap3, launcher4180314, shell86202. Completion waiter exec885 actually emitted
+READY10:27. Script/status/logs are `rb/merfolk-attribution-20261214/`; it pins and
+rechecks engine/card hashes. It writes full game JSON and search trace to locate
+the first remaining differing action and control card-data effects. No new big
+run, source edit, GT or suite change. Root timers cover ownership/progress; no
+closed-host continuation guarantee. H/S BIG4092991 admitted10:24:47 for its PGO
+build; CG unlimited-d8 continuation4179997 rejoined BIG normally with103 targets.
+
+## Current ownership and combined build checkpoint (2026-12-14 10:25 UTC)
 
 Root remains owner; broad goal ACTIVE. Coin viewer4164410 is live in PRIMARY,
 HTTP200 deck API verified and references clean. Do not launch another server.
