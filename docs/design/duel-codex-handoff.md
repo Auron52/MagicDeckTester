@@ -1979,3 +1979,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   source-pinned build/full-unit gate (PID **982200**) before taking a small
   lane. No parity result exists yet. This comparison does not replace the
   seed-21 viewer route diagnostic or a focused hand-stamp state test.
+
+## 106. Codex correction (2026-12-14 20:58 UTC)
+
+* **The forecast import was missing the entire public scalar patch.** In
+  `DuelSplit.inc::ScratchForecast`, the `ImportScratch` result went directly to
+  forecast setup. Unlike `LocalPeer::ScratchX`, it never applied
+  `exp["scalars"]`, so the forecast could lack live turn-state fields even
+  before the hand-stamp issue. This is a concrete fidelity gap, not a proven
+  cause of viewer seed 21. The wire-stamp WIP now applies the scalar patch and
+  its privacy-preserving hand-stamp summary immediately after forecast import.
+  Pushed `wip/duel-wire-stamps` commit **`288d38359`** has source tree
+  `cbda2131ea1cf239b368f3f2a9278599ea1f9863`.
+* The earlier wire-stamp build gate PID **982200** and dependent route watcher
+  PID **989977** were stopped while still waiting for lane admission; no build
+  or comparison output was produced on the superseded source. The corrected
+  source-pinned build/full-unit gate **1002665** and route watcher **1002785**
+  are live. Their scripts pin the new source/commit and unchanged manifest and
+  cards hashes; `bash -n` passed. Historical markers are retained with
+  `.stale-forecast-import` names. No terminal validation result exists yet.
