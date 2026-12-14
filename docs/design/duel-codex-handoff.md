@@ -879,3 +879,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   agreement has 12/36 `.wins`. K A/B is still live, with K8 1197/1199, K4 about 392/1199 and K1 not started. The
   M1 Force menu, S1, Drogskol, Utvara and viewer diagnostic builds are queued. These are progress markers, not
   validation results. The active goal remains open for the remaining gates, viewer parity, K decision and stack work.
+
+## 44. Codex continuation (2026-12-14 11:48 UTC)
+
+* **Force target survival is a stacked WIP, not landed.** A review of `wip/duel-m1-aria-menu` found that its
+  `drop_spell_targets` list invalidated a pending spell's target whenever Force *selected* that permanent, even if
+  the legal target survived destruction through indestructible. A simple post-resolution battlefield check would
+  still be wrong for Kitchen Finks: persist returns the same card number as a new object, and the pending spell's
+  original target remains illegal (CR 400.7). The pushed `wip/duel-m1-force-survival` branch at `0fccb0601` records
+  actual departure before dies/leave triggers, filters Force's pending-spell pin drops by that record or later SBA
+  departure, and prevents target-index remapping onto a returned new object. Its focused unit sets an indestructible
+  Remedy beside a Finks under Enchanted Evening and requires only Finks in the departure record. `git diff --check`
+  passed; the code is **uncompiled and unvalidated**. New worktree:
+  `.claude/worktrees/duel-m1-force-survival` (the 109th checkout). Detached gate PID 621799 is live at
+  `build/scratch/duel/m1forcesurvival/gate.sh`, queued in the small lane; markers are `{build,focused,unit}.DONE`
+  then `ALL.DONE`. It pins source commit, runs `./build.sh` Release for `mtg-test` and `mtg`, focused `Duel M1:*`,
+  and all units. The parent Force menu gate must also pass. Do not land before both gates, actual two-window replay,
+  split/in-process parity and Anti-Lifegain paired A/B.
+* At 11:48 the S1 precheck build was 23/516, Telepathy agreement 13/36 `.wins`, and the big K A/B process was
+  live with K8 1197/1199, K4 416/1199, K1 0. M1 BOC units and the other queued gates had no completion marker.
+  These are partial counts only. Run the reference-safety scan after adding the 109th worktree.
