@@ -42,18 +42,18 @@ seed 1 gi3 d5 b20 wins T8; 81,455 lists / 21,425,557 entries checked,
 materialization; those diagnostic costs are not the production cost gate.
 No provisional suite rows were added.
 
-Next: finish the one-block attribution, inspect lazy VERIFY and the pooled cost gate,
+Next: finish the one-block attribution and the pooled cost gate,
 then remove demonstrated redundant work while preserving unlimited completeness.
 Only after the cost gate is met proceed to baseline-profile generation and remaining
 Stage-5/Codex-play verification. Current commands, waiters, and source-backup caveat
 are in the coordinating handoff.
 
-Candidate optimization under review (not implemented): `BoundaryFan::Cross` replays
+Candidate optimization implemented in WIP `07d012c7c` (unbuilt/unverified): `BoundaryFan::Cross` replays
 each adaptive priority prefix from the crossing root. Commuting mana taps can reach
-the same first uncovered priority offer repeatedly. A per-fan visited table could
-keep the first prefix and suppress only repeated expansions after complete board
-equality and ordered-menu equality. The comparison copy would erase only the fully
-consumed response script and cursor; the actual replay would retain both. Full
+the same first uncovered priority offer repeatedly. A per-fan visited table keeps
+the first prefix and suppresses only repeated expansions after complete board
+equality and ordered-menu equality. The comparison copy erases only the fully
+consumed response script and cursor; the actual replay retains both. Full
 board equality includes phase/step, stack order, pools, physical card origins,
 permissions, and all other state. Hashes would select buckets, never decide equality.
 
@@ -70,6 +70,15 @@ repeat work; it must never remove an unexplored branch. Required evidence before
 adoption: unlimited complete-outcome-set equality with and without folding,
 commuting-tap reduction, retained tutor/color/target distinctions, and legacy-axis
 stand-down coverage, then paired budgeted games and another pooled cost gate.
+The queued build now includes three tests for these obligations; passing evidence
+is still pending. It first builds the one-block attribution arm from frozen
+pre-fold source, then restores and builds the candidate and runs focused/full units.
+
+Trial roots must remain in the measured cost: in seed 8 gi7, 139 of 149 roots
+are mulligan-bottoming trial games. Its five-card keep considers the candidate
+pairs from seven cards; absent-profile bottoming inherits d5/b20. The default
+keep policy itself is static. Seed 1 gi0 independently has expensive real roots,
+so this amplification does not explain away the native/enumeration work.
 
 ## Claude checkpoint — 2026-12-13 20:40 UTC (agent 6: non-Triple movement attributed and split)
 
