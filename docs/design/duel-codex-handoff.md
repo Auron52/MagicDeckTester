@@ -852,3 +852,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   the small-job lane. It runs a Release `mtg-test`/`mtg` build, the `Duel M1:*` focused tests, then all units in
   sequence. Logs and `rc=` markers are `m1ariamenu/{build,focused,unit}.{log,DONE}`; success writes `ALL.DONE`.
   The script passed `bash -n` before launch. Its branch remains `876c57585`; no build or test verdict yet.
+
+## 42. Codex continuation (2026-12-14 11:19 UTC)
+
+* **Viewer first-turn divergence diagnostic is queued.** `wip/duel-viewer-c15` at `5388ec028` adds a default-off
+  `MTG_DUEL_VIEWER_DIAG=1` print of B's real hand, library top, graveyard, stacked-top card and search count after its
+  first turn, in the in-process viewer callback and the split opponent server. It also prints B's kept opening-hand
+  numbers from `DuelResult`. The first ten human frames and first-turn public events matched in seed 21, while B's
+  private digest differed; this diagnostic distinguishes a different Ponder result from later search-state drift.
+  It is temporary WIP, pushed; `git diff --check` passed. Detached chain PID 605409 at
+  `build/scratch/duel/viewer_c17/diag.sh` waits for a two-slot Release build, copies `mtg_diag`, runs full seed-21
+  viewer replays in both routes with the flag, then writes `diag.txt` and `compare.txt`. Markers:
+  `viewer_c17/{build,ALL}.DONE` and per-route `run.DONE`. The script passed `bash -n` before launch. Its result is
+  pending; remove the diagnostic before landing the viewer.
