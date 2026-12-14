@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (06:38 UTC; supersedes historical IDs/hold claims below):
+CURRENT LIVE STATE (06:41 UTC; supersedes historical IDs/hold claims below):
 
 - Owner H/S2 ACTIVE; objective unfinished. Source428a91ec7 /
   HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728 remains FROZEN.
@@ -32,6 +32,9 @@ CURRENT LIVE STATE (06:38 UTC; supersedes historical IDs/hold claims below):
   launched, PPID1/selfSID/selfPGID verified; completion4090566/session86353 live.
   S/codex23-unit.sh/status/build.out/focused.out/all.out; immutable target
   S/mtg-test-codex23. Source/test freeze S/codex23-freeze.json; commit5a2af9f48.
+  Incremental unit build4actions PASS06:39:57; focused11/11cases1043/1043
+  assertions PASS, including both required-payer/decline subcases. Full suite
+  running one slot via unit_par.sh; all4shards expected4913cases total.
   No PGO queued until fresh UNIT_PASS.
 - OldHO3974924 remains queued BIG; NEVER duplicate. Old build3974925 RETIRED
   before work, not the current build. Old waiters20/32 monitor oldHO only now.
