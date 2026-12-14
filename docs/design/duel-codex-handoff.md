@@ -2285,3 +2285,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   reveal logger scope. `git diff --check` and `bash -n` passed. The repinned
   gate is live as PID 1112683, with its two-slot build child queued; it has
   no build, unit or corrected-agreement verdict yet.
+
+## 120. Codex continuation (2026-12-14 23:39 UTC)
+
+* **The agreement gate's scratch verifier now binds results to the manifest
+  and duel log.** `tpland2/candidate/verify_ag.py` previously required all 36
+  `.wins` files and `[duel]` rows but checked only game index and the digest's
+  format. It now verifies each logged A/B seed against the manifest and
+  recomputes the `.wins` digest from the row's A/B digests using the simulator's
+  64-bit combine. SHA-256 of the verifier is
+  `c5a80350f3ca0b2fc356ac8dd42c378b506d0648e2f058ad8a8636160c03f0c7`.
+  The strengthened verifier passed on the completed historical 36-job batch;
+  a copied batch with one corrupted `.wins` digest failed at the new check.
+  This hardens completeness/provenance for the corrected K4 rerun but does not
+  make its still-queued gate a pass. The source-pinned `agree_k4` gate remains
+  live as PID 1112683 with no build or agreement marker; no running shell
+  script or source-pinned worktree was edited.
