@@ -1826,3 +1826,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The session-close reference safety scan passed across **121** checkouts/worktrees: every
   untracked or modified reference is on origin or the autosave branch. K A/B remained partial
   at the checkpoint: K4 1,174/1,199, K8 1,198/1,199, K1 unstarted.
+
+## 97. Codex continuation (2026-12-14 19:31 UTC)
+
+* **S1 priority hook source review found no behavioral delta in the queued candidate.**
+  On `wip/duel-s1-priority` at `a772b5c32`, an exact-content check against its merge base
+  `d2bb20990e` verified that all **11** changed files equal the base after only the intended
+  token substitutions: `WindowSite` → `PrioritySite`, `WindowFn` → `PriorityFn`, and whole-token
+  `t_window` → `t_priority`. The check covers source and unit tests and avoids changing unrelated
+  names such as `t_window_hand_src`. The source-pinned build, full units, identity and split
+  parity watchers remain live; this static check is not a gate pass. At this checkpoint K4 had
+  1,175/1,199 `.wins`, K8 1,198/1,199, and K1 had not started. The combined viewer integration
+  build had advanced to 388/497 objects.
