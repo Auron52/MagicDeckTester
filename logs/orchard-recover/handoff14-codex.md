@@ -151,3 +151,26 @@ worker tail,~1GiB RSS/no swap, no guard. Fourworker validation draft now reflect
 live allocation bound instead of eight. Still NO quality launch/rootreviewpending.
 Matchedlibc chain35996 remains gated on sparse normalDONE0. Backup explicitly
 reacknowledged newowner3timers30794/95 andobserver5. Predecessor timers historical.
+
+
+Root 12:21 explicitly requires all four matched diagnostic games to finish
+normally, with equal turn/digest/units BEFORE any quality retry. Eight workers
+are rejected for insufficient margin; four is the direction reviewed. Coordinate
+with root's next BIG viewer landing smoke before joining BIG. No cancellation of
+root jobs. Root now owns Coin viewer controls in a separate tree; its detached
+Release two-slot build38423 is protected.
+
+Actual diagnostic ten-minute heartbeat: 1/2 workers busy because three of four
+jobs completed; remaining Hinata smoke gi24 is a legitimate tail, ~1GiB RSS and
+no swap. Owner keeps it running. Comparator `$S/codex24-memory/compare.py` is
+prepared, requires BOTH arm DONE0 and exact four physical wins plus equal
+played/avg/digest/units, and hashes receipts/maps/memory/provenance. Diagnostic
+sampling affects overhead/phase overlap; no wall/CPU performance comparison.
+
+Strict final union assembler prepared at
+`$S/codex24-validation-review/assemble.py`, not executed. It requires R4 DONE0,
+exact original disjoint six+56 job objects, all23,545 unique physical game indices,
+only explicit historical unscored Hinata d3 s30001gi1 abandonment, and validates
+all played counts, averages and FNV case digests against each wins file. Independent
+fold reproduced all six complete archived jobs. CPU/census remains explicitly
+incomplete for resumed records; separate fresh census remains required.
