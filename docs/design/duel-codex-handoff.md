@@ -926,3 +926,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   target before `ResolveDestroyUpToArtEnch` records departed numbers. Confirm whether its dies path can return the
   same card number before that record, and report such a departure explicitly if so. This is a review item, not a
   passed gate. At 12:00 the S1 precheck build was 107/516 and Telepathy agreement had 16/36 `.wins`.
+
+## 47. Codex continuation (2026-12-14 12:11 UTC)
+
+* **Force's Image departure edge is now patched, still WIP.** `SacrificeTargetedImageCopy` calls the dies cascade
+  before `ResolveDestroyUpToArtEnch`'s post-removal snapshot; a Phantasmal Image copying a persist creature can
+  return under the same card number before that snapshot. The Force resolver now records the sacrifice immediately
+  when the Image trigger fires and deduplicates it with later departures. The focused unit adds a copied Finks to
+  the indestructible/persist case. `git diff --check` passed; no compile or unit verdict yet. The pushed branch is
+  `wip/duel-m1-force-survival` at `b6ef0b369`. Its prior gate was only queued (no build had begun); PIDs 621799,
+  621801 and their waiting flock were stopped before source changed. The source-pinned gate was syntax-checked and
+  relaunched as live PID 636242 at `build/scratch/duel/m1forcesurvival/gate.sh`, with child `box_lane.sh` queued.
+* The fresh K4 Telepathy agreement has completed only the TP prefix so far (16/18 TP, 0/18 NO at this review).
+  Its partial report has 199 informative TP probes: model first action 169/199, model whole turn 138/199, real-state
+  oracle whole turn 167/199; among 165 probes with a fully known hand and no private top, model and oracle agree on
+  157/165 whole turns. The report classifies 28 TP mismatches as `engine:other` because even the oracle did not
+  reproduce real play; the K4 probe comments explicitly allow warm-search-state differences. One `info:other` trace
+  is Cyclone's private-library free-cast hit (model Emrakul versus oracle/real Curator), the same class documented in
+  `duel-nc.md` section 7.8.1. These are **interim diagnostics, not a Telepathy verdict**: wait for all 36 jobs, the
+  strict completeness verifier, and TP-vs-NO rates before considering a landing.
