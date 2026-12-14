@@ -1465,14 +1465,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 ## 80. Codex continuation (2026-12-14 16:34 UTC)
 
 * **R2-4 projected protection has an isolated follow-on WIP.** `wip/duel-protection-projection` is pushed and clean
-  at `554e0dcff`, based on cast-trigger legality `c60379152`. `DuelChannel::Snapshot` now bakes printed protection
+  at `64f7014ce` (`554e0dcff` plus the required wire names), based on cast-trigger legality `c60379152`.
+  `DuelChannel::Snapshot` now bakes printed protection
   into seven internal card-mask bits on the vanilla projection. `ProtectedFromSource` reads those bits for
   `def_absent` targets and still reads the card definition for real permanents. The card mask already travels through
-  `DuelWire` and the state keys, so this does not grow `Permanent` or change the wire format. A focused test checks
-  projected Progenitus, Auriok Champion, Goblin Piledriver and Emrakul against ability and spell sources. This is
-  **unbuilt and unverified**; the source-pinned gate `projprot/after_castleg.sh` (PID **817517**) waits for the parent
+  `DuelWire` and the state keys, so this does not grow `Permanent` or change the wire shape; `DuelWire`'s
+  exhaustive keyword-name table has the seven new names. A focused test checks the codec round-trip and projected
+  Progenitus, Auriok Champion, Goblin Piledriver and Emrakul against ability and spell sources. This is
+  **unbuilt and unverified**; the source-pinned gate `projprot/after_castleg.sh` (PID **821290**) waits for the parent
   cast-legality gate, then queues Release `mtg`/`mtg-test`, the focused unit and full units through `box_lane.sh`.
-  The source-pinned `projprot/ab/after_gates.sh` (PID **819026**) waits for that gate and the parent cast-legality
+  The source-pinned `projprot/ab/after_gates.sh` (PID **821464**) waits for that gate and the parent cast-legality
   300-pair A/B report. It reuses the parent's candidate logs as its paired baseline, runs the same pinned 300-job
   manifest for the projection child under `BOX.lock`, and invokes the strict report. No duel A/B for this child has
   run; changed games still require trace review before landing.
