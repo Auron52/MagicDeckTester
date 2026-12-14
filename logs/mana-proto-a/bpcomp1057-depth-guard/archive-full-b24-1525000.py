@@ -7,6 +7,7 @@ import json
 import re
 import shutil
 import tarfile
+from collections import Counter, defaultdict
 from pathlib import Path
 
 
@@ -72,6 +73,13 @@ def main():
     assert all(banners[job['name']][:2] == (6, 24) and 'cli(budget)' in banners[job['name']][2]
                for job in jobs if '__JumboCactuar_' in job['name'])
     assert len(fd_lines) == len(result['forecast_execution_divergences'])
+    fd_games = defaultdict(set)
+    for row in result['forecast_execution_divergences']:
+        arm, job_suffix = row['job'].split('__', 1)
+        assert arm in ('old', 'trial') and row['job'] in banners
+        fd_games[(job_suffix, int(row['seed']))].add(arm)
+    fd_classes = Counter('both' if arms == {'old', 'trial'} else next(iter(arms))
+                         for arms in fd_games.values())
     later = [(deck, change['gi'], change['old_wt'], change['new_wt'])
              for deck, row in result['decks'].items()
              for change in row['changes'] if change['kind'] in ('later', 'lost')]
@@ -85,6 +93,11 @@ def main():
     (stage / 'wall').mkdir()
     shutil.copy2(SOURCE / 'wall/all.txt', stage / 'wall/all.txt')
     (stage / 'fd-lines.txt').write_text(''.join(fd_lines))
+    (stage / 'fd-summary.json').write_text(json.dumps({
+        'lines': len(fd_lines), 'games': len(fd_games), 'classes': dict(fd_classes),
+        'by_game': [{'job_suffix': suffix, 'seed': seed, 'arms': sorted(arms)}
+                    for (suffix, seed), arms in sorted(fd_games.items())]
+    }, indent=2) + '\n')
     with (SOURCE / 'batch.err').open('rb') as src, gzip.open(stage / 'batch.err.gz', 'wb') as out:
         shutil.copyfileobj(src, out)
     with tarfile.open(stage / 'wins.tar.gz', 'w:gz') as archive:
@@ -105,7 +118,10 @@ def main():
              f'Games earlier/later/recovered/lost: {changes.get("earlier", 0)}/{changes.get("later", 0)}/'
              f'{changes.get("recovered", 0)}/{changes.get("lost", 0)}.',
              f'A/original within-run CPU {result["per_game_thread_cpu_ratio"]:.5f}.',
-             f'{len(fd_lines)} forecast-divergence lines. This CPU ratio does not measure the causal',
+             f'{len(fd_lines)} forecast-divergence lines across {len(fd_games)} games: '
+             f'{fd_classes.get("old", 0)} original-only, {fd_classes.get("trial", 0)} A-only, '
+             f'{fd_classes.get("both", 0)} in both arms.',
+             'This CPU ratio does not measure the causal',
              'cost of changing Jumbo from 20 to 24 ms.', '',
              '## Candidate later or lost games', '']
     if later:
