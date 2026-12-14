@@ -5242,9 +5242,10 @@ TEST_CASE("CG Orchard: tap read capacity admits one tap per land-leaving reader,
         if (taps == 1 && CastsRfx(p, "Crop Rotation")) { ++one_tap_cr; }
     }
     CHECK(one_tap_cr >= 1);
-    // (MTG_ORCHARD_TWIN_FOLD folds both routes; 23101 is the oldest twin -- see "CG Orchard: twin Orchards" below.)
+    // The collection walk folds twins; the selected route deliberately keeps both because payment can
+    // distinguish them on other boards. This test checks read capacity, not the disabled selected-route fold.
     CHECK(tapped_ids.count(23101) == 1);
-    CHECK(tapped_ids.count(23102) == 0);
+    CHECK(tapped_ids.count(23102) == 1);
 
     // A drain watcher of ours reads every Spirit: capacity is unbounded and both taps are admitted.
     GameState w = s;

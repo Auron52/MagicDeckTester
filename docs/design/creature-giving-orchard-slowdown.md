@@ -598,3 +598,48 @@ mirrorwing +201 (hydras -15). C is net <= 0 on both decks it was run on. All sta
 ### CG smoke (no accept, MTG_PGO=0, CGF11 binary)
 Scenarios 725/725. CG rows FAIL against the committed GT, as expected for this branch (GT predates it): searched 2
 slower / 63 faster / 138 play-changed; the 2 slower are the known residuals 2HG gi34/gi43. d0 18 slower / 25 faster.
+
+
+## Active Codex takeover (2026-12-14 02:34 UTC)
+
+Objective: finish the sound Orchard branch recovery, zero-extra-branches census versus MAIN, pooled holds-OFF step table, residual 17 d8 b0 proof, and current-source units. Owner is Codex `/root/orchard_creature_giving`; only this owner writes this worktree. Parent `/root` owns orchestration and Triple; sibling `/root/orchard_hinata_stuffy` owns `orchard-recover-claude` and its files must not be edited here. Goal is active. Shared Codex standby `/root/continuity_backup` acknowledged repository access and coverage. Live exec timer cell 4 checks ownership/progress every 30 minutes and separately every two hours. These timers require an active conversation; no verified closed-session wakeup exists, so keep the turn active through completion.
+
+Inherited v17 PID 3922676 and unit PID 3933209 ended; `build/scratch/claude-cg-orchard/g/v17.STATUS` has DONE (01:44). Selected-route twin fold remains OFF. gi5 VERIFY: calls 17,065, folded/unfolded 33,510/33,510, unmatched 0; residual 17: calls 20,368, folded/unfolded 81,335/81,349, unmatched 0. Both equip checks unsound 0, no MISMATCH lines. Unit source 2d0cbb8db was rebuilt, but suite has 4,907/4,910 passing: two observed-continuation prefix expectations at line 454 and a selected-twin expectation at rfx_pipeline line 5247 remain to fix against the sound default-OFF behavior. Do not report this suite as passed.
+
+Next actions: extract CGF17/MAIN census; inspect gi12 duplicate examples; repair unit expectations without enabling unsound folds; run pooled MAIN/CGF17/default/same-state-OFF batch under the shared big lock and residual d8 b0 under lane slots <=2. Holds and lossy levers remain OFF.
+
+Codex live stages: gi12 diagnostic PID 3946454 completed rc=0 (`S/g/dup17g12/STATUS`, 86 s). Census total MAIN/CGF17 units 703,122/1,724,745; emitted 292,043/1,701,622; postapply duplicates 16,318/76,914. CGF17 duplicate classes: one extra tap 25,917; SAMEACTS 24,442; Orchard-copy 14,282; tutor-pin 4,589; bp/tap 2,556; bp/SAMEACTS 2,326; two taps 1,813. Remaining small classes are in `S/g/dup17g12/err`. New print-only `MTG_ORCHARD_SAME_STATE_NEAR=<n>` diagnoses the exact action/board fields that keep these pairs from full-equality folding; it changes no plan verdict.
+
+Current commands: unit build/focused tests session 49624 (`bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- ./build.sh release -- --target mtg-test`, then one-slot current `mtg-test --test-case='*Orchard*,*CG Orchard*'`; logs `S/build17unitfix.log`, `S/unit17focused.log`). Frozen CGF17 residual17 depth8/b0 session 30265 (`bash scripts/box_lane.sh --slots 2 --cap-gb 3 -- env MTG_RSS_CAP_GB=6 MTG_ORCHARD_GREEDY_HOLD=0 MTG_CG_ORCHARD_HOLD_EVAL=0 S/arms/CGF17/mtg --batch S/g/resid17_d8_cgf17/manifest.json --threads 2 --cards-json S/arms/CGF17/cards.json --game-log-dir S/g/resid17_d8_cgf17/logs`; outputs `out`, `err`, final STATUS in that directory). Live completion waiter cell 20 covers diagnostic completion and focused-unit start. Pooled CGF17 ON/SSOFF holds-OFF measurement prepared at `S/runs/big17/manifest.json` (20 rows); launcher `S/runs/big17/run.sh` uses shared box lock and all `nproc` workers, not launched yet. MAIN historical comparator remains `S/runs/cgf8/MAIN` because it is a distinct binary and cannot be mixed into the one CGF17 batch.
+
+### Codex residual 17 proof, CGF17 (02:06 UTC)
+
+`S/g/resid17_d8_cgf17/STATUS`: DONE rc=0. All 17 games recover to MAIN's recorded turn at depth 8 / budget 0, with both holds pinned OFF and no abandon threshold. Slowest replay: s3003 gi423, 13.8 s / 259,131 units. The selected-route twin fold stays OFF.
+
+| row | gi | MAIN turn | CGF17 d8 b0 turn |
+|---|---:|---:|---:|
+| creature_giving2hg_smoke_d5_s1001 | 34 | 5 | 5 |
+| creature_giving2hg_smoke_d5_s1001 | 43 | 5 | 5 |
+| creature_giving_regression_d3_s2002 | 72 | 5 | 5 |
+| creature_giving_regression_d5_s2002 | 161 | 4 | 4 |
+| creature_giving_regression_d5_s2002 | 241 | 4 | 4 |
+| creature_giving_regression_d5_s2002 | 244 | 5 | 5 |
+| creature_giving_regression_d5_s2002 | 368 | 4 | 4 |
+| creature_giving_regression_d5_s2002 | 57 | 4 | 4 |
+| creature_giving_regression_d5_s2002 | 95 | 4 | 4 |
+| creature_giving_regression_d5_s3003 | 109 | 4 | 4 |
+| creature_giving_regression_d5_s3003 | 208 | 4 | 4 |
+| creature_giving_regression_d5_s3003 | 285 | 4 | 4 |
+| creature_giving_regression_d5_s3003 | 30 | 4 | 4 |
+| creature_giving_regression_d5_s3003 | 304 | 4 | 4 |
+| creature_giving_regression_d5_s3003 | 408 | 4 | 4 |
+| creature_giving_regression_d5_s3003 | 423 | 4 | 4 |
+| creature_giving_smoke_d5_s1001 | 131 | 5 | 5 |
+
+Artifact audit: `git diff b1fec9f78 HEAD -- "decks/Creature Giving"` is empty: identical deck, profile, keep table and value files. MAIN and CGF17 cards.json differ at eight names, but only Forbidden Orchard belongs to CG (the intentional modelling change). Existing MAIN logs use the same ten row settings, CreatureGiving provider and 32 workers; turns/units are comparable, historical wall is not a paired measurement. Hashes and manifest audit: `S/runs/big17/input-audit.json`.
+
+### Own-end-step defect found and being fixed (Codex, 02:06 UTC)
+
+The inherited helper tapped at our end step only when lethal; every nonlethal Orchard remained untapped through the opponent turn until the next own untap. This violated the explicit USER requirement to tap every unused Orchard before the turn ends. New `PerformOrchardEndStepTaps` runs after all own end-step triggers and final legend/stack handling, before cleanup, in executor and rollout; the early lethal shortcut remains. Rollout stops on a late end-step kill before advancing the turn. The new helper uses the real `ApplyKruphixBankTap` pipeline and chooses a green face where available, preserving retained mana; calling the old manual pre-untap Spirit helper here would lose mana under Kruphix/Omnath. Source IDs are snapshotted across trigger-created battlefield reallocations. The pre-untap backstop still handles sources put/untapped off-turn and skips sources already tapped. No new gameplay flag; the existing default-ON last-priority flag controls both sites.
+
+Tests cover two unused Orchards + one already tapped (exactly two Spirits, nonlethal), executor/rollout agreement, no double mint at the backstop, a Reclamation untap allowing a late lethal tap credited to the current turn, and retaining the actual tap's mana under Kruphix. H/S reviewed initial placement and requested reuse of the isolated commit once tested. Final build/unit chain: shell PID 3953777, session 33125, `./build.sh release -- --target mtg-test mtg` through two lane slots; `S/build18.log`, then focused `S/unit18focused.log` and full `S/unit18.log`, status `S/unit18.STATUS`. This final build is queued; no final-source pass is claimed yet. Frozen-CGF17 big17 shell PID 3949367 is queued under the shared big lock; its completion waiter is live in cell 34.
