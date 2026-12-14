@@ -1,18 +1,18 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~06:25 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~06:39 UTC)
 
 ## Active Codex takeover (2026-12-14)
 
 Objective remains completion of all three threads and their verification before one integrated landing.
 
-**Current snapshot (06:25 UTC; supersedes older running-stage descriptions below):**
+**Current snapshot (06:39 UTC; supersedes older running-stage descriptions below):**
 
 | Thread/stage | Current evidence and next action |
 |---|---|
-| Root native fold | Official focused 85 cases / 4514 assertions and full 5194 cases / 3,879,800 assertions PASS; build/source freeze ended. Native fold remains default ON, with broader quality/cost gates pending. |
+| Root current engine | v4 official build/focused100cases/5604assertions and full5195cases/3,879,838assertions PASS; source freeze ended. Includes the shared combat-scorer budget fix; fold default ON. Wider quality/cost gates pending. |
 | Exact lazy run ordering | All 3 arms / all 5 games exact wins, digests and units; 2 lists / 5,616,716 entries verified, mismatch 0. Diagnostic ON 804.9 s vs OFF 754.1 s, so no gain demonstrated; default remains OFF. Launcher4042047/waiter420 ended. |
 | Small lane | Root fresh manual sampler4080640 completed normally at its5-sample bound; inherited H/S d8 owns slots3/4. Root official v4 build/test4084529 admitted06:25,1slot/cap6, waiterexec590/shell55378. CG print-only literal-Plan diagnostic being prepared; no combined landing yet. |
 | Root native paired | COMPLETE06:01: all3 arms/all4 games exact wins/digests/units; strict independent24-file audit PASS, no slower case. Launcher4048435/Python4065667/waiter446 ended normally. Guard4070556 completed32 eligible/short-suffix offers; deeper suffix trace4078570 queued. Same-root census crossings fall ON in all4 despite equal total units. |
-| Hard cost case | All5 fresh samples of physical seed2005/global gi3 show ScoreAfterCurrentCombat → BoundaryFan::Cross → native upkeep expansion, within declared-attack continuation during London bottom. Shared scorer lacked billing for adaptive incomplete prefixes. Root finite-budget fix/tests staged, official v4 build4084529 running. |
+| Hard cost case | All5 fresh samples exposed unbilled adaptive prefixes in shared combat scorer. Fix02e39e1bc built/tested PASS. Exact hard-game wrapper4086304 cleared FULL_PASS and lane4090572 is queued; waiter601/shell53648 live. No cost verdict yet. |
 | Pooled cost/attribution | Inherited cost7 engine3962919 remains live, 12 workers, healthy memory, no complete aggregate yet. Original root comparator3951161 remains queued on BIG. |
 | Browser/protocol | Independent real engine protocol PASS rc0. Actual JSDOM DOM/handler check now PASS in independent CI49227482881 at sourcea354feec8; local npm remains blocked. No viewer server started. |
 | Other owners | H/S official build410/410 PASS; focused7/8PASS with old Greedy Soulfire partial-prefix mismatch under investigation, full not yet run. CG unlimited/class4078022 completed both g12 cases T4, but units5.316x/4.892x MAIN; target UNMET. Full-Plan literal witness diagnostic authorized, no semantic normalization. Worker ledgers authoritative. |
@@ -21,6 +21,10 @@ Objective remains completion of all three threads and their verification before 
 
 
 
+
+**Current source/tests PASS (06:39 UTC):** official v4 launcher4084529 ended normally; waiterexec590/shell55378 completed. Focused100cases/5604assertions and full5195cases/3,879,838assertions PASS, full peak958924KiB/2:56.07wall. Full result includes the added real combat-scorer finite/unlimited/hard-budget regression. Source and fixture post-hashes match; source freeze lifted. Immutable `rb/mtg-nativefold-v4` SHA `5f41c7b325a39a4772da269972838fe5d889501950cc1a219449480918b6cd98`; tests `7d872f6d0283873750f0f96e026fdfae938a81fc03a328e6d1c5712b5c81dcb1`. Provenance/status/logs `rb/codex-nativefold-v4.*`. Exact hard game4086304 now QUEUED_OR_RUNNING through lane4090572 (no engine observed06:38:40), strict file audit follows completion. Broader4-game finite-budget comparison `rb/codex-budget-v4-paired.py` prepared only; baseline exact v3 outcomes retained, no timing comparison across census instrumentation.
+
+H/S test diagnostic proved spare Reflecting Pools legally leave second Orchard untapped: fixture repair5a2af9f48 preserves original decline witness and adds constrained positive completion witness, production407 unchanged; codex23 build4090508/focused/full pending. CG21 print-only literal diagnostic built b7d7ef69, game queued after official build; production folding unchanged.
 
 **Browser runtime PASS (06:31 UTC):** independent workflow [49227482881](https://github.com/Auron52/MagicDeckTester/actions/runs/49227482881) completed success for exact heada354feec873f3767bb54d548b73d63aa616401fa. Locked npm install and actual HTML JSDOM test both passed:9 exact priority options, physical exile/free source/activation/shock/mana/miracle handlers; cleanup/main/attack labels; captured physical attack-trigger order/defender heads; escaping and stale-index rejection. Raw log, run JSON and audit are `rb/codex-viewer-dom-ci.{log,json,audit.json}`. This closes the browser runtime dependency blocker; it does not replace engine quality/cost gates. Old Windows49205107999 failed exactly the2 known unstamped native-fold fixture assertions (0 folds/1798==1798 crossings); fixture repair predates current49213836312 and passed Linux. Its failure log is preserved separately, current fixture49213836312 in progress and latesta354 build49227482612 pending. No running CI was cancelled.
 
