@@ -1,5 +1,85 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current validation checkpoint (11:10 UTC)
+
+Root remains active owner. Coin Flip reference server4164410 stays live in PRIMARY
+at http://localhost:8080; no duplicate viewer or artifact generation launched.
+Combined attempt2 is still BUILDING (233/443 at11:09), source1160f9/test25cc
+unchanged, completion waiter841 live. Both heavy source objects compiled; focused
+and full units have NOT run yet. Two extra crossing fixtures remain scratch-only.
+The bounded Merfolk single-physical-game attribution trace4180314 remains queued;
+its completion waiter885 is live. Protected old b17 engine3596487 is untouched.
+
+H/S fresh PGO+LTO PASS is followed by the original62-job/23,545-game validation:
+runner4193215, engine4194135 admitted11:00:52,32workers, immutable source407
+binary5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7.
+Existing waiter4094802/session6649 covers this stage. Worker handoff d9f87af60
+pushed; actual own timer11:02:56 checked. Held-out quality, census and all-slower
+d8 gates remain pending. Root measured17.15GB engine RSS at11:09, host647MiB
+MemAvailable and12GB free swap; owner notified for ongoing monitoring.
+
+CG closure is committed/pushed7a503c8ff (evidence48c71d7c7), sourceb433 unchanged.
+Tracked docs/design/creature-giving-orchard-final-validation.json in CG worktree
+records all103 exact physical recovery targets, flags, hashes and row aggregates.
+Final strict gate FAIL:79/103 recovered,24 still MAIN T4 -> current d8 T5;
+all4 capped cases recovered. All24 exactly match the earlier Defense-upkeep-only
+VONLY isolation;22 have preserved MAIN traces proving a Defense trigger despite
+only1-2 opposing creatures at the prior end step, while2 have isolation receipts
+only. This supports baseline rules-error attribution; it does NOT prove no legal
+alternate T4 line exists, and all24 remain strict failures. Another75 scored
+profile/d0/budget slowdowns recover only at unlimitedd8, so profile quality has
+not passed. Zero-extra-branches remains independently UNMET. No active CG engine,
+new speculative optimization, GT acceptance or landing. CG owner now read-only.
+
+Standby actually checked shared separate2h11:07:01; no takeover. Next root
+ownership11:15:29/separate12:00:29, standby ownership11:23:57/separate13:07.
+Observer918, build841, trace885 and viewer780 remain verified active-turn
+waiters; no closed-host autonomous continuation guarantee. Next action is inspect
+attempt2 actual build/focused/full result, then apply/rebuild reviewed crossing
+fixtures only after terminal success, and inspect the queued Merfolk trace.
+
+## CG final recovery STRICT FAIL, cause classified (11:03 UTC)
+
+Required103-case fresh-PGO unlimited-d8 stage4193161 finished normally11:00:52
+under4179997:103/103 scored,79 recovered,24 unrecovered, strict report rc2.
+All4 earlier UNITS-capped arm/depth cases recovered T4 with2,193,970units each.
+Remaining24 all MAIN T4 -> current d8 T5. Exact read-only physical(row,gi) join
+shows ALL24 match preserved VONLY Defense-upkeep-snapshot-only outcomes (T5),
+with no new/unclassified residual in this list. Root independently read the join
+and historical isolation record. This cause classification is NOT strict recovery
+PASS, held-out quality PASS, branch parity or adoption.
+
+Evidence: build/scratch/claude-cg-orchard/runs/final_cgf23/slower_d8/
+existing-upkeep-isolation-join.json; CG tracked closure now pushed7a503c8ff; see current checkpoint above.
+Original failed reports retained. No new engine/source/GT change. CG BIG released
+normally; H/S candidate validation is the next queued current-source stage.
+Known CG no-extra-branches target remains unmet independently of this classified
+rules difference. Do not silently move the reference baseline to erase either gate.
+Root combined frozen build/test validation still pending; it cannot certify or
+land the CG source while these adoption gates remain open. Coin viewer stays live.
+
+## Validation stage transitions (10:59 UTC)
+
+H/S official PGO+LTO completed all3stages rc0 at10:58:14. Immutable
+mtg-codex23-pgo SHA2565d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7,
+source407fe5c34. Auto-coordinator4094768 launched validation runner4193215
+10:58:19, WAITING_BIG with no engine yet; unchanged62jobs23545games. Existing
+validation waiter4094802/session6649 covers this stage. PGO wrapper4092991 and
+its completed processes moved to the worker's timer history. No quality result.
+
+CG recovery owner4179997 acquired BIG10:58:14 and engine4193161 started10:58:15:
+103 required physical cases,32workers, immutable PGO+LTO, cap20/membudget9000,
+selected/holdsOFF, exact profiles/arm flags retained, d8/b0 and no abandon limit.
+Waiter854 ACTUALLY notified admission. Recovery/strict quality remain pending.
+H/S comparison is queued next; CG owner reminded of first10minute utilisation
+and the existing sparse-tail/idle-box rule. No duplicate run or source change.
+
+Root combined attempt2 remains BUILDING,204/443 steps10:58:44, both heavy source
+objects and native permission test object compiled. No build/unit PASS yet.
+Source1160f9/test25cc freeze unchanged. Merfolk bounded one-game trace4180314
+remains queued in the small lane; root completion841 and trace885 still live.
+Coin viewer4164410 live in PRIMARY; protected oldb173596487 untouched.
+
 ## Actual ownership check and observer verification (10:49 UTC)
 
 Root actual STATUS_CHECK10:46:28.547790 was checked10:46:54: all4agents and
