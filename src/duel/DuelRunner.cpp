@@ -274,12 +274,14 @@ struct RespCtx
     const duelresp::Responder* x_menu = nullptr;
     unsigned win_mask = 0;
     const GameState* owner = nullptr;
-    std::vector<std::function<void(GameState&)>> owner_ops;
+    using PitchChoice = std::function<int(const GameState&, const std::vector<int>&)>;
+    using OwnerPay = std::function<void(GameState&, const PitchChoice&)>;
+    std::vector<OwnerPay> owner_ops;
     // WP10b: where each owner op falls among the combat Wave's exiles (wave_ex.size() when it was taken), so
     // ApplyResponses replays both in the order they happened (a blink that returns the Wave's exiles must follow them).
     // An op without an entry runs after every exile (the scorer's leaf ops).
     std::vector<std::size_t> owner_ops_at;
-    std::vector<std::function<void(GameState&)>> probe_owner_ops;
+    std::vector<OwnerPay> probe_owner_ops;
     bool resolve_stack_first = false;
     // WP10c: projections a taken response PUT onto X's battlefield (an Aether Vial / Soulstoke put): (number, tapped),
     // added to X's projection baseline before the turn's Diff, so what happens to them on X's turn (dies blocking, is
@@ -314,6 +316,11 @@ struct RespCtx
     std::shared_ptr<const GameState> dead_state;
     void Reset() { *this = RespCtx{}; }
 };
+
+RespCtx::OwnerPay OwnerPayOf(const std::function<void(GameState&)>& pay)
+{
+    return [pay](GameState& st, const RespCtx::PitchChoice&) { pay(st); };
+}
 thread_local RespCtx* t_resp = nullptr;
 
 // ---- DUEL REPLAY RECORDER (tools/replay/duel.html; docs/design/duel-references.md "Duel replay viewer") -----------
@@ -815,6 +822,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
 int FovPitch(RespCtx& r, const GameState& st, const std::vector<int>& cands);
 std::vector<int> PitchKey(const GameState& st, const std::vector<int>& cands);
 long long PitchRes(const GameState& g);
+RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched);
 
 const char* const kFovWindowName[3] = { "a cycle", "declare attackers", "the end step" };
 
@@ -922,6 +930,10 @@ void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, 
     const std::vector<int>& targets = fr.cands[static_cast<std::size_t>(fr.best)];
     const int card = r.fov.back();
     const std::string names = NamesOf(s, targets);
+    // The Force's card, pitch or mana leaves Y's resources at this window, before any counter's
+    // cost and before a later Wave exile. `ApplyResponses` replays this ordered owner operation.
+    r.owner_ops.push_back(FovCostOp(r, card, pitched));
+    r.owner_ops_at.push_back(r.wave_ex.size());
     if (answer == nullptr)
     {
         ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, targets);
@@ -936,7 +948,7 @@ void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, 
         if (answer->pay_active) { answer->pay_active(s); }
         if (answer->resolve) { answer->resolve(s); }
         (void)SbaKillDeadCreatures(s, "a duel response");
-        if (answer->pay) { r.owner_ops.push_back(answer->pay); }
+        if (answer->pay) { r.owner_ops.push_back(OwnerPayOf(answer->pay)); r.owner_ops_at.push_back(r.wave_ex.size()); }
         if (r.x_ops != nullptr) { r.x_ops->push_back(RespCtx::XOp{ 0, 0, {}, StatePatchText(*pre, s, r.x_hand_known) }); }
         if (r.log) { r.lines.push_back("force of vigor on " + names + " countered by " + answer->label); }
     }
@@ -1105,7 +1117,7 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
                 if (y == 1 && x > 0)
                 {
                     const duelresp::Option& xo = ans[static_cast<std::size_t>(x - 1)];
-                    if (xo.pay) { r.probe_owner_ops.push_back(xo.pay); }
+                    if (xo.pay) { r.probe_owner_ops.push_back(OwnerPayOf(xo.pay)); }
                 }
                 const FovScore f = scorer(probe, resume, /*cast=*/y == 1, det);
                 r.probe_owner_ops.clear();
@@ -1768,14 +1780,61 @@ std::vector<int> PitchCandidates(const GameState& st, const std::vector<int>& ex
     return sorted;
 }
 
+// A Force cast is one owner-side payment at the point where it was cast, even if the active side
+// countered it. The older Force windows keep their searched pitch choice, evaluated on the owner
+// state as it stands at this operation. `fov_cast` names every Force reserved by those windows;
+// none of those cards may be pitched to pay another one.
+RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched)
+{
+    return [&r, card, pitched](GameState& st, const RespCtx::PitchChoice& choose_pitch)
+    {
+        Player& me = st.players[0];
+        auto take = [&](int num, std::vector<Card>& to) -> const Card*
+        {
+            for (std::size_t i = 0; i < me.hand.size(); ++i)
+            {
+                if (me.hand[i].m_number != num) { continue; }
+                to.push_back(me.hand[i]);
+                me.hand.erase(me.hand.begin() + static_cast<std::ptrdiff_t>(i));
+                return &to.back();
+            }
+            return nullptr;
+        };
+        const Card* c = take(card, me.graveyard);
+        if (c == nullptr) { return; }
+        if (!pitched)
+        {
+            if (const CardDefinition* d = CardDatabase::Instance().LookupCached(*c))
+            {
+                ManaPool pool = AvailableManaPool(st);
+                TapForCostSharedOnce(st, d->card.m_mana_cost, /*for_creature=*/false, 0, &pool,
+                                     /*honor_legacy_cco=*/false);
+            }
+            return;
+        }
+        std::vector<int> casting;
+        for (const RespCtx::Fov& f : r.fov_cast) { casting.push_back(f.card); }
+        const std::vector<int> cands = PitchCandidates(st, casting);
+        const int pick = cands.empty() ? 0 : (cands.size() == 1 ? cands[0] : choose_pitch(st, cands));
+        std::vector<Card> ex;
+        if (pick == 0 || take(pick, ex) == nullptr) { return; }
+        if (r.log)
+        {
+            Trace("[duel-resp] job=%s gi=%d force of vigor pitched %s (of %zu names)\n", r.job,
+                  r.gi, ex.back().m_name.str().c_str(), cands.size());
+        }
+        for (Card& x : ex) { st.exile.push_back(std::move(x)); }
+    };
+}
+
 // What Y did on X's turn, applied in Y's state (Y's thread). Returns true if anything changed. `choose_pitch` is the
 // SEARCHED alternative-cost choice (SearchPitch): given Y's state and the candidates (one per name), the card to exile.
 bool ApplyResponses(GameState& st, const RespCtx& r,
                     const std::function<int(const GameState&, const std::vector<int>&)>& choose_pitch)
 {
     bool changed = false;
-    // The generalised windows' actions (GenericWindow) taken before combat Wave exile `at` run before it (WP10b: in the
-    // order they happened; RespCtx::owner_ops_at). Ops without a position run at the end, as before.
+    // Generic actions and Force costs are in their actual order among Wave exiles (owner_ops_at).
+    // An operation without a position runs after all exiles, as before.
     std::size_t op = 0;
     auto run_ops = [&](std::size_t at)
     {
@@ -1783,7 +1842,7 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
         {
             if (op >= r.owner_ops_at.size() || r.owner_ops_at[op] > at) { break; }
             if (!r.owner_ops[op]) { continue; }
-            r.owner_ops[op](st);
+            r.owner_ops[op](st, choose_pitch);
             changed = true;
         }
     };
@@ -1802,59 +1861,11 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
         }
         if (!ex.token && ex.wave != 0 && ex.proj.m_number != 0) { ParkLinked(st, ex.wave, ex.proj); changed = true; }
     }
-    Player& me = st.players[0];
-    auto take = [&](int num, std::vector<Card>& to) -> const Card*
-    {
-        for (std::size_t i = 0; i < me.hand.size(); ++i)
-        {
-            if (me.hand[i].m_number != num) { continue; }
-            to.push_back(me.hand[i]);
-            me.hand.erase(me.hand.begin() + static_cast<std::ptrdiff_t>(i));
-            return &to.back();
-        }
-        return nullptr;
-    };
-    std::vector<int> casting;
-    for (const RespCtx::Fov& f : r.fov_cast) { casting.push_back(f.card); }
-    for (const RespCtx::Fov& f : r.fov_cast)
-    {
-        if (f.pitched)
-        {
-            // Chosen with this Force already out of the hand, on the state the earlier casts of the window changed (a
-            // sequential decomposition of a joint choice; two pitched Forces in one window are rare). The Forces still
-            // to be cast are not candidates.
-            const Card* c = take(f.card, me.graveyard);
-            if (c == nullptr) { continue; }
-            changed = true;
-            const std::vector<int> cands = PitchCandidates(st, casting);
-            const int pick = cands.empty() ? 0 : (cands.size() == 1 ? cands[0] : choose_pitch(st, cands));
-            std::vector<Card> ex;
-            if (pick != 0 && take(pick, ex) != nullptr)
-            {
-                if (r.log)
-                {
-                    Trace("[duel-resp] job=%s gi=%d force of vigor pitched %s (of %zu names)\n", r.job,
-                          r.gi, ex.back().m_name.str().c_str(), cands.size());
-                }
-                for (Card& x : ex) { st.exile.push_back(std::move(x)); }
-            }
-            continue;
-        }
-        const Card* c = take(f.card, me.graveyard);
-        if (c == nullptr) { continue; }
-        changed = true;
-        if (const CardDefinition* d = CardDatabase::Instance().LookupCached(*c))
-        {
-            ManaPool pool = AvailableManaPool(st);
-            TapForCostSharedOnce(st, d->card.m_mana_cost, /*for_creature=*/false, 0, &pool, /*honor_legacy_cco=*/false);
-        }
-    }
-    // The generalised windows' actions (GenericWindow, WP10a): their costs and private-zone effects in Y's own state, in
-    // the order they were taken (those not already run among the exiles above).
+    // Any final operations after the last Wave exile.
     for (; op < r.owner_ops.size(); ++op)
     {
         if (!r.owner_ops[op]) { continue; }
-        r.owner_ops[op](st);
+        r.owner_ops[op](st, choose_pitch);
         changed = true;
     }
     return changed;
@@ -2225,14 +2236,14 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
                 r.probe_owner_ops.clear();
                 r.probe_after = duelhook::AfterResolve{};
                 const Option& yo = menu[static_cast<std::size_t>(hy - 1)];
-                if (yo.pay) { r.probe_owner_ops.push_back(yo.pay); }
+                if (yo.pay) { r.probe_owner_ops.push_back(OwnerPayOf(yo.pay)); }
                 // WP10e (cand11): an EtbTrigger option's after-resolve part, as the searched path below.
                 if (yo.after_resolve && site.spell != nullptr && site.window == duelhook::Window::EtbTrigger)
                 { r.probe_after = duelhook::AfterResolve{ site.spell->source.m_number, yo.after_resolve }; }
                 if (x > 0)
                 {
                     const Option& xo = answers[static_cast<std::size_t>(hy - 1)][static_cast<std::size_t>(x - 1)];
-                    if (xo.pay) { r.probe_owner_ops.push_back(xo.pay); }
+                    if (xo.pay) { r.probe_owner_ops.push_back(OwnerPayOf(xo.pay)); }
                 }
                 const FovScore f = scorer(probe, resume, /*cast=*/false, det);
                 r.probe_owner_ops.clear();
@@ -2263,13 +2274,13 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
                 if (y > 0)
                 {
                     const Option& yo = menu[static_cast<std::size_t>(y - 1)];
-                    if (yo.pay) { r.probe_owner_ops.push_back(yo.pay); }
+                    if (yo.pay) { r.probe_owner_ops.push_back(OwnerPayOf(yo.pay)); }
                     if (yo.after_resolve && site.spell != nullptr && site.window == duelhook::Window::EtbTrigger)
                     { r.probe_after = duelhook::AfterResolve{ site.spell->source.m_number, yo.after_resolve }; }
                     if (x > 0)
                     {
                         const Option& xo = ans[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)];
-                        if (xo.pay) { r.probe_owner_ops.push_back(xo.pay); }
+                        if (xo.pay) { r.probe_owner_ops.push_back(OwnerPayOf(xo.pay)); }
                     }
                 }
                 const FovScore f = scorer(probe, resume, /*cast=*/false, det);
@@ -2376,11 +2387,11 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     if (!site.countered && site.spell != nullptr) { DropPinTargets(*const_cast<StackEntry*>(site.spell), drop_now); }
     const Option& yo = menu[static_cast<std::size_t>(res.y - 1)];
     if (site.window == duelhook::Window::EtbTrigger && yo.after_resolve) { site.after_resolve = yo.after_resolve; }
-    if (yo.pay) { r.owner_ops.push_back(yo.pay); r.owner_ops_at.push_back(r.wave_ex.size()); }
+    if (yo.pay) { r.owner_ops.push_back(OwnerPayOf(yo.pay)); r.owner_ops_at.push_back(r.wave_ex.size()); }
     if (res.x > 0)
     {
         const Option& xo = answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)];
-        if (xo.pay) { r.owner_ops.push_back(xo.pay); r.owner_ops_at.push_back(r.wave_ex.size()); }
+        if (xo.pay) { r.owner_ops.push_back(OwnerPayOf(xo.pay)); r.owner_ops_at.push_back(r.wave_ex.size()); }
         ++r.gw_answered;
     }
     ++r.gw_taken;
@@ -2946,15 +2957,21 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     if (combat_probe)
     { pay.wave_ex.insert(pay.wave_ex.end(), r.fov_probe_wave_ex.begin(), r.fov_probe_wave_ex.end()); }
     pay.fov_cast = r.fov_cast;
-    pay.owner_ops = r.owner_ops;   // WP10a: the generalised windows' actions so far, then the leaf's own
-    pay.owner_ops_at = r.owner_ops_at;   // WP10b: their places among the exiles (the leaf's own run last)
-    pay.owner_ops.insert(pay.owner_ops.end(), r.probe_owner_ops.begin(), r.probe_owner_ops.end());
+    pay.owner_ops = r.owner_ops;
+    pay.owner_ops_at = r.owner_ops_at;
     if (cast)
     {
         bool pitched = false;
         (void)FovPayable(r, pitched);
-        pay.fov_cast.push_back(RespCtx::Fov{ r.fov.back(), pitched, 0 });
+        const int card = r.fov.back();
+        pay.fov_cast.push_back(RespCtx::Fov{ card, pitched, 0 });
+        pay.owner_ops.push_back(FovCostOp(r, card, pitched));
+        pay.owner_ops_at.push_back(r.wave_ex.size());
     }
+    // The candidate's answer or generic-menu cost happens after its Force cost but before
+    // combat's candidate Wave exiles. All are scored on the same chronological owner state.
+    for (const RespCtx::OwnerPay& op : r.probe_owner_ops)
+    { pay.owner_ops.push_back(op); pay.owner_ops_at.push_back(r.wave_ex.size()); }
     // Each side's forecast engine searches at the window's price (FovForecastMs) of its model budget (budget_ms).
     const int x_ms = FovForecastMs(r, xc.budget_ms), y_ms = FovForecastMs(r, yc.budget_ms);
     // The plies (FovForecastSchedule): the rest of X's turn, then Y, X, ..., Y (manifest "fov_window_turns" Y turns),
