@@ -1,6 +1,8 @@
 """Run the exact archived q1 jobs with the comparison-only depth guard enabled.
 
-Use after the fresh1059 Alchemist depth-8 recovery run releases the big-run slot.
+Normally use after the fresh1059 Alchemist depth-8 recovery run. A pinned
+one-worker long-tail profile may overlap via --overlap-profile-pid when memory
+headroom is checked explicitly; q1 remains a two-slot small-lane job.
 """
 
 from pathlib import Path
@@ -18,6 +20,7 @@ binary = s8 / 'bpcomp1057/mtg-bpc1-dg'
 out = s8 / 'bpcomp1057-dg-q1-1065'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--preflight', action='store_true', help='check pins and run-slot readiness without creating output')
+parser.add_argument('--overlap-profile-pid', type=int, help='permit the pinned one-worker depth-8 long tail with live memory checks')
 args = parser.parse_args()
 sha = hashlib.sha256(binary.read_bytes()).hexdigest()
 assert sha == 'bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4'
@@ -35,11 +38,28 @@ profile_status = json.loads(profile.read_text())['status'] if profile.exists() e
 if profile_status is not None:
     assert profile_status in ('RUNNING', 'COMPLETE', 'FAILED')
 needs_profile = aa['status'] != 'RUNNING' and first not in aa.get('results', {})
-allowed = (aa['status'] != 'RUNNING' and (not needs_profile or profile_status in ('COMPLETE', 'FAILED'))
+overlap_ok = False
+overlap_rss_gb = None
+available_gb = None
+if profile_status == 'RUNNING' and args.overlap_profile_pid is not None:
+    pid = args.overlap_profile_pid
+    assert pid > 0
+    cmdline = (Path('/proc') / str(pid) / 'cmdline').read_bytes().replace(b'\0', b' ').decode()
+    assert str(s8 / 'mtg-i137-fd') in cmdline and str(s8 / 'recover1019-f1059b-profile36-1523401/manifest.json') in cmdline
+    status = (Path('/proc') / str(pid) / 'status').read_text()
+    overlap_rss_gb = int(next(line.split()[1] for line in status.splitlines() if line.startswith('VmRSS:'))) / 1048576
+    mem = Path('/proc/meminfo').read_text()
+    available_gb = int(next(line.split()[1] for line in mem.splitlines() if line.startswith('MemAvailable:'))) / 1048576
+    # The prior exact q1 peaked at 2.1 GiB on two workers. Admit only while the
+    # long-tail replay is early and free memory can cover q1's full 16 GiB cap.
+    overlap_ok = overlap_rss_gb <= 4 and available_gb >= 30
+allowed = (aa['status'] != 'RUNNING' and (not needs_profile or profile_status in ('COMPLETE', 'FAILED') or overlap_ok)
            and not out.exists())
 print(json.dumps({'launch_allowed': allowed, 'aa_status': aa['status'],
                   'aa_first_seed_complete': first in aa.get('results', {}),
-                  'profile_status': profile_status, 'output': str(out)}), flush=True)
+                  'profile_status': profile_status, 'overlap_ok': overlap_ok,
+                  'overlap_rss_gb': overlap_rss_gb, 'mem_available_gb': available_gb,
+                  'output': str(out)}), flush=True)
 if args.preflight:
     raise SystemExit(0)
 if not allowed:

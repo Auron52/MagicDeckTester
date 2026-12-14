@@ -611,6 +611,16 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   self-tested against all 880 archived q1 jobs / 8,800 games with zero
   changes, identical units/CPU and identical FD lines. Report and exact
   receipts: `logs/mana-proto-a/bpcomp1057-depth-guard/`.
+- **Guard-on q1 launched beside the depth-8 long tail (2026-12-14 13:04 UTC):**
+  the previous q1's two-worker heartbeat peaked at 2.1 GiB. Frozen Alchemist
+  PID 616248 used 2.43 GiB and MemAvailable was 38.26 GiB at launch. A
+  guarded `run-q1.py --overlap-profile-pid 616248` preflight verified the
+  exact live profile command, candidate source/binary/manifest pins, profile
+  RSS <=4 GiB and available memory >=30 GiB. It admitted the two-slot q1 job
+  under a 16 GiB per-process cap while the one-worker depth-8 retry remains
+  in its long tail. Output: `S8/bpcomp1057-dg-q1-1065/`, 880 jobs / 8,800
+  games, guard on in both arms. Both jobs have same-conversation waiters and
+  memory monitoring. Q1 has no verdict until terminal analysis.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains

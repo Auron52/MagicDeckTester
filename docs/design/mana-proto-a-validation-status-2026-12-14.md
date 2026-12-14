@@ -181,12 +181,17 @@ arms to T7 at 20 ms and preserves all three EDF witnesses at play settings
 and depth 8/unlimited, byte-identically for EDF. The flag is default off on
 the private candidate branch. Its broad quality and CPU effect is unmeasured;
 q1 and a fresh 69-deck population remain required before adoption.
+The guard-on q1 matched sample started at 13:04 UTC on the exact archived
+880-job manifest. It uses two workers with a 16 GiB process cap beside the
+single-worker Alchemist depth-8 long tail. Launch preflight checked the live
+profile command, 2.43 GiB profile RSS and 38.26 GiB available memory; the
+prior exact q1's observed peak was 2.1 GiB. Its result is pending.
 The next [candidate population manifest](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-prep/report.md)
 is prepared for 69 decks and 1,000 fresh seeds per arm (1524000–1524999),
 with both composite and deferred-depth-guard flags on. Its 13,800 jobs match
 fresh1059's templates exactly except for the 1,000-seed shift; the source,
-binary and manifest hashes are pinned. It has **not run**. The guard-on q1
-comparison and current Alchemist recovery must release the big-run slot first.
+binary and manifest hashes are pinned. It has **not run**. Review the guard-on
+q1 comparison and current Alchemist recovery before launching it.
 
 ## CPU and decision path
 

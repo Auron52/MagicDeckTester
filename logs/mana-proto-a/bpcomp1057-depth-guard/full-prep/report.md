@@ -3,12 +3,17 @@
 The next candidate quality/CPU sample is prepared at
 `S8/bpcomp1057-dg-full-prep-1069/` and archived here as a compressed exact
 manifest plus metadata. **No engine game has run for this population.** The
-live fresh1059 Alchemist depth-8 recovery occupies the big-run slot; the
-guard-on q1 comparison must complete and be reviewed first.
-The q1 launcher has `--preflight`: it checks the candidate pins and refuses
-to start while the Alchemist run is live, or while an owed profiled retry is
-absent or active. The live preflight returned `launch_allowed:false`; a
-normal invocation refused before creating any output directory.
+fresh1059 Alchemist depth-8 recovery is a single-worker long tail; the
+guard-on q1 comparison started alongside it at 13:04 UTC after a live memory
+preflight. Q1 must complete and be reviewed before this full population runs.
+The q1 launcher has `--preflight`: it checks the candidate pins and normally
+refuses while the Alchemist run is live or an owed profiled retry is absent.
+Its earlier preflight refused before creating output. The later
+`--overlap-profile-pid 616248` invocation checked the exact live process,
+2.43 GiB profile RSS and 38.26 GiB available memory, then admitted the
+two-worker q1 run under a 16 GiB process cap. The prior exact q1's observed
+heartbeat peak was 2.1 GiB. This is the long-tail exception in `CLAUDE.md`;
+it has no quality result yet.
 
 - Candidate source: `65b01c460907d8097e881b4e9a3efae545d79f9c`,
   `HEAD:src` tree `949c0e3d77b59231a04f6c6305b34a6a76b31b12` in the
