@@ -4,10 +4,9 @@ Outputs S8/fresh1017/result.json, all-games.json.gz, wall/*.txt and a markdown t
 S8/fresh1017/main69-table.md. Scores: win turn, unwon = 9 (max_turns 8), as in whole651/798.
 """
 from pathlib import Path
-import collections, datetime, gzip, hashlib, json, re, subprocess, sys
+import collections, datetime, gzip, hashlib, json, os, re, subprocess, sys
 
-root = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
-import os
+root = Path(os.environ.get('FRESH_ROOT', '/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a'))
 d = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8') / os.environ.get('FRESH_NAME', 'fresh1017')
 sys.path.insert(0, str(root / 'scripts'))
 import mana_inplay as mi

@@ -11,7 +11,7 @@ attempt supersede an earlier one per job. Worker count 24 (recorded exception): 
 from pathlib import Path
 import datetime, hashlib, json, os, re, subprocess, sys
 
-root = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
+root = Path(os.environ.get('FRESH_ROOT', '/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a'))
 d = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8') / os.environ['FRESH_NAME']
 CAP = os.environ.get('RESUME_RSS_CAP_GB', '30')
 sys.path.insert(0, str(root / 'scripts'))

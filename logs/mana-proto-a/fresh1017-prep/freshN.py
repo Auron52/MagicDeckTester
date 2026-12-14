@@ -15,7 +15,7 @@ deck, arm order alternating by chunk for a balanced CPU comparison. One pooled b
 from pathlib import Path
 import datetime, hashlib, json, os, subprocess, sys
 
-root = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
+root = Path(os.environ.get('FRESH_ROOT', '/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a'))
 s8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
 outdir = s8 / os.environ['FRESH_NAME']
 outdir.mkdir()
@@ -71,6 +71,8 @@ for di, deck in enumerate(sorted(d for d in tmpl if ONLY is None or d in ONLY)):
 assert len(jobs) == (69 if ONLY is None else len(ONLY)) * 2 * CHUNKS
 manifest = outdir / 'manifest.json'
 manifest.write_text(json.dumps(dict(same_seed_inflight=0, jobs=jobs), indent=2) + '\n')
+if os.environ.get('FRESH_EXPECT_MANIFEST_SHA'):
+    assert hashlib.sha256(manifest.read_bytes()).hexdigest() == os.environ['FRESH_EXPECT_MANIFEST_SHA']
 
 inputs = [root / 'src/cards/data/cards.json', root / 'src/ai/data/heuristic_defaults.env']
 for p in {j['deck'] for j in jobs}:
@@ -84,9 +86,11 @@ meta = dict(status='RUNNING', started_utc=datetime.datetime.now(datetime.timezon
             nproc=nproc, workers=workers, rss_cap_gb=float(cap), jobs=len(jobs), games=sum(j['games'] for j in jobs),
             seed_base=SEED, games_per_arm=CHUNKS * PER, decks=sorted(d for d in tmpl if ONLY is None or d in ONLY),
             inputs={str(f.relative_to(root)): hashlib.sha256(f.read_bytes()).hexdigest() for f in inputs},
-            scope=f'FRESH held-out seeds {SEED}-{SEED + CHUNKS * PER - 1}, decks {ONLY or 69}, original vs A (core+3 levers), fixed default '
-                  'policies both arms, play settings via profile, max_turns 8. One pooled PGO batch. '
-                  'No adoption/default/GT/ledger change.',
+            scope=os.environ.get('FRESH_SCOPE',
+                f'FRESH held-out seeds {SEED}-{SEED + CHUNKS * PER - 1}, decks {ONLY or 69}, original vs A (core+3 levers), fixed default '
+                'policies both arms, play settings via profile, max_turns 8. One pooled PGO batch. '
+                'No adoption/default/GT/ledger change.'),
+            shared_engine_flags={k: os.environ[k] for k in ('MTG_BP_DEV_SEQ_ALL', 'MTG_DVS_DEFER_DEPTH_GUARD') if k in os.environ},
             adoption=False)
 
 
@@ -97,6 +101,11 @@ def save():
 
 
 save()
+if os.environ.get('FRESH_PREP_ONLY') == '1':
+    meta.update(status='PREPARED', prepared_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+    save()
+    print('fresh manifest prepared; engine not launched', flush=True)
+    sys.exit(0)
 env = dict(os.environ, MTG_RSS_CAP_GB=cap, MTG_MANA_SOLVER_PLAY_STATS='1', MTG_DUMP_UNITS='1', MTG_FD_ORACLE='1')
 for k in list(env):
     if k.startswith(('MTG_MANA_', 'MTG_AUGMENT_', 'MTG_P16', 'MTG_P17')) and k not in ('MTG_MANA_SOLVER_PLAY_STATS',):
