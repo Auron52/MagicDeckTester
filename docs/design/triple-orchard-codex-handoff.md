@@ -22,7 +22,7 @@ with CMC Burn then Donate as fallbacks. Do not mark the broad task complete.
   units and500 paired production checks are watched by launcher123618/runner123631,
   exactpidfdwaiter123826/cell401/session76146. Receipts under
   `build/scratch/claude-triple-fold/rb/merfolk-top-family-production-20261214/`.
-  Full units now PASS5195/3879838; next inspect every paired turn/digest; validate Triple
+  Full units PASS5195/3879838; production500pairs complete with identical outcomes/turns (499wins each), 24historicalpaths restored; next validate Triple
   behavior, broad quality/cost and combined source before any adoption claim.
 - H/S sole owner `/root/orchard_hinata_stuffy_5`, Orchard tree handoff18. Frozen
   source407fe5c34a; R5guard122015/engine122053 uses three workers/full32CPUaffinity,
@@ -1636,3 +1636,9 @@ healthy. New observer126165/session28025/cell418 produced actualREADY with live
 owner/build/waiter/viewer PIDs and latest14:09fire. Retired cell378 only AFTER
 that proof. Timer4019788 unchanged; next14:38ownership/separate16:00twohour.
 Receipt persisted in rb/codex-root-ownership-checks.jsonl; backup notified.
+
+14:20 production500audit COMPLETE: all500 outcomes/turns identical vs v5,
+499wins each, samegi135nonwin,0slower. 24digestchanges all restore archivedGEN5,
+37historicaldifferences reduce13 while both earlierT5vsT6 wins remain.
+Source/currentinputs frozen, receiptJSON tracked; waiter401 drainedrc0. Four
+Triple physical-case paired driver prepared next; no broad cost/adoption claim.

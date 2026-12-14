@@ -58,3 +58,27 @@ paired gameplay quality. Immutable binaries:
 - mtg: `8a28bd5fb42ddae48ae22a49400de2baac3fd714be0038b8f65a807adfd24bd2`.
 - mtg-analyze: `7225864efa99d5b1b601ca048e904728d97c5661ce85d10c0291d20dcd983597`.
 - mtg-test: `ace97a73cab6267feb959ba65d2e9ee80c31c9f29c1ee085df0dd3f743c0a61d`.
+
+Production comparison completed normally14:19:58 UTC and independent audit passed
+14:20:08. All500 physical pairs have identical win outcomes/turns:499wins in each
+arm, with the same non-win at play/s3003/gi135. No slower or faster game versus
+source-matched v5. Twenty-four digests differ; each restores the archived GEN5
+digest, reducing that historical comparison from37 differences to13. The two
+current T5wins versus GEN5T6 at play/s3003/gi124,130 remain intact. Thirteen
+historical differences are not an exact-parity claim; detailed remaining indices
+and immutable archive hashes are in the sibling JSON.
+
+Both500-arm logs have normal completion. Exact indices, wins, units and frozen
+inputs were independently audited. Non-win markers (both0 and negative) are
+scored worse than every positive turn; the original driver used numeric ordering
+and is preserved, while audit.json supplies the authoritative classification.
+Measured units12616608 baseline versus12647254 candidate are work counts for this
+sample, not a timing/admission comparison. No broad quality/cost/adoption claim.
+Completion waiter cell401/session76146 drained normally, rc0.
+
+Next bounded check: both immutable binaries on the four previously costly Triple
+physical cases from rb/budget-v5-paired/manifest.json. Prepared driver lives under
+rb/top-family-triple-probes-20261214/run.py. It requires the completed production
+receipt, pins every Triple deck sibling and current cards, pools four games per
+binary, and handles non-win markers explicitly. Use two small-lane slots/cap4;
+no build, BIG, profile generation or timing scout. Root retains source ownership.

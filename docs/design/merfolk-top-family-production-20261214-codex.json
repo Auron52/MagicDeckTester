@@ -1,0 +1,603 @@
+{
+  "checked": "2026-12-14T14:20:08.690072+00:00",
+  "owner": "/root",
+  "scope": "bounded Release development: official build, current units, 500 production pairs; no long-run timing/adoption claim",
+  "source": "5c000e888092809cdd72deaafe8e355305f6d5d5",
+  "binary_sha256": {
+    "mtg": "8a28bd5fb42ddae48ae22a49400de2baac3fd714be0038b8f65a807adfd24bd2",
+    "mtg-analyze": "7225864efa99d5b1b601ca048e904728d97c5661ce85d10c0291d20dcd983597",
+    "mtg-test": "ace97a73cab6267feb959ba65d2e9ee80c31c9f29c1ee085df0dd3f743c0a61d"
+  },
+  "full_units": 5195,
+  "full_assertions": 3879838,
+  "rows": [
+    {
+      "name": "merfolkturns_smoke_d3_s1001",
+      "games": 50,
+      "baseline_wins": 50,
+      "candidate_wins": 50,
+      "differences": [
+        {
+          "gi": 43,
+          "seed": 1044,
+          "baseline": [
+            5,
+            "9761e863fb2011f3"
+          ],
+          "candidate": [
+            5,
+            "e06aebd0a59891b1"
+          ],
+          "baseline_units": 13558,
+          "candidate_units": 13554
+        }
+      ],
+      "slower": [],
+      "faster": [],
+      "turn_changes": 0,
+      "baseline_units": 664286,
+      "candidate_units": 664026,
+      "unit_differences": 6
+    },
+    {
+      "name": "merfolkturns_smoke_d5_s1001",
+      "games": 100,
+      "baseline_wins": 100,
+      "candidate_wins": 100,
+      "differences": [
+        {
+          "gi": 43,
+          "seed": 1044,
+          "baseline": [
+            5,
+            "9761e863fb2011f3"
+          ],
+          "candidate": [
+            5,
+            "e06aebd0a59891b1"
+          ],
+          "baseline_units": 29718,
+          "candidate_units": 29714
+        },
+        {
+          "gi": 86,
+          "seed": 1087,
+          "baseline": [
+            5,
+            "9ce4c18e99cf592c"
+          ],
+          "candidate": [
+            5,
+            "a9d24fbdbd532e28"
+          ],
+          "baseline_units": 23143,
+          "candidate_units": 23141
+        }
+      ],
+      "slower": [],
+      "faster": [],
+      "turn_changes": 0,
+      "baseline_units": 2990122,
+      "candidate_units": 2989948,
+      "unit_differences": 11
+    },
+    {
+      "name": "merfolkturns_regression_d3_s2002",
+      "games": 50,
+      "baseline_wins": 50,
+      "candidate_wins": 50,
+      "differences": [
+        {
+          "gi": 9,
+          "seed": 2011,
+          "baseline": [
+            5,
+            "7d140f36025f9bef"
+          ],
+          "candidate": [
+            5,
+            "ee64f89629287bba"
+          ],
+          "baseline_units": 10286,
+          "candidate_units": 10286
+        },
+        {
+          "gi": 31,
+          "seed": 2033,
+          "baseline": [
+            4,
+            "779ea0262d130321"
+          ],
+          "candidate": [
+            4,
+            "17041444b0e689aa"
+          ],
+          "baseline_units": 8944,
+          "candidate_units": 8587
+        },
+        {
+          "gi": 41,
+          "seed": 2043,
+          "baseline": [
+            6,
+            "4a636edd1c8d5838"
+          ],
+          "candidate": [
+            6,
+            "48cf08adddafc4ee"
+          ],
+          "baseline_units": 28863,
+          "candidate_units": 10093
+        },
+        {
+          "gi": 42,
+          "seed": 2044,
+          "baseline": [
+            6,
+            "ca96e861fb42f5a2"
+          ],
+          "candidate": [
+            6,
+            "32822e6560b51828"
+          ],
+          "baseline_units": 4587,
+          "candidate_units": 4587
+        }
+      ],
+      "slower": [],
+      "faster": [],
+      "turn_changes": 0,
+      "baseline_units": 855639,
+      "candidate_units": 837462,
+      "unit_differences": 4
+    },
+    {
+      "name": "merfolkturns_regression_d5_s2002",
+      "games": 150,
+      "baseline_wins": 150,
+      "candidate_wins": 150,
+      "differences": [
+        {
+          "gi": 9,
+          "seed": 2011,
+          "baseline": [
+            5,
+            "7d140f36025f9bef"
+          ],
+          "candidate": [
+            5,
+            "ee64f89629287bba"
+          ],
+          "baseline_units": 10377,
+          "candidate_units": 10377
+        },
+        {
+          "gi": 31,
+          "seed": 2033,
+          "baseline": [
+            4,
+            "779ea0262d130321"
+          ],
+          "candidate": [
+            4,
+            "17041444b0e689aa"
+          ],
+          "baseline_units": 21983,
+          "candidate_units": 21626
+        },
+        {
+          "gi": 41,
+          "seed": 2043,
+          "baseline": [
+            6,
+            "4a636edd1c8d5838"
+          ],
+          "candidate": [
+            6,
+            "48cf08adddafc4ee"
+          ],
+          "baseline_units": 29163,
+          "candidate_units": 38435
+        },
+        {
+          "gi": 42,
+          "seed": 2044,
+          "baseline": [
+            6,
+            "ca96e861fb42f5a2"
+          ],
+          "candidate": [
+            6,
+            "32822e6560b51828"
+          ],
+          "baseline_units": 8105,
+          "candidate_units": 8105
+        },
+        {
+          "gi": 69,
+          "seed": 2071,
+          "baseline": [
+            5,
+            "028f7fa86d09895a"
+          ],
+          "candidate": [
+            5,
+            "a09e694256bd5484"
+          ],
+          "baseline_units": 42219,
+          "candidate_units": 42218
+        },
+        {
+          "gi": 80,
+          "seed": 2082,
+          "baseline": [
+            6,
+            "1cb78e62a64b404d"
+          ],
+          "candidate": [
+            6,
+            "132d47e3ed4ee2b5"
+          ],
+          "baseline_units": 148507,
+          "candidate_units": 183161
+        },
+        {
+          "gi": 149,
+          "seed": 2151,
+          "baseline": [
+            6,
+            "cea0872a41e43b1f"
+          ],
+          "candidate": [
+            6,
+            "abf7308547796295"
+          ],
+          "baseline_units": 76672,
+          "candidate_units": 76776
+        }
+      ],
+      "slower": [],
+      "faster": [],
+      "turn_changes": 0,
+      "baseline_units": 4348585,
+      "candidate_units": 4393184,
+      "unit_differences": 16
+    },
+    {
+      "name": "merfolkturns_regression_d5_s3003",
+      "games": 150,
+      "baseline_wins": 149,
+      "candidate_wins": 149,
+      "differences": [
+        {
+          "gi": 20,
+          "seed": 3023,
+          "baseline": [
+            5,
+            "3815c769975b5c2d"
+          ],
+          "candidate": [
+            5,
+            "46bded54baf55312"
+          ],
+          "baseline_units": 39375,
+          "candidate_units": 39369
+        },
+        {
+          "gi": 27,
+          "seed": 3030,
+          "baseline": [
+            6,
+            "bf44a840d4c9eeb5"
+          ],
+          "candidate": [
+            6,
+            "852556ff4f9e73ac"
+          ],
+          "baseline_units": 60974,
+          "candidate_units": 60974
+        },
+        {
+          "gi": 49,
+          "seed": 3052,
+          "baseline": [
+            5,
+            "bf6e04bd3a41bfa4"
+          ],
+          "candidate": [
+            5,
+            "cb7465c173bf1b4b"
+          ],
+          "baseline_units": 18474,
+          "candidate_units": 18476
+        },
+        {
+          "gi": 66,
+          "seed": 3069,
+          "baseline": [
+            6,
+            "a2ec603dec35b092"
+          ],
+          "candidate": [
+            6,
+            "1f5e467113528065"
+          ],
+          "baseline_units": 13805,
+          "candidate_units": 13805
+        },
+        {
+          "gi": 106,
+          "seed": 3109,
+          "baseline": [
+            5,
+            "68800271b30e2319"
+          ],
+          "candidate": [
+            5,
+            "0f9f0bd9fbc5cd41"
+          ],
+          "baseline_units": 12793,
+          "candidate_units": 12793
+        },
+        {
+          "gi": 110,
+          "seed": 3113,
+          "baseline": [
+            7,
+            "363c5006d49f6dc6"
+          ],
+          "candidate": [
+            7,
+            "c88b7d4d7da0337d"
+          ],
+          "baseline_units": 56409,
+          "candidate_units": 56410
+        },
+        {
+          "gi": 129,
+          "seed": 3132,
+          "baseline": [
+            5,
+            "1111a826940a8d51"
+          ],
+          "candidate": [
+            5,
+            "ce3306f4de08cdb8"
+          ],
+          "baseline_units": 15667,
+          "candidate_units": 15667
+        },
+        {
+          "gi": 132,
+          "seed": 3135,
+          "baseline": [
+            6,
+            "3adf79505c83d116"
+          ],
+          "candidate": [
+            6,
+            "fb264facbdcb6ac4"
+          ],
+          "baseline_units": 14363,
+          "candidate_units": 14363
+        },
+        {
+          "gi": 139,
+          "seed": 3142,
+          "baseline": [
+            6,
+            "bab48e21b5cb0158"
+          ],
+          "candidate": [
+            6,
+            "ec2ac6ef6ba65330"
+          ],
+          "baseline_units": 17617,
+          "candidate_units": 12740
+        },
+        {
+          "gi": 145,
+          "seed": 3148,
+          "baseline": [
+            6,
+            "8f33aee4a8514dce"
+          ],
+          "candidate": [
+            6,
+            "b174051cd680a71e"
+          ],
+          "baseline_units": 38337,
+          "candidate_units": 38337
+        }
+      ],
+      "slower": [],
+      "faster": [],
+      "turn_changes": 0,
+      "baseline_units": 3757976,
+      "candidate_units": 3762634,
+      "unit_differences": 12
+    }
+  ],
+  "games": 500,
+  "differences": 24,
+  "turn_changes": 0,
+  "slower": 0,
+  "faster": 0,
+  "baseline_wins": 499,
+  "candidate_wins": 499,
+  "baseline_units": 12616608,
+  "candidate_units": 12647254,
+  "nonwin_scoring": "both0andnegative turn markers are nonwins, worse than every positive win turn",
+  "note": "Original driver uses numeric nonwin ordering; this independent audit supplies authoritative slower/faster classification and preserves the original receipts. No broad quality, cost, adoption, timing or generation claim.",
+  "historical_context": {
+    "scope": "archived GEN5 context; fresh production paired outcomes are in audit.json",
+    "before_differences": 37,
+    "after_differences": 13,
+    "restored": 24,
+    "remaining": [
+      {
+        "name": "merfolkturns_smoke_d3_s1001",
+        "gi": 17,
+        "archived": [
+          6,
+          "b4376316426ef6d0"
+        ],
+        "candidate": [
+          6,
+          "dd5211d1a684306d"
+        ]
+      },
+      {
+        "name": "merfolkturns_smoke_d5_s1001",
+        "gi": 17,
+        "archived": [
+          6,
+          "b4376316426ef6d0"
+        ],
+        "candidate": [
+          6,
+          "dd5211d1a684306d"
+        ]
+      },
+      {
+        "name": "merfolkturns_smoke_d5_s1001",
+        "gi": 65,
+        "archived": [
+          6,
+          "29f4884375ac73db"
+        ],
+        "candidate": [
+          6,
+          "08fdbde7fecfc691"
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d3_s2002",
+        "gi": 4,
+        "archived": [
+          5,
+          "105a29a6fe51b197"
+        ],
+        "candidate": [
+          5,
+          "5fabd79e3cd6868c"
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d5_s2002",
+        "gi": 4,
+        "archived": [
+          5,
+          "e3563c8c709a1c38"
+        ],
+        "candidate": [
+          5,
+          "ba97ddace0ed1d64"
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d5_s2002",
+        "gi": 71,
+        "archived": [
+          4,
+          "525ae8d0e1e010f0"
+        ],
+        "candidate": [
+          4,
+          "f30ab35f9e5ea62f"
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d5_s3003",
+        "gi": 3,
+        "archived": [
+          7,
+          "16bf9e56a31bc168"
+        ],
+        "candidate": [
+          7,
+          "07357906bfc7f546"
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d5_s3003",
+        "gi": 4,
+        "archived": [
+          6,
+          "d174503479834345"
+        ],
+        "candidate": [
+          6,
+          "a3ea2a5502b2441d"
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d5_s3003",
+        "gi": 79,
+        "archived": [
+          5,
+          "6f160d063672e914"
+        ],
+        "candidate": [
+          5,
+          "e57c02b22263ad49"
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d5_s3003",
+        "gi": 93,
+        "archived": [
+          5,
+          "3257b7bde49bd98b"
+        ],
+        "candidate": [
+          5,
+          "a12a2cd723e6059d"
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d5_s3003",
+        "gi": 124,
+        "archived": [
+          6,
+          "410433d44d497ac1"
+        ],
+        "candidate": [
+          5,
+          "6f46f693b9c5694d"
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d5_s3003",
+        "gi": 130,
+        "archived": [
+          6,
+          "4f3b9adbe0d6f4c7"
+        ],
+        "candidate": [
+          5,
+          "6ba344ed200088e6"
+        ]
+      },
+      {
+        "name": "merfolkturns_regression_d5_s3003",
+        "gi": 143,
+        "archived": [
+          5,
+          "2c52ac5525ecd2e0"
+        ],
+        "candidate": [
+          5,
+          "efeaa7488ea81843"
+        ]
+      }
+    ],
+    "archive_win_file_sha256": {
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/subGEN5/merfolkturns_smoke_d3_s1001.wins": "17b8aac299a71191e60ea7aea164661e3593796e439d22274d36d3790d2be7e6",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/subGEN5/merfolkturns_smoke_d5_s1001.wins": "843ed5be2ab333d354761927ca5509cd4e276e0be1470b0f8f2e8e974b83f082",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/subGEN5/merfolkturns_regression_d3_s2002.wins": "9a235a43a403217198d75765d947c94216973052042bc6815e6ed5cbb0a2d194",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/subGEN5/merfolkturns_regression_d5_s2002.wins": "8f78167ea11b724679b144a5d079da2b440f3ce088fa9f2155218fd235355be9",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/subGEN5/merfolkturns_regression_d5_s3003.wins": "d1caa154eb0bc862d9b2286ed1cfe53359859899645ffed23e3ba8b2fb53b0aa"
+    }
+  }
+}
