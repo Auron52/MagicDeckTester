@@ -1681,3 +1681,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   52-job fixture's four pairs and rejected an altered split `.wins`; `py_compile` and `bash -n` passed. Results will
   be `tpviewer_landing/parity/{DONE,verify.DONE,report.txt,provenance.txt}` and `parity.ALL.DONE`, or
   `parity.STOPPED`. No landing-tree parity result exists yet, and the separate seed-21 viewer route gap remains open.
+
+## 90. Codex continuation (2026-12-14 18:44 UTC)
+
+* **Goldfish/control identity on the prepared landing tree is queued after its build and full units.**
+  `build/scratch/duel/tpviewer_landing/identity.json` contains the exact 23 `ID__` jobs from the pre-Telepathy
+  gate, with SHA256 `a2cda0593892ce0b217c12b6efd25b3dfabf06d6775cbb88feb03aad53d5f8df`.
+  The source-pinned `identity.sh` watcher PID **898382** checks landing commit `fc67fc860`, clean source,
+  manifest and cards hashes, waits for landing `ALL.DONE`, then runs the 23 jobs in a two-slot small lane.
+  `verify_identity.py` requires exact 23-job coverage, game counts and indices, and byte-identical
+  outcome/play-digest `.wins` against `build/scratch/duel/tpland2/y/`. It passed the historical candidate
+  fixture and rejected an altered digest; `py_compile` and `bash -n` passed. Results will be
+  `tpviewer_landing/identity/{DONE,verify.DONE,report.txt,provenance.txt}` and `identity.ALL.DONE`, or
+  `identity.STOPPED`. No landing-tree identity result exists yet. The parity watcher is also still waiting
+  for the landing build. At this checkpoint Telepathy agreement remains 35/36 games, and K A/B is
+  incomplete (K4 1151/1199, K8 1198/1199, K1 unstarted).
