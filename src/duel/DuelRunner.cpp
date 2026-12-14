@@ -47,6 +47,14 @@ namespace duel
 {
 namespace
 {
+// Diagnostic replay: every turn before the selected local turn uses shipped K=4, so four arms reach the
+// same real decision state. Only the selected turn uses the manifest's K (up to 32 for this probe).
+int EffectiveNcK(const SideConfig& c, int next_turn)
+{
+    if (!c.nc || c.human != nullptr) { return 1; }
+    static const int probe_turn = EnvInt("MTG_DUEL_K_PROBE_TURN", 0);   // 0 = ordinary duel; positive = isolated turn
+    return std::max(1, probe_turn > 0 && next_turn != probe_turn ? kDefaultNcK : c.nc_k);
+}
 // Is card `number` in the shared exile of `s`? (WP6: a Wave response's target that was sacrificed -- a Phantasmal Image
 // copy's own trigger -- is not there, so the defender parks nothing for it.)
 bool InExile(const GameState& s, int number)
@@ -4153,7 +4161,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 ++X.dev_n;
                 X.dev_cpu_us += fcpu;
                 // K JOINT SAMPLES (NcK.h): one forecast per joint sample, the same seed, determinisation k (stratified hands).
-                for (int k = 1; X.cfg->nc && X.cfg->human == nullptr && k < X.cfg->nc_k; ++k)
+                for (int k = 1; k < EffectiveNcK(*X.cfg, X.st.turn_number + 1); ++k)
                 {
                     long long kcpu = 0;
                     fck.push_back(MakeForecast(Y, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg.abandon_units,
@@ -4302,7 +4310,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 NcKSamples nck_ctx;
                 nck_ctx.f.push_back(fc ? &*fc : nullptr);
                 for (Forecast& f : fck) { nck_ctx.f.push_back(&f); }
-                nck::t_k = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
+                nck::t_k = EffectiveNcK(*X.cfg, X.st.turn_number + 1);
                 nck::t_sample = &InstallNcKSample;
                 nck::t_sample_ctx = &nck_ctx;
                 X.engine->RunDuelTurn(X.st);

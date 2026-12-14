@@ -2267,7 +2267,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     if (X.cfg->land_life && round > 1 && !extra_turn) { EndOfTurnFetchCracks(X, round, cfg, gi); }
     std::optional<Forecast> fc;
     std::vector<Forecast> fck;   // K JOINT SAMPLES: forecasts 1..K-1 (fc is sample 0), as RunDuel
-    const int nk = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
+    const int nk = EffectiveNcK(*X.cfg, X.st.turn_number + 1);
     if (X.cfg->race && X.cfg->develop)
     {
         const std::uint64_t fseed = (Y.Cfg().seed * 0x9E3779B97F4A7C15ull) ^ (static_cast<std::uint64_t>(round) << 32)

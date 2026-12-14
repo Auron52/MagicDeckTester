@@ -1343,8 +1343,9 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         // = 4 (the USER's interim K, 2026-12-13; K = 1 is the single-sample engine); MTG_DUEL_NC_K sets the default. A response window's determinisations follow it unless the
         // manifest names "fov_window_k": both sides' engines use the same K everywhere they sample.
         ds.nc_k = dj.value("nc_k", std::max(1, EnvInt("MTG_DUEL_NC_K", duel::kDefaultNcK)));
-        if (ds.nc_k < 1 || ds.nc_k > 16)
-        { throw std::runtime_error("manifest job \"" + j.name + "\": duel nc_k must be 1..16"); }
+        const int max_nc_k = EnvInt("MTG_DUEL_K_PROBE_TURN", 0) > 0 ? 32 : 16;   // diagnostic turn only
+        if (ds.nc_k < 1 || ds.nc_k > max_nc_k)
+        { throw std::runtime_error("manifest job \"" + j.name + "\": duel nc_k must be 1.." + std::to_string(max_nc_k)); }
         ds.fov_window_k = dj.value("fov_window_k", std::min(ds.nc_k, duel::kFovKMax));
         if (ds.fov_window_k < 1 || ds.fov_window_k > duel::kFovKMax)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel fov_window_k must be 1.." + std::to_string(duel::kFovKMax)); }
@@ -1352,8 +1353,8 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         // "nc_k". A side's window K then follows its own K unless "fov_window_k" is named.
         ds.a_nc_k = dj.value("a_nc_k", ds.nc_k);
         ds.b_nc_k = dj.value("b_nc_k", ds.nc_k);
-        if (ds.a_nc_k < 1 || ds.a_nc_k > 16 || ds.b_nc_k < 1 || ds.b_nc_k > 16)
-        { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_nc_k / b_nc_k must be 1..16"); }
+        if (ds.a_nc_k < 1 || ds.a_nc_k > max_nc_k || ds.b_nc_k < 1 || ds.b_nc_k > max_nc_k)
+        { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_nc_k / b_nc_k must be 1.." + std::to_string(max_nc_k)); }
         ds.a_fov_k = dj.contains("fov_window_k") ? ds.fov_window_k : std::min(ds.a_nc_k, duel::kFovKMax);
         ds.b_fov_k = dj.contains("fov_window_k") ? ds.fov_window_k : std::min(ds.b_nc_k, duel::kFovKMax);
         if (j.max_turns == 8 && !jspec.contains("max_turns")) { j.max_turns = 15; }   // the duel's horizon (plan 3.7)

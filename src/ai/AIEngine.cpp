@@ -5117,7 +5117,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // left, so every root plan is findable. A plan whose key one sample cannot play (it names a card only
                     // that sample drew) is not a root decision and is dropped; a plan that is playable on a sample but wins
                     // nowhere there scores no-win on it (nck::SampleValue). "[nc-k]" on stderr reports each decision.
-                    const int s_nck = std::max(1, std::min(nck::t_k, 16));
+                    const int s_nck = std::max(1, std::min(nck::t_k,
+                        EnvInt("MTG_DUEL_K_PROBE_TURN", 0) > 0 ? 32 : 16));   // 32 only for isolated-turn diagnostic
                     if (s_nck > 1 && blindsearch::On() && !blindsearch::NoopOn() && !m_in_rollout && _bsv.has_value())
                     {
                         const std::uint64_t tag0 = is_pre_combat_main ? 0x46531ull : 0x46532ull;
@@ -5296,6 +5297,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
                                      (n_prop > 1 && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin);
+                        if (EnvInt("MTG_DUEL_K_PROBE_TURN", 0) == state.turn_number && is_pre_combat_main)
+                        {
+                            const std::string& key = n_prop > 1 ? cand[static_cast<std::size_t>(picked)] : own[0];
+                            std::fprintf(stderr, "[nc-k-probe] seed=%llu T%d K=%d sample_key=%llu choice={%s}\n",
+                                         static_cast<unsigned long long>(state.game_seed), state.turn_number, K,
+                                         static_cast<unsigned long long>(blindsearch::Key(state, tag0, true)), key.c_str());
+                        }
                         line = std::move(chosen);
                         searched_depth = chosen_depth;
                     }
