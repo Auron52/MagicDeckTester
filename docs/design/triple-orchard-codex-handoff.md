@@ -94,6 +94,28 @@ active; cost7 PID 3962919 remains live with healthy memory and its guard active.
 User authority permits appropriate cost-batch memory management if pressure
 returns; no restart has been needed.
 
+**Latest root stage (04:38 UTC):** guard trace completed rc=0. The first ON
+path rejected `dredge_` (member offset 0xc8); GameState defaults
+`deck_has_dredge=true`, so the hand-built fixture correctly opened a legacy axis.
+Commit `407285235` fixes only the fixture by calling production
+`StampDeckTraits` on its exact eight-card pool and asserting no dredge/native
+rules present. No production guard or equality was relaxed. Production
+TurnSolver SHA remains `db1879b30611d3e5352251546758e631af1a5cb91455cd208b6a331067e71a51`.
+
+New detached one-slot validation launcher **4037044** runs
+`bash scripts/box_lane.sh --slots 1 --cap-gb 5 -- python3 rb/codex-validate-nativefold-v2.py`
+(using the absolute rb script path). It officially rebuilds `mtg-test`, then runs
+focused/full tests, logging measured peak RSS. It reuses the unchanged immutable
+engine `mtg-nativefold` SHA
+`080372d54b5d33f73e284989ceba74f5c8b9ff6c01d77a675ba070c9bf6be94f`
+as `mtg-nativefold-v2`; the new test is `mtg-test-nativefold-v2`.
+Status/provenance/logs: `rb/codex-nativefold-v2.*`. Completion waiter **exec cell
+391** is armed. ROOT C++/TEST SOURCE IS FROZEN until this launcher ends and its
+hash guards are inspected. Old failed files stay untouched. The still-unstarted
+original big comparator wrapper was paused with zero children, its unread script
+atomically retargeted to v2 FULL_PASS, and resumed; the two unlaunched paired
+verifiers now also require v2. None has run through a failed gate.
+
 Combined-proof audit also includes `Plan::main_preparation`,
 `Plan::upkeep_responses`, `Plan::land_exile_number`, and Action fields
 `rec_main_preparation`, `land_exile_number`, `cast_card_number`,
