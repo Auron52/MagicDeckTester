@@ -1,0 +1,971 @@
+{
+ "utc": "2026-12-14T15:08:59.273308+00:00",
+ "status": "EIGHT_NORMAL_FRESH_PROCESSES_120_EXACT_GAME_RECEIPTS",
+ "physical_games_per_arm": 30,
+ "processes": 8,
+ "game_rows": 120,
+ "source_binary_runtime_allocator_archive_pins": "VERIFIED",
+ "resource_quality_claim": "NORMAL_RESOURCE_COMPLETION_ONLY; noadoptionqualityclaim",
+ "rows": [
+  {
+   "partition": "hinata-base",
+   "games": 17,
+   "result": {
+    "rc": 0,
+    "guarded": false,
+    "observed_peak_committed_kib": 749636,
+    "maps_verified": true,
+    "environment_verified": true
+   },
+   "physical_rows": [
+    {
+     "name": "hinata2hg_regression_d5_s2002__g17__base",
+     "game_index": 17,
+     "seed": 2019,
+     "turn": 4,
+     "wins_sha256": "41f6dfc2b4b4552217c0ac865f68db6c3c4bbfb4b390eb1cc292a4318a2ad42d"
+    },
+    {
+     "name": "hinata2hg_regression_d5_s2002__g45__base",
+     "game_index": 45,
+     "seed": 2047,
+     "turn": 6,
+     "wins_sha256": "5665d32d0cf964fd6c470f40e5146f769603066e9e95f3fa2cd2d9f8e9939d53"
+    },
+    {
+     "name": "hinata2hg_regression_d5_s2002__g70__base",
+     "game_index": 70,
+     "seed": 2072,
+     "turn": 5,
+     "wins_sha256": "2120c4f5a55924548ab28f2d140978b3334be7a858bc9552ba5e8ade0cd26094"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g13__base",
+     "game_index": 13,
+     "seed": 2015,
+     "turn": 5,
+     "wins_sha256": "f6cbf7c8aa9b3ce9b8fb261ff0deb6c931605a0859b84166bac906e336be78c9"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g26__base",
+     "game_index": 26,
+     "seed": 2028,
+     "turn": 6,
+     "wins_sha256": "ce7efb8782b3d55b9ea5a7c07c04fde5b67f79285099799842dae5dbfe1ed8c9"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g40__base",
+     "game_index": 40,
+     "seed": 2042,
+     "turn": 5,
+     "wins_sha256": "c8767d8908de47ee6c9b86f30a36af735c049fbb6bc6c1781c1b30733e944862"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g70__base",
+     "game_index": 70,
+     "seed": 2072,
+     "turn": 5,
+     "wins_sha256": "0e80c102e9301222b62ad960ca5756644a62554116b4b0ddb9a8821c614eee1b"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g13__base",
+     "game_index": 13,
+     "seed": 2015,
+     "turn": 5,
+     "wins_sha256": "f6cbf7c8aa9b3ce9b8fb261ff0deb6c931605a0859b84166bac906e336be78c9"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g26__base",
+     "game_index": 26,
+     "seed": 2028,
+     "turn": 6,
+     "wins_sha256": "ce7efb8782b3d55b9ea5a7c07c04fde5b67f79285099799842dae5dbfe1ed8c9"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g29__base",
+     "game_index": 29,
+     "seed": 2031,
+     "turn": 7,
+     "wins_sha256": "306d36742585db3000ed15b04a5e56f65bf2dbefa1383d30fad62547c2871599"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g70__base",
+     "game_index": 70,
+     "seed": 2072,
+     "turn": 5,
+     "wins_sha256": "0e80c102e9301222b62ad960ca5756644a62554116b4b0ddb9a8821c614eee1b"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g86__base",
+     "game_index": 86,
+     "seed": 2088,
+     "turn": 5,
+     "wins_sha256": "4991096a11b3900a0f200bc5c3ae482feae9cdb0a4faa8d1c9fa3000076f76b0"
+    },
+    {
+     "name": "hinata_regression_d5_s3003__g24__base",
+     "game_index": 24,
+     "seed": 3027,
+     "turn": 5,
+     "wins_sha256": "b292f4472acd18e32f3843479ce15c3ccf70d534cfb0f8f97b359a1b6c8736ba"
+    },
+    {
+     "name": "hinata_regression_d5_s3003__g70__base",
+     "game_index": 70,
+     "seed": 3073,
+     "turn": 4,
+     "wins_sha256": "19344df0cd375b113aef7518a00a2b62ef9850e0dfe93234566e4106ef80fb73"
+    },
+    {
+     "name": "hinata_smoke_d3_s1001__g30__base",
+     "game_index": 30,
+     "seed": 1031,
+     "turn": 5,
+     "wins_sha256": "71ab9ef00c45bb7f3069eddec7afb40968a90322b4696518e4f48800152e0084"
+    },
+    {
+     "name": "hinata_smoke_d3_s1001__g39__base",
+     "game_index": 39,
+     "seed": 1040,
+     "turn": 5,
+     "wins_sha256": "a86ddf809bd94c5a2306b0de6008f963c316266adbe6bc0e02bd6d3c835a8f9b"
+    },
+    {
+     "name": "hinata_smoke_d5_s1001__g39__base",
+     "game_index": 39,
+     "seed": 1040,
+     "turn": 5,
+     "wins_sha256": "a86ddf809bd94c5a2306b0de6008f963c316266adbe6bc0e02bd6d3c835a8f9b"
+    }
+   ],
+   "provenance_sha256": "a5e6a8d93db5e26d9be82ac92af77078b6714c2f72de3cf5b001bae66312080f",
+   "status_sha256": "4c731e6b2a55c2980314b918936bd26fd368ca659c8fc4d099774885be11fa67"
+  },
+  {
+   "partition": "hinata-nr",
+   "games": 17,
+   "result": {
+    "rc": 0,
+    "guarded": false,
+    "observed_peak_committed_kib": 740556,
+    "maps_verified": true,
+    "environment_verified": true
+   },
+   "physical_rows": [
+    {
+     "name": "hinata2hg_regression_d5_s2002__g17__nr",
+     "game_index": 17,
+     "seed": 2019,
+     "turn": 4,
+     "wins_sha256": "41f6dfc2b4b4552217c0ac865f68db6c3c4bbfb4b390eb1cc292a4318a2ad42d"
+    },
+    {
+     "name": "hinata2hg_regression_d5_s2002__g45__nr",
+     "game_index": 45,
+     "seed": 2047,
+     "turn": 6,
+     "wins_sha256": "5665d32d0cf964fd6c470f40e5146f769603066e9e95f3fa2cd2d9f8e9939d53"
+    },
+    {
+     "name": "hinata2hg_regression_d5_s2002__g70__nr",
+     "game_index": 70,
+     "seed": 2072,
+     "turn": 5,
+     "wins_sha256": "2120c4f5a55924548ab28f2d140978b3334be7a858bc9552ba5e8ade0cd26094"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g13__nr",
+     "game_index": 13,
+     "seed": 2015,
+     "turn": 5,
+     "wins_sha256": "f6cbf7c8aa9b3ce9b8fb261ff0deb6c931605a0859b84166bac906e336be78c9"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g26__nr",
+     "game_index": 26,
+     "seed": 2028,
+     "turn": 6,
+     "wins_sha256": "ce7efb8782b3d55b9ea5a7c07c04fde5b67f79285099799842dae5dbfe1ed8c9"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g40__nr",
+     "game_index": 40,
+     "seed": 2042,
+     "turn": 5,
+     "wins_sha256": "c8767d8908de47ee6c9b86f30a36af735c049fbb6bc6c1781c1b30733e944862"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g70__nr",
+     "game_index": 70,
+     "seed": 2072,
+     "turn": 5,
+     "wins_sha256": "0e80c102e9301222b62ad960ca5756644a62554116b4b0ddb9a8821c614eee1b"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g13__nr",
+     "game_index": 13,
+     "seed": 2015,
+     "turn": 5,
+     "wins_sha256": "f6cbf7c8aa9b3ce9b8fb261ff0deb6c931605a0859b84166bac906e336be78c9"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g26__nr",
+     "game_index": 26,
+     "seed": 2028,
+     "turn": 6,
+     "wins_sha256": "ce7efb8782b3d55b9ea5a7c07c04fde5b67f79285099799842dae5dbfe1ed8c9"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g29__nr",
+     "game_index": 29,
+     "seed": 2031,
+     "turn": 7,
+     "wins_sha256": "306d36742585db3000ed15b04a5e56f65bf2dbefa1383d30fad62547c2871599"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g70__nr",
+     "game_index": 70,
+     "seed": 2072,
+     "turn": 5,
+     "wins_sha256": "0e80c102e9301222b62ad960ca5756644a62554116b4b0ddb9a8821c614eee1b"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g86__nr",
+     "game_index": 86,
+     "seed": 2088,
+     "turn": 5,
+     "wins_sha256": "4991096a11b3900a0f200bc5c3ae482feae9cdb0a4faa8d1c9fa3000076f76b0"
+    },
+    {
+     "name": "hinata_regression_d5_s3003__g24__nr",
+     "game_index": 24,
+     "seed": 3027,
+     "turn": 5,
+     "wins_sha256": "b292f4472acd18e32f3843479ce15c3ccf70d534cfb0f8f97b359a1b6c8736ba"
+    },
+    {
+     "name": "hinata_regression_d5_s3003__g70__nr",
+     "game_index": 70,
+     "seed": 3073,
+     "turn": 4,
+     "wins_sha256": "19344df0cd375b113aef7518a00a2b62ef9850e0dfe93234566e4106ef80fb73"
+    },
+    {
+     "name": "hinata_smoke_d3_s1001__g30__nr",
+     "game_index": 30,
+     "seed": 1031,
+     "turn": 5,
+     "wins_sha256": "71ab9ef00c45bb7f3069eddec7afb40968a90322b4696518e4f48800152e0084"
+    },
+    {
+     "name": "hinata_smoke_d3_s1001__g39__nr",
+     "game_index": 39,
+     "seed": 1040,
+     "turn": 5,
+     "wins_sha256": "a86ddf809bd94c5a2306b0de6008f963c316266adbe6bc0e02bd6d3c835a8f9b"
+    },
+    {
+     "name": "hinata_smoke_d5_s1001__g39__nr",
+     "game_index": 39,
+     "seed": 1040,
+     "turn": 5,
+     "wins_sha256": "a86ddf809bd94c5a2306b0de6008f963c316266adbe6bc0e02bd6d3c835a8f9b"
+    }
+   ],
+   "provenance_sha256": "dfe30e7fde27902dae4846ec9140fa9139b2f5681c216bcc1bb6d0afd6081bc6",
+   "status_sha256": "e5c8121dac5f086f9f3b635a50e70efd68f0d12f919d00e11b17a08ea56b33a0"
+  },
+  {
+   "partition": "hinata-ns",
+   "games": 17,
+   "result": {
+    "rc": 0,
+    "guarded": false,
+    "observed_peak_committed_kib": 746364,
+    "maps_verified": true,
+    "environment_verified": true
+   },
+   "physical_rows": [
+    {
+     "name": "hinata2hg_regression_d5_s2002__g17__ns",
+     "game_index": 17,
+     "seed": 2019,
+     "turn": 4,
+     "wins_sha256": "41f6dfc2b4b4552217c0ac865f68db6c3c4bbfb4b390eb1cc292a4318a2ad42d"
+    },
+    {
+     "name": "hinata2hg_regression_d5_s2002__g45__ns",
+     "game_index": 45,
+     "seed": 2047,
+     "turn": 6,
+     "wins_sha256": "5665d32d0cf964fd6c470f40e5146f769603066e9e95f3fa2cd2d9f8e9939d53"
+    },
+    {
+     "name": "hinata2hg_regression_d5_s2002__g70__ns",
+     "game_index": 70,
+     "seed": 2072,
+     "turn": 5,
+     "wins_sha256": "2120c4f5a55924548ab28f2d140978b3334be7a858bc9552ba5e8ade0cd26094"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g13__ns",
+     "game_index": 13,
+     "seed": 2015,
+     "turn": 5,
+     "wins_sha256": "f6cbf7c8aa9b3ce9b8fb261ff0deb6c931605a0859b84166bac906e336be78c9"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g26__ns",
+     "game_index": 26,
+     "seed": 2028,
+     "turn": 6,
+     "wins_sha256": "ce7efb8782b3d55b9ea5a7c07c04fde5b67f79285099799842dae5dbfe1ed8c9"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g40__ns",
+     "game_index": 40,
+     "seed": 2042,
+     "turn": 5,
+     "wins_sha256": "c8767d8908de47ee6c9b86f30a36af735c049fbb6bc6c1781c1b30733e944862"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g70__ns",
+     "game_index": 70,
+     "seed": 2072,
+     "turn": 5,
+     "wins_sha256": "0e80c102e9301222b62ad960ca5756644a62554116b4b0ddb9a8821c614eee1b"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g13__ns",
+     "game_index": 13,
+     "seed": 2015,
+     "turn": 5,
+     "wins_sha256": "f6cbf7c8aa9b3ce9b8fb261ff0deb6c931605a0859b84166bac906e336be78c9"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g26__ns",
+     "game_index": 26,
+     "seed": 2028,
+     "turn": 6,
+     "wins_sha256": "ce7efb8782b3d55b9ea5a7c07c04fde5b67f79285099799842dae5dbfe1ed8c9"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g29__ns",
+     "game_index": 29,
+     "seed": 2031,
+     "turn": 7,
+     "wins_sha256": "306d36742585db3000ed15b04a5e56f65bf2dbefa1383d30fad62547c2871599"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g70__ns",
+     "game_index": 70,
+     "seed": 2072,
+     "turn": 5,
+     "wins_sha256": "0e80c102e9301222b62ad960ca5756644a62554116b4b0ddb9a8821c614eee1b"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g86__ns",
+     "game_index": 86,
+     "seed": 2088,
+     "turn": 5,
+     "wins_sha256": "4991096a11b3900a0f200bc5c3ae482feae9cdb0a4faa8d1c9fa3000076f76b0"
+    },
+    {
+     "name": "hinata_regression_d5_s3003__g24__ns",
+     "game_index": 24,
+     "seed": 3027,
+     "turn": 5,
+     "wins_sha256": "b292f4472acd18e32f3843479ce15c3ccf70d534cfb0f8f97b359a1b6c8736ba"
+    },
+    {
+     "name": "hinata_regression_d5_s3003__g70__ns",
+     "game_index": 70,
+     "seed": 3073,
+     "turn": 4,
+     "wins_sha256": "19344df0cd375b113aef7518a00a2b62ef9850e0dfe93234566e4106ef80fb73"
+    },
+    {
+     "name": "hinata_smoke_d3_s1001__g30__ns",
+     "game_index": 30,
+     "seed": 1031,
+     "turn": 5,
+     "wins_sha256": "71ab9ef00c45bb7f3069eddec7afb40968a90322b4696518e4f48800152e0084"
+    },
+    {
+     "name": "hinata_smoke_d3_s1001__g39__ns",
+     "game_index": 39,
+     "seed": 1040,
+     "turn": 5,
+     "wins_sha256": "a86ddf809bd94c5a2306b0de6008f963c316266adbe6bc0e02bd6d3c835a8f9b"
+    },
+    {
+     "name": "hinata_smoke_d5_s1001__g39__ns",
+     "game_index": 39,
+     "seed": 1040,
+     "turn": 5,
+     "wins_sha256": "a86ddf809bd94c5a2306b0de6008f963c316266adbe6bc0e02bd6d3c835a8f9b"
+    }
+   ],
+   "provenance_sha256": "7da612cecc9d43f6353cdd30d1c0f10766b1ac2f97b608cb12a1a75c7635d7e8",
+   "status_sha256": "3a435b980aeaa5d533abaaff08ef70aeb9ab11eaf6b8a9b0187efece99536707"
+  },
+  {
+   "partition": "stuffy-base",
+   "games": 13,
+   "result": {
+    "rc": 0,
+    "guarded": false,
+    "observed_peak_committed_kib": 98340,
+    "maps_verified": true,
+    "environment_verified": true
+   },
+   "physical_rows": [
+    {
+     "name": "stuffy2hg_regression_d5_s2002__g3__base",
+     "game_index": 3,
+     "seed": 2005,
+     "turn": 7,
+     "wins_sha256": "321ed88ee49a4c97e61380e40a537b1e79aefb23afda36c89a237846dc3fcb04"
+    },
+    {
+     "name": "stuffy2hg_regression_d5_s2002__g23__base",
+     "game_index": 23,
+     "seed": 2025,
+     "turn": 4,
+     "wins_sha256": "e5fe7ff82d61ba9d2cefef7f5fb30b37e476d960685ee60c1e84610087a81a81"
+    },
+    {
+     "name": "stuffy2hg_regression_d5_s2002__g73__base",
+     "game_index": 73,
+     "seed": 2075,
+     "turn": 4,
+     "wins_sha256": "7b362608e0fa1668b34284bf178a2ceaa92cc521a25cca88206fd0e3edcbcee0"
+    },
+    {
+     "name": "stuffy2hg_smoke_d5_s1001__g7__base",
+     "game_index": 7,
+     "seed": 1008,
+     "turn": 4,
+     "wins_sha256": "1c04b45335dfeb898f7ed99a75b59b136ed2932beb43dde6220e056dfd5ffbd5"
+    },
+    {
+     "name": "stuffy_regression_d3_s2002__g23__base",
+     "game_index": 23,
+     "seed": 2025,
+     "turn": 5,
+     "wins_sha256": "967eff6dcfc0e0c18387616af925c91de0ad47bdbcab72d527f2e4d8549e15b5"
+    },
+    {
+     "name": "stuffy_regression_d3_s2002__g27__base",
+     "game_index": 27,
+     "seed": 2029,
+     "turn": 4,
+     "wins_sha256": "e28b719e38afd70007cdc1ae24258a804582494878c293bf34df867db269caf0"
+    },
+    {
+     "name": "stuffy_regression_d5_s2002__g23__base",
+     "game_index": 23,
+     "seed": 2025,
+     "turn": 4,
+     "wins_sha256": "c8398d9a363462a323a50fa4c5eb206660dc29ffe31ecd1d5f0dc880bfd131e5"
+    },
+    {
+     "name": "stuffy_regression_d5_s2002__g101__base",
+     "game_index": 101,
+     "seed": 2103,
+     "turn": 4,
+     "wins_sha256": "6da15b5ff7854a68d572a9c66ca37b95d465048b5db26088bdaf2328e5e886ec"
+    },
+    {
+     "name": "stuffy_regression_d5_s3003__g56__base",
+     "game_index": 56,
+     "seed": 3059,
+     "turn": 5,
+     "wins_sha256": "9a5e65a9d37851a13690da79753ddbc310d281c23c9c675ee081cb054347e9d4"
+    },
+    {
+     "name": "stuffy_regression_d5_s3003__g94__base",
+     "game_index": 94,
+     "seed": 3097,
+     "turn": 4,
+     "wins_sha256": "d31527adc8be93c5681809f9af5693d13eb0bd7224ede1d182edfd510c597d24"
+    },
+    {
+     "name": "stuffy_regression_d5_s3003__g148__base",
+     "game_index": 148,
+     "seed": 3151,
+     "turn": 4,
+     "wins_sha256": "35c3aef847c2303b1d60c95fe4b8367b6acbb26ad568dccfb50bea883a319de4"
+    },
+    {
+     "name": "stuffy_smoke_d5_s1001__g7__base",
+     "game_index": 7,
+     "seed": 1008,
+     "turn": 4,
+     "wins_sha256": "2414bbcf136fada560ea3a8e11d93da8188061d808ab360f87a98d0903359c43"
+    },
+    {
+     "name": "stuffy_smoke_d5_s1001__g27__base",
+     "game_index": 27,
+     "seed": 1028,
+     "turn": 5,
+     "wins_sha256": "25fdd34df2117b2c1a200de6722849107c9ab1d30719817b045ff493051104e3"
+    }
+   ],
+   "provenance_sha256": "b4cfc4534717bf90e2201f64eb52fb82cf4af385cddf08d201501034c1d7aee4",
+   "status_sha256": "3585b5c1eb2fef241a0d620425d40c5d39cbf34a97e1bba61534abefbbba917a"
+  },
+  {
+   "partition": "stuffy-nr",
+   "games": 13,
+   "result": {
+    "rc": 0,
+    "guarded": false,
+    "observed_peak_committed_kib": 98464,
+    "maps_verified": true,
+    "environment_verified": true
+   },
+   "physical_rows": [
+    {
+     "name": "stuffy2hg_regression_d5_s2002__g3__nr",
+     "game_index": 3,
+     "seed": 2005,
+     "turn": 7,
+     "wins_sha256": "321ed88ee49a4c97e61380e40a537b1e79aefb23afda36c89a237846dc3fcb04"
+    },
+    {
+     "name": "stuffy2hg_regression_d5_s2002__g23__nr",
+     "game_index": 23,
+     "seed": 2025,
+     "turn": 4,
+     "wins_sha256": "e5fe7ff82d61ba9d2cefef7f5fb30b37e476d960685ee60c1e84610087a81a81"
+    },
+    {
+     "name": "stuffy2hg_regression_d5_s2002__g73__nr",
+     "game_index": 73,
+     "seed": 2075,
+     "turn": 4,
+     "wins_sha256": "7b362608e0fa1668b34284bf178a2ceaa92cc521a25cca88206fd0e3edcbcee0"
+    },
+    {
+     "name": "stuffy2hg_smoke_d5_s1001__g7__nr",
+     "game_index": 7,
+     "seed": 1008,
+     "turn": 4,
+     "wins_sha256": "1c04b45335dfeb898f7ed99a75b59b136ed2932beb43dde6220e056dfd5ffbd5"
+    },
+    {
+     "name": "stuffy_regression_d3_s2002__g23__nr",
+     "game_index": 23,
+     "seed": 2025,
+     "turn": 5,
+     "wins_sha256": "967eff6dcfc0e0c18387616af925c91de0ad47bdbcab72d527f2e4d8549e15b5"
+    },
+    {
+     "name": "stuffy_regression_d3_s2002__g27__nr",
+     "game_index": 27,
+     "seed": 2029,
+     "turn": 4,
+     "wins_sha256": "e28b719e38afd70007cdc1ae24258a804582494878c293bf34df867db269caf0"
+    },
+    {
+     "name": "stuffy_regression_d5_s2002__g23__nr",
+     "game_index": 23,
+     "seed": 2025,
+     "turn": 4,
+     "wins_sha256": "c8398d9a363462a323a50fa4c5eb206660dc29ffe31ecd1d5f0dc880bfd131e5"
+    },
+    {
+     "name": "stuffy_regression_d5_s2002__g101__nr",
+     "game_index": 101,
+     "seed": 2103,
+     "turn": 4,
+     "wins_sha256": "6da15b5ff7854a68d572a9c66ca37b95d465048b5db26088bdaf2328e5e886ec"
+    },
+    {
+     "name": "stuffy_regression_d5_s3003__g56__nr",
+     "game_index": 56,
+     "seed": 3059,
+     "turn": 5,
+     "wins_sha256": "9a5e65a9d37851a13690da79753ddbc310d281c23c9c675ee081cb054347e9d4"
+    },
+    {
+     "name": "stuffy_regression_d5_s3003__g94__nr",
+     "game_index": 94,
+     "seed": 3097,
+     "turn": 4,
+     "wins_sha256": "d31527adc8be93c5681809f9af5693d13eb0bd7224ede1d182edfd510c597d24"
+    },
+    {
+     "name": "stuffy_regression_d5_s3003__g148__nr",
+     "game_index": 148,
+     "seed": 3151,
+     "turn": 4,
+     "wins_sha256": "35c3aef847c2303b1d60c95fe4b8367b6acbb26ad568dccfb50bea883a319de4"
+    },
+    {
+     "name": "stuffy_smoke_d5_s1001__g7__nr",
+     "game_index": 7,
+     "seed": 1008,
+     "turn": 4,
+     "wins_sha256": "2414bbcf136fada560ea3a8e11d93da8188061d808ab360f87a98d0903359c43"
+    },
+    {
+     "name": "stuffy_smoke_d5_s1001__g27__nr",
+     "game_index": 27,
+     "seed": 1028,
+     "turn": 5,
+     "wins_sha256": "25fdd34df2117b2c1a200de6722849107c9ab1d30719817b045ff493051104e3"
+    }
+   ],
+   "provenance_sha256": "338c0c16badd1f24483c90dfae5b037481b12b2ed746353334e88ce642c49d91",
+   "status_sha256": "6b04a5f9b5eb7930cdaa832cd15e90624fb82b8b523bb3a10095dda347c3a2bb"
+  },
+  {
+   "partition": "stuffy-ns",
+   "games": 13,
+   "result": {
+    "rc": 0,
+    "guarded": false,
+    "observed_peak_committed_kib": 98568,
+    "maps_verified": true,
+    "environment_verified": true
+   },
+   "physical_rows": [
+    {
+     "name": "stuffy2hg_regression_d5_s2002__g3__ns",
+     "game_index": 3,
+     "seed": 2005,
+     "turn": 7,
+     "wins_sha256": "321ed88ee49a4c97e61380e40a537b1e79aefb23afda36c89a237846dc3fcb04"
+    },
+    {
+     "name": "stuffy2hg_regression_d5_s2002__g23__ns",
+     "game_index": 23,
+     "seed": 2025,
+     "turn": 4,
+     "wins_sha256": "e5fe7ff82d61ba9d2cefef7f5fb30b37e476d960685ee60c1e84610087a81a81"
+    },
+    {
+     "name": "stuffy2hg_regression_d5_s2002__g73__ns",
+     "game_index": 73,
+     "seed": 2075,
+     "turn": 4,
+     "wins_sha256": "7b362608e0fa1668b34284bf178a2ceaa92cc521a25cca88206fd0e3edcbcee0"
+    },
+    {
+     "name": "stuffy2hg_smoke_d5_s1001__g7__ns",
+     "game_index": 7,
+     "seed": 1008,
+     "turn": 4,
+     "wins_sha256": "1c04b45335dfeb898f7ed99a75b59b136ed2932beb43dde6220e056dfd5ffbd5"
+    },
+    {
+     "name": "stuffy_regression_d3_s2002__g23__ns",
+     "game_index": 23,
+     "seed": 2025,
+     "turn": 5,
+     "wins_sha256": "967eff6dcfc0e0c18387616af925c91de0ad47bdbcab72d527f2e4d8549e15b5"
+    },
+    {
+     "name": "stuffy_regression_d3_s2002__g27__ns",
+     "game_index": 27,
+     "seed": 2029,
+     "turn": 4,
+     "wins_sha256": "e28b719e38afd70007cdc1ae24258a804582494878c293bf34df867db269caf0"
+    },
+    {
+     "name": "stuffy_regression_d5_s2002__g23__ns",
+     "game_index": 23,
+     "seed": 2025,
+     "turn": 4,
+     "wins_sha256": "c8398d9a363462a323a50fa4c5eb206660dc29ffe31ecd1d5f0dc880bfd131e5"
+    },
+    {
+     "name": "stuffy_regression_d5_s2002__g101__ns",
+     "game_index": 101,
+     "seed": 2103,
+     "turn": 4,
+     "wins_sha256": "6da15b5ff7854a68d572a9c66ca37b95d465048b5db26088bdaf2328e5e886ec"
+    },
+    {
+     "name": "stuffy_regression_d5_s3003__g56__ns",
+     "game_index": 56,
+     "seed": 3059,
+     "turn": 5,
+     "wins_sha256": "9a5e65a9d37851a13690da79753ddbc310d281c23c9c675ee081cb054347e9d4"
+    },
+    {
+     "name": "stuffy_regression_d5_s3003__g94__ns",
+     "game_index": 94,
+     "seed": 3097,
+     "turn": 4,
+     "wins_sha256": "d31527adc8be93c5681809f9af5693d13eb0bd7224ede1d182edfd510c597d24"
+    },
+    {
+     "name": "stuffy_regression_d5_s3003__g148__ns",
+     "game_index": 148,
+     "seed": 3151,
+     "turn": 4,
+     "wins_sha256": "35c3aef847c2303b1d60c95fe4b8367b6acbb26ad568dccfb50bea883a319de4"
+    },
+    {
+     "name": "stuffy_smoke_d5_s1001__g7__ns",
+     "game_index": 7,
+     "seed": 1008,
+     "turn": 4,
+     "wins_sha256": "2414bbcf136fada560ea3a8e11d93da8188061d808ab360f87a98d0903359c43"
+    },
+    {
+     "name": "stuffy_smoke_d5_s1001__g27__ns",
+     "game_index": 27,
+     "seed": 1028,
+     "turn": 5,
+     "wins_sha256": "25fdd34df2117b2c1a200de6722849107c9ab1d30719817b045ff493051104e3"
+    }
+   ],
+   "provenance_sha256": "322ec57ebbe6ca06ab6ec7d25f18373d15f083a29635f8a9a4c0f9f3cf42844b",
+   "status_sha256": "af751214979e57156d4632c65d88261fe79452351a09bc908ca61096676adda9"
+  },
+  {
+   "partition": "hinata-old",
+   "games": 17,
+   "result": {
+    "rc": 0,
+    "guarded": false,
+    "observed_peak_committed_kib": 462672,
+    "maps_verified": true,
+    "environment_verified": true
+   },
+   "physical_rows": [
+    {
+     "name": "hinata2hg_regression_d5_s2002__g17__old",
+     "game_index": 17,
+     "seed": 2019,
+     "turn": 4,
+     "wins_sha256": "7042efe042aae9f3f3ef88a8e29a593ed6dc7db96c1050aae8f29bbb40216752"
+    },
+    {
+     "name": "hinata2hg_regression_d5_s2002__g45__old",
+     "game_index": 45,
+     "seed": 2047,
+     "turn": 5,
+     "wins_sha256": "6b681a9934e98ae3faf16c0c6e8193274efa0c659faca5edf88b3d9da75297d2"
+    },
+    {
+     "name": "hinata2hg_regression_d5_s2002__g70__old",
+     "game_index": 70,
+     "seed": 2072,
+     "turn": 5,
+     "wins_sha256": "e52b9e825fe1d338822659db800c8b990742210f99098441d409dae937dc738e"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g13__old",
+     "game_index": 13,
+     "seed": 2015,
+     "turn": 5,
+     "wins_sha256": "e6f3f1fe7140213b5279e594aa18f1ccf54173cc8b78ba4c6e1a39cd7baac46f"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g26__old",
+     "game_index": 26,
+     "seed": 2028,
+     "turn": 6,
+     "wins_sha256": "2ceaf8612bbc64ae97655027918f12548b025849bdd120e8fbf30b0778c29bec"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g40__old",
+     "game_index": 40,
+     "seed": 2042,
+     "turn": 5,
+     "wins_sha256": "0a94c2918c85b7cf542e2f3b3842817385e58e129224ea79bce6f93faf5a3f8c"
+    },
+    {
+     "name": "hinata_regression_d3_s2002__g70__old",
+     "game_index": 70,
+     "seed": 2072,
+     "turn": 5,
+     "wins_sha256": "2d632c1723428ff17035ab16e49bd9ebd5729426ceb76567113585d55ca0ae76"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g13__old",
+     "game_index": 13,
+     "seed": 2015,
+     "turn": 5,
+     "wins_sha256": "7a600fd57d979691e4b16fec0a88a488f720d7c9b464b03feb1da8f7c75f4abc"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g26__old",
+     "game_index": 26,
+     "seed": 2028,
+     "turn": 6,
+     "wins_sha256": "2ceaf8612bbc64ae97655027918f12548b025849bdd120e8fbf30b0778c29bec"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g29__old",
+     "game_index": 29,
+     "seed": 2031,
+     "turn": 6,
+     "wins_sha256": "c67188d6165d02cd229d139de2b865f906eae906dbe6d69d838776f6f51c489a"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g70__old",
+     "game_index": 70,
+     "seed": 2072,
+     "turn": 5,
+     "wins_sha256": "2d632c1723428ff17035ab16e49bd9ebd5729426ceb76567113585d55ca0ae76"
+    },
+    {
+     "name": "hinata_regression_d5_s2002__g86__old",
+     "game_index": 86,
+     "seed": 2088,
+     "turn": 5,
+     "wins_sha256": "62a79079ca008eaf0e7ec6ad21586b7f13a359ea75fb68afa4850f533a97ea65"
+    },
+    {
+     "name": "hinata_regression_d5_s3003__g24__old",
+     "game_index": 24,
+     "seed": 3027,
+     "turn": 5,
+     "wins_sha256": "bf2706d164823e352526c48afa07232b6a317caa2d03c584c60872945cf11f75"
+    },
+    {
+     "name": "hinata_regression_d5_s3003__g70__old",
+     "game_index": 70,
+     "seed": 3073,
+     "turn": 4,
+     "wins_sha256": "597017c2a5cfa3976e8ef3d6b09fc0301ac89974943937973ff51fd17aaccc5e"
+    },
+    {
+     "name": "hinata_smoke_d3_s1001__g30__old",
+     "game_index": 30,
+     "seed": 1031,
+     "turn": 5,
+     "wins_sha256": "ce8169bcae51800b76ce77e7fdd631fde251307893ad5ed61e8dc0af39e31484"
+    },
+    {
+     "name": "hinata_smoke_d3_s1001__g39__old",
+     "game_index": 39,
+     "seed": 1040,
+     "turn": 5,
+     "wins_sha256": "9c4bd55daeaf16434529d26564b5c240b20807b0e1e64bb17b16fb5e285b24bc"
+    },
+    {
+     "name": "hinata_smoke_d5_s1001__g39__old",
+     "game_index": 39,
+     "seed": 1040,
+     "turn": 5,
+     "wins_sha256": "9c4bd55daeaf16434529d26564b5c240b20807b0e1e64bb17b16fb5e285b24bc"
+    }
+   ],
+   "provenance_sha256": "27b0323c7463d802a21322dcda30c487d1059a2b1932619396eeb8a1e56bd8cb",
+   "status_sha256": "210b313ba3e0c120a24fba574ecd9f50edc44a21caac69846360f778f56875d2"
+  },
+  {
+   "partition": "stuffy-old",
+   "games": 13,
+   "result": {
+    "rc": 0,
+    "guarded": false,
+    "observed_peak_committed_kib": 97372,
+    "maps_verified": true,
+    "environment_verified": true
+   },
+   "physical_rows": [
+    {
+     "name": "stuffy2hg_regression_d5_s2002__g3__old",
+     "game_index": 3,
+     "seed": 2005,
+     "turn": 7,
+     "wins_sha256": "771650d8d04032eb32354e92663b44470441dd6969f192f1c5f7cc8090fd18b2"
+    },
+    {
+     "name": "stuffy2hg_regression_d5_s2002__g23__old",
+     "game_index": 23,
+     "seed": 2025,
+     "turn": 4,
+     "wins_sha256": "e3c9b5111f12d798e2e04b882e53977cb61f99b0c0d66f14503a205e7d8223a3"
+    },
+    {
+     "name": "stuffy2hg_regression_d5_s2002__g73__old",
+     "game_index": 73,
+     "seed": 2075,
+     "turn": 4,
+     "wins_sha256": "7b362608e0fa1668b34284bf178a2ceaa92cc521a25cca88206fd0e3edcbcee0"
+    },
+    {
+     "name": "stuffy2hg_smoke_d5_s1001__g7__old",
+     "game_index": 7,
+     "seed": 1008,
+     "turn": 4,
+     "wins_sha256": "c57318c5fdfbd75aeb0821155ac0ec38d84bb74609516d05a883f4093d06e44e"
+    },
+    {
+     "name": "stuffy_regression_d3_s2002__g23__old",
+     "game_index": 23,
+     "seed": 2025,
+     "turn": 4,
+     "wins_sha256": "77efb9a78be57e9434fdecb421f52e55f501759aa683b6a0f4cfcd0fddb766da"
+    },
+    {
+     "name": "stuffy_regression_d3_s2002__g27__old",
+     "game_index": 27,
+     "seed": 2029,
+     "turn": 4,
+     "wins_sha256": "e28b719e38afd70007cdc1ae24258a804582494878c293bf34df867db269caf0"
+    },
+    {
+     "name": "stuffy_regression_d5_s2002__g23__old",
+     "game_index": 23,
+     "seed": 2025,
+     "turn": 4,
+     "wins_sha256": "77efb9a78be57e9434fdecb421f52e55f501759aa683b6a0f4cfcd0fddb766da"
+    },
+    {
+     "name": "stuffy_regression_d5_s2002__g101__old",
+     "game_index": 101,
+     "seed": 2103,
+     "turn": 4,
+     "wins_sha256": "83424752d590e409a3da0b6695b09a04d7f1c32781eb296478ec332ca9c8b0d5"
+    },
+    {
+     "name": "stuffy_regression_d5_s3003__g56__old",
+     "game_index": 56,
+     "seed": 3059,
+     "turn": 4,
+     "wins_sha256": "f2ef2b37c15786255811036afbfd81e3194cde36f7ed3c5d0d59f8a9963a7b75"
+    },
+    {
+     "name": "stuffy_regression_d5_s3003__g94__old",
+     "game_index": 94,
+     "seed": 3097,
+     "turn": 4,
+     "wins_sha256": "d31527adc8be93c5681809f9af5693d13eb0bd7224ede1d182edfd510c597d24"
+    },
+    {
+     "name": "stuffy_regression_d5_s3003__g148__old",
+     "game_index": 148,
+     "seed": 3151,
+     "turn": 4,
+     "wins_sha256": "35c3aef847c2303b1d60c95fe4b8367b6acbb26ad568dccfb50bea883a319de4"
+    },
+    {
+     "name": "stuffy_smoke_d5_s1001__g7__old",
+     "game_index": 7,
+     "seed": 1008,
+     "turn": 4,
+     "wins_sha256": "e069f2c9e3733580c3953b9a120d687d5088b00fae872b7550a9a9a372a92fdd"
+    },
+    {
+     "name": "stuffy_smoke_d5_s1001__g27__old",
+     "game_index": 27,
+     "seed": 1028,
+     "turn": 5,
+     "wins_sha256": "83c956f536baf44945a0abac254236d48ce47395d1cefcd9e0f958492dabf23c"
+    }
+   ],
+   "provenance_sha256": "add3e24471ed245d43bdd6bc401243281742ee5212a16e7d13c5af81c1c1a639",
+   "status_sha256": "c79220d1371ece67f842bcbc53b8ae9e8ce7b14d0a4c189dea240326e456e8c0"
+  }
+ ]
+}

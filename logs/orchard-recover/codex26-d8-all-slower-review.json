@@ -1,0 +1,22 @@
+{
+ "utc": "2026-12-14T15:17:40.341401+00:00",
+ "status": "PARENT_REVIEW_REQUIRED_NOT_LAUNCHED",
+ "hashes": {
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/prepare-d8-all-slower.py": "5a8deb7ab68968ac7292b7a78b8f1b8e2fbfde3d7cc0e489587dcf606801a334",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/audit-d8-all-slower.py": "34d47f9fe34d655fba3fcba75674cc7c527b8769257c2a6e32d9704c19538d82",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/followups-d8-all-slower.py": "fd08563964997d2e9bd075855da5746e0db5ace148caaf55df527a43766a6a3e",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/compare-d8-all-slower.py": "ee29063bfd15757f36aa97921ce78c7f5279448282c54dce0bf55c6570c861d1",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower.json": "568aeb1eefde6fb948fcc2acf2e719cc46031b12fe499c04d91458a6cbd1ac23",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower-requirements.json": "3beabfac0a1f146451555369ebf2768c4cd4129e640b224f62305958d93a56b4",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower-coverage.json": "ebcde1b35d7378ea9720d5527d4bd422cb19549703cb790874d2d2cdebfd9e9a",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower-independent-audit.json": "ce4d5ed9f290a9b13d7decda225fd3419f86b83af969bab2d7fedd9f7a46ee04"
+ },
+ "coverage": "all264 aliases, 201d0+63searched including17 2HG; 246 literal d8/b0 proofs; every alias old target, minimum across true duplicates",
+ "key": "deck/profile/cards+sibling hash+stat+presence, effective seed/full index, heads/life/horizon, exact flags, original derived LA/opening policy; original resolved depth/budget separately retained",
+ "semantics": "depth8/budget0/ignore-play-profile only recovery search; all other compared inputs retained. Frozen engine derives LA from depth so d0 false->true inherently. No forced opening or mulligan override. Existing keep/bottom/eval/value attachment unchanged. Original52 manifest/requirements frozen.",
+ "preflight": "NORMAL PASS no engine launched; independent raw264 coverage/input-retention/min-target audit PASS",
+ "command_after_parent_review": "python3 /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/followups-d8-all-slower.py d8 --launch",
+ "normal_comparator": "python3 /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/compare-d8-all-slower.py",
+ "guards": "unchanged r2 exactenv/pidfd/3workers/full32affinity/14GiB aggregate+18GiBinternal+hostreserves/no automatic retry",
+ "quality": "Hinata heldout and census branching FAIL; recovery diagnostic does not waive adoption bars"
+}

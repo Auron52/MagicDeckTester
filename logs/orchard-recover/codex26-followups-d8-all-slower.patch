@@ -1,0 +1,47 @@
+--- approved/followups-r2.py
++++ review/followups-d8-all-slower.py
+@@ -115,8 +115,21 @@
+         return geometry()
+     assert 'DONE rc=0' in (S / 'codex26-census-r2.status').read_text()
+     json.loads((S / 'codex22-census-slower.json').read_text())
+-    jobs = json.loads((S / 'codex22-d8.json').read_text())['jobs']
+-    requirements = json.loads((S / 'codex22-d8-requirements.json').read_text())
++    # Forward all-slower revision: preserve searched-only artifacts and require
++    # complete regenerated coverage of every heldout/tier/census slower alias.
++    all_slower_pins = {'/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/prepare-d8-all-slower.py': '5a8deb7ab68968ac7292b7a78b8f1b8e2fbfde3d7cc0e489587dcf606801a334', '/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower.json': '568aeb1eefde6fb948fcc2acf2e719cc46031b12fe499c04d91458a6cbd1ac23', '/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower-requirements.json': '3beabfac0a1f146451555369ebf2768c4cd4129e640b224f62305958d93a56b4', '/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower-coverage.json': 'ebcde1b35d7378ea9720d5527d4bd422cb19549703cb790874d2d2cdebfd9e9a'}
++    for path, digest in all_slower_pins.items():
++        assert sha(Path(path)) == digest, (path, 'All-slower reviewed input changed')
++    preparer_spec = importlib.util.spec_from_file_location('all_slower_preparer', Q / 'prepare-d8-all-slower.py')
++    preparer = importlib.util.module_from_spec(preparer_spec)
++    preparer_spec.loader.exec_module(preparer)
++    prepared = preparer.verify()
++    coverage = prepared['codex26-d8-all-slower-coverage.json']
++    assert coverage['aliases'] == 264 and coverage['proof_jobs'] == 246
++    assert coverage['counts']['depth0'] == 201 and coverage['counts']['searched'] == 63
++    assert coverage['counts']['2hg_aliases'] == 17
++    jobs = json.loads((S / 'codex26-d8-all-slower.json').read_text())['jobs']
++    requirements = json.loads((S / 'codex26-d8-all-slower-requirements.json').read_text())
+     assert len(jobs) == len({j['name'] for j in jobs}) and set(requirements) == {j['name'] for j in jobs}
+     for j in jobs:
+         assert j['games'] == 1 and j['depth'] == 8 and j['budget_ms'] == 0 and j['ignore_play_profile'] is True
+@@ -254,9 +267,9 @@
+ 
+ def launch(stage):
+     data = check_prerequisites(stage)
+-    directory = S / ('codex26-census-r2' if stage == 'census' else 'codex22-d8')
++    directory = S / ('codex26-census-r2' if stage == 'census' else 'codex26-d8-all-slower')
+     assert not directory.exists(), 'Refuse duplicate immutable followup stage'
+-    status = S / ('codex26-census-r2.status' if stage == 'census' else 'codex22-d8.status')
++    status = S / ('codex26-census-r2.status' if stage == 'census' else 'codex26-d8-all-slower.status')
+     with status.open('a') as out:
+         out.write(datetime.datetime.now(datetime.timezone.utc).isoformat() + ' WAITING_BIG pid=' + str(os.getpid()) + '\n')
+     with (S.parent / 'claude_box.lock').open('w') as lock:
+@@ -267,7 +280,7 @@
+                 for part in data:
+                     run_process(directory / (part['deck'] + '-' + part['arm']), Path(part['manifest']), lock, old=part['arm'] == 'old', census=True)
+             elif data:
+-                run_process(directory, S / 'codex22-d8.json', lock)
++                run_process(directory, S / 'codex26-d8-all-slower.json', lock)
+             else:
+                 directory.mkdir()
+                 (directory / 'w').mkdir()

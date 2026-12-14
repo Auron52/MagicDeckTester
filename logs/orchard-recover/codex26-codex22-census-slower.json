@@ -1,0 +1,270 @@
+[
+ {
+  "row": "hinata2hg_regression_d5_s2002__g45",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 45,
+  "seed": 2047,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_regression_d5_s2002__g45__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 2047,
+   "game_index": 45,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30
+  }
+ },
+ {
+  "row": "hinata_regression_d5_s2002__g29",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 29,
+  "seed": 2031,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": true,
+  "job": {
+   "name": "hinata_regression_d5_s2002__g29__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 2031,
+   "game_index": 29,
+   "budget_ms": 30
+  }
+ },
+ {
+  "row": "hinata2hg_regression_d5_s2002__g45",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 45,
+  "seed": 2047,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_regression_d5_s2002__g45__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 2047,
+   "game_index": 45,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_regression_d5_s2002__g29",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 29,
+  "seed": 2031,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": true,
+  "job": {
+   "name": "hinata_regression_d5_s2002__g29__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 2031,
+   "game_index": 29,
+   "budget_ms": 30,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata2hg_regression_d5_s2002__g45",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 45,
+  "seed": 2047,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_regression_d5_s2002__g45__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 2047,
+   "game_index": 45,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_regression_d5_s2002__g29",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 29,
+  "seed": 2031,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": true,
+  "job": {
+   "name": "hinata_regression_d5_s2002__g29__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 2031,
+   "game_index": 29,
+   "budget_ms": 30,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "stuffy_regression_d3_s2002__g23",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 23,
+  "seed": 2025,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": true,
+  "job": {
+   "name": "stuffy_regression_d3_s2002__g23__base",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1,
+   "seed": 2025,
+   "game_index": 23,
+   "depth": 3,
+   "budget_ms": 10,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "stuffy_regression_d5_s3003__g56",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 56,
+  "seed": 3059,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": true,
+  "job": {
+   "name": "stuffy_regression_d5_s3003__g56__base",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1,
+   "seed": 3059,
+   "game_index": 56,
+   "budget_ms": 20
+  }
+ },
+ {
+  "row": "stuffy_regression_d3_s2002__g23",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 23,
+  "seed": 2025,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": true,
+  "job": {
+   "name": "stuffy_regression_d3_s2002__g23__nr",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1,
+   "seed": 2025,
+   "game_index": 23,
+   "depth": 3,
+   "budget_ms": 10,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "stuffy_regression_d5_s3003__g56",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 56,
+  "seed": 3059,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": true,
+  "job": {
+   "name": "stuffy_regression_d5_s3003__g56__nr",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1,
+   "seed": 3059,
+   "game_index": 56,
+   "budget_ms": 20,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "stuffy_regression_d3_s2002__g23",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 23,
+  "seed": 2025,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": true,
+  "job": {
+   "name": "stuffy_regression_d3_s2002__g23__ns",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1,
+   "seed": 2025,
+   "game_index": 23,
+   "depth": 3,
+   "budget_ms": 10,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "stuffy_regression_d5_s3003__g56",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 56,
+  "seed": 3059,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": true,
+  "job": {
+   "name": "stuffy_regression_d5_s3003__g56__ns",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1,
+   "seed": 3059,
+   "game_index": 56,
+   "budget_ms": 20,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ }
+]
