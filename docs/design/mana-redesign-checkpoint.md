@@ -908,6 +908,30 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   At 21:52 UTC, 4,757 paired chunks (46 complete decks) had nine
   A-later games, and all nine were archived as recovered. The full
   population and older Alchemist first-seed replay are still live.
+- **Second full candidate population complete (2026-12-14 ~22:23 UTC):**
+  the 28-worker engine exited 0 after all 13,800 jobs / 138,000 games.
+  `analyze1017.py` initially found one missing metric because the already
+  identified Dragons 1525724 `[mana-play]` line was embedded after the
+  split `[fd-diverge]` prefix in concurrent stderr. The analyzer now
+  restores exactly that embedded metric from the preserved raw repair
+  record; it requires a finished job and rejects a duplicate game key.
+  All job/game, win, unit, source-input and manifest checks then passed.
+  The independent full archive verifier retained both raw stderr lines,
+  all win/unit files, the complete per-game data and SHA receipt under
+  `bpcomp1057-depth-guard/full-b24-1525000-complete/`.
+  Deck means: **4 better / 64 tie / 1 worse**. Elves −0.022,
+  EldraziDisplacerFlicker −0.004, AccomplishedAlchemist −0.002 and Bruna
+  −0.001; **Dragonstorm +0.002** (two A-later games, no earlier offset).
+  There are 37 A-earlier and 10 A-later games, no lost or newly recovered
+  wins. Within-run A/original CPU is 1.07084; this is not the causal
+  Jumbo budget cost. Twelve FD lines form six games, all in both arms;
+  one stderr repair was required. The first nine A-later games have
+  archived candidate d8/b0 recoveries; NivMizzetCombo 1525603 is the
+  tenth and its exact one-worker d8/b0 replay remains live. The older
+  AccomplishedAlchemist 1523401 d8/b0 replay is also live. The strict
+  per-deck adoption bar fails on Dragonstorm even if Niv recovers, so
+  keep the composite candidate comparison-only and do not change shared
+  defaults/profile/ground truth/ledger.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects

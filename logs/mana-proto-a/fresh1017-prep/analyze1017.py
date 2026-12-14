@@ -4,7 +4,7 @@ Outputs S8/fresh1017/result.json, all-games.json.gz, wall/*.txt and a markdown t
 S8/fresh1017/main69-table.md. Scores: win turn, unwon = 9 (max_turns 8), as in whole651/798.
 """
 from pathlib import Path
-import collections, datetime, gzip, hashlib, json, os, subprocess, sys
+import collections, datetime, gzip, hashlib, json, os, re, subprocess, sys
 
 root = Path(os.environ.get('FRESH_ROOT', '/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a'))
 d = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8') / os.environ.get('FRESH_NAME', 'fresh1017')
@@ -26,6 +26,19 @@ meta = json.loads((d / 'meta.json').read_text())
 assert meta['engine_own_exit'] == 0, meta.get('engine_own_exit')
 jobs = json.loads((d / 'manifest.json').read_text())['jobs']
 stats, rows = mi.read_results(str(d))
+# A concurrent writer can split an FD line around a complete mana-play line.
+# The generic parser only accepts a mana-play prefix at column zero, so restore
+# that one embedded metric from the same raw repair record retained below.
+fd, fd_repairs = read_forecast_divergences(d)
+for repair in fd_repairs:
+    raw = repair['raw_first']
+    assert raw.count('[mana-play] ') == 1, repair
+    metric = raw[raw.index('[mana-play] ') + len('[mana-play] '):]
+    kv = mi.parse_kv(metric)
+    assert re.fullmatch(r'(old|trial)__\S+', kv['job']), repair
+    key = (kv['job'], int(kv['ggi']))
+    assert kv['job'] in rows and key not in stats, repair
+    stats[key] = kv
 assert len(complete_all(jobs, stats, rows)) == len(jobs)
 N = meta['games_per_arm']
 
@@ -77,7 +90,6 @@ for deck, arms in sorted(games.items()):
 
 # Include every attempt. Concurrent stderr writers can split one FD record
 # around a complete mana-play line; preserve the two raw lines as evidence.
-fd, fd_repairs = read_forecast_divergences(d)
 jobs_by_name = {job['name']: job for job in jobs}
 for record in fd:
     job = jobs_by_name[record['job']]

@@ -1,0 +1,8 @@
+[
+  {
+    "file": "batch.err",
+    "first_line": 41094,
+    "raw_first": "[fd-diverge] seed=1525750 job=[mana-play] job=old__Dragons_fresh_c72 gi=4 seed=1525724 lever=0 binds=0 reads=27165 game_ns=349628282 ggi=1525724 wt=8 fp=14601136179527557930 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0",
+    "raw_second": "old__Dragons_fresh_c75 gi=0 realized_win=7 predicted_win=6 proven_at_turn=1 leaf_est=none blind_salt=-1"
+  }
+]

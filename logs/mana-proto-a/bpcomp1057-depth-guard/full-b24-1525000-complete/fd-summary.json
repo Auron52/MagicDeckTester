@@ -1,0 +1,58 @@
+{
+  "lines": 12,
+  "games": 6,
+  "classes": {
+    "both": 6
+  },
+  "interleaving_repairs": 1,
+  "by_game": [
+    {
+      "job_suffix": "Clerics_fresh_c91",
+      "seed": 1525910,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Dragons_fresh_c75",
+      "seed": 1525750,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Gods_fresh_c34",
+      "seed": 1525340,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "MartyrLifegain_fresh_c47",
+      "seed": 1525478,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "NivMizzetCombo_fresh_c71",
+      "seed": 1525719,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "TreasureHunt_fresh_c3",
+      "seed": 1525031,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    }
+  ]
+}

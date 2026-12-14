@@ -1,0 +1,12 @@
+[fd-diverge] seed=1525910 job=trial__Clerics_fresh_c91 gi=0 realized_win=7 predicted_win=6 proven_at_turn=1 leaf_est=6 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1525910 job=old__Clerics_fresh_c91 gi=0 realized_win=7 predicted_win=6 proven_at_turn=1 leaf_est=6 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1525750 job=[mana-play] job=old__Dragons_fresh_c72 gi=4 seed=1525724 lever=0 binds=0 reads=27165 game_ns=349628282 ggi=1525724 wt=8 fp=14601136179527557930 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[fd-diverge] seed=1525750 job=trial__Dragons_fresh_c75 gi=0 realized_win=7 predicted_win=6 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1525340 job=old__Gods_fresh_c34 gi=0 realized_win=9 predicted_win=7 proven_at_turn=5 leaf_est=7 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1525340 job=trial__Gods_fresh_c34 gi=0 realized_win=9 predicted_win=7 proven_at_turn=5 leaf_est=7 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1525031 job=trial__TreasureHunt_fresh_c3 gi=1 realized_win=6 predicted_win=5 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1525031 job=old__TreasureHunt_fresh_c3 gi=1 realized_win=6 predicted_win=5 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1525478 job=old__MartyrLifegain_fresh_c47 gi=8 realized_win=6 predicted_win=5 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1525478 job=trial__MartyrLifegain_fresh_c47 gi=8 realized_win=6 predicted_win=5 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1525719 job=trial__NivMizzetCombo_fresh_c71 gi=9 realized_win=5 predicted_win=4 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1525719 job=old__NivMizzetCombo_fresh_c71 gi=9 realized_win=5 predicted_win=4 proven_at_turn=3 leaf_est=none blind_salt=-1
