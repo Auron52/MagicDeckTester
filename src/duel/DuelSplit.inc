@@ -619,14 +619,17 @@ json AllScalarsOf(const GameState& g)
 // The active side's hand stamps contain private card numbers. Send only the
 // identities already public and the number of hidden entries. This is the same
 // partition used by NcPublicHandStamps when an in-process model is sampled.
-json PublicHandStampsOf(const GameState& s, bool known)
+json PublicHandStampsOf(const GameState& s, bool known, bool reveal_hand)
 {
     json out = json::object();
     if (s.active_player_index != 0) { return out; }
     const Player& p = s.players[0];
+    // A viewer's Telepathy can reveal this hand even when its permanent is
+    // absent from the exporter's battlefield. Match ExportOf's knowledge rule.
+    const bool hand_revealed = known && (reveal_hand || HandRevealed(s, 0));
     std::set<int> hidden;
     for (const Card& c : p.hand)
-    { if (!known || !(c.m_public_known || c.m_is_staged)) { hidden.insert(c.m_number); } }
+    { if (!known || !(hand_revealed || c.m_public_known || c.m_is_staged)) { hidden.insert(c.m_number); } }
     const bool top_known = known && !p.library.empty() && p.library.KnownTopRun() >= 1
                         && p.library.RawAt(0).m_public_known;
     for (std::size_t i = top_known ? 1 : 0; i < p.library.size(); ++i)
@@ -661,7 +664,7 @@ json PublicHandStampsOf(const GameState& s, bool known)
     }
     return out;
 }
-void ApplyPublicHandStamps(GameState& s, const json& j)
+void ApplyPublicHandStamps(GameState& s, const json& j, bool hand_revealed)
 {
     if (j.empty()) { return; }
     const int seq = s.TurnSeq();
@@ -679,7 +682,8 @@ void ApplyPublicHandStamps(GameState& s, const json& j)
         const int held = j.at("held_hidden_n").get<int>();
         if (held < 0 || held > 128) { throw wire::ProtocolGap("hand stamps: hidden count out of range"); }
         std::size_t first_sampled = 0;
-        if (t_nc_known)
+        if (t_nc_known && hand_revealed) { first_sampled = hand.size(); }
+        else if (t_nc_known)
         { while (first_sampled < hand.size() && (hand[first_sampled].m_public_known || hand[first_sampled].m_is_staged)) { ++first_sampled; } }
         for (std::size_t i = first_sampled; i < hand.size() && i < first_sampled + static_cast<std::size_t>(held); ++i)
         {
@@ -775,7 +779,8 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
         // current-turn stamps and other scalar state came from SetupGame.
         if (exp.contains("scalars")) { ApplyStatePatch(tmp.st, exp["scalars"]); }
         if (exp.contains("hand_stamps"))
-        { ApplyPublicHandStamps(tmp.st, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off")); }
+        { ApplyPublicHandStamps(tmp.st, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off"),
+                                e.seat[0].hand_revealed); }
         for (const std::string& f : fid)
         { std::fprintf(stderr, "[fc-diag] job=%s gi=%d fidelity %s\n", cfg.job, cfg.game_index, f.c_str()); }
         if ((diag & 8) && !fid.empty())
@@ -936,8 +941,8 @@ json ExportJsonOf(const Side& s, bool reveal_hand)
     // Both summaries contain only public identities and hidden-entry counts;
     // the responder selects the variant used by its own determinisation.
     json stamps = json::object();
-    stamps["known_off"] = PublicHandStampsOf(s.st, false);
-    stamps["known_on"] = PublicHandStampsOf(s.st, true);
+    stamps["known_off"] = PublicHandStampsOf(s.st, false, reveal_hand);
+    stamps["known_on"] = PublicHandStampsOf(s.st, true, reveal_hand);
     // The raw condemnation count includes declined hidden cards, while the
     // in-process model retains only entries outside the hidden pool.
     scalars["gs"]["m1_hand_n"] = 0;
@@ -1951,7 +1956,8 @@ private:
                                            Y.cfg->deck->mainboard, &fid);
         if (exp.contains("scalars")) { ApplyStatePatch(xs, exp["scalars"]); }   // X's turn state (AllScalarsOf)
         if (exp.contains("hand_stamps"))
-        { ApplyPublicHandStamps(xs, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off")); }
+        { ApplyPublicHandStamps(xs, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off"),
+                                e.seat[0].hand_revealed); }
         // DIAGNOSTIC (MTG_DUEL_REAL_HIDDEN=1, the emulating peer only, never the split): X's REAL hand and library in
         // the scratch -- attributes a peer_fb != inproc difference to the hidden zones' sampled order (or not).
         static const bool s_real_hidden = EnvOn("MTG_DUEL_REAL_HIDDEN");
