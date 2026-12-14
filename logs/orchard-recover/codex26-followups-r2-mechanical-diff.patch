@@ -1,0 +1,117 @@
+--- /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/followups.py
++++ /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/followups-r2.py
+@@ -40,6 +40,26 @@
+     with path.open('a') as out:
+         out.write(json.dumps(row) + '\n')
+     print(json.dumps(row), flush=True)
++
++
++def child_environment_when_published(pid):
++    # Linux closes exec's CLOEXEC pipe before publishing env_start/env_end.
++    # A zero-bound snapshot is not an environment observation. The caller keeps
++    # the exact pidfd waiter and all existing resource guards running meanwhile.
++    proc = Path('/proc') / str(pid)
++    stat = (proc / 'stat').read_text().split(') ', 1)[1].split()
++    env_start, env_end = int(stat[47]), int(stat[48])  # /proc stat fields 50/51
++    if env_start == 0 or env_end <= env_start:
++        return None
++    child_env = {}
++    for item in (proc / 'environ').read_bytes().split(b'\0'):
++        if b'=' not in item:
++            continue
++        key, value = item.decode().split('=', 1)
++        if key.startswith('MTG_') or key in ('LD_PRELOAD', 'MALLOC_CONF'):
++            assert key not in child_env, ('Duplicate child environment key', key)
++            child_env[key] = value
++    return child_env
+ 
+ 
+ def verify_frozen():
+@@ -93,7 +113,7 @@
+         json.loads((S / name).read_text())
+     if stage == 'census':
+         return geometry()
+-    assert 'DONE rc=0' in (S / 'codex22-census.status').read_text()
++    assert 'DONE rc=0' in (S / 'codex26-census-r2.status').read_text()
+     json.loads((S / 'codex22-census-slower.json').read_text())
+     jobs = json.loads((S / 'codex22-d8.json').read_text())['jobs']
+     requirements = json.loads((S / 'codex22-d8-requirements.json').read_text())
+@@ -142,21 +162,10 @@
+         fd = waiter = completion_fd = None
+         waiter_errors = []
+         peak = low = 0
+-        maps_verified = guarded = False
++        maps_verified = guarded = environment_verified = False
+         try:
+             fd = os.pidfd_open(child.pid)
+             assert sorted(os.sched_getaffinity(child.pid)) == sorted(os.sched_getaffinity(0))
+-            raw_child_env = (Path('/proc') / str(child.pid) / 'environ').read_bytes().split(b'\0')
+-            child_env = {}
+-            for item in raw_child_env:
+-                if b'=' not in item:
+-                    continue
+-                key, value = item.decode().split('=', 1)
+-                if key.startswith('MTG_') or key in ('LD_PRELOAD', 'MALLOC_CONF'):
+-                    assert key not in child_env, ('Duplicate child environment key', key)
+-                    child_env[key] = value
+-            assert child_env == meta['environment'], ('Exact child MTG_/allocator environment mismatch', child_env, meta['environment'])
+-            guard.write_json(directory / 'verified-child-environment.json', child_env)
+             (directory / 'engine.pid').write_text(str(child.pid) + '\n')
+             emit(events, 'ENGINE_READY', pid=child.pid)
+             # Each fresh process has an independent exact-PID completion waiter.
+@@ -177,6 +186,13 @@
+             waiter.start()
+             while child.poll() is None:
+                 assert not waiter_errors, ('Completion waiter failed', waiter_errors)
++                if not environment_verified:
++                    child_env = child_environment_when_published(child.pid)
++                    if child_env is not None:
++                        assert child_env == meta['environment'], ('Exact child MTG_/allocator environment mismatch', child_env, meta['environment'])
++                        guard.write_json(directory / 'verified-child-environment.json', child_env)
++                        environment_verified = True
++                        emit(events, 'EXACT_CHILD_ENVIRONMENT_VERIFIED', exact_pid=child.pid)
+                 sample = guard.process_sample(child.pid)
+                 if sample is None:
+                     time.sleep(0.1)
+@@ -204,6 +220,7 @@
+             rc = child.wait()
+             waiter.join()
+             assert not waiter_errors, ('Completion waiter failed', waiter_errors)
++            assert environment_verified, 'No published exact child environment; decline normal evidence'
+             assert maps_verified, 'No verified allocator map; decline normal evidence'
+             if rc == 0:
+                 verify_frozen()
+@@ -228,7 +245,7 @@
+         finally:
+             if fd is not None:
+                 os.close(fd)
+-    guard.write_json(directory / 'result.json', dict(rc=rc, guarded=guarded, observed_peak_committed_kib=peak, maps_verified=maps_verified))
++    guard.write_json(directory / 'result.json', dict(rc=rc, guarded=guarded, observed_peak_committed_kib=peak, maps_verified=maps_verified, environment_verified=environment_verified))
+     (directory / 'DONE').write_text(str(rc) + '\n')
+     emit(events, 'DONE', rc=rc)
+     fcntl.flock(lock, fcntl.LOCK_UN)
+@@ -237,9 +254,9 @@
+ 
+ def launch(stage):
+     data = check_prerequisites(stage)
+-    directory = S / ('codex22-' + stage)
++    directory = S / ('codex26-census-r2' if stage == 'census' else 'codex22-d8')
+     assert not directory.exists(), 'Refuse duplicate immutable followup stage'
+-    status = S / ('codex22-' + stage + '.status')
++    status = S / ('codex26-census-r2.status' if stage == 'census' else 'codex22-d8.status')
+     with status.open('a') as out:
+         out.write(datetime.datetime.now(datetime.timezone.utc).isoformat() + ' WAITING_BIG pid=' + str(os.getpid()) + '\n')
+     with (S.parent / 'claude_box.lock').open('w') as lock:
+--- /workspaces/MagicDeckTester/build/scratch/claude-orchard/compare_codex22_census.py
++++ /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/compare-census-r2.py
+@@ -3,8 +3,8 @@
+ import json, re
+ from pathlib import Path
+ S=Path('/workspaces/MagicDeckTester/build/scratch/claude-orchard')
+-C=S/'codex22-census'
+-assert 'DONE rc=0' in (S/'codex22-census.status').read_text()
++C=S/'codex26-census-r2'
++assert 'DONE rc=0' in (S/'codex26-census-r2.status').read_text()
+ results={}
+ for part in json.loads((S/'codex22-census-partitions.json').read_text()):
+     deck,arm=part['deck'],part['arm']

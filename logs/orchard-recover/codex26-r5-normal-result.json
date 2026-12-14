@@ -1,0 +1,8 @@
+{
+ "rc": 0,
+ "guarded": false,
+ "maps_verified": true,
+ "resume_verified": true,
+ "observed_peak_committed_kib": 13993720,
+ "quality_verdict": "PENDING_COVERAGE_AND_COMPARATORS"
+}

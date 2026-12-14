@@ -1,0 +1,4336 @@
+[
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 0,
+  "seed": 7007,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030
+  }
+ },
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 14,
+  "seed": 7021,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030
+  }
+ },
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 42,
+  "seed": 7049,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030
+  }
+ },
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 0,
+  "seed": 7007,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 14,
+  "seed": 7021,
+  "old_turn": 6,
+  "new_turn": 8,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 42,
+  "seed": 7049,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 0,
+  "seed": 7007,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 14,
+  "seed": 7021,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 42,
+  "seed": 7049,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 0,
+  "seed": 7007,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 14,
+  "seed": 7021,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 42,
+  "seed": 7049,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata2hg_ho_d5_s7007",
+  "candidate": "pay",
+  "reference": "base",
+  "game_index": 14,
+  "seed": 7021,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": true,
+  "job": {
+   "name": "hinata2hg_ho_d5_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "starting_life": 30,
+   "opponent_heads": 2,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 40,
+  "seed": 7047,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 45,
+  "seed": 7052,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 76,
+  "seed": 7083,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 160,
+  "seed": 7167,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 205,
+  "seed": 7212,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 224,
+  "seed": 7231,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 284,
+  "seed": 7291,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 363,
+  "seed": 7370,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 383,
+  "seed": 7390,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 435,
+  "seed": 7442,
+  "old_turn": 7,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 446,
+  "seed": 7453,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 451,
+  "seed": 7458,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 455,
+  "seed": 7462,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 501,
+  "seed": 7508,
+  "old_turn": 6,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 670,
+  "seed": 7677,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 870,
+  "seed": 7877,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 949,
+  "seed": 7956,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 970,
+  "seed": 7977,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 973,
+  "seed": 7980,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 40,
+  "seed": 7047,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 45,
+  "seed": 7052,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 76,
+  "seed": 7083,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 126,
+  "seed": 7133,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 160,
+  "seed": 7167,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 205,
+  "seed": 7212,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 224,
+  "seed": 7231,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 363,
+  "seed": 7370,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 383,
+  "seed": 7390,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 442,
+  "seed": 7449,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 446,
+  "seed": 7453,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 451,
+  "seed": 7458,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 455,
+  "seed": 7462,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 501,
+  "seed": 7508,
+  "old_turn": 6,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 670,
+  "seed": 7677,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 870,
+  "seed": 7877,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 949,
+  "seed": 7956,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 970,
+  "seed": 7977,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 973,
+  "seed": 7980,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 40,
+  "seed": 7047,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 45,
+  "seed": 7052,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 76,
+  "seed": 7083,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 160,
+  "seed": 7167,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 205,
+  "seed": 7212,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 224,
+  "seed": 7231,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 284,
+  "seed": 7291,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 363,
+  "seed": 7370,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 383,
+  "seed": 7390,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 435,
+  "seed": 7442,
+  "old_turn": 7,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 446,
+  "seed": 7453,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 451,
+  "seed": 7458,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 455,
+  "seed": 7462,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 501,
+  "seed": 7508,
+  "old_turn": 6,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 670,
+  "seed": 7677,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 870,
+  "seed": 7877,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 949,
+  "seed": 7956,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 970,
+  "seed": 7977,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 973,
+  "seed": 7980,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 40,
+  "seed": 7047,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 45,
+  "seed": 7052,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 76,
+  "seed": 7083,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 160,
+  "seed": 7167,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 205,
+  "seed": 7212,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 224,
+  "seed": 7231,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 284,
+  "seed": 7291,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 363,
+  "seed": 7370,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 383,
+  "seed": 7390,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 435,
+  "seed": 7442,
+  "old_turn": 7,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 446,
+  "seed": 7453,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 451,
+  "seed": 7458,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 455,
+  "seed": 7462,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 501,
+  "seed": 7508,
+  "old_turn": 6,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 670,
+  "seed": 7677,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 870,
+  "seed": 7877,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 949,
+  "seed": 7956,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 970,
+  "seed": 7977,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 973,
+  "seed": 7980,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "base",
+  "game_index": 126,
+  "seed": 7133,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "base",
+  "game_index": 442,
+  "seed": 7449,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 37,
+  "seed": 9046,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 39,
+  "seed": 9048,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 86,
+  "seed": 9095,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 96,
+  "seed": 9105,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 166,
+  "seed": 9175,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 194,
+  "seed": 9203,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 232,
+  "seed": 9241,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 266,
+  "seed": 9275,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 338,
+  "seed": 9347,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 487,
+  "seed": 9496,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 583,
+  "seed": 9592,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 602,
+  "seed": 9611,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 712,
+  "seed": 9721,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 742,
+  "seed": 9751,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 828,
+  "seed": 9837,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 37,
+  "seed": 9046,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 39,
+  "seed": 9048,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 86,
+  "seed": 9095,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 96,
+  "seed": 9105,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 166,
+  "seed": 9175,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 194,
+  "seed": 9203,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 232,
+  "seed": 9241,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 266,
+  "seed": 9275,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 276,
+  "seed": 9285,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 295,
+  "seed": 9304,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 338,
+  "seed": 9347,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 343,
+  "seed": 9352,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 487,
+  "seed": 9496,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 583,
+  "seed": 9592,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 602,
+  "seed": 9611,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 712,
+  "seed": 9721,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 724,
+  "seed": 9733,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 828,
+  "seed": 9837,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 971,
+  "seed": 9980,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 37,
+  "seed": 9046,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 39,
+  "seed": 9048,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 86,
+  "seed": 9095,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 96,
+  "seed": 9105,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 166,
+  "seed": 9175,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 194,
+  "seed": 9203,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 232,
+  "seed": 9241,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 266,
+  "seed": 9275,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 338,
+  "seed": 9347,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 487,
+  "seed": 9496,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 583,
+  "seed": 9592,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 602,
+  "seed": 9611,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 712,
+  "seed": 9721,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 742,
+  "seed": 9751,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 828,
+  "seed": 9837,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 37,
+  "seed": 9046,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 39,
+  "seed": 9048,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 86,
+  "seed": 9095,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 96,
+  "seed": 9105,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 166,
+  "seed": 9175,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 194,
+  "seed": 9203,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 232,
+  "seed": 9241,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 266,
+  "seed": 9275,
+  "old_turn": 8,
+  "new_turn": -1,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 338,
+  "seed": 9347,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 487,
+  "seed": 9496,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 583,
+  "seed": 9592,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 602,
+  "seed": 9611,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 712,
+  "seed": 9721,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 742,
+  "seed": 9751,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 828,
+  "seed": 9837,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "base",
+  "game_index": 276,
+  "seed": 9285,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "base",
+  "game_index": 295,
+  "seed": 9304,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "base",
+  "game_index": 343,
+  "seed": 9352,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "base",
+  "game_index": 461,
+  "seed": 9470,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "base",
+  "game_index": 724,
+  "seed": 9733,
+  "old_turn": 4,
+  "new_turn": 5,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "base",
+  "game_index": 971,
+  "seed": 9980,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "hinata_ho_d0_s9009__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d3_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 14,
+  "seed": 7021,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d3_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "depth": 3,
+   "budget_ms": 10,
+   "ignore_play_profile": true,
+   "weight": 3010
+  }
+ },
+ {
+  "row": "hinata_ho_d3_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 35,
+  "seed": 7042,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d3_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "depth": 3,
+   "budget_ms": 10,
+   "ignore_play_profile": true,
+   "weight": 3010
+  }
+ },
+ {
+  "row": "hinata_ho_d3_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 35,
+  "seed": 7042,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d3_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "depth": 3,
+   "budget_ms": 10,
+   "ignore_play_profile": true,
+   "weight": 3010,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d3_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 14,
+  "seed": 7021,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d3_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "depth": 3,
+   "budget_ms": 10,
+   "ignore_play_profile": true,
+   "weight": 3010,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d3_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 35,
+  "seed": 7042,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d3_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "depth": 3,
+   "budget_ms": 10,
+   "ignore_play_profile": true,
+   "weight": 3010,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d3_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 14,
+  "seed": 7021,
+  "old_turn": 7,
+  "new_turn": 8,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d3_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "depth": 3,
+   "budget_ms": 10,
+   "ignore_play_profile": true,
+   "weight": 3010,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d3_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 35,
+  "seed": 7042,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d3_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 75,
+   "seed": 7007,
+   "depth": 3,
+   "budget_ms": 10,
+   "ignore_play_profile": true,
+   "weight": 3010,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d5_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 14,
+  "seed": 7021,
+  "old_turn": 6,
+  "new_turn": 8,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d5_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 150,
+   "seed": 7007,
+   "budget_ms": 30,
+   "weight": 5030
+  }
+ },
+ {
+  "row": "hinata_ho_d5_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 106,
+  "seed": 7113,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d5_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 150,
+   "seed": 7007,
+   "budget_ms": 30,
+   "weight": 5030
+  }
+ },
+ {
+  "row": "hinata_ho_d5_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 148,
+  "seed": 7155,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d5_s7007__base",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 150,
+   "seed": 7007,
+   "budget_ms": 30,
+   "weight": 5030
+  }
+ },
+ {
+  "row": "hinata_ho_d5_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 14,
+  "seed": 7021,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d5_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 150,
+   "seed": 7007,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d5_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 106,
+  "seed": 7113,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d5_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 150,
+   "seed": 7007,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d5_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 148,
+  "seed": 7155,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d5_s7007__pay",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 150,
+   "seed": 7007,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d5_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 14,
+  "seed": 7021,
+  "old_turn": 6,
+  "new_turn": 8,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d5_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 150,
+   "seed": 7007,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d5_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 106,
+  "seed": 7113,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d5_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 150,
+   "seed": 7007,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d5_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 148,
+  "seed": 7155,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d5_s7007__nr",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 150,
+   "seed": 7007,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d5_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 14,
+  "seed": 7021,
+  "old_turn": 6,
+  "new_turn": 8,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d5_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 150,
+   "seed": 7007,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d5_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 106,
+  "seed": 7113,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d5_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 150,
+   "seed": 7007,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "hinata_ho_d5_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 148,
+  "seed": 7155,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": true,
+  "job": {
+   "name": "hinata_ho_d5_s7007__ns",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 150,
+   "seed": 7007,
+   "budget_ms": 30,
+   "weight": 5030,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "stuffy_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 416,
+  "seed": 7423,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "stuffy_ho_d0_s7007__base",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "stuffy_ho_d0_s7007",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 873,
+  "seed": 7880,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "stuffy_ho_d0_s7007__base",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "stuffy_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 416,
+  "seed": 7423,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "stuffy_ho_d0_s7007__pay",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "stuffy_ho_d0_s7007",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 873,
+  "seed": 7880,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "stuffy_ho_d0_s7007__pay",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "stuffy_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 416,
+  "seed": 7423,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "stuffy_ho_d0_s7007__nr",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "stuffy_ho_d0_s7007",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 873,
+  "seed": 7880,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "stuffy_ho_d0_s7007__nr",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "stuffy_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 416,
+  "seed": 7423,
+  "old_turn": 5,
+  "new_turn": 6,
+  "searched": false,
+  "job": {
+   "name": "stuffy_ho_d0_s7007__ns",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "stuffy_ho_d0_s7007",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 873,
+  "seed": 7880,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "stuffy_ho_d0_s7007__ns",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1000,
+   "seed": 7007,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "stuffy_ho_d0_s9009",
+  "candidate": "base",
+  "reference": "old",
+  "game_index": 673,
+  "seed": 9682,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "stuffy_ho_d0_s9009__base",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true
+  }
+ },
+ {
+  "row": "stuffy_ho_d0_s9009",
+  "candidate": "pay",
+  "reference": "old",
+  "game_index": 673,
+  "seed": 9682,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "stuffy_ho_d0_s9009__pay",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   }
+  }
+ },
+ {
+  "row": "stuffy_ho_d0_s9009",
+  "candidate": "nr",
+  "reference": "old",
+  "game_index": 673,
+  "seed": 9682,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "stuffy_ho_d0_s9009__nr",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_ROUTE_DEDUP": false,
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ },
+ {
+  "row": "stuffy_ho_d0_s9009",
+  "candidate": "ns",
+  "reference": "old",
+  "game_index": 673,
+  "seed": 9682,
+  "old_turn": 6,
+  "new_turn": 7,
+  "searched": false,
+  "job": {
+   "name": "stuffy_ho_d0_s9009__ns",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 1000,
+   "seed": 9009,
+   "depth": 0,
+   "budget_ms": 0,
+   "ignore_play_profile": true,
+   "flags": {
+    "MTG_ORCHARD_TAP_SAME_STATE": false
+   }
+  }
+ }
+]

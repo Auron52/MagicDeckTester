@@ -1,0 +1,50 @@
+[
+ {
+  "deck": "hinata",
+  "shape": "ALL",
+  "games": 2634,
+  "slower": 56,
+  "faster": 53,
+  "turns": 9
+ },
+ {
+  "deck": "hinata",
+  "shape": "d0",
+  "games": 2000,
+  "slower": 39,
+  "faster": 25,
+  "turns": 17
+ },
+ {
+  "deck": "hinata",
+  "shape": "searched",
+  "games": 634,
+  "slower": 17,
+  "faster": 28,
+  "turns": -8
+ },
+ {
+  "deck": "stuffy",
+  "shape": "ALL",
+  "games": 2610,
+  "slower": 4,
+  "faster": 8,
+  "turns": -9
+ },
+ {
+  "deck": "stuffy",
+  "shape": "d0",
+  "games": 2000,
+  "slower": 2,
+  "faster": 8,
+  "turns": -11
+ },
+ {
+  "deck": "stuffy",
+  "shape": "searched",
+  "games": 610,
+  "slower": 2,
+  "faster": 0,
+  "turns": 2
+ }
+]

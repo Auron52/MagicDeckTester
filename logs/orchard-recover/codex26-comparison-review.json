@@ -1,0 +1,86 @@
+{
+ "utc": "2026-12-14T14:57:16.652490+00:00",
+ "union": {
+  "jobs": 62,
+  "games": 23545,
+  "coverage": "COMPLETE_DISJOINT"
+ },
+ "heldout_bar": [
+  {
+   "deck": "hinata",
+   "net": 12,
+   "turns": 13,
+   "pass_heldout_bar": false
+  },
+  {
+   "deck": "stuffy",
+   "net": -7,
+   "turns": -8,
+   "pass_heldout_bar": true
+  }
+ ],
+ "tier_totals": [
+  {
+   "deck": "hinata",
+   "shape": "ALL",
+   "games": 2634,
+   "slower": 56,
+   "faster": 53,
+   "turns": 9
+  },
+  {
+   "deck": "hinata",
+   "shape": "d0",
+   "games": 2000,
+   "slower": 39,
+   "faster": 25,
+   "turns": 17
+  },
+  {
+   "deck": "hinata",
+   "shape": "searched",
+   "games": 634,
+   "slower": 17,
+   "faster": 28,
+   "turns": -8
+  },
+  {
+   "deck": "stuffy",
+   "shape": "ALL",
+   "games": 2610,
+   "slower": 4,
+   "faster": 8,
+   "turns": -9
+  },
+  {
+   "deck": "stuffy",
+   "shape": "d0",
+   "games": 2000,
+   "slower": 2,
+   "faster": 8,
+   "turns": -11
+  },
+  {
+   "deck": "stuffy",
+   "shape": "searched",
+   "games": 610,
+   "slower": 2,
+   "faster": 0,
+   "turns": 2
+  }
+ ],
+ "slower_aliases": 252,
+ "searched_aliases": 51,
+ "searched_provisional_physical_with_flags": 44,
+ "slower_job_seed_index_turn_checks": "PASS",
+ "quality_adoption": "FAIL_HINATA_HELDOUT; census/d8 diagnostic pending",
+ "files": {
+  "codex22-comparison-slower.json": "722b32fe9c78b06e0080cf7b96abd4c7cea5b2e4b43b8927597f134c9e47fa49",
+  "codex22-tier-slower.json": "7566142160ccd569d3170051753435c80b26daeecb23ac86b52c5eaac3ab055f",
+  "codex22-comparison-totals.json": "f630494c599ea1f08c1d3d779f6ad48606f4634d12c238862252b7d0ddf0dded",
+  "codex22-heldout-bar.json": "731c0dcfbe0a3799028172e41bf7f3ea268c5e8a6a3b6a532fd30ca7f55e0d25",
+  "codex22-tier-totals.json": "597b983fd55d6963bc02a811d9dfff08c7ef0701f164ec7b24863c8271ab1e77",
+  "codex22-tier-unscored.json": "18be7b59bf18ba4c61510a17a73d8d7d27d1b3594933216e3225d7570f840616"
+ },
+ "union_coverage_sha256": "5258452523ddfd89631fefff7fe1136fca317719ef6d1d87e051159c7fb9fd06"
+}

@@ -1,0 +1,1695 @@
+{
+ "utc": "2026-12-14T14:59:14.424038+00:00",
+ "purpose": "Owned tiny sleep startup race diagnostic, no engine/game execution",
+ "commands": 100,
+ "empty": 2,
+ "missing_expected": 2,
+ "records": [
+  {
+   "n": 0,
+   "pid": 149343,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140722631603489",
+   "env_end": "140722631606253",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 1,
+   "pid": 149344,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140724494226721",
+   "env_end": "140724494229485",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 2,
+   "pid": 149345,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140728147297569",
+   "env_end": "140728147300333",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 3,
+   "pid": 149346,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140732990821665",
+   "env_end": "140732990824429",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 4,
+   "pid": 149347,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140721673401633",
+   "env_end": "140721673404397",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 5,
+   "pid": 149348,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140730449081633",
+   "env_end": "140730449084397",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 6,
+   "pid": 149349,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140723498349857",
+   "env_end": "140723498352621",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 7,
+   "pid": 149350,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140737477485857",
+   "env_end": "140737477488621",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 8,
+   "pid": 149352,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140736324261153",
+   "env_end": "140736324263917",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 9,
+   "pid": 149353,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140724815693089",
+   "env_end": "140724815695853",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 10,
+   "pid": 149355,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140734669112609",
+   "env_end": "140734669115373",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 11,
+   "pid": 149356,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140734237783329",
+   "env_end": "140734237786093",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 12,
+   "pid": 149357,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140721427019041",
+   "env_end": "140721427021805",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 13,
+   "pid": 149358,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140731157845281",
+   "env_end": "140731157848045",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 14,
+   "pid": 149359,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140721696802081",
+   "env_end": "140721696804845",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 15,
+   "pid": 149360,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140736173622561",
+   "env_end": "140736173625325",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 16,
+   "pid": 149362,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140723439035681",
+   "env_end": "140723439038445",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 17,
+   "pid": 149364,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140735792907553",
+   "env_end": "140735792910317",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 18,
+   "pid": 149368,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140735866758433",
+   "env_end": "140735866761197",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 19,
+   "pid": 149369,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140721049380129",
+   "env_end": "140721049382893",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 20,
+   "pid": 149371,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140732668392737",
+   "env_end": "140732668395501",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 21,
+   "pid": 149372,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140721511752993",
+   "env_end": "140721511755757",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 22,
+   "pid": 149373,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140732075050273",
+   "env_end": "140732075053037",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 23,
+   "pid": 149374,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140730087232801",
+   "env_end": "140730087235565",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 24,
+   "pid": 149375,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140728711779617",
+   "env_end": "140728711782381",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 25,
+   "pid": 149376,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140724455343393",
+   "env_end": "140724455346157",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 26,
+   "pid": 149377,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140726826779937",
+   "env_end": "140726826782701",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 27,
+   "pid": 149378,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140721028125985",
+   "env_end": "140721028128749",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 28,
+   "pid": 149379,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140724702840097",
+   "env_end": "140724702842861",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 29,
+   "pid": 149380,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140729635157281",
+   "env_end": "140729635160045",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 30,
+   "pid": 149381,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140736220943649",
+   "env_end": "140736220946413",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 31,
+   "pid": 149382,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140735359280417",
+   "env_end": "140735359283181",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 32,
+   "pid": 149383,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140725920339233",
+   "env_end": "140725920341997",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 33,
+   "pid": 149385,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140736569308449",
+   "env_end": "140736569311213",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 34,
+   "pid": 149386,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140735005766945",
+   "env_end": "140735005769709",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 35,
+   "pid": 149387,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140736198833441",
+   "env_end": "140736198836205",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 36,
+   "pid": 149388,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140729225188641",
+   "env_end": "140729225191405",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 37,
+   "pid": 149389,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140723537966369",
+   "env_end": "140723537969133",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 38,
+   "pid": 149390,
+   "raw_bytes": 0,
+   "subset": {},
+   "state": "R",
+   "env_start": "0",
+   "env_end": "0",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 39,
+   "pid": 149391,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140723378050337",
+   "env_end": "140723378053101",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 40,
+   "pid": 149392,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140731070481697",
+   "env_end": "140731070484461",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 41,
+   "pid": 149393,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140729451779361",
+   "env_end": "140729451782125",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 42,
+   "pid": 149394,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140725679809825",
+   "env_end": "140725679812589",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 43,
+   "pid": 149395,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140726630630689",
+   "env_end": "140726630633453",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 44,
+   "pid": 149396,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140730415326497",
+   "env_end": "140730415329261",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 45,
+   "pid": 149397,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140729259877665",
+   "env_end": "140729259880429",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 46,
+   "pid": 149399,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140730864792865",
+   "env_end": "140730864795629",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 47,
+   "pid": 149413,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140736387982625",
+   "env_end": "140736387985389",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 48,
+   "pid": 149417,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140736200774945",
+   "env_end": "140736200777709",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 49,
+   "pid": 149418,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140730093737249",
+   "env_end": "140730093740013",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 50,
+   "pid": 149419,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140729776141601",
+   "env_end": "140729776144365",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 51,
+   "pid": 149420,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140723077432609",
+   "env_end": "140723077435373",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 52,
+   "pid": 149421,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140720623605025",
+   "env_end": "140720623607789",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 53,
+   "pid": 149422,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140734182630689",
+   "env_end": "140734182633453",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 54,
+   "pid": 149423,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140722774533409",
+   "env_end": "140722774536173",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 55,
+   "pid": 149424,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140730038465825",
+   "env_end": "140730038468589",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 56,
+   "pid": 149425,
+   "raw_bytes": 0,
+   "subset": {},
+   "state": "R",
+   "env_start": "0",
+   "env_end": "0",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 57,
+   "pid": 149426,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140727031739681",
+   "env_end": "140727031742445",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 58,
+   "pid": 149427,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140729999439137",
+   "env_end": "140729999441901",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 59,
+   "pid": 149428,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140720505722145",
+   "env_end": "140720505724909",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 60,
+   "pid": 149429,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140732086691105",
+   "env_end": "140732086693869",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 61,
+   "pid": 149430,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140721287075105",
+   "env_end": "140721287077869",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 62,
+   "pid": 149431,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140732910912801",
+   "env_end": "140732910915565",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 63,
+   "pid": 149432,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140724822426913",
+   "env_end": "140724822429677",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 64,
+   "pid": 149433,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140729580479777",
+   "env_end": "140729580482541",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 65,
+   "pid": 149435,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140734471185697",
+   "env_end": "140734471188461",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 66,
+   "pid": 149436,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140735379330337",
+   "env_end": "140735379333101",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 67,
+   "pid": 149437,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140730352452897",
+   "env_end": "140730352455661",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 68,
+   "pid": 149440,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140736524907809",
+   "env_end": "140736524910573",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 69,
+   "pid": 149452,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140737006794017",
+   "env_end": "140737006796781",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 70,
+   "pid": 149457,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140728142210337",
+   "env_end": "140728142213101",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 71,
+   "pid": 149458,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140733407008033",
+   "env_end": "140733407010797",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 72,
+   "pid": 149460,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140727507977505",
+   "env_end": "140727507980269",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 73,
+   "pid": 149462,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140733005018401",
+   "env_end": "140733005021165",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 74,
+   "pid": 149463,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140734688097569",
+   "env_end": "140734688100333",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 75,
+   "pid": 149464,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140725064496417",
+   "env_end": "140725064499181",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 76,
+   "pid": 149465,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140720590271777",
+   "env_end": "140720590274541",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 77,
+   "pid": 149467,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140728376014113",
+   "env_end": "140728376016877",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 78,
+   "pid": 149468,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140734238799137",
+   "env_end": "140734238801901",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 79,
+   "pid": 149469,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140726493607201",
+   "env_end": "140726493609965",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 80,
+   "pid": 149470,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140727809426721",
+   "env_end": "140727809429485",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 81,
+   "pid": 149471,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140720349062433",
+   "env_end": "140720349065197",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 82,
+   "pid": 149472,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140730116433185",
+   "env_end": "140730116435949",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 83,
+   "pid": 149473,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140725009659169",
+   "env_end": "140725009661933",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 84,
+   "pid": 149474,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140736911111457",
+   "env_end": "140736911114221",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 85,
+   "pid": 149475,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140734196401441",
+   "env_end": "140734196404205",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 86,
+   "pid": 149476,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140734409282849",
+   "env_end": "140734409285613",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 87,
+   "pid": 149477,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140727418705185",
+   "env_end": "140727418707949",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 88,
+   "pid": 149478,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140728231195937",
+   "env_end": "140728231198701",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 89,
+   "pid": 149479,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140731103528225",
+   "env_end": "140731103530989",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 90,
+   "pid": 149480,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140726454732065",
+   "env_end": "140726454734829",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 91,
+   "pid": 149481,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140727023609121",
+   "env_end": "140727023611885",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 92,
+   "pid": 149484,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140727235384609",
+   "env_end": "140727235387373",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 93,
+   "pid": 149485,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140722937832737",
+   "env_end": "140722937835501",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 94,
+   "pid": 149486,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140731865646369",
+   "env_end": "140731865649133",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 95,
+   "pid": 149487,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140720525231393",
+   "env_end": "140720525234157",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 96,
+   "pid": 149488,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140731918173473",
+   "env_end": "140731918176237",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 97,
+   "pid": 149489,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140730998977825",
+   "env_end": "140730998980589",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 98,
+   "pid": 149490,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140736260928801",
+   "env_end": "140736260931565",
+   "exe": "/usr/bin/sleep"
+  },
+  {
+   "n": 99,
+   "pid": 149491,
+   "raw_bytes": 2764,
+   "subset": {
+    "MTG_RSS_CAP_GB": "18",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "MTG_BF_CENSUS": "1",
+    "MTG_ROLLOUT_STATS": "1",
+    "MTG_ORCHARD_TAP_SAME_STATE_CENSUS": "1",
+    "MTG_ORCHARD_ROUTE_DEDUP_VERIFY": "1"
+   },
+   "state": "R",
+   "env_start": "140723826418977",
+   "env_end": "140723826421741",
+   "exe": "/usr/bin/sleep"
+  }
+ ]
+}

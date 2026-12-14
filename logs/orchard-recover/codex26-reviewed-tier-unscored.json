@@ -1,0 +1,9 @@
+[
+ {
+  "row": "hinata_regression_d3_s30001",
+  "game_index": 1,
+  "reason": "No pre-Coin GT cell; historical capped row was abandoned",
+  "new_turn": null,
+  "abandoned": true
+ }
+]

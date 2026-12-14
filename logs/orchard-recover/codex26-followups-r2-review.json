@@ -1,0 +1,19 @@
+{
+ "utc": "2026-12-14T15:01:01.530749+00:00",
+ "status": "DRAFT_NOT_LAUNCHED_ROOT_REVIEW_REQUIRED",
+ "failed_original_stage": {
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census/hinata-base/manifest.json": "42e13c7c8624edd36421949ae953903909d4d14b97bc4baecf300483810843fb",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census/hinata-base/out.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census/hinata-base/provenance.json": "3b6dfcb4a2ab358bfec7a66c8b0baf9c235a691c5f8688c20cdc89187c19e53e",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census/hinata-base/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census/hinata-base/monitor-error.json": "fbbdcd515f6ff6b333761210cbccbc84e1149a582756a7d4d4aef122c61edc7a"
+ },
+ "approved_original_followups_sha256": "ad82b4cc50695bb4c4874880a866981448e47a31746a28a904c4bdea980401d7",
+ "revised_followups_sha256": "ce425ab903a54f35f0166810c8289574081b643a35a722d85dd304a6987597cc",
+ "revised_comparator_sha256": "2dd72df536e461c5f79754c5d1bc73118cd351d76c633c9969766ad8ca078d91",
+ "new_census_destination": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-census-r2",
+ "new_census_status": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-census-r2.status",
+ "resource_semantics": "UNCHANGED threeworkers/fullaffinity/sameguard/allocator/equality; wait publication inside guarded loop",
+ "engine_source_semantics": "UNCHANGED_FROZEN",
+ "d8_destination": "UNCHANGED_ABSENT_codex22-d8"
+}

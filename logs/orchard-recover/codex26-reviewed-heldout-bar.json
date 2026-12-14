@@ -1,0 +1,14 @@
+[
+ {
+  "deck": "hinata",
+  "net": 12,
+  "turns": 13,
+  "pass_heldout_bar": false
+ },
+ {
+  "deck": "stuffy",
+  "net": -7,
+  "turns": -8,
+  "pass_heldout_bar": true
+ }
+]

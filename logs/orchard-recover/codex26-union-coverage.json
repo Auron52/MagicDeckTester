@@ -1,0 +1,889 @@
+{
+ "utc": "2026-12-14T14:55:51.890446+00:00",
+ "source": "407fe5c34a3f380e7aff756bad08d78589b62728",
+ "binary_sha256": "5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7",
+ "original_manifest_sha256": "ab2b60e420e274cc2238cc95033bc457a19c4701fd7d9a4bd6a2b4f4d4cf16af",
+ "jobs": 62,
+ "games": 23545,
+ "coverage": "COMPLETE_DISJOINT",
+ "preserved_games": 675,
+ "remaining_jobs_games": 22870,
+ "quality_verdict": "PENDING_STRICT_COMPARATORS",
+ "cpu_census_coverage": "NOT_COMPLETE_FROM_RESUMED_RECORDS; separate fresh census required",
+ "rows": [
+  {
+   "name": "stuffy_ho_d0_s7007__base",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d0_s7007__base.wins",
+     "sha256": "3d5620d103c7e2e7edd5628109cd56c0af4898dafd5abe1ce3f98f594b512157"
+    }
+   ],
+   "receipt": "stuffy_ho_d0_s7007__base: played=1000 avg=5.9680 digest=8656d048a332634b ms=870 units=0 cpu=647"
+  },
+  {
+   "name": "stuffy_ho_d0_s7007__pay",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d0_s7007__pay.wins",
+     "sha256": "3d5620d103c7e2e7edd5628109cd56c0af4898dafd5abe1ce3f98f594b512157"
+    }
+   ],
+   "receipt": "stuffy_ho_d0_s7007__pay: played=1000 avg=5.9680 digest=8656d048a332634b ms=15 units=0 cpu=489"
+  },
+  {
+   "name": "stuffy_ho_d0_s7007__nr",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d0_s7007__nr.wins",
+     "sha256": "3d5620d103c7e2e7edd5628109cd56c0af4898dafd5abe1ce3f98f594b512157"
+    }
+   ],
+   "receipt": "stuffy_ho_d0_s7007__nr: played=1000 avg=5.9680 digest=8656d048a332634b ms=18 units=0 cpu=486"
+  },
+  {
+   "name": "stuffy_ho_d0_s7007__ns",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d0_s7007__ns.wins",
+     "sha256": "3d5620d103c7e2e7edd5628109cd56c0af4898dafd5abe1ce3f98f594b512157"
+    }
+   ],
+   "receipt": "stuffy_ho_d0_s7007__ns: played=1000 avg=5.9680 digest=8656d048a332634b ms=16 units=0 cpu=482"
+  },
+  {
+   "name": "stuffy_ho_d0_s9009__base",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d0_s9009__base.wins",
+     "sha256": "b3ea43f5a9ef7c942c187b73f23f473b7e1a28e26222aa72768884deeaf49138"
+    }
+   ],
+   "receipt": "stuffy_ho_d0_s9009__base: played=1000 avg=5.9340 digest=0c5e1eee93d6b0dd ms=334 units=0 cpu=537"
+  },
+  {
+   "name": "stuffy_ho_d0_s9009__pay",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d0_s9009__pay.wins",
+     "sha256": "b3ea43f5a9ef7c942c187b73f23f473b7e1a28e26222aa72768884deeaf49138"
+    }
+   ],
+   "receipt": "stuffy_ho_d0_s9009__pay: played=1000 avg=5.9340 digest=0c5e1eee93d6b0dd ms=13 units=0 cpu=477"
+  },
+  {
+   "name": "stuffy_ho_d0_s9009__nr",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d0_s9009__nr.wins",
+     "sha256": "b3ea43f5a9ef7c942c187b73f23f473b7e1a28e26222aa72768884deeaf49138"
+    }
+   ],
+   "receipt": "stuffy_ho_d0_s9009__nr: played=1000 avg=5.9340 digest=0c5e1eee93d6b0dd ms=23 units=0 cpu=485"
+  },
+  {
+   "name": "stuffy_ho_d0_s9009__ns",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d0_s9009__ns.wins",
+     "sha256": "b3ea43f5a9ef7c942c187b73f23f473b7e1a28e26222aa72768884deeaf49138"
+    }
+   ],
+   "receipt": "stuffy_ho_d0_s9009__ns: played=1000 avg=5.9340 digest=0c5e1eee93d6b0dd ms=18 units=0 cpu=480"
+  },
+  {
+   "name": "stuffy_ho_d3_s7007__base",
+   "games": 50,
+   "scored_rows": 50,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d3_s7007__base.wins",
+     "sha256": "21d86ca11e2a87984c1f31b97abd6ff6a68b3c5685a27d2079861a258f1cc793"
+    }
+   ],
+   "receipt": "stuffy_ho_d3_s7007__base: played=50 avg=4.4000 digest=d81508e10a3dadf5 ms=3126 units=185657 cpu=3148"
+  },
+  {
+   "name": "stuffy_ho_d3_s7007__pay",
+   "games": 50,
+   "scored_rows": 50,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d3_s7007__pay.wins",
+     "sha256": "21d86ca11e2a87984c1f31b97abd6ff6a68b3c5685a27d2079861a258f1cc793"
+    }
+   ],
+   "receipt": "stuffy_ho_d3_s7007__pay: played=50 avg=4.4000 digest=d81508e10a3dadf5 ms=3116 units=185657 cpu=3141"
+  },
+  {
+   "name": "stuffy_ho_d3_s7007__nr",
+   "games": 50,
+   "scored_rows": 50,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d3_s7007__nr.wins",
+     "sha256": "21d86ca11e2a87984c1f31b97abd6ff6a68b3c5685a27d2079861a258f1cc793"
+    }
+   ],
+   "receipt": "stuffy_ho_d3_s7007__nr: played=50 avg=4.4000 digest=d81508e10a3dadf5 ms=3113 units=185657 cpu=3137"
+  },
+  {
+   "name": "stuffy_ho_d3_s7007__ns",
+   "games": 50,
+   "scored_rows": 50,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d3_s7007__ns.wins",
+     "sha256": "21d86ca11e2a87984c1f31b97abd6ff6a68b3c5685a27d2079861a258f1cc793"
+    }
+   ],
+   "receipt": "stuffy_ho_d3_s7007__ns: played=50 avg=4.4000 digest=d81508e10a3dadf5 ms=3106 units=185657 cpu=3128"
+  },
+  {
+   "name": "stuffy_ho_d5_s7007__base",
+   "games": 150,
+   "scored_rows": 150,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d5_s7007__base.wins",
+     "sha256": "d0da638571f6fe0665fb04a86a4de846323f55e8ba9f9fbcd9658cf6c22dea5d"
+    }
+   ],
+   "receipt": "stuffy_ho_d5_s7007__base: played=150 avg=4.4133 digest=83e5b13a96982e53 ms=20354 units=1105851 cpu=20090"
+  },
+  {
+   "name": "stuffy_ho_d5_s7007__pay",
+   "games": 150,
+   "scored_rows": 150,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d5_s7007__pay.wins",
+     "sha256": "d0da638571f6fe0665fb04a86a4de846323f55e8ba9f9fbcd9658cf6c22dea5d"
+    }
+   ],
+   "receipt": "stuffy_ho_d5_s7007__pay: played=150 avg=4.4133 digest=83e5b13a96982e53 ms=19435 units=1105851 cpu=19511"
+  },
+  {
+   "name": "stuffy_ho_d5_s7007__nr",
+   "games": 150,
+   "scored_rows": 150,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d5_s7007__nr.wins",
+     "sha256": "d0da638571f6fe0665fb04a86a4de846323f55e8ba9f9fbcd9658cf6c22dea5d"
+    }
+   ],
+   "receipt": "stuffy_ho_d5_s7007__nr: played=150 avg=4.4133 digest=83e5b13a96982e53 ms=19341 units=1105851 cpu=19418"
+  },
+  {
+   "name": "stuffy_ho_d5_s7007__ns",
+   "games": 150,
+   "scored_rows": 150,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_ho_d5_s7007__ns.wins",
+     "sha256": "d0da638571f6fe0665fb04a86a4de846323f55e8ba9f9fbcd9658cf6c22dea5d"
+    }
+   ],
+   "receipt": "stuffy_ho_d5_s7007__ns: played=150 avg=4.4133 digest=83e5b13a96982e53 ms=19379 units=1105851 cpu=19455"
+  },
+  {
+   "name": "stuffy2hg_ho_d5_s7007__base",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy2hg_ho_d5_s7007__base.wins",
+     "sha256": "246c4873f9bfd9feb1f0fa296b9c6b903c32fd71cbc94ae4e0836a1d9a9064d4"
+    }
+   ],
+   "receipt": "stuffy2hg_ho_d5_s7007__base: played=75 avg=4.5333 digest=2d27923fcabc2599 ms=11748 units=665283 cpu=11784"
+  },
+  {
+   "name": "stuffy2hg_ho_d5_s7007__pay",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy2hg_ho_d5_s7007__pay.wins",
+     "sha256": "246c4873f9bfd9feb1f0fa296b9c6b903c32fd71cbc94ae4e0836a1d9a9064d4"
+    }
+   ],
+   "receipt": "stuffy2hg_ho_d5_s7007__pay: played=75 avg=4.5333 digest=2d27923fcabc2599 ms=11193 units=665283 cpu=11230"
+  },
+  {
+   "name": "stuffy2hg_ho_d5_s7007__nr",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy2hg_ho_d5_s7007__nr.wins",
+     "sha256": "246c4873f9bfd9feb1f0fa296b9c6b903c32fd71cbc94ae4e0836a1d9a9064d4"
+    }
+   ],
+   "receipt": "stuffy2hg_ho_d5_s7007__nr: played=75 avg=4.5333 digest=2d27923fcabc2599 ms=11245 units=665283 cpu=11279"
+  },
+  {
+   "name": "stuffy2hg_ho_d5_s7007__ns",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy2hg_ho_d5_s7007__ns.wins",
+     "sha256": "246c4873f9bfd9feb1f0fa296b9c6b903c32fd71cbc94ae4e0836a1d9a9064d4"
+    }
+   ],
+   "receipt": "stuffy2hg_ho_d5_s7007__ns: played=75 avg=4.5333 digest=2d27923fcabc2599 ms=11245 units=665283 cpu=11283"
+  },
+  {
+   "name": "hinata_ho_d0_s7007__base",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d0_s7007__base.wins",
+     "sha256": "bd47f724a3e71174f456e344a19114e1c498cc619d1531547670601029eb0d2a"
+    }
+   ],
+   "receipt": "hinata_ho_d0_s7007__base: played=1000 avg=6.8820 digest=8f136c831469787a ms=2012 units=3 cpu=1278"
+  },
+  {
+   "name": "hinata_ho_d0_s7007__pay",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d0_s7007__pay.wins",
+     "sha256": "16b1ee2e9d15ccda58b743b3353d2b68fb864e63f2d04dffba749f9b2ed70d29"
+    }
+   ],
+   "receipt": "hinata_ho_d0_s7007__pay: played=1000 avg=6.8790 digest=1bc30a5bc434ddb1 ms=464 units=3 cpu=1014"
+  },
+  {
+   "name": "hinata_ho_d0_s7007__nr",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d0_s7007__nr.wins",
+     "sha256": "bd47f724a3e71174f456e344a19114e1c498cc619d1531547670601029eb0d2a"
+    }
+   ],
+   "receipt": "hinata_ho_d0_s7007__nr: played=1000 avg=6.8820 digest=8f136c831469787a ms=455 units=3 cpu=997"
+  },
+  {
+   "name": "hinata_ho_d0_s7007__ns",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d0_s7007__ns.wins",
+     "sha256": "bd47f724a3e71174f456e344a19114e1c498cc619d1531547670601029eb0d2a"
+    }
+   ],
+   "receipt": "hinata_ho_d0_s7007__ns: played=1000 avg=6.8820 digest=8f136c831469787a ms=456 units=3 cpu=991"
+  },
+  {
+   "name": "hinata_ho_d0_s9009__base",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d0_s9009__base.wins",
+     "sha256": "5844f22b7cd4cbe2545e1aa302cbe92a2d5834d111c2528e4491b1fb6c8863a6"
+    }
+   ],
+   "receipt": "hinata_ho_d0_s9009__base: played=1000 avg=6.8500 digest=b9a3b7081b1ba1aa ms=1493 units=7 cpu=1244"
+  },
+  {
+   "name": "hinata_ho_d0_s9009__pay",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d0_s9009__pay.wins",
+     "sha256": "993325d0a588fb313e3993538150f9bea47a6be9586eb50ecdd4836fa50e2a92"
+    }
+   ],
+   "receipt": "hinata_ho_d0_s9009__pay: played=1000 avg=6.8520 digest=9d6ddbd21fa6854c ms=613 units=6 cpu=1136"
+  },
+  {
+   "name": "hinata_ho_d0_s9009__nr",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d0_s9009__nr.wins",
+     "sha256": "5844f22b7cd4cbe2545e1aa302cbe92a2d5834d111c2528e4491b1fb6c8863a6"
+    }
+   ],
+   "receipt": "hinata_ho_d0_s9009__nr: played=1000 avg=6.8500 digest=b9a3b7081b1ba1aa ms=537 units=7 cpu=1054"
+  },
+  {
+   "name": "hinata_ho_d0_s9009__ns",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d0_s9009__ns.wins",
+     "sha256": "5844f22b7cd4cbe2545e1aa302cbe92a2d5834d111c2528e4491b1fb6c8863a6"
+    }
+   ],
+   "receipt": "hinata_ho_d0_s9009__ns: played=1000 avg=6.8500 digest=b9a3b7081b1ba1aa ms=539 units=7 cpu=1068"
+  },
+  {
+   "name": "hinata_ho_d3_s7007__base",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d3_s7007__base.wins",
+     "sha256": "7cae9a7b6513ce255cb70ea3e9a69fe044a0a2533e1e55e6688b02be83a181d6"
+    }
+   ],
+   "receipt": "hinata_ho_d3_s7007__base: played=75 avg=5.4667 digest=a952f9362adc3f7c ms=155761 units=2921785 cpu=155513"
+  },
+  {
+   "name": "hinata_ho_d3_s7007__pay",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d3_s7007__pay.wins",
+     "sha256": "4d53ec7932a3e579f00cd104e900ede0b06e8bb11cb355ec70d21af3c251d068"
+    }
+   ],
+   "receipt": "hinata_ho_d3_s7007__pay: played=75 avg=5.4533 digest=6180de9bd271b006 ms=160859 units=3255513 cpu=160880"
+  },
+  {
+   "name": "hinata_ho_d3_s7007__nr",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d3_s7007__nr.wins",
+     "sha256": "dfef35257772928f086b72d16e37889b21f5ee56474816df0c86a732a8e3bcc1"
+    }
+   ],
+   "receipt": "hinata_ho_d3_s7007__nr: played=75 avg=5.4667 digest=8fc8be39c525bb45 ms=155941 units=2918117 cpu=155964"
+  },
+  {
+   "name": "hinata_ho_d3_s7007__ns",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d3_s7007__ns.wins",
+     "sha256": "dfef35257772928f086b72d16e37889b21f5ee56474816df0c86a732a8e3bcc1"
+    }
+   ],
+   "receipt": "hinata_ho_d3_s7007__ns: played=75 avg=5.4667 digest=8fc8be39c525bb45 ms=155450 units=2918117 cpu=155468"
+  },
+  {
+   "name": "hinata_ho_d5_s7007__base",
+   "games": 150,
+   "scored_rows": 150,
+   "abandoned": [],
+   "source": "preserved",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex23-validation-r2/w/hinata_ho_d5_s7007__base.wins",
+     "sha256": "b48920cab976523f51086cebc55758ef0683cc79f3506c7ad947e92a6d33fa60"
+    }
+   ],
+   "receipt": "hinata_ho_d5_s7007__base: played=150 avg=5.4733 digest=eb040be9a9921125 ms=1497666 units=15343054 cpu=1480154"
+  },
+  {
+   "name": "hinata_ho_d5_s7007__pay",
+   "games": 150,
+   "scored_rows": 150,
+   "abandoned": [],
+   "source": "preserved",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex23-validation-r3/w/hinata_ho_d5_s7007__pay.wins",
+     "sha256": "41a56aafa7d377d218b04a617d44db9feda6a5f5437b63c3054a6831188d2173"
+    }
+   ],
+   "receipt": "hinata_ho_d5_s7007__pay: played=150 avg=5.4667 digest=54e33334ea122078 ms=1432787 units=15666613 cpu=1429733"
+  },
+  {
+   "name": "hinata_ho_d5_s7007__nr",
+   "games": 150,
+   "scored_rows": 150,
+   "abandoned": [],
+   "source": "preserved",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex23-validation-r3/w/hinata_ho_d5_s7007__nr.wins",
+     "sha256": "b051d80560e4138be658e82be4824b5a6c331d7be33e676026c9a2cc0a5165f2"
+    }
+   ],
+   "receipt": "hinata_ho_d5_s7007__nr: played=150 avg=5.4733 digest=947a75e517da31d8 ms=1053827 units=15330695 cpu=1053668"
+  },
+  {
+   "name": "hinata_ho_d5_s7007__ns",
+   "games": 150,
+   "scored_rows": 150,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_ho_d5_s7007__ns.wins",
+     "sha256": "b051d80560e4138be658e82be4824b5a6c331d7be33e676026c9a2cc0a5165f2"
+    }
+   ],
+   "receipt": "hinata_ho_d5_s7007__ns: played=150 avg=5.4733 digest=947a75e517da31d8 ms=869903 units=15330665 cpu=209046"
+  },
+  {
+   "name": "hinata2hg_ho_d5_s7007__base",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "preserved",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-ho/w/hinata2hg_ho_d5_s7007__base.wins",
+     "sha256": "547da413204c89b554c966f816010a7c6ca1c23ed7c7ead7263d15911d0439ec"
+    }
+   ],
+   "receipt": "hinata2hg_ho_d5_s7007__base: played=75 avg=5.3467 digest=7467bc6bede118fc ms=1392751 units=4664242 cpu=1098941"
+  },
+  {
+   "name": "hinata2hg_ho_d5_s7007__pay",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata2hg_ho_d5_s7007__pay.wins",
+     "sha256": "a8122301ec5e73ebab647d53ec764975ccffc493e1851b70b6c967aebaa6ec77"
+    }
+   ],
+   "receipt": "hinata2hg_ho_d5_s7007__pay: played=75 avg=5.3600 digest=927e28fee8842585 ms=549255 units=4580782 cpu=217950"
+  },
+  {
+   "name": "hinata2hg_ho_d5_s7007__nr",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "preserved",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-ho/w/hinata2hg_ho_d5_s7007__nr.wins",
+     "sha256": "547da413204c89b554c966f816010a7c6ca1c23ed7c7ead7263d15911d0439ec"
+    }
+   ],
+   "receipt": "hinata2hg_ho_d5_s7007__nr: played=75 avg=5.3467 digest=7467bc6bede118fc ms=1263686 units=4664242 cpu=993982"
+  },
+  {
+   "name": "hinata2hg_ho_d5_s7007__ns",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "preserved",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex23-validation-r1/w/hinata2hg_ho_d5_s7007__ns.wins",
+     "sha256": "547da413204c89b554c966f816010a7c6ca1c23ed7c7ead7263d15911d0439ec"
+    }
+   ],
+   "receipt": "hinata2hg_ho_d5_s7007__ns: played=75 avg=5.3467 digest=7467bc6bede118fc ms=901639 units=4664242 cpu=859061"
+  },
+  {
+   "name": "stuffy_smoke_d0_s1001",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_smoke_d0_s1001.wins",
+     "sha256": "b79a11ba31a9af8c1231eabe2c8dbd6dea1c23154f722465c7c882d092b00263"
+    }
+   ],
+   "receipt": "stuffy_smoke_d0_s1001: played=1000 avg=5.7870 digest=7168d43da8691f48 ms=151 units=0 cpu=527"
+  },
+  {
+   "name": "stuffy_smoke_d3_s1001",
+   "games": 50,
+   "scored_rows": 50,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_smoke_d3_s1001.wins",
+     "sha256": "3bde1c382ed6549b3aec0c9f4db3447b60ff114771178b8333e245011b29a4d7"
+    }
+   ],
+   "receipt": "stuffy_smoke_d3_s1001: played=50 avg=4.4600 digest=6910482b008add4f ms=4561 units=261327 cpu=4582"
+  },
+  {
+   "name": "stuffy_smoke_d5_s1001",
+   "games": 100,
+   "scored_rows": 100,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_smoke_d5_s1001.wins",
+     "sha256": "240ab145d646cc0fe28d7be0d34accc5675aae5a785f2af0818f437b9affff4f"
+    }
+   ],
+   "receipt": "stuffy_smoke_d5_s1001: played=100 avg=4.5000 digest=9f194a48bad329d8 ms=18175 units=1126255 cpu=18159"
+  },
+  {
+   "name": "stuffy2hg_smoke_d5_s1001",
+   "games": 25,
+   "scored_rows": 25,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy2hg_smoke_d5_s1001.wins",
+     "sha256": "84962ad237ebb621c33ceb282fabb7b744cf0a378f7f90f7b75eab0ea3553e99"
+    }
+   ],
+   "receipt": "stuffy2hg_smoke_d5_s1001: played=25 avg=4.5600 digest=ffc51cc89b9674a1 ms=3883 units=224609 cpu=3895"
+  },
+  {
+   "name": "hinata_smoke_d0_s1001",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_smoke_d0_s1001.wins",
+     "sha256": "63ec2e905b3ad7ab1df50f1168db3099b79db160c08bd4f860459ec349cab43f"
+    }
+   ],
+   "receipt": "hinata_smoke_d0_s1001: played=1000 avg=6.7480 digest=0d7b0b86db832443 ms=1207 units=2 cpu=1366"
+  },
+  {
+   "name": "hinata_smoke_d3_s1001",
+   "games": 50,
+   "scored_rows": 50,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_smoke_d3_s1001.wins",
+     "sha256": "63581165402c9bfdd8dec691e87b2bb7cee38cce60544c44364cd0ae1d1a5051"
+    }
+   ],
+   "receipt": "hinata_smoke_d3_s1001: played=50 avg=5.5000 digest=f65ea6b4fa414098 ms=769306 units=3789357 cpu=769032"
+  },
+  {
+   "name": "hinata_smoke_d5_s1001",
+   "games": 100,
+   "scored_rows": 100,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_smoke_d5_s1001.wins",
+     "sha256": "0c0e1f24d740a3adc848c45b5cf2d6b4896f8becbc3d3777d88b1adf73750269"
+    }
+   ],
+   "receipt": "hinata_smoke_d5_s1001: played=100 avg=5.4100 digest=2d73daf2098237dc ms=3039250 units=13150354 cpu=2536626"
+  },
+  {
+   "name": "hinata2hg_smoke_d5_s1001",
+   "games": 25,
+   "scored_rows": 25,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata2hg_smoke_d5_s1001.wins",
+     "sha256": "aa3634e4ba5bff015f01db99b243addc969dca518d8d90a8a3b284f376f6d986"
+    }
+   ],
+   "receipt": "hinata2hg_smoke_d5_s1001: played=25 avg=5.2800 digest=9f0f11398d0ce00d ms=606034 units=1615303 cpu=605554"
+  },
+  {
+   "name": "stuffy_regression_d0_s2002",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_regression_d0_s2002.wins",
+     "sha256": "24299b7a3af398dd3b6fa54107474ff1d0b572f75ecb1b9e62e4b1770f950940"
+    }
+   ],
+   "receipt": "stuffy_regression_d0_s2002: played=1000 avg=5.8830 digest=c47a5a2907822b44 ms=123 units=0 cpu=512"
+  },
+  {
+   "name": "stuffy_regression_d3_s2002",
+   "games": 50,
+   "scored_rows": 50,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_regression_d3_s2002.wins",
+     "sha256": "cdbb58e1a2392ebad0f1e56c1d453d71e2831bfe65988315af4ce67275364d73"
+    }
+   ],
+   "receipt": "stuffy_regression_d3_s2002: played=50 avg=4.6200 digest=8ef1cee200e9169f ms=7224 units=440518 cpu=7241"
+  },
+  {
+   "name": "stuffy_regression_d5_s2002",
+   "games": 150,
+   "scored_rows": 150,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_regression_d5_s2002.wins",
+     "sha256": "5b2c5ea52804126e867f8b72d40862bab7b205672c81b0ad83807fb1c0fd590e"
+    }
+   ],
+   "receipt": "stuffy_regression_d5_s2002: played=150 avg=4.6533 digest=334309451422d8fa ms=43976 units=2493599 cpu=43786"
+  },
+  {
+   "name": "stuffy_regression_d5_s3003",
+   "games": 150,
+   "scored_rows": 150,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_regression_d5_s3003.wins",
+     "sha256": "98910228b847d3898c8ca103c2d471185a8089a72a323d9539a3bb7906eed621"
+    }
+   ],
+   "receipt": "stuffy_regression_d5_s3003: played=150 avg=4.4333 digest=c7f0b8eee9b5de16 ms=21718 units=1343531 cpu=21585"
+  },
+  {
+   "name": "stuffy2hg_regression_d5_s2002",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy2hg_regression_d5_s2002.wins",
+     "sha256": "e1ac1cc9804e2a3d611f4bf87a3a98cdbc4c20c4f547c3c46b54a4cacc60e2b3"
+    }
+   ],
+   "receipt": "stuffy2hg_regression_d5_s2002: played=75 avg=5.0000 digest=9049a08a6d23b517 ms=42479 units=2231744 cpu=42519"
+  },
+  {
+   "name": "stuffy_regression_d3_s30071",
+   "games": 5,
+   "scored_rows": 5,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_regression_d3_s30071.wins",
+     "sha256": "321065d9ecac9e1b1b7ab7870cb113bf4fa6eb9c5cabf0e3762d2fb1658989e1"
+    }
+   ],
+   "receipt": "stuffy_regression_d3_s30071: played=5 avg=4.2000 digest=7b8fc778562d0195 ms=933 units=37139 cpu=935"
+  },
+  {
+   "name": "stuffy_regression_d5_s30071",
+   "games": 5,
+   "scored_rows": 5,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/stuffy_regression_d5_s30071.wins",
+     "sha256": "321065d9ecac9e1b1b7ab7870cb113bf4fa6eb9c5cabf0e3762d2fb1658989e1"
+    }
+   ],
+   "receipt": "stuffy_regression_d5_s30071: played=5 avg=4.2000 digest=7b8fc778562d0195 ms=452 units=21308 cpu=433"
+  },
+  {
+   "name": "hinata_regression_d3_s30001",
+   "games": 5,
+   "scored_rows": 4,
+   "abandoned": [
+    1
+   ],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_regression_d3_s30001.wins",
+     "sha256": "0a84f34f0518b5a46770818341299e353210bac6b708fd04a74fb6133723f4ff"
+    },
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_regression_d3_s30001.abandoned",
+     "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    }
+   ],
+   "receipt": "hinata_regression_d3_s30001: played=4 avg=5.2500 digest=6a09196e2d2ffe66 ms=56258 units=244315 cpu=56256"
+  },
+  {
+   "name": "hinata_regression_d5_s30001",
+   "games": 5,
+   "scored_rows": 5,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_regression_d5_s30001.wins",
+     "sha256": "f2ec9e6408fd8329d7822225b378e0d5b4313e46dc70e78339e564c61e7eeab4"
+    }
+   ],
+   "receipt": "hinata_regression_d5_s30001: played=5 avg=5.2000 digest=07e0292a1ef07af9 ms=42463 units=2038809 cpu=42434"
+  },
+  {
+   "name": "hinata_regression_d0_s2002",
+   "games": 1000,
+   "scored_rows": 1000,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_regression_d0_s2002.wins",
+     "sha256": "f1b40850a30044b6fc309892e8724eb8490e900122066d23520d067a35154bee"
+    }
+   ],
+   "receipt": "hinata_regression_d0_s2002: played=1000 avg=6.7940 digest=4b333b3f4978e92d ms=1019 units=7 cpu=1181"
+  },
+  {
+   "name": "hinata_regression_d3_s2002",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_regression_d3_s2002.wins",
+     "sha256": "a6890a3bad985cc72b501d2bd8108f18e72dad5be1b105645f5c43e03ec4f246"
+    }
+   ],
+   "receipt": "hinata_regression_d3_s2002: played=75 avg=5.5733 digest=482a96305686949e ms=302661 units=5947683 cpu=302672"
+  },
+  {
+   "name": "hinata_regression_d5_s2002",
+   "games": 150,
+   "scored_rows": 150,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_regression_d5_s2002.wins",
+     "sha256": "2e5137af9c756fd9d140fc440ae3a27a78a47db8a66f512857d4e04e48df7f5a"
+    }
+   ],
+   "receipt": "hinata_regression_d5_s2002: played=150 avg=5.4000 digest=43ddb9f42f7d6f5d ms=1269358 units=15392018 cpu=1268381"
+  },
+  {
+   "name": "hinata_regression_d5_s3003",
+   "games": 150,
+   "scored_rows": 150,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata_regression_d5_s3003.wins",
+     "sha256": "5b3df0acc2af20577e165c698e954a0f50bc853f2718b1fb07d3b78af3612238"
+    }
+   ],
+   "receipt": "hinata_regression_d5_s3003: played=150 avg=5.6133 digest=5a2cf34a7ae5a3c7 ms=1820659 units=14697867 cpu=1819919"
+  },
+  {
+   "name": "hinata2hg_regression_d5_s2002",
+   "games": 75,
+   "scored_rows": 75,
+   "abandoned": [],
+   "source": "r5",
+   "files": [
+    {
+     "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w/hinata2hg_regression_d5_s2002.wins",
+     "sha256": "420e26b9ca8d71d2a178c711600b058f10959752a59d0f4eb7bad4987a99026c"
+    }
+   ],
+   "receipt": "hinata2hg_regression_d5_s2002: played=75 avg=5.3333 digest=748a93409df1b651 ms=886366 units=9454902 cpu=886324"
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "utc": "2026-12-14T15:01:02.764275+00:00",
+ "fire": "owner6_30m_14:59:37",
+ "owner": "ACTIVE_SOLE",
+ "timers": [
+  138594,
+  138595
+ ],
+ "stage": "R5_NORMAL_COMPARISON_HINATA_FAIL_CENSUS_PREEXEC_FAILCLOSED_APPARATUS_REPAIR",
+ "next_action": "rootreview_concrete_revision_then_newfreshcensus",
+ "census_old_source_binary_untouched": true,
+ "memory": {
+  "MemTotal": 24604380,
+  "MemAvailable": 19347392,
+  "SwapFree": 24619388
+ },
+ "pgo_coexistence_advice": "DEFER: census14GiB+PGO3GiB+PGOreserve4GiB=21GiB above current18.57GiBavailable; own4GiBguardlikelyabortsunderworstcasecensusgrowth"
+}

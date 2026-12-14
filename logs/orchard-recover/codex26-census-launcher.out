@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/followups.py", line 283, in <module>
+    launch(args.stage)
+  File "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/followups.py", line 251, in launch
+    run_process(directory / (part['deck'] + '-' + part['arm']), Path(part['manifest']), lock, old=part['arm'] == 'old', census=True)
+  File "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/followups.py", line 158, in run_process
+    assert child_env == meta['environment'], ('Exact child MTG_/allocator environment mismatch', child_env, meta['environment'])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('Exact child MTG_/allocator environment mismatch', {}, {'MTG_RSS_CAP_GB': '18', 'LD_PRELOAD': '/usr/lib/x86_64-linux-gnu/libjemalloc.so.2', 'MTG_BF_CENSUS': '1', 'MTG_ROLLOUT_STATS': '1', 'MTG_ORCHARD_TAP_SAME_STATE_CENSUS': '1', 'MTG_ORCHARD_ROUTE_DEDUP_VERIFY': '1'})
