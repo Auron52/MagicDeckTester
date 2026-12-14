@@ -1,5 +1,40 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R5 merged scout complete; canonical FAST active — 2026-12-14 23:44 UTC
+
+Actual R5 scout normal0 at23:41:06.862548, completion1134 drained0. Floor
+1132s/409rollouts/s/463,432 cell-sides; measured FAST6.3h rough guide vs
+old45.7h, COMPLETE12.6h upper guide before adaptive trimming. User told rough
+generation finish around06:00UTC, validation additional; not a firm ETA.
+Peak2,972,295,168bytes/no guard. Recommend R1 journal removed normally;
+matching probe carries every cell-side into FAST, no scout profile adopted.
+
+HOST native logs/CMC_Burn_mullgen/r5-frozen-scout-bank-20261214/ has9 lossless
+gzip archives, originals/decompressed SHA verified. IndexSHA
+a04d77dd84ef8672635ad121452125a2f522712b003de8a639c1a57d17a02dfa;
+all originals retained and scout inventory unchanged. Actual receipt/log also
+copied there; R3/R4/R5-settings evidence still preserved separately on HOST.
+
+Actual command23:42:14:
+`python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r5-user-buckets/run.py 'CMC Burn' generate --launch`
+Driver265185/start74250732, childSID265243/start74251106, session64104;
+actual whole canonical completion1151 active. R5/CMC_Burn/generate/{receipt,
+phase.log}; sampling native logs/CMC_Burn_mullgen/gen.log. Official PGO/c9/
+0d3/cc85/policyc213/profilece668 fixed, full32/ALONE/same guards. Startup
+CACHE HIT24 pre-merge classes→force-merge17/KcheckOK; all463,432 probe
+cell-sides reused byte-identically.155,884 size7/75,832 smaller comps, fastR30/
+d1b3/H8/default flip_eps0.1. At47s20,480 additional rollouts. No candidate.
+
+Helpers forwarded to R5 GENERATE265185/265243/1151/64104; appended gen.log
+is scoped to last settings header, preventing stale R3 progress from leaking
+into R5 status. AST/live audit23:43:16 + ACTIVE goal passes exact identities,
+fresh observers, PRIMARY HTTP200/refclean/frozen trees. Memory1,616,130,048,
+host18,625,220,608/disk10,357,256,192/no guard. Root sole active owner; timers
+root750/shared58 unchanged. Next root23:49:28/separate00:00:28, shared23:53:57/
+separate01:07. No verified closed-host wakeup; retain active turn. Next monitor
+actual canonical terminal and perform R5 HOST adoption preparation/gates;
+no blind retry, source changes, profile/adoption/GT claims or H/S restart.
+
 ## Actual shared ownership and R5 adoption preparation — 2026-12-14 23:30 UTC
 
 Shared actual23:29:02.070384 audited23:29:12 by backup/root23:29:12.780403
