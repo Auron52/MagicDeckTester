@@ -198,3 +198,33 @@ was FULL_SMOKE_RUNNING, own timers and read-only waiter alive, no H/S engine.
 Next owner13:57:58; separate2h14:57:58. Backup actual13:28:58 also acknowledged
 all owners active; its next13:53:57/separate15:07. No closed-host wakeup guarantee.
 Keep current turn active through the unfinished original validation and later gates.
+
+## R4 actual engine startup — 2026-12-14 13:46 UTC
+
+Memory admission passed and guard110082 acquired BIG at13:43:45.526030.
+Actual engine **111075** started13:43:45.526939:
+`$S/mtg-codex23-pgo --batch $S/codex24-validation-r4/manifest.json --resume --threads 4 --game-log-dir $S/codex24-validation-r4/w`.
+Guard status13:43:47 contains RESUME_VERIFIED games=297 jobs=3 and
+JEMALLOC_MAPS_VERIFIED. Actual engine stderr confirms REUSED297 finished games
+across3jobs, no torn/invalid/unreadable/conflicting records. Full measured32CPU
+affinity and actual jemalloc maps independently verified13:46:23. Fourworkers
+remain the explicitly reviewed memory exception; no source/manifest/budget change.
+
+Completion waiter **110081/session6213/observer51** remains live. Additional
+startup/first10minheartbeat waiter **110706/session87990/observer55** actually
+READY13:42:55 and delivered R4_STARTUP_VERIFIED13:43:50. It now waits for the
+first real engine batch heartbeat (~13:53:45); do not claim utilization before
+that receipt. Own62438/39 timers/observer19 verified live; active job registry
+now includes exact engine111075. Shared standby and root notified of actual
+startup. No closed-host wakeup guarantee; turn remains active.
+
+Actual new physical games progressed: smoke gi46/59/75 completed with turn5/5/6.
+At13:46:31 RSS+swap3,293,272KiB, swap0, observedpeak9,306,624KiB; hostavailable
+15,962,220KiB and hostswapfree24,618,108KiB. These are running observations,
+not normalcompletion or a quality verdict. Preserve guard/engine untouched while
+healthy. No automatic retry on guard failure/no forward progress.
+
+Goal ACTIVE,242,632tokens at13:46:24. Finish actual first10minheartbeat/checkpoint
+then arrange fresh same-type rotation near250K with root; task remains unfinished.
+Normalcompletion/postrunfreezecheck, strict union/comparators, fresh census and
+every searched-slower d8 remain required in the exact order above.
