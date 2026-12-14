@@ -65,6 +65,21 @@ keepmodel profile/raw `.json.gz`). It never pushes. Its lines go to the same `ST
 So if the owning session runs out of budget, the remaining work is only: land through `push_queue.py join`
 (full smoke `MTG_PGO=0` under the lease), then watch Windows CI.
 
+## Chain result (2026-12-14)
+
+* **Mulligan: ADOPTED** 08:00 UTC. Keep (exhaustive vs static) -0.0645t (4/4 seed pairs, t -8.6);
+  confounded bottoming -0.0443t (4/4, t -10.2). Its own regression run (visibility only): 2 pass / 5 moved.
+* **Value leaf: NOT ADOPTED** (E.5, USER's call): staged +0.00587t (t +5.0, 1.45x units), nlesc +0.00613t,
+  nlfit +0.01313t, emul +0.00350t (0.91x units) -- all notably worse. Staged model stays in
+  `logs/eval/Creatureless Burn.value.STAGED.json`. E.8 sparse ladder: net +1 turn (1 game of 4000, seed 7715000
+  gi 397 T5->T6) -- a RESIDUAL LOSER the rules say to root-cause (owed, small).
+* Follower committed the artifacts; rebased onto origin 09b4c75b7 (conflicts with origin's Semblance Anvil imprint
+  in main.cpp / index.html resolved: one shared `imprinted_card` field, Anvil and Scepter each fill their own row).
+* Overnight d5 play rows resized 300 -> 425 (Hinata's floor, keep-table adoption). Detached GT run
+  `logs/creaturelessburn_land/gt.sh` (PID file `pid`, `STATUS`, `DONE`): Release build, then deck-scoped
+  smoke / regression / overnight, NO accept. Next: read audits, accept each tier with the same `--deck=`,
+  commit GT, `push_queue.py join`, smoke under the lease (`landing_scope.py`), land, watch Windows CI.
+
 ## Next steps
 
 1. When the chain is DONE: commit the adopted mulligan / value-leaf artifacts locally, report verdicts.
