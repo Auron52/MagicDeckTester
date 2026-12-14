@@ -1,0 +1,50 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "turn": 7,
+  "resume_at": "main1",
+  "on_the_play": true,
+  "opponent_life": 20,
+  "legacy_passive_opponent_lands": true,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Island"
+    },
+    {
+      "name": "Island"
+    },
+    {
+      "name": "Island"
+    }
+  ],
+  "lands_played_this_turn": 1,
+  "hand": [
+    "Semblance Anvil",
+    "Semblance Anvil",
+    "Capsize"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 8,
+  "expect_menu": [
+    {
+      "summary_contains": "cast: Semblance Anvil, Semblance Anvil",
+      "count": 0
+    },
+    {
+      "summary_contains": "Semblance Anvil",
+      "count": 1
+    }
+  ],
+  "comment": "Two Anvils, ONE instant (Capsize): a plan casting both Anvils would enter the second imprinting nothing (perf5/g3 g118, seed 22118 T7: both Anvil casts carried Capsize #15; the first exiled it, the second entered blank). SubsetOverclaimsAnvilImprints rejects it, so only the one-Anvil cast is offered. USER ruling 2026-12-14: \"Let's disable any non-instant imprint and the cast of Semblance Anvil when we have none.\" (analysis-Buyback.md PERF part 6)"
+}

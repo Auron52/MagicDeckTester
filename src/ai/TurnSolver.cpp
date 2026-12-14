@@ -27730,6 +27730,41 @@ static bool SubsetOverclaimsSacCostVictims(const GameState& state,
 // same-plan creature-then-Blaze line is reachable. Reject a subset that chose
 // one of those future targets without also selecting its cast. Otherwise the
 // viewer offers a Blaze-only plan that cannot legally be cast (CR 601.2c).
+// ---- SEMBLANCE ANVIL: ONE IMPRINT CARD PER ANVIL (USER 2026-12-14, analysis-Buyback.md PERF part 6) ----------------
+// Each Anvil cast in a plan carries its imprint as a hand card number (chosen_x > 0), enumerated on the PRE-plan hand.
+// Two Anvils of one plan can therefore both name the same card: perf5/g3 g118 (seed 22118) cast Anvil #34 and #36 on T7
+// both imprinting Capsize #15, the only instant in hand; the first exiled it and the second entered imprinting NOTHING
+// ({3} for a blank Anvil, the option the USER rules out: "Let's disable any non-instant imprint and the cast of
+// Semblance Anvil when we have none."). A subset is IMPOSSIBLE as planned when, for some card name, its Anvil casts
+// imprint that name more times than the hand holds it: the surplus Anvil cannot imprint what it planned to. (Within a
+// name, any copy will do -- the resolution takes another copy of the same name when the exact number has gone -- so the
+// count, not the number, is the test, and two Anvils on two Capsizes stay legal.) Correctness, not a narrowing: the plan
+// with the second Anvil dropped is enumerated too. Inert without two Anvil imprint candidates -> byte-identical.
+static bool SubsetOverclaimsAnvilImprints(const GameState& state, const std::vector<Action>& cands,
+                                          const std::vector<int>& sel)
+{
+    const std::vector<Card>& hand = state.ActivePlayer().hand;
+    InternedName names[8]; int claims[8]; int n = 0;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || !a.def->params.anvil_imprint_nonland
+            || a.chosen_x <= 0) { continue; }
+        InternedName nm{};
+        bool found = false;
+        for (const Card& c : hand) { if (c.m_number == a.chosen_x) { nm = c.m_name; found = true; break; } }
+        if (!found) { return true; }   // the planned imprint card is not in hand at all
+        int k = 0;
+        while (k < n && !(names[k] == nm)) { ++k; }
+        if (k == n) { if (n == 8) { continue; } names[n] = nm; claims[n] = 0; ++n; }
+        if (++claims[k] < 2) { continue; }
+        int held = 0;
+        for (const Card& c : hand) { held += c.m_name == nm; }
+        if (claims[k] > held) { return true; }
+    }
+    return false;
+}
+
 static bool SubsetHasMissingFixedBurnTarget(const GameState& state,
                                             const std::vector<Action>& cands,
                                             const std::vector<int>& sel)
@@ -28639,6 +28674,7 @@ struct SubsetFilterPre
     bool splice            = true;   // SubsetHasIllegalSplice
     bool trick_target      = true;   // SubsetHasMissingTrickTarget
     bool fixed_burn_target = true;   // SubsetHasMissingFixedBurnTarget
+    bool anvil_imprint     = true;   // SubsetOverclaimsAnvilImprints (two or more Anvil imprint candidates)
     bool aura_target       = true;   // SubsetHasUnenabledRestrictedAura, SubsetHasAuraOnUncastCreature
     bool vial              = true;   // the per-charge Vial capacity loop in eval_and_push
     // The TreasurePaySource same-turn MINT-CREDIT block (both walkers). Its whole effect is guarded
@@ -29628,6 +29664,8 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
                          false, false, false, false, false, false, false, false, false };
     p.attach_spell = false;
     p.fixed_burn_target = false;
+    p.anvil_imprint = false;
+    int anvil_imprint_cands = 0;   // SubsetOverclaimsAnvilImprints needs TWO Anvil imprint candidates
     p.equip_onto_piece = false;
     p.vamp_outlet = false;
     p.sac_cost_claims = false;
@@ -29685,6 +29723,8 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
                 if (d != nullptr && SacCreatureCostFoldsByReadiness(d->params)) { p.sac_cost_claims = true; }
                 if (a.face_down == 2)                         { p.morph_fdup = true; }
                 if (a.surge_pending)                          { p.surge = true; }
+                if (d != nullptr && d->params.anvil_imprint_nonland && a.chosen_x > 0
+                    && ++anvil_imprint_cands >= 2)                { p.anvil_imprint = true; }
                 break;
             default: break;
         }
@@ -71827,6 +71867,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // when they are cast (USER 2026-11-10; see the helper). Lockstep twin in the other walker.
         if (pre.sac_cost_claims && SubsetOverclaimsSacCostVictims(state, cands, sel)) { return; }
         if (pre.fixed_burn_target && SubsetHasMissingFixedBurnTarget(state, cands, sel)) { return; }
+        // Reject two Anvils of one plan imprinting one card (USER 2026-12-14; see the helper). Lockstep twin below.
+        if (pre.anvil_imprint && SubsetOverclaimsAnvilImprints(state, cands, sel)) { return; }
         // Reject a Magnetic Theft whose hand Equipment target is not cast by this subset, and a
         // redundant second attach of one battlefield Equipment (see the helper). Lockstep twin in the
         // other walker. Inert without an attach-spell candidate -> byte-identical.
@@ -98149,6 +98191,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         // when they are cast (USER 2026-11-10; see the helper). Lockstep twin in the other walker.
         if (pre.sac_cost_claims && SubsetOverclaimsSacCostVictims(state, cands, sel)) { return; }
         if (pre.fixed_burn_target && SubsetHasMissingFixedBurnTarget(state, cands, sel)) { return; }
+        // Reject two Anvils of one plan imprinting one card (USER 2026-12-14; see the helper). Lockstep twin below.
+        if (pre.anvil_imprint && SubsetOverclaimsAnvilImprints(state, cands, sel)) { return; }
         // Reject a Magnetic Theft whose hand Equipment target is not cast by this subset, and a
         // redundant second attach of one battlefield Equipment (see the helper). Lockstep twin in the
         // other walker. Inert without an attach-spell candidate -> byte-identical.

@@ -17532,6 +17532,26 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         if (target > 0)
         {
             Player& player = state.players[controller];
+            // The planned card is a hand card NUMBER enumerated before the plan ran. When it has already left the hand
+            // (an earlier same-plan Anvil imprinted it) another copy of the SAME NAME is the same choice: take it
+            // rather than enter imprinting nothing (USER 2026-12-14: no blank Anvil). Plans that would need a
+            // copy that does not exist are rejected earlier (SubsetOverclaimsAnvilImprints).
+            bool exact = false;
+            InternedName planned_name{};
+            for (const Card& card : player.hand) { if (card.m_number == target) { exact = true; break; } }
+            if (!exact)
+            {
+                for (const Card& card : state.exile) { if (card.m_number == target) { planned_name = card.m_name; break; } }
+                if (!planned_name.empty())
+                {
+                    for (const Card& card : player.hand)
+                    {
+                        if (card.m_name != planned_name || card.m_number == source_number) { continue; }
+                        target = card.m_number;
+                        break;
+                    }
+                }
+            }
             for (int hi = 0; hi < static_cast<int>(player.hand.size()); ++hi)
             {
                 const CardDefinition* candidate = CardDatabase::Instance().LookupCached(player.hand[hi]);
