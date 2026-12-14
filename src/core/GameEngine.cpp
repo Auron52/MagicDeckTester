@@ -1421,7 +1421,9 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     if (FireBeginCombatAttach(state, state.active_player_index, /*live=*/true))
     { m_ai.DropCommittedLineForCtrlInject(); }
     if (duelhook::TurnOver()) { return; }
-    FireXenagosCombat(state, state.active_player_index);
+    if (FireXenagosCombat(state, state.active_player_index))
+    { m_ai.DropCommittedLineForCtrlInject(); }
+    if (duelhook::TurnOver()) { return; }
     // DUEL WINDOW, BEGINNING OF COMBAT (core/DuelResponseHooks.h, WP10a; null outside a duel side's real turn): after
     // the step's triggers, before attackers are declared (CR 507). The queued plan is stale if the other side acted.
     duelcensus::Note(state, duelcensus::Ev::BeginCombat);   // WP-S0 census (logging only)

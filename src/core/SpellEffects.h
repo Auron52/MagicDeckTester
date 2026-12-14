@@ -30,6 +30,7 @@
 #include "ControlInject.h"             // ctrl_inject's zero_toughness lock (GameState::ctrl_zt; inert when 0)
 #include "CtrlPerms.h"                 // control-mode v5 Q5: our permanents as objects (inert at ctrl_perms == 0)
 #include "DuelHooks.h"                 // duel-side switches (t_land_life, t_vexing_defender); false outside a duel
+#include "DuelResponseHooks.h"         // S1 inline-trigger descriptors (null outside a duel real turn)
 #include "DuelCensus.h"                // WP-S0: the duel priority-point census (logging only; null outside a duel turn)
 #include "../ai/Blocking.h"           // ctrlblock::BlockerPossibleThisTurn (CtrlBlockerPossible; blocking replays only)
 #include <algorithm>
@@ -8202,23 +8203,30 @@ bool FireBeginCombatAttach(GameState& state, int controller, bool live);
 // Xenagos, God of Revels: choose another legal creature at the beginning of
 // each combat. The combat target pin is a rank among physical creatures; the
 // Gods deck has no targeted landfall effect sharing this combat rank.
-inline void FireXenagosCombat(GameState& state, int controller, bool live = true)
+// Returns true if a duel priority response changed the board; the live executor then drops its line.
+inline bool FireXenagosCombat(GameState& state, int controller, bool live = true)
 {
-    const std::size_t sources = state.battlefield.size();
-    for (std::size_t i = 0; i < sources; ++i)
+    bool priority_changed = false;
+    // Snapshot each triggered source before any response can erase or move a battlefield slot.
+    std::vector<Card> sources;
+    for (const Permanent& p : state.battlefield)
     {
-        const Permanent& source = state.battlefield[i];
-        if (source.controller_index != controller) { continue; }
-        const CardDefinition* sd = CardDatabase::Instance().LookupCached(source.card);
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* sd = CardDatabase::Instance().LookupCached(p.card);
         if (!sd || !sd->params.xenagos_combat_pump) { continue; }
-        const int source_num = source.card.m_number;
+        sources.push_back(p.card);
+    }
+    for (const Card& source : sources)
+    {
+        const int source_num = source.m_number;
         std::vector<int> legal;
         for (int j = 0; j < static_cast<int>(state.battlefield.size()); ++j)
         {
             const Permanent& target = state.battlefield[static_cast<std::size_t>(j)];
             if (target.controller_index != controller || target.card.m_number == source_num
                 || !(target.card.IsCreature() || target.is_animated)
-                || CreatureHasShroud(target, state)) { continue; }
+                || CreatureHasShroud(target, state)
+                || ProtectedFromSource(target, source.m_color_mask, /*is_spell=*/false)) { continue; }
             legal.push_back(j);
         }
         if (legal.empty()) { continue; }
@@ -8229,9 +8237,40 @@ inline void FireXenagosCombat(GameState& state, int controller, bool live = true
         if (live && g_play_loyalty_chooser && legal.size() > 1)
         {
             const int chosen = (*g_play_loyalty_chooser)(state, controller,
-                source.card.m_name.str(), "gains haste and +X/+X (X = its power)", legal,
+                source.m_name.str(), "gains haste and +X/+X (X = its power)", legal,
                 std::min(rank, static_cast<int>(legal.size()) - 1));
             if (chosen >= 0 && chosen < static_cast<int>(legal.size())) { pick = legal[chosen]; }
+        }
+        const int target_num = state.battlefield[static_cast<std::size_t>(pick)].card.m_number;
+        if (live && duelhook::t_priority != nullptr)
+        {
+            StackEntry object;
+            object.type = StackEntry::EntryType::Triggered;
+            object.source = source;
+            object.controller_index = controller;
+            Target target;
+            target.type = Target::Type::Permanent;
+            target.permanent_index = target_num; // stable card number, as on native cast triggers
+            object.targets.push_back(target);
+            duelhook::PrioritySite site;
+            site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+            site.object = &object;
+            if (duelhook::t_priority(state, site)) { priority_changed = true; }
+            if (duelhook::TurnOver()) { return priority_changed; }
+            // CR 608.2b: if the chosen target left, changed control, ceased being a creature,
+            // or acquired shroud/protection, the whole targeted trigger fails to resolve.
+            pick = -1;
+            for (int j = 0; j < static_cast<int>(state.battlefield.size()); ++j)
+            {
+                const Permanent& current = state.battlefield[static_cast<std::size_t>(j)];
+                if (current.card.m_number != target_num) { continue; }
+                if (current.controller_index == controller && current.card.m_number != source_num
+                    && (current.card.IsCreature() || current.is_animated)
+                    && !CreatureHasShroud(current, state)
+                    && !ProtectedFromSource(current, source.m_color_mask, /*is_spell=*/false)) { pick = j; }
+                break;
+            }
+            if (pick < 0) { continue; }
         }
         Permanent& target = state.battlefield[static_cast<std::size_t>(pick)];
         const int x = std::max(0, CombatPowerOf(target, state));
@@ -8239,6 +8278,7 @@ inline void FireXenagosCombat(GameState& state, int controller, bool live = true
         target.temp_tough_bonus += x;
         target.temp_haste = true;
     }
+    return priority_changed;
 }
 
 inline void PerformAthreosCoinEndStep(GameState& state, int controller)
