@@ -1352,3 +1352,26 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Telepathy agreement process was live at **18 TP / 16 NO** and a two-second `/proc` sample showed one active
   worker thread. The combined-tree Telepathy build reached **192/521** objects. No gate acquired a terminal
   result, so no branch was landed.
+
+## 75. Codex continuation (2026-12-14 15:44 UTC)
+
+* **Cast-trigger target legality has an isolated, pushed WIP** at `wip/duel-cast-trigger-legality`
+  (`c60379152`, source parent `3f5d54dff0ffb52bc347569742cb1eafbb754158`). The shared legal-target
+  predicate now rejects shroud on either controller's permanents, opposing hexproof, and protection from the
+  trigger source. It is used by Ulamog's target chooser and Raggadragga's untap-pump chooser, including their
+  resolution paths. Ulamog's multi-target resolver snapshots legality for all targets before removing the first;
+  a Grove leaving cannot retroactively legalize the second target. The executor and rollout pass source colours
+  through the same functions. Three `ControlInject` callers use the resolver for non-cast, non-target removal;
+  they explicitly bypass the new target check to preserve that separate behaviour.
+* `test_duel_targets.cpp` has focused cases for an own noncreature enchantment shrouded by Sterling Grove,
+  protection from everything, opposing hexproof gained in response, and the Grove/Enchanted Evening two-target
+  snapshot. The WIP is clean and pushed; `git diff --check` passed. **It has not compiled or passed units yet.**
+  `castleg/gate.sh` PID 780906 is queued through `box_lane.sh`, source-pinned to `c60379152`; it will run a
+  Release `mtg`/`mtg-test` build, the focused `Cast triggers:*` units, then all units. Its markers are under
+  `build/scratch/duel/castleg/`. A first watcher was stopped before build admission when a forward-declaration
+  mismatch was caught; the corrected commit and current watcher supersede it.
+* A play-change duel A/B remains required before merging this WIP into S1 or the primary tree. The existing
+  exact-source control binary being built for the S1 identity gate can serve as a baseline only after its
+  provenance check succeeds. At this checkpoint Telepathy agreement still has 18 TP / 16 NO jobs, K4 is
+  **1022/1199** (K8 1198/1199, K1 0), and the combined-tree Telepathy build remains live. None of those are
+  terminal results.
