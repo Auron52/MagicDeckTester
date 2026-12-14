@@ -4,6 +4,30 @@
 
 Objective remains completion of all three threads and their verification before one integrated landing.
 
+Proof-review checkpoint (03:50 UTC): H/S commits `17190838e` and
+`428a91ec765f6a4176fa6024c6ee105dcd08088c` have no additional source blocker
+within their deliberately narrow ordinary-hand, no-breakpoint, no-installed-frame
+domain. Root authorized releasing the source hold for compilation and fresh
+measurements; this is not compiled correctness, adoption, or a performance verdict.
+Unexpected runtime breakpoints can enter canonical continuation search even with
+`bp_choice == -1`. The repair therefore declines installed dirty-node containers,
+line-cache/deferred-walk handoffs, p18 walks/profiles, value/hint maps, collection
+memos and inherited boundary probes before speculative apply. No new exception
+abort was introduced through effect-resolving destructors. Raw positional enum
+memos retain unfolded families; each serving wrapper pays its own proof work.
+All seven lazy families decline equally in compact and materialized delivery.
+Fresh census must demonstrate actual compared/dropped pairs: ordinary searched
+traffic may install these frames and make the repaired folds mostly ineligible.
+
+**Integration obligation owned by root:** the isolated H/S branch predates Triple.
+When reconstructing the combined landing, extend its Orchard foreign-context guard
+for `g_upkeep_response_probe.{target,first_offer,invalid}` and inspect native
+priority/LocalAI context. Explicitly reject Triple physical source variants
+(`free_mana_source_number`, `exile_cast_source_number`, top casts and exile/top
+land choices) unless their equivalence is separately proved. Do not add undefined
+Triple symbols to the isolated H/S branch. Rebuild and rerun combined tests after
+these integration changes; isolated proof tests cannot certify the combined source.
+
 Current execution override (03:34 UTC; supersedes the older all-in-one big-lock
 build description below): root split the still-UNSTARTED build from its pooled
 comparison so testing can advance beside the measured long cost tail.
