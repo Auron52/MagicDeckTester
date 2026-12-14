@@ -1,5 +1,8 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
+CURRENT HANDOFF: [handoff13-codex.md](handoff13-codex.md), 2026-12-14 12:04 UTC.
+All live-state assertions below are historical; R3 guard-stopped, b17 UNKNOWN after IDE reload.
+
 CURRENT LIVE STATE (11:50 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
