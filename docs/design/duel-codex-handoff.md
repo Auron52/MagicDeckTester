@@ -2164,3 +2164,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   unlogged state transition after the draw-step probe. No source-pinned gate
   was edited for this analysis; the existing K, viewer and landing watchers
   remain live without a new terminal verdict.
+
+## 114. Codex continuation (2026-12-14 22:34 UTC)
+
+* **The cold-oracle residual is present in the NO control arm too.** Rerunning
+  the existing strict agreement reporter on both arms of the completed
+  `tpland2/candidate/ag/batch.err` gives oracle/real whole-turn agreement
+  **180/213 TP (84.5%)** and **190/230 NO (82.6%)**. Among informative probes,
+  its `engine:other` class is **29/213 TP (13.6%)** and **35/230 NO (15.2%)**.
+  These are similar rates in the two arms, whereas model/real whole-turn
+  agreement is 146/213 TP versus 16/230 NO. The shared cold-oracle residual
+  does not establish a Telepathy-specific information leak. The
+  arms follow different turns after their decisions diverge, so these counts
+  do not identify the cause or prove the two sets of cases equivalent. The
+  exact next diagnostic remains the fixed-case root/context comparison in
+  section 113; no source-pinned tree was changed.
