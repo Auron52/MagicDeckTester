@@ -1743,3 +1743,28 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   the viewer integration and landing-tree build/identity/smoke/parity gates must still pass before
   landing. Transplant the 7.8.2 design section to the prepared landing tree **after** its pinned
   build/gates finish; do not edit the source-pinned landing worktree while its watchers are live.
+
+## 93. Codex continuation (2026-12-14 19:01 UTC)
+
+* **A Telepathy-only current-primary landing candidate is prepared.** This keeps the validated
+  information fix movable while the viewer's seed-21 route divergence remains unresolved. New
+  worktree `.claude/worktrees/duel-telepathy-primary-landing`, branch
+  `wip/duel-telepathy-primary-landing`, is pushed at single-parent commit **`8d9fe6db4`** on
+  primary `b10ee854f`. `git merge --squash` of `wip/duel-telepathy-on-feature` onto that primary
+  produced tree `3a1f505303874d7007784facfba9b788c51cbd70`, exactly the prior read-only
+  `git merge-tree --write-tree` result. The final candidate also includes the new 7.8.2 K4
+  design section from `da1467c3d`; its tree is `1f885a81029c1ee4414bb51e19e99a9976ec38b7`.
+  `git diff --check` passed and the worktree was clean after push. The Telepathy source package's
+  `candidate/full.ALL.DONE`, full units, 52-job comparison, 36-job agreement, strict verifier,
+  and paired report all have successful terminal markers on its original source tree.
+* The **new-tree landing gate is queued, not passed**: `build/scratch/duel/tpprimary/gate.sh`
+  PID **911678** (child lane waiter PID **911757**) pins that commit/tree, clean code, card JSON
+  hash, and three exact manifests. It will run Release `mtg`/`mtg-test` build, all units, 23-job
+  goldfish/control `.wins` identity, 21-job non-Telepathy duel `.wins`/`[duel]` identity, and
+  four Telepathy split/in-process pairs with zero channel gaps and matching forecasts. The
+  manifests and strict verifiers were copied from the prepared combined landing gate;
+  `py_compile`, shell syntax and all three historical-fixture comparisons passed. Results
+  will be `tpprimary/{build.DONE,units.DONE,identity/verify.DONE,on/verify.DONE,
+  parity/verify.DONE,ALL.DONE}` or `tpprimary/STOPPED`. No primary landing or viewer restart
+  follows until these exact-tree results are reviewed. The combined Telepathy/viewer candidate
+  remains separately queued and source-pinned for its own integration and route checks.
