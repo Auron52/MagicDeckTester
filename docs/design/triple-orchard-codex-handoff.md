@@ -1,5 +1,19 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Initial sample coverage complete — 2026-12-14 21:28 UTC
+
+Actual8401s native monitor: all2,454,776 seven-card sides sampled at the
+minimum, sub844,866/844,866 (100%), rollsub844,866, roll7=2,523,902 with
+spec7=69,153, frozen0, subwave0x0, idle0%; overall phase remains floor.
+This completes initial coverage, not bottoming convergence, fixed refs,
+seven-card refinement, canonical validation or adoption. Candidate remains
+absent. Journal3299643/183s since write while speculative work proceeds;
+do not infer a hang or lost work from this alone. No terminal/error/guard.
+Read-only v2 1057 completed normally on sub-floor completion; actual canonical
+completion944 remains active, sole generator212981/213060 unchanged. Root
+retains active turn; next root21:53:28/22:00:28, shared21:48:57/23:07.
+No native/input changes or second engine/compiler.
+
 ## Current owner checkpoint — 2026-12-14 21:25 UTC
 
 Actual shared21:24:01.283493/rootSTATUS21:24:28.300993 audited together
