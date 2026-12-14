@@ -104723,7 +104723,37 @@ static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_com
         const TurnSolver::Plan n = norm(plans[i]);
         for (std::size_t j : it->second)
         {
-            if (!(norm(plans[j]) == n)) { continue; }
+            const TurnSolver::Plan other = norm(plans[j]);
+            // DEFAULT OFF; print-only diagnosis of exact pairs the same-state fold cannot yet prove.
+            static const int trace_limit = EnvInt("MTG_ORCHARD_SAME_STATE_NEAR", 0);
+            static std::atomic<int> trace_count{0};
+            const bool trace = trace_limit > 0 && trace_count.load() < trace_limit;
+            if (!(other == n))
+            {
+                if (trace && trace_count.fetch_add(1) < trace_limit)
+                {
+                    std::string fields;
+                    if (other.actions.size() == n.actions.size())
+                    {
+                        for (std::size_t k = 0; k < n.actions.size(); ++k)
+                        {
+                            const Action& x = other.actions[k];
+                            const Action& y = n.actions[k];
+                            if (x == y) { continue; }
+                            fields += y.card_name.str() + ":";
+#define ORCH_SS_ACTION(f) if (!(x.f == y.f)) { fields += #f " "; }
+                            ORCH_ACTION_FIELDS(ORCH_SS_ACTION)
+#undef ORCH_SS_ACTION
+                        }
+                    }
+                    TurnSolver::Plan m = n;
+                    m.actions = other.actions;
+                    if (!(m == other)) { fields += "planfield "; }
+                    std::fprintf(stderr, "[orchard-same-state-near] turn=%d plan fields=%s\n",
+                                 state.turn_number, fields.c_str());
+                }
+                continue;
+            }
             orchsamestate::compared.fetch_add(1, std::memory_order_relaxed);
             auto bj = bare_board.find(j);
             if (bj == bare_board.end())
@@ -104737,6 +104767,17 @@ static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_com
             ApplyPlanDirect(a, plans[i], is_pre_combat);
             for (Permanent& q : a.battlefield) { q.mana_flex = 0; }
             if (boardid::BoardsEqual(a, bj->second)) { drop[i] = 1; ++ndrop; break; }
+            if (trace && trace_count.fetch_add(1) < trace_limit)
+            {
+                const GameState& x = a;
+                const GameState& y = bj->second;
+                std::string fields;
+#define ORCH_SS_BOARD(f) if (!(x.f == y.f)) { fields += #f " "; }
+                ORCH_GS_FIELDS(ORCH_SS_BOARD)
+#undef ORCH_SS_BOARD
+                std::fprintf(stderr, "[orchard-same-state-near] turn=%d board fields=%s\n",
+                             state.turn_number, fields.c_str());
+            }
         }
     }
     if (ndrop == 0) { return; }
@@ -104847,9 +104888,19 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& sta
         }
     }
     static const bool s_route_verify = EnvOn("MTG_ORCHARD_ROUTE_DEDUP_VERIFY");
+    const auto route_root_hand = ordinary_norm.empty() ? std::vector<int>{} : TurnSolver::HandCardNumbers(state);
     auto duplicate_of_ordinary = [&](const TurnSolver::Plan& tail) -> bool
     {
         if (ordinary_norm.empty()) { return false; }
+        // Provenance rebinds the tail's indices through its physical post-trigger hand. Equal numeric indices
+        // alone do not prove equal cards after a draw/reorder. Also, owned taps run before the early sacrifice /
+        // suspend / convoke / lead-activation passes, while selected taps run after them. The identity proof
+        // below therefore covers plain hand casts and taps only; retain other action kinds and convoke lines.
+        if (!tail.orchard_collection_prefix || tail.orchard_collection_prefix->hand_numbers != route_root_hand
+            || std::any_of(tail.actions.begin(), tail.actions.end(), [](const Action& a)
+                { return !TurnSolver::IsOrchardPreCastTap(a)
+                    && (a.kind != Action::Kind::CastFromHand || a.convoke_green > 0 || a.convoke_other > 0); }))
+        { return false; }
         TurnSolver::Plan n = tail;
         n.orchard_collection_prefix.value.reset();
         n.value = 0;
