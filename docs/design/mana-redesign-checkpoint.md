@@ -640,6 +640,22 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   28-worker populations peaked near 11.2 GiB. This uses CLAUDE.md's
   long-tail overlap exception; both processes have same-conversation
   waiters and memory checks. Full candidate has no terminal verdict yet.
+- **Full candidate interim checkpoint (2026-12-14 15:59 UTC):** exact live
+  candidate engine PID 641849 has produced 10,259 paired win/unit jobs;
+  51/69 decks have all 1,000 seeds in both arms. Among complete decks,
+  four improve (Elves -16, Bruna -4, EldraziDisplacerFlicker -8,
+  UnpredictableCyclone -1 summed win turns), 47 tie and none worsen.
+  This is an incomplete-population observation, not the final quality/CPU
+  verdict. EldraziDisplacerFlicker has one later A game, seed 1524845,
+  original T3/A T4. AccomplishedAlchemist has five later A games despite a
+  net-zero deck sum. The candidate A-only depth-8 replay runner
+  `logs/mana-proto-a/bpcomp1057-depth-guard/recover-full-later.py` is pinned
+  to the candidate source, binary and full manifest and waits for a terminal
+  full result before accepting a later/lost seed. It was committed/pushed as
+  `4e3a86e97`; no replay has launched. Frozen Alchemist d8 profile PID
+  616248 remains live without a win row; the two engine processes together
+  use about 25 GiB RSS, with roughly 14 GiB MemAvailable. The repository
+  reference-safety scan passed across 148 worktrees at ~15:50 UTC.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains
