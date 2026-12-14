@@ -1,0 +1,29 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T18:48:26.694955+00:00",
+  "seeds": [
+    1519021,
+    1520125
+  ],
+  "budgets_ms": [
+    20,
+    24,
+    28,
+    30,
+    32,
+    36,
+    40
+  ],
+  "jobs": 28,
+  "source_manifest_sha256": "a46450423489944476e3d4e94854c666936a2043fe85e8b8f4a23dadcb01db0e",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "workers": 1,
+  "rss_cap_gb": 4,
+  "engine_exit": 0,
+  "completed_utc": "2026-12-14T18:48:41.705135+00:00"
+}

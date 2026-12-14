@@ -1,0 +1,30 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__JumboCactuar_1519021_b40: played=1 avg=4.0000 digest=2733289010569a27 ms=122 units=6283 cpu=121
+trial__JumboCactuar_1519021_b40: played=1 avg=4.0000 digest=2733289010569a27 ms=281 units=35048 cpu=280
+old__JumboCactuar_1520125_b40: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=192 units=26120 cpu=192
+trial__JumboCactuar_1520125_b40: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=209 units=27224 cpu=208
+old__JumboCactuar_1519021_b36: played=1 avg=4.0000 digest=2733289010569a27 ms=120 units=6283 cpu=120
+trial__JumboCactuar_1519021_b36: played=1 avg=4.0000 digest=2733289010569a27 ms=262 units=39635 cpu=261
+old__JumboCactuar_1520125_b36: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=174 units=26120 cpu=173
+trial__JumboCactuar_1520125_b36: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=162 units=27224 cpu=162
+old__JumboCactuar_1519021_b32: played=1 avg=4.0000 digest=2733289010569a27 ms=121 units=6283 cpu=121
+trial__JumboCactuar_1519021_b32: played=1 avg=4.0000 digest=2733289010569a27 ms=276 units=37165 cpu=275
+old__JumboCactuar_1520125_b32: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=153 units=26120 cpu=152
+trial__JumboCactuar_1520125_b32: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=170 units=27224 cpu=169
+old__JumboCactuar_1519021_b30: played=1 avg=4.0000 digest=2733289010569a27 ms=122 units=6283 cpu=121
+trial__JumboCactuar_1519021_b30: played=1 avg=4.0000 digest=2733289010569a27 ms=280 units=48542 cpu=279
+old__JumboCactuar_1520125_b30: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=154 units=26120 cpu=154
+trial__JumboCactuar_1520125_b30: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=329 units=34290 cpu=328
+old__JumboCactuar_1519021_b28: played=1 avg=4.0000 digest=2733289010569a27 ms=125 units=6283 cpu=125
+trial__JumboCactuar_1519021_b28: played=1 avg=4.0000 digest=2733289010569a27 ms=271 units=47362 cpu=270
+old__JumboCactuar_1520125_b28: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=281 units=31913 cpu=280
+trial__JumboCactuar_1520125_b28: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=317 units=32496 cpu=315
+old__JumboCactuar_1519021_b24: played=1 avg=4.0000 digest=2733289010569a27 ms=123 units=6283 cpu=123
+trial__JumboCactuar_1519021_b24: played=1 avg=4.0000 digest=2733289010569a27 ms=273 units=43236 cpu=272
+old__JumboCactuar_1520125_b24: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=270 units=31119 cpu=269
+trial__JumboCactuar_1520125_b24: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=297 units=32223 cpu=296
+old__JumboCactuar_1519021_b20: played=1 avg=4.0000 digest=2733289010569a27 ms=123 units=6283 cpu=122
+trial__JumboCactuar_1519021_b20: played=1 avg=5.0000 digest=35b201a3ad8edada ms=203 units=39034 cpu=202
+old__JumboCactuar_1520125_b20: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=292 units=37489 cpu=291
+trial__JumboCactuar_1520125_b20: played=1 avg=4.0000 digest=2a6540db10d33940 ms=512 units=40406 cpu=510
+=== BATCH done (28 jobs, 28 games) ===

@@ -721,6 +721,15 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   all 10,000 per-game outcomes at terminal status. This tests a possible
   deck-specific budget mitigation; no shipped profile or adoption state was
   changed. The two Alchemist first-seed d8 jobs remain live.
+- **Focused Jumbo budget grid complete (2026-12-14 ~18:48 UTC):**
+  the exact two known A-later candidate seeds, both arms, at play depth 6 and
+  budgets 20/24/28/30/32/36/40 ms all completed (28 games), one worker,
+  no forecast divergence. Both are +1 at 20 ms and tie at every tested
+  budget from 24 through 40 ms: 1519021 old/A T4/T4, 1520125 T3/T3.
+  Source, binary, templates, win/digest/unit rows and SHA receipts are in
+  `logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-budget-grid-complete/`.
+  This locates a local threshold, not a large-sample quality verdict; a
+  full matched 24 ms sample is needed before considering the cheaper budget.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects
