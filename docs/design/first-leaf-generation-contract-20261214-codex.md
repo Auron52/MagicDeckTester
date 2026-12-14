@@ -29,3 +29,22 @@ new script/test fingerprints in new consumer wrappers; preserve the original
 receipts. Source-c9 PGO does not need retraining for script/test-only changes.
 Scratch fixture driver: `build/scratch/leaf-contract-preparation-20261214/prepare.py`.
 The broader objective remains active; this preparation is not artifact adoption.
+
+## Forward implementation — 2026-12-14 18:16 UTC
+
+The repair is now applied and pushed in separate private checkout
+`leaf-contract-codex`, branch `wip/leaf-contract-codex`: functional commit
+`fadbe78218310e7eb0e3306d7afc3a14bc7d84f3`, comment follow-up
+`8b7f311f369be502e03b4a721792a3ebcc33baa5`. All six persistent phase-B tests
+passed; on the unpatched script three exposed the metadata loss. Shell syntax
+and whitespace checks passed. Current private source remains c9aec00f, test
+`eef9caefedc15372bf59175e9e5dc2729b05610d`, scripts
+`c16d6d71f731b1621d999ec47747821c9dcf47b0`. Detailed owner/continuity ledger:
+`docs/design/leaf-metadata-handoff-20261214-codex.md` on that branch.
+
+The prepared JSON/patch above remain immutable records of the earlier preparation.
+CMC's active native checkout is unchanged at scriptscc85/test0d3; no engine,
+trainer or compiler ran for this implementation. After frozen CMC generation
+finishes, cherry-pick the functional and comment commits into the forward
+artifact checkout and rerun focused checks before the leaf stage. Re-pin future
+consumer wrappers after count/GT changes. No full-pipeline/adoption claim.

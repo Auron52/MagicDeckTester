@@ -1,5 +1,18 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Private leaf repair ready — 2026-12-14 18:16 UTC
+
+Separate checkout `leaf-contract-codex`, branchwip/leaf-contract-codex now pushed
+functional `fadbe78218310e7eb0e3306d7afc3a14bc7d84f3` + comment-only
+`8b7f311f369be502e03b4a721792a3ebcc33baa5`. Six actual phase-B persistent tests
+PASS after three expected failures on original; bash syntax/whitespace PASS.
+Sourcec9 unchanged, private test eef9caefedc15372bf59175e9e5dc2729b05610d,
+scripts c16d6d71f731b1621d999ec47747821c9dcf47b0. See first-leaf metadata
+handoff for exact transition. Native CMC tree still test0d3/scriptscc85 clean;
+scout alone at2,129,920floor rollouts/5.083GB/no guard18:14:33. No engine/trainer/
+compiler for fix, no full leaf claim. Once frozen generation finishes, carry
+both private commits forward before leaf; do not change current native inputs.
+
 ## Owner checkpoint — 2026-12-14 18:10 UTC
 
 Root goal remains ACTIVE. Actual root TWO_HOUR18:00:28 and STATUS18:01:28
