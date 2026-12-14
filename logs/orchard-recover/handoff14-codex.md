@@ -72,7 +72,7 @@ Prepared strict comparators, d8 and fresh census commands remain exactly in13.
 No quality/adoption/landing verdict, no GT accepted. Work remains active.
 
 
-### Bounded diagnostic launched12:14UTC
+### Bounded diagnostic launched12:09:55UTC
 
 Root explicitly approved allocator diagnostic (distinct from validation union),
 existing host reserves, exact-owned guards, <=2slot lane. Detached launcher34228:
@@ -89,3 +89,38 @@ Outputs/provenance/profiles/memory samples `$S/codex24-memory/jemalloc/`.
 Completion waiter PID34334/session68054 actualSELFTEST+READY; active-turn observer
 cell19 verifiedREADY. It waits launcher exactpidfd; no timeout. Check DONE/status
 before next step. Owner timers30794/95 andcell5 remain active.
+
+
+12:10:24 OWN experiment stopped exactpidfd34808SIGTERM because prof_gdump wrote
+48,406 profiles in31seconds (excessive diagnostic I/O). Wrapper DONErc-15,
+peak1,738,068KiBcommitted; completion waiter actual12:10:26.395. Artifacts intact,
+probe-v1.py preserved. maps confirm jemalloc loaded. Latest heap selected in
+jemalloc/selected-profile.txt; jeprof-live.txt reports1,626,968,692sampled livebytes,
+BpDeriveContinuationList81.5%cum/BpEnumEntryFor86.2%, Plan copy31.7%flat,
+ForEachOrchardCollectionPrefix36%cum/AppendSubdecisionAxes40.4%cum. Existing highwater
+reports72,146plans/~403MB per bp list. This is a partial live attribution, NOT
+retention diagnosis, no quality/census/perf gate. Source/binary remain unchanged.
+Next corrected diagnostic uses sparse profiler interval2^35allocationbytes,
+prof_gdump=false, same four pooled games and guard/lane; output jemalloc-sparse.
+
+
+Corrected sparse diagnostic actualREADY12:11:11.684 engine35543/owner35538,
+launcher35526. /proc/maps confirms actualjemalloc12:11:13.685. Sparse profile
+output verified at12:11:27:4profiles, instead ofthousands/sec; preserved v1.
+Completion PID35585/session25479 actualSELFTEST+READY andobservercell27READY.
+Only diagnostic allocator/profiling changed. Existing32794root small2slot
+crossingfixture rebuild/run continues untouched; H/S uses other2slots.
+Readelf confirms oldreference andcurrentRelease DO loadjemalloc, ONLYcurrentPGO
+omitsDT_NEEDED. GCCspecs--as-needed plusLTO is plausible linkcause, not yet proved.
+
+
+Matched diagnostic continuationchain35996 actualREADY, waits exactlauncher35526
+and requires sparseDONE0 before acquiring2lane slots for libc-sparse with same
+fourgames/settings/guard. No quality engine launch. Chain script
+$S/codex24-memory/compare-chain.py; command python3, detached stdinDEVNULL/fileout.
+Completionwaiter35998/session98470 actualSELFTEST+READY, observercell33READY;
+cell32had wrong sessionidentifier andfailed, corrected33targetsactual98470.
+Sparse35543 completion observer27 remains active. Activeowner timers30794/95.
+Next: inspect normal matchedfourgame outputs, assert turn/digest/units equality,
+profile dominantallocations and compare committedmemory shape. Root reviews
+materially revised allocator-only strategy BEFORE any validation retry.
