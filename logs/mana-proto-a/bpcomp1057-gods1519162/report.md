@@ -127,3 +127,10 @@ The whole-game wave applies rise 12,243→19,663, including T3 d3 6→12;
 neither run has T3 d4 applies. These node-level shapes are not indexed by
 the P16 H4 pass, which explores future turns, so they still do not establish
 the exact compound slot behind the H4 increase. See its `report.md`.
+
+`budget-sweep/cache/` compares matched composite off/on Gods jobs with
+the game line cache disabled, the in-window cache disabled, or both.
+Disabling the game line cache restores the candidate-on T7 at 20 ms and
+commits depth 4; disabling only the in-window cache retains T8 and depth 3.
+These toggles alter finite-budget scheduling and are a diagnostic lead, not
+a validated default change or proof of a cache defect. See its `report.md`.

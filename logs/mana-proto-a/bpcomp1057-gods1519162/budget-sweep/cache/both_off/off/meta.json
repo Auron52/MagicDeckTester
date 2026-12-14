@@ -1,0 +1,18 @@
+{
+  "status": "COMPLETE",
+  "engine_own_exit": 0,
+  "completed_utc": "2026-12-14T09:12:19.940207+00:00",
+  "binary_sha256": "7b9a54c5571f1154517ce05ada0b71111dcadb6e6f4ee8af71eaf4459f356cc0",
+  "source_tree": "52a5f8bed028212baecd3a60f60c2d49c474fca4",
+  "config": "both_off",
+  "mode": "off",
+  "glc": "0",
+  "inwin": "0",
+  "result": {
+    "wt": 7,
+    "digest": "acc05fecc262009e",
+    "units": 66142
+  },
+  "cli_banners": 1,
+  "scope": "Gods 1519162 candidate on/off cache-toggle diagnostic; play budget20, print-only P16/P17"
+}

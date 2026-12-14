@@ -1,6 +1,6 @@
 # Mana prototype A: Codex continuation — 2026-12-14 04:27 UTC
 
-## Current update — 2026-12-14 08:46 UTC
+## Current update — 2026-12-14 09:13 UTC
 
 Prototype A remains unadopted. The private prototype branch is pushed and
 clean, source tree still `af72a96edba169359c4d9b0ca5653be1109c6c9a`.
@@ -20,14 +20,20 @@ job and next action.
   budget change; the shipped pooled Cyclone deficit remains +1.
 - The A-only, one-worker, 30 GiB depth-8/unlimited retry of six later
   AccomplishedAlchemist seeds is live in `S8/recover1019-f1059b-trial30/`.
-  At 08:46 UTC engine PID 478485 was CPU active on its first seed 1523401,
-  about 1 h 14 m elapsed and 7.8 GiB RSS, with no completed game row.
+  At 09:13 UTC engine PID 478485 was CPU active on its first seed 1523401,
+  about 1 h 44 m elapsed and 11.7 GiB RSS, with no completed game row.
   Do not cancel or restart. The pinned script, targets and failed 16 GiB
   attempt are under `logs/mana-proto-a/fresh1059-complete/recover/`.
 - Composite candidate source commit `1a63140c1` is pushed separately on
   `origin/wip/mana-proto-a-bpcomp-20261214`, but the measured Gods T7→T8
   regression and added work make it unsuitable to cherry-pick. No source
   changes were made in this continuation.
+- A matched cache-toggle Gods diagnostic shows candidate-on T7 and T3
+  depth 4 with the game line cache off, while disabling the in-window cache
+  alone leaves T8 and depth 3. This localizes a finite-budget scheduling
+  sensitivity; it is not a validated cache/default fix. Six exact one-game
+  receipts are in
+  `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/cache/`.
 
 **Next:** watch PID 478485 and streamed receipts. For each completed A job,
 compare its depth-8 win turn with the target in `f1059b-trial30-prep.md`.

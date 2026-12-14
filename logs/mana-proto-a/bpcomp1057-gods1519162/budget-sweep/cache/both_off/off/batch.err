@@ -1,0 +1,34 @@
+box_lane: 09:12 running on 1 slot(s), MTG_RSS_CAP_GB=8: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1 --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/gods-cache/both_off/off/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/gods-cache/both_off/off/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] both_off_off__Gods_1519162_b20 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Gods
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=8.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[p16] k=decks/Gods/Gods.profile.json s=1519162 T1 sm=0 used=11772 limit=18000 cd=5 n=6 | H1:4/0/0/1/5 H2:21/0/0/1/6 H3:119/0/0/1/6 H4:833/0/0/1/6 H5:10795/0/0/1/6 H1:1614/1610/0/1/8
+[p17] j=both_off_off__Gods_1519162_b20 s=1519162 T1 sm=0 h=6558268f034d95e1 | H1:440446,5,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H2:1142864,22,17,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,21,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H3:6923471,118,96,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,111,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H4:54822307,702,622,0,0,19,0,0,0,0,0,15,15,0,4,0,0,0,0,0,0,514,310,0,0,0,0,0,0,0,0,0,0,0,9,0,0,0,0,0,0,0 H5:648796505,684,1,0,0,10,268,0,0,0,0,58,58,0,24,5420,0,0,0,0,0,5116,3852,0,0,0,0,0,0,0,0,0,0,0,1827,0,0,0,0,0,0,0 H1:59642756,5,4,204,0,0,0,0,0,0,0,0,0,0,0,0,4,0,647,0,0,4,0,0,619,203,141,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 Z0:18685,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+[p16] k=decks/Gods/Gods.profile.json s=1519162 T2 sm=0 used=32311 limit=18000 cd=5 n=5 | H1:5/0/0/1/6 H2:41/0/0/1/6 H3:503/0/0/1/6 H4:6145/0/0/1/6 H5:25617/0/0/1/7
+[p17] j=both_off_off__Gods_1519162_b20 s=1519162 T2 sm=0 h=365c85d53b3b33ff | H1:226651,6,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H2:1488856,36,30,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,34,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0 H3:12881134,413,377,0,0,5,0,0,0,0,0,6,6,0,2,0,0,0,0,0,0,286,210,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0 H4:147391467,1201,793,0,0,72,96,0,0,0,0,30,30,0,10,2147,0,0,0,0,0,2813,2216,0,0,0,0,0,0,7,0,0,0,0,1109,0,0,0,0,0,0,0 H5:2877193181,2155,1,0,0,4,350,0,0,0,0,211,74,5,16,12248,0,0,0,0,0,16037,3896,0,0,0,0,0,0,7,0,0,0,0,5677,0,0,0,0,0,0,0 Z0:194158,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+[p16] k=decks/Gods/Gods.profile.json s=1519162 T3 sm=0 used=17668 limit=18000 cd=4 n=5 | H1:11/0/0/1/6 H2:193/0/0/1/7 H3:1422/0/0/1/6 H4:16042/0/0/1/7 H1:1464/1453/0/1/9
+[p17] j=both_off_off__Gods_1519162_b20 s=1519162 T3 sm=0 h=b6c9479239172ee9 | H1:904437,9,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0 H2:8240023,142,133,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,100,14,0,0,0,0,0,0,79,0,0,0,0,0,0,0,0,0,0,0,0 H3:65311488,968,826,0,0,54,2,0,0,0,0,9,9,0,3,108,0,0,0,0,0,760,485,0,0,0,0,0,0,79,0,0,0,0,98,0,0,0,0,0,0,0 H4:649554865,1077,1,0,0,2,612,0,0,0,0,85,79,0,12,5529,0,0,0,0,0,4599,7290,0,0,0,0,0,0,79,0,0,0,0,4074,0,0,0,0,0,0,0 H1:40272152,9,8,249,47,0,0,0,0,0,0,0,0,0,0,0,8,0,535,0,0,7,0,0,495,369,54,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0 Z0:31660,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+[p16] k=decks/Gods/Gods.profile.json s=1519162 T4 sm=0 used=1313 limit=18000 cd=4 n=4 | H1:32/0/0/1/7 H2:156/0/0/1/7 H3:838/0/0/1/7 H4:287/0/0/1/7
+[p17] j=both_off_off__Gods_1519162_b20 s=1519162 T4 sm=0 h=d5fad949056582cb | H1:1520296,33,32,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,18,14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H2:5095964,157,124,0,0,6,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,109,47,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H3:30249285,158,1,0,0,3,83,0,0,0,0,26,26,0,2,346,0,0,0,0,0,424,303,0,0,0,0,0,0,0,0,0,0,0,111,0,0,0,0,0,0,0 H4:24427484,46,1,0,0,0,13,0,0,0,0,11,2,2,0,76,0,0,0,0,0,128,159,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 Z0:39515,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/7M(of 3200M)  -> logs/batch/heartbeat.txt
+[id-hint-game] lookups=460 cur_hits=308 prev_hits=7
+[rollout-game-cache] lookups=12 hits=0 win_hits=0 stores=60 full_refusals=0
+[enum-memo] hits=0 misses=2761 clears=0
+[solve-memo] hits=222 misses=892 clears=0
+[dev-seq] pass1=6 met_latent=0 pass2=0 pass2_better=0 carried=0 dirty_nodes=0
+[dev-seq-units] p1=66142 p1_of_runs_with_p2=0 p2=0 p2_skippable(latent only past cut)=0 units=0
+[dev-seq-m2memo] p2_redo_of_p1_state=0 units=0 of_which_p1_met_latent=0 unsup_misses=0 units=0 p1_hits_hiding_latent=0
+[dev-seq-hexit] tainted=0
+[dev-seq-cls] m1 retired/dup_loop/dup_ord/dup_same/dup_othercmp/fresh: 0 0 0 0 0 0 | EMPTY arms: 0 0 0 0 0 0 | prelen1/2/3/4+: 0 0 0 0
+[dev-seq-cls] m2 retired/dup_loop/dup_ord/dup_same/dup_othercmp/fresh: 0 0 0 0 0 0 | EMPTY arms: 0 0 0 0 0 0 | prelen1/2/3/4+: 0 0 0 0
+[dev-seq-tail] recorded=32311 p2_gate_hits=0 skipped=0 not:cut_looser=0 not:first_pass_won_in_window=0 not:latent_in_window=0 | dirty nodes kept=0 erased=0 | m1 applies skipped=0 | clean nodes that read a dirty answer=0
+[dev-seq-cd] p1_canon_drop_only=0 deferred=0 run=0 skipped_spent=0 taken=0 units=0
+[dev-seq-p2] budget_exhausted_at_end=0 committed_shallower=0 sites:
+[dev-seq-compound] fsl_m1 outside n=0 fresh=0 units=0 (fresh: 0)
+[dev-seq-compound] fsl_m1 in_two_pass n=0 fresh=0 units=0 (fresh: 0)
+[dev-seq-compound] fsl_m2 outside n=0 fresh=0 units=0 (fresh: 0)
+[dev-seq-compound] fsl_m2 in_two_pass n=0 fresh=0 units=0 (fresh: 0)
+[dev-seq-compound] swl outside n=0 fresh=0 units=0 (fresh: 0)
+[dev-seq-compound] swl in_two_pass n=0 fresh=0 units=0 (fresh: 0)
+[leaf-eval] published=449 ties=350 flips=1 life-equal-ties=349

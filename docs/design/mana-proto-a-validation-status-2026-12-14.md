@@ -124,6 +124,11 @@ The [wave-shape replay](../../logs/mana-proto-a/bpcomp1057-gods1519162/budget-sw
 also preserves the on/off outcomes. Whole-game breakpoint-wave applies grow
 from 12,243 to 19,663, but its node-level counters do not isolate the
 turn-three H4 pass.
+A [matched cache-toggle diagnostic](../../logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/cache/report.md)
+restores Gods T7 at 20 ms with the game line cache disabled, while disabling
+the in-window cache alone retains T8. Cache toggles change finite-budget
+search scheduling; this is a lead for candidate repair, not a validated
+global cache setting or proof of a cache bug.
 
 ## CPU and decision path
 

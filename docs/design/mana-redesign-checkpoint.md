@@ -552,6 +552,14 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   neither arm has T3 d4 applies. Shapes are by node, not by hybrid pass, so
   they do not isolate T3 H4's extra wave work. Exact receipts:
   `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/shapes/`.
+- **Gods cache-toggle diagnostic (2026-12-14 ~09:13 UTC):** six matched
+  candidate bpc1 jobs at 20 ms with game line cache off, in-window cache
+  off, or both off. All engine exits 0, CLI/win/unit receipts complete, no
+  FD. With game line cache off the candidate-on arm returns T7 and commits
+  T3 depth 4 (H4 12,243 units); with only in-window off it remains T8 and
+  commits depth 3 (H4 16,042). With both off, both composite modes win T7.
+  These settings shift finite-budget work and are not a safe default fix.
+  Receipts: `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/cache/`.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains
