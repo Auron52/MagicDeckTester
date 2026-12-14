@@ -1,12 +1,12 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (04:50 UTC; supersedes historical IDs/hold claims below):
+CURRENT LIVE STATE (05:03 UTC; supersedes historical IDs/hold claims below):
 
 - Owner H/S2 ACTIVE; objective unfinished. Source428a91ec7 /
   HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728 remains FROZEN.
   Source hold removed after root narrow-domain review; testing only, no adoption.
 - Release PASS27/27 at04:29:06; immutable S/mtg-codex22-release saved.
-  Same detached one-slot4009313 now unit build67/410actions; focused/full pending.
+  Same detached one-slot4009313 now unit build119/410actions; focused/full pending.
   Root-approved one-line TEST-ONLY fixture correction d1181f09a was made before
   the RFX translation unit began; source407/Release remain unchanged. Details below.
   Stage/completion waiter190/session20917, actual watcherPID4009555.
@@ -19,7 +19,10 @@ CURRENT LIVE STATE (04:50 UTC; supersedes historical IDs/hold claims below):
 - Global refs PASS209 and safe single-tree scan PASS; obsolete orchard-verify
   removed rc0. Baseline orchard-old-claude preserved and required by oldHO.
 - Primary detached owner30m4034568 / separate owner2h4034569 armed04:32:51,
-  both5sec heartbeats verified; log observer session89988 live. Prior tool timers
+  both5sec heartbeats verified; actual30m STATUS_FIRE05:02:56 observed through
+  session89988. Allfour owners running, goalACTIVE, exact completion watcher
+  PIDs4009555/4010754/3973550 live; no stage completed to advance. Next30m05:32:56,
+  separate2h06:32:56. Log observer session89988 live. Prior tool timers
   6/9 remain secondary live handles. Shared standby /root/continuity_backup
   timer70 acknowledged; no closed-host continuation proof.
 - Prepared only: S/codex22-validation.json62jobs23545games (40heldout+22existing
@@ -34,6 +37,9 @@ CURRENT LIVE STATE (04:50 UTC; supersedes historical IDs/hold claims below):
   per manifest job, no abandonment, and a positive turn <= every alias target.
   None of those simulations launched. One historical unscored tier gi1 explicitly
   accounted; scored missing/abandoned cells fail. No matrix/GT changes.
+- Read-only input audit S/codex22-input-file-audit.json confirms both decks and
+  both named profile files are byte-identical between old/candidate checkouts.
+  Tracked diff from baseline8513f5506 has no changes under either deck or cards.json.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
 
