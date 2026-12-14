@@ -1402,3 +1402,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   source changes integrate without a textual conflict. This is not a unit, identity, or A/B result. The required
   reference safety scan passed across **114** checkouts/worktrees at this turn's close; every untracked or modified
   reference is protected on origin or the autosave branch.
+
+## 77. Codex continuation (2026-12-14 16:03 UTC)
+
+* **Viewer seed-21 diagnosis corrected:** section 67 had conflated two `opp_digest` fields. In the exact viewer
+  revision `5388ec028`, `duel.opponent_log[].opp_digest` is `HalfTurnDigest` of B's real state, including ordered
+  hidden hand and library card numbers; `duel.outcome.opp_digest` is the separate `GameLogger` decision-stream hash.
+  The source call chain is `DuelRunner.cpp:3785,4535`, `DuelSplit.inc:2769`, and `main.cpp:10519-10532`. Section 67
+  was corrected in place. The unequal first-half state digests (`e5f26d0d548d4b4d` inproc,
+  `cfb3d64fae6732ed` split) prove a hashed state field already differs after B's first turn. They do not reveal
+  which field. The queued `viewer_c17` private-state diagnostic is still the next evidence needed before a fix.
+* K4 advanced to 1045/1199 while K8 remains 1198/1199 and K1 has not started. Telepathy agreement remains
+  18 TP / 16 NO with its engine PID live. The combined-tree Telepathy build reached 271/521 objects; the cast-trigger
+  and viewer builds still await lane admission. No gate reached a terminal verdict at this checkpoint.
