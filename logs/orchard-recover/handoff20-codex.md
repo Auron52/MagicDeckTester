@@ -282,3 +282,6 @@ Timer138594actualfirepersistedbutoldobserver139050/session90743/cell10 didnotrel
 
 
 Sharedbackupackreceived15:32; oldobserver139050exactargvpython3-u-+startticks70936966 verified, thenexactpidfdSIGTERM afternew160224actualREADY/real-fireproof. Retirementreceipttracked. CURRENTtimerobserver160224/session36735/cell100; old139050/cell10retired. Own138594/95timersunchanged15:59:37/16:29:37. No engine/guard/source change.
+
+
+Non-normalterminalonly: prepared Q/audit-d8-all-slower-stopped-bank.py performsreadonlyterminalfilehash/header/checksum/fullgi/seed/ceiling+rel/winsconsistencyaudit, preservesrejected/tornlines, countsuniquebankedjobindiceswithoutdoublecountingpartial+whole, noresumeeligibilityorqualitypassclaim. It refusesliveengine/mutablestage andneverlaunches. Ifguardfires runthisthenmeaningfulstrategyreviewwithroot; neverautomaticretry. No secondBIGafterd8; queuedrootPGOpriority.
