@@ -1,5 +1,54 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current owner checkpoint (12:10 UTC; supersedes older live-process snapshots)
+
+Root goal ACTIVE, standby continuity_backup verified after IDE reload. User fixed
+Codex overlapping text by reloading; no repository UI change. PRIMARY viewer14086
+survived, bound0.0.0.0:8081 (HTTP20012:06), source/engine unchanged. First Coin Flip
+reference saved12:01, immediately committed/pushed on PRIMARY8c46b6c09. Automatic
+push initially lacked git credentials; `gh auth setup-git` repaired helper. Autosave
+non-fast-forward is being reconciled through existing refsafe.protect; original
+reference stays in PRIMARY and persistent backups. No viewer restart.
+
+Combined attempt2 official Release build PASS11:48:10, but focused228cases had
+220PASS/8FAIL (19695/19729assertions), so full suite NOT RUN. Preserve immutable
+attempt2/validation.json FAILED_INSPECT_LOGS and binaries/logs. Source tree1160f9ed
+unchanged. Diagnostic-only gdb false real-resolution scope made7/8failures pass;
+positive proof fixtures omitted search scope. Eighth fixture had empty tail action
+domain; core skips empty selection. Root committed test-only RAII RevealLogPause
+scopes plus legal Lightning Bolt tail and noncast Progenitus all-colour demand,
+retaining production guards and explicit rejection subcase. Integratedbe9157055
+pushed. Exact next command is small lane2/cap4 `python3 /workspaces/MagicDeckTester/
+build/scratch/claude-triple-fold/rb/combined-source-20261214/attempt3/validate.py`:
+official `./build.sh release -- --target mtg-test`, immutable hashes, focused then
+full. Attempt3 is distinct; extra reviewed crossing fixtures remain scratch-only
+until full PASS. No unit/gameplay/adoption PASS is implied.
+
+H/S guarded R3 wrapper15371/engine17654 launched11:48:06 at8workers with --resume
+from first launch, immutable5d7b6af5 engine. Resource guard correctly stopped only
+owned engine11:57:40 at14GiB RSS+swap (rc-15 at11:57:41), preserving two new150game
+whole jobs plus checksummed partial bank; owner audits675wholejobgames total.
+No quality/census result. No blind relaunch; materially revised memory strategy
+needed. Older protected b173596487/3593345 and unrelated2688203 disappeared after
+reload without normal completion receipt: UNKNOWN_IDE_SESSION_LOSS, no agent
+signal, do not restart obsolete source or claim verdict.
+
+Root timer daemon4019788 survived; old observers/tool handles lost. New actual
+root observer cell3 READY/selftest11:55:39, still live12:00; separate2hour fire
+12:00:28.993372 checked12:01:26, receipt rb/codex-root-ownership-checks.jsonl.
+Next root ownership12:13:29. Standby4095203/new observer24160 cell2/session71843
+READY and live, next12:13:57/separate13:07. H/S timers4093355/56 survived, its owner
+rearming tool observer and producing final handoff for fresh same-type replacement.
+No closed-host wakeup guarantee. Root stays active through remaining work.
+
+Merfolk bounded three-arm trace completed normally11:48:20. GEN5 vs no-topgate
+first divergence is T5 extraTurn1 main1: paid librarytop Silvergill Douser vs hand
+Rishadan Dockhand, both winT5. No-topgate old/current card data exact trace-match
+for this game; no proof for all28digest differences. Details/first-difference.json
+in rb/merfolk-attribution-20261214 (large; read filtered). Exact parity remains open.
+CG strict24unrecovered/branchUNMET retained. Triple profile absent/not admitted;
+no generation or integrated landing until all gates pass.
+
 ## Current viewer moved to8081 (11:39 UTC)
 
 User confirmed VS Code cannot even add8080, while other ports work. Safely moved
