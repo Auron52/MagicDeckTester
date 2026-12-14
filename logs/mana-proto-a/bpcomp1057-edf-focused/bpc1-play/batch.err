@@ -1,0 +1,31 @@
+box_lane: 01:41 running on 2 slot(s), MTG_RSS_CAP_GB=16: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1 --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/bpc1-play/manifest.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/bpc1-play/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/bpc1-play/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__EldraziDisplacerFlicker_1519700_play depth=5 budget=20ms source=default provider=EldraziFlicker
+[play] trial__EldraziDisplacerFlicker_1519700_play depth=5 budget=20ms source=default provider=EldraziFlicker
+[play] old__EldraziDisplacerFlicker_1519243_play depth=5 budget=20ms source=default provider=EldraziFlicker
+[play] trial__EldraziDisplacerFlicker_1519243_play depth=5 budget=20ms source=default provider=EldraziFlicker
+[play] old__EldraziDisplacerFlicker_1519309_play depth=5 budget=20ms source=default provider=EldraziFlicker
+[play] trial__EldraziDisplacerFlicker_1519309_play depth=5 budget=20ms source=default provider=EldraziFlicker
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=16.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[bpcomp] job=old__EldraziDisplacerFlicker_1519700_play gi=0 seed=1519700 shipped=355 composite=136
+[mana-play] job=old__EldraziDisplacerFlicker_1519700_play gi=0 seed=1519700 lever=0 binds=204 reads=250149 game_ns=8393417638 ggi=1519700 wt=5 fp=1764109083189711630 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[bpcomp] job=trial__EldraziDisplacerFlicker_1519700_play gi=0 seed=1519700 shipped=342 composite=194
+[mana-play] job=trial__EldraziDisplacerFlicker_1519700_play gi=0 seed=1519700 lever=2 binds=204 reads=267140 game_ns=9872131860 ggi=1519700 wt=5 fp=1764109083189711630 gate=40585/809/39776/0/5416/114693953 rgate=0/770/186/0/0/845/0/33368/0 tgate=0/19696937/13255317/0/0/51769719/0/15936787/14035193 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=40585/33368/11672/4820 pc=244/244/175/0/69/391787947/0/0 repair=1017/773/300324407 policy=0/0/0 policy_native=0/0/0 walk_price=705/631/631 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=459/4/3904893/36
+[fd-diverge] seed=1519243 job=old__EldraziDisplacerFlicker_1519243_play gi=0 realized_win=6 predicted_win=5 proven_at_turn=2 leaf_est=none blind_salt=-1
+[bpcomp] job=old__EldraziDisplacerFlicker_1519243_play gi=0 seed=1519243 shipped=159 composite=722
+[mana-play] job=old__EldraziDisplacerFlicker_1519243_play gi=0 seed=1519243 lever=0 binds=39 reads=139692 game_ns=3470432835 ggi=1519243 wt=6 fp=16755832991879498432 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[bpcomp] job=trial__EldraziDisplacerFlicker_1519243_play gi=0 seed=1519243 shipped=151 composite=537
+[mana-play] job=trial__EldraziDisplacerFlicker_1519243_play gi=0 seed=1519243 lever=2 binds=38 reads=191378 game_ns=3938955465 ggi=1519243 wt=5 fp=298034410912102011 gate=98827/81/98410/336/11988/118023757 rgate=0/2244/21/0/0/718/0/83856/0 tgate=0/46966851/1489377/0/0/33411530/0/15381566/20774433 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=98827/83856/7963/2164 pc=0/0/0/0/0/0/0/0 repair=65/65/24256198 policy=0/0/0 policy_native=0/0/0 walk_price=8679/8679/8679 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[bpcomp] job=trial__EldraziDisplacerFlicker_1519309_play gi=0 seed=1519309 shipped=0 composite=0
+[mana-play] job=trial__EldraziDisplacerFlicker_1519309_play gi=0 seed=1519309 lever=2 binds=0 reads=11754 game_ns=453328100 ggi=1519309 wt=3 fp=5995019141294238172 gate=9188/3/9168/17/2245/70104917 rgate=0/1962/3/0/0/359/0/4619/0 tgate=0/45302537/147767/0/0/20380530/0/774126/3499957 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=9188/4619/412/443 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=1086/0/4561286/0
+[bpcomp] job=old__EldraziDisplacerFlicker_1519309_play gi=0 seed=1519309 shipped=133 composite=246
+[mana-play] job=old__EldraziDisplacerFlicker_1519309_play gi=0 seed=1519309 lever=0 binds=19 reads=275023 game_ns=10289977845 ggi=1519309 wt=4 fp=1002059704152103938 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[batch] heartbeat: 0/2 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/43M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=4 win_stores=0 nowin_stores=1512 widened=66 full_refusals=0
+[game-line-cache] win_hits=2 nowin_hits=1777 stores=2007 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=215 cur_hits=8 prev_hits=8
+[rollout-game-cache] lookups=262 hits=6 win_hits=2 stores=134 full_refusals=0
+[enum-memo] hits=0 misses=2049 clears=0
+[solve-memo] hits=406 misses=8720 clears=0
+[leaf-eval] published=318 ties=286 flips=6 life-equal-ties=54

@@ -1,0 +1,8 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__EldraziDisplacerFlicker_1519700_play: played=1 avg=5.0000 digest=c1ea1ed3c6493e3f ms=8819 units=66593 cpu=8393
+trial__EldraziDisplacerFlicker_1519700_play: played=1 avg=5.0000 digest=c1ea1ed3c6493e3f ms=10372 units=68613 cpu=9872
+old__EldraziDisplacerFlicker_1519243_play: played=1 avg=6.0000 digest=38cc4c9b63d586e3 ms=3636 units=37133 cpu=3470
+trial__EldraziDisplacerFlicker_1519243_play: played=1 avg=5.0000 digest=e71b56698433e86c ms=4132 units=37130 cpu=3938
+trial__EldraziDisplacerFlicker_1519309_play: played=1 avg=3.0000 digest=fc43b6380cc621f7 ms=475 units=714 cpu=453
+old__EldraziDisplacerFlicker_1519309_play: played=1 avg=4.0000 digest=e4b05d26e6c564de ms=10835 units=37067 cpu=10290
+=== BATCH done (6 jobs, 6 games) ===

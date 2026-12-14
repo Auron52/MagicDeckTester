@@ -425,6 +425,13 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   The first action difference is turn 3 main: with the lever off, City of Brass plus
   Faithless Looting; with it on, only City of Brass. The full turn-3 search decision still
   needs diagnosis; this establishes the lever causes the finite-quality regression.
+- **bpcomp1057 focused EDF receipts archived (2026-12-14 04:00 UTC):**
+  `logs/mana-proto-a/bpcomp1057-edf-focused/` preserves the six-job play and d8/b0
+  comparisons on identical manifests. Candidate bpc1 restores EDF 1519700 A from T6
+  to T5 at both play and d8/b0, matching original T5 and digest. It preserves the
+  two reverse d8/b0 cases: 1519243 original/A 6/5 and 1519309 4/3; their play outcomes
+  also stay 6/5 and 4/3. This supports the candidate's targeted completeness fix,
+  while the Gods quality regression and full-population cost/quality remain open.
 - **fresh1055 completed-deck CPU census (2026-12-14 03:41 UTC):** the 68 fully completed decks
   account for 91,312,484 ms original and 97,961,536 ms A thread CPU, ratio 1.07282.
   Hinata's two c69 jobs are excluded, so this is not the final 69-deck ratio. Per-deck A/original
