@@ -329,6 +329,25 @@ TEST_CASE("Duel M1: a countered pitched Force spends its cards; a later window s
     CHECK(second_mana);
 }
 
+TEST_CASE("Duel M1: Force reports a persisted target's departure, but not an indestructible survivor")
+{
+    GameState s = Fresh10();
+    s.deck_has_type_statics = true;
+    Put(s, "Enchanted Evening", 70);
+    Put(s, "Kitchen Finks", 50);
+    Put(s, "Tainted Remedy", 51);
+    s.battlefield[static_cast<std::size_t>(Idx(s, 51))].card.AddKeyword(Keyword::Indestructible);
+    RefreshTypeStatics(s);
+    REQUIRE(DestroyUpToArtEnchTargetLegal(s, 0, *At(s, 50)));
+    REQUIRE(DestroyUpToArtEnchTargetLegal(s, 0, *At(s, 51)));
+
+    std::vector<int> departed;
+    ResolveDestroyUpToArtEnch(s, 0, D10("Force of Vigor"), DestroyUpToArtEnchPin({ 50, 51 }), &departed);
+    CHECK(At(s, 50) != nullptr);   // persist returned it under the same card number, but it is a new object
+    CHECK(At(s, 51) != nullptr);   // indestructible: the original object survived
+    CHECK(departed == std::vector<int>{ 50 });
+}
+
 TEST_CASE("Duel WP10b: Sterling Grove -- its shroud is lifted by exiling it first; a targeted Grove may be sacrificed "
           "for its tutor (the spell then has no target)")
 {

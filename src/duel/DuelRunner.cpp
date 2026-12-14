@@ -2071,11 +2071,13 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     }
     bool remap_now = false;
     std::vector<int> drop_now;   // Option::drop_spell_targets of the applied option (apply_pair -> the continuation)
-    auto remap = [&tgt_nums](StackEntry& e, const GameState& g)
+    auto remap = [&tgt_nums, &drop_now](StackEntry& e, const GameState& g)
     {
         for (std::size_t k = 0; k < e.targets.size() && k < tgt_nums.size(); ++k)
         {
             if (tgt_nums[k] == 0) { continue; }
+            if (std::find(drop_now.begin(), drop_now.end(), tgt_nums[k]) != drop_now.end())
+            { e.targets[k].permanent_index = -1; continue; }   // it left; a return with the same number is a new object
             bool found = false;
             for (std::size_t i = 0; i < g.battlefield.size(); ++i)
             {
@@ -2116,6 +2118,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         } done{ g, before, added };
         const Option& yo = menu[static_cast<std::size_t>(y - 1)];
         remap_now = yo.remap_spell_targets;
+        std::vector<int> departed;
         if (yo.pay_active) { yo.pay_active(g); }
         bool y_countered = false;
         if (x > 0)
@@ -2130,17 +2133,19 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         {
             const int life0 = g.players[0].life;
             drop_now = yo.drop_spell_targets;
-            if (yo.resolve) { yo.resolve(g); }
+            if (yo.resolve_with_departures) { yo.resolve_with_departures(g, departed); }
+            else if (yo.resolve) { yo.resolve(g); }
             if (x_dmg != nullptr && g.players[0].life < life0) { *x_dmg += life0 - g.players[0].life; }
             spell_countered = site.window == duelhook::Window::AfterCast && site.spell != nullptr
                            && yo.counter != Option::Counter::None;
         }
         (void)SbaKillDeadCreatures(g, "a duel response");
-        if (yo.drop_spell_targets_if_gone)
+        if (yo.resolve_with_departures)
         {
-            drop_now.erase(std::remove_if(drop_now.begin(), drop_now.end(), [&g](int n)
+            drop_now.erase(std::remove_if(drop_now.begin(), drop_now.end(), [&g, &departed](int n)
             {
-                return std::any_of(g.battlefield.begin(), g.battlefield.end(),
+                return std::find(departed.begin(), departed.end(), n) == departed.end()
+                    && std::any_of(g.battlefield.begin(), g.battlefield.end(),
                                    [n](const Permanent& p) { return p.card.m_number == n; });
             }), drop_now.end());
         }

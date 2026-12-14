@@ -536,7 +536,6 @@ void ForceMenuOptions(const duelresp::MenuCtx& c, std::vector<duelresp::Option>&
                 o.spell_def = force;
                 o.spell_number = card;
                 o.remap_spell_targets = true;
-                o.drop_spell_targets_if_gone = true;
                 for (int n : nums)
                 {
                     if (std::find(pending.perm.begin(), pending.perm.end(), n) != pending.perm.end())
@@ -581,6 +580,8 @@ void ForceMenuOptions(const duelresp::MenuCtx& c, std::vector<duelresp::Option>&
                 };
                 o.resolve = [force, nums](GameState& s)
                 { ResolveDestroyUpToArtEnch(s, /*controller=*/1, *force, DestroyUpToArtEnchPin(nums)); };
+                o.resolve_with_departures = [force, nums](GameState& s, std::vector<int>& departed)
+                { ResolveDestroyUpToArtEnch(s, /*controller=*/1, *force, DestroyUpToArtEnchPin(nums), &departed); };
                 out.push_back(std::move(o));
             };
             if (mana) { add(0); }
