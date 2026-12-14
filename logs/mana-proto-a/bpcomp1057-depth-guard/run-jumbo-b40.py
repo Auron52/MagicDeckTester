@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Run matched Jumbo 5k seeds at a comparison-only 40 ms play budget."""
+"""Run matched Jumbo 5k seeds at a comparison-only play budget.
+
+Set JUMBO_BUDGET_MS=24 for the 24 ms follow-up; the default is 40 ms.
+"""
 
 import datetime
 import hashlib
@@ -13,7 +16,9 @@ MAIN = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
 CANDIDATE = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-fd')
 S8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
 SOURCE = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-i137five-complete/manifest.json'
-OUT = S8 / 'bpcomp1057dg-jumbo-b40'
+BUDGET = int(os.environ.get('JUMBO_BUDGET_MS', '40'))
+assert BUDGET in (24, 40)
+OUT = S8 / f'bpcomp1057dg-jumbo-b{BUDGET}'
 BINARY = S8 / 'bpcomp1057/mtg-bpc1-dg'
 BINARY_SHA = 'bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4'
 SOURCE_TREE = '949c0e3d77b59231a04f6c6305b34a6a76b31b12'
@@ -46,14 +51,14 @@ def main():
     assert all('budget_ms' not in job and 'depth' not in job for job in source['jobs'])
     manifest = json.loads(json.dumps(source))
     for job in manifest['jobs']:
-        job['budget_ms'] = 40
+        job['budget_ms'] = BUDGET
     OUT.mkdir()
     (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-    meta = {'status': 'RUNNING', 'started_utc': utcnow(), 'scope': 'comparison-only Jumbo candidate b40; 5000 matched seeds per arm',
+    meta = {'status': 'RUNNING', 'started_utc': utcnow(), 'scope': f'comparison-only Jumbo candidate b{BUDGET}; 5000 matched seeds per arm',
             'source_manifest_sha256': source_sha, 'binary_sha256': BINARY_SHA, 'source_tree': SOURCE_TREE,
             'jobs': len(manifest['jobs']), 'games': 10000,
             'shared_engine_flags': {'MTG_BP_DEV_SEQ_ALL': '1', 'MTG_DVS_DEFER_DEPTH_GUARD': '1'},
-            'budget_ms': 40, 'workers': 1, 'rss_cap_gb': 4, 'available_gb_at_start': available}
+            'budget_ms': BUDGET, 'workers': 1, 'rss_cap_gb': 4, 'available_gb_at_start': available}
     (OUT / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n')
     env = {key: value for key, value in os.environ.items() if not key.startswith('MTG_')}
     env.update(MTG_DUMP_UNITS='1', MTG_BP_DEV_SEQ_ALL='1', MTG_DVS_DEFER_DEPTH_GUARD='1')

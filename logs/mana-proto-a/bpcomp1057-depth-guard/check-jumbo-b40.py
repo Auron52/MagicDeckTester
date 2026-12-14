@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Verify and publish the comparison-only matched Jumbo 40 ms population."""
+"""Verify and publish a comparison-only matched Jumbo budget population.
+
+Set JUMBO_BUDGET_MS=24 for the 24 ms follow-up; the default is 40 ms.
+"""
 
 import gzip
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -14,8 +18,10 @@ from pathlib import Path
 MAIN = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
 CANDIDATE = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-fd')
 S8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
-SOURCE = S8 / 'bpcomp1057dg-jumbo-b40'
-DEST = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-b40-complete'
+BUDGET = int(os.environ.get('JUMBO_BUDGET_MS', '40'))
+assert BUDGET in (24, 40)
+SOURCE = S8 / f'bpcomp1057dg-jumbo-b{BUDGET}'
+DEST = MAIN / f'logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-b{BUDGET}-complete'
 BASE = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-i137five-complete'
 BINARY = S8 / 'bpcomp1057/mtg-bpc1-dg'
 BINARY_SHA = 'bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4'
@@ -57,19 +63,19 @@ def main():
     assert subprocess.check_output(['git', 'rev-parse', 'HEAD:src'], cwd=CANDIDATE, text=True).strip() == SOURCE_TREE
     assert meta['source_manifest_sha256'] == sha256(BASE / 'manifest.json') == BASE_SHA
     assert meta['jobs'] == 1000 and meta['games'] == 10000
-    assert meta['budget_ms'] == 40 and meta['workers'] == 1 and meta['rss_cap_gb'] == 4
+    assert meta['budget_ms'] == BUDGET and meta['workers'] == 1 and meta['rss_cap_gb'] == 4
     assert meta['shared_engine_flags'] == {'MTG_BP_DEV_SEQ_ALL': '1', 'MTG_DVS_DEFER_DEPTH_GUARD': '1'}
     source_jobs = json.loads((BASE / 'manifest.json').read_text())['jobs']
     jobs = json.loads((SOURCE / 'manifest.json').read_text())['jobs']
     assert len(jobs) == len(source_jobs) == 1000
     for old, new in zip(source_jobs, jobs):
-        assert new == {**old, 'budget_ms': 40}
+        assert new == {**old, 'budget_ms': BUDGET}
         assert NAME_RE.fullmatch(new['name']) and new['games'] == 10
 
     err = (SOURCE / 'batch.err').read_text()
     banners = re.findall(r'^\[play\] (\S+) depth=(\d+) budget=(\d+)ms source=([^\n]+)$', err, re.MULTILINE)
     assert len(banners) == 1000 and {name for name, *_ in banners} == {j['name'] for j in jobs}
-    assert all(depth == '6' and budget == '40' and 'cli(budget)' in source for _, depth, budget, source in banners)
+    assert all(depth == '6' and int(budget) == BUDGET and 'cli(budget)' in source for _, depth, budget, source in banners)
     fd = [line for line in err.splitlines() if '[fd-diverge]' in line]
     batch_rows = {}
     for line in (SOURCE / 'batch.out').read_text().splitlines():
@@ -118,7 +124,7 @@ def main():
                                  'b20_trial_wt': prior['trial'][str(seed)]['wt']})
     delta = sum(x['delta'] for x in turn_changes)
     assert earlier + later + equal == 5000
-    result = {'status': 'COMPLETE', 'scope': 'candidate guard-on Jumbo, seeds 1519000–1523999, 5000 per arm, budget 40 ms',
+    result = {'status': 'COMPLETE', 'scope': f'candidate guard-on Jumbo, seeds 1519000–1523999, 5000 per arm, budget {BUDGET} ms',
               'jobs': 1000, 'games': 10000, 'cli_banners': len(banners), 'fd_lines': fd,
               'earlier': earlier, 'later': later, 'same_turn': equal, 'recovered': recovered, 'lost': lost,
               'paired_turn_delta_sum': delta, 'paired_mean_delta': delta / 5000,
@@ -144,9 +150,9 @@ def main():
         for path in sorted((SOURCE / 'wins').glob('*')):
             archive.add(path, arcname=path.name)
     (stage / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
-    lines = ['# Comparison-only Jumbo 40 ms play budget', '',
+    lines = [f'# Comparison-only Jumbo {BUDGET} ms play budget', '',
              'The guard-on composite candidate ran the exact matched 5,000 seeds per arm from the published',
-             'Jumbo 20 ms population, with only each job\'s budget changed to 40 ms. The depth remained',
+             f'Jumbo 20 ms population, with only each job\'s budget changed to {BUDGET} ms. The depth remained',
              'the deck\'s play depth 6. The binary, source tree and both shared comparison flags were pinned.',
              f'All 10,000 games completed: {len(banners)} play banners, {len(fd)} forecast divergences.', '',
              f'Original mean {result["mean_old"]:.4f}; A mean {result["mean_trial"]:.4f}; paired delta {result["paired_mean_delta"]:+.4f}.',

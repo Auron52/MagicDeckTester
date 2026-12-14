@@ -730,6 +730,14 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   `logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-budget-grid-complete/`.
   This locates a local threshold, not a large-sample quality verdict; a
   full matched 24 ms sample is needed before considering the cheaper budget.
+- **Comparison-only Jumbo b24 population launched (2026-12-14 ~18:51 UTC):**
+  the same pinned composite binary and exact 5,000-seed-per-arm Jumbo
+  manifest as b40, changing only each play budget to 24 ms. The budget
+  runner and checker now accept `JUMBO_BUDGET_MS=24` while retaining b40 as
+  the default. One worker under a 4 GiB cap is live in
+  `S8/bpcomp1057dg-jumbo-b24/` (runner PID 712544, engine PID 712562),
+  beside the b40 comparison. No shipped profile was changed. The per-game
+  net and any new later games must be checked at completion.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects
