@@ -1,6 +1,6 @@
 # Creature Giving: the Coin Flip landing slowdown, step by step
 
-Status: IN PROGRESS (Claude, branch `wip/cg-orchard-claude`; diagnostic chain on `wip/cg-orchard-chain-edit`).
+Status: IN PROGRESS (Codex `/root/orchard_creature_giving`, branch `wip/cg-orchard-claude`; latest continuity/evidence entries at the end). CG20 focused/full and residual17 d8 passed; guarded searched coverage is unexercised, fresh branch census and final PGO pooled batch remain open.
 
 ## The question
 
@@ -773,3 +773,5 @@ Fresh CGF20 residual17 d8 completed rc0: all17 recovered historical MAIN turns, 
 Parent authorized replacing the wholly unstarted two-slot census because old H/S reserves two slots and its new build one; a two-slot head would idle the remaining capacity. Preserved old intent/status in `CENSUS_SLOT_SUPERSESSION.json` and `STATUS.before-census-slot-change`; verified queued4042743 had only flock4042749 and no engine/grandchildren, paused/rechecked then terminated only that unstarted queued request. Parent evidence4036283 naturally exited rc143 at census, completed gi5/d8 artifacts preserved and not repeated.
 
 New detached census-only resume **4043555**, launched04:51:07, `bash S/tools/final_source_census_resume.sh`; exact `CENSUS_RESUME_LAUNCH.json`. It runs MAIN then CGF20 sequentially for each of b0g12d3/b0g12d5/b0g5, one slot/cap4/one engine worker. Same immutable Release arms and manifests, holds0/selected0, deterministic units/branches strictly compared; timing remains diagnostic. Each arm records input hashes and uses the same copied manifest. Completion waiter **cell432** verified live; prior401 completed. Dynamic timer403 actually fired04:49:37, next~05:14:37, two-hour05:57:50 unchanged; ACTIVE_STAGE now follows4043555 plus3949367. Root's one-slot diagnostic pair retains its queue priority.
+
+04:56 prepared overhead-only followup `S/patches/completed-foreign-fast-return.patch` passes git-apply --check and is NOT applied. It returns immediately from the completed wrapper when ForeignContext already makes both inner proofs decline, avoiding a redundant whole-plan-list scan. Parent agrees to hold it until pinned-source census/final gates complete. It does not change eligibility or remove any additional branch. No structural cross-route extension is implemented; immutable trait equality and trigger/setup commutation would need separate proof before considering one. Historical handoff10 now prominently redirects to this current ledger and marks its old unisolated v17 evidence non-adoptable.

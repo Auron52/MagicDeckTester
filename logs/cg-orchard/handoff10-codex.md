@@ -1,6 +1,22 @@
 # Creature Giving Orchard slowdown: handoff 10 FOR CODEX (Claude agent #10, 2026-12-14 ~01:40 UTC)
 
-You have none of the earlier context, so start here.
+Historical handoff: resume from the latest entries in
+[`docs/design/creature-giving-orchard-slowdown.md`](../../docs/design/creature-giving-orchard-slowdown.md).
+Current owner is Codex `/root/orchard_creature_giving`; shared standby `/root/continuity_backup`.
+The old v17 direct-APD VERIFY and pre-axis fold counts below are historical only: they do not prove isolated
+instrumentation, earlier breakpoint equivalence, or complete plan-family equivalence. Do not adopt those results.
+CG20 source311fcd0c now passed focused44/2364 and full4918/3,862,031; current guarded residual17 d8 recovered17/17.
+Searched guarded VERIFY is explicitly UNEXERCISED (all contexts declined); targeted eligible-domain tests passed.
+The no-extra-branches goal remains open. Selected twin and user-owned lossy holds remain OFF.
+
+Live work at04:56UTC: census-only detached4043555 runs sequential one-slot MAIN/CG20 pairs (waiter432);
+queued3949367/flock3949370 now preserves the old queue position but dispatches final exact-source official PGO+LTO
+and the20-row CG20 batch, not the known-unsound CGF17 arm. Supersession/probe audit is in the current ledger.
+Own status timer403 fired04:49:37, next~05:14:37; separate two-hour05:57:50; big completion waiter34.
+No closed-session wake guarantee: keep this owner active. Goal remains active through final census, pooled batch,
+new-slower d8 validation, and tracked handoff. See current ledger for all exact commands and status paths.
+
+The original handoff follows for historical context.
 
 ## 0. Where things are
 - Worktree `/workspaces/MagicDeckTester/.claude/worktrees/cg-orchard-claude`, branch `wip/cg-orchard-claude` (pushed;
