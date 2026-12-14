@@ -1,5 +1,25 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Generation disk guard prepared — 2026-12-14 18:52 UTC
+
+CMC scout still active and alone. **Next generation launcher is now R3**, not R2:
+`build/scratch/codex-artifacts-20261214-r3-disk-guard/run.py 'CMC Burn' generate --launch`.
+See [disk guard and bank-preservation preparation](cmc-generation-disk-guard-20261214-codex.md).
+Host drive~10GBfree/buildvolume>500GB; repository persistence rules require all
+journals/backups/deck artifacts on host. Proposed build-volume checkout was
+rejected before changes; no source, artifact, journal or reference moved/deleted.
+R3 preserves all canonical paths/defaults/frozen inputs, adds6GiB admission/4GiB
+running disk reserve, and requires lossless verified host-bank copies after
+normal scout completion. R2 scout/wrapper immutable and active; R2 generation
+superseded, unlaunched. R3 wrapper SHA90d5f845cee764a8c75f5fb0c04f344d0681a0a15c091db098c2abf90894cd8c;
+prepare-host-bank SHAa716bf86919fb74ad3d23314ff4e8058a3eb2d43c25622bff17e554495297e6f.
+AST/no-launch PASS; actual active-scout preservation rejection before writes PASS.
+Actual bank creation/generation UNRUN. Once scout COMPLETE_SCOUT normal0, inspect
+projection, run prepare_host_bank.py, review complete verified bank-index, then
+explicit R3 launch + fresh completion waiter/ownership handoff. Future adoption
+runner must consume R3 receipt/new test pins; preserve existing R2 preparations.
+No new checkout/source/test/scripts change. Goal remains active/root retains turn.
+
 ## Owner checkpoint — 2026-12-14 18:31 UTC
 
 Actual shared18:29:00 fire audited18:29:41; rootSTATUS18:30:28 audited18:30:54.
