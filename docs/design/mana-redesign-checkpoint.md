@@ -524,6 +524,15 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   depth falls 4→3. At 40 ms on, committed depth is 5 and the T7 digest
   returns. This localizes the quality loss to turn-3 ladder budget displacement,
   though the added H4 work's exact compound-slot origin remains to be traced.
+- **Gods dev-seq cost census (2026-12-14 ~05:15 UTC):** print-only
+  `MTG_DEV_SEQ_STATS=1` at 20 ms preserves off T7 / on T8 and their exact
+  digests/units. The whole-game on cost of 79,930 units partitions into 72,581
+  first-pass, 740 in-place second-pass and 6,609 deferred second-pass units;
+  off uses 57,019 first-pass units only. The candidate hands out 437 composite
+  variants in two-pass main-phase search, only three reaching fresh post-states
+  in the after-apply census. Receipts: `bpcomp1057-gods1519162/budget-sweep/devseq/`.
+  This is a game aggregate, not H4 attribution. Do not prune pre-apply on
+  after-apply duplicate counts without an exact identity proof.
 
 ## Current source and validation
 

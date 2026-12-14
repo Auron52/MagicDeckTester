@@ -58,9 +58,9 @@ At 40 ms and above, both modes have the same per-game play digest,
 `acc05fecc262009e`, as lever-off at 20 ms. Lever-on at 20 ms retains the
 later `52fbf903f45d52f8` line. No run emitted `[fd-diverge]`. This supports
 finite-budget displacement of the earlier line: more budget restores it.
-The exact point in the search where the added composite work displaces that
-line remains to be located. The shipped Gods play budget is 20 ms, so the
-candidate still fails the play-settings quality check.
+The shipped Gods play budget is 20 ms, so the candidate still fails the
+play-settings quality check. The pass ledger below narrows down where its
+extra work displaces the earlier line.
 
 ### Turn-3 hybrid pass ledger
 
@@ -79,3 +79,18 @@ composite coverage, the depth-4 pass costs 12,761 more units and the root
 keeps its depth-3 answer. The ledger does not attribute that added work to a
 specific compound slot or explain the different H4 cost at 40 ms. That is
 the next diagnostic before changing the candidate's search scheduling.
+
+`budget-sweep/devseq/` repeats the 20 ms on/off pair with the print-only
+`MTG_DEV_SEQ_STATS=1` and P16 flags; both outcomes, digests and units remain
+identical. These counters cover the whole game, so they do not isolate H4:
+
+| Lever | First-pass units | In-place second-pass units | Deferred second-pass units | Game total |
+|---|---:|---:|---:|---:|
+| Off | 57,019 | 0 | 0 | 57,019 |
+| On | 72,581 | 740 | 6,609 | 79,930 |
+
+The on run hands out 437 composite variants in two-pass main-phase search,
+but only three reach fresh post-states in the after-apply census. The extra
+work includes changed first-pass and deferred-pass costs. The large duplicate
+count is an after-apply observation; removing candidates before apply would
+need an exact identity proof that preserves EDF's useful composite line.
