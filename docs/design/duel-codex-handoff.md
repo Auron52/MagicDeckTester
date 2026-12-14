@@ -2138,7 +2138,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `tpland2/candidate/ag/review_engine_other.py` reuses the strict agreement
   parser and trace-based response classifier, asserts the historical 29-case
   set, and writes `engine_other_review.txt` (SHA-256
-  `5e9d2b7dc336c738824112dae9ecccca3cc23addef3e1048512598ccc61a2b01`).
+  `e335ec33fa2cfcf60e905326c31f5c2a5b5e04caf011c324cb3d5eb84c86b22f`).
   **20/29** oracle-versus-real disagreements are at the first decision;
   **23/29** are on A's turn. The first differing decisions are 18 land choices
   (16 A, two B), six unequal action-list lengths, four different casts, and
@@ -2150,9 +2150,14 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   to a draw *within* the replay before their divergence. This describes the
   residual class; it does not establish a warm-engine bug or change the passed
   Telepathy information-test result.
+  The analyzer also checks the affected sides' cumulative `[duel-cost]`
+  records: all 17 distinct job/sides have `live=0/0/0`, so none began a turn
+  with a queued committed line. That narrows, but does not eliminate, engine
+  state as an explanation; other carried pins and thread-local context were
+  not logged per probe.
 * **Next diagnostic for that residual class:** on one fixed first-action case,
   compare the real and cold-oracle root state and decision context immediately
-  before the first main-phase choice: committed line/pins, forecast and
+  before the first main-phase choice: carried pins, forecast and
   lookahead switches, blind salt, and root state digest. The agreement probe
   copies X's engine but drops its committed line and runs on a scratch thread;
   its `engine:other` label does not distinguish those mechanisms from an
