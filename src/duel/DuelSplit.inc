@@ -2871,8 +2871,22 @@ void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build)
                 }
                 if (t == "turn")
                 {
-                    const HalfOut h = Half(*d.B, *d.remote, req.at("round").get<int>(), req.at("oi").get<int>(),
+                    const int round = req.at("round").get<int>();
+                    const HalfOut h = Half(*d.B, *d.remote, round, req.at("oi").get<int>(),
                                            req.at("extra_turn").get<bool>(), d.cfg);
+                    // DEFAULT OFF; compare B's real post-Ponder state with the in-process viewer.
+                    if (EnvOn("MTG_DUEL_VIEWER_DIAG") && round == 1)
+                    {
+                        const GameState& s = d.B->st;
+                        std::fprintf(stderr, "[duel-viewer-diag] route=split round=1 hand=");
+                        for (const Card& c : s.players[0].hand) { std::fprintf(stderr, "%d,", c.m_number); }
+                        std::fprintf(stderr, " libtop=");
+                        for (std::size_t i = 0; i < std::min<std::size_t>(5, s.players[0].library.size()); ++i)
+                        { std::fprintf(stderr, "%d,", s.players[0].library.RawAt(i).m_number); }
+                        std::fprintf(stderr, " gy=");
+                        for (const Card& c : s.players[0].graveyard) { std::fprintf(stderr, "%d,", c.m_number); }
+                        std::fprintf(stderr, " stacked=%d searches=%d\n", s.top_stacked_card_number, s.search_count);
+                    }
                     return json{ { "half", HalfToJson(h) }, { "gaps", d.remote->gaps } };
                 }
                 if (t == "finish")
