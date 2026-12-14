@@ -945,3 +945,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   is Cyclone's private-library free-cast hit (model Emrakul versus oracle/real Curator), the same class documented in
   `duel-nc.md` section 7.8.1. These are **interim diagnostics, not a Telepathy verdict**: wait for all 36 jobs, the
   strict completeness verifier, and TP-vs-NO rates before considering a landing.
+
+## 48. Codex continuation (2026-12-14 12:20 UTC)
+
+* The user-created 1v1 goal remains active. The Telepathy agreement parent chain does not run the strict
+  completeness verifier, so a separate post-batch watcher is now live as PID 642630 at
+  `build/scratch/duel/tpland2/candidate/ag/strict_after.sh`. It waits for `ag/DONE`, then runs
+  `verify_ag.py --require-done` against the exact 36-job manifest and records `ag/strict.log` and
+  `ag/strict.DONE`; if the parent chain exits before the marker it records `ag/strict.STOPPED`. The watcher passed
+  `bash -n` and was observed sleeping under its own PID. The agreement is still incomplete (17 TP, 0 NO `.wins`),
+  so there is no Telepathy verdict yet.
+* At 12:20, K A/B has K8 1198/1199 and K4 480/1199 completed jobs, with K1 not started. The S1 Release build is
+  at 159/516. Other landing gates remain queued or running; no new source branch is ready to land from this
+  checkpoint.
