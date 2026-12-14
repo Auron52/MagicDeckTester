@@ -74,7 +74,30 @@ def completed_deck_change(full, deck, seed, seed_base):
             'kind': 'lost' if new_wt <= 0 < old_wt else 'later'}
 
 
-def preflight(deck, seed, cap_gb, population, completed_deck):
+def paired_seed_change(full, deck, seed, seed_base):
+    """Verify the target chunk in both arms while other chunks still run."""
+    chunk = (seed - seed_base) // 10
+    play = {}
+    for arm in ('old', 'trial'):
+        name = f'{arm}__{deck}_fresh_c{chunk}'
+        wins = (full / 'wins' / (name + '.wins')).read_text().splitlines()
+        units = (full / 'wins' / (name + '.units')).read_text().splitlines()
+        assert len(wins) == len(units) == 10, name
+        w = {int(parts[0]): int(parts[1]) for line in wins
+             if len(parts := line.split()) == 3}
+        u = {int(parts[0]): int(parts[1]) for line in units
+             if len(parts := line.split()) == 2}
+        expected = set(range(seed_base + chunk * 10, seed_base + chunk * 10 + 10))
+        assert set(w) == set(u) == expected, name
+        play[arm] = w[seed]
+    old_wt, new_wt = play['old'], play['trial']
+    score = lambda wt: wt if wt > 0 else 9
+    assert score(new_wt) > score(old_wt), f'{deck}:{seed} is not A-later/lost'
+    return {'gi': seed, 'old_wt': old_wt, 'new_wt': new_wt,
+            'kind': 'lost' if new_wt <= 0 < old_wt else 'later'}
+
+
+def preflight(deck, seed, cap_gb, population, completed_deck, paired_seed):
     full_name, seed_base, manifest_sha = POPULATIONS[population]
     full = S8 / full_name
     assert 1 <= cap_gb <= 36
@@ -83,7 +106,7 @@ def preflight(deck, seed, cap_gb, population, completed_deck):
     assert source == SOURCE_TREE
     assert sha256(full / 'manifest.json') == manifest_sha
     full_meta = json.loads((full / 'meta.json').read_text())
-    if completed_deck:
+    if completed_deck or paired_seed:
         assert full_meta['status'] in ('RUNNING', 'ENGINE_COMPLETE', 'COMPLETE')
     else:
         assert full_meta['status'] == 'COMPLETE' and full_meta['engine_own_exit'] == 0
@@ -92,6 +115,8 @@ def preflight(deck, seed, cap_gb, population, completed_deck):
     assert seed_base <= seed < seed_base + 1000
     if completed_deck:
         change = completed_deck_change(full, deck, seed, seed_base)
+    elif paired_seed:
+        change = paired_seed_change(full, deck, seed, seed_base)
     else:
         result = json.loads((full / 'result.json').read_text())
         assert result['status'] == 'COMPLETE' and result['binary_sha256'] == BINARY_SHA
@@ -120,14 +145,18 @@ def main():
     p.add_argument('--cap-gb', type=int, default=36,
                    help='one-worker RSS cap in GiB (default 36; smaller retries use a distinct output path)')
     p.add_argument('--population', choices=POPULATIONS, default='full-b20-1524000')
-    p.add_argument('--completed-deck', action='store_true',
-                   help='verify all paired rows for this deck before the whole population is analyzed')
+    interim = p.add_mutually_exclusive_group()
+    interim.add_argument('--completed-deck', action='store_true',
+                         help='verify all paired rows for this deck before the whole population is analyzed')
+    interim.add_argument('--paired-seed', action='store_true',
+                         help='verify the target chunk in both arms before the whole population is analyzed')
     p.add_argument('target', help='deck:seed, using the deck key in result.json')
     a = p.parse_args()
     deck, seed_text = a.target.rsplit(':', 1)
     seed = int(seed_text)
     change, job, dest, available_gb, manifest_sha = preflight(deck, seed, a.cap_gb,
-                                                              a.population, a.completed_deck)
+                                                              a.population, a.completed_deck,
+                                                              a.paired_seed)
     print(json.dumps({'target': a.target, 'play_old_wt': change['old_wt'],
                       'play_A_wt': change['new_wt'], 'output': str(dest),
                       'binary_sha256': BINARY_SHA, 'source_tree': SOURCE_TREE,
@@ -141,6 +170,7 @@ def main():
             'binary': str(BINARY), 'binary_sha256': BINARY_SHA,
             'source_tree': SOURCE_TREE, 'full_manifest_sha256': manifest_sha,
             'preflight_completed_deck': a.completed_deck,
+            'preflight_paired_seed': a.paired_seed,
             'play_old_wt': change['old_wt'], 'play_A_wt': change['new_wt'],
             'workers': 1, 'rss_cap_gb': a.cap_gb,
             'preflight_mem_available_gb': available_gb,

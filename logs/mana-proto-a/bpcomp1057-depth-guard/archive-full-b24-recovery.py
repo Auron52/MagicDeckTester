@@ -59,9 +59,10 @@ def main():
     assert full_meta['source_tree'] == SOURCE_TREE and full_meta['binary_sha256'] == BINARY_SHA
     full_jobs = json.loads((FULL / 'manifest.json').read_text())['jobs']
     if not (FULL / 'result.json').exists():
-        assert meta['preflight_completed_deck'] is True
+        assert meta.get('preflight_completed_deck') or meta.get('preflight_paired_seed')
+        chunks = range(100) if meta.get('preflight_completed_deck') else [(seed - 1525000) // 10]
         for arm in ('old', 'trial'):
-            for index in range(100):
+            for index in chunks:
                 stem = f'{arm}__{deck}_fresh_c{index}'
                 assert len((FULL / 'wins' / (stem + '.wins')).read_text().splitlines()) == 10
                 assert len((FULL / 'wins' / (stem + '.units')).read_text().splitlines()) == 10

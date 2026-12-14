@@ -863,6 +863,23 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   full-b24-recover/UnpredictableCyclone-1525752/`. The rest of the 69-deck
   population and candidate Alchemist first-seed d8 replay remain live;
   no all-deck quality verdict follows yet.
+- **Second full candidate population: Alchemist deck and recovery gate
+  (2026-12-14 ~21:15 UTC):** all 1,000 paired Accomplished Alchemist
+  seeds in the 1525000 block are present, with original mean 4.886 and
+  A mean 4.884: eight A-earlier, six A-later, net −2 summed win turns.
+  The six later seeds are 1525006, 1525162, 1525190, 1525208,
+  1525219 and 1525464. Exact pinned candidate A-only depth-8/unlimited
+  replays for **all six** exited 0, each with one CLI banner and no
+  forecast divergence; A won at the original play turn 4, 6, 7, 5, 4
+  and 5 respectively. `recover-full-later.py` now supports exact paired
+  chunk or completed-deck preflight before the whole population finishes.
+  Each recovery has its own manifest, win/unit row, trace, streams and SHA
+  receipt under `logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-recover/`.
+  The `aa-summary/` checker independently reconciled the complete deck's
+  six later seeds with all six archived receipts. This closes the new
+  block's Alchemist d8 gate; the older seed 1523401 candidate d8 replay
+  remains live and unresolved. The full 69-deck run is still live, so no
+  all-deck verdict follows.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects

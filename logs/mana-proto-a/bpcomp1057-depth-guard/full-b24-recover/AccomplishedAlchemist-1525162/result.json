@@ -1,0 +1,23 @@
+{
+  "target": "AccomplishedAlchemist:1525162",
+  "play": {
+    "old": {
+      "wt": 6,
+      "digest": "b778875083ac732a",
+      "units": 30509
+    },
+    "trial": {
+      "wt": 7,
+      "digest": "86178e3ac20ddb44",
+      "units": 67630
+    }
+  },
+  "d8_replay": {
+    "wt": 6,
+    "digest": "3f54c93efa22766b",
+    "units": 94048
+  },
+  "recovered": true,
+  "engine_exit": 0,
+  "fd_lines": []
+}

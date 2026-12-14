@@ -1,0 +1,78 @@
+{
+  "status": "COMPLETE",
+  "deck": "AccomplishedAlchemist",
+  "seed_base": 1525000,
+  "games_per_arm": 1000,
+  "source_manifest_sha256": "b02b63dc7dcb9ac20076032ec33404722ddbebb03e8a5fc82aadf8a63d99e8ef",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "old_mean": 4.886,
+  "A_mean": 4.884,
+  "paired_turn_delta_sum": -2,
+  "earlier_seeds": [
+    1525005,
+    1525155,
+    1525205,
+    1525363,
+    1525506,
+    1525670,
+    1525813,
+    1525875
+  ],
+  "later_recovered": [
+    {
+      "seed": 1525006,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "ea224ac366e94091",
+      "A_d8_units": 59163,
+      "receipt_files": 8
+    },
+    {
+      "seed": 1525162,
+      "old_play_wt": 6,
+      "A_play_wt": 7,
+      "A_d8_wt": 6,
+      "A_d8_digest": "3f54c93efa22766b",
+      "A_d8_units": 94048,
+      "receipt_files": 8
+    },
+    {
+      "seed": 1525190,
+      "old_play_wt": 7,
+      "A_play_wt": 8,
+      "A_d8_wt": 7,
+      "A_d8_digest": "4f7f04a4d95e3433",
+      "A_d8_units": 382103,
+      "receipt_files": 8
+    },
+    {
+      "seed": 1525208,
+      "old_play_wt": 5,
+      "A_play_wt": 6,
+      "A_d8_wt": 5,
+      "A_d8_digest": "8eec6bfc7885e824",
+      "A_d8_units": 733540,
+      "receipt_files": 8
+    },
+    {
+      "seed": 1525219,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "1fd1137accf1c7fc",
+      "A_d8_units": 7315,
+      "receipt_files": 8
+    },
+    {
+      "seed": 1525464,
+      "old_play_wt": 5,
+      "A_play_wt": 6,
+      "A_d8_wt": 5,
+      "A_d8_digest": "1a93497673f82045",
+      "A_d8_units": 50120,
+      "receipt_files": 8
+    }
+  ]
+}
