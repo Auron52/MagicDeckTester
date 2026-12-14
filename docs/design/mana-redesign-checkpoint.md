@@ -409,6 +409,14 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   candidate quality regression
   against the frozen baseline and must be explained or fixed before cherry-picking; it does
   not affect the A-vs-original paired difference on that seed. The q1 sample is incomplete.
+- **bpcomp1057 q1 deterministic-work census while running (2026-12-14 03:45 UTC):** comparing
+  completed paired per-game `.units` in `S8/bpcomp1057/q1/wins/` with the same seeds in the
+  published i137 `fresh1049/all-games.json.gz`, the candidate uses 1.0405x/1.0366x
+  original/A units on all 1,000 AccomplishedAlchemist games; 1.0562x/1.0529x on all 1,000
+  Elves games; 1.0314x/1.0314x on 200 Gods games; 1.1057x/1.1057x on 200 MeliraPod games;
+  and 1.1322x/1.1808x on the first 140 completed EDF games. The EDF subset is completion
+  biased and preliminary. Units are deterministic work, not CPU time; q1 and the 69-deck
+  candidate population are needed before a total cost verdict.
 - **fresh1055 completed-deck CPU census (2026-12-14 03:41 UTC):** the 68 fully completed decks
   account for 91,312,484 ms original and 97,961,536 ms A thread CPU, ratio 1.07282.
   Hinata's two c69 jobs are excluded, so this is not the final 69-deck ratio. Per-deck A/original
