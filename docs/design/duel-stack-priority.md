@@ -114,9 +114,9 @@ answer an answer (a counter war is not modelled ...)"*.
   * `EndOfTurnGifts` (`:3522`).
 * **Choices made during a resolution, not priority:** `AnnihilatorHook` (`:1559`) and the Vexing Devil choice
   (`:1541-1554`).
-* **A dead interface:** `DecisionProvider::DuelWindow`, `DuelResponseMenu(..., std::vector<int>&)` and
-  `DuelCounterResponseMenu` (`src/ai/DecisionProvider.h:5729-5737`) have no caller. `duelresp::Responder` replaced them.
-  Delete them in WP-S1.
+* **A dead interface at the design baseline:** `DecisionProvider::DuelWindow`,
+  `DuelResponseMenu(..., std::vector<int>&)` and `DuelCounterResponseMenu` had no caller;
+  `duelresp::Responder` replaced them. WP-S0 removed them.
 
 ### 1.5 What the active side's own search knows about responses
 
@@ -145,7 +145,8 @@ is built around keeping it.
 **WP-S0 final census (2026-12-14):** 63 set3 N-arm duels, three per opponent deck, Enchanted Evening as A,
 NC on at K = 4. Census mode is logging only. Its full gate passed: 4,694/4,694 unit tests (3,733,841 assertions),
 23/23 goldfish/control identity jobs, 63/63 byte-identical duel `.wins` and `[duel]` fields, and exactly 126 census
-side rows. The source is `wip/duel-s0` at `563b1f820`; the batch and reports are in `build/scratch/duel/s0/`.
+side rows. The measured source is `wip/duel-s0` at `563b1f820`; its five patches landed on
+`feature/control-mode` at `4c3324af9`. The batch and reports are in `build/scratch/duel/s0/`.
 
 The run reached **91.61 candidate priority points per duel**: 54.17 at today's kinds and 37.44 at new kinds. The
 non-active side's precheck was positive at 20.44 of today's points and 15.10 new points per duel; this is a candidate
@@ -808,7 +809,7 @@ branch and worktree.
 
 | WP | content | depends on | gates | size |
 |---|---|---|---|---|
-| **S0 census** | Count, per duel and per point kind, the potential priority points and those with a positive cheap holder precheck; no legal menu or search is built. Delete the dead `DecisionProvider::DuelWindow` interface | none | U, I, D (logging only) | S (2-3 days) |
+| **S0 census (landed)** | Count, per duel and per point kind, the potential priority points and those with a positive cheap holder precheck; no legal menu or search is built. Delete the dead `DecisionProvider::DuelWindow` interface | none | U, I, D (logging only) | S (2-3 days) |
 | **M1 menus on existing windows** (provider lane, parallel to S) | rank 2 BOC (EE Wave on Emrakul / Kalonian); rank 4 EE Force at AfterCast; rank 5 Unexpectedly Absent / Steelbane / Skyclave Vial put; rank 10 Ice-Fang flash, Skred, Sink's permanent mode, Call of the Wild at EOT; rank 1's EOT cycling for Cyclone; rank 14 draw-go. EE-defence items are left to that agent | none | U, I, AB per deck that moves | M (1-2 weeks; items independent) |
 | **S1 priority points** | one hook `duelhook::t_priority(PrioritySite)` replacing `t_window`, migrated byte-identically. New points: upkeep, combat damage, cast triggers above the spell, descriptor points for activated abilities and inline triggers (attack, enters for puts, landfall, dies, upkeep, chapter, loyalty), each with `CanStillResolve` (608.2b). Menus stay empty for the new points | S0 | U, I, D, SP | L (3-4 weeks; many engine sites) |
 | **S2 the exchange** | `SearchPriority` (3.4): recursion, 117.3b/c, stacking, transpositions, depth waves under the budget share (3.9), owner-decides / owner-resolves in-process, K samples (with nck). Depth capped at 2 must reproduce `SearchResponse` byte for byte | S1; nck landed | U, I, D at cap 2, SP, then AB (Merfolk, Cyclone, Spirits, Mill) uncapped | L (3 weeks) |
@@ -820,7 +821,7 @@ branch and worktree.
 | **S7 response-aware planning** | response nodes inside TurnSolver (3.6 level 3), executor + rollout twins, K samples | S2, S4; USER answer to Q1 | U, I, D-off-impossible (it is a play change), AB on all 21 decks, cost report | XL (4-6 weeks) |
 
 **What to do first for the biggest impact:**
-* **Start M1 and S0 now, in parallel.** M1 needs no engine change, and its items are among the highest-ranked gaps:
+* **Continue M1; S0 is landed.** M1 needs no engine change, and its items are among the highest-ranked gaps:
   Cyclone's EOT cycling, EE's Wave at beginning of combat against Emrakul / Kalonian, EE's Force at AfterCast against
   Aria, Unexpectedly Absent against Calming Verse, Skyclave via Vial. They are measurable deck by deck. S0 sizes S1-S2
   with real counts, so the cost section stops being a projection.
