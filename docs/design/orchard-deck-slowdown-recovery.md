@@ -982,3 +982,12 @@ their card pools. GameState defaults true and otherwise declines before those
 assertions; global ArmedState and all assertions stay unchanged. Reverified no
 RFX action/active compiler before writing; exact audit/test hash in handoff12.
 Production407 and saved Release remain frozen. Unit build216/410, no verdict yet.
+
+
+H/S checkpoint 2026-12-14 06:29 UTC: production407 Release27/27 and units410/410
+built. Focused8cases/832assertions failed only OFF greedy payer-prefix partial
+prefix test (orderedbanks1 vsold1; bothlibrary10), two assertions. Common proof,
+receipt, frame, lazy, outcome and both memo-host tests passed. Full not started;
+gated PGO exited without training. Failed binaries/logs preserved under codex22.
+Root authorized demonstrated-cause narrow repair followed by focused/full; no
+production change yet and no savings/adoption claim. Exact state in handoff12.

@@ -1,23 +1,24 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (06:06 UTC; supersedes historical IDs/hold claims below):
+CURRENT LIVE STATE (06:29 UTC; supersedes historical IDs/hold claims below):
 
 - Owner H/S2 ACTIVE; objective unfinished. Source428a91ec7 /
   HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728 remains FROZEN.
   Source hold removed after root narrow-domain review; testing only, no adoption.
-- Release PASS27/27 at04:29:06; immutable S/mtg-codex22-release saved.
-  Same detached one-slot4009313 now unit build349/410actions; focused/full pending.
-  Root-approved one-line TEST-ONLY fixture correction d1181f09a was made before
-  the RFX translation unit began; source407/Release remain unchanged. Details below.
-  Second root-approved pre-read TEST-ONLY exception8f28a7d9d at05:33:26 accurately sets
-  deck_has_dredge=false in exactly three no-dredge proof fixtures. No global
-  ArmedState or assertions changed. Test SHA256d7f4c647d7f1c1392f9214db06236f12399624f397a3ff6bbb1b17d28ffb7073.
-  Corrected RFX TU compiled PASS as348/410; fresh objectmtime1797228348913196471
-  and Ninja record captured in S/codex22-freeze.json at06:06:32, same test hash.
-  Both approved exceptions are now compiled; runtime assertions remain pending.
-  Stage/completion waiter190/session20917, actual watcherPID4009555.
-- PGO4010567 waits UNIT_PASS, then BIG/full nproc training.
-  Waiter194/session6375, actual watcherPID4010754. No PGO build started yet.
+- Release PASS27/27; unit build PASS410/410/link06:23:54. Immutable binaries
+  S/mtg-codex22-release and S/mtg-test-codex22 preserved. Focused FAILED rc1
+  06:23:55:8cases/832assertions, only greedy payer-prefix partial-prefix case
+  failed2assertions (orderedbanks1 vsold1; library10 vs10). All new common
+  proof/frame/outcome/cache/lazy cases passed. Full suite never started.
+  Root authorized narrow demonstrated-cause repair, then focused and full.
+  No source edit yet; source407 and failed evidence retained.
+  Test-only corrections d1181f09a +8f28a7d9d compiled before RFX TU read;
+  current testSHA256d7f4c647d7f1c1392f9214db06236f12399624f397a3ff6bbb1b17d28ffb7073.
+- Source4009313 and PGO4010567 EXITED normally. PGO saw SOURCE_FAILED and
+  exitedrc2 06:23:59 without training. Completion cells190/194 drained/CLOSED,
+  sessions20917/6375 completed, watcherPIDs4009555/4010754 gone normally.
+  No current build/training. Next: targeted one-test cause investigation;
+  preserve proof guards/defaultOFF, incremental build through ./build.sh.
 - OldHO3974924 remains queued BIG; NEVER duplicate. Old build3974925 RETIRED
   before work, not the current build. Old waiters20/32 monitor oldHO only now.
 - Inherited b17 d8 engine3596487 still active; DO NOT cancel/duplicate.
@@ -27,7 +28,7 @@ CURRENT LIVE STATE (06:06 UTC; supersedes historical IDs/hold claims below):
 - Primary detached owner30m4034568 / separate owner2h4034569 armed04:32:51,
   both5sec heartbeats verified; actual30m STATUS_FIRE05:02:56/05:32:56/06:02:56 observed through
   session89988. Allfour owners running, goalACTIVE, exact completion watcher
-  PIDs4009555/4010754/3973550 live; no stage completed to advance. Next30m06:32:56,
+  PID3973550 live; source/PGO completed with focused failure above. Next30m06:32:56,
   separate2h06:32:56. Log observer session89988 live. Prior tool timers
   6/9 remain secondary live handles. Shared standby /root/continuity_backup
   now uses timer118: actual2sec selftest, recurring25min ownership checks and
