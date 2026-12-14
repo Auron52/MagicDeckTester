@@ -1184,3 +1184,14 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The earlier S1 precheck Release build had reached 501/516 objects. Telepathy agreement had 18 TP and 13 NO jobs;
   K4 had 853/1199 and K8 remained 1198/1199. The 111-worktree reference safety scan was started after the new
   worktree was created and must be checked before closing.
+
+## 64. Codex continuation (2026-12-14 14:24 UTC)
+
+* **The S1 hook rename has a strict 23-job identity gate queued.** `s1priority/identity_after.sh` is live as PID
+  728518. It waits for the rename's `s1priority/ALL.DONE` and the source-pinned primary Release binary from the M1
+  Force exact-source control build (`m1forcesurvival/ab/control_build.DONE`, source tree `3f5d54...`). The rename's
+  parent source tree is exactly that same primary tree. It checks both binaries' Release provenance, runs the same
+  S0 23-job goldfish/control manifest on each through two small-lane slots, then `verify_identity.py` requires exact
+  manifest `.wins` coverage and byte-identical files. Script syntax, Python compilation and manifest uniqueness
+  (23/23) passed. Outputs will be under `s1priority/id/`, with `ALL.DONE` or `STOPPED`. Neither prerequisite binary
+  gate has finished, so this is **not** an identity verdict. The S1 upkeep child branch still waits for its parent.
