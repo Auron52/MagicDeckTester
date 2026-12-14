@@ -167,6 +167,23 @@ same PID. It now dispatches official PGO+CG20's final 20-row batch after gates.
 No in-flight engine was cancelled or restarted. Metadata:
 `claude-cg-orchard/runs/big17/SUPERSESSION.json`; use worker ledger for details.
 
+**Runtime/experiment checkpoint (04:55 UTC):** viewer wrapper 4041680 ended
+FAILED during npm dependency installation, before engine protocol or JSDOM ran.
+Pinned tarballs were unavailable locally; npm and Yarn registry HEAD requests
+timed out (GitHub remained reachable). Root stopped only its owned npm installer
+4042944 after SIGTERM did not finish, freeing the small lane; no user engine or
+inherited process was cancelled. Interruption reason and original logs remain
+`rb/codex-viewer-runtime.install-interruption.json` / `codex-viewer-npm.log`.
+Browser runtime remains UNVERIFIED; no dependency/lockfile was changed to hide it.
+Separate engine protocol launcher **4044863**, watcher **434**, one slot/cap2,
+uses `rb/codex-protocol-only.py` and does not depend on npm. It is queued.
+Exact-order pair **4042047** was admitted **04:53 UTC**, native fold OFF,
+first verifier arm running; no game/permutation verdict yet. No duplicate launched.
+CG replaced only its newly queued, unstarted two-slot census head with sequential
+one-slot arms after root approval, preserving all completed 17/17 d8 recovery
+results. That prevents an impossible two-slot head from idling the sole free slot;
+worker ledger owns census launcher 4043555 and exact manifests/provenance.
+
 Combined-proof audit also includes `Plan::main_preparation`,
 `Plan::upkeep_responses`, `Plan::land_exile_number`, and Action fields
 `rec_main_preparation`, `land_exile_number`, `cast_card_number`,
