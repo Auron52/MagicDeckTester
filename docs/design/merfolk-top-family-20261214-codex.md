@@ -5,7 +5,32 @@ Objective: attribute the remaining Merfolk physical seed1044/game-index43/d3/b10
 digest difference using fresh matched NO_TOP and no-top-family Release arms.
 This is a bounded development diagnostic, not production adoption or a quality gate.
 
-## Current stage: PREPARED, source unchanged
+## Current stage: fresh control building (13:31 UTC)
+
+Private checkpoint1982da327 pushed before launch. First launch stopped before any
+build/source replacement because a generic text anchor was not unique. Its
+`matched/status.json` records FAILED_SOURCE_RESTORED and unchanged other source.
+Those receipts remain intact. Attempt2 uses the complete, unique PlanGroupKey
+declaration as anchor and verifies the exact prepared control/candidate hashes.
+
+Active runner PID102549, toolsession4828, completioncell47. Independent exact
+pidfd waiter PID102812/session89090 printed VERIFIED and waits on runner102549.
+Own timer86869/session21913/observercell42 is verified live: owner30m due13:57:59,
+separate2h15:27:59 UTC. Shared continuity_backup confirmed coverage13:28:58.
+Actual runner: `matched/attempt2/run.py`; status and all immutable evidence are
+under `matched/attempt2/`. The original runner and failed receipts remain in
+`matched/`. No BIG lane was acquired; lane admission was13:30 UTC, one slot/cap4.
+
+Original tracked CPP SHA256 f271588e36af9255590cb001bc49e40086e1f147ce090f9db270dfde4dd0f87b;
+HEAD:src9c49b69414a3cd7e574095bb1d7d57bd75fd0632;
+current UpkeepPriority.h blob287f5005538fafd918d90a56d849d97ef6897238.
+Every other source file is enumerated/hash-pinned in `attempt2/other-src.json`.
+The runner snapshots all Merfolk deck-directory inputs plus cards-G4 and asserts
+them around each build/replay. Physical CLI replay is followed by a one-game
+official batch receipt at seed1044/globalgi43 to obtain digest and work units;
+this is the same bounded physical case, not a broader sample. Old NO_TOP and
+GEN5 are replayed as immutable historical crosschecks. Control must match the
+old NO_TOP physical JSON (excluding runId), digest and units before candidate.
 
 Authoritative preparation:
 `build/scratch/claude-triple-fold/rb/merfolk-top-family-20261214/plan.txt`, including
@@ -52,6 +77,8 @@ owns orchard-recover-claude. Do not edit those trees, their scripts, or artifact
 The root grants this diagnostic temporary exclusive TurnSolver ownership in
 triple-triad-codex and will not edit it until release.
 
-Next: preserve provenance, arm timers, commit/push this checkpoint on
-`origin/wip/triple-triad-codex`, then launch the single-slot runner, verify an exact
-completion waiter, and inspect the fresh control before any counterfactual build.
+Next: inspect terminal receipt. On fresh-control parity, runner builds the one-line
+candidate and compares both matched arms plus historical GEN5. On a control
+provenance mismatch, it stops before candidate. In either case it restores the
+original CPP in finally and verifies every other source hash. Report to root
+before any broader sample or production change.
