@@ -231,3 +231,5 @@ u_la_bp_wave, cand_scored, walk_enter, enum_enter, enum_emitted, rollout_calls.
    CGF17's numbers.
 
 Own timer403 ACTUALLY fired09:49:38.418602 and verified original3949367 plus training4154560 alive,10.4GiB available. Official training371/375rows complete, four Coin Flip rows still active (heartbeat6/32busy). Next ownership10:14:38; separate2h09:58:08 retained. Completion34/stage773 and shared standby4095203/observer265 remain live. No source/diagnostic change, final gates pending.
+
+Separate two-hour timer403 ACTUALLY fired09:58:08.485239: original3949367/training4154560 alive,11.6GiB available, official training371/375 with four Coin Flip rows still active. Next separate2h11:58:08; ownership10:14:38 retained. Parent received exact closure/integration constraints; no CG source changes while final chain runs. Isolated parent integration work does not adopt this branch or resolve known branch target UNMET.
