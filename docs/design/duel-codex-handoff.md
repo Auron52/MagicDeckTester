@@ -1589,5 +1589,6 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   each trigger exists from the live battlefield.
 * At this checkpoint Telepathy agreement is still 34/36 `.wins`, the combined Telepathy Release build passed but
   its full units remain queued, the Telepathy/viewer integration tree has built 98/497 objects, and K4 reached
-  1122/1199 (K8 1198/1199, K1 unstarted). A fresh reference safety scan is running after the temporary quest
-  worktree was removed.
+  1122/1199 (K8 1198/1199, K1 unstarted). The required reference safety scan passed at 17:50 UTC across
+  **118** checkouts/worktrees after the temporary quest worktree was removed: every modified or untracked reference
+  is protected on origin or the autosave branch.
