@@ -4351,7 +4351,7 @@ TEST_CASE("Orchard identity folds preserve every actual outcome")
     initial.phase = Phase::PostCombatMain;
     initial.players[0].lands_played_this_turn = 1;
     PutRfx(initial, "Forbidden Orchard", 23901);
-    PutRfx(initial, "Ornithopter", 23902);
+    PutRfx(initial, "Soul Warden", 23902);
     HandRfx(initial, "Loran's Escape", 23903);
     for (int i = 0; i < 6; ++i)
     { Card c = DefRfx("Mountain").card; c.m_number = 23910 + i; initial.players[0].library.push_back(c); }

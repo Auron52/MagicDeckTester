@@ -369,3 +369,21 @@ logs/status/out/err under activation directory. T5,35,534units, BF218decisions/
 Thus NO fold activation or savings claim from this case; no further diagnostic
 queued. Root+CG informed. Full compiled units and PGO/pooled/census/d8 gates remain.
 Unit build23/410 after this run; source unchanged/frozen.
+
+## Root-approved test-only freeze exception04:42 UTC
+
+CG20 shared proof tests passed44cases2364assertions, including actual pinned
+route/SS folds and both cache hosts. Its fixture correction exposed H/S's same
+nonexistent card: new outcome fixture used Ornithopter, absent from cards.json.
+Root approved ONLY changing it to implemented Soul Warden IF RFX TU not begun.
+Verified: current unit log has no RFX action; RFX object and Ninja log timestamp
+1797195287258860793 predate unit start04:29; no own cc1plus/c++/g++/as process
+for RFX. Changed only test/unit/test_rfx_pipeline.cpp4354, creature23902.
+Test SHA256e0697a8c6b99705727c8a6119c22bf4ba23f3008738955faf72596ac1191ec0f.
+Production git diff--src EMPTY; HEAD:src remains407fe5c3. Frozen Release binary
+unchanged. Freeze JSON records approved exception and file hash. No build or
+inherited process restarted/canceled. Existing unit build will read corrected
+RFX source when that still-pending action starts; other test/source files retain
+their frozen contents. This is mixed build TIMING only, not mixed production
+source: Release predates a test-only correction. Focused outcome assertions and
+full tests MUST still pass; no current H/S test verdict.
