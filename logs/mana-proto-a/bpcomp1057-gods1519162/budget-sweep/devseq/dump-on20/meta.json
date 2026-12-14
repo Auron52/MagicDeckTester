@@ -1,0 +1,18 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T07:06:39.011713+00:00",
+  "binary_sha256": "7b9a54c5571f1154517ce05ada0b71111dcadb6e6f4ee8af71eaf4459f356cc0",
+  "source_tree": "52a5f8bed028212baecd3a60f60c2d49c474fca4",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DEV_SEQ_DUMP": "1000",
+    "MTG_DEV_SEQ_STATS": "1",
+    "MTG_P16_TRACE": "1",
+    "MTG_P17_LEDGER": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_FD_ORACLE": "1"
+  },
+  "scope": "one-arm Gods 1519162 b20 candidate print-only composite slot dump",
+  "engine_own_exit": 0,
+  "completed_utc": "2026-12-14T07:06:43.251059+00:00"
+}

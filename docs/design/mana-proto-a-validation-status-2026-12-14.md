@@ -98,6 +98,10 @@ and the [turn-3 pass ledger](../../logs/mana-proto-a/bpcomp1057-gods1519162/repo
 localizes it: the depth-4 hybrid pass costs 16,042 units with the lever on
 versus 3,281 off, and the committed depth falls from 4 to 3. The exact added
 compound work remains to be identified. It is not ready to cherry-pick.
+The [after-apply composite dump](../../logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/devseq/dump-on20/report.md)
+preserves the failing outcome but records 41 composite candidates only at
+turns 5 and 7, depth 1. It does not establish an exact turn-3 H4 origin or a
+safe pruning rule.
 
 ## CPU and decision path
 

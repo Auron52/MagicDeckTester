@@ -35,6 +35,11 @@ live-job lists and next actions.
   play-settings regression, and q1 deterministic work rises 7.4% per arm.
   Its measured CPU comparison is provisional. Do not cherry-pick bpc1;
   preserve EDF's useful line while diagnosing the extra H4 work.
+- A print-only candidate-on Gods 1519162 dump at 20 ms preserves T8,
+  digest `52fbf903f45d52f8` and 79,930 units. All 41 after-apply
+  composite entries occur at T5/T7 depth 1, with none in T3 H4; the dump
+  does not identify the H4 compound origin. Receipts and classification:
+  `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/devseq/dump-on20/`.
 
 **Next:** finish and archive the six Alchemist d8/b0 replays, recheck the
 strict adoption gates, and present the evidence to the user. The pooled

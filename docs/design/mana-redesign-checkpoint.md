@@ -540,6 +540,12 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   wave +5,452, enumeration +3,493, main-phase search +3,770, breakpoint
   node +46. Nodes rise 246→1,077 and no-win line-memo reads 188→612.
   This attributes charged sites, not an exact pre-apply duplicate proof.
+- **Gods composite after-apply dump (2026-12-14 ~07:07 UTC):** candidate-on
+  20 ms replay with `MTG_DEV_SEQ_DUMP=1000` and print-only pass ledgers
+  preserves T8, digest `52fbf903f45d52f8` and 79,930 units. All 41 dump
+  lines are at T5 or T7, depth 1; none is T3 H4. This after-apply dump does
+  not identify the compound work behind T3 H4's 12,761 extra units. Exact
+  receipts: `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/devseq/dump-on20/`.
 - **Jumbo/Niv play-budget sweep complete (2026-12-14 ~05:39 UTC):** 24 one-game
   i137 jobs cover four known later A seeds, both arms, explicit 20/40/80 ms;
   every 20 ms win/digest/unit receipt matches its published population and

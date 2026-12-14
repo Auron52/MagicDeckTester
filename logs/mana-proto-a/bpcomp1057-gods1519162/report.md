@@ -113,3 +113,10 @@ rise from 188 to 612. The ledger locates the added priced work, but it does
 not prove which composite lines are necessary or that any pre-apply branches
 are interchangeable. Exact reuse or budget scheduling should be evaluated
 without deleting the EDF line.
+
+`budget-sweep/devseq/dump-on20/` repeats the candidate-on 20 ms job with
+`MTG_DEV_SEQ_DUMP=1000` and the print-only pass ledgers. It preserves turn 8,
+the digest and 79,930 units. Its 41 after-apply composite dump lines occur
+only at T5 and T7, depth 1; none occurs in T3 H4. This dump therefore does
+not identify the compound work responsible for H4's increase. The exact
+receipts and classification are in its `report.md`.
