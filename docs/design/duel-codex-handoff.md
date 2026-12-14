@@ -1854,3 +1854,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   watcher **678862**, remain live. Neither new A/B watcher has a terminal marker. A search
   of all scratch shell/Python scripts found no remaining reference to PIDs 746526 or 804900.
   The A/B dependency chain is restored without changing a source-pinned worktree or batch.
+
+## 99. Codex continuation (2026-12-14 19:47 UTC)
+
+* **The strict K paired reporter now verifies logged seeds and the result digest.**
+  `nckK/ab/rep2.py` previously checked the `.wins` digest's 16-hex format but did not
+  derive it from the paired `[duel]` `a_digest`/`b_digest`; it also checked only `gi`, not
+  `a_seed` and `b_seed`, against the manifest. The scratch reporter now checks the full
+  `(game_index, seed, duel.seed)` tuple and requires the same 64-bit combined digest as the
+  simulator: `(a_digest * 1099511628211 mod 2^64) XOR b_digest`. It accepts a logged draw
+  as a valid non-A result. The formula matched an actual K4 `.wins`/`[duel]` pair;
+  `py_compile` and partial mode passed on **2,402** completed jobs, including 1,180 matched
+  K8/K4 pairs; a deliberately altered `.wins` digest was rejected. This is a verifier
+  correction, not a K verdict. Reporter watcher **660966** and the K batch remain live.
