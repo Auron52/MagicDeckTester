@@ -2098,3 +2098,9 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   this second comparison was added; PID 1033157 runs the final script. Script
   syntax, verifier syntax and manifest shape checks passed. No result exists
   yet. The required reference scan was restarted after adding this worktree.
+* A read-only `git merge-tree --write-tree HEAD
+  wip/duel-tpviewer-wire-integration` exited 0 at current primary, yielding
+  tree `852040a7a65cf98e062be48557f2ad5a97d11f5b`. Its `src` tree is
+  exactly the candidate's `533acd5f5a508b648f644be2e2324eb437ace27a`.
+  This checks structural landing compatibility only; the queued dynamic gate
+  and privacy review still determine whether the source is ready.
