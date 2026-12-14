@@ -310,3 +310,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `DuelRunner.cpp` now. Its `tpdiag/build.DONE`, `tpdiag/DONE`, then `tpdiag_peer/DONE` give the next parity evidence.
   The agreement run and viewer model build remain queued. The S0 census and K A/B are live; at 03:31 UTC K8 was
   998/1199, K4 260/1199, K1 0. Windows CI run 49200145668 was still in progress at 03:30 UTC.
+
+## 9. Codex continuation (2026-12-14 03:43 UTC)
+
+* **Viewer attribution resolved the seed-12 NC-off route difference.** `viewer_c16/attr.log` shows: inproc and direct
+  peer have B digest `549429107110231898`, while split and peer with the public forecast import have
+  `10991248347550565232`. A copied live AI engine still gives the split value; replacing the public import's hidden
+  hand/library with the human's real hidden zones gives the inproc value. Thus inproc's forecast read the human's hidden
+  zones, which violates the USER's visibility rule. The NC-on attribution arm is deferred; `viewer_c16/attr.RESULT` has
+  `mode=off rc=0`, and `resume_attr_nc.sh` waits for the model build before running it.
+* WIP viewer commit `d82a7eae8` (pushed on `wip/duel-viewer-c15`) makes inproc's development forecast use the exact
+  public export/import path that split uses. It also records the initial card-number universe in RunDuel so the import
+  can account for cards in no zone. This is **not compiled or gated yet**; the model build will compile it. It will move
+  engine-only inproc duel play, so the set3 duel smoke is an expected rebaseline, not an identity gate. Goldfish/control
+  identity and split/inproc parity remain required.
+* `tpland2/tpdiag/build.DONE` passed. The temporary diagnostic batch is live at PID 353979; inproc round 5 has both
+  Parallax Wave and Opalescence (`engine=1`) and takes the sweep. The split arm began at 03:42 UTC. The old 36-game
+  agreement batch was interrupted after admission (`tpland2/ag/DONE` says rc=143) to prioritize the two-game parity
+  replay; it can resume from its existing outputs after the parity cause is fixed.
+* The viewer model build was dequeued before admission, then `viewer_c16/resume_model_after_tpdiag.sh` (PID 353549)
+  was launched. It waits for `tpland2/tpdiag_peer/DONE` or `STOPPED` and then runs `model_build.sh`; `model_s11.sh`
+  already waits for `model_build.DONE`. The NC-on attribution run waits for that build too.
