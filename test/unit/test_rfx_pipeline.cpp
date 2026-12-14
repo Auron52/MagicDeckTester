@@ -26,10 +26,18 @@
 #include "runner/GoldFishRunner.h"
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <set>
 #include <string>
 #include <vector>
+
+// Local test seams avoid extending the production TurnSolver API.
+extern std::array<long long, 3> OrchardIdentityProofForTest(const GameState&, const TurnSolver::Plan&,
+                                                          bool, int, bool, GameState*);
+extern std::array<int, 3> OrchardCompletedListEligibilityForTest(int);
+extern std::array<long long, 3> OrchardIdentitySearchFrameForTest(const GameState&, const TurnSolver::Plan&, int);
+extern std::array<long long, 6> OrchardIdentityCacheBoundaryForTest(const GameState&, bool);
 
 namespace
 {
@@ -3585,6 +3593,27 @@ GameState StuffyOrchardGreedyBoard()
 }
 }
 
+extern bool TurnSolverInGreedySolve();
+// MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY (default ON): the -1 hold eval prices the GREEDY's Orchard pre-tap; outside the
+// greedy picker (the searched menu) the tap keeps the default value, so the search's move order is the one it had
+// before the hold eval. Order only: the same plans are offered either way.
+TEST_CASE("Orchard hold eval is greedy-only: the searched menu keeps the default tap value")
+{
+    const StuffyOrchardEvalArm hold;
+    GameState s = StuffyOrchardGreedyBoard();
+    const Permanent* orchard = nullptr;
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == 18001) { orchard = &p; } }
+    REQUIRE(orchard != nullptr);
+    REQUIRE_FALSE(TurnSolverInGreedySolve());
+    CHECK(StuffyP().BankManaTapEval(s, *orchard, &DefRfx("Forbidden Orchard"), true) != -1);
+    CHECK(StuffyP().BankManaTapEval(s, *orchard, &DefRfx("Forbidden Orchard"), true)
+          == StuffyP().DeckProvider::BankManaTapEval(s, *orchard, &DefRfx("Forbidden Orchard"), true));
+    // The lever off: the hold eval orders the searched menu too (the pre-session-6 behaviour).
+    heurarm::t_arm[heurarm::ORCHARD_HOLD_EVAL_GREEDY_ONLY] = 0;
+    CHECK(StuffyP().BankManaTapEval(s, *orchard, &DefRfx("Forbidden Orchard"), true) == -1);
+    heurarm::t_arm[heurarm::ORCHARD_HOLD_EVAL_GREEDY_ONLY] = -1;
+}
+
 TEST_CASE("Stuffy Orchard greedy: deploy the zero-power combo engine before crossing combat")
 {
     const StuffyOrchardEvalArm hold;
@@ -3643,6 +3672,36 @@ TEST_CASE("Stuffy Orchard greedy: retain the fourth main-2 mana when main-1 has 
     CHECK(AvailableManaPool(s).Total() == 4);
 }
 
+
+TEST_CASE("Stuffy Orchard reader fold: a sweeper or Loran's Escape keeps the tap, anything else drops it")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::STUFFY_ORCHARD_READER_FOLD] = 1;
+    GameState s = ArmedState(); s.m_provider = &StuffyP(); s.phase = Phase::PostCombatMain;
+    PutRfx(s, "Forbidden Orchard", 20301);
+    const auto cast = [](const char* name)
+    {
+        Action a; a.kind = Action::Kind::CastFromHand; a.def = &DefRfx(name); a.card_name = a.def->card.m_name;
+        return a;
+    };
+    const Action tap = OrchardTapRfx(20301, 'R');
+    const std::vector<Action> cands{tap, cast("Mind Stone"), cast("Loran's Escape"), cast("Blasphemous Act")};
+    CHECK(StuffyP().RestrictsSelectedPrefixActions());
+    CHECK_FALSE(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0}, false));
+    CHECK_FALSE(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0, 1}, false));
+    CHECK(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0, 2}, false));
+    CHECK(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0, 3}, false));
+    CHECK_FALSE(StuffyP().CollectedOrchardTailAllowed(s, {cands[1]}, false));
+    CHECK(StuffyP().CollectedOrchardTailAllowed(s, {cands[2]}, false));
+    CHECK(StuffyP().CollectedOrchardTailAllowed(s, {cands[3]}, false));
+    // Collection: an Escape in hand admits the tap in either main; nothing that reads the Spirit admits none.
+    HandRfx(s, "Mind Stone", 20302);
+    CHECK_FALSE(StuffyP().CollectedActionAllowed(s, tap, false));
+    HandRfx(s, "Loran's Escape", 20303);
+    CHECK(StuffyP().CollectedActionAllowed(s, tap, false));
+    CHECK(StuffyP().CollectedActionAllowed(s, tap, true));
+}
 
 TEST_CASE("Orchard prefix admission: Escape can target the Spirit a real selected tap creates")
 {
@@ -3849,6 +3908,30 @@ int JointOrchardBanks(const TurnSolver::Plan& p)
 }
 }
 
+// The Hinata twin of "Orchard hold eval is greedy-only" (MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY): Hinata s3003 d5 g70 played
+// the identical game with 4x the units and 16x the searched subsets when the -1 also ordered the searched menu.
+TEST_CASE("Hinata Orchard hold eval is greedy-only: the searched menu keeps the default tap value")
+{
+    const auto saved_joint = heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL];
+    const auto saved_prep = heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP];
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 0;
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    GameState s = HinataOrchardJointBoard();
+    const Permanent* orchard = nullptr;
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == 19002) { orchard = &p; } }
+    REQUIRE(orchard != nullptr);
+    const auto& hp = static_cast<const HinataProvider&>(*s.m_provider);
+    const CardDefinition& od = DefRfx("Forbidden Orchard");
+    REQUIRE_FALSE(TurnSolverInGreedySolve());
+    CHECK(hp.BankManaTapEval(s, *orchard, &od, true) != -1);
+    CHECK(hp.BankManaTapEval(s, *orchard, &od, true) == hp.DeckProvider::BankManaTapEval(s, *orchard, &od, true));
+    heurarm::t_arm[heurarm::ORCHARD_HOLD_EVAL_GREEDY_ONLY] = 0;
+    CHECK(hp.BankManaTapEval(s, *orchard, &od, true) == -1);
+    heurarm::t_arm[heurarm::ORCHARD_HOLD_EVAL_GREEDY_ONLY] = -1;
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = saved_joint;
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = saved_prep;
+}
+
 TEST_CASE("Hinata Orchard joint ranking: actual discounted Soulfire retains two continuation mana")
 {
     const HinataOrchardJointArm arm;
@@ -3876,6 +3959,53 @@ TEST_CASE("Hinata Orchard joint ranking: actual discounted Soulfire retains two 
     CHECK(actual.players[1].life == roll.players[1].life);
 }
 
+TEST_CASE("Greedy Soulfire paying-Orchard ordering adds only an Orchard needed by the payer")
+{
+    const HinataOrchardJointArm joint;
+    GameState initial = HinataOrchardJointBoard();
+    HandRfx(initial, "Soulfire Eruption", 19020);
+    bool needs_second_orchard = false;
+    SUBCASE("spare Reflecting Pools leave the second Orchard unused") {}
+    SUBCASE("the immutable red bill requires the second Orchard")
+    {
+        needs_second_orchard = true;
+        // Leave exactly three mana sources: the two Orchards and one Pool.
+        // After the selected R prefix, paying the remaining RR must use Orchard #2.
+        for (Permanent& p : initial.battlefield)
+        { if (p.card.m_number == 19003 || p.card.m_number == 19004) { p.tapped = true; } }
+    }
+    struct Arm
+    {
+        std::int8_t saved = heurarm::t_arm[heurarm::GREEDY_ORCHARD_READER_PAY_FIRST];
+        ~Arm() { heurarm::t_arm[heurarm::GREEDY_ORCHARD_READER_PAY_FIRST] = saved; }
+    } restore;
+    heurarm::t_arm[heurarm::GREEDY_ORCHARD_READER_PAY_FIRST] = 0;
+    const auto old = TurnSolver::SolveUncached(initial, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    heurarm::t_arm[heurarm::GREEDY_ORCHARD_READER_PAY_FIRST] = 1;
+    const auto ordered = TurnSolver::SolveUncached(initial, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(old, "Soulfire Eruption"));
+    REQUIRE(CastsRfx(ordered, "Soulfire Eruption"));
+    CHECK(JointOrchardBanks(old) == 1);
+    CHECK(JointOrchardBanks(ordered) == (needs_second_orchard ? 2 : 1));
+    GameState a = initial, b = initial;
+    TurnSolver::ApplyPlan(a, old, true);
+    TurnSolver::ApplyPlan(b, ordered, true);
+    CHECK(GyCount(b, 0, "Soulfire Eruption") == 1);
+    if (needs_second_orchard)
+    { CHECK(b.players[0].library.size() < a.players[0].library.size()); }
+    else
+    { CHECK(b.players[0].library.size() == a.players[0].library.size()); }
+    // Real execution must declare exactly the same extra pre-cast Spirit targets as the rollout.
+    GameState live = initial;
+    AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(engine, ordered, true);
+    engine.TakeTurn(live, true, ResolveStackRfx);
+    CHECK(live.players[0].library.size() == b.players[0].library.size());
+    CHECK(live.players[1].life == b.players[1].life);
+}
+
 TEST_CASE("Hinata Orchard joint ranking: bare taps do not spend next-phase mana")
 {
     const HinataOrchardJointArm arm;
@@ -3897,6 +4027,8 @@ TEST_CASE("Hinata Orchard joint ranking: no redundant prefix after the discount 
     const auto p = TurnSolver::SolveUncached(s, true,
         TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
     REQUIRE(CastsRfx(p, "Soulfire Eruption"));
+    // MTG_GREEDY_ORCHARD_PROMOTE (DEFAULT OFF since session 8: held-out Hinata d0 worse) would play the all-{R} prefix
+    // here for one more Soulfire target; the shipped greedy takes no saturated-discount prefix.
     CHECK(JointOrchardBanks(p) == 0);
 }
 
@@ -3931,6 +4063,34 @@ TEST_CASE("Hinata Orchard prefix affordability: new Spirit enables pinned own-ta
         break;
     }
     CHECK(found);
+}
+
+// MTG_SOULFIRE_COUNT_SIG: the autonomous plan dedup keyed Soulfire Eruption by name only, so every own-target count of
+// one subset collapsed to the first-ranked variant (on a post-Orchard-tap board the costs tie and own_targets=0 won).
+TEST_CASE("Soulfire own-target count is searched: the plan dedup keeps each count of one subset")
+{
+    const HinataOrchardJointArm arm;
+    GameState s = HinataOrchardJointBoard();
+    HandRfx(s, "Soulfire Eruption", 19020);
+    const auto counts = [&s]
+    {
+        std::set<int> ot;
+        for (const auto& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            if (JointOrchardBanks(p) != 0) { continue; }
+            for (const Action& a : p.actions)
+            { if (a.kind == Action::Kind::CastFromHand && a.card_name == "Soulfire Eruption") { ot.insert(a.soulfire_own_targets); } }
+        }
+        return ot;
+    };
+    const auto saved = heurarm::t_arm[heurarm::SOULFIRE_COUNT_SIG];
+    heurarm::t_arm[heurarm::SOULFIRE_COUNT_SIG] = 1;
+    const std::set<int> on = counts();
+    heurarm::t_arm[heurarm::SOULFIRE_COUNT_SIG] = 0;
+    const std::set<int> off = counts();
+    heurarm::t_arm[heurarm::SOULFIRE_COUNT_SIG] = saved;
+    CHECK(on.size() >= 2);
+    CHECK(on.size() > off.size());
 }
 
 TEST_CASE("Soulfire target declaration: a payment Spirit is too late, a pre-cast Spirit is legal")
@@ -4107,13 +4267,171 @@ TEST_CASE("Soulfire target declaration: Krark's winning copy inherits the paid s
 }
 
 
+TEST_CASE("Orchard identity folds decline all seven lazy families in full and compact delivery")
+{
+    for (int family = 0; family < 7; ++family)
+    {
+        INFO("lazy family ", family);
+        const auto verdicts = OrchardCompletedListEligibilityForTest(family);
+        CHECK(verdicts[0] == 0);
+        CHECK(verdicts[1] == 0);
+        CHECK(verdicts[2] == 1); // no synthesized entries remain
+    }
+}
+
+TEST_CASE("Orchard identity folds isolate proof receipts and preserve actual work")
+{
+    GameState initial = ArmedState();
+    initial.deck_has_dredge = false; // This fixture has no dredge cards.
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 23801);
+    const char* spell = "Lightning Bolt";
+    bool accepted = true, runtime_only = false, lethal = false, spirit_lethal = false;
+    int input = 0;
+    bool cast_top = false, staged = false;
+    SUBCASE("ordinary accepted proof") {}
+    SUBCASE("lethal early return") { lethal = true; }
+    SUBCASE("Spirit trigger lethal early return") { spirit_lethal = true; }
+    SUBCASE("static breakpoint rejection") { spell = "Ponder"; accepted = false; }
+    SUBCASE("runtime breakpoint rejection") { spell = "Ponder"; accepted = false; runtime_only = true; }
+    SUBCASE("armed putback request") { input = 1; accepted = false; }
+    SUBCASE("armed shared preplan input") { input = 2; accepted = false; }
+    SUBCASE("armed main2 input") { input = 3; accepted = false; }
+    SUBCASE("armed line-order observer") { input = 4; accepted = false; }
+    SUBCASE("armed dirty-node container") { input = 5; accepted = false; }
+    SUBCASE("armed dirty metadata container") { input = 6; accepted = false; }
+    SUBCASE("armed dirty-key container") { input = 7; accepted = false; }
+    SUBCASE("armed hard-key container") { input = 8; accepted = false; }
+    SUBCASE("library-top source") { cast_top = true; accepted = false; }
+    SUBCASE("staged exile source") { staged = true; accepted = false; }
+    HandRfx(initial, spell, 23802);
+    initial.players[0].hand[0].m_is_staged = staged;
+    for (int i = 0; i < 8; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 23810 + i; initial.players[0].library.push_back(c); }
+    if (lethal) { initial.players[1].life = 3; }
+    if (spirit_lethal)
+    { PutRfx(initial, "Suture Priest", 23803); initial.players[1].life = 1; }
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.actions.push_back(HandCastRfx(initial, spell));
+    plan.actions.back().cast_from_top = cast_top;
+    GameState result;
+    const auto proof = OrchardIdentityProofForTest(initial, plan, false, input, runtime_only, &result);
+    CHECK(proof[0] == (accepted ? 1 : 0));
+    CHECK(proof[1] == 1);
+    if (accepted || runtime_only) { CHECK(proof[2] > 0); }
+    else { CHECK(proof[2] == 0); }
+    if (accepted)
+    {
+        if (spirit_lethal)
+        {
+            CHECK(result.players[1].life <= 0);
+            CHECK(std::any_of(result.battlefield.begin(), result.battlefield.end(), [](const Permanent& p)
+                { return p.controller_index == 1 && p.is_token; }));
+        }
+        else
+        {
+            CHECK(result.players[1].life == initial.players[1].life - 3);
+            CHECK(result.ActivePlayer().hand.empty());
+            if (lethal) { CHECK(result.players[1].life <= 0); }
+        }
+    }
+}
+
+TEST_CASE("Orchard identity folds decline caller-owned search frames before apply")
+{
+    GameState initial = ArmedState();
+    initial.deck_has_dredge = false; // This fixture has no dredge cards.
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 23851);
+    HandRfx(initial, "Ponder", 23852);
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.actions.push_back(HandCastRfx(initial, "Ponder"));
+    for (int input = 1; input <= 7; ++input)
+    {
+        INFO("search frame ", input);
+        const auto result = OrchardIdentitySearchFrameForTest(initial, plan, input);
+        CHECK(result[0] == 0);
+        CHECK(result[1] == 1);
+        CHECK(result[2] == 0);
+    }
+}
+
+TEST_CASE("Orchard identity folds preserve every actual outcome")
+{
+    GameState initial = ArmedState();
+    initial.deck_has_dredge = false; // This fixture has no dredge cards.
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 23901);
+    PutRfx(initial, "Soul Warden", 23902);
+    HandRfx(initial, "Loran's Escape", 23903);
+    for (int i = 0; i < 6; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 23910 + i; initial.players[0].library.push_back(c); }
+    int slot = heurarm::ORCHARD_ROUTE_DEDUP;
+    SUBCASE("selected route versus collected route") { slot = heurarm::ORCHARD_ROUTE_DEDUP; }
+    SUBCASE("explicit tap versus the payer's same tap") { slot = heurarm::ORCHARD_TAP_SAME_STATE; }
+    struct Arm
+    {
+        std::int8_t route = heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP];
+        std::int8_t tap = heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE];
+        ~Arm()
+        {
+            heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP] = route;
+            heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = tap;
+        }
+    } restore;
+    heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP] = 0;
+    heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = 0;
+    const auto full = TurnSolver::EnumerateMainPlans(initial, false);
+    heurarm::t_arm[slot] = 1;
+    for (const bool m2 : {false, true})
+    {
+        INFO("memo host m2=", m2);
+        const auto boundary = OrchardIdentityCacheBoundaryForTest(initial, m2);
+        CHECK(boundary[0] > boundary[1]);
+        CHECK(boundary[2] == 1);
+        CHECK(boundary[3] == 1);
+        CHECK(boundary[4] > 0);
+        CHECK(boundary[5] > 0);
+    }
+    const auto folded = TurnSolver::EnumerateMainPlans(initial, false);
+    REQUIRE(folded.size() < full.size());
+    const auto outcomes = [&](const auto& plans)
+    {
+        std::vector<GameState> out;
+        for (const auto& plan : plans)
+        {
+            GameState b = initial;
+            TurnSolver::ApplyPlan(b, plan, false);
+            out.push_back(std::move(b));
+        }
+        return out;
+    };
+    const auto before = outcomes(full), after = outcomes(folded);
+    const auto covers = [](const auto& a, const auto& b)
+    {
+        for (const GameState& x : a)
+        { CHECK(std::any_of(b.begin(), b.end(), [&](const GameState& y) { return boardid::BoardsEqual(x, y); })); }
+    };
+    covers(before, after);
+    covers(after, before);
+}
+
 TEST_CASE("Orchard prefix state fold preserves every physical outcome and prefix value")
 {
     GameState initial = ArmedState();
     initial.phase = Phase::PostCombatMain;
     initial.players[0].lands_played_this_turn = 1;
     PutRfx(initial, "Forbidden Orchard", 24001);
-    PutRfx(initial, "Forbidden Orchard", 24002);
+    // Two Orchards that are NOT interchangeable (one entered this turn), so MTG_ORCHARD_PREFIX_SYMMETRY_FOLD (default ON)
+    // offers both at every level and the two tap orders (24001 then 24002, 24002 then 24001) reach one board: the
+    // transposition this state fold exists to collapse. With two identical Orchards the symmetry fold already offers
+    // only one order, leaving the state fold nothing to do under the shipped defaults (b15's unit15 failure).
+    PutRfx(initial, "Forbidden Orchard", 24002).entered_this_turn = true;
     // A real post-prefix target and cost dependency, besides the bank-only plans.
     HandRfx(initial, "Loran's Escape", 24003);
     for (int i = 0; i < 6; ++i)
@@ -4428,6 +4746,17 @@ TEST_CASE("Hinata automatic payoff preparation restricts pre-Hinata banks to sel
     CHECK_FALSE(provider.CollectedOrchardTailAllowed(s, {ponder}, false));
     CHECK(provider.CollectedOrchardTailAllowed(s, {soulfire}, false));
     heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    // The plan-level ORCHARD READER FOLD (default ON) alone: a tap is kept only in a plan that casts a reader.
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_READER_FOLD] = 1;
+    CHECK(provider.RestrictsSelectedPrefixActions());
+    CHECK_FALSE(provider.SelectedPrefixActionsAllowed(s, cands, {0}, false));
+    CHECK_FALSE(provider.SelectedPrefixActionsAllowed(s, cands, {0, 2}, false));
+    CHECK(provider.SelectedPrefixActionsAllowed(s, cands, {0, 1}, false));
+    CHECK_FALSE(provider.CollectedOrchardTailAllowed(s, {}, false));
+    CHECK_FALSE(provider.CollectedOrchardTailAllowed(s, {ponder}, false));
+    CHECK(provider.CollectedOrchardTailAllowed(s, {soulfire}, false));
+    // Both off: nothing restricted.
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_READER_FOLD] = 0;
     CHECK_FALSE(provider.RestrictsSelectedPrefixActions());
     CHECK(provider.SelectedPrefixActionsAllowed(s, cands, {0}, false));
     CHECK(provider.CollectedOrchardTailAllowed(s, {}, false));
@@ -5014,4 +5343,98 @@ TEST_CASE("DotH upkeep response: Priest lethal stops before sacrifice or search"
     CHECK(Find(s, 22200) == nullptr); CHECK(Find(s, 22201) == nullptr);
     CHECK(s.floating_mana.blue == 1);
     CHECK(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
+}
+
+namespace
+{
+GameState CgEndStepOrchardRfx()
+{
+    static const CreatureGivingProvider provider;
+    GameState s = ArmedState();
+    s.m_provider = &provider;
+    s.phase = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 23001);
+    PutRfx(s, "Forest", 23002);
+    PutRfx(s, "Suture Priest", 23003);
+    for (int i = 0; i < 10; ++i)
+    { Card c = DefRfx("Forest").card; c.m_number = 23030 + i; s.players[0].library.push_back(c); }
+    return s;
+}
+}
+
+TEST_CASE("CG Orchard: real end step taps every unused Orchard before passing the turn")
+{
+    const auto end_board = CgEndStepOrchardRfx;
+    GameState s = end_board();   // one untapped Orchard, Forest and Suture Priest
+    s.players[1].life = 5;            // nonlethal: the early lethal shortcut leaves it alone
+    PutRfx(s, "Forbidden Orchard", 23120);
+    PutRfx(s, "Forbidden Orchard", 23121).tapped = true; // spent earlier: no second Spirit
+    const int next_token = s.next_token_number;
+    GameState rollout = s;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine engine(ai);
+    MtgTestSeam::GeEndStep(engine, s);
+    CHECK(s.turn_number == 4);
+    CHECK(s.players[1].life == 3);
+    CHECK(s.next_token_number == next_token + 2);
+    CHECK(Find(s, 23001)->tapped);
+    CHECK(Find(s, 23120)->tapped);
+    CHECK(Find(s, 23121)->tapped);
+    // The existing pre-untap backstop cannot mint a second token from these same taps.
+    PerformOrchardLastPriorityTaps(s);
+    CHECK(s.next_token_number == next_token + 2);
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(rollout));
+    CHECK(rollout.players[1].life == 3);
+    CHECK(rollout.next_token_number == next_token + 2);
+
+    // A beginning-of-end-step untap can make a previously spent Orchard available again. Its new tap
+    // belongs after that trigger and still wins THIS turn in both worlds.
+    GameState untap = end_board();
+    for (Permanent& p : untap.battlefield) { if (p.card.m_number == 23001) { p.tapped = true; } }
+    PutRfx(untap, "Wilderness Reclamation", 23122);
+    untap.players[1].life = 1;
+    GameState untap_rollout = untap;
+    MtgTestSeam::GeEndStep(engine, untap);
+    CHECK(OpponentHasLost(untap));
+    CHECK(untap.turn_number == 4);
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(untap_rollout));
+    CHECK(OpponentHasLost(untap_rollout));
+    CHECK(untap_rollout.turn_number == 4);
+
+    // The own-end-step sweep is a real mana activation: a retainer must keep the Orchard's unused mana.
+    GameState bank = end_board();
+    PutRfx(bank, "Kruphix, God of Horizons", 23123);
+    MtgTestSeam::GeEndStep(engine, bank);
+    CHECK(bank.floating_mana.Total() == 1);
+    CrossManaBoundary(bank, bank.active_player_index);
+    CHECK(bank.floating_mana.colorless == 1);
+}
+
+TEST_CASE("CG Orchard: every Reclamation permits one new real tap before the final end-step sweep")
+{
+    for (int copies : {1, 2})
+    {
+        INFO("Reclamation copies: " << copies);
+        GameState initial = CgEndStepOrchardRfx();
+        for (int i = 0; i < copies; ++i) { PutRfx(initial, "Wilderness Reclamation", 23200 + i); }
+        initial.players[1].life = copies + 1;  // the early lethal-only shortcut declines
+        const int next_token = initial.next_token_number;
+        GameState actual = initial, rollout = initial;
+        AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+        GameEngine engine(ai);
+        MtgTestSeam::GeEndStep(engine, actual);
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(rollout));
+        for (const GameState* g : {&actual, &rollout})
+        {
+            CHECK(OpponentHasLost(*g));
+            CHECK(g->turn_number == 4);
+            CHECK(g->next_token_number == next_token + copies + 1);
+            REQUIRE(Find(*g, 23001) != nullptr);
+            CHECK(Find(*g, 23001)->tapped);
+        }
+        // No intervening untap: the old backstop must not add another Spirit.
+        PerformOrchardLastPriorityTaps(actual);
+        CHECK(actual.next_token_number == next_token + copies + 1);
+    }
 }

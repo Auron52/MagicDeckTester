@@ -1022,6 +1022,9 @@ enum Slot : int
     ORCHARD_PREFIX_STATE_FOLD, // MTG_ORCHARD_PREFIX_STATE_FOLD: exact board + used-source + prefix-value transpositions. DEFAULT ON; =0 restores the unfurled walk.
     HINATA_ORCHARD_JOINT_EVAL, // Temporary provider A/B: bare bank -1; twice actual Soulfire generic saved by its prefix. DEFAULT OFF.
     STUFFY_ORCHARD_HOLD_EVAL, // Stuffy bare Orchard tap ties the greedy idle sentinel (-1). DEFAULT ON; =0 restores tap value 2.
+    STUFFY_ORCHARD_READER_FOLD, // MTG_STUFFY_ORCHARD_READER_FOLD  Stuffy Doll: an Orchard pre-cast tap is offered only in a plan that casts a creature-count sweeper (CollectedActionAllowed / CollectedOrchardTailAllowed / SelectedPrefixActionsAllowed). A SOUND fold (proof at StuffyOrchardTapHasReader). DEFAULT ON; =0 restores the unfolded menu
+    STUFFY_ORCHARD_CHAIN_CREDIT, // MTG_STUFFY_ORCHARD_CHAIN_CREDIT  Stuffy Doll greedy only (d0 runner, beyond-horizon playout): a selection casting Chain Reaction is credited 3 per opposing creature its Orchard prefix adds. DEFAULT ON; =0 off
+    HINATA_ORCHARD_READER_FOLD, // MTG_HINATA_ORCHARD_READER_FOLD  Hinata: an Orchard pre-cast tap is kept only in a plan that casts a reader (a spell whose cost or targets count opposing creatures; CollectedOrchardTailAllowed / SelectedPrefixActionsAllowed). A SOUND fold (proof at HinataOrchardReaderFoldOn). DEFAULT ON; =0 keeps every tap's plan
     STUFFY_LETHAL_ORCHARD_LEGACY,// MTG_STUFFY_LETHAL_ORCHARD_LEGACY  MEASUREMENT arm for the Stuffy Doll split-lethal projection: count one extra creature (Chain Reaction's X) and one extra Shaman pull target per UNTAPPED Forbidden Orchard. Spirits now appear on committed mana taps, so this is an upper bound when the spell does not use every Orchard. DEFAULT OFF; =1 restores the old over-count (with MTG_RFX_FAN_CHARGE=0 too: the f53235400 play)
     STUFFY_ESCAPE_SCRY_PRUNE, // MTG_STUFFY_ESCAPE_SCRY_PRUNE  Stuffy Doll arm P (2026-11-19, USER 11-17 ~21:35 "perhaps even not castable. It is essentially a Scry 1" / 11-19 ~06:20 "the purpose of that card in the deck is primarily for indestructible and the combo, not for incidental scry 1"): StuffyDollProvider::CollectedActionAllowed refuses a Loran's Escape cast whose grant cannot matter this turn (StuffyEscapeCastIsScryOnly: not our creature, already indestructible, or no damage source this turn). LOSSY (the scry-only line becomes unfindable), DEFAULT OFF, A/B arm only
     STUFFY_ESCAPE_SCRY_LAST,  // MTG_STUFFY_ESCAPE_SCRY_LAST  Stuffy Doll arm W (2026-11-19): the same scry-only Loran's Escape plans stay on the menu but are MOVE-ORDERED LAST among their wins tier (StuffyDollProvider::PlanMoveOrderBack, MoveOrderLess's provider tier = -1). ORDER only: nothing refused at any budget; a budget reaches real lines first; a scry line wins only when strictly better. Inert at d0 (the runner never move-orders). DEFAULT OFF, A/B arm
@@ -1257,6 +1260,16 @@ enum Slot : int
     ROOT_PUTBACK_WAVE6,       // MTG_ROOT_PUTBACK_WAVE6  the same wave with W = 6 (a second width for pooled A/Bs; overrides MTG_ROOT_PUTBACK_WAVE). DEFAULT OFF
     BUYBACK_M2_NO_REACH,      // MTG_BUYBACK_M2_NO_REACH  Buyback: the deck's PostCombatCannotKillOptIn / HorizonM2GradeInertOptIn vouch (no post-combat damage, drain, life loss or alternate win in the pool). DEFAULT ON since 2026-12-13 (sound; analysis-Buyback.md PERF part 1); =0 -> no vouch
     HORIZON_M2_NO_REACH,      // MTG_HORIZON_M2_NO_REACH  Buyback perf part 1 (2026-12-13): on the HORIZON turn (turn >= max_turns) a searched second main of a deck that vouches HorizonM2GradeInertOptIn returns the empty plan: no post-combat plan can kill or move the life-only no-win grade, so every m2 candidate scores what the empty plan scores. An identity on every rollout's answer (win turn and grade). DEFAULT ON; =0 searches it
+    FILTER_EXACT_FEED,        // MTG_FILTER_EXACT_FEED  a coloured pip whose payment owes 2+ of that colour feeds a filter land FROM the direct source of that colour (exact fit) when the rest of the payment would feed it from another source. DEFAULT ON; =0 restores the direct tap
+    GREEDY_ORCHARD_FLAT_FOLD, // MTG_GREEDY_ORCHARD_FLAT_FOLD  the greedy's ordinary walk drops its flat Orchard odometer groups (the collected-prefix walk offers the same taps on the real post-tap board). DEFAULT ON
+    GREEDY_ORCHARD_PROMOTE,   // MTG_GREEDY_ORCHARD_PROMOTE  greedy: play the all-{R} Orchard prefix of a chosen Soulfire plan when the walk found the same plan after it. DEFAULT OFF (session 8: held-out Hinata d0 31 slower / 18 faster with it on)
+    ORCHARD_PREFIX_SYMMETRY_FOLD, // MTG_ORCHARD_PREFIX_SYMMETRY_FOLD  the collected-prefix walk offers each class of interchangeable untapped Orchards once per (face, level). Sound; DEFAULT ON
+    ORCHARD_HOLD_EVAL_GREEDY_ONLY, // MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY  the Orchard hold evals (-1) apply only inside the greedy picker; the searched menu keeps the default tap value. DEFAULT ON
+    UNTAP_RITUAL_COLOR,       // MTG_UNTAP_RITUAL_COLOR  the colour-PRESENCE gate re-asks a subset casting an untap ritual (Reality Spasm) with every own source untapped: the colours its untap returns (a looser necessary condition; Solve::consider + EnumeratePlans). DEFAULT ON (a completeness fix)
+    SOULFIRE_COUNT_SIG,       // MTG_SOULFIRE_COUNT_SIG  the autonomous powerset dedup keys Soulfire Eruption's own-target count (#OT<k>): without it every count collapsed to the first-ranked variant (a pick inside the search window). DEFAULT ON (a completeness fix)
+    GREEDY_ORCHARD_READER_PAY_FIRST, // MTG_GREEDY_ORCHARD_READER_PAY_FIRST: selected greedy reader pays its actual Orchards before declaration, preserving its cast list. DEFAULT OFF pending review
+    ORCHARD_ROUTE_DEDUP,       // MTG_ORCHARD_ROUTE_DEDUP: exact selected-bank / collected-prefix duplicate lines. DEFAULT ON
+    ORCHARD_TAP_SAME_STATE,     // MTG_ORCHARD_TAP_SAME_STATE: CG exact-state tap/no-tap identity fold, ported to H/S. DEFAULT ON
     COUNT
 };
 
@@ -2223,6 +2236,9 @@ inline const char* Name(int slot)
         "MTG_ORCHARD_PREFIX_STATE_FOLD",
         "MTG_HINATA_ORCHARD_JOINT_EVAL",
         "MTG_STUFFY_ORCHARD_HOLD_EVAL",
+        "MTG_STUFFY_ORCHARD_READER_FOLD",
+        "MTG_STUFFY_ORCHARD_CHAIN_CREDIT",
+        "MTG_HINATA_ORCHARD_READER_FOLD",
         "MTG_STUFFY_LETHAL_ORCHARD_LEGACY",
         "MTG_STUFFY_ESCAPE_SCRY_PRUNE",
         "MTG_STUFFY_ESCAPE_SCRY_LAST",
@@ -2458,6 +2474,16 @@ inline const char* Name(int slot)
         "MTG_ROOT_PUTBACK_WAVE6",
         "MTG_BUYBACK_M2_NO_REACH",
         "MTG_HORIZON_M2_NO_REACH",
+        "MTG_FILTER_EXACT_FEED",
+        "MTG_GREEDY_ORCHARD_FLAT_FOLD",
+        "MTG_GREEDY_ORCHARD_PROMOTE",
+        "MTG_ORCHARD_PREFIX_SYMMETRY_FOLD",
+        "MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY",
+        "MTG_UNTAP_RITUAL_COLOR",
+        "MTG_SOULFIRE_COUNT_SIG",
+        "MTG_GREEDY_ORCHARD_READER_PAY_FIRST",
+        "MTG_ORCHARD_ROUTE_DEDUP",
+        "MTG_ORCHARD_TAP_SAME_STATE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

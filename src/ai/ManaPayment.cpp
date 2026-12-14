@@ -17,6 +17,7 @@
 #include "../core/GameLogger.h"   // g_real_resolution (TEMP MTG_TAPDBG diagnostic)
 
 #include <algorithm>
+#include <exception>
 #include <memory>
 #include <array>
 #include <chrono>
@@ -3804,6 +3805,52 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                     if (chosen_feeds && feeders == 1 && !chain_feed) { best_i = ff_i; best_kind = 2; }
                 }
             }
+            // FILTER EXACT FEED (MTG_FILTER_EXACT_FEED; see FilterExactFeedOn in SpellEffects.h). The chosen direct
+            // source s makes `needed`, this payment owes 2+ {needed} (nd_left counts this pip), the best filter
+            // candidate F makes `needed` and nothing floats that could feed it, and the OTHER untapped direct sources
+            // of `needed` cannot cover the rest of those pips -- so F will be fed for them anyway, by some other source.
+            // Feed F from s now: its two {needed} pay this pip and the next. exact_feed_i pins the feeder below.
+            int exact_feed_i = -1;
+            if (best_kind == 1 && ff_i >= 0 && ff_i != best_i && !any && !paying_snow && !feeding
+                && !restricted_in_float && needed != Color::Colorless && static_cast<int>(needed) < 5
+                && nd_left[static_cast<int>(needed)] >= 2 && FilterExactFeedOn())
+            {
+                const Permanent& sp = state.battlefield[best_i];
+                const CardDefinition* fd = CardDatabase::Instance().LookupCached(state.battlefield[ff_i].card);
+                const CardDefinition* sd = sp.def_absent ? nullptr : CardDatabase::Instance().LookupCached(sp.card);
+                bool ok = fd != nullptr && fd->params.is_filter && sd != nullptr && !IsManaConversionSource(sd->params)
+                       && !sd->params.creature_mana_only && !BigSpellOnlySource(sd->params)
+                       && PermanentManaYield(state, sp, *sd) == 1;
+                if (ok)
+                {
+                    bool f_makes = false;
+                    for (Color c : fd->params.produces)
+                    {
+                        if (c == needed) { f_makes = true; }
+                        ManaPool pr = floating;
+                        if (ConsumeFloating(pr, c)) { ok = false; }
+                    }
+                    bool s_makes = false;
+                    for (Color pc : EffectiveProducesFor(state, active, *sd, &sp)) { if (pc == needed) { s_makes = true; } }
+                    ok = ok && f_makes && s_makes;
+                }
+                if (ok)
+                {
+                    int others = 0;
+                    for (int i = 0; i < bn; ++i)
+                    {
+                        if (i == best_i || i == ff_i) { continue; }
+                        const Permanent& q = state.battlefield[i];
+                        if (q.controller_index != active || q.tapped || q.def_absent) { continue; }
+                        if (reserved_mask && i < 64 && (reserved_mask & (1ull << i))) { continue; }
+                        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                        if (qd == nullptr || IsManaConversionSource(qd->params) || !usable(q, *qd)) { continue; }
+                        for (Color pc : pay_produces(*qd, &q)) { if (pc == needed) { ++others; break; } }
+                    }
+                    if (others < nd_left[static_cast<int>(needed)] - 1)
+                    { exact_feed_i = best_i; best_i = ff_i; best_kind = 2; }
+                }
+            }
             // RAMP-FILTER FEED ROUTE (MTG_RAMP_FEED_ROUTE; t_ramp_route is armed only for a payment that
             // RampFeedRouteRepay proved needs it -- see there). The ramp_filter twin of the feed-aware
             // reroute above: this loop never offers a ramp filter (it `continue`s on one), so when the
@@ -3990,7 +4037,8 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
             if (!have_input)
             {
                 int fi = -1, frank = 1 << 30, fdep = -1; Color fcol = Color::Colorless;
-                for (int i = 0; i < bn; ++i)
+                if (exact_feed_i >= 0) { fi = exact_feed_i; fcol = needed; }   // MTG_FILTER_EXACT_FEED's pinned feeder
+                for (int i = 0; i < bn && exact_feed_i < 0; ++i)
                 {
                     Permanent& s = state.battlefield[i];
                     if (s.controller_index != active || s.tapped) { continue; }
@@ -17637,41 +17685,52 @@ static bool TapForCostSharedBody(GameState& state, const ManaCost& cost_in, bool
     return paid;
 }
 
+OrchardPaymentTriggerScope::OrchardPaymentTriggerScope(GameState& state) : m_state(state)
+{
+    for (const OrchardPayScopeEntry& e : g_orchard_pay_scopes) { if (e.state == &state) { return; } }   // nested
+    static const InternedName orchard_name("Forbidden Orchard");
+    if (LandNonManaAbilitiesSuppressed(state)) { return; }   // Blood Sun: no trigger to resolve
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == state.active_player_index && !p.tapped && p.card.m_name == orchard_name)
+        { m_untapped.push_back(p.card.m_number); }
+    }
+    if (m_untapped.empty()) { return; }
+    m_outer = true;
+    g_orchard_pay_scopes.push_back(OrchardPayScopeEntry{&state, &m_triggered});
+}
+
+OrchardPaymentTriggerScope::~OrchardPaymentTriggerScope()
+{
+    if (!m_outer) { return; }
+    for (std::size_t i = g_orchard_pay_scopes.size(); i-- > 0;)
+    {
+        if (g_orchard_pay_scopes[i].state == &m_state)
+        { g_orchard_pay_scopes.erase(g_orchard_pay_scopes.begin() + static_cast<std::ptrdiff_t>(i)); break; }
+    }
+    if (m_dismissed || std::uncaught_exceptions() > 0) { return; }
+    for (int number : m_untapped)
+    {
+        auto seen = std::find(m_triggered.begin(), m_triggered.end(), number);
+        if (seen != m_triggered.end()) { m_triggered.erase(seen); continue; }   // its site resolved it already
+        for (const Permanent& p : m_state.battlefield)
+        {
+            if (p.card.m_number == number && p.controller_index == m_state.active_player_index && p.tapped)
+            { SpawnOpponentSpirit(m_state); break; }
+        }
+    }
+}
+
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
 {
     // A mana payment may try and roll back several source assignments. Resolve Orchard's
     // trigger only for the committed taps, after the payer releases battlefield references.
-    // The outer call also covers payment refinements that call this payer recursively.
-    static thread_local int payment_depth = 0;
-    const bool outer = payment_depth++ == 0;
-    std::vector<int> untapped_orchards;
-    if (outer)
-    {
-        static const InternedName orchard_name("Forbidden Orchard");
-        for (const Permanent& p : state.battlefield)
-        {
-            if (p.controller_index != state.active_player_index || p.tapped
-                || p.card.m_name != orchard_name) { continue; }
-            if (!LandNonManaAbilitiesSuppressed(state))
-            { untapped_orchards.push_back(p.card.m_number); }
-        }
-    }
+    // The outer scope also covers payment refinements that call this payer recursively.
+    OrchardPaymentTriggerScope orchard_trigger(state);
     const bool paid = TapForCostSharedBody(state, cost_in, for_creature,
                                            available, honor_legacy_cco);
-    --payment_depth;
-    if (paid && outer)
-    {
-        for (int number : untapped_orchards)
-        {
-            for (const Permanent& p : state.battlefield)
-            {
-                if (p.card.m_number == number && p.controller_index == state.active_player_index
-                    && p.tapped)
-                { SpawnOpponentSpirit(state); break; }
-            }
-        }
-    }
+    if (!paid) { orchard_trigger.Dismiss(); }
     return paid;
 }
 
@@ -20134,7 +20193,7 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
         TapSourceIntoFloat(state, active, *found, *def, static_cast<Color>(t.color),
                            state.floating_mana, /*available=*/nullptr, /*for_creature=*/false, aura_pick);
     }
-    if (orchard_trigger) { SpawnOpponentSpirit(state); }
+    if (orchard_trigger) { OrchardTapTrigger(state, found_num); }
     // A manual mana activation is a complete, separate tap event. Its trigger
     // resolves now, after the selected ability has finished making its mana.
     if (pilgrimage_source && t_pilgrimage_pay_depth == 0)
@@ -20528,6 +20587,91 @@ bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
     return false;
 }
 
+void PerformOrchardEndStepTaps(GameState& state)
+{
+    // DEFAULT ON; the existing automatic-Orchard timing flag controls both this site and the pre-untap backstop.
+    static const bool on = EnvOn("MTG_ORCHARD_LAST_PRIORITY_TAP", true);
+    if (!on || OpponentHasLost(state)) { return; }
+    std::vector<int> sources;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.taps_spawn_opp_token) { sources.push_back(p.card.m_number); }
+    }
+    // A Spirit trigger can reallocate the battlefield, so look up each saved source again before tapping it.
+    for (int id : sources)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.card.m_number != id || p.controller_index != state.active_player_index || p.tapped) { continue; }
+            const HumanPreTapOffer offer = HumanPreTapOfferFor(state, p);
+            if (offer.route != HumanPreTapOffer::Route::Plain || offer.sacrifice || offer.free_faces.empty()) { break; }
+            // No bill remains before cleanup. As in the mana-bank fold, green preserves Omnath's retained mana;
+            // under Kruphix every face becomes colorless, and without retention it empties at the boundary.
+            const char face = offer.free_faces.find('G') != std::string::npos ? 'G' : offer.free_faces.front();
+            ApplyKruphixBankTap(state, id, face);
+            break;
+        }
+        if (OpponentHasLost(state)) { break; }
+    }
+}
+
+int OrchardPreTapForCreatureCost(GameState& state, const CardDefinition& def, ManaCost& bill, bool for_creature)
+{
+    static const bool s_on = EnvOn("MTG_ORCHARD_COST_PRETAP", true);   // DEFAULT ON; =0 pays as before
+    if (!s_on || !def.params.cost_less_per_creature_on_battlefield || bill.generic <= 0) { return 0; }
+    if (HumanPlayActive() || LandNonManaAbilitiesSuppressed(state)) { return 0; }
+    std::vector<int> orchards;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.taps_spawn_opp_token) { orchards.push_back(p.card.m_number); }
+    }
+    if (orchards.empty()) { return 0; }
+    const RevealLogPause quiet;   // the probes only; the real taps below log as usual
+    const auto is_tapped = [](const GameState& g, int number)
+    {
+        for (const Permanent& p : g.battlefield) { if (p.card.m_number == number) { return p.tapped; } }
+        return false;
+    };
+    std::vector<int> used;
+    {
+        GameState probe = state;
+        if (TapForCostDirect(probe, bill, for_creature))
+        { for (int n : orchards) { if (is_tapped(probe, n)) { used.push_back(n); } } }
+        else { used = orchards; }
+    }
+    if (used.empty()) { return 0; }
+    const int before = EffectiveSpellCost(def, state, 1).generic;
+    // One face for every tapped Orchard: the bill's own colours first (a pip the float pays), then {C}.
+    std::string faces;
+    if (bill.red > 0) { faces += 'R'; }
+    if (bill.white > 0) { faces += 'W'; }
+    if (bill.blue > 0) { faces += 'U'; }
+    if (bill.black > 0) { faces += 'B'; }
+    if (bill.green > 0) { faces += 'G'; }
+    faces += 'C';
+    for (char f : faces)
+    {
+        GameState probe = state;
+        bool ok = true;
+        for (int n : used) { if (!ApplyKruphixBankTap(probe, n, f)) { ok = false; break; } }
+        if (!ok) { continue; }
+        const int cut = before - EffectiveSpellCost(def, probe, 1).generic;
+        if (cut <= 0) { continue; }   // no Spirit counted (nothing to gain over paying as before)
+        ManaCost nb = bill;
+        nb.generic = std::max(0, nb.generic - cut);
+        if (!TapForCostDirect(probe, nb, for_creature)) { continue; }
+        for (int n : used) { ApplyKruphixBankTap(state, n, f); }
+        const int gained = bill.generic - nb.generic;
+        bill = nb;
+        return gained;
+    }
+    return 0;
+}
+
 // ---- KEEP MANA: THE BANK FOLD (2026-12-03; USER ruling the same day) -----------------------------------------
 // USER: "We don't need to search this. I don't think the viewer should be obnoxious about it either. Asking me about
 // individual lands certainly would be. It should just bank it when it would be wasted otherwise. i.e. Just before any
@@ -20665,6 +20809,11 @@ void PerformEndStepUntapAndBank(GameState& state, GameLogger* log)
     for (int k = 0; k < reclamations; ++k)
     {
         BankFoldTapAll(state, false, false, log, "before Wilderness Reclamation's untap");
+        // Preserve the retained-mana tap order above, then spend any unused Orchard's current tap
+        // before it untaps. The final sweep uses the next real tap; without a retainer the bank
+        // fold alone would miss this Spirit. Stop at a lethal trigger before resolving the untap.
+        PerformOrchardEndStepTaps(state);
+        if (OpponentHasLost(state)) { return; }
         for (Permanent& p : state.battlefield)
         { if (p.controller_index == me && p.card.IsLand()) { p.tapped = false; } }
         if (log != nullptr)

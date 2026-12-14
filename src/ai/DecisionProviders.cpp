@@ -3785,6 +3785,23 @@ bool StuffyDollProvider::PlanMoveOrderBack(const GameState& s, const std::vector
     return false;
 }
 
+// MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY (DEFAULT ON; =0 applies the Hinata / Stuffy Orchard hold eval everywhere, as the
+// hold evals first landed). docs/design/orchard-deck-slowdown-recovery.md, "Search ordering and the hold eval". The
+// hold evals (-1 per Orchard pre-cast tap) were written for the GREEDY picker: the depth-0 runner and the
+// beyond-horizon playout, where a flat +2 per tap made the greedy pre-tap on the tap bonus alone. The same action eval
+// also orders the SEARCHED menu, and there -1 moved every Orchard pre-tap plan behind its untapped twin. The search
+// still enumerates and scores the same plans (eval only orders them), but the move order decides how early the
+// lookahead finds a strong line and how much it can cut: Hinata s3003 d5 g70 plays the identical game (same digest)
+// with 4x the units and 16x the searched subsets under the -1 order (b6 23,707 units vs b7 94,644). Greedy-only keeps
+// the greedy's -1 and gives the search back the default tap value. Order only: no plan is added or removed at any
+// budget, so the change cannot make a line unfindable. Both decks (Hinata and Stuffy Doll).
+extern bool TurnSolverInGreedySolve();
+static bool OrchardHoldEvalApplies()
+{
+    static const bool greedy_only_env = EnvOn("MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY", true);
+    return !heurarm::Flag(heurarm::ORCHARD_HOLD_EVAL_GREEDY_ONLY, greedy_only_env) || TurnSolverInGreedySolve();
+}
+
 int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& source,
                                       const CardDefinition* def, bool is_pre_combat) const
 {
@@ -3795,7 +3812,7 @@ int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& sou
     // cases recover at depth 8 / unlimited. Every tap/cast plan stays offered.
     static const bool hold = EnvOn("MTG_STUFFY_ORCHARD_HOLD_EVAL", true); // DEFAULT ON; =0 restores tap value 2
     if (def != nullptr && def->params.taps_spawn_opp_token
-        && heurarm::Flag(heurarm::STUFFY_ORCHARD_HOLD_EVAL, hold)) { return -1; }
+        && heurarm::Flag(heurarm::STUFFY_ORCHARD_HOLD_EVAL, hold) && OrchardHoldEvalApplies()) { return -1; }
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
 }
 
@@ -3836,8 +3853,110 @@ static bool StuffyCollectedActionAllowedOnBoard(const GameState& s, const Action
         >= s.players[static_cast<std::size_t>(1 - s.active_player_index)].life;
 }
 
+// THE ORCHARD READER FOLD (MTG_STUFFY_ORCHARD_READER_FOLD, DEFAULT ON; a sound fold, not a heuristic; 2026-12-13,
+// docs/design/orchard-deck-slowdown-recovery.md). USER: "If we need the mana in main 1 we create the token then. If we
+// don't we create it at the beginning of main 2, since all of our sweepers (that care about opponent creatures) are
+// cast there." An explicit Forbidden Orchard pre-cast tap (IsOrchardPreCastTap: it runs before every cast of its plan)
+// differs from leaving that Orchard to the payer only in WHEN its Spirit appears. In this deck the only readers of the
+// opposing creature count are the sweepers (Blasphemous Act's cost, Chain Reaction's X, and the Shaman en-Kor pulls
+// and reflections they drive); the goldfish opponent's Spirits never block or attack. The one other spell that can
+// read the Spirit is Loran's Escape (trick_targets_artifact_or_creature: its target is any artifact or creature, either
+// side): a pre-cast tap can create the Spirit that Escape then targets, which the plan without the tap cannot (the
+// target is chosen before the payer's tap makes its Spirit), and an Escaped Spirit survives a later sweeper into the
+// next turn. So Escape counts as a reader here too (2026-12-13: the fold first missed it; unit test "Orchard prefix
+// admission: Escape can target the Spirit a real selected tap creates"). So a plan that taps an Orchard
+// and casts no reader (call it A) is dominated by the same plan without the tap (B): B's payer may tap the same
+// Orchard for the same mana (the identical board), and if it pays from another source instead, B keeps the Orchard
+// untapped, which can still tap for any colour plus the same Spirit before the next sweeper (a pre-cast tap in that
+// plan, or a breakpoint continuation's) and otherwise makes it at last priority before our next untap
+// (MTG_ORCHARD_LAST_PRIORITY_TAP). Every Spirit that A puts in front of a reader, B can put there too. Hence:
+//   * SelectedPrefixActionsAllowed / CollectedOrchardTailAllowed drop an Orchard pre-tap whose plan casts no reader
+//     (sweeper or Escape);
+//   * CollectedActionAllowed does not even collect the tap when no reader this phase could be cast: no Escape in hand
+//     and either no sweeper in hand, or main 1 under the USER's main split with no sweeper passing the (optimistic,
+//     all-Orchards-tapped) lethal exception -- the same test the sweeper's own main-1 admission makes.
+// Never consulted under human play (the viewer keeps every tap); lifted with the provider prunes (DecisionUnpruned).
+static bool StuffyOrchardReaderFoldOn()
+{
+    static const bool on = EnvOn("MTG_STUFFY_ORCHARD_READER_FOLD", true);   // DEFAULT ON; =0 collects every tap
+    return heurarm::Flag(heurarm::STUFFY_ORCHARD_READER_FOLD, on) && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+static bool StuffyCastsSweeper(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { return false; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr && StuffyIsCreatureSweeper(*d);
+}
+
+// A fold READER: a creature-count sweeper, or a Loran's Escape that can be reading the tap's Spirit (above). An Escape
+// whose target is OUR permanent (on `board` under our control, or a same-plan hand card: trick_hand_target) reads no
+// Spirit: the plan without the tap casts the same Escape on the same target, so the tap stays dominated exactly as in
+// a plan with no reader. Only an Escape on an opponent's permanent -- or on a target `board` does not hold yet (the
+// Spirit a selected tap is about to create) -- keeps the tap. (2026-12-13: counting EVERY Escape as a reader re-admitted
+// a tap into every Escape plan, own-creature targets included; at the shipped budget that moved seven Stuffy searched
+// games one turn slower than pre-Coin, smoke d5 g7 / g27, reg d5 g101 / g148, 2HG reg g3 / smoke g7.)
+static bool StuffyCastsOrchardReader(const GameState& board, const Action& a)
+{
+    if (StuffyCastsSweeper(a)) { return true; }
+    if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { return false; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    if (d == nullptr || !d->params.trick_targets_artifact_or_creature) { return false; }
+    if (!a.trick_hand_target.empty()) { return false; }
+    for (const Permanent& p : board.battlefield)
+    {
+        if (p.card.m_number == a.enchant_target) { return p.controller_index != board.active_player_index; }
+    }
+    return true;
+}
+
+// Could any sweeper be cast in this phase (the collection-time half of the fold)? Main 2, or main 1 without the
+// split: any sweeper in hand. Main 1 under the split: one whose lethal exception holds with every untapped Orchard
+// tapped (the optimistic bound the sweeper's own collection uses).
+static bool StuffyOrchardTapHasReader(const GameState& s, bool is_pre_combat)
+{
+    std::vector<const CardDefinition*> sweepers;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.trick_targets_artifact_or_creature) { return true; }   // Escape: either main
+        if (d != nullptr && StuffyIsCreatureSweeper(*d)) { sweepers.push_back(d); }
+    }
+    if (sweepers.empty()) { return false; }
+    if (!is_pre_combat || !StuffyMainSplitOn()) { return true; }
+    if (!StuffySplitLethalM1On()) { return false; }
+    GameState all = s;
+    std::vector<Action> taps;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.tapped) { continue; }
+        const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+        if (pd == nullptr || !pd->params.taps_spawn_opp_token) { continue; }
+        const HumanPreTapOffer offer = HumanPreTapOfferFor(s, p);
+        if (offer.free_faces.empty()) { continue; }
+        Action tap;
+        tap.kind = Action::Kind::BankManaTap;
+        tap.card_name = p.card.m_name;
+        tap.sac_source_id = p.card.m_number;
+        tap.chosen_float_color = std::string(1, offer.free_faces.front());
+        if (TurnSolver::IsOrchardPreCastTap(tap)) { taps.push_back(std::move(tap)); }
+    }
+    if (!taps.empty() && !TurnSolver::ApplyOrchardPreCastTaps(all, taps)) { all = s; }
+    for (const CardDefinition* d : sweepers)
+    {
+        Action cast;
+        cast.kind = Action::Kind::CastFromHand;
+        cast.card_name = d->card.m_name;
+        cast.def = d;
+        if (StuffyCollectedActionAllowedOnBoard(all, cast, is_pre_combat)) { return true; }
+    }
+    return false;
+}
+
 bool StuffyDollProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
 {
+    if (a.kind == Action::Kind::BankManaTap && StuffyOrchardReaderFoldOn() && TurnSolver::IsOrchardPreCastTap(a))
+    { return StuffyOrchardTapHasReader(s, is_pre_combat); }
     if (StuffyCollectedActionAllowedOnBoard(s, a, is_pre_combat)) { return true; }
     // Optimistic COLLECTION only: keep a main-1 sweeper whose existing lethal exception could
     // become true after legal pre-cast Orchard taps. The selected-prefix hook below rechecks the
@@ -3869,10 +3988,72 @@ bool StuffyDollProvider::CollectedActionAllowed(const GameState& s, const Action
         && StuffyCollectedActionAllowedOnBoard(prefix, a, is_pre_combat);
 }
 
-bool StuffyDollProvider::RestrictsSelectedPrefixActions() const { return StuffyMainSplitOn(); }
+// THE CHAIN REACTION ORCHARD CREDIT (MTG_STUFFY_ORCHARD_CHAIN_CREDIT, DEFAULT ON). GREEDY ONLY: this hook is read
+// solely by SolveUncachedBody (the depth-0 runner and the beyond-horizon playout, both behind a GreedyPermit), never
+// by a node with search depth left. Chain Reaction's X is the number of creatures on the battlefield as it resolves,
+// and every reflector of ours (Stuffy Doll, Mogg Maniac, Boros Reckoner, Screaming Nemesis, Spiteful Sliver) turns
+// one more point of X into one more point at the opponent. An Orchard tapped before the cast adds its Spirit to X; an
+// Orchard the payer leaves untapped adds nothing to this Chain Reaction (its last-priority Spirit comes after). The
+// greedy ranks a plan by the sum of its action evals, which cannot see X, and this deck prices a bare Orchard tap at
+// -1 (MTG_STUFFY_ORCHARD_HOLD_EVAL), so the greedy always left the Orchards to the payer and cast a smaller Chain
+// Reaction than the pre-Coin engine (whose Spirits came for free), e.g. regression d0 gi204: two untapped Orchards
+// beside a T5 Chain Reaction, X 8 instead of 10, the kill a turn later. Credit 3 per creature the selected Orchard
+// prefix adds, on a plan that casts Chain Reaction. A playout policy, permitted beyond the horizon.
+static bool StuffyOrchardChainCreditOn()
+{
+    static const bool on = EnvOn("MTG_STUFFY_ORCHARD_CHAIN_CREDIT", true);   // DEFAULT ON; =0 no credit
+    return heurarm::Flag(heurarm::STUFFY_ORCHARD_CHAIN_CREDIT, on);
+}
+bool StuffyDollProvider::HasGreedyPrefixValueAdjustment() const { return StuffyOrchardChainCreditOn(); }
+int StuffyDollProvider::GreedyPrefixValueAdjustment(const GameState& before, const GameState& prefix,
+                                                    const std::vector<Action>& cands, const std::vector<int>& sel,
+                                                    bool is_pre_combat) const
+{
+    (void)is_pre_combat;
+    if (!StuffyOrchardChainCreditOn()) { return 0; }
+    bool chain = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d != nullptr && d->params.damage_all_creatures_count_creatures) { chain = true; break; }
+    }
+    if (!chain) { return 0; }
+    const auto creatures = [](const GameState& g)
+    {
+        int n = 0;
+        for (const Permanent& p : g.battlefield) { if (p.card.IsCreature()) { ++n; } }
+        return n;
+    };
+    return 3 * std::max(0, creatures(prefix) - creatures(before));
+}
+
+bool StuffyDollProvider::RestrictsSelectedPrefixActions() const { return StuffyMainSplitOn() || StuffyOrchardReaderFoldOn(); }
+bool StuffyDollProvider::CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
+                                                     bool is_pre_combat) const
+{
+    (void)is_pre_combat;
+    if (!StuffyOrchardReaderFoldOn()) { return true; }
+    return std::any_of(tail.begin(), tail.end(),   // the ORCHARD READER FOLD (above)
+                       [&](const Action& a) { return StuffyCastsOrchardReader(prefix, a); });
+}
 bool StuffyDollProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
                                                       const std::vector<int>& sel, bool is_pre_combat) const
 {
+    if (StuffyOrchardReaderFoldOn())
+    {
+        // The ORCHARD READER FOLD (above): an Orchard pre-tap in a plan that casts no reader is dominated.
+        bool tap = false, reader = false;
+        for (int j : sel)
+        {
+            const Action& a = cands[static_cast<std::size_t>(j)];
+            tap = tap || TurnSolver::IsOrchardPreCastTap(a);
+            reader = reader || StuffyCastsOrchardReader(prefix, a);
+        }
+        if (tap && !reader) { return false; }
+        if (!StuffyMainSplitOn()) { return true; }
+    }
     for (int j : sel)
     {
         if (!StuffyCollectedActionAllowedOnBoard(prefix, cands[static_cast<std::size_t>(j)], is_pre_combat))
@@ -7377,11 +7558,76 @@ bool HinataProvider::AutomaticOrchardSetupTailAllowed(const GameState& s,
 
 bool HinataProvider::UsesAutomaticOrchardPreparations() const { return HinataPayoffOrchardPrepOn(); }
 
-bool HinataProvider::RestrictsSelectedPrefixActions() const { return HinataPayoffOrchardPrepOn(); }
+// An Orchard READER: a spell whose cost or targets can count one more opposing creature, so a Spirit made BEFORE
+// its cast can change it (CR 601.2c targets, 601.2f cost). Hinata's per-target discount spells with a variable cap
+// (discount_targets_scale_x: Crackle with Power, Reality Spasm) or a cap above the always-present opposing faces
+// (discount_max_targets > OpponentHeads(): Magma Opus 6, Soulfire 8 -- not Remand's single spell target, whose
+// discount is its cap whatever the board), Soulfire Eruption's targets (damage_equals_top_mv:
+// SoulfireTargetCount counts the opposing creatures), and a creature-count cost
+// (cost_less_per_creature_on_battlefield). These are exactly the engine's readers of the opposing creature count at
+// a cast (HinataAvailableTargets, SoulfireTargetCount, EffectiveSpellCost); Distorting Wake and Icy Blast carry no
+// discount parameter, so the engine reads no Spirit for them. Shared by the collection-time READER GATE
+// (CollectedActionAllowed: is a reader in hand?) and the plan-level READER FOLD below (does the plan cast one?).
+static bool HinataOrchardReaderDef(const CardDefinition& d)
+{
+    return d.params.discount_max_targets > gamesetup::OpponentHeads() || d.params.discount_targets_scale_x
+        || d.params.damage_equals_top_mv || d.params.cost_less_per_creature_on_battlefield;
+}
+
+// THE ORCHARD READER FOLD (MTG_HINATA_ORCHARD_READER_FOLD, DEFAULT ON; a sound fold, not a heuristic; 2026-12-13,
+// docs/design/orchard-deck-slowdown-recovery.md). The READER GATE (CollectedActionAllowed) admits an Orchard pre-cast
+// tap per HAND: once a reader is in hand, every collected Orchard prefix (each Orchard, each colour face) was paired
+// with every tail on its board, reader or not -- the Hinata census's 7.18M Orchard candidates over 17 games. This
+// fold judges the PLAN. An explicit Forbidden Orchard pre-cast tap (IsOrchardPreCastTap: it runs before every cast
+// of its plan) differs from leaving that Orchard to the payer only in WHEN its Spirit appears. Let A be a plan that
+// pre-taps an Orchard and casts no reader (HinataOrchardReaderDef), and B the same plan without the tap. A is
+// dominated by B:
+//   * when B's payer needs the Orchard, it taps the same Orchard for the same mana and the same Spirit (fix 1,
+//     OrchardPaymentTriggerScope: a payment tap makes its Spirit) -- the board A reaches; the payer's choice of
+//     source is the standing mana-payment exemption, not a choice inside the search window;
+//   * otherwise B keeps the Orchard untapped. It still taps for any colour, and its Spirit can still come before a
+//     later reader: a pre-cast tap in a later phase's plan or in a breakpoint continuation (a mid-phase draw
+//     re-solves through the same enumeration, with the Orchard still untapped and the reader gate re-reading the
+//     new hand), or at last priority before our next untap (MTG_ORCHARD_LAST_PRIORITY_TAP). A's float, unspent by
+//     any cast that reads the Spirit, empties at the phase end;
+//   * nothing between A's tap and the next reader reads the Spirit: no spell cast in A reads it (that is A's
+//     definition), and the goldfish opponent's Spirits never block or attack.
+// Every Spirit A puts in front of a reader, B can put there too. Hence SelectedPrefixActionsAllowed (the greedy's
+// selected prefix) and CollectedOrchardTailAllowed (the tail collected after ForEachOrchardCollectionPrefix's
+// prefix, early through CollectedOrchardTailSelectionAllowed) drop an Orchard pre-tap whose plan casts no reader.
+// The do-nothing plan is untouched: it carries no tap. A plan that casts a reader keeps every tap and colour, in
+// either main (so the main-2 plans of MTG_HINATA_ALL_MAIN2 that pre-tap for a Soulfire stay). Never consulted under
+// human play (the viewer keeps every tap); lifted with the provider prunes (DecisionUnpruned).
+static bool HinataOrchardReaderFoldOn()
+{
+    static const bool on = EnvOn("MTG_HINATA_ORCHARD_READER_FOLD", true);   // DEFAULT ON; =0 keeps every tap's plan
+    return heurarm::Flag(heurarm::HINATA_ORCHARD_READER_FOLD, on) && !HumanPlayActive() && !DecisionUnpruned();
+}
+static bool HinataCastsOrchardReader(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { return false; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr && HinataOrchardReaderDef(*d);
+}
+
+bool HinataProvider::RestrictsSelectedPrefixActions() const
+{ return HinataPayoffOrchardPrepOn() || HinataOrchardReaderFoldOn(); }
 
 bool HinataProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
     const std::vector<int>& sel, bool) const
 {
+    if (HinataOrchardReaderFoldOn())
+    {
+        // The ORCHARD READER FOLD (above): an Orchard pre-tap in a plan that casts no reader is dominated.
+        bool tap = false, reader = false;
+        for (int j : sel)
+        {
+            const Action& a = cands[static_cast<std::size_t>(j)];
+            tap = tap || TurnSolver::IsOrchardPreCastTap(a);
+            reader = reader || HinataCastsOrchardReader(a);
+        }
+        if (tap && !reader) { return false; }
+    }
     if (!HinataPayoffOrchardPrepOn() || HinataInPlay(prefix)) { return true; }
     bool bank = false, soulfire = false;
     for (int j : sel)
@@ -7400,6 +7646,9 @@ bool HinataProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const
 bool HinataProvider::CollectedOrchardTailAllowed(const GameState& prefix,
     const std::vector<Action>& tail, bool) const
 {
+    // The ORCHARD READER FOLD (above): the collected prefix is all Orchard pre-taps, so a tail without a reader is
+    // dominated by the same tail on the unprefixed board.
+    if (HinataOrchardReaderFoldOn() && std::none_of(tail.begin(), tail.end(), HinataCastsOrchardReader)) { return false; }
     if (!HinataPayoffOrchardPrepOn() || HinataInPlay(prefix)) { return true; }
     for (const Action& a : tail)
     {
@@ -7498,22 +7747,49 @@ bool HinataProvider::AutomaticOrchardPreparations(const GameState& s, bool pre,
     return !preparations.empty();
 }
 
+// MTG_HINATA_ORCHARD_HOLD_EVAL (DEFAULT ON): see BankManaTapEval and GreedyPrefixValueAdjustment below.
+static bool HinataOrchardHoldEvalOn()
+{
+    static const bool hold = EnvOn("MTG_HINATA_ORCHARD_HOLD_EVAL", true);
+    return hold;
+}
+
 int HinataProvider::BankManaTapEval(const GameState& s, const Permanent& source,
                                    const CardDefinition* def, bool is_pre_combat) const
 {
     if ((HinataOrchardJointEvalOn() || HinataPayoffOrchardPrepOn())
         && def != nullptr && def->params.taps_spawn_opp_token)
     { return -1; }
+    // MTG_HINATA_ORCHARD_HOLD_EVAL (DEFAULT ON; =0 restores the default tap value 2 and drops the Soulfire credit below; Stuffy's
+    // MTG_STUFFY_ORCHARD_HOLD_EVAL twin; docs/design/orchard-deck-slowdown-recovery.md, "Hinata depth 0"). The tap's
+    // value belongs to the reader it feeds, which the tail already prices; a flat +2 per tap let the greedy rank a
+    // collected Orchard prefix (SolveCrackFirst) above the same tail without it on the tap bonus alone -- including a
+    // prefix of colour faces the tail cannot then pay (d0 smoke gi81: two Orchards tapped for W, Reality Spasm
+    // colour-short every turn, the game never won) and an R face that strands the blue a post-breakpoint Reality
+    // Spasm chain needs (d0 regression gi176). At -1 a prefix wins only when its tail is worth more. In search this
+    // only ORDERS plans (the pre-tap plans still exist and are scored); the greedy is the permitted heuristic site.
+    if (def != nullptr && def->params.taps_spawn_opp_token && HinataOrchardHoldEvalOn() && OrchardHoldEvalApplies())
+    { return -1; }
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
 }
 
-bool HinataProvider::HasGreedyPrefixValueAdjustment() const { return HinataOrchardJointEvalOn(); }
+// The hold eval's other half: the SOULFIRE CREDIT (same lever, MTG_HINATA_ORCHARD_HOLD_EVAL). GREEDY ONLY: this hook
+// is read solely by SolveUncachedBody (the depth-0 runner and the beyond-horizon playout, behind a GreedyPermit),
+// never by a node with search depth left. A Spirit made by an Orchard tapped BEFORE Soulfire Eruption is one more
+// legal target (CR 601.2c), so under Hinata one generic mana less; the tail's own value cannot see that, and at -1
+// per tap the greedy never took the legal pre-tap. Pre-Coin reached the same board illegally, by targeting the Spirit
+// that Soulfire's own payment tap created (d0 smoke gi64 / gi331, regression gi826: 4 targets for {2}{R}{R}{R}, then
+// Reality Spasm + Crackle the same turn; with the hold eval alone, 3 targets for {3}{R}{R}{R} and no Crackle). Credit
+// 2 per generic mana the selected Orchard prefix saves a selected Soulfire (the JOINT_EVAL arm's formula), so a tap
+// that feeds Soulfire nets +1 and a bare tap stays at -1.
+bool HinataProvider::HasGreedyPrefixValueAdjustment() const
+{ return HinataOrchardJointEvalOn() || HinataOrchardHoldEvalOn(); }
 
 int HinataProvider::GreedyPrefixValueAdjustment(const GameState& before, const GameState& prefix,
                                                 const std::vector<Action>& cands,
                                                 const std::vector<int>& sel, bool) const
 {
-    if (!HinataOrchardJointEvalOn() || !HinataInPlay(before)) { return 0; }
+    if (!(HinataOrchardJointEvalOn() || HinataOrchardHoldEvalOn()) || !HinataInPlay(before)) { return 0; }
     int saved = 0;
     for (int j : sel)
     {
@@ -7569,7 +7845,29 @@ bool HinataProvider::CollectedActionAllowed(const GameState& s, const Action& a,
         }
         return false;
     }
-    return a.kind != Action::Kind::BankManaTap || a.card_name != "Forbidden Orchard";
+    if (a.kind != Action::Kind::BankManaTap || a.card_name != "Forbidden Orchard") { return true; }
+    // READER GATE (2026-12-13, replaces the blanket "no Orchard pre-tap" prune, which made legal lines
+    // unfindable: the pre-cast tap is the only way a Spirit can be one more Soulfire Eruption / Crackle target or
+    // lower a creature-count cost; docs/design/orchard-deck-slowdown-recovery.md). An Orchard tapped BEFORE the
+    // plan's casts differs from the same
+    // Orchard tapped by the payer only in that its Spirit exists while a later spell of the phase is priced and
+    // targeted (CR 601.2c/f). With no spell in hand whose cost or targets can read an extra opposing creature,
+    // the pre-tap is dominated: the payer taps the Orchard for the same mana and the same Spirit when the plan
+    // needs the mana, and otherwise the Orchard stays untapped and its last-priority tap
+    // (MTG_ORCHARD_LAST_PRIORITY_TAP) makes the same Spirit before our next turn without wasting the float. A
+    // reader drawn mid-phase is seen by the breakpoint re-solve, which collects again on the new hand. So the
+    // gate is a sound fold: it admits every Orchard pre-tap that can matter. Readers: Hinata's per-target
+    // discount spells (discount_targets_scale_x, or a discount_max_targets cap above the always-present
+    // opposing faces -- so not Remand's single spell target), Soulfire Eruption's targets
+    // (damage_equals_top_mv), a creature-count cost (cost_less_per_creature_on_battlefield).
+    static const bool s_reader_gate = EnvOn("MTG_HINATA_ORCHARD_READER_GATE", true);   // =0: the old blanket prune
+    if (!s_reader_gate) { return false; }
+    for (const Card& card : s.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+        if (d != nullptr && HinataOrchardReaderDef(*d)) { return true; }
+    }
+    return false;
 }
 
 bool HinataProvider::BounceUserRuleActive() const
@@ -54805,10 +55103,11 @@ static void TapLand(Ctx& cx, int bf_idx)
         std::fprintf(stderr, "[combo-route]     t%d tap %s -> %s%s%s\n", cx.s.turn_number,
                      d->card.m_name.str().c_str(), ColorName(best), a.empty() ? "" : " +aura ", a.c_str());
     }
+    const int tapped_number = p.card.m_number;
     TapSourceIntoFloat(cx.s, cx.me, p, *d, best, cx.s.floating_mana, nullptr,
                        /*for_creature=*/false, aura_colors.empty() ? nullptr : &aura_colors);
     if (IsForbiddenOrchard(d) && !LandNonManaAbilitiesSuppressed(cx.s))
-    { SpawnOpponentSpirit(cx.s); }
+    { OrchardTapTrigger(cx.s, tapped_number); }
 }
 
 // Pay a FLAT cost out of the float: coloured pips from their colour then from wild, {C} pips from

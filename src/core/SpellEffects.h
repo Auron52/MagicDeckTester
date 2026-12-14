@@ -34124,17 +34124,33 @@ inline void SpawnOpponentSpirit(GameState& state)
     CreateToken(state, 1 - state.active_player_index, 1, 1, std::vector<std::string>{"Spirit"});
 }
 
+// COMMITTED-PAYMENT ORCHARD SCOPES (OrchardPaymentTriggerScope, ManaPayment.h). A payment that taps sources through
+// a payer with no trigger hook of its own (the joint line prepay's backtracker, for one) still taps a real Orchard for
+// mana, so the scope resolves the trigger for every Orchard it saw go from untapped to tapped. A site that resolves the
+// trigger itself (a float tap, a manual tap) records the Orchard here, so the scope's diff never counts it twice.
+// One entry per GameState with an outermost scope open; empty outside every payment.
+struct OrchardPayScopeEntry { const GameState* state; std::vector<int>* triggered; };
+inline thread_local std::vector<OrchardPayScopeEntry> g_orchard_pay_scopes;
+// One Orchard tapped for mana: resolve its trigger now. `orchard_number` is that Orchard's card number.
+inline void OrchardTapTrigger(GameState& state, int orchard_number)
+{
+    for (const OrchardPayScopeEntry& e : g_orchard_pay_scopes)
+    {
+        if (e.state == &state) { e.triggered->push_back(orchard_number); break; }
+    }
+    SpawnOpponentSpirit(state);
+}
+
 // FORBIDDEN ORCHARD, LAST-PRIORITY TAP (MTG_ORCHARD_LAST_PRIORITY_TAP, DEFAULT ON: a sound fold + a missing legal timing).
-// An Orchard still untapped when the turn cycle ends can be tapped for mana at the last priority before our untap
-// step (the opponent's end step; our own end step before an extra turn). The mana empties unused, the Orchard untaps
-// a moment later, and its trigger gives the opponent a Spirit. In this goldfish the opponent's creatures never block,
-// attack or act, and every card that reads them only gains from one more (Defense of the Heart, Blasphemous Act,
-// Massacre Wurm, Suture Priest / Wardens, Soulfire / Fiery Gambit targets), so the tap weakly dominates leaving the
-// land untapped. It runs AFTER the opponent's turn and every off-turn activation, so an Orchard used off-turn is
-// already tapped and is not counted. The engine has no decision point there, so without this the line is unfindable
-// at any budget (the 2026-12-10 audit: Creature Giving lost ~0.5 turn/game at d5 after the turn-start free Spirit was
-// removed). This is the LEGAL form of the old per-turn Spirit: one per Orchard per turn cycle, never a free extra.
-// Executor (GameEngine::UntapStep) and rollout (TurnSolver) call it at the same point, lockstep. =0 disables.
+// Our own final end-step taps use PerformOrchardEndStepTaps (the real mana pipeline, including retention).
+// This is the pre-untap backstop: an Orchard put or untapped off-turn can make a Spirit at the opponent's last
+// priority, before our next upkeep. The passive goldfish never blocks, attacks or acts, and this pool's readers
+// only gain from the Spirit, so leaving such an Orchard unused is dominated. PerformPreUntapBank has already
+// banked every retained mana source; any mana from the remaining taps empties at the boundary immediately below.
+// An already tapped Orchard is skipped, so the same physical tap never makes two Spirits; an intervening legal
+// untap can allow another real tap. This is the legal replacement for the old automatic turn-start Spirit
+// (the 2026-12-10 Creature Giving audit lost ~0.5 turn/game without it). Executor (GameEngine::UntapStep) and
+// rollout (TurnSolver) call it at the same point, lockstep. =0 disables both this and the own-end-step site.
 inline void PerformOrchardLastPriorityTaps(GameState& state)
 {
     static const bool s_on = EnvOn("MTG_ORCHARD_LAST_PRIORITY_TAP", true);
@@ -34144,7 +34160,7 @@ inline void PerformOrchardLastPriorityTaps(GameState& state)
     {
         if (p.controller_index != state.active_player_index || p.tapped) { continue; }
         if (!IsForbiddenOrchard(CardDatabase::Instance().LookupCached(p.card))) { continue; }
-        p.tapped = true;   // untapped again by the untap step that follows
+        p.tapped = true;   // one real mana tap; the next legal untap makes the source available again
         ++n;
     }
     for (int i = 0; i < n; ++i) { SpawnOpponentSpirit(state); }
@@ -41524,6 +41540,21 @@ inline bool FeedFilterFirstOn()
     return heurarm::Flag(heurarm::FEED_FILTER_FIRST, env_on);
 }
 
+// MTG_FILTER_EXACT_FEED (DEFAULT ON; =0 restores the direct tap). A coloured pip of colour c whose payment still owes
+// two or more {c}, paid by a one-mana DIRECT source of c while an untapped filter land F that makes c is in reach, and
+// the board has too few other direct sources of c for the rest of those pips: without this the payer taps the direct
+// source for one {c}, and the next {c} pip then feeds F from ANOTHER source (any of F's colours), three permanents
+// for two pips with one unit left floating. Route the direct source INTO F instead: F's two {c} pay both pips, two
+// permanents, nothing floats, and the third source stays untapped. Hinata d0 smoke gi350 T5: Soulfire's {R}{R} took
+// Mountain AND Island -> Cascade Bluffs, leaving {R} floating and one Island, so Reality Spasm's {U}{U} was unpayable;
+// Mountain -> Bluffs pays it and keeps both Islands. Tap-order preference in the shared greedy payer (executor and
+// rollout lockstep); candidates, legality and the backtracker fallback are unchanged. Mana-cache note as above.
+inline bool FilterExactFeedOn()
+{
+    static const bool env_on = EnvOn("MTG_FILTER_EXACT_FEED", true);
+    return heurarm::Flag(heurarm::FILTER_EXACT_FEED, env_on);
+}
+
 // The literal resolution: untap up to `count` TAPPED mana sources, highest per-tap output first,
 // battlefield order breaking ties -- the float model's selection rule (RitualRefloatPool),
 // restricted to the tapped subset the real card can actually profit from. A summoning-sick dork
@@ -41652,7 +41683,7 @@ inline void FloatSourceTapCommitted(GameState& state, int active, const CardDefi
     // before a Karoo bounce, and tapping ahead of an untap ability. Orchard's
     // nonmana trigger fires on each such tap unless Blood Sun removes it.
     if (d.params.taps_spawn_opp_token && !LandNonManaAbilitiesSuppressed(state))
-    { SpawnOpponentSpirit(state); }
+    { OrchardTapTrigger(state, perm != nullptr ? perm->card.m_number : -1); }
 }
 
 // REPLAY OF A PRE-CORRECTION ORCHARD REFERENCE (--legacy-orchard-turn-tap; see g_play_legacy_orchard_turn_tap in
@@ -41858,7 +41889,7 @@ inline bool RitualTapAheadIntoFloat(GameState& state, int chosen_x,
             state.floating_mana.Add(color, 1);
             if (realized != nullptr) { realized->push_back({number, color}); }
             if (d->params.taps_spawn_opp_token && !LandNonManaAbilitiesSuppressed(state))
-            { SpawnOpponentSpirit(state); }
+            { OrchardTapTrigger(state, number); }
         }
         else
         {

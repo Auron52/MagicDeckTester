@@ -29,6 +29,31 @@
 #include <utility>
 #include <vector>
 
+// FORBIDDEN ORCHARD'S TRIGGER ON A COMMITTED PAYMENT. "Whenever you tap Forbidden Orchard for mana, target opponent
+// creates a 1/1 Spirit" -- whichever payer did the tapping. Open one around any call that COMMITS mana taps to `state`
+// (a spell's payment, the joint line prepay that floats a whole main phase's mana before its casts, an owed-activation
+// joint prepay): on close it resolves the trigger once for every active-player Orchard that was untapped when it opened
+// and is tapped now. Nested scopes on the same state defer to the outermost, a failed payment calls Dismiss() (its
+// taps were rolled back), and a site that resolved the trigger itself (OrchardTapTrigger) is not counted twice.
+// Before 2026-12-13 only TapForCostShared resolved it, so the joint prepay (BatchPrepayMainCasts, which pays through
+// the backtracker directly) tapped Orchards for every multi-cast main phase and made no Spirit at all: Hinata s2002
+// gi70 T2 paid Gamble's {R} from the Orchard with no Spirit, and 94 of 2,382 traced phases showed the same loss.
+class OrchardPaymentTriggerScope
+{
+public:
+    explicit OrchardPaymentTriggerScope(GameState& state);
+    ~OrchardPaymentTriggerScope();
+    void Dismiss() { m_dismissed = true; }
+    OrchardPaymentTriggerScope(const OrchardPaymentTriggerScope&) = delete;
+    OrchardPaymentTriggerScope& operator=(const OrchardPaymentTriggerScope&) = delete;
+private:
+    GameState&       m_state;
+    bool             m_outer = false;
+    bool             m_dismissed = false;
+    std::vector<int> m_untapped;    // Orchards untapped at open (outermost scope only)
+    std::vector<int> m_triggered;   // Orchards whose trigger a direct site already resolved
+};
+
 bool TapForCostSharedOnce(GameState& state, const ManaCost& cost_in, bool for_creature,
                           std::uint64_t reserved_mask, ManaPool* available,
                           bool honor_legacy_cco);
@@ -1409,6 +1434,26 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
                         Color col, ManaPool& floating, ManaPool* available, bool for_creature,
                         const std::vector<int>* aura_colors = nullptr);
 bool ApplyKruphixBankTap(GameState& state, int source_id, char face);
+// USER 2026-12-13: every unused Orchard taps at our final end-step priority. Uses the real mana tap /
+// Spirit pipeline, preserving retained mana. Shared by executor and rollout after end-step triggers resolve.
+void PerformOrchardEndStepTaps(GameState& state);
+
+// FORBIDDEN ORCHARD BEFORE A CREATURE-COUNT COST (MTG_ORCHARD_COST_PRETAP, DEFAULT ON; a rules-ordering fold,
+// USER 2026-12-13: "The token should be created before we cast and pay for the costs" ... "(to pay the higher
+// cost for Blasphemous Act)"). A spell whose total cost counts the creatures on the battlefield
+// (cost_less_per_creature_on_battlefield: Blasphemous Act) locks that cost at CR 601.2f, before any mana is
+// paid. A Forbidden Orchard tapped DURING that payment (601.2g) makes its Spirit too late to lower the cost; the
+// same Orchard tapped for mana BEFORE the cast (a mana ability, priority held, the trigger resolves) makes the
+// Spirit first and its mana floats into the payment. The before-tap line taps the SAME Orchards, makes the SAME
+// Spirits and pays a cost that is lower or equal, so it dominates the during-payment line and the latter is
+// folded away: called by both casters (CastSpellFromHand and the rollout's apply_one, lockstep) just before the
+// payment, with `bill` the cost about to be paid (the printed-cost route only; the caller excludes free and
+// alternative costs). It dry-runs the payment on a copy; the Orchards that payment would tap (all untapped ones
+// when the bill is not payable as it stands) are tapped first for real, through the engine's pre-tap pipeline
+// (ApplyKruphixBankTap: the Spirit is created there), with one face chosen so the discounted bill pays on a
+// second copy -- otherwise nothing changes. Returns the generic reduction gained (0 = untouched); `bill`
+// becomes the discounted bill. Human play keeps the human's own taps.
+int OrchardPreTapForCreatureCost(GameState& state, const CardDefinition& def, ManaCost& bill, bool for_creature);
 
 // ---- KEEP MANA: the BANK FOLD and the untap triggers it rides (2026-12-03; ManaPayment.cpp) ------------
 // BankFoldTapAll taps every FREE mana source the active player controls into the floating pool, through the

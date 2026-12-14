@@ -1462,3 +1462,29 @@ TEST_CASE("Coin flip outcomes belong to each physical card across turns")
     CHECK(CoinFlipEventIndex(interleaved, 202) == 12);
     CHECK(CoinFlipEventIndex(isolated, 202) == 0);
 }
+
+// MTG_FILTER_EXACT_FEED (default ON): Hinata d0 smoke gi350 T5. Soulfire Eruption's {R}{R} (one {R} already floated by a
+// pre-cast Orchard tap) used to take the Mountain for the first {R} and then feed Cascade Bluffs from an ISLAND for the
+// second: three lands for two pips, {R} left floating, one Island up, and Reality Spasm's {U}{U} unpayable. The Mountain
+// is the only other red source, so the Bluffs had to be fed for the second {R} anyway: feed it FROM the Mountain.
+TEST_CASE("Filter exact feed: {R}{R} feeds Cascade Bluffs from the Mountain and keeps both Islands")
+{
+    EnsureCards();
+    GameState s = MakeBoard({"Mountain", "Cascade Bluffs", "Island", "Island"});
+    const PayEnd ex = RunExecutor(s, Cost(0, 0, 0, 0, /*r=*/2), false);
+    const PayEnd ro = RunRollout(s, Cost(0, 0, 0, 0, /*r=*/2), false);
+    CHECK(ex.ok); CHECK(ro.ok); CHECK(ex == ro);
+    CHECK(ex.tapped == std::vector<bool>{true, true, false, false});
+    CHECK(ex.floating_total == 0);
+    // Off: the historical three-land payment.
+    heurarm::t_arm[heurarm::FILTER_EXACT_FEED] = 0;
+    const PayEnd off = RunExecutor(s, Cost(0, 0, 0, 0, /*r=*/2), false);
+    heurarm::t_arm[heurarm::FILTER_EXACT_FEED] = -1;
+    CHECK(off.ok);
+    CHECK(off.floating_total == 1);
+    // A second red source covers the second {R}: no reroute (the Bluffs stays up for its conversion).
+    GameState t = MakeBoard({"Mountain", "Mountain", "Cascade Bluffs", "Island"});
+    const PayEnd two = RunExecutor(t, Cost(0, 0, 0, 0, /*r=*/2), false);
+    CHECK(two.ok);
+    CHECK(two.tapped == std::vector<bool>{true, true, false, false});
+}

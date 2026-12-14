@@ -2110,6 +2110,11 @@ void GameEngine::EndStep(GameState& state)
     LegendRuleSbaCheckpoint(state);
     // TODO: other "end of turn" triggered abilities (Phase 1.2)
     ResolveStack(state);
+    // USER 2026-12-13: every unused Orchard taps before our turn ends. Wait for the end-step triggers
+    // above to resolve, so their returned watchers see the Spirits; the earlier lethal shortcut remains.
+    // Lockstep twin at the end-step/cleanup boundary in SimulateEndAndStartNextTurn.
+    PerformOrchardEndStepTaps(state);
+    ResolveStack(state);
 }
 
 void GameEngine::CleanupStep(GameState& state)
