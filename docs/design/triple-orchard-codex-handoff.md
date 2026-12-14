@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## User priority: Coin Flip viewer controls (12:30 UTC)
+
+Root is implementing the user's Gambit/Efreet/Tavern corrections in the isolated
+`coin-viewer-controls-codex` tree. Exact ownership, commands, immutable hashes and
+next actions are in `docs/design/coin-viewer-controls-codex.md` on that branch.
+Code a2841f702 is pushed; source 5da7a2155c86906981bf2cbac76710cd2a714d5f.
+Gambit offers 1/2/3 plus the remaining wins needed by a live Chance Encounter;
+Efreet manual range/default becomes 512; Tavern costs use physical board picks.
+Focused DOM checks pass. Official Release build driver 38437 / launcher 38423
+continues; waiter cell87 is verified active. Then three engine scenarios and
+strict replay of all three saved Coin references, followed by one queue landing
+and required full smoke. No change is live yet. PRIMARY viewer PID14086 stays
+on port8081, active game pinned to its original engine. Do not restart it during
+the user's unfinished game. New frontend can load from disk; a new game re-pins
+the newly landed engine. Preserve all original reference bytes and autosave push.
+
+Root goal remains ACTIVE. Existing root timer4019788/observercell3 and same-type
+backup continuity_backup are verified. H/S3 owns allocator diagnostics in
+orchard-recover-claude; coordinate the BIG lane before viewer smoke or quality
+retry. Combined native-unit PASS and all remaining broad gates below are unchanged.
+
 ## Combined native crossing gate PASS (12:11 UTC)
 
 Integrated13e887748 source1160/test24871fdc official target/focused/full passed.
