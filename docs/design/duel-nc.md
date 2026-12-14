@@ -854,3 +854,33 @@ DRAW action, so the game log and the duel replay miss the card (the same class a
 in EffectHandler.cpp, whose comment notes that logging it moves the play digest: a GT-moving fix for the decks with
 such creatures).
 
+#### 7.8.2 Fresh K = 4 measurement (2026-12-14, `build/scratch/duel/tpland2/candidate/ag`)
+
+The same 18 Telepathy duels and 18 no-Telepathy twins were rerun at the current default K = 4 with traced,
+log-only agreement probes. The batch, strict exact-job/trace verifier and paired-seed reporter all exited `rc=0`.
+These are *informative draw-step probes*; the two arms can have different probe counts after their games diverge.
+
+| measure | Telepathy | no Telepathy |
+|---|---:|---:|
+| model's first action = real | 180/213 (84.5%) | 56/230 (24.3%) |
+| model's whole turn = real | 146/213 (68.5%) | 16/230 (7.0%) |
+| model's whole turn = oracle | 173/213 (81.2%) | 16/230 (7.0%) |
+| oracle's whole turn = real | 180/213 (84.5%) | 190/230 (82.6%) |
+
+The 18-pair game-rate difference is +60.6 percentage points for first action (descriptive normal 95% interval
++54.6 to +66.7), and +62.5 points for whole turn (+53.8 to +71.2). See `paired_report.txt` and
+`paired_games.csv` for per-deck and per-seed results. With the active hand revealed and reproduced in the model
+(`rev=1, hm=0`), model and oracle match in 168/179 probes (93.9%); excluding a private known library top
+(`kt=0`) gives 164/174 (94.3%). The ten remaining model/oracle disagreements in that last group have private
+information in the traces: five Enchantress's Presence draws during the turn; Ponder and Brainsurge draws; a
+Silvergill Adept draw; Unpredictable Cyclone's private-library reveal; and a London-mulligan bottom known only to
+the active player. `candidate/ag/review_known.py` enumerates those exact ten records and checks the draw,
+reveal and bottom evidence against the game traces. Its result is `known_review.txt`.
+
+K = 4 also changes the probe's **oracle-versus-real** fidelity: 180/213 TP and 190/230 NO, rather than the
+near-exact K = 1 replay in 7.8.1. The report flags 29 TP `engine:other` model/real discrepancies, in addition to
+four response cases, so the cold probe replay cannot be treated as a perfect reconstruction of the played turn.
+The model-versus-oracle comparison isolates the information effect without requiring the cold replay to match
+every played decision. The exact origin of each K = 4 oracle/real difference remains a separate diagnostic.
+The window scorer still has too few informative records (two TP and three NO) for a window agreement claim.
+
