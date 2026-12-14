@@ -277,6 +277,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   (`.../1`) in all four peer arms: base, live X AI, real hidden zones, both. Thus that probe did not explain the
   in-process value (`.../-2`). `viewer_c16/b1.sh` built `mtg-test_diag` but its seed-12 unit diagnostic is queued in
   the lane (`b1.DONE` pending). Preserve the WIP Remirror change; its e2e gate is still owed.
+  Separate WIP commit `5322ac068` (pushed on `wip/duel-viewer-c15`) adds `SideConfig` model depth/budget, so the human's
+  real engine remains at viewer depth 0 while B's forecast copies use the human deck's shipped play settings. It is
+  **unbuilt and unverified** at this checkpoint. `viewer_c16/model_build.sh` is queued (`model_build.DONE`), then
+  `viewer_c16/model_s11.sh` runs an s11 in-process/split e2e with that binary (`model_s11/ALL.DONE`). If s11 differs,
+  distinguish the Remirror display fix from the newly different forecast settings before changing either.
+* **Additional Telepathy diagnostic queued:** `tpland2/tpdiag_peer.sh` waits for `tpdiag/DONE`, then runs the failing
+  Merfolk pair by in-process, split, and peer emulation (`fc_diag=16`) with full replay traces. Marker
+  `tpland2/tpdiag_peer/DONE`; its `batch.err` and `traces/` can attribute an imported state difference if the sweep-gate
+  log is not enough. This uses the temp diagnostic binary, not the release candidate.
 * **K A/B** remains the one big job under BOX.lock, `nckK/chain2.sh` PID 4113170; at this checkpoint K8 967/1199,
   K4 260/1199, K1 0. On the 260 matched K8/K4 pairs: EE wins 101/103, flips +20/-22, diff -0.8 pp (se 2.5),
   K8 CPU 2.10x K4. Keep 4 vs 8 open for the USER after the full report and K-convergence probe.
