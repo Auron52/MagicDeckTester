@@ -1,26 +1,32 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~06:50 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~07:02 UTC)
 
 ## Active Codex takeover (2026-12-14)
 
 Objective remains completion of all three threads and their verification before one integrated landing.
 
-**Current snapshot (06:50 UTC; supersedes older running-stage descriptions below):**
+**Current snapshot (07:02 UTC; supersedes older running-stage descriptions below):**
 
 | Thread/stage | Current evidence and next action |
 |---|---|
 | Root current engine | v4 official build/focused100cases/5604assertions and full5195cases/3,879,838assertions PASS; source freeze ended. Includes the shared combat-scorer budget fix; fold default ON. Wider quality/cost gates pending. |
 | Exact lazy run ordering | All 3 arms / all 5 games exact wins, digests and units; 2 lists / 5,616,716 entries verified, mismatch 0. Diagnostic ON 804.9 s vs OFF 754.1 s, so no gain demonstrated; default remains OFF. Launcher4042047/waiter420 ended. |
-| Small lane | Root four-game v4 comparison4091579 runs1slot; CG22 field-diff build4092981 runs1slot; inherited H/S d8 owns slots3/4. Root bounded v4 meter trace4095291 queued, waiter650/shell10657. |
+| Small lane | Root v4 four-game comparison and bounded meter trace COMPLETE; CG22 field diagnostic COMPLETE. Inherited H/S d8 owns slots3/4. Slots1/2 available for next bounded work. |
 | Root native paired | COMPLETE06:01: all3 arms/all4 games exact wins/digests/units; strict independent24-file audit PASS, no slower case. Launcher4048435/Python4065667/waiter446 ended normally. Guard4070556 completed32 eligible/short-suffix offers; deeper suffix trace4078570 queued. Same-root census crossings fall ON in all4 despite equal total units. |
 | Hard cost case | Fix02e39e1bc built/tested PASS. Root intentionally stopped ONLY its own optional fresh v4 hard probe at447CPU s without a completed result, replacing it with bounded meter-state trace4095291. Inherited cost3962919 untouched. Need observe shallow soft suspension/inherited ceiling before claiming runtime bound. |
 | Pooled cost/attribution | Inherited cost7 engine3962919 remains live, 12 workers, healthy memory, no complete aggregate yet. Original root comparator3951161 remains queued on BIG. |
 | Browser/protocol | Independent real engine protocol PASS rc0. Actual JSDOM DOM/handler check now PASS in independent CI49227482881 at sourcea354feec8; local npm remains blocked. No viewer server started. |
-| Other owners | H/S repaired fixture only: focused11/1043 + full4913/3,861,832 PASS, fresh PGO4092991 waits BIG; validation4094768 waits PGO. CG21 complete served coverage found0 literal Plan duplicates; CG22 bounded field-difference diagnostic4092981 building, no fold. Branch target remains UNMET; ledgers authoritative. |
-| Continuity/safety | Root timer actually fired05:56:29 and separate TWO_HOUR_CHECK06:00:29; root checked ownership/progress on both, all4 agents active, goal ACTIVE. Reference scan completed rc0 over 208 worktrees/checkouts; all references protected. Closed-host wake remains unavailable. |
+| Other owners | H/S repaired fixture only: focused11/1043 + full4913/3,861,832 PASS, fresh PGO4092991 waits BIG; validation4094768 waits PGO. CG22 COMPLETE: all84733 served lists/1341368entries checked,0 literalduplicates; sampled hidden fields differ, no fold. Branch target remains UNMET; ledgers authoritative. |
+| Continuity/safety | Root timer actually fired06:54:28.892183 and separate TWO_HOUR_CHECK06:00:29; root checked ownership/progress, all4 agents active, goal ACTIVE. Reference scan completed rc0 over 208 worktrees/checkouts; all references protected. Closed-host wake remains unavailable. |
 
 
 
 
+
+**Completed bounded verification (07:02 UTC):** v4 four-game comparison4091579 ended normally: all4 physical games exactly match v3 wins, per-game digests AND billed units;2 remain unwon in both. Independent strict16-file audit is `rb/budget-v4-paired/independent-audit.json`; no slower case in these4, no broad quality/cost claim. All completed logs/status/manifests preserved; completion waiter636/shell63818 ended.
+
+Fresh bounded meter trace4095291 also ended normally at its32-observation bound. Every sampled incomplete crossing increments used by1, all subdepth0/soft-suspended, softlimit18000 and inherited hardceiling450000; used98..8847, no sampled bind. `rb/v4-meter-diagnostic/{summary,independent-audit}.json`. This confirms billing under mandatory shallow completion, not a full-game runtime bound or a later-state diagnosis. Waiter650/shell10657 ended. No inherited process was interrupted. Root goal ACTIVE, all4 agents checked, actual06:54:28.892183 timer fire receipt appended; next07:23:29, separate08:00:29.
+
+CG22 field diagnosis completed rc0: all210681 postapply pairs still literalunequal; sampled SAMEACTS sac_pins256/256, bp_wave0 53/256; PL[bp] bp_choice256/256; PL[tutor] tutor_choice256/256. ORDER retains differing actions/fullownedprefix and OrchardCOPY different physicalsources/equiv_ord. These are real searched/physical distinctions; no normalization/removal authorized by labels. CG owner continues toward a sound local work reduction; PGO source hold remains.
 
 **Meter-state diagnosis/continuity (06:50 UTC):** root hard-v4 exploratory engine4091430 intentionally stopped by SIGTERM06:47:01 after447.26CPU s with no completed game. This was root's own optional experiment (CLAUDE.md exception), not the inherited user-requested cost batch; cost3962919 and protected H/S3596487 remain live. Full receipt/proc identity/time/logs are `rb/hard-tail-v4/intentional-interruption.json`; wrapper's generic FAILED status preserved separately and clarified as intentional interruption, never a loss/performance verdict. Waiter601 completed. Root four-game quality4091579/Python4092825/engine4092826 runs; first s8_g7 exactly reproduces T6/digestf34d7ce456a8f6ee/9137549units. Other3 pending; no broad quality claim.
 
