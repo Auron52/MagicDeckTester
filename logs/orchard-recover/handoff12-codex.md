@@ -193,3 +193,23 @@ contexts absent from this isolated tree: root MUST add their foreign-context
 neutral guards before final combined tests. Never add undefined symbols here.
 Free seam OrchardCompletedIdentityPlansForTest supports CG body-only unit port.
 No compile/runtime verdict, no source hold release yet.
+
+## Live checkpoint 03:48 UTC: final review domain narrowing
+
+Common repair first committed17190838e (uncompiled). Pending review follow-up
+adds BOTH M1/M2 actual promotion tests, not only M1; declines cast_from_top,
+land_from_top, invalid hand indices and staged exile sources for the hand-cast
+proof domain. Added corresponding top/staged zero-work tests.
+
+Root/standby targeted audit found caller-owned DVS dirty vector/meta/key/hard-key
+containers could be mutated by an unexpected runtime continuation before reject.
+All four now stand down, separately tested with sentinels. Later-installed
+lc_handoff/cd_defer/p18_dvs/probe/oo/idh/profile frames similarly stand down;
+late-defined SearchFramesInstalled avoids adding forward-incomplete globals.
+Separate test seam checks all seven individually: rejected, zero APD work,
+unchanged pointers/maps. Active revwave collector, CollectMemo, attack intent
+and boundary/tutor-width probes also decline. Root explicitly preferred these
+conservative standdowns over a new exception abort through APD destructors:
+DrawTriggerFlush and others can resolve effects during unwinding. No abort added.
+This can substantially reduce savings; no previous-arm performance claim carries
+forward. Actual units/PGO/heldout/census/d8 remain pending. Build hold remains.

@@ -104376,13 +104376,18 @@ static std::optional<std::vector<std::int64_t>> ObservedResolutionContext(const 
 
 namespace orchardproof
 {
+static bool SearchFramesInstalled();
 // Terminal board equality is useful only when neither line has an earlier continuation menu.
 // Do not borrow a caller's live apply, observer, request, or payment frame for these trials.
 static bool ForeignContext()
 {
     return g_apd_depth != 0 || g_bp_enum_depth != 0 || g_rollout_nest != 0
+        || SearchFramesInstalled() || t_collect_memo != nullptr || revwave::t_cont_scope != nullptr
+        || t_attack_intent != nullptr || t_cross_stop_at_round != nullptr || t_upkeep_tutor_width_probe != nullptr
         || t_main_setup_trial != nullptr || t_main_setup_deriving
         || t_pps_share != nullptr || t_pps_target != nullptr || t_m2_tail_seen0_in != 0
+        || g_devseq_dirty != nullptr || g_devseq_dirty_meta != nullptr
+        || g_devseq_dirty_keys != nullptr || g_devseq_dirty_hard_keys != nullptr
         || pbfan::t_req || pbfan::t_cont_frames != 0
         || pofold::t_base.plan != nullptr || pofold::t_rank0.plan != nullptr
         || tutorpin::t_watch >= 0 || g_slot_prefix_probe.apd_depth >= 0
@@ -104531,13 +104536,16 @@ struct Receipts
 
 static bool PlainPlan(const GameState& state, const TurnSolver::Plan& plan, bool pre)
 {
-    if (plan.main_setup_prefix || plan.bp_choice != -1 || plan.bp_at != 0 || plan.bp_all || !plan.bp_pre.empty()
+    if (plan.main_setup_prefix || plan.land_from_top || plan.bp_choice != -1 || plan.bp_at != 0 || plan.bp_all || !plan.bp_pre.empty()
         || plan.rv_cont_wave != 0 || plan.rv_cont_at != 0 || !plan.breakpoint_actions.empty()
         || (pre && ResolveProvider(state).MayDeferToPostCombat())) { return false; }
     for (const Action& a : plan.actions)
     {
         if (TurnSolver::IsOrchardPreCastTap(a)) { continue; }
-        if (a.kind != Action::Kind::CastFromHand || a.convoke_green != 0 || a.convoke_other != 0) { return false; }
+        if (a.kind != Action::Kind::CastFromHand || a.cast_from_top
+            || a.convoke_green != 0 || a.convoke_other != 0 || a.hand_index < 0
+            || static_cast<std::size_t>(a.hand_index) >= state.ActivePlayer().hand.size()
+            || state.ActivePlayer().hand[static_cast<std::size_t>(a.hand_index)].m_is_staged) { return false; }
     }
     return true;
 }
@@ -104576,12 +104584,28 @@ std::array<long long, 3> OrchardIdentityProofForTest(const GameState& state, con
     g_bp_searchonly_suppressed = true;
     PrePlanShare share;
     std::vector<std::string> observed{"sentinel"};
+    std::vector<TranspositionTable::Key> dirty(1);
+    std::vector<DvsNodeMeta> dirty_meta(1);
+    DevSeqDirtyKeys dirty_keys, hard_keys;
+    dirty_keys.insert(TranspositionTable::Key{}); hard_keys.insert(TranspositionTable::Key{});
     struct ObserverRestore
     {
         decltype(g_line_order_record) previous = g_line_order_record;
-        ~ObserverRestore() { g_line_order_record = previous; }
+        decltype(g_devseq_dirty) previous_dirty = g_devseq_dirty;
+        decltype(g_devseq_dirty_meta) previous_meta = g_devseq_dirty_meta;
+        decltype(g_devseq_dirty_keys) previous_keys = g_devseq_dirty_keys;
+        decltype(g_devseq_dirty_hard_keys) previous_hard = g_devseq_dirty_hard_keys;
+        ~ObserverRestore()
+        {
+            g_line_order_record = previous; g_devseq_dirty = previous_dirty; g_devseq_dirty_meta = previous_meta;
+            g_devseq_dirty_keys = previous_keys; g_devseq_dirty_hard_keys = previous_hard;
+        }
     } observer_restore;
     if (input == 4) { g_line_order_record = &observed; }
+    if (input == 5) { g_devseq_dirty = &dirty; }
+    if (input == 6) { g_devseq_dirty_meta = &dirty_meta; }
+    if (input == 7) { g_devseq_dirty_keys = &dirty_keys; }
+    if (input == 8) { g_devseq_dirty_hard_keys = &hard_keys; }
     if (input == 1) { pbfan::t_req = true; }
     if (input == 2) { t_pps_share = &share; t_pps_target = &state; }
     if (input == 3) { t_m2_tail_seen0_in = 17; }
@@ -104598,6 +104622,11 @@ std::array<long long, 3> OrchardIdentityProofForTest(const GameState& state, con
         && g_bp_searchonly_suppressed
         && observed == std::vector<std::string>{"sentinel"}
         && g_line_order_record == (input == 4 ? &observed : observer_restore.previous)
+        && dirty.size() == 1 && dirty_meta.size() == 1 && dirty_keys.size() == 1 && hard_keys.size() == 1
+        && g_devseq_dirty == (input == 5 ? &dirty : observer_restore.previous_dirty)
+        && g_devseq_dirty_meta == (input == 6 ? &dirty_meta : observer_restore.previous_meta)
+        && g_devseq_dirty_keys == (input == 7 ? &dirty_keys : observer_restore.previous_keys)
+        && g_devseq_dirty_hard_keys == (input == 8 ? &hard_keys : observer_restore.previous_hard)
         && pbfan::t_req == (input == 1)
         && t_pps_share == (input == 2 ? &share : restore.share)
         && t_pps_target == (input == 2 ? &state : restore.target)
@@ -123323,7 +123352,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& s
 
 // A served fold must not be stored by the positional enum memo. Warm from each context and
 // check that the same stored raw family remains available to the other context on a real hit.
-std::array<long long, 6> OrchardIdentityCacheBoundaryForTest(const GameState& state)
+std::array<long long, 6> OrchardIdentityCacheBoundaryForTest(const GameState& state, bool m2)
 {
     TurnSolver::ClearPerGameCaches();
     struct Restore
@@ -123342,7 +123371,7 @@ std::array<long long, 6> OrchardIdentityCacheBoundaryForTest(const GameState& st
     auto serve = [&](bool foreign)
     {
         g_line_order_record = foreign ? &observed : nullptr;
-        return EnumeratePlansWithLand(state, false, nullptr);
+        return m2 ? EnumeratePlansM2Memoized(state) : EnumeratePlansWithLand(state, false, nullptr);
     };
     auto stored = []
     {
@@ -123354,7 +123383,8 @@ std::array<long long, 6> OrchardIdentityCacheBoundaryForTest(const GameState& st
     (void)serve(true);
     const auto foreign_first = serve(true);
     const auto ordinary_after_foreign = serve(false);
-    const auto raw_after_foreign = EnumeratePlansWithLandMemoBody(state, false, nullptr);
+    const auto raw_after_foreign = m2 ? EnumeratePlansM2MemoizedBody(state)
+        : EnumeratePlansWithLandMemoBody(state, false, nullptr);
     const long long first_stores = stored();
     TurnSolver::ClearPerGameCaches(); ++g_decision_epoch;
     (void)serve(false); (void)serve(false);
@@ -139803,6 +139833,59 @@ struct P18DvsWalk
     int  z_win = 0, z_cut = 0;    // ... with this answer, under this cut
 };
 static thread_local P18DvsWalk* g_p18_dvs = nullptr;   // set by FullSearchLine's two-pass orchestrator around each pass
+namespace orchardproof
+{
+static bool SearchFramesInstalled()
+{
+    return g_devseq_lc_handoff != nullptr || g_devseq_cd_defer != nullptr || g_p18_dvs != nullptr
+        || g_probe_plan_vals != nullptr || g_oo_vals != nullptr || g_idh_map != nullptr || p18::t_prof != nullptr;
+}
+}
+
+std::array<long long, 3> OrchardIdentitySearchFrameForTest(const GameState& state,
+                                                         const TurnSolver::Plan& plan, int input)
+{
+    struct Restore
+    {
+        decltype(g_devseq_lc_handoff) lc = g_devseq_lc_handoff;
+        decltype(g_devseq_cd_defer) cd = g_devseq_cd_defer;
+        decltype(g_p18_dvs) walk = g_p18_dvs;
+        decltype(g_probe_plan_vals) probe = g_probe_plan_vals;
+        decltype(g_oo_vals) oracle = g_oo_vals;
+        decltype(g_idh_map) hint = g_idh_map;
+        decltype(p18::t_prof) prof = p18::t_prof;
+        ~Restore()
+        {
+            g_devseq_lc_handoff = lc; g_devseq_cd_defer = cd; g_p18_dvs = walk;
+            g_probe_plan_vals = probe; g_oo_vals = oracle; g_idh_map = hint; p18::t_prof = prof;
+        }
+    } restore;
+    FSLineCache lc;
+    DevSeqDeferredP2 cd;
+    P18DvsWalk p18walk;
+    ProbePlanVals probe, oracle;
+    IdHintMap hint;
+    std::vector<std::pair<int, long long>> profile;
+    if (input == 1) { g_devseq_lc_handoff = &lc; }
+    if (input == 2) { g_devseq_cd_defer = &cd; }
+    if (input == 3) { g_p18_dvs = &p18walk; }
+    if (input == 4) { g_probe_plan_vals = &probe; }
+    if (input == 5) { g_oo_vals = &oracle; }
+    if (input == 6) { g_idh_map = &hint; }
+    if (input == 7) { p18::t_prof = &profile; }
+    auto result = OrchardIdentityProofForTest(state, plan, false, 0, true, nullptr);
+    const bool preserved = g_devseq_lc_handoff == (input == 1 ? &lc : restore.lc)
+        && g_devseq_cd_defer == (input == 2 ? &cd : restore.cd)
+        && g_p18_dvs == (input == 3 ? &p18walk : restore.walk)
+        && g_probe_plan_vals == (input == 4 ? &probe : restore.probe)
+        && g_oo_vals == (input == 5 ? &oracle : restore.oracle)
+        && g_idh_map == (input == 6 ? &hint : restore.hint)
+        && p18::t_prof == (input == 7 ? &profile : restore.prof)
+        && probe.empty() && oracle.empty() && hint.empty() && profile.empty();
+    if (!preserved) { result[1] = 0; }
+    return result;
+}
+
 static bool P18DvsWalkOn()
 {
     static const bool v = EnvOn("MTG_P18_DVS_WALK", true);

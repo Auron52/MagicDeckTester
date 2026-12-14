@@ -36,7 +36,8 @@
 extern std::array<long long, 3> OrchardIdentityProofForTest(const GameState&, const TurnSolver::Plan&,
                                                           bool, int, bool, GameState*);
 extern std::array<int, 3> OrchardCompletedListEligibilityForTest(int);
-extern std::array<long long, 6> OrchardIdentityCacheBoundaryForTest(const GameState&);
+extern std::array<long long, 3> OrchardIdentitySearchFrameForTest(const GameState&, const TurnSolver::Plan&, int);
+extern std::array<long long, 6> OrchardIdentityCacheBoundaryForTest(const GameState&, bool);
 
 namespace
 {
@@ -4274,6 +4275,7 @@ TEST_CASE("Orchard identity folds isolate proof receipts and preserve actual wor
     const char* spell = "Lightning Bolt";
     bool accepted = true, runtime_only = false, lethal = false, spirit_lethal = false;
     int input = 0;
+    bool cast_top = false, staged = false;
     SUBCASE("ordinary accepted proof") {}
     SUBCASE("lethal early return") { lethal = true; }
     SUBCASE("Spirit trigger lethal early return") { spirit_lethal = true; }
@@ -4283,7 +4285,14 @@ TEST_CASE("Orchard identity folds isolate proof receipts and preserve actual wor
     SUBCASE("armed shared preplan input") { input = 2; accepted = false; }
     SUBCASE("armed main2 input") { input = 3; accepted = false; }
     SUBCASE("armed line-order observer") { input = 4; accepted = false; }
+    SUBCASE("armed dirty-node container") { input = 5; accepted = false; }
+    SUBCASE("armed dirty metadata container") { input = 6; accepted = false; }
+    SUBCASE("armed dirty-key container") { input = 7; accepted = false; }
+    SUBCASE("armed hard-key container") { input = 8; accepted = false; }
+    SUBCASE("library-top source") { cast_top = true; accepted = false; }
+    SUBCASE("staged exile source") { staged = true; accepted = false; }
     HandRfx(initial, spell, 23802);
+    initial.players[0].hand[0].m_is_staged = staged;
     for (int i = 0; i < 8; ++i)
     { Card c = DefRfx("Mountain").card; c.m_number = 23810 + i; initial.players[0].library.push_back(c); }
     if (lethal) { initial.players[1].life = 3; }
@@ -4292,6 +4301,7 @@ TEST_CASE("Orchard identity folds isolate proof receipts and preserve actual wor
     TurnSolver::Plan plan;
     plan.land_decided = true;
     plan.actions.push_back(HandCastRfx(initial, spell));
+    plan.actions.back().cast_from_top = cast_top;
     GameState result;
     const auto proof = OrchardIdentityProofForTest(initial, plan, false, input, runtime_only, &result);
     CHECK(proof[0] == (accepted ? 1 : 0));
@@ -4312,6 +4322,26 @@ TEST_CASE("Orchard identity folds isolate proof receipts and preserve actual wor
             CHECK(result.ActivePlayer().hand.empty());
             if (lethal) { CHECK(result.players[1].life <= 0); }
         }
+    }
+}
+
+TEST_CASE("Orchard identity folds decline caller-owned search frames before apply")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 23851);
+    HandRfx(initial, "Ponder", 23852);
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.actions.push_back(HandCastRfx(initial, "Ponder"));
+    for (int input = 1; input <= 7; ++input)
+    {
+        INFO("search frame ", input);
+        const auto result = OrchardIdentitySearchFrameForTest(initial, plan, input);
+        CHECK(result[0] == 0);
+        CHECK(result[1] == 1);
+        CHECK(result[2] == 0);
     }
 }
 
@@ -4342,12 +4372,16 @@ TEST_CASE("Orchard identity folds preserve every actual outcome")
     heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = 0;
     const auto full = TurnSolver::EnumerateMainPlans(initial, false);
     heurarm::t_arm[slot] = 1;
-    const auto boundary = OrchardIdentityCacheBoundaryForTest(initial);
-    CHECK(boundary[0] > boundary[1]);
-    CHECK(boundary[2] == 1);
-    CHECK(boundary[3] == 1);
-    CHECK(boundary[4] > 0);
-    CHECK(boundary[5] > 0);
+    for (const bool m2 : {false, true})
+    {
+        INFO("memo host m2=", m2);
+        const auto boundary = OrchardIdentityCacheBoundaryForTest(initial, m2);
+        CHECK(boundary[0] > boundary[1]);
+        CHECK(boundary[2] == 1);
+        CHECK(boundary[3] == 1);
+        CHECK(boundary[4] > 0);
+        CHECK(boundary[5] > 0);
+    }
     const auto folded = TurnSolver::EnumerateMainPlans(initial, false);
     REQUIRE(folded.size() < full.size());
     const auto outcomes = [&](const auto& plans)
