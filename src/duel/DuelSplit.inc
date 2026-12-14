@@ -766,6 +766,12 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
         std::vector<std::string> fid;
         tmp.st = proc::ImportScratch(e, *model.deck, model.seed, sgi, fseed ^ 0x464353ull, X.cfg->deck->mainboard,
                                      (diag & 8) ? &fid : nullptr);
+        // Forecasts use the same public turn-state reconstruction as response
+        // scratch imports. Without this, the imported hand was sampled but its
+        // current-turn stamps and other scalar state came from SetupGame.
+        if (exp.contains("scalars")) { ApplyStatePatch(tmp.st, exp["scalars"]); }
+        if (exp.contains("hand_stamps"))
+        { ApplyPublicHandStamps(tmp.st, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off")); }
         for (const std::string& f : fid)
         { std::fprintf(stderr, "[fc-diag] job=%s gi=%d fidelity %s\n", cfg.job, cfg.game_index, f.c_str()); }
         if ((diag & 8) && !fid.empty())
