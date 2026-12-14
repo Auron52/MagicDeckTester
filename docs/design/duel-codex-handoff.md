@@ -1823,3 +1823,6 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   terminal marker. A search of the duel scratch shell scripts found no other reference to
   PID 657589. This preserves the S1 gate's place behind the K probe without changing its
   pinned source or batches.
+* The session-close reference safety scan passed across **121** checkouts/worktrees: every
+  untracked or modified reference is on origin or the autosave branch. K A/B remained partial
+  at the checkpoint: K4 1,174/1,199, K8 1,198/1,199, K1 unstarted.
