@@ -1,0 +1,23 @@
+{
+  "target": "Dragonstorm:1525413",
+  "play": {
+    "old": {
+      "wt": 4,
+      "digest": "e6dd84a21e861709",
+      "units": 15026
+    },
+    "trial": {
+      "wt": 5,
+      "digest": "0d8c92ca96709aba",
+      "units": 58705
+    }
+  },
+  "d8_replay": {
+    "wt": 4,
+    "digest": "e6dd84a21e861709",
+    "units": 23044
+  },
+  "recovered": true,
+  "engine_exit": 0,
+  "fd_lines": []
+}

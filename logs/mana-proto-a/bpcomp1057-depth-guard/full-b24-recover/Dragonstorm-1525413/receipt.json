@@ -1,0 +1,10 @@
+{
+  "batch.err": "53f61cf09abe982682caeed3c002f265e36968e4cb9d532e70a3d8808e946f83",
+  "batch.out": "ad7040e5729da54eb52c4135bb86fc062af48b96f0b5f1288c48ea0443a53413",
+  "manifest.json": "e947fd89b4603c09e6b727ee2fb5d4898d592850c223bfb16156b12eab91d697",
+  "meta.json": "259eff3e1313b71e136ebfbdae045ab7ec436e1ec67006245844b79379c80962",
+  "result.json": "930a89efff828dcd662e7f94e0b8af5b29d95f1aece887b43bf8b4729ff81cf5",
+  "traces/trial__Dragonstorm_1525413_d8b0_gi1525413.json": "8d425e06db53ebe01f9e321570f153ce51b2b420162aeac7b9768d95e639d992",
+  "wins/trial__Dragonstorm_1525413_d8b0.units": "dc0ee4d43aebd2e16ab601df85c3b3e8c7d7bb5b9559b520a53e3bf4c9150050",
+  "wins/trial__Dragonstorm_1525413_d8b0.wins": "8b07f4c841db02ec2e0760014cfd123ce58921fcfd8ac371b1afcb74965c7220"
+}

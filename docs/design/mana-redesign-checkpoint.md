@@ -895,6 +895,19 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   zero repairs. `archive-full-b24-1525000.py` will retain and verify the
   raw repair evidence at completion. This is an analysis correction,
   not an engine/source change or a final FD verdict for the live batch.
+- **Second full candidate population: Dragonstorm recovery
+  (2026-12-14 ~21:53 UTC):** two more A-later games appeared in completed
+  paired chunks of the live 1525000 block: Dragonstorm 1525305 and
+  1525413, each original T4/A T5 at play settings. Pinned candidate
+  A-only depth-8/unlimited replays both exited 0, recovered T4, and had
+  no forecast divergence. Their digests are `d2144c6238ea38fb` and
+  `e6dd84a21e861709`; units are 7,793 and 23,044. The independent
+  archive verifier checked each against its paired play rows and saved
+  complete eight-file receipts under `bpcomp1057-depth-guard/
+  full-b24-recover/Dragonstorm-1525305/` and `Dragonstorm-1525413/`.
+  At 21:52 UTC, 4,757 paired chunks (46 complete decks) had nine
+  A-later games, and all nine were archived as recovered. The full
+  population and older Alchemist first-seed replay are still live.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects
