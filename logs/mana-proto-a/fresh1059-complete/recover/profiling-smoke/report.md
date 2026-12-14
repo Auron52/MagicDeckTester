@@ -26,3 +26,16 @@ allocation interval, without `prof_gdump`, and check its disk growth while
 running. A heap profile would identify a memory owner; it would not itself
 prove a depth-8 recovery result. The live 30 GiB retry remains authoritative
 until it finishes or reports a terminal cap exit.
+
+## Alchemist play-setting control
+
+The same periodic configuration also replayed A seed 1523401 at its exact
+fresh1059 play settings on the frozen i137 binary. It exited 0 with T5,
+digest `5b5380db1a020cd1` and 85,611 units, exactly matching the published
+fresh1059 game; no FD line appeared. `aa1523401/` archives the manifest,
+streams, terminal metadata, win/unit files and 18 interval profiles plus the
+final profile. One interval profile symbolized against the Release binary
+reports 245.8 MB sampled in-use heap, with `BpEnumEntryFor` accounting for
+67.0% cumulative sampled bytes at that instant. This is a play-setting
+snapshot and does not identify the depth-8 memory owner. It does confirm
+that the profiling mechanism preserves this A game outcome.

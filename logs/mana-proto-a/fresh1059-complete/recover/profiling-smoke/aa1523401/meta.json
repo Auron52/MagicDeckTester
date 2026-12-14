@@ -1,0 +1,16 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T11:41:37.472489+00:00",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "scope": "AA 1523401 A play-settings heap profiling control",
+  "malloc_conf": "prof:true,prof_active:true,prof_final:true,prof_gdump:false,lg_prof_interval:30",
+  "engine_exit": 0,
+  "result": {
+    "wt": 5,
+    "digest": "5b5380db1a020cd1",
+    "units": 85611
+  },
+  "profile_count": 19,
+  "fd_lines": [],
+  "completed_utc": "2026-12-14T11:41:55.387391+00:00"
+}

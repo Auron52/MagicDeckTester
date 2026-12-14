@@ -723,6 +723,10 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   one-game Gods control with jemalloc periodic profiling exits 0 and exactly
   matches the unprofiled T7 digest/57,019 units. Ten interval profiles plus
   a final profile are symbolizable with `jeprof` against `mtg-i137-fd`.
+  A second profiled control, exact A Alchemist 1523401 at fresh1059 play
+  settings, also matches T5/digest/85,611 units with no FD; it produced 18
+  interval profiles plus the final one. A play-setting profile samples
+  `BpEnumEntryFor` heavily, but does not identify the d8 memory owner.
   `prof_gdump:true` and a 1 MiB interval each emitted thousands of files
   in a few seconds, so a post-cap diagnostic retry should use a much larger
   periodic allocation interval and monitor disk use. This does not modify
