@@ -44,6 +44,13 @@ Adoption matrix review17:25: after hard A/B success, raise regression cmcburn2hg
 seed2002 50→75 and four overnightcmcburn play rows300→425 (Hinata floor), then
 run final three tiers pooled and attribute solo+2HG before each accept. Preserve
 original canonical regression evidence. No test change while current phase runs.
+New-index baseline refinement17:31: the additional25regression2HG and500overnight
+physical games lack committed old-side GT. After count resize, first run allthree
+tiers pooled with tableOFF (`MTG_EXHAUSTIVE_PROFILE=none`); require every existing
+index's exactwin/digest reproduction, inspect newcoverage and deliberately accept
+only that coverage expansion. Preserve it. Then pooled tableON tiers and per-key
+attribution against expandedGT. This avoids falsely reporting map-size mismatches
+as table effects. No count/GT/source changed during scout.
 After counts/GT move test0d3, preserve and replace old artifactR2/CoinR5 wrappers
 with explicit new test pins; source-c9 PGO remains valid without retraining.
 
