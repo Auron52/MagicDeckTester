@@ -4246,7 +4246,7 @@ TEST_CASE("Soulfire target declaration: Krark's winning copy inherits the paid s
 }
 
 
-TEST_CASE("Orchard route duplicate fold preserves every actual outcome")
+TEST_CASE("Orchard identity folds preserve every actual outcome")
 {
     GameState initial = ArmedState();
     initial.phase = Phase::PostCombatMain;
@@ -4256,14 +4256,23 @@ TEST_CASE("Orchard route duplicate fold preserves every actual outcome")
     HandRfx(initial, "Loran's Escape", 23903);
     for (int i = 0; i < 6; ++i)
     { Card c = DefRfx("Mountain").card; c.m_number = 23910 + i; initial.players[0].library.push_back(c); }
+    int slot = heurarm::ORCHARD_ROUTE_DEDUP;
+    SUBCASE("selected route versus collected route") { slot = heurarm::ORCHARD_ROUTE_DEDUP; }
+    SUBCASE("explicit tap versus the payer's same tap") { slot = heurarm::ORCHARD_TAP_SAME_STATE; }
     struct Arm
     {
-        std::int8_t saved = heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP];
-        ~Arm() { heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP] = saved; }
+        std::int8_t route = heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP];
+        std::int8_t tap = heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE];
+        ~Arm()
+        {
+            heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP] = route;
+            heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = tap;
+        }
     } restore;
     heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP] = 0;
+    heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = 0;
     const auto full = TurnSolver::EnumerateMainPlans(initial, false);
-    heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP] = 1;
+    heurarm::t_arm[slot] = 1;
     const auto folded = TurnSolver::EnumerateMainPlans(initial, false);
     REQUIRE(folded.size() < full.size());
     const auto outcomes = [&](const auto& plans)

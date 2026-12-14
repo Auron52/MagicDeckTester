@@ -1259,6 +1259,7 @@ enum Slot : int
     SOULFIRE_COUNT_SIG,       // MTG_SOULFIRE_COUNT_SIG  the autonomous powerset dedup keys Soulfire Eruption's own-target count (#OT<k>): without it every count collapsed to the first-ranked variant (a pick inside the search window). DEFAULT ON (a completeness fix)
     GREEDY_ORCHARD_READER_PAY_FIRST, // MTG_GREEDY_ORCHARD_READER_PAY_FIRST: selected greedy reader pays its actual Orchards before declaration, preserving its cast list. DEFAULT OFF pending review
     ORCHARD_ROUTE_DEDUP,       // MTG_ORCHARD_ROUTE_DEDUP: exact selected-bank / collected-prefix duplicate lines. DEFAULT ON
+    ORCHARD_TAP_SAME_STATE,     // MTG_ORCHARD_TAP_SAME_STATE: CG exact-state tap/no-tap identity fold, ported to H/S. DEFAULT ON
     COUNT
 };
 
@@ -2462,6 +2463,7 @@ inline const char* Name(int slot)
         "MTG_SOULFIRE_COUNT_SIG",
         "MTG_GREEDY_ORCHARD_READER_PAY_FIRST",
         "MTG_ORCHARD_ROUTE_DEDUP",
+        "MTG_ORCHARD_TAP_SAME_STATE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

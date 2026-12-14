@@ -104366,6 +104366,105 @@ inline std::string TailSig(const TurnSolver::Plan& p)
     return Sig(q, {});
 }
 }
+// ORCHARD TAP SAME-STATE FOLD (MTG_ORCHARD_TAP_SAME_STATE; a sound state-identity fold, DEFAULT ON, heurarm slot).
+// An explicit Orchard pre-cast tap is often the tap the payer makes anyway: {Suture Priest, tap Orchard#24} and
+// {Suture Priest} reach one board when the payer taps #24 for the Priest (its Spirit enters while the Priest is on the
+// stack either way). gi12 s30001 T1 d3: ~70K of 206K post-apply duplicate candidates were this pair (MTG_DUP_DIFF
+// "A+{tap Orchard} B+{}"; MAIN has no tap actions, so none). A plan P with Orchard pre-cast taps is dropped when
+// (1) removing its taps leaves EXACTLY another enumerated plan A (every action and plan field; only the ranking
+// value and the collection-prefix provenance record are ignored), and (2) applying P and A to this board with
+// ApplyPlanDirect -- the apply the lookahead itself scores a candidate with -- gives BoardsEqual (complete equality)
+// boards, ignoring only Permanent::mana_flex (the prepay's SCRATCH flex label: read solely inside the prepay call
+// that wrote it, never by a later one, and absent from BuildDedupKey; in A the prepay taps the Orchard and labels it,
+// in P the pre-pass tapped it, so the label alone would keep every such pair apart).
+// Same board, same plan fields: the same child and the same subtree, so nothing findable is lost at any
+// budget; A, the plain line, stays. Draw breakpoints change nothing here: a plan-level breakpoint field is part of
+// the exact comparison, and the lookahead's child is the applied board in both cases. Human play is never folded.
+// MTG_ORCHARD_TAP_SAME_STATE_CENSUS=1 prints the pairs compared / dropped at exit.
+namespace orchsamestate
+{
+inline std::atomic<long long> compared{0}, dropped{0};
+struct Printer { ~Printer() { if (EnvOn("MTG_ORCHARD_TAP_SAME_STATE_CENSUS")) { std::fprintf(stderr,
+    "[orchard-tap-same-state] compared=%lld dropped=%lld\n", compared.load(), dropped.load()); } } };
+inline Printer printer;
+}   // namespace orchsamestate
+static bool OrchardTapSameStateOn()
+{
+    static const bool env = EnvOn("MTG_ORCHARD_TAP_SAME_STATE", true);
+    return heurarm::Flag(heurarm::ORCHARD_TAP_SAME_STATE, env) && !HumanPlayActive();
+}
+static std::uint64_t OrchardSameStateKey(const std::vector<Action>& acts)
+{
+    std::uint64_t h = 1469598103934665603ull;
+    auto mix = [&h](std::uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+    for (const Action& a : acts)
+    {
+        if (TurnSolver::IsOrchardPreCastTap(a)) { continue; }
+        mix(static_cast<std::uint64_t>(a.kind)); mix(reinterpret_cast<std::uintptr_t>(a.card_name.c_str()));
+        mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.hand_index)));
+        mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.sac_source_id)));
+    }
+    return h;
+}
+static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_combat, std::vector<TurnSolver::Plan>& plans)
+{
+    if (!OrchardTapSameStateOn() || manaoracle::t_hook != nullptr || g_deferred_orchard_spirits != nullptr) { return; }
+    RevealLogPause quiet;
+    std::unordered_map<std::uint64_t, std::vector<std::size_t>> bare;
+    bool any_tap = false;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        const auto& acts = plans[i].actions;
+        if (std::any_of(acts.begin(), acts.end(), TurnSolver::IsOrchardPreCastTap)) { any_tap = true; continue; }
+        bare[OrchardSameStateKey(acts)].push_back(i);
+    }
+    if (!any_tap || bare.empty()) { return; }
+    auto norm = [](TurnSolver::Plan n)
+    {
+        n.actions.erase(std::remove_if(n.actions.begin(), n.actions.end(), TurnSolver::IsOrchardPreCastTap), n.actions.end());
+        n.value = 0;
+        n.orchard_collection_prefix.value.reset();
+        return n;
+    };
+    const auto root_hand = TurnSolver::HandCardNumbers(state);
+    std::unordered_map<std::size_t, GameState> bare_board;
+    std::vector<char> drop(plans.size(), 0);
+    std::size_t ndrop = 0;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        const auto& acts = plans[i].actions;
+        if (!std::any_of(acts.begin(), acts.end(), TurnSolver::IsOrchardPreCastTap)) { continue; }
+        if (plans[i].orchard_collection_prefix
+            && plans[i].orchard_collection_prefix->hand_numbers != root_hand) { continue; }
+        auto it = bare.find(OrchardSameStateKey(acts));
+        if (it == bare.end()) { continue; }
+        const TurnSolver::Plan n = norm(plans[i]);
+        for (std::size_t j : it->second)
+        {
+            if (!(norm(plans[j]) == n)) { continue; }
+            orchsamestate::compared.fetch_add(1, std::memory_order_relaxed);
+            auto bj = bare_board.find(j);
+            if (bj == bare_board.end())
+            {
+                GameState b = state;
+                ApplyPlanDirect(b, plans[j], is_pre_combat);
+                for (Permanent& q : b.battlefield) { q.mana_flex = 0; }
+                bj = bare_board.emplace(j, std::move(b)).first;
+            }
+            GameState a = state;
+            ApplyPlanDirect(a, plans[i], is_pre_combat);
+            for (Permanent& q : a.battlefield) { q.mana_flex = 0; }
+            if (boardid::BoardsEqual(a, bj->second)) { drop[i] = 1; ++ndrop; break; }
+        }
+    }
+    if (ndrop == 0) { return; }
+    orchsamestate::dropped.fetch_add(static_cast<long long>(ndrop), std::memory_order_relaxed);
+    std::size_t w = 0;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    { if (!drop[i]) { if (w != i) { plans[w] = std::move(plans[i]); } ++w; } }
+    plans.resize(w);
+}
+
 // The selected-bank route and the collected-prefix route can encode exactly the same line.
 // Port of CG e00161624's cross-route identity fold. Keep the ordinary copy and drop only a
 // collected copy with equal actions/pins/plan fields after the taps are moved to their actual
@@ -104588,6 +104687,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         --t_orchard_symmetry_unfold;
     }
     DropOrchardRouteDuplicates(state, is_pre_combat, plans);
+    DropOrchardTapSameStatePlans(state, is_pre_combat, plans);
     return plans;
 }
 
