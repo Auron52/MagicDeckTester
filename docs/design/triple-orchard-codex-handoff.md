@@ -1,5 +1,23 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Owner checkpoint — 2026-12-14 19:29 UTC
+
+Actual rootSTATUS19:28:28.427697 audited19:28:55; ACTIVE goal verified tool19:29.
+All five current PID/starttimes live (4019788/4095203/110960/212981/213060),
+root750/shared58 heartbeats fresh; completion944 active. PRIMARY HTTP200/refs
+clean, native sourcec9/test0d3/scriptscc85 clean. Canonicalgen current/peak
+5,040,332,800bytes, host15,246,237,696/freehostdisk10,585,620,480/no guard.
+Twenty-minute monitor458,247additional size7floor rollouts, journal current,
+idle0%; rollingbackup confirmed. Native generation report now clean+pushed
+9132316137d0bb5e0e970e68ee3a88b1a22ee6cd, historical R2 preparations labelled
+superseded by R3, original evidence retained. Full audit in rb JSONL.
+
+Current scheduling capability rechecked: automations.peek found0automations;
+no creation tool exposed, hence no existing task to update and no verified
+closed-session/host wakeup. Root retains active turn and same-type backup.
+Next root19:57:28/separate20:00:28; shared19:43:57/separate21:07. No source/test/
+native script/GT changes, no other engine/compiler, no H/S restart.
+
 ## Orchard source trace; diagnostic R4 prepared — 2026-12-14 19:14 UTC
 
 [Source trace and R4 preparation](orchard-fold-path-diagnostic-r4-20261214-codex.md)
