@@ -990,3 +990,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   forced `<none>` and supplies no convergence evidence.
 * At 12:40 the live K batch had K8 1198/1199, K4 521/1199 and K1 0; Telepathy had 17 TP and 1 NO `.wins`; the S1
   build and viewer diagnostic were still queued or running. No landing verdict changed here.
+
+## 51. Codex continuation (2026-12-14 12:49 UTC)
+
+* **The current K8/K4/K1 batch has a strict paired report.** The old scratch `rep.py` still reports the historical
+  K4/KE comparison, so `build/scratch/duel/nckK/ab/rep2.py` reads `manifest2.json`, checks the exact 1199 keys and
+  matching seeds/configured K in each arm, validates every observed `[duel]` row against its `.wins` game index and
+  win turn, and reports K8 vs K4, K4 vs K1, and K8 vs K1 with paired flips, CPU ratios and per-deck rows. Final mode
+  requires `ab/DONE`, all 3597 jobs, and all 1199 pairs per comparison. `py_compile` passed; a final-mode preflight
+  correctly refused the unfinished batch, while partial mode parsed 1761 real jobs without a coverage error.
+* At the partial snapshot there were **563 matched K8/K4 pairs**: EE win difference +0.71 percentage points,
+  paired 95% interval [-2.59, +4.02] points, 47 flips to EE and 43 to the opponent, and 2.24x duel CPU for K8.
+  The completed set is ordered by deck and K1 has zero results, so this is **no K verdict**. The output and paired
+  rows are `ab/rep2.partial.{txt,csv}`. A syntax-checked watcher `ab/report_after.sh` is live as PID 660966; after
+  `ab/DONE` it runs the final strict report into `ab/rep2.final.{txt,csv}` and writes `rep2.final.DONE`.
