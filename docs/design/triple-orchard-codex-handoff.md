@@ -1,5 +1,42 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current owner index — production repair launched 2026-12-14 14:06 UTC
+
+This index supersedes the historical process snapshots below. Root Codex goal
+remains ACTIVE; continue authorized overnight work through verification and
+artifact stages. User has authorized Coin Flip mulligan generation after readiness,
+with CMC Burn then Donate as fallbacks. Do not mark the broad task complete.
+
+- Coin viewer fixes are LANDED09b4c75b7 and LIVE in PRIMARY, Node110960 on8081.
+  All10 references committed AND pushed, all strict replays pass; benchmark search
+  avg4.4 versus reference4.9. Deployment preserves all1125 reference files exactly.
+  See the Coin feature tree's `docs/design/coin-viewer-controls-codex.md` and
+  `coin-viewer-deployment-20261214-codex.json`. Do not restart viewer unnecessarily.
+- Coin remaining artifact runtime evidence is owned by fresh Codex agent
+  `/root/coin_generation_runtime` in `coin-viewer-controls-codex`; it may perform
+  bounded source-matched small-lane checks only. Missing overnight ENTRY ground
+  truth and alone-box generation-settings measurement remain. No artifact started.
+- Root owns this broad tree and production top-cast grouping repair519e17078,
+  source5c000e888092809cdd72deaafe8e355305f6d5d5. Diagnostic500 had identical win
+  turns and five digest differences. Current official default Release, explicit
+  units and500 paired production checks are watched by launcher123618/runner123631,
+  exactpidfdwaiter123826/cell401/session76146. Receipts under
+  `build/scratch/claude-triple-fold/rb/merfolk-top-family-production-20261214/`.
+  Next: inspect actual full units and every paired turn/digest; validate Triple
+  behavior, broad quality/cost and combined source before any adoption claim.
+- H/S sole owner `/root/orchard_hinata_stuffy_5`, Orchard tree handoff18. Frozen
+  source407fe5c34a; R5guard122015/engine122053 uses three workers/full32CPUaffinity,
+  14GiB RSS+swap guard, resume300 saved records. First actual14:09 heartbeat3/3busy;
+  saved results increasing. Full62job/23545game union, census and d8 remain pending.
+  Followup apparatus reviewed conditionally; no unsafe automatic resource retry.
+- Combined native units passed5223/3882939 previously; CG strict unrecovered24
+  and branch/cost gate remain UNMET. Triple profile absent and not admitted.
+- Root timer4019788/observer378, <=30min checks and separate2h, plus same-type
+  continuity_backup remain active. Actual14:00twohour and14:09ownership checked.
+  Production completion cell401, Windows CI49304894418/cell405 and shared
+  CI49299899632/cell366 are watched. No closed-host wake guarantee is available.
+
+
 ## User priority: Coin Flip viewer controls (12:30 UTC)
 
 Root is implementing the user's Gambit/Efreet/Tavern corrections in the isolated
