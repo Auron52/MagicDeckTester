@@ -1,0 +1,13 @@
+box_lane: 16:26 running on 1 slot(s), MTG_RSS_CAP_GB=12: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dgfull1069-recover-AccomplishedAlchemist-1524063-cap12/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dgfull1069-recover-AccomplishedAlchemist-1524063-cap12/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dgfull1069-recover-AccomplishedAlchemist-1524063-cap12/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__AccomplishedAlchemist_1524063_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=AccomplishedAlchemist
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__AccomplishedAlchemist_1524063_d8b0 gi=0 seed=1524063 lever=2 binds=0 reads=29474242 game_ns=126221459690 ggi=1524063 wt=5 fp=17980310819245449575 gate=19777013/216767/19558405/1841/9226993/10120306345 rgate=0/132388/18443/0/0/41062/0/10358127/0 tgate=0/843634775/223389075/0/0/417978894/0/1209426851/7425876750 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=19777013/10358127/188734/95083 pc=2493/2493/338/0/2155/11478476489/0/0 repair=48889/46396/97800354559 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[goldfish] SLOW-GAME 138846ms  job=trial__AccomplishedAlchemist_1524063_d8b0 gi=1524063 wt=5 units=160579  repro: --seed 1524063 --game-index 1524063 --games 1
+[batch] heartbeat: 0/1 workers busy (0%)  slowest 0.04h trial__AccomplishedAlchemist_1524063_d8b0 gi=1524063  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/81M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=6 win_stores=0 nowin_stores=203 widened=40 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=151 stores=393 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=72 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=395 clears=0
+[solve-memo] hits=0 misses=0 clears=0

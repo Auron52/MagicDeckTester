@@ -1,0 +1,12 @@
+{
+  "scope": "candidate AA 1524804 A-only depth-8 unlimited recovery",
+  "files": {
+    "batch.err": "52d52f26127c10d66ec3a0c6bac3b14e34a1503f44e311fea2a5b6644b6213a8",
+    "batch.out": "c8caa8d5988a827095e8a5aac58a647df09202836d48724dc30e611af9252e09",
+    "manifest.json": "d3de2d50295c6d52fbd1abb05d77d3e6bd0ef906845cfa6054713f0fbf413ce5",
+    "meta.json": "c1ad2df6acc964621f04347b233b19d2ecc03e237a1fe0a31d2d38dd9356184d",
+    "traces/trial__AccomplishedAlchemist_1524804_d8b0_gi1524804.json": "f7a9030037143e5cec91bb26c5a1a290b6339dfdf27a6c1df6b141a238395d1d",
+    "wins/trial__AccomplishedAlchemist_1524804_d8b0.units": "1621354b0f62a9d95a932faa8d36d1ae11e6d439e9ef700b6c9f542e5c0ae521",
+    "wins/trial__AccomplishedAlchemist_1524804_d8b0.wins": "6242a20d7b84b1fdac0f12171c880a06c0ec2532f10126db168c2e1115e7f6be"
+  }
+}

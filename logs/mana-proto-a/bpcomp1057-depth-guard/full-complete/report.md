@@ -48,20 +48,62 @@ The six later A games are Accomplished Alchemist 1524012, 1524063,
 The [exact candidate d8/b0 replay](recover/edf1524845/) of the EDF game
 finished with engine exit 0, one CLI depth/budget banner and no forecast
 divergence. A wins turn 3 with digest `a08d5b3adcf68345` and 7,841 units,
-recovering the original play-settings turn-3 win from A's turn 4. The five
-Alchemist later games remain **unverified at d8/b0**. Separately, the frozen
-i137 fresh1059 six Alchemist later games remain open: its first seed
+recovering the original play-settings turn-3 win from A's turn 4.
+All five [candidate Alchemist replays](recover/aa-candidate-five/) also
+finished with engine exit 0, one CLI depth/budget banner each, no forecast
+divergence, and A wins no later than the original play turn:
+
+| Seed | Play original / A | d8/b0 A | d8/b0 units |
+|---:|---:|---:|---:|
+| 1524012 | 5 / 6 | **5** | 72,227 |
+| 1524063 | 5 / 6 | **5** | 160,579 |
+| 1524479 | 5 / 6 | **5** | 250,990 |
+| 1524804 | 4 / 5 | **4** | 21,240 |
+| 1524885 | 4 / 5 | **4** | 85,468 |
+
+Thus **all six later A games in this complete candidate population recover
+at d8/b0**. Separately, the frozen i137 fresh1059 six Alchemist later games
+remain open: its first seed
 1523401 is in a one-worker profiled depth-8 run after 16 GiB and 30 GiB
 attempts ended at memory caps without a win row. A cap exit is inconclusive.
 
-**Recommendation: hold adoption.** This candidate passes the per-deck
-net-≤0 bar in this complete held-out block, and its EDF later game recovers,
-but the strict gate requires every later A game to recover at d8/b0. The
-Alchemist verdicts are still owed. The previous Jumbo Cactuar budget losses
-and the composite's causal CPU cost also need resolution before adoption.
+## Older Jumbo Cactuar losses on this candidate
+
+An exact [candidate replay](known-jumbo/) used the archived original/A
+play templates for the two previously observed i137 Jumbo Cactuar losses.
+Every template field except job identity and seed fields matched the
+candidate full manifest. Both comparison flags were enabled in both arms.
+The candidate reproduces **the same play win turns, digests and units** as
+frozen i137, with exit 0 and no forecast divergence:
+
+| Seed | Candidate play original / A | Candidate d8/b0 original / A |
+|---:|---:|---:|
+| 1519021 | **4 / 5** | **4 / 4**, same digest |
+| 1520125 | **3 / 4** | **3 / 3**, same digest |
+
+The four candidate d8/b0 jobs exited 0 with four CLI depth/budget banners
+and no forecast divergence. These remain finite-play-budget losses under
+the composite guard. They are not counterexamples to the d8 recovery gate,
+but they are known positive Jumbo Cactuar contributions outside the new
+held-out block. A matched 5,000-seed candidate remeasure on the current-i137
+population blocks is needed to see the deck's net result under this source.
+
+**Recommendation: hold adoption while testing the known gaps.** This
+candidate passes both strict gates in this 69-deck held-out block: every deck
+is net ≤ 0 and every later A game recovers at d8/b0. The prior frozen-i137
+Jumbo Cactuar losses persist exactly at play settings in candidate replays;
+the new seed block alone does not measure their pooled net. The six older
+frozen-i137 Alchemist d8/b0 checks and the
+composite's causal CPU cost also remain unresolved. Prototype A and the
+composite guard stay comparison-only pending that evidence and the user's
+adoption decision.
 
 `result.json`, `all-games.json.gz`, `main69-table.md`, `manifest.json`,
 `meta.json`, `batch.out`, compressed stderr, all 27,600 per-job win/unit
 files in `wins.tar.gz`, the wall report, FD lines and their SHA-256 receipt
 are archived here. The EDF replay includes its exact manifest, metadata,
-win/unit files, trace and streams with a separate receipt.
+win/unit files, trace and streams with a separate receipt. Each Alchemist
+replay includes the same receipts and a per-seed SHA-256 manifest; their
+summary is `recover/aa-candidate-five/summary.json`.
+The two-seed Jumbo play and d8/b0 replays retain all four per-arm receipts
+for each setting, including traces and SHA-256 manifests.

@@ -1,0 +1,41 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T16:31:31.381409+00:00",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "full_manifest_sha256": "8807dee4a735f652f01b95fb45bf89a9bcc412b407b018309fbaba4ae21fafc7",
+  "prior_template_fields_match": true,
+  "preflight_mem_available_gb": 22.43490219116211,
+  "workers": 2,
+  "cap_gb_per_slot": 8,
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "scope": "four exact candidate play-setting jobs on two older Jumbo losses",
+  "engine_own_exit": 0,
+  "results": {
+    "old__JumboCactuar_1519021_play": {
+      "wt": 4,
+      "digest": "90cf746ab4ecdd8e",
+      "units": 6283
+    },
+    "trial__JumboCactuar_1519021_play": {
+      "wt": 5,
+      "digest": "e0a359f0a75201c9",
+      "units": 39034
+    },
+    "old__JumboCactuar_1520125_play": {
+      "wt": 3,
+      "digest": "2333d66a88653ee8",
+      "units": 37489
+    },
+    "trial__JumboCactuar_1520125_play": {
+      "wt": 4,
+      "digest": "a8ec937c433c9211",
+      "units": 40406
+    }
+  },
+  "fd_lines": [],
+  "completed_utc": "2026-12-14T16:31:32.493009+00:00"
+}

@@ -1,0 +1,21 @@
+{
+  "scope": "candidate known Jumbo play comparison",
+  "files": {
+    "batch.err": "a0dcb3c8c5976e76168aad8f047a6f3c4bd9aaa2c0ad19152d9a22f6d52d2989",
+    "batch.out": "0ac65c25185e3a2cac0fa55519e53d8844135d9c4405470015ae76562d000d32",
+    "manifest.json": "15e893747ba2bdf3086d191e15b182b8346df36260212e3d2ea674f93123c52a",
+    "meta.json": "9a2220d27d7b7400cb99c6fb78d464fe89378573c6fbaf1853dc901e67a53bca",
+    "traces/old__JumboCactuar_1519021_play_gi1519021.json": "c00cac6a839182fcede95647f23ae184511b07b17fd23b3c090f49fa55e95946",
+    "traces/old__JumboCactuar_1520125_play_gi1520125.json": "9bc1e62d6389a0c3d6f982e8e9ef4c5e59845d40e4d4796465c01be3f8b95bc8",
+    "traces/trial__JumboCactuar_1519021_play_gi1519021.json": "35f2ff85835308b19ae2d5ac837675fddc7a4dfd1fd6462cde5bba987b364bb0",
+    "traces/trial__JumboCactuar_1520125_play_gi1520125.json": "4e6cd87f3d3a73ff4ff84e40e2cd1ea15008d3491ce4ecb37738c8cf7e15be40",
+    "wins/old__JumboCactuar_1519021_play.units": "29df3d3e872dfd94772e345ab5398cc951afd28d3f1c099eda1a7210d4415b80",
+    "wins/old__JumboCactuar_1519021_play.wins": "1ddff3a5d97229a3f9d808ef61ad361fb7cfca85ae2fbbcdce423c35b5bc1332",
+    "wins/old__JumboCactuar_1520125_play.units": "8f30162d6349347d1769b38b42614e9d05dca46a80b69e747772813e2a9bfb4d",
+    "wins/old__JumboCactuar_1520125_play.wins": "f7488005cce36334e64a5bbcea7811eeeb448db54157342e48a071b8f1dd51d7",
+    "wins/trial__JumboCactuar_1519021_play.units": "c72d76fe40c5bc418ca6e4445bacc47d8f5bb6a158902f403180674c764f9cf9",
+    "wins/trial__JumboCactuar_1519021_play.wins": "4c98c54b90b718208c485afa39269ce5b81172869ae59f96ec7eac5330ffd8e2",
+    "wins/trial__JumboCactuar_1520125_play.units": "b7dd522ac2355182abff892963b3727bc2c793fd0fd2e340aa283162739a8dd9",
+    "wins/trial__JumboCactuar_1520125_play.wins": "a0392978e185e811ef6422a5d2709ebe4bac8a14c373b5d2246a2fd30bbaeaaa"
+  }
+}

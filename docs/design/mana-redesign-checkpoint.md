@@ -672,6 +672,31 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   `logs/mana-proto-a/bpcomp1057-depth-guard/full-complete/`. Adoption stays
   on hold until every later A game recovers; older frozen-i137 Jumbo losses
   and causal composite CPU also remain unresolved.
+- **Composite full candidate d8 gate closed (2026-12-14 ~16:28 UTC):** all
+  five Alchemist later games in the new held-out block recovered under
+  the pinned candidate binary and both comparison flags, each with exit 0,
+  one depth-8/unlimited CLI banner and no FD. Seeds 1524012, 1524063,
+  1524479 recovered A T5 from play T6; 1524804 and 1524885 recovered
+  A T4 from play T5. Each used one worker and stayed within a 12 GiB cap.
+  With EDF 1524845 already recovered, **all six later A games in the
+  complete candidate block recover at d8/b0**. Exact manifests, traces,
+  win/unit files, streams and SHA-256 receipts are in
+  `logs/mana-proto-a/bpcomp1057-depth-guard/full-complete/recover/`.
+  Both strict gates pass for this new candidate block, but hold adoption:
+  older Jumbo Cactuar play losses, the six frozen-i137 Alchemist d8 checks
+  and candidate-vs-i137 causal CPU remain unresolved. The first frozen
+  Alchemist profile is still live and has no win row.
+- **Known Jumbo losses persist on composite (2026-12-14 ~16:31 UTC):** a
+  four-job candidate play replay checked the archived fresh1049/1051
+  manifest templates byte-for-byte except job identity/seed fields. On
+  seed 1519021 candidate original/A remains T4/T5 with exact frozen-i137
+  digest and units in both arms; on 1520125 it remains T3/T4, also exact.
+  Candidate d8/b0 both-arm replay exits 0, four CLI banners, no FD, and
+  recovers 4/4 and 3/3 with same digest within each seed. The composite
+  guard does not repair these finite-budget play losses. Receipts are under
+  `logs/mana-proto-a/bpcomp1057-depth-guard/full-complete/known-jumbo/`.
+  A matched 5,000-seed candidate Jumbo remeasure on current-i137 blocks
+  will determine whether other gains offset the known +2.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains

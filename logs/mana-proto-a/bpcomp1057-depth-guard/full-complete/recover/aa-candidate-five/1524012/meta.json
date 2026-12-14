@@ -1,0 +1,28 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T16:25:36.403247+00:00",
+  "target": "AccomplishedAlchemist:1524012",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "full_manifest_sha256": "8807dee4a735f652f01b95fb45bf89a9bcc412b407b018309fbaba4ae21fafc7",
+  "play_old_wt": 5,
+  "play_A_wt": 6,
+  "workers": 1,
+  "rss_cap_gb": 12,
+  "preflight_mem_available_gb": 22.739139556884766,
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "scope": "comparison-only candidate A depth-8/unlimited later-game recovery",
+  "engine_own_exit": 0,
+  "result": {
+    "wt": 5,
+    "digest": "48e63fc65a924dcc",
+    "units": 72227
+  },
+  "recovered": true,
+  "cli_banners": 1,
+  "completed_utc": "2026-12-14T16:25:39.657785+00:00"
+}
