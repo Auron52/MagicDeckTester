@@ -1,5 +1,28 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Combined native crossing gate PASS (12:11 UTC)
+
+Integrated13e887748 source1160/test24871fdc official target/focused/full passed.
+Focused9cases2168assertions, full5223cases3882939assertions, rc0 at12:10:47.
+Immutable unit2daccb959c8a5e936d8352a91c0ea4c02cdf3f1de105f8eb3d5c87173b6c7893;
+rb/combined-source-20261214/crossing-fixtures/validation.json FULL_PASS, actual
+exec42/session68636 terminalobserverrc0. Root local compile/unit/native crossing
+stage complete. Source unchanged; no gameplay/quality/cost/adoption conclusion.
+
+Merfolk new-only counterfactual DONE: disabling MTG_BP_NEW_ONLY on both engines
+changes neither complete game for seed1044/gi43, so does not explain default
+entry20/21 divergence. Supported solver traces now recorded in rb/merfolk-solve-
+trace-20261214 with MTG_TRACE_SOLVE(_TURN/_BOARD) and PLAN_DUMP. Earlier
+MTG_TRACE=search did not produce candidate trace; structured game evidence valid.
+Candidate ordering differs, exact source attribution still open, no codeablation.
+
+H/S3 sparse allocator probes: currentPGO lacks libjemalloc DT_NEEDED but Release/
+old engine includes it despite same build setting. Investigates live plan heap
+versus allocator retention before any measured memoryretry. No quality/censusPASS.
+675whole+297additionalpartials remain protected. New Coin refs exactremoteautosave
+blobs verified12:10:51 after208checkout scannerPASS (localwarning was staleprepush).
+Rootgoalactive, standbyalive; viewer14086 stable8081, no restart.
+
 ## Combined units PASS; native crossing verification next (12:08 UTC)
 
 Attempt3 rebuilt official mtg-test from integratedbe9157055, same source1160 and
