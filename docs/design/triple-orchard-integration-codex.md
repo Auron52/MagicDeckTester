@@ -10,6 +10,28 @@ Frozen inputs against shared base `511b8c344c98aa413761e3bf7baa854b55973a15`:
 
 ## Current stage: combined source frozen, official build running
 
+Latest root check11:16: current build262/443 at11:15:54, both heavy engine
+objects compiled; whole build/focused/full units remain pending. Source/test
+freeze is unchanged. Windows CI49262755587 still builds Release (unit/viewer
+checks pending). Reviewed crossing fixtures are scratch-only until FULL_PASS.
+
+CG tracked closure7a503c8ff is FAILED:79/103 d8 targets recovered,24 remainT5
+vs MAIN T4; all24 match VONLY upkeep isolation (22 trace proofs,2 isolation-only).
+Another75 scored profile/d0/budget cases recover only atd8, and branch target
+is UNMET. This candidate's unit checks cannot erase those adoption failures.
+H/S fresh PGO passed, but its original32worker final batch self-aborted11:10:29
+at RSS18.03GiB >18GiB cap (rc137), retaining only two complete75game jobs. Exact
+coverage/hash audit preserved them. Resume wrapper4722/engine4798 admitted
+11:13:34 at24workers/full32CPU affinity after memory reserve, same cap/source407
+and binary SHA5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7.
+Separate immutable60job23,395game manifest excludes only audited150games; strict
+62job union comparison required. Owner checkpoint36b80f8a2 pushed. No quality PASS.
+
+Root actual ownership fire11:15:28.531507 checked directly; active observer918,
+standby and goal remain active. Viewer4164410 lives in PRIMARY, API200 at11:12,
+refs clean and persistent backup without warning. Merfolk one-game trace4180314
+queued; protected oldb173596487 untouched. No closed-host continuation guarantee.
+
 Attempt2 is authoritative for current source1160f9edc76625d77318a1be4b7061f28b261aa1
 and test25cc54a7bb6743d42831032a97a2211f20c1be68. Build/test stages below remain
 unproved until its completion receipt. Earlier sections record the preparation
