@@ -1,5 +1,24 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual ownership check — 2026-12-14 19:58 UTC
+
+Root STATUS19:57:28.406688 audited19:57:45.750307; goal ACTIVE verified
+same call. All five exact PID/starttimes live; root750/shared58 fresh;
+generation completion944 active. Generation still RUNNING_GENERATE, sourcec9/
+test0d3/scriptscc85 frozen/clean, PRIMARY HTTP200/referenceclean. Memory
+5,123,067,904bytes, host15,176,626,176/freehostdisk10,633,904,128/no guard.
+Actual 3000s monitor1,251,287 additional size7floor rollouts, journal current,
+idle0%, sub0/844866; rolling backup present. No convergence/adoption claim.
+
+Read-only progress1002 was deliberately terminated (its notifications were not
+visible after compaction); replacement1013 READY verified19:55:26, actual45s
+notifications verified, then completed normally on the real root timer fire.
+This observer replacement did not touch generation or its separate completion
+waiter944. Next root20:26:28/separate20:00:28; shared20:08:57/separate21:07.
+Root remains sole owner, retains active turn; no verified closed-host wakeup.
+Scout FAST45.7h is a rough guide before adaptive trimming, not a definite
+completion time. No native/source/test/script/GT change or other engine.
+
 ## Owner checkpoint and exact resume identity — 2026-12-14 19:46 UTC
 
 Actual shared19:44:00.624456 audited19:44:12 by backup and19:45:50 by root;
