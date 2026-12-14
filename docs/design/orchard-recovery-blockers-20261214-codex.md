@@ -88,3 +88,15 @@ Before eventual use: apply on a private forward branch, build via build.sh under
 whole-session protection, compare diagnostic OFF/ON win turns/digests/units on
 representative frozen physical games, then inspect path counts. Do not restart the
 retired optional d8 proof or repeat a large unchanged quality batch as a substitute.
+
+Preparation R3 completed apply-check17:54. The [unapplied patch](orchard-fold-path-diagnostic-20261214-codex.patch)
+has SHA256 `6048f847e42c52b32099fb24afb0c3f90accea6f2c77d2d6b9916b8efbc671ea` against original TurnSolver.cpp
+SHA256 `9a35e6aa5dae303610416c43d993ffac022ce0474d54937cb294a196e14bd1dd` (source407fe5c3).
+It adds33 path counters under existing census flags; route and same-state context
+rejections each distinguish foreign from observed-metadata declines. The broader
+foreign-family details are nonexclusive and include all consumers of the shared
+proof context, so do not attribute them to a specific fold without the local counters.
+All original proof guards and old census output formats remain present. Static
+diff review and `git apply --check` passed; source407 and CMC sourcec9 remain
+unchanged. No compile, OFF/ON behavior parity or runtime cause has been established.
+R1/R2 preparations remain preserved; use trackedR3 after the active CMC priority.
