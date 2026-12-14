@@ -1218,3 +1218,14 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   K4 had 875/1199, K8 1198/1199, and K1 had not started.
 * The session-close reference safety scan completed at 14:36 UTC across 111 checkouts/worktrees and passed: every
   untracked or modified reference is on origin or the autosave branch.
+
+## 67. Codex continuation (2026-12-14 14:42 UTC)
+
+* **Correction to the seed-21 viewer diagnosis in sections 40 and 42:** the differing first-turn `opp_digest` is
+  `B.log.Digest()` (`DuelRunner.cpp:4547`, `DuelSplit.inc:2774`), documented in `GameLogger.h` as the ordered real
+  decision-stream fingerprint. `LogReveal` folds the looked-at card names and dispositions; the digest does **not**
+  directly hash B's hand, library or search count. Thus equal public first-turn events plus unequal digests proves
+  that B logged a different private decision/reveal/action stream, **not** that its post-turn hidden zones already
+  differ. Round-two public play does diverge. The queued `viewer_c17` diagnostic compares real opening hand and
+  post-turn hand/top/graveyard/stacked card/searches to locate the first state difference; if those fields match,
+  inspect the first private reveal/action log next. No source code was changed on the running viewer branch.
