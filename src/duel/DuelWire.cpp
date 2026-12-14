@@ -24,7 +24,9 @@ const char* const kKeywordNames[] = {
     "Enchant", "Equip", "UmbraArmor", "Rampage", "CumulativeUpkeep", "Strive", "Treasure", "Metalcraft", "Regenerate",
     "Bestow", "Cycling", "Devoid", "Investigate", "Persist", "Evoke", "Convoke", "Ward", "Fear", "Transmute",
     "Eternalize", "Jump", "AuraSwap", "Landfall", "Reconfigure", "Madness", "Landwalk", "Swampwalk", "Morbid",
-    "Companion", "Islandwalk", "Unearth", "Champion", "Multikicker", "Squad" };
+    "Companion", "Islandwalk", "Unearth", "Champion", "Multikicker", "Squad",
+    "DuelProtEverything", "DuelProtColoredSpells", "DuelProtWhite", "DuelProtBlue", "DuelProtBlack",
+    "DuelProtRed", "DuelProtGreen" };
 static_assert(sizeof(kKeywordNames) / sizeof(kKeywordNames[0]) == static_cast<std::size_t>(Keyword::KeywordCount_),
               "a Keyword was added: name it on the duel wire (kKeywordNames, in enum order)");
 static_assert(sizeof(kTypeNames) / sizeof(kTypeNames[0]) == static_cast<std::size_t>(CardType::Kindred) + 1,

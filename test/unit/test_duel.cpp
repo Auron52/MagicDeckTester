@@ -21,6 +21,7 @@
 #include "deck/DeckLoader.h"
 #include "duel/DuelChannel.h"
 #include "duel/DuelRunner.h"
+#include "duel/DuelWire.h"
 #include "runner/GoldFishRunner.h"
 
 #include <map>
@@ -129,7 +130,8 @@ TEST_CASE("Duel channel: projected printed protection constrains cast-trigger ta
         p.card.m_number = 10 + i;
         owner.battlefield.push_back(p);
     }
-    duel::Project(viewer, duel::Snapshot(owner));
+    const duel::PublicView view = duel::Snapshot(owner);
+    duel::Project(viewer, duel::wire::ViewFromJson(duel::wire::ViewToJson(view)));
     REQUIRE(viewer.battlefield.size() == names.size());
     for (int i = 0; i < static_cast<int>(names.size()); ++i)
     { REQUIRE(Find(viewer, duel::kProjBase + 10 + i) >= 0); }
