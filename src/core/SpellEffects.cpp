@@ -1640,6 +1640,7 @@ bool FireBeginCombatAttach(GameState& state, int controller, bool live)
         const DecisionProvider& prov = ResolveProvider(state);
         DecisionProvider::BeginCombatAttachChoice ch =
             prov.BeginCombatAttach(state, controller, src_num, hosts, /*pinned_host_num=*/0);
+        int chosen_target_num = ch.host_num;
         // HUMAN PLAY: the target through the same attach_host board-click Sigarda's Aid and the
         // Skyhunter attach use -- the full legal set, the provider's pick preselected, -1 declines
         // (the printed "may"). The pieces for a human-chosen host are the provider's selection FOR
@@ -1652,10 +1653,11 @@ bool FireBeginCombatAttach(GameState& state, int controller, bool live)
             for (int i = 0; i < static_cast<int>(hosts.size()); ++i)
             { if (state.battlefield[hosts[i]].card.m_number == ch.host_num) { heur = i; } }
             const int picked = (*g_play_attach_host_chooser)(state, controller, src_name, hosts, heur);
-            if (picked == -1) { ch = DecisionProvider::BeginCombatAttachChoice{}; }
+            if (picked == -1) { ch = DecisionProvider::BeginCombatAttachChoice{}; chosen_target_num = 0; }
             else if (picked >= 0 && picked < static_cast<int>(hosts.size()))
             {
                 const int hn = state.battlefield[hosts[picked]].card.m_number;
+                chosen_target_num = hn; // the target was chosen even if no attachment is profitable
                 if (hn != ch.host_num)
                 { ch = prov.BeginCombatAttach(state, controller, src_num, hosts, hn); }
             }
@@ -1665,24 +1667,23 @@ bool FireBeginCombatAttach(GameState& state, int controller, bool live)
         bool this_priority_changed = false;
         if (live && duelhook::t_priority != nullptr)
         {
-            this_priority_changed = OpenArdennPriority(state, src_card, controller, ch.host_num);
+            this_priority_changed = OpenArdennPriority(state, src_card, controller, chosen_target_num);
             priority_changed |= this_priority_changed;
             if (duelhook::TurnOver()) { return priority_changed; }
         }
-        if (ch.host_num == 0) { continue; }
-        if (!CanStillResolveArdennAttach(state, controller, ch.host_num, src_card.m_color_mask)) { continue; }
+        if (chosen_target_num == 0) { continue; }
+        if (!CanStillResolveArdennAttach(state, controller, chosen_target_num, src_card.m_color_mask)) { continue; }
         if (this_priority_changed)
         {
             // The source's ability survives its departure. BeginCombatAttach ignores source_num,
             // and a fresh one-host list lets its controller choose pieces from the changed board.
             int host_index = -1;
             for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-            { if (state.battlefield[i].card.m_number == ch.host_num) { host_index = i; break; } }
+            { if (state.battlefield[i].card.m_number == chosen_target_num) { host_index = i; break; } }
             if (host_index < 0) { continue; }
-            ch = prov.BeginCombatAttach(state, controller, src_num, { host_index }, ch.host_num);
-            if (ch.host_num == 0) { continue; }
+            ch = prov.BeginCombatAttach(state, controller, src_num, { host_index }, chosen_target_num);
         }
-        if (ch.piece_nums.empty()) { continue; }
+        if (ch.host_num != chosen_target_num || ch.piece_nums.empty()) { continue; }
         std::string host_name = "creature #" + std::to_string(ch.host_num);
         for (const Permanent& q : state.battlefield)
         {

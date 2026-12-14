@@ -179,6 +179,42 @@ TEST_CASE("Duel S1: Ardenn's zero-attachment trigger still opens its priority po
     CHECK(seen == 1);
 }
 
+TEST_CASE("Duel S1: a human target stays on Ardenn's trigger when zero pieces are chosen")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    Put(s, "Ardenn, Intrepid Archaeologist", 10);
+    Put(s, "Kor Duelist", 20);
+    PriorityHookGuard hook_guard;
+    struct ChooserGuard
+    {
+        BounceChooser* saved = g_play_attach_host_chooser;
+        ~ChooserGuard() { g_play_attach_host_chooser = saved; }
+    } chooser_guard;
+    BounceChooser chooser = [](const GameState& state, int, const std::string&,
+                               const std::vector<int>& legal, int) -> int
+    {
+        for (int i = 0; i < static_cast<int>(legal.size()); ++i)
+        { if (state.battlefield[legal[i]].card.m_number == 20) { return i; } }
+        return -1;
+    };
+    g_play_attach_host_chooser = &chooser;
+    static int seen = 0;
+    seen = 0;
+    duelhook::t_priority = [](GameState&, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger) { return false; }
+        REQUIRE(site.object != nullptr);
+        REQUIRE(site.object->targets.size() == 1);
+        CHECK(site.object->targets[0].type == Target::Type::Permanent);
+        CHECK(site.object->targets[0].permanent_index == 20);
+        ++seen;
+        return false;
+    };
+    CHECK_FALSE(FireBeginCombatAttach(s, 0, /*live=*/true));
+    CHECK(seen == 1);
+}
+
 // ---- the card's reason to exist: the free re-attach before attackers are declared ----------------
 
 TEST_CASE("Ardenn moves the Hammer off its own summoning-sick body onto the attacker, and brings the loose piece too")
