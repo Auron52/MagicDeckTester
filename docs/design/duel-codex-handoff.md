@@ -1195,3 +1195,10 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   manifest `.wins` coverage and byte-identical files. Script syntax, Python compilation and manifest uniqueness
   (23/23) passed. Outputs will be under `s1priority/id/`, with `ALL.DONE` or `STOPPED`. Neither prerequisite binary
   gate has finished, so this is **not** an identity verdict. The S1 upkeep child branch still waits for its parent.
+
+## 65. Codex continuation (2026-12-14 14:28 UTC)
+
+* **The S1 precheck Release `mtg-test` build passed** at all 516 steps: `s1precheck/build.DONE=rc=0`. Its focused
+  Mind Stone census test is now queued in the small lane (parent PID 529364, child lane waiter PID 731446); the
+  `focused.DONE` and `full_units.DONE` markers do not yet exist. The source-pinned full-unit watcher PID 708508
+  remains live. This is a compile result, not an S1 landing gate.
