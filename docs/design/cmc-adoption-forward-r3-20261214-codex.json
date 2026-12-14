@@ -1,0 +1,31 @@
+{
+  "prepared": "2026-12-14T19:11:11.183708+00:00",
+  "owner": "/root",
+  "engine_launched": false,
+  "source_unchanged": true,
+  "test_unchanged": true,
+  "native_scripts_unchanged": true,
+  "actual_adoption_unrun": true,
+  "expected_cases": 25,
+  "additional_physical_games": 525,
+  "checks": [
+    "run_tiers.py AST PASS",
+    "audit_coverage_extension.py AST PASS",
+    "audit_coverage_selftest.py AST PASS",
+    "PREPARED_NOT_LAUNCHED: requires reviewed generation, committed enlarged cases, explicit current --test-tree, and sole engine admission",
+    "PREPARED_NOT_LAUNCHED: requires reviewed generation, committed enlarged cases, explicit current --test-tree, and sole engine admission"
+  ],
+  "selftests": {
+    "passed": 8,
+    "engine_runs": 0,
+    "old_snapshot_modified": false
+  },
+  "original_snapshot_index_sha256": "7ad2cdec6f49c87e7157a43f98faa80dd480220ad916085288f3b8c0779784f0",
+  "generation_receipt": "/workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r3-disk-guard/CMC_Burn/generate/receipt.json",
+  "paths": {
+    "run_tiers.py": "204d976dcd90cc2bd3573658d9f1de0ec4ff4170a633f11de5350419caf1a40e",
+    "audit_coverage_extension.py": "eefb1fb4dbaa7bd4efb3c93ed1a05e38d1237bf3c660e8e0a3f4a34f85d5d83a",
+    "audit_coverage_selftest.py": "32803d2a6542ae6b042cebbaa599bde41a1870f1d8d0559afb7b1d460c57ca94",
+    "forward-preparation.patch": "8ed1ab0f6eb47b76225e2193a753d2881112cf871dbce4b1fc8b9b2163289e4e"
+  }
+}

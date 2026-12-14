@@ -1,5 +1,16 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Forward adoption audit strengthened — 2026-12-14 19:11 UTC
+
+[Forward R3 preparation](cmc-adoption-forward-r3-20261214-codex.md) now consumes
+actual R3 generation receipt, retaining strict source/build/test/review gates
+and adding hostdisk6GiB/4GiB guards. Original R2 preparations remain immutable.
+The prefix auditor now requires the full25-case inventory, not merely five
+extended cases; eight meaningful fixtures PASS, including omitted unchanged
+case, altered old game, missing new game, duplicate/unreviewed case and snapshot
+corruption rejection. No engine/matrix/native script/GT change or adoption.
+Canonical R3 fast generation212981/213060 remains sole engine; completion944.
+
 ## CMC scout complete; canonical generation active — 2026-12-14 19:08 UTC
 
 Scout COMPLETE_SCOUT normal0 at19:03:39; actual full floor8225s/401rollouts/s,
