@@ -12,6 +12,7 @@ row's result is already known, and re-running it is the churn the lease exists t
 prints ONE line and exits 0:
     SCOPE deck <name>,<name>2hg,...   -> bash test/regression.sh --smoke --deck=<that list>
     SCOPE full <reason>               -> bash test/regression.sh --smoke
+    SCOPE none <reason>               -> no smoke (no gated path, or only test/unit/*.cpp|.h changed)
 (exit 2 only on a usage/git error). Scenarios always run in full: --deck does not filter them.
 
 The rule is STRICT -- anything it cannot prove deck-local makes it FULL:
@@ -100,9 +101,16 @@ def decide(base, head):
         for d in c["dirs"]:
             dir_cases.setdefault(d, set()).add(n)
 
-    scope, gt_files = set(), []
+    scope, gt_files, unit_only = set(), [], []
     for p in gated:
         d = os.path.dirname(p)
+        if p.startswith("test/unit/") and p.endswith((".cpp", ".h")):
+            # Unit-test sources: smoke compiles no unit target and reads nothing under test/unit, so
+            # no smoke row can move (USER 2026-12-14). They are covered by Windows CI and by the
+            # overnight tier's mtg-test build. A CMakeLists.txt change (adding/removing a unit
+            # source) is still a build file and still makes the scope FULL.
+            unit_only.append(p)
+            continue
         if p.startswith("decks/"):
             if d not in dir_cases:
                 return "full", [], "%s: no suite case reads its directory, so its readers are unproven" % p
@@ -112,6 +120,9 @@ def decide(base, head):
             gt_files.append(p)
         else:
             return "full", [], "%s is a shared input (engine, harness or tier script)" % p
+
+    if not scope and not gt_files:
+        return "none", [], "only unit-test sources changed (%d file(s)); smoke compiles none of them" % len(unit_only)
 
     # Ground-truth edits must belong to the decks in scope. A batch of GT alone (no deck file
     # changed) is a re-accept, and its scope is the decks whose keys moved.
