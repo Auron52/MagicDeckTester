@@ -54,9 +54,6 @@
   "max_turns": 4,
   "validate_line": "cast=Sprout Swarm",
   "expect_verdict": "choose",
-  "env": {
-    "MTG_BUYBACK_CONVOKE_FREE_FIRST": "1"
-  },
-  "comment": "Perf part 5 candidate 1 (MTG_BUYBACK_CONVOKE_FREE_FIRST, DEFAULT OFF; USER proposal under measurement): two summoning-sick Saprolings are free convoke bodies, so with the flag on every Sprout Swarm cast taps both (the plain and the bought-back cast: one arm each).",
+  "comment": "Perf part 5 candidate 1 (MTG_BUYBACK_CONVOKE_FREE_FIRST, DEFAULT ON per the USER 2026-12-14: \"your rule in 1 is fine\"): two summoning-sick Saprolings are free convoke bodies, so every Sprout Swarm cast taps both (the plain and the bought-back cast: one arm each).",
   "expect_variants": 2
 }

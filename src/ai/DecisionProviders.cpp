@@ -30997,28 +30997,28 @@ bool BuybackProvider::DropsPlainBuybackCast(const GameState& s, const CardDefini
     return in_hand <= 1;
 }
 
-// ---- PERF PART 5 (2026-12-14): the USER's proposals from part 3 and the Anvil amendment, BUILT FOR MEASUREMENT. Every
-// one is DEFAULT OFF (=1 turns it on), a provider restriction only, and inert in human play and under MTG_UNPRUNED.
-// Which (if any) ships is the USER's call (analysis-Buyback.md, "PERF, part 5").
-static bool BuybackConvokeFreeFirstOn()
-{ static const bool env = EnvOn("MTG_BUYBACK_CONVOKE_FREE_FIRST"); return heurarm::Flag(heurarm::BUYBACK_CONVOKE_FREE_FIRST, env); }
-static bool BuybackNoSpareReducerOn()
-{ static const bool env = EnvOn("MTG_BUYBACK_NO_SPARE_REDUCER"); return heurarm::Flag(heurarm::BUYBACK_NO_SPARE_REDUCER, env); }
-static bool BuybackExplorationNeedsLandOn()
+// ---- PERF PART 5 (2026-12-14): the USER's proposals from part 3, BUILT FOR MEASUREMENT; each a provider restriction
+// only, inert in human play and under MTG_UNPRUNED. USER ruling 2026-12-14 (analysis-Buyback.md, "PERF, part 6"): "I
+// would probably turn on 4" and "your rule in 1 is fine" -> CONVOKE_FREE_FIRST and KAROO_RULE are DEFAULT ON (=0
+// disables); EXPLORATION_NEEDS_LAND stays DEFAULT OFF (=1 enables) pending the USER. The no-spare-reducer prune (measured
+// worse, g77 T7 -> T9 not recovering) and the Anvil-imprints-a-spare-Anvil amendment ("I would not do 5") were deleted.
+static bool BuybackConvokeFreeFirstOn() // DEFAULT ON (USER 2026-12-14); =0 disables
+{ static const bool env = EnvOn("MTG_BUYBACK_CONVOKE_FREE_FIRST", true); return heurarm::Flag(heurarm::BUYBACK_CONVOKE_FREE_FIRST, env); }
+static bool BuybackExplorationNeedsLandOn() // DEFAULT OFF pending the USER; =1 enables
 { static const bool env = EnvOn("MTG_BUYBACK_EXPLORATION_NEEDS_LAND"); return heurarm::Flag(heurarm::BUYBACK_EXPLORATION_NEEDS_LAND, env); }
-static bool BuybackKarooRuleOn()
-{ static const bool env = EnvOn("MTG_BUYBACK_KAROO_RULE"); return heurarm::Flag(heurarm::BUYBACK_KAROO_RULE, env); }
-static bool BuybackAnvilSpareAnvilOn()
-{ static const bool env = EnvOn("MTG_BUYBACK_ANVIL_SPARE_ANVIL"); return heurarm::Flag(heurarm::BUYBACK_ANVIL_SPARE_ANVIL, env); }
+static bool BuybackKarooRuleOn() // DEFAULT ON (USER 2026-12-14: "I would probably turn on 4"); =0 disables
+{ static const bool env = EnvOn("MTG_BUYBACK_KAROO_RULE", true); return heurarm::Flag(heurarm::BUYBACK_KAROO_RULE, env); }
 
-// 1. CONVOKE WITH FREE BODIES FIRST (MTG_BUYBACK_CONVOKE_FREE_FIRST, DEFAULT OFF). A FREE body cannot attack this turn
-// (summoning-sick, power 0 -- ClassifyConvokeBodiesEx's free lists -- or ANY untapped body once combat is over), so
-// tapping it for convoke costs nothing this turn and it untaps next turn; every mana it pays leaves a land untapped
-// instead. An arm is offered only when it taps every free body the bill can still take: (g, o) survives iff one more
-// green tap is either beyond the free greens or not payable, and the same for the other colour. The arms that go
-// further and tap would-be attackers (the real trade) all stay; the cast at taps (0, 0) stays when no free body helps.
-// NOT a proven identity: a body pays only Sprout's {G} / generic, a kept land pays anything it makes, and the payer is
-// a heuristic, so a later same-turn {G} pip could find only an Island left. Hence a USER-owned lossy prune.
+// 1. CONVOKE WITH FREE BODIES FIRST (MTG_BUYBACK_CONVOKE_FREE_FIRST, DEFAULT ON since the USER's 2026-12-14 ruling). A
+// FREE body cannot attack this turn (summoning-sick, power 0 -- ClassifyConvokeBodiesEx's free lists -- or ANY untapped
+// body once combat is over), so tapping it for convoke costs nothing this turn and it untaps next turn; every mana it
+// pays leaves a land untapped instead. An arm is offered only when it taps every free body the bill can still take: (g,
+// o) survives iff one more green tap is either beyond the free greens or not payable, and the same for the other
+// colour. The arms that go further and tap would-be attackers (the real trade) all stay; the cast at taps (0, 0) stays
+// when no free body helps. NOT a proven identity: a body pays only Sprout's {G} / generic, a kept land pays anything it
+// makes, and the payer is a heuristic, so a later same-turn {G} pip could find only an Island left. Hence a USER-owned
+// lossy prune (USER 2026-12-14: "I don't think this deck cares about the convoke decision much as long as it isn't
+// searched").
 bool BuybackProvider::OffersConvokeArm(const GameState& s, const CardDefinition& def, const ManaCost& base_cost,
                                        int green, int other) const
 {
@@ -31040,18 +31040,6 @@ bool BuybackProvider::OffersConvokeArm(const GameState& s, const CardDefinition&
     return true;
 }
 
-// 2. NO SPARE REDUCER (MTG_BUYBACK_NO_SPARE_REDUCER, DEFAULT OFF). Once Sprout Swarm's paid-buyback bill has no generic
-// left ({G}: e.g. Crystal + an instant-imprinted Anvil, or two such Anvils), another Memory Crystal or Semblance Anvil
-// cannot cheapen the loop any further. (It can still cheapen Whispers of the Muse's buyback {5}; the proposal accepts
-// that loss.)
-static bool BuybackSproutAtMinimum(const GameState& s)
-{
-    static const CardDefinition* sprout = CardDatabase::Instance().Lookup(std::string("Sprout Swarm"));
-    if (sprout == nullptr) { return false; }
-    const ManaCost bill = BuybackSpellCost(*sprout, s);
-    return bill.generic <= 0;
-}
-
 static bool BuybackHandHasLand(const Player& pl)
 {
     for (const Card& c : pl.hand)
@@ -31062,33 +31050,12 @@ static bool BuybackHandHasLand(const Player& pl)
     return false;
 }
 
-// The amendment's copy fold: with two Anvils in hand, "cast #a imprinting #b" and "cast #b imprinting #a" are the same
-// line (identical copies), but they differ in the imprinted card number, so the engine's copy fold keeps both. Only the
-// LOWEST-numbered Anvil in hand (the cast copy is the hand Anvil missing from `eligible`) offers the spare imprint.
-static bool BuybackAnvilCanonicalCastCopy(const Player& pl, const std::vector<int>& eligible)
-{
-    int lowest = -1, cast_copy = -1;
-    for (const Card& c : pl.hand)
-    {
-        if (c.m_name != BB_NAME("Semblance Anvil")) { continue; }
-        if (lowest < 0 || c.m_number < lowest) { lowest = c.m_number; }
-        if (std::find(eligible.begin(), eligible.end(), c.m_number) == eligible.end()) { cast_copy = c.m_number; }
-    }
-    return cast_copy >= 0 && cast_copy == lowest;
-}
-
-static int BuybackAnvilsInHand(const Player& pl)
-{
-    int n = 0;
-    for (const Card& c : pl.hand) { n += c.m_name == BB_NAME("Semblance Anvil"); }
-    return n;
-}
-
-// 4. KAROO RETURN BY A FIXED RULE (MTG_BUYBACK_KAROO_RULE, DEFAULT OFF). Simic Growth Chamber returns the FRONT of the
-// bounce order (BounceLandCandidates, the d0 / beyond-horizon pick): never another Chamber, never the land under a
-// Utopia Sprawl; a land already spent this turn (or an untapped one that floats its mana in response) before one still
-// holding mana; one that re-enters untapped; the USER bounce rule's pick (spent, re-enters untapped, its colours still
-// made by a kept land) first when one qualifies; else the oldest such land. Nothing else is searched.
+// 4. KAROO RETURN BY A FIXED RULE (MTG_BUYBACK_KAROO_RULE, DEFAULT ON since the USER's 2026-12-14 ruling). Simic Growth
+// Chamber returns the FRONT of the bounce order (BounceLandCandidates, the d0 / beyond-horizon pick): never another
+// Chamber, never the land under a Utopia Sprawl; a land already spent this turn (or an untapped one that floats its
+// mana in response) before one still holding mana; one that re-enters untapped; the USER bounce rule's pick (spent,
+// re-enters untapped, its colours still made by a kept land) first when one qualifies; else the oldest such land.
+// Nothing else is searched.
 std::vector<int> BuybackProvider::BounceSearchCandidates(const GameState& s, int controller, int self_index,
                                                          const std::vector<int>& legal, int* why) const
 {
@@ -31110,14 +31077,8 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
         if (def.card.m_name == BB_NAME("Capsize") && BuybackNoCapsizeOn()) { return false; }
         if (def.card.m_name == BB_NAME("Spell Burst") && BuybackNoSpellBurstOn()) { return false; }
         const Player& cpl = s.players[static_cast<std::size_t>(controller)];
-        // 5. The proposed amendment (MTG_BUYBACK_ANVIL_SPARE_ANVIL, DEFAULT OFF): a spare Anvil (a second copy in
-        // hand) is imprint material too when no instant is.
         if (def.card.m_name == BB_NAME("Semblance Anvil") && BuybackAnvilInstantOnlyOn()
-            && !BuybackHandHasImprintableInstant(cpl)
-            && !(BuybackAnvilSpareAnvilOn() && BuybackAnvilsInHand(cpl) >= 2)) { return false; }
-        // 2. No reducer beyond Sprout Swarm's minimum bill (MTG_BUYBACK_NO_SPARE_REDUCER, DEFAULT OFF).
-        if ((def.card.m_name == BB_NAME("Memory Crystal") || def.card.m_name == BB_NAME("Semblance Anvil"))
-            && BuybackNoSpareReducerOn() && BuybackSproutAtMinimum(s)) { return false; }
+            && !BuybackHandHasImprintableInstant(cpl)) { return false; }
         // 3. No Exploration with no land in hand (MTG_BUYBACK_EXPLORATION_NEEDS_LAND, DEFAULT OFF).
         if (def.card.m_name == BB_NAME("Exploration") && BuybackExplorationNeedsLandOn() && !BuybackHandHasLand(cpl))
         { return false; }
@@ -31853,16 +31814,12 @@ std::vector<int> BuybackProvider::AnvilImprintCandidates(const GameState& s, int
         if (!instant_only) { return eligible; }
         int sprouts = 0;
         for (const Card& c : pl.hand) { sprouts += c.m_name == BB_NAME("Sprout Swarm"); }
-        std::vector<int> out, spare;
+        std::vector<int> out;
         for (int number : eligible)
         {
             auto it = std::find_if(pl.hand.begin(), pl.hand.end(), [number](const Card& c) { return c.m_number == number; });
             if (it != pl.hand.end() && BuybackImprintableInstant(*it, sprouts)) { out.push_back(number); }
-            else if (it != pl.hand.end() && it->m_name == BB_NAME("Semblance Anvil")) { spare.push_back(number); }
         }
-        // 5. The proposed amendment (MTG_BUYBACK_ANVIL_SPARE_ANVIL, DEFAULT OFF).
-        if (out.empty() && BuybackAnvilSpareAnvilOn() && !spare.empty() && BuybackAnvilCanonicalCastCopy(pl, eligible))
-        { out.push_back(spare.front()); }
         return out;
     }
     const std::vector<int> order = buybackbuckets::ShedOrder(buybackbuckets::KeepKeys(s, controller));
@@ -31884,19 +31841,9 @@ std::vector<int> BuybackProvider::AnvilImprintCandidates(const GameState& s, int
     // like the obvious choices"); preserve live draw spells and the last Sprout. If none exists, one candidate per
     // instant name in keep-bucket order (an extra Sprout first: "extras are also a decent option"), then the
     // non-instant fallback in the same order (a surplus Anvil before a Crystal, USER 2026-12-13).
-    // 5. The proposed amendment (MTG_BUYBACK_ANVIL_SPARE_ANVIL, DEFAULT OFF): with no instant to imprint, a spare
-    // Semblance Anvil is (never a Crystal, never blank).
-    std::vector<int> spare_anvil;
-    if (instant_only && BuybackAnvilSpareAnvilOn() && BuybackAnvilCanonicalCastCopy(pl, eligible))
-    {
-        for (int number : fallback)
-        {
-            auto it = std::find_if(pl.hand.begin(), pl.hand.end(), [number](const Card& c) { return c.m_number == number; });
-            if (it != pl.hand.end() && it->m_name == BB_NAME("Semblance Anvil")) { spare_anvil.push_back(number); }
-        }
-    }
+    static const std::vector<int> kNone;
     const std::vector<int>& ranked = !inert.empty() ? inert
-        : !other_instant.empty() ? other_instant : (instant_only ? spare_anvil : fallback);
+        : !other_instant.empty() ? other_instant : (instant_only ? kNone : fallback);
     std::vector<int> out;
     std::vector<InternedName> seen;
     for (int number : ranked)

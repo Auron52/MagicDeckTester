@@ -32,5 +32,5 @@
   "max_turns": 4,
   "validate_line": "cast=Semblance Anvil",
   "expect_verdict": "legal_not_enumerated",
-  "comment": "Twin of buyback_anvil_spare_anvil_on at the default (the USER's rule): no instant in hand, so Anvil is not cast even with a spare Anvil."
+  "comment": "USER ruling 2026-12-13 (MTG_BUYBACK_ANVIL_INSTANT_ONLY, default ON): \"No, it should not be cast unless it can imprint an instant.\" With no instant in hand Anvil is not cast even with a spare Anvil to imprint (the spare-Anvil amendment was rejected by the USER 2026-12-14: \"I would not do 5\"; analysis-Buyback.md PERF part 6, the g118 mechanism)."
 }

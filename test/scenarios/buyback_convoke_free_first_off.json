@@ -54,6 +54,9 @@
   "max_turns": 4,
   "validate_line": "cast=Sprout Swarm",
   "expect_verdict": "choose",
-  "comment": "Twin of buyback_convoke_free_first_on with the flag at its default (off): Sprout Swarm offers every convoke count 0..2 for the plain and the bought-back cast.",
-  "expect_variants": 6
+  "comment": "Twin of buyback_convoke_free_first_on with the flag explicitly off (=0; the flag is DEFAULT ON since the USER 2026-12-14): Sprout Swarm offers every convoke count 0..2 for the plain and the bought-back cast.",
+  "expect_variants": 6,
+  "env": {
+    "MTG_BUYBACK_CONVOKE_FREE_FIRST": "0"
+  }
 }
