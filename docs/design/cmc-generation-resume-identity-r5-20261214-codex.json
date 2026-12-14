@@ -1,0 +1,104 @@
+{
+  "checked": "2026-12-14T23:45:23.493370+00:00",
+  "owner": "/root",
+  "journal_header_sha256": "13cb7b63282796cb700350461b408e3150288724ff5862856bfe56cd537256f1",
+  "header_sha256_input": "Exact first line bytes including trailing newline",
+  "header": {
+    "K": 17,
+    "R": 30,
+    "bucket_fp": 15417814813411322331,
+    "buckets": [
+      [
+        "Mountain",
+        "Stomping Ground",
+        "Sacred Foundry",
+        "Blood Crypt"
+      ],
+      [
+        "Ziatora's Proving Ground",
+        "Savai Triome"
+      ],
+      [
+        "Zagoth Triome"
+      ],
+      [
+        "Throes of Chaos"
+      ],
+      [
+        "Swamp"
+      ],
+      [
+        "Scalding Tarn"
+      ],
+      [
+        "Raugrin Triome"
+      ],
+      [
+        "Myriad Landscape"
+      ],
+      [
+        "Ancient Tomb"
+      ],
+      [
+        "Krosan Verge"
+      ],
+      [
+        "Kaboom!"
+      ],
+      [
+        "Island"
+      ],
+      [
+        "Draco"
+      ],
+      [
+        "Calibrated Blast"
+      ],
+      [
+        "Boseiju, Who Endures"
+      ],
+      [
+        "Blast of Genius"
+      ],
+      [
+        "Autochthon Wurm",
+        "Emrakul, the Aeons Torn",
+        "Shadow of Mortality",
+        "Earthquake Dragon"
+      ]
+    ],
+    "budget_ms": 3,
+    "commit": "b92d78c14",
+    "deck_fp": 9584678432504635516,
+    "depth": 1,
+    "equiv_seed": 20260701,
+    "max_mull": 6,
+    "max_turns": 8,
+    "opp_heads": 1,
+    "play_digest": "1ccde37a901d8f0c",
+    "provenance": [
+      {
+        "commit": "b92d78c14",
+        "id": 0,
+        "play_digest": "1ccde37a901d8f0c"
+      }
+    ],
+    "seed_base": 1000000,
+    "start_life": 20
+  },
+  "recipe": "fast",
+  "canonical_generation_command": [
+    "bash",
+    "scripts/mullgen.sh",
+    "run",
+    "decks/CMC Burn",
+    "fast"
+  ],
+  "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+  "test": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+  "scripts": "cc85d3c2546dd9365c53839b43aa6c0834a24f52",
+  "policy_sha256": "c213d2494ba45aed8dfeea3dc05eb56fa27bf9b1d931920458628f5745c3d58d",
+  "current_generation_running": true,
+  "resume_launched": false,
+  "instruction": "Do not launch a second writer. After actual failure inspect cause/process absence; preserve journal/backups/probe/raw/profile/reports before any writer and retain exact R30/K17/seed/play/bucket identity. Candidate presence requires canonical validation/evidence review, not blind regeneration. R5 immutable attempt cannot be overwritten. R3 K24 bank is preserved but cannot pool across the changed bucket fingerprint."
+}
