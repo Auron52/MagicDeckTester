@@ -1233,3 +1233,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   conflict-free with the current docs-only primary tip (`git merge-tree --write-tree` exited 0). Its combined-tree
   Release build has only just started in the two-slot lane; the fresh agreement is 18 TP / 15 NO jobs. Neither gate
   has a final verdict, so the merge preflight does not authorize landing.
+
+## 68. Codex continuation (2026-12-14 14:49 UTC)
+
+* **The S1 hook migration now has a full 63-duel identity gate queued behind K's broad probe.**
+  `s1priority/duel/after_kprobe.sh` is live as PID 746526. After the 23-job identity and ten-deck parity smoke pass,
+  it waits for the K broad probe's terminal marker (the K probe has first claim on `BOX.lock`), then locks the one
+  big-run lane and runs the S0 63-job K4 census manifest on a primary Release binary with exact source tree
+  `3f5d54...` and the hook-rename Release binary. It uses `nproc` workers, identical source-pinned card data and deck
+  paths from the clean migration worktree, and `MTG_DUEL_CENSUS=1` on both arms. `duel/verify.py` requires all 63
+  `.wins` files, 63 deterministic `[duel]` rows, 126 keyed `[duel-census]` rows, and exact arm equality. The parser
+  preflight found 63/126 rows on S0's completed fixture; `py_compile` and shell syntax passed. This is queued, not
+  a result.
+* The S1 identity and parity watchers were safely stopped while still waiting (no batch or result marker existed),
+  after their scratch scripts were corrected to read cards and deck paths from the pinned migration worktree. They
+  were relaunched from the completed scripts as PIDs **746332** (`id/identity_after.sh`) and **746391**
+  (`parity/after_identity.sh`); the parity watcher checks the new identity PID. The earlier PID references in
+  sections 64/66 are superseded. None of these jobs has started. At this checkpoint Telepathy was 18 TP / 15 NO,
+  K4 914/1199, K8 1198/1199, K1 0; the Telepathy-on-feature build was 20/521 objects.
