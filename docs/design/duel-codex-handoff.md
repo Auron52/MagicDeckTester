@@ -792,3 +792,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   build reached 488/518 objects, Telepathy agreement remained 7/36, the split viewer seed-21 and matched CPU seed-11
   replay shells were queued in `box_lane.sh` (their frame files did not yet exist), and K had K8 1195/1199,
   K4 290/1199, K1 0. These counts are not verdicts.
+
+## 37. Codex continuation (2026-12-14 10:45 UTC)
+
+* **M1 rank-4 implementation started, WIP only.** `wip/duel-m1-aria` at `716982701` changes existing Force of Vigor
+  casts to queue their owner-side costs in the same ordered stream as generic response costs and Wave exiles. Its
+  scorer inserts the candidate Force cost at the cast point, before a counter's cost and any later combat Wave exiles;
+  `fov_cast` remains cast metadata rather than a separate payment pass. `git diff --check` passed and the branch is
+  pushed. A Release `mtg` compile is queued in `build/scratch/duel/m1aria/{build.log,build.DONE}`. This refactor is
+  untested, and the AfterCast Force menu and live resource lookup are **not implemented**; do not land this WIP until
+  compile, units, split/in-process parity, two-window resource tests and Anti-Lifegain A/B pass.
+* M1 BOC continued building (506/518 at 10:45); its full gate is still pending. The other queues and the K decision
+  gates from sections 35-36 remain open. No worktree was added since the 107-worktree reference scan passed.
