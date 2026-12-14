@@ -1128,10 +1128,10 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   with exit 0, one CLI banner, no FD and A at the original play win turn
   (T4/T5/T5/T4/T5 respectively). Each used one worker under a 12 GiB cap;
   receipts in `logs/mana-proto-a/bpcomp1057-depth-guard/old-aa1059-d8/`.
-  Candidate 1523401 d8 is now live separately at 12 GiB; frozen-i137
-  profiled 1523401 remains live under its 36 GiB cap. Neither first-seed
-  run has a verdict. Candidate wins on the other five do not close the
-  frozen-i137 d8 gate.
+  Candidate 1523401 d8 remains live separately at 12 GiB. The frozen-i137
+  profiled 1523401 run exited 137 under its 36 GiB cap without a win row;
+  that is inconclusive. Candidate wins on the other five do not close the
+  first-seed d8 gate.
   `bpcomp1057-depth-guard/archive-old-aa-first.py` is prepared to verify
   the candidate's terminal first-seed output, exact play template, binary,
   CLI banner, FD lines and win/unit pair before archiving it. It will
@@ -1144,8 +1144,17 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   to the published fresh1059/30 GiB attempt. All five receipts are in
   `logs/mana-proto-a/fresh1059-complete/recover/f1059b-other-five/`.
   Only first seed 1523401 remains unresolved for frozen i137 and the
-  candidate; both exact processes are still live. A cap without a win
-  row is inconclusive.
+  candidate. The frozen-i137 profiled attempt exited 137 without a win
+  row; the candidate's exact 12 GiB retry remains live. A cap without a
+  win row is inconclusive.
+  The provisional adoption assessment is in
+  `docs/design/mana-proto-a-adoption-review.md`. The current composite
+  candidate fails the strict per-deck bar in the completed 1525000 block
+  (Dragonstorm +2) and in the complete Goblins slice of the live 1526000
+  block (+1). No adoption or shared default change follows from the
+  recoveries. Finish the third population, its later-game d8 receipts,
+  the first-seed Alchemist retry and the matched CPU replays before a
+  final assessment.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains
