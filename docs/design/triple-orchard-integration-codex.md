@@ -1,5 +1,21 @@
 # Triple Triad and Orchard combined-source candidate
 
+Actual guarded validation launched15:02:33 UTC: driver150470, current official
+build child/PGID150528, source48810c4a53ccfcabf893449153a734f6bbc02730,
+test24871fdc39bc1c66919d5c32596dc871a4dc845c, code7eadcc8bd pushed. Command:
+`bash scripts/box_lane.sh --slots 2 --cap-gb 2 -- python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family/run.py --launch`.
+DriverSHA02a356529783368978e1c1cf88ef047cc2da497de1f457b2cd362bcb8711875d.
+Exact active exec completion waiter cell518/session92281 READY verified. Its own
+fresh process group is limited to3GiB RSS+swap, with4GiB host MemAvailable and
+10GiB SwapFree reserves at0.5s; unexpected monitor exit kills only its own group.
+On pressure it preservesFAILED/no automaticretry; Orchard is never signalled.
+Official defaultRelease, explicit mtg-test, focused then5223expectedfull units.
+No result claimed yet; immutable binaries/actual assertion counts follow success.
+Current combined CI49315936869 pending; quiet supervisor151033/children151036,
+151037/session50005/cell522 watches this and older49282583829, terminal-only.
+Coin PGO guard is prepared but UNLAUNCHED/deferred for worst-case Orchard envelope.
+
+
 Current root revision15:00 UTC: integrated revised generic top-group context from
 b77410c842 (diff against its pre-deletion parent, not its immediate deletion base).
 Singleton top actions stay independent; multiple paid/free alternatives retain one
