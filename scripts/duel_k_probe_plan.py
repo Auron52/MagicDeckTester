@@ -2,8 +2,9 @@
 """Choose independent real duel states for the K4/8/16/32 convergence probe.
 
 The small pilot in build/scratch/duel/kprobe/make_probe.py uses one T3 state per deck.
-This plan adds four different K4-completed games per deck, at local turns 2, 3, 4,
-and 5. Every arm will play K4 before its target turn and keep the opponent at K4.
+This plan adds five different K4-completed games per deck, at local turns 1 through 5.
+The turn-one state covers an early main-phase choice; turns 2-5 retain later decisions.
+Every arm will play K4 before its target turn and keep the opponent at K4.
 By default the entire K4 A/B arm must be present, so completion order cannot bias
 the sample toward the decks that happened to finish first.
 """
@@ -96,11 +97,11 @@ def main():
             name = job["name"]
             if name.startswith("P4__"):
                 excluded.add("K4__" + name.removeprefix("P4__"))
-    turns = (2, 3, 4, 5)
+    turns = (1, 2, 3, 4, 5)
     selected = choose(jobs, rows, ab, turns, excluded)
     decks = {j["name"].split("__", 2)[1] for j in jobs}
     chosen_decks = {r["deck"] for r in selected}
-    if not args.allow_partial and (chosen_decks != decks or len(selected) != 4 * len(decks)):
+    if not args.allow_partial and (chosen_decks != decks or len(selected) != len(turns) * len(decks)):
         raise ValueError(f"missing selected decks: {sorted(decks - chosen_decks)}")
     plan = {"source_manifest": str(ab / "manifest2.json"), "source_k4_jobs": len(jobs),
             "complete_k4": done == expected and set(rows) == expected,
