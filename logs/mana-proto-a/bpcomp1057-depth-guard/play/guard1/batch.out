@@ -1,0 +1,9 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+on__Gods_1519162_b20: played=1 avg=7.0000 digest=7d9a1af0698345a8 ms=2643 units=54410 cpu=2403
+old__EldraziDisplacerFlicker_1519700_play: played=1 avg=5.0000 digest=c1ea1ed3c6493e3f ms=2980 units=66593 cpu=2709
+trial__EldraziDisplacerFlicker_1519700_play: played=1 avg=5.0000 digest=c1ea1ed3c6493e3f ms=3729 units=68613 cpu=3437
+old__EldraziDisplacerFlicker_1519243_play: played=1 avg=6.0000 digest=38cc4c9b63d586e3 ms=1110 units=37133 cpu=1034
+trial__EldraziDisplacerFlicker_1519243_play: played=1 avg=5.0000 digest=e71b56698433e86c ms=1278 units=37130 cpu=1190
+old__EldraziDisplacerFlicker_1519309_play: played=1 avg=4.0000 digest=e4b05d26e6c564de ms=3693 units=37067 cpu=3440
+trial__EldraziDisplacerFlicker_1519309_play: played=1 avg=3.0000 digest=fc43b6380cc621f7 ms=147 units=714 cpu=137
+=== BATCH done (7 jobs, 7 games) ===

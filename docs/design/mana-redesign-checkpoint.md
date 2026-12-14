@@ -594,6 +594,19 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   beyond-horizon T7 forecast, after which actual play wins T8. The immediate
   selection mechanism is identified; a comparable-depth repricing or other
   quality-preserving repair remains untested. Receipts in `p17-handouts/cd-trace/`.
+- **Composite deferred-depth guard focused result (2026-12-14 ~11:15 UTC):**
+  candidate commit `65b01c460` adds `MTG_DVS_DEFER_DEPTH_GUARD` default off,
+  a comparison-only finite-budget guard against taking a shallower unverified
+  deferred forecast over the held line. At unlimited budget the guard is
+  inactive; no branches are pruned. Binary SHA
+  `bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4`.
+  All 28 focused jobs complete: guard-on Gods 1519162 original and A both
+  recover T7/54,410 units, digest `acc05fecc262009e`, from guard-off
+  T8/79,930; all six EDF play and six EDF d8/b0 jobs remain identical
+  guard-off/on in win turn, digest and units. The existing EDF 1519243
+  original-only FD line matches prior candidate receipts in both settings.
+  The candidate remains comparison-only pending q1 and broad fresh quality/CPU.
+  Report and exact receipts: `logs/mana-proto-a/bpcomp1057-depth-guard/`.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains

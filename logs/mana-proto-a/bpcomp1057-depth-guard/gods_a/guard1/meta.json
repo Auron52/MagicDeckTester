@@ -1,0 +1,21 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T11:13:09.722329+00:00",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "candidate_commit": "65b01c460",
+  "guard": 1,
+  "mode": "gods_a",
+  "threads": 1,
+  "rss_cap_gb": 8,
+  "engine_exit": 0,
+  "results": {
+    "trial__Gods_1519162_diag": {
+      "wt": 7,
+      "digest": "acc05fecc262009e",
+      "units": 54410
+    }
+  },
+  "fd_lines": [],
+  "completed_utc": "2026-12-14T11:13:12.826468+00:00"
+}

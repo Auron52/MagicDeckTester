@@ -1,0 +1,53 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T11:11:00.744765+00:00",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "candidate_commit": "65b01c460",
+  "guard": 0,
+  "mode": "play",
+  "threads": 1,
+  "rss_cap_gb": 8,
+  "engine_exit": 0,
+  "results": {
+    "old__EldraziDisplacerFlicker_1519700_play": {
+      "wt": 5,
+      "digest": "c21916b90e097170",
+      "units": 66593
+    },
+    "trial__EldraziDisplacerFlicker_1519700_play": {
+      "wt": 5,
+      "digest": "c21916b90e097170",
+      "units": 68613
+    },
+    "old__EldraziDisplacerFlicker_1519243_play": {
+      "wt": 6,
+      "digest": "dc54bb44b7a3d609",
+      "units": 37133
+    },
+    "trial__EldraziDisplacerFlicker_1519243_play": {
+      "wt": 5,
+      "digest": "e285f35fb4bd84f3",
+      "units": 37130
+    },
+    "old__EldraziDisplacerFlicker_1519309_play": {
+      "wt": 4,
+      "digest": "dfe092da787e2c7e",
+      "units": 37067
+    },
+    "trial__EldraziDisplacerFlicker_1519309_play": {
+      "wt": 3,
+      "digest": "f57b5380bbb1413e",
+      "units": 714
+    },
+    "on__Gods_1519162_b20": {
+      "wt": 8,
+      "digest": "52fbf903f45d52f8",
+      "units": 79930
+    }
+  },
+  "fd_lines": [
+    "[fd-diverge] seed=1519243 job=old__EldraziDisplacerFlicker_1519243_play gi=0 realized_win=6 predicted_win=5 proven_at_turn=2 leaf_est=none blind_salt=-1"
+  ],
+  "completed_utc": "2026-12-14T11:11:18.170964+00:00"
+}

@@ -161,6 +161,13 @@ from depth 4 with a T6 forecast from depth 3, and the game ultimately wins
 T8. Both forecasts are beyond their respective searched horizons. This is
 a specific target for comparable-depth repricing, not a validated fix; the
 candidate remains on hold.
+A [comparison-only deferred-depth guard](../../logs/mana-proto-a/bpcomp1057-depth-guard/report.md)
+now keeps the deeper held line when a finite-budget deferred pass offers only
+a shallower, unverified forecast. In focused controls it restores both Gods
+arms to T7 at 20 ms and preserves all three EDF witnesses at play settings
+and depth 8/unlimited, byte-identically for EDF. The flag is default off on
+the private candidate branch. Its broad quality and CPU effect is unmeasured;
+q1 and a fresh 69-deck population remain required before adoption.
 
 ## CPU and decision path
 
