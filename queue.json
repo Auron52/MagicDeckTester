@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "land-buyback-p4",
-   "head_since": "2026-12-14T01:16:30Z",
-   "heartbeat": "2026-12-14T02:11:26Z",
-   "host": "8854e545ddab",
-   "id": "8854e545ddab:land-buyback-p4",
-   "joined": "2026-12-14T01:16:30Z",
-   "note": ""
-  },
-  {
    "branch": "wip/coin-viewer-controls-codex",
+   "head_since": "2026-12-14T12:44:36Z",
    "host": "550a08fdc1f3",
    "id": "550a08fdc1f3:wip/coin-viewer-controls-codex",
    "joined": "2026-12-14T12:44:15Z",
