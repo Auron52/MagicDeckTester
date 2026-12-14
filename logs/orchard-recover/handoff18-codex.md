@@ -145,3 +145,54 @@ actual provenance/status. Owneractive registry records exactPIDs. Do not duplica
 or modify current approvedscript/artifacts. On normalcompletion proceed strict
 union/comparators, then freshcensus/everysearchedslowerd8 with sameprotection.
 On guardstop preserve audit+forwardprogress and refer to root, no automaticretry.
+
+## Full carried user rulings from handoff10 (verbatim)
+
+The complete carried block follows; historical live PIDs in old handoffs remain historical. Current root-reviewed threeworker measured-memory exception and current ownership/guards supersede historical scheduling/PID state only.
+
+## (3) USER rulings, verbatim (carried from handoff8/handoff9 and this session's brief)
+
+- "We should not be accepting Hinata and Stuffy being slower..."
+- "There is no logical reason for them to be slower. For creature giving we need to go through the results in detail
+  as well as I don't want it to be slower except where it specifically required the creature generated before the
+  upkeep in the original. (there was no way to get 3 creatures for the opponent before that)"
+- "Maybe the better way for Creature Giving would be to do an incremental change to the original to make it the
+  beginning of the main phase."
+- "And then work from there to change it to the final result."
+- "That way the change should show no slowdown when going from beginning of main -> on tap and we can isolate the
+  justified losses."
+- "I don't think we should see any changes like that from Stuffy or Hinata, though. Let me know if you see anything
+  different and we can discuss further."
+- "I think this is still fine because: If we need the mana in main 1 we create the token then. If we don't we create it
+  at the beginning of main 2, since all of our sweepers (that care about opponent creatures) are cast there."
+- "Yes, but if that is the case it is still a defect. It means we aren't properly ordering those things. The token
+  should be created before we cast and pay for the costs."
+- "If the spells were instants it would be possible to cast in response to the trigger, but magic doesn't allow
+  sorceries to be cast before the trigger goes off and the creature is present. So it is actually an invalid line."
+- "(to pay the higher cost for Blasphemous Act)"
+- "Okay, nevermind, you are right that it can be tapped to pay and end up with the sorcery cast under the trigger.
+  However, it is also correct that we wouldn't choose that as it simply wastes mana."
+- "+1 is not neutral. 0 is neutral."
+- 2026-12-13: "Possibly, but we should still tap orchards before the end of turn when goldfishing with these decks."
+- 2026-12-13: "That's a maybe from me. Ideally these changes don't require extra branches, so I'm a bit dubious. A
+  small amount of extra CPU is likely expected, though."
+- Brief (carried): target NO extra branches vs pre-Coin; budget-only recoveries are not an acceptable end state; a d0
+  game is justified only if no legal ordering reaches the pre-Coin outcome (list with proof). Adoption bar: every slower
+  game recovers at d8 b0 AND each deck's aggregate is net <= 0 vs pre-Coin.
+- Parent brief (carried): mana floated from a pre-cast Orchard tap stays in the pool through the phase, and the Orchard
+  makes any colour.
+- Parent rulings (carried from handoff8): 1. Greedy-only changes move order only: keep default ON; scope only if valid
+  only for Hinata. 2. FLAT_FOLD / PROMOTE / FILTER_EXACT_FEED clean only if net <= 0 on held-out seeds for EVERY deck that
+  moves. 3. Filter-land payer: A/B per filter deck; do not accept GT. 4. Branching is the USER's central test; each fold
+  default ON with VERIFY, unit test, census. 5. Then d8 b0, justified losses, unit tests. CG d0 belongs to the CG agent.
+  6. The tier is the ONE big process: full threads (nproc), MTG_RSS_CAP_GB=18; lane jobs wait for it. 7. Reuse
+  wip/cg-orchard-claude's OrchardTapFloatsAnyColour rather than a second implementation; make the twin fold and the
+  symmetry fold compose; never edit that branch's worktree.
+- This session's brief (from the parent): review the fix's shape (general, keyed on cards.json parameters, never a
+  card name; greedy only beyond the horizon / d0 runner); PROMOTE default is USER-owned (report, do not adopt); other
+  decks byte-identical unless the general version moves them; every remaining slower game recovers at d8 b0.
+
+
+## Ineligible followup apparatus review — 2026-12-14 14:03 UTC
+
+Q/followups.py remains DRAFT, no census/d8launch. Threeworkers/fullaffinity with same14GiBguard/reserves now cover eachprocess; BIG released on EVERY per-partition memory-admissionwait. CandidateANDoldcard/deck/profile/sidecarhash/stat/presence pins beforeANDafternormalchild, exactchildaffinity/env checks. Q/followup-audit.json pins8censusmanifests and oldruntimeinputs. Geometry/guard/frozenpinselftestPASS8parts/30physical/4arms; syntaxPASS. Q/assemble.py DRAFT adds strictactualnormalresult/maps/resume/postrunpin receipts before original62jobs23545 union. Comparatoroutput paths remainabsent, so no priorartifactoverwrite. Rootreview beforefollowupstages, which are notyeteligible. ExactapprovedR5guard remains unchanged.

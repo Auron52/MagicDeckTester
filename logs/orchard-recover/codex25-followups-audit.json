@@ -1,0 +1,98 @@
+{
+ "old_runtime_inputs": {
+  "src/cards/data/cards.json": {
+   "sha256": "a649b7bae9d1fd236ca14d46014ac7cb2ca2181f2b85b9562f1b02cf4ab1c029",
+   "size": 1523443,
+   "mtime_ns": 1797126007105847300
+  },
+  "decks/Hinata/Hinata.cod": {
+   "sha256": "80a9d113fb2ec8bcc7ada6758cc0fa292b0142f0d78565f60527d0874e04edfe",
+   "size": 1919,
+   "mtime_ns": 1797125962191216600
+  },
+  "decks/Hinata/Hinata.escgate.json": {
+   "sha256": "434ebbed566cddd43756d3107abcd16f3d352dd1bfe6f1c9a06a297c3c21c44f",
+   "size": 2219,
+   "mtime_ns": 1797125962197782200
+  },
+  "decks/Hinata/Hinata.keepmodel.exhaustive.profile.json.gz": {
+   "sha256": "980e328c4d35b56644aa3b65d1e2343a74620b5b3f736e2f57d729b849bf9292",
+   "size": 11479819,
+   "mtime_ns": 1797125962667165700
+  },
+  "decks/Hinata/Hinata.keepmodel.exhaustive.raw.json.gz": {
+   "sha256": "cc74570e7ad960f922510977c27120cd0b839b0b621c5334baa997a1f7edc919",
+   "size": 6290603,
+   "mtime_ns": 1797125962892855900
+  },
+  "decks/Hinata/Hinata.profile.json": {
+   "sha256": "a8079b0191cd4681ef8da4bb056256dc899b7d220519119081b299fc7c43ba08",
+   "size": 12225,
+   "mtime_ns": 1797125962897436000
+  },
+  "decks/Hinata/Hinata.value.json": {
+   "sha256": "47ffb1cc89aecde79c111a9dd51eb9deac31e3661175fa12d21610e3a9957f4e",
+   "size": 59514,
+   "mtime_ns": 1797125962899462400
+  },
+  "decks/Stuffy Doll/Stuffy Doll.buckets.json": {
+   "sha256": "7a5f497f8a6b28d49ff717d38041eff0327c7cdfc0461c45ae83882362bdb019",
+   "size": 930,
+   "mtime_ns": 1797125978352146400
+  },
+  "decks/Stuffy Doll/Stuffy Doll.cod": {
+   "sha256": "f8d3869a33814ce0c7677a2335bf1b877476dd81bbf8690fe7df071fea28a48d",
+   "size": 1245,
+   "mtime_ns": 1797125978358874300
+  },
+  "decks/Stuffy Doll/Stuffy Doll.keepmodel.exhaustive.profile.json.gz": {
+   "sha256": "541e082420ee6967927b9116e524f52fc2f497f741d49e8dc9f0bbcda0e655b7",
+   "size": 6454611,
+   "mtime_ns": 1797125978636053200
+  },
+  "decks/Stuffy Doll/Stuffy Doll.keepmodel.exhaustive.raw.json.gz": {
+   "sha256": "df5774e88bdc5130193914cbb7e26fd07f23b317c75749d90783f06d2a4f04f3",
+   "size": 3389957,
+   "mtime_ns": 1797125978776687800
+  },
+  "decks/Stuffy Doll/Stuffy Doll.profile.json": {
+   "sha256": "7c6ba907f18ebc2df60c43279a45c56abdd2f613ce03a57b0da57a423bfde03d",
+   "size": 1765,
+   "mtime_ns": 1797125978780039800
+  },
+  "decks/Stuffy Doll/Stuffy Doll.value.json": {
+   "sha256": "e80ca3a9094368933bc10293f85e171016276717418dbf01cce69449d7d97e08",
+   "size": 400,
+   "mtime_ns": 1797125978785729700
+  }
+ },
+ "old_runtime_directories": {
+  "decks/Hinata": [
+   "Hinata.cod",
+   "Hinata.escgate.json",
+   "Hinata.keepmodel.exhaustive.profile.json.gz",
+   "Hinata.keepmodel.exhaustive.raw.json.gz",
+   "Hinata.profile.json",
+   "Hinata.value.json"
+  ],
+  "decks/Stuffy Doll": [
+   "Stuffy Doll.buckets.json",
+   "Stuffy Doll.cod",
+   "Stuffy Doll.keepmodel.exhaustive.profile.json.gz",
+   "Stuffy Doll.keepmodel.exhaustive.raw.json.gz",
+   "Stuffy Doll.profile.json",
+   "Stuffy Doll.value.json"
+  ]
+ },
+ "census_manifests": {
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census-hinata-base.json": "42e13c7c8624edd36421949ae953903909d4d14b97bc4baecf300483810843fb",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census-hinata-nr.json": "1c74758846e73d4050c0c0334b458c406b89f1377441fee45b8fb7ee00b732f1",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census-hinata-ns.json": "13eff64095078e30296d6251bd38c09620d202bffbd0d957204843c59b133974",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census-stuffy-base.json": "e922b066d87ac347667c68e40c6a693aa5f55856db9435e8af6ea9a9ccce8bc5",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census-stuffy-nr.json": "2c1663eea765fef88c54a82d136827537cbdf1cff0e574ce6a619f1fc2607056",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census-stuffy-ns.json": "dac1aa820a17934881ac9973e1df8c5e2f54d859e3c57159072548bfcd63e9a1",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census-hinata-old.json": "b8ae1095fdaa9eaeed70b9aac32ec61fb6665d37b235ff8f28507be5a2f4bb85",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-census-stuffy-old.json": "f9838abf417afc82333d64c24f4fb8e86e58e468daf5f9a140e8f96dc3639da9"
+ },
+ "partitions_sha256": "f720c3877a5074f4993ff752e020e251e3566092c68bd81f12f71b76886c6382"
+}
