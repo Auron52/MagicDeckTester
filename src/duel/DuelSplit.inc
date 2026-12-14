@@ -2907,7 +2907,7 @@ void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build)
                     d.peer = std::make_unique<LocalPeer>(*d.B, d.cfg);
                     d.peer->ws_ = &ws;
                     d.peer->SetXModel(&d.cfg.a);
-                    d.remote = std::make_unique<RemotePeer>(ws, d.cfg.a, d.cfg);
+                    d.remote = std::make_unique<RemotePeer>(ws, d.cfg.a, d.cfg, nullptr);
                     SplitSetup(*d.B, req.at("force_play").get<int>(), d.cfg);
                     return json{ { "on_the_play", d.B->st.on_the_play } };
                 }
