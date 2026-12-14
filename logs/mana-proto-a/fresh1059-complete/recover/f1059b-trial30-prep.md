@@ -23,3 +23,16 @@ The two-worker attempt exited 137 at 16 GiB with zero game verdicts. Its
 receipt is in `f1059b-2worker-cap16/`. The A-only retry has one worker and a
 30 GiB cap. Its script is archived as `f1059b-trial30-run.py`; a cap exit is
 an inconclusive recovery check, not an A loss.
+
+If the 30 GiB retry ends without completing seed 1523401, the guarded
+`f1059b-profile36-run.py` can retry that exact A job under a 36 GiB cap while
+capturing periodic jemalloc heap profiles. `--preflight` checks the frozen
+binary, source tree, template and predecessor status without launching. The
+normal invocation refuses to overlap a still-running 30 GiB retry. Profiling
+uses `lg_prof_interval:36` (64 GiB cumulative allocation per interval),
+`prof_final:true` and `prof_gdump:false`; monitor scratch disk use during the
+run. The exact same binary and profiling configuration reproduced the
+published T5/digest/units on this seed at play settings (see
+`profiling-smoke/aa1523401/`). A profile is diagnostic evidence about memory
+ownership; the depth-8 win/unit pair is the recovery verdict. This retry has
+been prepared but not launched.
