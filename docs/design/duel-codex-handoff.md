@@ -659,3 +659,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   (two slots). The fresh Telepathy agreement, integration build, viewer replay, viewer CPU build and K pilot remain
   queued. The reference safety scan passed after the WIP source push (103 checkouts). No gate should be inferred from
   these partial counts.
+
+## 30. Codex continuation (2026-12-14 08:02 UTC)
+
+* Fixed `scripts/duel_agree_report.py` on `wip/duel-telepathy-land2` at `0d28bd7ec` and cherry-picked it to the
+  landing candidate `wip/duel-telepathy-on-feature` at `15bca8b33`. A shared TP/NO batch now selects each arm strictly;
+  a missing arm, an empty batch, or a malformed `[agree]` line exits nonzero instead of producing a plausible report.
+  `py_compile` passes; the earlier `agreeT3` fixture still reports exactly 251 TP / 245 NO records and its unchanged
+  metrics; synthetic empty, missing-NO, and malformed cases all exit nonzero. The scratch 36-job completeness verifier
+  still passes on `agreeT3` with the updated parser. This is a report-only change: the fresh binary batch's code and
+  full-unit gate are unaffected. The fresh agreement batch has not entered the lane yet.
+* `git merge-tree --write-tree feature/control-mode wip/duel-telepathy-on-feature` succeeds without conflicts and the
+  landing candidate is clean with `git diff --check` passing. It remains gated on the fresh 36-job agreement batch and
+  its reviewed disagreement classes. S0's 54 completed census duels are 54/54 byte-identical `.wins` and 54/54
+  identical `[duel]` fields; the final 63-job gate remains open.
