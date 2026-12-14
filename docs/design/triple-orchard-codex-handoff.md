@@ -1,5 +1,32 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual ownership, memory recovery and observer checkpoint (11:19 UTC)
+
+Root actual STATUS_CHECK11:15:28.531507 checked11:16:45, all4agents and expected
+PIDs live; Coin API HTTP200, PRIMARY refs clean, persistent backup withoutwarning.
+Receipt is rb/codex-root-ownership-checks.jsonl. Next ownership11:44:29/separate
+2h12:00:29. Root active goal unchanged. Candidate docs e0115431c pushed; code1160f9/
+test25cc remain frozen. Combined build267/443 at11:18:45, no wholebuild/test PASS.
+
+H/S32worker validation self-aborted11:10:29 rc137 at built-in18.03GiB>18GiB RSS
+cap. Failed artifacts preserved. Exact audit found only2 complete75game jobs
+(same units/digest, unique indices0..74), hash-pinned and excluded from a separate
+60job23,395game resume manifest. Wrapper4722/waiter4769(session86953) and engine4798
+started11:13:34 at24workers/full32CPU affinity after memoryreserve; cap18unchanged.
+Worker checkpoint36b80f8a2 pushed. At11:18 engineRSS15.75GiB+swap3.48GiB, host
+~0.94GiB available; no guard event yet. Measured growth exceeds simple worker
+ratio estimate, so any necessary further retry must use actual memory totals.
+No quality verdict; final exact62job union remains required. Protectedb17 untouched.
+
+Read-only V8 waiter918 did not deliver the actual11:15 timer line (the fire was
+checked directly), so it alone was terminated. OS timer4019788 and observer4173727
+remain untouched. New direct-log observer exec948 is ACTIVE: polls latestline
+15s, emitted READY with actual11:15 baseline; separately labelled SELFTEST
+root_direct948 at11:18:45.157239 ACTUALLY delivered11:19. Selftest is not a timerfire.
+Build841/trace885/viewer780 and standby coverage remain; no closed-host guarantee.
+Next: complete current combined build/focus/full, then test-only crossing followup;
+inspect queued Merfolk trace and existing worker gates. No generation/GT/landing.
+
 ## Current validation checkpoint (11:10 UTC)
 
 Root remains active owner. Coin Flip reference server4164410 stays live in PRIMARY
