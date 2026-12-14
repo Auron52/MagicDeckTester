@@ -21,27 +21,38 @@ whole-session normal0/frozen postchecks passed. Peak committed memory1,939,447,8
 bytes; no guard fired. Full receipt and actual arm table are preserved in the
 [companion JSON](cmc-mulligan-generation-20261214-codex.json).
 
-Current scout launched after measured-contract commit/push0402b3ecb:
+The recommend scout completed normally at19:03:39UTC. The full floor took8225s
+at401rollouts/s over3,299,642cell-sides. Its rough FAST projection is45.7hours,
+COMPLETE91.4hours. FAST is a rough guide; COMPLETE is the engine's upper-bound
+projection before adaptive trimming. Neither is a promised completion ETA. Slowest discovery11.121s / keep rollout10.056s. All original data remain.
+Six lossless host-drive archives passed decompressed SHA256 checks before a
+new writer launched. Bank indexSHA684e23c1e444572865b40d099007f26069d478aedcafd177f0d9dce1b0a5d813;
+`logs/CMC_Burn_mullgen/frozen-scout-bank-20261214/`. Terminal scout receipts and
+logs also retained at `logs/CMC_Burn_mullgen/20261214-scout-terminal/`.
 
-driver185272/child185328, completion710/session24687 READY+PID delivered.
-The scout confirmed K=24 and counted 1,227,388 size-7 hands, 1,649,821 across all
-sizes. Its ten-minute monitor reports 0% worker idle time and a current journal.
-The first pass is still running; no completed projection or validation is claimed.
+**Current: canonical fast generation active**, launched19:06:59UTC with
+`python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r3-disk-guard/run.py 'CMC Burn' generate --launch`.
+Driver212981/start72597977, childSID213060/start72598984; exec91548 and verified
+actual completion waiter944. Old710/session24687 drained normal0. Screened d1/b3,
+K24 discoverycache hit, R30, all32workers. Native PROBE-CARRY accepted the entire
+3,299,642cell-side floor byte-identically; generation rolls only r>=1. Same source,
+test0d3 and scriptscc85 remain frozen/clean. Whole-session14GiB, hostRAM4GiB,
+freeSwap10GiB; hostdisk6GiB admission/4GiB running reserve. Journals/backups and
+preservation archives stay on the host drive. No source or reference relocated.
+See [disk guard and preservation](cmc-generation-disk-guard-20261214-codex.md).
 
-The explicit separate phase command is:
-`python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/run.py 'CMC Burn' scout --launch`.
-Inspect the actual recommend projection and slow cells before launching canonical
-`bash scripts/mullgen.sh run 'decks/CMC Burn' fast`. Preserve the discovery cache
-and scout probe for reuse. No generated table, A/B pass, GT acceptance or adoption
-is claimed by this checkpoint. After generation, inspect the actual hard keep and
-confounded-bottoming A/Bs and artifact outputs, then attribute every changed tier
-game before deliberate GT acceptance. Value-leaf work follows mulligan adoption.
+No completed generation, A/B pass, GT acceptance or artifact adoption yet. Actual
+normal terminal must be followed by inspection of sub-table R, keep and confounded
+bottoming results and original regression evidence. A zero script exit alone is
+not a pass. If interrupted after a candidate exists, preserve and resume validate,
+not blind regeneration against an unvalidated candidate. Value leaf follows
+reviewed mulligan adoption; carry the private leaf-metadata fix first.
 
-Continuity: root timer4019788/observer750 (old644 retired), separate2h status and shared same-type
-standby continuity_backup remain active. Settings completion693/session38793
-actually delivered normal0 and was drained. No closed-host continuation guarantee.
-Root owns this profile/report; other-agent source, PRIMARY references and GT
-remain untouched. Outputs: `build/scratch/codex-artifacts-20261214-r2/CMC_Burn/`.
+Continuity: ACTIVE root goal, root4019788/observer750 and shared4095203/observer58
+with standby continuity_backup. Separate2h statuses remain; latest actual shared
+19:07 was audited. No verified closed-host/conversation wake guarantee; root
+retains the active turn. Output R3 `CMC_Burn/generate/`. PRIMARY viewer8081 and
+references protected. Other-agent source and GT untouched.
 
 ## Required case coverage at adoption
 
@@ -77,7 +88,7 @@ wrappers with explicit new test pins and the original PGO build provenance.
 Old artifactR2 and prepared Coin invariantR5 are bound to test tree 0d3 and must not be
 launched or silently patched after the test tree changes. Preserve originals.
 
-Coverage-only audit preparation17:31 (not executed on generated artifacts):
+Historical R2 audit preparation17:31, superseded by the forward R3 below (preserved, never launched):
 `build/scratch/codex-artifacts-20261214-r2/CMC_Burn/adoption-preparation/`
 contains an immutable copy of all25 original CMC GT logs /13,800games. Index SHA256
 `7ad2cdec6f49c87e7157a43f98faa80dd480220ad916085288f3b8c0779784f0`.
@@ -88,7 +99,7 @@ Synthetic exact-prefix success and changed-old-game rejection both passed. Its
 result alone cannot establish a normal engine terminal, tableOFF environment,
 artifact validity or GT acceptance; inspect those independent receipts as well.
 
-Post-generation tier runner prepared17:35, not launched:
+Historical R2 tier runner prepared17:35, superseded by forward R3 (preserved, never launched):
 `adoption-preparation/run_tiers.py` SHA256
 `2401f271b7f28228140c9ddba2e85626665865c4b5c70dcd65414041c15cfdb2`.
 It requires a generation-review receipt, preserved original regression evidence,
@@ -99,3 +110,9 @@ original source-c9 PGO build-test0d3 provenance separate from current consumer
 test pins, preserves tier evidence and never accepts GT. Same whole-SID14GiB /
 host4GiB /SwapFree10GiB guards and sole-engine admission. Both no-launch modes
 and Python AST parsing passed; actual engine execution remains un-run.
+
+Current [forward R3 adoption preparation](cmc-adoption-forward-r3-20261214-codex.md)
+consumes the actual R3 generation receipt and retains disk guards. Its auditor
+requires all25oldcases as well as the five extended tails; all8meaningful fixtures
+pass. This closes the old auditor's omitted-unchanged-case gap. Source/native
+scripts/test/GT remain untouched. No actual tier run or acceptance yet.

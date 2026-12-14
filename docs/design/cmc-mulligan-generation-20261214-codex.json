@@ -77,7 +77,7 @@
   },
   "settings_log": "settings screen: no value sidecar -- the contract goes into CMC Burn.profile.json\n======================================================================\nPHASE F (1/2): mulligan-generation setting, by measurement\n======================================================================\nno value sidecar -- deriving against the deck's BUILT-IN play settings and writing\n  the generation contract into CMC Burn.profile.json (a sidecar must NOT be created for this: its mere\n  PRESENCE would activate the value hybrid in play).\ndeck=CMC Burn  play=d5 b20  [BuiltinDefaultPlay (deck ships no enabled value_play)]  value_trust_depth=None\n\nscoring 48 openers at R=24 against the play reference d5 b20 ...\n\nnoise ceiling of the reference (1 - rollout noise / label spread): 0.9728\narm             rho    fidel   units/roll     cost_x\nd1  b1      0.9879   1.0000         1405      0.170\nd2  b1      0.9871   1.0000         1613      0.195\nd3  b1      0.9871   1.0000         1688      0.204\nd1  b3      0.9879   1.0000         1392      0.168\nd2  b3      0.9887   1.0000         2069      0.250\nd3  b3      0.9882   1.0000         2396      0.290\nd3  b20     0.9995   1.0000         7239      0.876\nd5  b20     1.0000   1.0000         8266      1.000\n\nPICK: d1 b3  (rho 0.9879, fidelity 1.0000 >= floor 0.990, cheapest clearing it; 0.17x the play cost)\n  written to CMC Burn.profile.json\n\n======================================================================\nPHASE F (2/2): bucket count K -> value_play.expected_buckets\n======================================================================\n  discovered K = 24\n  RECORDED in CMC Burn.profile.json.\n  CONFIRM THIS NUMBER. Every later generation must match it or it refuses to run;\n  that is deliberate -- a silently different K means a differently-bucketed deck and a\n  hand space that can grow as C(K+6,7).\n",
   "settings_log_sha256": "3bbe9db9d76b79a65a9e4e455547d7e0598cb1d8cb776424d8e0f7e0cff4d68e",
-  "status": "SCOUT_RUNNING",
+  "status": "R3_CANONICAL_FAST_RUNNING_NOT_ADOPTED",
   "adoption": false,
   "scout_checkpoint": {
     "checked": "2026-12-14T17:40:40.653455+00:00",
@@ -122,7 +122,282 @@
   ],
   "case_floor_changes_applied": false,
   "post_gate_tier_plan": "After normal generation and reviewed hard A/Bs, preserve original regression evidence and resize only counts. First run canonical pooled smoke+regression+overnight for cmcburn,cmcburn2hg with MTG_EXHAUSTIVE_PROFILE=none: require exact reproduction of every old index, complete new coverage, inspect and accept only the expanded old-side baseline. Preserve evidence. Then run the same pooled tiers with table active, per-key attribution against expanded GT before each artifact accept. Fresh reviewed test pins after each transition; source-c9 PGO remains valid.",
-  "prepared_adoption_recipe": {
+  "original_gt_snapshot": {
+    "index_sha256": "7ad2cdec6f49c87e7157a43f98faa80dd480220ad916085288f3b8c0779784f0",
+    "files": 25,
+    "games": 13800,
+    "location": "/workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/CMC_Burn/adoption-preparation/original-gt",
+    "new_physical_games_required": 525
+  },
+  "scout_terminal_receipt": {
+    "owner": "/root",
+    "pid": 185272,
+    "started": "2026-12-14T16:44:47.667792+00:00",
+    "deck": "CMC Burn",
+    "phase": "scout",
+    "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+    "test": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+    "script_tree": "cc85d3c2546dd9365c53839b43aa6c0834a24f52",
+    "pins": {
+      "/workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/run.py": "514e70151d1f2007d96be4565d64aac4241740dc56e1ccf590a9ba16f07e05dd",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family-r2/session_guard.py": "5b4ae8de7694d325c289362fd0e941bba34fd24132034f920d3daaf2cb94457c",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn/CMC Burn.cod": "0a2bc7805ba91186dc7d98f65fde88b888155c569d68b53f7f0ee5114343c165",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/src/cards/data/cards.json": "3f4052bb8d0354098b833cc1e23d4694405b4b47179dd99d6889992a02034748",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg": "bdcd708a26b406decc2b56d05bb268a9baf969fcb6a0add9a059de582668ef06",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg-analyze": "f07af21732b4a399516f6d1bca45704ce5ae2bb18f12afebaae82a3621f7aff9",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn/CMC Burn.profile.json": "4fef2687d2b69c0735e0a9d7d4502c8fed5940cd41f045107bccd38257e1ef1f"
+    },
+    "stage": "COMPLETE_SCOUT",
+    "scope": "explicit serial alone-box settings/K, recommend scout, or canonical fast generation plus adoption; no generation auto-launch after scout",
+    "peak_committed_bytes": 10048831488,
+    "session_cap_bytes": 15032385536,
+    "host_reserve_bytes": 4294967296,
+    "alone_admission": "2026-12-14T16:44:50.513475+00:00",
+    "actual_nproc": 32,
+    "command": [
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg-analyze",
+      "decks/CMC Burn/CMC Burn.cod",
+      "--cards-json",
+      "src/cards/data/cards.json",
+      "--gen-mulligan",
+      "recommend"
+    ],
+    "environment": {
+      "MTG_RSS_CAP_GB": "14",
+      "MTG_BUILD_JOBS": "1",
+      "MTG_PGO_REQUIRE": "1",
+      "MTG_BIN": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg",
+      "MTG_ANALYZE_BIN": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg-analyze"
+    },
+    "child_pid": 185328,
+    "child_starttime": "71746171",
+    "last_observed": "2026-12-14T19:03:39.435389+00:00",
+    "members": [
+      {
+        "pid": 185328,
+        "pgid": 185328,
+        "sid": 185328,
+        "state": "Z",
+        "starttime": "71746171",
+        "rss_bytes": 0,
+        "swap_bytes": 0
+      }
+    ],
+    "committed_bytes": 0,
+    "host_available_bytes": 16336818176,
+    "returncode": 0,
+    "finished": "2026-12-14T19:03:39.937840+00:00",
+    "deck_sibling_hashes": {
+      "CMC Burn.cod": "0a2bc7805ba91186dc7d98f65fde88b888155c569d68b53f7f0ee5114343c165",
+      "CMC Burn.keepmodel.exhaustive.raw.json.journal.bak1": "6281bc0b8bb5c2f8aa716078275fb8224ae53c22565bb42bec3f50636a93ee9f",
+      "CMC Burn.keepmodel.exhaustive.raw.json.journal.bak2": "cb49d4a24561abb0bcb4819f90a501e12e3df06c19108c8271635826d391a7b2",
+      "CMC Burn.keepmodel.exhaustive.raw.json.probe": "764f1dfca3ac387f55cfcbeab713b91ac0d7035a6c2eb7b77f4af4700f70f945",
+      "CMC Burn.keepmodel.gencache.json": "28ba54c7b2f353d9fff9e72f4e12ecb4ded786faeaac2ad5b45abdb224f66ea4",
+      "CMC Burn.profile.json": "4fef2687d2b69c0735e0a9d7d4502c8fed5940cd41f045107bccd38257e1ef1f"
+    }
+  },
+  "host_bank_preservation": {
+    "prepared": "2026-12-14T19:06:40.334888+00:00",
+    "owner": "/root",
+    "complete_verified": true,
+    "scout_receipt_sha256": "ed397b3f8b82ef2c445d3499ffe9fb7de9a69bd4d418d9dd94523c3b36aad968",
+    "original_inventory": {
+      "CMC Burn.cod": "0a2bc7805ba91186dc7d98f65fde88b888155c569d68b53f7f0ee5114343c165",
+      "CMC Burn.keepmodel.exhaustive.raw.json.journal.bak1": "6281bc0b8bb5c2f8aa716078275fb8224ae53c22565bb42bec3f50636a93ee9f",
+      "CMC Burn.keepmodel.exhaustive.raw.json.journal.bak2": "cb49d4a24561abb0bcb4819f90a501e12e3df06c19108c8271635826d391a7b2",
+      "CMC Burn.keepmodel.exhaustive.raw.json.probe": "764f1dfca3ac387f55cfcbeab713b91ac0d7035a6c2eb7b77f4af4700f70f945",
+      "CMC Burn.keepmodel.gencache.json": "28ba54c7b2f353d9fff9e72f4e12ecb4ded786faeaac2ad5b45abdb224f66ea4",
+      "CMC Burn.profile.json": "4fef2687d2b69c0735e0a9d7d4502c8fed5940cd41f045107bccd38257e1ef1f"
+    },
+    "archives": [
+      {
+        "source_name": "CMC Burn.cod",
+        "source_sha256": "0a2bc7805ba91186dc7d98f65fde88b888155c569d68b53f7f0ee5114343c165",
+        "archive": "CMC Burn.cod.gz",
+        "archive_sha256": "c3b7d354e58fb2ca4a6d32defc09d6ea26abb97616df008c5b6692e45c39f26d",
+        "roundtrip_verified": true
+      },
+      {
+        "source_name": "CMC Burn.keepmodel.exhaustive.raw.json.journal.bak1",
+        "source_sha256": "6281bc0b8bb5c2f8aa716078275fb8224ae53c22565bb42bec3f50636a93ee9f",
+        "archive": "CMC Burn.keepmodel.exhaustive.raw.json.journal.bak1.gz",
+        "archive_sha256": "433a4500d4f9ee620cef9cd4a764cf22ab67210f0a2582bf429e7f77bca04d0d",
+        "roundtrip_verified": true
+      },
+      {
+        "source_name": "CMC Burn.keepmodel.exhaustive.raw.json.journal.bak2",
+        "source_sha256": "cb49d4a24561abb0bcb4819f90a501e12e3df06c19108c8271635826d391a7b2",
+        "archive": "CMC Burn.keepmodel.exhaustive.raw.json.journal.bak2.gz",
+        "archive_sha256": "91e0f2c379d04524a3925c9d91aa3656228dcbb613b236bc8e9d5b2712edbac8",
+        "roundtrip_verified": true
+      },
+      {
+        "source_name": "CMC Burn.keepmodel.exhaustive.raw.json.probe",
+        "source_sha256": "764f1dfca3ac387f55cfcbeab713b91ac0d7035a6c2eb7b77f4af4700f70f945",
+        "archive": "CMC Burn.keepmodel.exhaustive.raw.json.probe.gz",
+        "archive_sha256": "73c3dac6483e6fd988c4bfb7770e101b98029ff55e0361c5f8d8a027c1ac5835",
+        "roundtrip_verified": true
+      },
+      {
+        "source_name": "CMC Burn.keepmodel.gencache.json",
+        "source_sha256": "28ba54c7b2f353d9fff9e72f4e12ecb4ded786faeaac2ad5b45abdb224f66ea4",
+        "archive": "CMC Burn.keepmodel.gencache.json.gz",
+        "archive_sha256": "952e378d771c51c002d1b10aa7112bddbbf5aa2408fb50641615af692ebabbf0",
+        "roundtrip_verified": true
+      },
+      {
+        "source_name": "CMC Burn.profile.json",
+        "source_sha256": "4fef2687d2b69c0735e0a9d7d4502c8fed5940cd41f045107bccd38257e1ef1f",
+        "archive": "CMC Burn.profile.json.gz",
+        "archive_sha256": "d8c63bab1d204237a7e52b1b029ae135bc165179a5c59335dc5aa6e2625424f1",
+        "roundtrip_verified": true
+      }
+    ],
+    "reports": {
+      "scout-receipt.json": "ed397b3f8b82ef2c445d3499ffe9fb7de9a69bd4d418d9dd94523c3b36aad968",
+      "scout-phase.log": "438b5537ff6d055c67830a8f7cfa51b9ec59c886fc0b75b64cbd3e3e1de4ae6e",
+      "settings-receipt.json": "c8608021a6175b56dc93463bf0a7981a4316f3e4c584c83f62ebab270b869576",
+      "settings-phase.log": "3bbe9db9d76b79a65a9e4e455547d7e0598cb1d8cb776424d8e0f7e0cff4d68e",
+      "original-r2-run.py": "514e70151d1f2007d96be4565d64aac4241740dc56e1ccf590a9ba16f07e05dd",
+      "forward-r3-run.py": "90d5f845cee764a8c75f5fb0c04f344d0681a0a15c091db098c2abf90894cd8c",
+      "prepare-host-bank.py": "a716bf86919fb74ad3d23314ff4e8058a3eb2d43c25622bff17e554495297e6f"
+    },
+    "probe_meta": {
+      "K": 24,
+      "R": 40,
+      "bucket_fp": 11441772531629568571,
+      "budget_ms": 3,
+      "commit": "0402b3ecb",
+      "deck_fp": 9584678432504635516,
+      "depth": 1,
+      "equiv_seed": 20260701,
+      "flip_eps": 0.1,
+      "floor_complete": true,
+      "max_mull": 6,
+      "max_turns": 8,
+      "opp_heads": 1,
+      "play_digest": "1ccde37a901d8f0c",
+      "probe": true,
+      "probes": 400,
+      "r_batch": 8,
+      "se_prior": 8.0,
+      "seed_base": 1000000,
+      "start_life": 20,
+      "threshold": 0.01
+    },
+    "original_files_retained": true,
+    "journals_and_banks_on_host_drive": true,
+    "canonical_generation_launched": false,
+    "next": "Inspect completed projection/slow cells, then explicitly launch forward R3 canonical fast generation with disk and memory guards."
+  },
+  "generation_checkpoint": {
+    "owner": "/root",
+    "pid": 212981,
+    "started": "2026-12-14T19:06:50.522745+00:00",
+    "deck": "CMC Burn",
+    "phase": "generate",
+    "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+    "test": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+    "script_tree": "cc85d3c2546dd9365c53839b43aa6c0834a24f52",
+    "pins": {
+      "/workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r3-disk-guard/run.py": "90d5f845cee764a8c75f5fb0c04f344d0681a0a15c091db098c2abf90894cd8c",
+      "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family-r2/session_guard.py": "5b4ae8de7694d325c289362fd0e941bba34fd24132034f920d3daaf2cb94457c",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn/CMC Burn.cod": "0a2bc7805ba91186dc7d98f65fde88b888155c569d68b53f7f0ee5114343c165",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/src/cards/data/cards.json": "3f4052bb8d0354098b833cc1e23d4694405b4b47179dd99d6889992a02034748",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg": "bdcd708a26b406decc2b56d05bb268a9baf969fcb6a0add9a059de582668ef06",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg-analyze": "f07af21732b4a399516f6d1bca45704ce5ae2bb18f12afebaae82a3621f7aff9",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn/CMC Burn.profile.json": "4fef2687d2b69c0735e0a9d7d4502c8fed5940cd41f045107bccd38257e1ef1f",
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/frozen-scout-bank-20261214/bank-index.json": "684e23c1e444572865b40d099007f26069d478aedcafd177f0d9dce1b0a5d813"
+    },
+    "stage": "RUNNING_GENERATE",
+    "scope": "explicit serial alone-box settings/K, recommend scout, or canonical fast generation plus adoption; no generation auto-launch after scout",
+    "peak_committed_bytes": 4963348480,
+    "session_cap_bytes": 15032385536,
+    "host_reserve_bytes": 4294967296,
+    "host_disk_reserve_bytes": 4294967296,
+    "host_disk_admission_bytes": 6442450944,
+    "journal_location": "canonical host-drive deck folder",
+    "host_bank": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/frozen-scout-bank-20261214",
+    "alone_admission": "2026-12-14T19:06:58.033457+00:00",
+    "actual_nproc": 32,
+    "command": [
+      "bash",
+      "scripts/mullgen.sh",
+      "run",
+      "decks/CMC Burn",
+      "fast"
+    ],
+    "environment": {
+      "MTG_RSS_CAP_GB": "14",
+      "MTG_BUILD_JOBS": "1",
+      "MTG_PGO_REQUIRE": "1",
+      "MTG_BIN": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg",
+      "MTG_ANALYZE_BIN": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build/PGO/mtg-analyze"
+    },
+    "child_pid": 213060,
+    "child_starttime": "72598984",
+    "last_observed": "2026-12-14T19:19:19.645036+00:00",
+    "members": [
+      {
+        "pid": 213060,
+        "pgid": 213060,
+        "sid": 213060,
+        "state": "S",
+        "starttime": "72598984",
+        "rss_bytes": 4173824,
+        "swap_bytes": 0
+      },
+      {
+        "pid": 213122,
+        "pgid": 213060,
+        "sid": 213060,
+        "state": "S",
+        "starttime": "72599100",
+        "rss_bytes": 4959174656,
+        "swap_bytes": 0
+      }
+    ],
+    "committed_bytes": 4963348480,
+    "host_available_bytes": 15288315904,
+    "host_disk_free_bytes": 10471354368
+  },
+  "current_stage": "RUNNING_R3_CANONICAL_FAST_GENERATION",
+  "checkpoint_utc": "2026-12-14T19:19:19.792826+00:00",
+  "adoption_forward_preparation": {
+    "prepared": "2026-12-14T19:11:11.183708+00:00",
+    "owner": "/root",
+    "engine_launched": false,
+    "source_unchanged": true,
+    "test_unchanged": true,
+    "native_scripts_unchanged": true,
+    "actual_adoption_unrun": true,
+    "expected_cases": 25,
+    "additional_physical_games": 525,
+    "checks": [
+      "run_tiers.py AST PASS",
+      "audit_coverage_extension.py AST PASS",
+      "audit_coverage_selftest.py AST PASS",
+      "PREPARED_NOT_LAUNCHED: requires reviewed generation, committed enlarged cases, explicit current --test-tree, and sole engine admission",
+      "PREPARED_NOT_LAUNCHED: requires reviewed generation, committed enlarged cases, explicit current --test-tree, and sole engine admission"
+    ],
+    "selftests": {
+      "passed": 8,
+      "engine_runs": 0,
+      "old_snapshot_modified": false
+    },
+    "original_snapshot_index_sha256": "7ad2cdec6f49c87e7157a43f98faa80dd480220ad916085288f3b8c0779784f0",
+    "generation_receipt": "/workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r3-disk-guard/CMC_Burn/generate/receipt.json",
+    "paths": {
+      "run_tiers.py": "204d976dcd90cc2bd3573658d9f1de0ec4ff4170a633f11de5350419caf1a40e",
+      "audit_coverage_extension.py": "eefb1fb4dbaa7bd4efb3c93ed1a05e38d1237bf3c660e8e0a3f4a34f85d5d83a",
+      "audit_coverage_selftest.py": "32803d2a6542ae6b042cebbaa599bde41a1870f1d8d0559afb7b1d460c57ca94",
+      "forward-preparation.patch": "8ed1ab0f6eb47b76225e2193a753d2881112cf871dbce4b1fc8b9b2163289e4e"
+    }
+  },
+  "generation_complete": false,
+  "artifact_adopted": false,
+  "initial_status": "SCOUT_RUNNING",
+  "historical_r2_prepared_adoption_recipe": {
     "prepared": "2026-12-14T17:35:15.837306+00:00",
     "not_launched": true,
     "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
@@ -144,12 +419,5 @@
       "immutable phase receipts and tier snapshots",
       "never accepts GT or claims artifact adoption"
     ]
-  },
-  "original_gt_snapshot": {
-    "index_sha256": "7ad2cdec6f49c87e7157a43f98faa80dd480220ad916085288f3b8c0779784f0",
-    "files": 25,
-    "games": 13800,
-    "location": "/workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/CMC_Burn/adoption-preparation/original-gt",
-    "new_physical_games_required": 525
   }
 }

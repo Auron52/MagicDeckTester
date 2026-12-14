@@ -1,0 +1,21 @@
+{
+  "prepared": "2026-12-14T18:51:50.229520+00:00",
+  "owner": "/root",
+  "launched": false,
+  "native_source_test_scripts_changed": false,
+  "original_r2_wrapper_changed": false,
+  "canonical_paths_and_generation_parameters_unchanged": true,
+  "journals_and_checkpoints_remain_on_host_drive": true,
+  "host_disk_admission_gib": 6,
+  "host_disk_reserve_gib": 4,
+  "memory_and_swap_guards_unchanged": true,
+  "script_sha256": {
+    "run.py": "90d5f845cee764a8c75f5fb0c04f344d0681a0a15c091db098c2abf90894cd8c",
+    "prepare_host_bank.py": "a716bf86919fb74ad3d23314ff4e8058a3eb2d43c25622bff17e554495297e6f"
+  },
+  "syntax_ast_check": true,
+  "no_launch_check": true,
+  "active_scout_preservation_refused_before_writes": true,
+  "actual_preservation_and_generation_unrun": true,
+  "next": "After COMPLETE_SCOUT normal0, inspect projection/slow cells, run prepare_host_bank.py, inspect verified host-bank receipt, then explicit run.py CMC Burn generate --launch. R2 generation launch superseded; preserve R2 scout/wrapper unchanged."
+}

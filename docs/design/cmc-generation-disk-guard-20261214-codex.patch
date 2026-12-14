@@ -1,0 +1,175 @@
+--- a/runtime/run.py
++++ b/runtime/run.py
+@@ -1,12 +1,16 @@
+-"""Frozen, alone-box artifact phases. Each launch is explicit; inspect scout before generation."""
++"""Forward frozen generation recipe with host-drive journal persistence and a free-space guard."""
+ from pathlib import Path
+ import argparse,atexit,datetime,fcntl,hashlib,importlib.util,json,os,shutil,signal,subprocess,time
+ ROOT=Path('/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex');BASE=Path(__file__).parent
+ PGO=Path('/workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r4-fallback-big')
+ HELPER=Path('/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family-r2/session_guard.py')
+-LOCK=Path('/workspaces/MagicDeckTester/build/scratch/claude_box.lock');GIB=1024**3;CAP=14*GIB;RESERVE=4*GIB;SWAP_RESERVE=10*GIB
++LOCK=Path('/workspaces/MagicDeckTester/build/scratch/claude_box.lock');GIB=1024**3;CAP=14*GIB;RESERVE=4*GIB;SWAP_RESERVE=10*GIB;DISK_RESERVE=4*GIB;DISK_ADMIT=6*GIB
++SCOUT_BASE=Path('/workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2')
++ORIGINAL_WRAPPER=SCOUT_BASE/'run.py'
++HOST_BANK=ROOT/'logs/CMC_Burn_mullgen/frozen-scout-bank-20261214'
+ SOURCE='c9aec00fb0c0af967049a904d9ab6256edc08f6b';TEST='0d3eef11ffbac83c515f868f3af1ec8789eb1d2a'
+ parser=argparse.ArgumentParser();parser.add_argument('deck',choices=['CMC Burn','Donate']);parser.add_argument('phase',choices=['settings','scout','generate']);parser.add_argument('--launch',action='store_true');args=parser.parse_args()
++assert args.deck=='CMC Burn' and args.phase=='generate','This forward recipe is only for the reviewed CMC generation handoff'
+ if not args.launch:print('PREPARED_NOT_LAUNCHED: matching PGO terminal, actual alone box and explicit phase launch required; inspect settings/K/scout before canonical fast generation');raise SystemExit(0)
+ OUT=BASE/args.deck.replace(' ','_')/args.phase;OUT.mkdir(parents=True,exist_ok=True);assert not(OUT/'receipt.json').exists(),'Immutable attempt; do not overwrite prior phase'
+ DECK=ROOT/'decks'/args.deck/(args.deck+'.cod');PROFILE=DECK.with_suffix('.profile.json');VALUE=DECK.with_suffix('.value.json')
+@@ -27,16 +31,26 @@
+  vp=profile_before.get('value_play',{});assert all(type(vp.get(k))is int and vp[k]>0 for k in ('mull_gen_depth','mull_gen_budget_ms','expected_buckets')),'Measured settings/K required'
+ paths=[Path(__file__),HELPER,DECK,ROOT/'src/cards/data/cards.json',*binaries.values()]
+ if args.phase!='settings':paths.append(PROFILE)
++paths.append(HOST_BANK/'bank-index.json')
+ pins={str(p):sha(p)for p in paths};script_tree=git('rev-parse','HEAD:scripts')
+ def sibling_hashes():return {p.name:sha(p)for p in DECK.parent.iterdir()if p.is_file()}
+ def checked_scout():
+  if args.phase!='generate':return
+- scout=json.loads((OUT.parent/'scout/receipt.json').read_text())
++ scout=json.loads((SCOUT_BASE/'CMC_Burn/scout/receipt.json').read_text())
+  assert scout['stage']=='COMPLETE_SCOUT','Inspect completed scout before explicit generation launch'
+- assert all(scout[k]==v for k,v in {'deck':args.deck,'source':SOURCE,'test':TEST,'script_tree':script_tree,'pins':pins}.items()),'Scout/current generation input mismatch'
++ assert all(scout[k]==v for k,v in {'deck':args.deck,'source':SOURCE,'test':TEST,'script_tree':script_tree}.items()),'Scout/current generation input mismatch'
++ assert sha(ORIGINAL_WRAPPER)=='514e70151d1f2007d96be4565d64aac4241740dc56e1ccf590a9ba16f07e05dd'
++ expected=dict(pins);expected.pop(str(Path(__file__)));expected.pop(str(HOST_BANK/'bank-index.json'));expected[str(ORIGINAL_WRAPPER)]=sha(ORIGINAL_WRAPPER)
++ assert scout['pins']==expected,'Only the reviewed forward-wrapper identity may differ'
++ bank=json.loads((HOST_BANK/'bank-index.json').read_text())
++ assert bank['complete_verified'] is True and bank['scout_receipt_sha256']==sha(SCOUT_BASE/'CMC_Burn/scout/receipt.json')
++ assert bank['original_inventory']==scout['deck_sibling_hashes']
++ assert (HOST_BANK/'bank-index.json').stat().st_dev==ROOT.stat().st_dev,'Irreplaceable banks must remain on host drive'
++ for item in bank['archives']:
++  assert sha(HOST_BANK/item['archive'])==item['archive_sha256'],'Preserved host-bank archive changed'
+  assert scout['deck_sibling_hashes']==sibling_hashes(),'Deck inventory changed after scout; preserve and inspect before generation'
+ checked_scout()
+-record={'owner':'/root','pid':os.getpid(),'started':now(),'deck':args.deck,'phase':args.phase,'source':SOURCE,'test':TEST,'script_tree':script_tree,'pins':pins,'stage':'WAITING_BIG','scope':'explicit serial alone-box settings/K, recommend scout, or canonical fast generation plus adoption; no generation auto-launch after scout','peak_committed_bytes':0,'session_cap_bytes':CAP,'host_reserve_bytes':RESERVE}
++record={'owner':'/root','pid':os.getpid(),'started':now(),'deck':args.deck,'phase':args.phase,'source':SOURCE,'test':TEST,'script_tree':script_tree,'pins':pins,'stage':'WAITING_BIG','scope':'explicit serial alone-box settings/K, recommend scout, or canonical fast generation plus adoption; no generation auto-launch after scout','peak_committed_bytes':0,'session_cap_bytes':CAP,'host_reserve_bytes':RESERVE,'host_disk_reserve_bytes':DISK_RESERVE,'host_disk_admission_bytes':DISK_ADMIT,'journal_location':'canonical host-drive deck folder','host_bank':str(HOST_BANK)}
+ def save():(OUT/'receipt.json').write_text(json.dumps(record,indent=2)+'\n')
+ def frozen(require_scout=True):
+  assert git('rev-parse','HEAD:src')==SOURCE and git('rev-parse','HEAD:test')==TEST and git('rev-parse','HEAD:scripts')==script_tree
+@@ -69,8 +83,8 @@
+   try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+   except BlockingIOError:time.sleep(1);continue
+   other=foreign_work();m=mem()
+-  if not other and m['MemAvailable']>=CAP+RESERVE and m['SwapFree']>=SWAP_RESERVE:break
+-  fcntl.flock(lock,fcntl.LOCK_UN);record.update(stage='WAITING_ALONE_AND_MEMORY',foreign_work=other,updated=now());save();time.sleep(2)
++  if not other and m['MemAvailable']>=CAP+RESERVE and m['SwapFree']>=SWAP_RESERVE and shutil.disk_usage(ROOT).free>=DISK_ADMIT:break
++  fcntl.flock(lock,fcntl.LOCK_UN);record.update(stage='WAITING_ALONE_AND_MEMORY',foreign_work=other,host_disk_free_bytes=shutil.disk_usage(ROOT).free,updated=now());save();time.sleep(2)
+  frozen();record['alone_admission']=now();record['actual_nproc']=int(subprocess.check_output(['nproc'],text=True))
+  commands={'settings':['python3','scripts/mullgen_finalize.py',str(DECK.relative_to(ROOT)),'--write'],
+            'scout':[str(binaries['mtg-analyze']),str(DECK.relative_to(ROOT)),'--cards-json','src/cards/data/cards.json','--gen-mulligan','recommend'],
+@@ -82,9 +96,9 @@
+   child=subprocess.Popen(command,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);start=Path(f'/proc/{child.pid}/stat').read_text().split(') ',1)[1].split()[19];record.update(child_pid=child.pid,child_starttime=start);save();print(json.dumps({'CHILD_READY':True,'pid':child.pid,'command':command}),flush=True)
+   while child.poll()is None:
+    members=guard.session_members(child.pid);committed=sum(x['rss_bytes']+x['swap_bytes']for x in members);m=mem();other=foreign_work(child.pid)
+-   record.update(last_observed=now(),members=members,committed_bytes=committed,host_available_bytes=m['MemAvailable']);record['peak_committed_bytes']=max(record['peak_committed_bytes'],committed)
+-   if committed>CAP or m['MemAvailable']<RESERVE or m['SwapFree']<SWAP_RESERVE or other:
+-    record.update(stage='GUARD_STOP_PRESERVE',foreign_work=other,guard_fired=now());save();guard.signal_owned_session(child.pid,start,signal.SIGKILL);child.wait();raise RuntimeError('Own memory/host reserve or foreign work invalidates alone-box phase; no automatic retry')
++   record.update(last_observed=now(),members=members,committed_bytes=committed,host_available_bytes=m['MemAvailable'],host_disk_free_bytes=shutil.disk_usage(ROOT).free);record['peak_committed_bytes']=max(record['peak_committed_bytes'],committed)
++   if committed>CAP or m['MemAvailable']<RESERVE or m['SwapFree']<SWAP_RESERVE or record['host_disk_free_bytes']<DISK_RESERVE or other:
++    record.update(stage='GUARD_STOP_PRESERVE',foreign_work=other,guard_fired=now());save();guard.signal_owned_session(child.pid,start,signal.SIGKILL);child.wait();raise RuntimeError('Own memory/host reserve/free disk or foreign work guard; preserve every journal and review before resuming')
+    save();time.sleep(.5)
+   rc=child.wait()
+  remaining=guard.session_members(child.pid)
+--- /dev/null
++++ b/runtime/prepare_host_bank.py
+@@ -0,0 +1,97 @@
++"""After normal scout completion, preserve its bank losslessly on the host drive."""
++import datetime
++import gzip
++import hashlib
++import json
++import os
++from pathlib import Path
++import shutil
++import subprocess
++
++ROOT = Path('/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex')
++BASE = Path(__file__).parent
++SCOUT_BASE = Path('/workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2')
++BANK = ROOT / 'logs/CMC_Burn_mullgen/frozen-scout-bank-20261214'
++DECK = ROOT / 'decks/CMC Burn'
++
++
++def sha(path):
++    with path.open('rb') as stream:
++        return hashlib.file_digest(stream, 'sha256').hexdigest()
++
++
++def inventory():
++    return {p.name: sha(p) for p in DECK.iterdir() if p.is_file()}
++
++
++def git(*args):
++    return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
++
++
++receipt = SCOUT_BASE / 'CMC_Burn/scout/receipt.json'
++r = json.loads(receipt.read_text())
++assert r['stage'] == 'COMPLETE_SCOUT' and r['returncode'] == 0, 'No copies while the scout is writing'
++assert r['deck'] == 'CMC Burn'
++for kind, expected in [('src', 'c9aec00fb0c0af967049a904d9ab6256edc08f6b'),
++                       ('test', '0d3eef11ffbac83c515f868f3af1ec8789eb1d2a'),
++                       ('scripts', 'cc85d3c2546dd9365c53839b43aa6c0834a24f52')]:
++    assert git('rev-parse', 'HEAD:' + kind) == expected
++assert not git('status', '--porcelain', '--', 'src', 'test', 'scripts')
++assert inventory() == r['deck_sibling_hashes']
++assert not (DECK / 'CMC Burn.keepmodel.exhaustive.raw.json.journal').exists(), 'Completed scout must retire its R1 journal'
++probe = DECK / 'CMC Burn.keepmodel.exhaustive.raw.json.probe'
++assert probe.is_file(), 'Completed full-floor probe required'
++with probe.open() as stream:
++    prefix = stream.read(8 * 1024 * 1024)
++anchor = prefix.index('"meta"')
++anchor = prefix.index(':', anchor) + 1
++meta, _ = json.JSONDecoder().raw_decode(prefix[anchor:].lstrip())
++assert meta.get('probe') is True and meta.get('floor_complete') is True
++assert meta['depth'] == 1 and meta['budget_ms'] == 3 and meta['max_turns'] == 8
++assert shutil.disk_usage(ROOT).free >= 6 * 1024**3, 'Preserve host disk reserve before bank copy'
++assert not BANK.exists(), 'Immutable host bank already exists; inspect it instead of overwriting'
++temp = BANK.with_name(BANK.name + '.preparing')
++temp.mkdir(parents=True, exist_ok=False)
++assert temp.stat().st_dev == ROOT.stat().st_dev, 'Bank belongs on host drive, not build volume'
++archives = []
++for name, expected in sorted(r['deck_sibling_hashes'].items()):
++    source = DECK / name
++    target = temp / (name + '.gz')
++    assert sha(source) == expected
++    with source.open('rb') as source_stream, gzip.open(target, 'wb') as destination:
++        shutil.copyfileobj(source_stream, destination, length=1024*1024)
++    with gzip.open(target, 'rb') as destination:
++        restored = hashlib.file_digest(destination, 'sha256').hexdigest()
++    assert restored == expected, 'Archive roundtrip failed'
++    archives.append({'source_name': name, 'source_sha256': expected,
++                     'archive': target.name, 'archive_sha256': sha(target),
++                     'roundtrip_verified': True})
++reports = temp / 'reports'
++reports.mkdir()
++inputs = {
++    'scout-receipt.json': receipt,
++    'scout-phase.log': receipt.with_name('phase.log'),
++    'settings-receipt.json': SCOUT_BASE/'CMC_Burn/settings/receipt.json',
++    'settings-phase.log': SCOUT_BASE/'CMC_Burn/settings/phase.log',
++    'original-r2-run.py': SCOUT_BASE/'run.py',
++    'forward-r3-run.py': BASE/'run.py',
++    'prepare-host-bank.py': Path(__file__),
++}
++report_index = {}
++for name, source in inputs.items():
++    shutil.copy2(source, reports/name)
++    assert sha(reports/name) == sha(source)
++    report_index[name] = sha(source)
++assert inventory() == r['deck_sibling_hashes'], 'Source bank changed during preservation'
++record = {'prepared': datetime.datetime.now(datetime.timezone.utc).isoformat(),
++          'owner': '/root', 'complete_verified': True, 'scout_receipt_sha256': sha(receipt),
++          'original_inventory': r['deck_sibling_hashes'], 'archives': archives,
++          'reports': report_index, 'probe_meta': meta,
++          'original_files_retained': True, 'journals_and_banks_on_host_drive': True,
++          'canonical_generation_launched': False,
++          'next': 'Inspect completed projection/slow cells, then explicitly launch forward R3 canonical fast generation with disk and memory guards.'}
++(temp/'bank-index.json').write_text(json.dumps(record, indent=2)+'\n')
++os.rename(temp, BANK)
++print(json.dumps({'bank': str(BANK), 'index_sha256': sha(BANK/'bank-index.json'),
++                  'archives_verified': len(archives), 'originals_retained': True,
++                  'generation_launched': False}, indent=2))
