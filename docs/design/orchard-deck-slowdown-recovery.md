@@ -883,3 +883,49 @@ fixture, not unrelated sibling tests. Diff check passed; compilation and all
 runtime evidence are pending the already queued build. Its script records the
 actual source tree when LOCKED, so no launcher restart was needed. Both detached
 shells3974924/3974925 remain WAITING; previous measured binaries are immutable.
+
+The queued build's memory bound had a startup bug: a computed safe worker count
+of0 was forced to1. Corrected only its unread `compile_jobs` function in place:
+wait/recheck MemAvailable until one frontend plus2GiB reserve fits, then use the
+maximum safe workers up to nproc. Verified Bash3974925's fd255 stayed at byte308
+(immediately after `flock 9`), kept that consumed prefix and inode unchanged,
+and passed `bash -n`; no process/queue restart or engine-source change. This
+prevents the current low-memory interval from forcing an unsafe compiler start.
+
+### Proof hardening audit before queued build, 2026-12-14 03:09 UTC
+
+The next source freeze is pending a required soundness repair. Current exact
+Orchard folds compare final ApplyPlanDirect boards; that alone does not prove
+that earlier breakpoint continuation menus were equal. Their speculative
+applications also write caller-visible receipts beyond the older BpChannels
+bundle. H/S independently audited the applier and shared headers and sent CG
+and root the concrete omissions. No correctness claim is based on the route
+fold's never-incremented mismatch counter.
+
+CG is preparing the common repair; H/S will review/port it rather than make a
+duplicate edit. Proposed conservative boundary: ordinary top-level enumeration
+only, no nested APD/BP derivation/rollout, no armed requests or observers, static
+and runtime no-breakpoint checks, and scoped output-receipt restoration while
+retaining real work charges. Important omissions include the consumed PPS and
+M2-tail inputs; pbfan/APD receipts; BP epoch/base-canon/lens/dlen/searchonly;
+HandEntry sequence; Summit resolution and last-result receipts; put-back w/i;
+and bounded dies-counter LKI. Header observers and pending trigger queues also
+need guards. This audit is not a sufficiency claim; build/runtime verification
+and an updated freeze are still required. Narrowing applicability invalidates
+any projection of the previous arm's savings: remeasure held-out/census.
+
+Both detached queue launchers3974924/3974925 still WAITING as of03:05UTC;
+per-stage completion waiter cell32/session97198 is verified live. Inherited
+b17 engine3596487 remains live and untouched. Standby reverified root/H/S/CG
+access and active ownership at03:04UTC, current recurring timer cell70. Root's
+cost batch continues under severe shared memory pressure; reference scan retry
+and wrapper-only obsolete-tree cleanup remain deferred.
+
+An explicit `$S/codex22-source.hold` now prevents this queued build from freezing
+unrepaired folds. Inserted its wait loop immediately after flock into the same
+unread script inode; verified shell3974925 fd255 still at byte308 and Bash-n.
+Queue/PID unchanged. Release the hold only after the common proof repair is
+reviewed/ported and the tracked source stamp updated. A waiting build may acquire
+the lock, release it while reporting SOURCE_HOLD, then rejoin flock after the
+hold is removed; other owners are not blocked by this proof work. That is
+intentional, not completion.
