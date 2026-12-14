@@ -74,3 +74,22 @@ comparison; census/d8 output directories remain absent. Both complete quality
 union and comparators are prerequisites. Root must review the resulting measured
 fourworker strategy and coordinate BIG before ANY followup launch. This is
 preparation, not a resource/quality/census/adoption verdict.
+
+13:06 review hardening (still NO launch/queue): R4 `run_guarded.py` now checks
+the normal paired comparison mechanically before creating its attempt directory,
+requires clean src plus exact measured diagnostic affinity, hashes destination
+partial copies, requires actual allocator maps before normal evidence, and owns
+all post-Popen setup failures in its fail-closed monitor. The new followup draft
+also covers all post-Popen setup failures, checks every census process's memory
+admission, and propagates independent completion-waiter errors. D8 banks partials
+with --resume from FIRSTlaunch; census remains fresh with NO prefills.
+Syntax and guard/geometry/pin selftests passed; actual `nproc` remains32.
+Tracked review copies are `codex24-validation-guard-review.py` and
+`codex24-followups-review.py` beside this handoff. These are draft apparatus,
+not source/semantic changes or permission to launch.
+
+Backup's actual13:03:58 check reconfirmed all owners active; at13:05 it found
+old waiter35998 absent. This was not an engine/chain loss or owner signal.
+Own waiter63807/session62167/observer19, timers62438/39, chain35996 and the exact
+libc50180/50192/50197 were reverified13:06. Shared backup's next ownership13:28:57
+and separate2h13:07 remain covered. Preserve existing diagnostic to normal DONE.

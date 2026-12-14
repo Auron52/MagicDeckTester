@@ -48,7 +48,8 @@ def verify_frozen():
         assert subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', 'src'], cwd=tree).returncode == 0
     assert sha(S / 'mtg-codex23-pgo') == HASHES['candidate']
     assert sha(S / 'mtg-old') == HASHES['old']
-    assert len(os.sched_getaffinity(0)) == 32, 'Preserve measured full-affinity default cache budgets'
+    measured_affinity = json.loads((S / 'codex24-memory/jemalloc-sparse/provenance.json').read_text())['affinity']
+    assert sorted(os.sched_getaffinity(0)) == measured_affinity, 'Preserve measured full-affinity default cache budgets'
 
 
 def geometry():
@@ -124,33 +125,32 @@ def run_process(directory, manifest, old=False, census=False):
     events = directory / 'status.jsonl'
     with (directory / 'out.txt').open('w') as out, (directory / 'err.txt').open('w') as err:
         child = subprocess.Popen(command, cwd=OLD if old else W, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
-        try:
-            fd = os.pidfd_open(child.pid)
-        except BaseException:
-            # This is our still-unreaped Popen child; do not leave it running if
-            # the OS cannot give the monitor its exact identity handle.
-            if child.poll() is None:
-                child.terminate()
-            child.wait()
-            raise
-        (directory / 'engine.pid').write_text(str(child.pid) + '\n')
-        emit(events, 'ENGINE_READY', pid=child.pid)
-        # Each fresh process has an independent exact-PID completion waiter.
-        completion_fd = os.dup(fd)
-        def completion_waiter():
-            poll = select.poll()
-            poll.register(completion_fd, select.POLLIN)
-            emit(events, 'COMPLETION_WAITER_READY', exact_pid=child.pid)
-            while not poll.poll(15000):
-                pass
-            os.close(completion_fd)
-            emit(events, 'PROCESS_TERMINAL', exact_pid=child.pid)
-        waiter = threading.Thread(target=completion_waiter, daemon=True)
-        waiter.start()
+        fd = waiter = completion_fd = None
+        waiter_errors = []
         peak = low = 0
         maps_verified = guarded = False
         try:
+            fd = os.pidfd_open(child.pid)
+            (directory / 'engine.pid').write_text(str(child.pid) + '\n')
+            emit(events, 'ENGINE_READY', pid=child.pid)
+            # Each fresh process has an independent exact-PID completion waiter.
+            completion_fd = os.dup(fd)
+            def completion_waiter():
+                try:
+                    poll = select.poll()
+                    poll.register(completion_fd, select.POLLIN)
+                    emit(events, 'COMPLETION_WAITER_READY', exact_pid=child.pid)
+                    while not poll.poll(15000):
+                        pass
+                    emit(events, 'PROCESS_TERMINAL', exact_pid=child.pid)
+                except BaseException as error:
+                    waiter_errors.append(repr(error))
+                finally:
+                    os.close(completion_fd)
+            waiter = threading.Thread(target=completion_waiter, daemon=True)
+            waiter.start()
             while child.poll() is None:
+                assert not waiter_errors, ('Completion waiter failed', waiter_errors)
                 sample = guard.process_sample(child.pid)
                 if sample is None:
                     time.sleep(0.1)
@@ -177,19 +177,27 @@ def run_process(directory, manifest, old=False, census=False):
                 time.sleep(2)
             rc = child.wait()
             waiter.join()
+            assert not waiter_errors, ('Completion waiter failed', waiter_errors)
             assert maps_verified, 'No verified allocator map; decline normal evidence'
         except BaseException as error:
             if child.poll() is None:
                 try:
-                    signal.pidfd_send_signal(fd, signal.SIGTERM)
+                    if fd is not None:
+                        signal.pidfd_send_signal(fd, signal.SIGTERM)
+                    else:
+                        child.terminate()  # own still-unreaped Popen child
                 except ProcessLookupError:
                     pass
                 child.wait()
-            waiter.join()
+            if waiter is not None and waiter.ident is not None:
+                waiter.join()
+            elif completion_fd is not None:
+                os.close(completion_fd)
             guard.write_json(directory / 'monitor-error.json', dict(error=repr(error), pid=child.pid, rc=child.returncode, method='fail-closed exact own child pidfd SIGTERM'))
             raise
         finally:
-            os.close(fd)
+            if fd is not None:
+                os.close(fd)
     guard.write_json(directory / 'result.json', dict(rc=rc, guarded=guarded, observed_peak_committed_kib=peak, maps_verified=maps_verified))
     (directory / 'DONE').write_text(str(rc) + '\n')
     emit(events, 'DONE', rc=rc)
