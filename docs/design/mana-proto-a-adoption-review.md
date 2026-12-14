@@ -1,0 +1,72 @@
+# Mana prototype A: adoption review (provisional, 2026-12-14)
+
+**Recommendation: hold adoption of the current composite candidate.** The
+user's rule requires every deck to be net no worse on a large held-out sample;
+`+1` is not neutral. The candidate fails that rule on the measured lists below.
+Keep the prototype, composite guard, Jumbo budget experiment, and all profiles
+comparison-only. No shared default, ground truth, clean-deck ledger or reference
+has changed.
+
+## Quality evidence
+
+| Population | Play setting | Decks better / tie / worse | A earlier / later / recovered / lost | Failing deck |
+|---|---|---:|---:|---|
+| [Fresh 1524000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-complete/report.md) | Shipped profiles | 5 / 64 / 0 | 35 / 6 / 1 / 0 | None in this block |
+| [Fresh 1525000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1525000-complete/report.md) | Jumbo comparison-only 24 ms; others shipped | **4 / 64 / 1** | 37 / 10 / 0 / 0 | **Dragonstorm +2** summed turns |
+| Fresh 1526000, in progress | Same comparison-only settings | Pending | Pending | Complete Goblins slice **+1** summed turn |
+
+Each complete population is 69 decks × 1,000 paired fresh seeds per arm.
+The 1524000 candidate's clean deck count does not erase the separate
+[5,000-seed matched Jumbo result](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-i137five-complete/report.md):
+at its shipped 20 ms profile, Jumbo is +2 under A with no offsetting earlier
+game. Raising both arms to 24 ms makes those 5,000 seeds net tied, but
+[one seed](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-b24-complete/report.md)
+worsens from turn 4 to turn 5 in **both** arms. The shipped profile is unchanged.
+
+The composite change itself exposes an additional Dragonstorm turn-4 line to
+the original arm at seed 1525305 while A stays turn 5; its other later seed
+1525413 already lost under frozen i137. The [explicit flag ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-frozen-ablation-complete/report.md)
+isolates the first change to `MTG_BP_DEV_SEQ_ALL=1`. A higher Dragonstorm budget
+does not give a clean fix: at 32–80 ms both arms lose the turn-4 line at
+1525305, even though A catches up at 1525413. The
+[budget grid](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-budget-grid-complete/report.md)
+retains every exact row.
+
+The third population's complete Goblins slice is original mean 3.718 and A
+mean 3.719, one later game and no earlier offset. Frozen i137 reproduces the
+same win turns and digests, so this deficit predates the composite change.
+That game recovers at depth 8. A focused [60–200 ms grid](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins-budget-grid-complete/report.md)
+is nonmonotonic: A wins turn 3 at 80 and 200 ms, but turn 4 at 60 and 120 ms.
+It does not justify changing the deck's profile.
+
+## Unlimited recovery gate
+
+All six A-later games in fresh 1524000 have [exact candidate depth-8,
+unlimited recoveries](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-complete/report.md).
+All ten A-later games in fresh 1525000 recover by the original play turn;
+the [all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-recover/all-deck-summary/report.md)
+verifies each receipt against the complete population's per-game rows.
+The third population's Goblins later game also recovers turn 3 at depth 8.
+
+An older Accomplished Alchemist later game, seed 1523401, remains unresolved:
+frozen-i137 attempts hit memory caps without a win row, and the exact candidate
+depth-8/unlimited retry is still running. A cap exit is inconclusive, not a
+failed recovery. Five other older Alchemist later games have recovered.
+
+## Cost and remaining checks
+
+The complete candidate populations use 6.65% and 7.08% more per-game thread CPU
+under A than the original arm, respectively. That is the A payment-solver cost
+within one candidate binary, not the incremental cost of the composite change.
+On a focused 200-game serial ABBA screen, the candidate used
+[4.98% fewer user-space instructions](../../logs/mana-proto-a/bpcomp1057-depth-guard/instr-match-complete/report.md)
+than frozen i137 while deterministic search units rose 3.13%; it is not an
+all-deck CPU-time estimate. Matched candidate-versus-frozen CPU and Jumbo
+20-versus-24-ms CPU replays are prepared but gated until the long depth-8 replay
+and third full population terminate, so they run without the current heavy
+load.
+
+The third population's final 69-deck result, all of its later-game depth-8
+checks, the older Alchemist verdict and both matched CPU measurements remain
+open. Until those are published and the per-deck quality deficits are resolved,
+the current candidate has no adoption case under the user's stated bar.
