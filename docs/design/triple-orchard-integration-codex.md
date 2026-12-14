@@ -36,7 +36,7 @@ resolved files were copied. No lock was removed.
 Root ownership timer4019788/observer4019892 and standby4095203/observer265 are
 verified live; goal remains active. No guarantee of closed-host continuation.
 
-## CG integration resolution (10:07 UTC)
+## CG integration resolution (10:05 UTC)
 
 All six conflicted paths are resolved. The CG net patch retains H/S's cost pre-tap,
 reader/hold policy domains and route-arm control, plus CG capacity checks, default-OFF
@@ -60,7 +60,7 @@ memo fixtures remain distinct, with their original end-step fixture helpers.
 `static-resolution-audit.json` records the check. These are structural checks,
 not compilation, coverage, runtime or adoption results. Combined guards/tests next.
 
-## Native guard integration and combined fixtures (10:12 UTC)
+## Native guard integration and combined fixtures (10:09 UTC)
 
 Prepared guard patch is now applied to this combined candidate. Orchard proofs
 decline current native-main continuations, live play/reveal/real-resolution
@@ -91,3 +91,26 @@ combined native fields. The verifier uses the same provider tap-capacity conditi
 as production and restores both unfold counters with RAII. No production choice
 was dropped to fix compilation. Original attempt status/build log are retained in
 `combined-source-20261214/`; the next attempt writes a distinct subdirectory.
+
+## Repaired build admitted and independent review (10:16 UTC)
+
+Attempt2 admitted10:13:43: lane4172720 / Python4173141, shell66552,
+completion waiter exec841 actually READY and observing that session. Frozen source
+f9985e7fa/src1160f9edc76625d77318a1be4b7061f28b261aa1; test tree remains
+25cc54a7bb6743d42831032a97a2211f20c1be68. Two slots/cap4, staged heavy
+translation units first. Build is active; no engine/unit PASS yet. Every output
+for this attempt is under `combined-source-20261214/attempt2/`.
+
+Independent Codex standby review of c8da5af3a found no concrete unsafe/lost behavior
+in raw/served/native wrappers, response-consumed end-step returns, guard domains,
+and31subcase plus two-provider canonicalizer coverage. This is a bounded source
+review, not runtime proof. Later f9985e7fa contains only the diagnosed diagnostic
+compile repairs. Original isolated worker correctness/quality evidence does not
+certify the combined candidate.
+
+Root ownership timer4019788 deadlines are unchanged. New active observer
+PID4173727 / shell91088 / exec846 actually emitted READY10:14, including the
+last actual10:00:28 two-hour timer receipt. Old read-only observer4019892 is still
+present but is no longer the observer relied on for this resumed turn. Standby
+4095203/observer265 checked actual10:08:59. Root remains owner; no closed-host
+continuation guarantee. Coin viewer4164410 remains available in PRIMARY.
