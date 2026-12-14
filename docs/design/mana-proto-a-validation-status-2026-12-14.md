@@ -1,0 +1,73 @@
+# Mana prototype A validation status — 2026-12-14
+
+Prototype A is still experimental on `wip/mana-proto-a-20261210`. **Recommendation:
+hold adoption.** The user's two adoption gates are: every later A game must recover
+at depth 8 with unlimited budget, and every deck's paired win-turn total must be
+nonpositive on a large held-out sample. Current evidence does not meet those gates.
+No shared-branch defaults, ground truth or clean-deck ledger have changed.
+
+## Completed population evidence
+
+Five fresh 69-deck populations (`fresh1036`, `fresh1045`, `fresh1047`, `fresh1049`,
+`fresh1051`) cover 5,000 held-out seeds per arm per deck. Pooled paired totals:
+8 deck means improve, 60 tie and 1 is worse. Elves gains 86 summed turns, EDF 21,
+AccomplishedAlchemist 18 and Bruna 11; JumboCactuar loses two turns. Both Jumbo
+later games recover with identical play at depth 8/unlimited, so they are finite
+budget effects, but **+2 is still worse, not neutral** under the user's bar.
+Across these mixed i134/i135/i137 runs, A uses 1.0733 times original thread CPU.
+The [handoff](handoff-mana-redesign-to-codex-2026-12-14.md) and each published
+`logs/mana-proto-a/fresh*-complete/` directory retain the per-population receipts.
+
+The sixth population, `fresh1055`, is still finishing two Hinata jobs. Its 68
+completed decks currently show three better, 64 tied and NivMizzetCombo worse
+by two summed turns. All four later games found there recover at depth 8/unlimited;
+the [replay archive](../../logs/mana-proto-a/fresh1055-complete/recover/) includes
+both arms and their exact digests. Across those 68 completed decks, A's thread
+CPU ratio is 1.07282; the final 69-deck figure is pending. The seventh population,
+`fresh1057`, is running. Its first later game, AccomplishedAlchemist 1522482,
+also [recovers](../../logs/mana-proto-a/fresh1057-complete/recover/f1057a/) at
+depth 8/unlimited. These are provisional populations until their terminal
+manifests, analyses and all later-game replays are published.
+
+## Composite breakpoint candidate
+
+EDF 1519700 is the one known i137 later game that does not recover at
+depth 8/unlimited. The cause is a multi-breakpoint continuation gap in the
+shared TurnSolver: which compound line is reachable depends on continuation
+list order in **both** arms. The `bpcomp1057` candidate opens composite lines
+at unlimited budget. [Focused EDF receipts](../../logs/mana-proto-a/bpcomp1057-edf-focused/)
+show it restores A 1519700 from turn 6 to turn 5 at play and depth 8, while
+preserving A's earlier wins on EDF 1519243 and 1519309.
+
+The same candidate causes a new finite quality regression in **both** arms:
+Gods 1519162 changes from turn 7 to turn 8 when `MTG_BP_DEV_SEQ_ALL` is enabled.
+An [on/off replay with traces](../../logs/mana-proto-a/bpcomp1057-gods1519162/)
+isolates the lever and the first changed action on turn 3. The lever-on run
+uses 79,930 units versus 57,019 with it off. The candidate's broader quality
+sample is still running; it is not ready to cherry-pick.
+
+## CPU and decision path
+
+The remaining large A cost sites measured on fresh1036 are about 1,248 s in
+AskImpl gate work and 1,400–2,000 s in ResourceAugmentWalkExtra. EDF 1517033
+alone spent about 382 s on 7.38 million full-solve gate refusals. Reducing
+which gate subsets or extra walks are considered could change useful lines,
+so those levers need a quality design decision. Exact caching or lazy work
+that preserves the candidate set remains the preferred optimization target.
+The candidate itself increases deterministic work on completed matched seeds:
+about 4% for AccomplishedAlchemist and 5% for Elves in both arms; its full
+population CPU and quality costs are pending.
+
+## Decision to revisit
+
+1. Finish and publish `fresh1055` and `fresh1057`, classify all forecast
+   divergences by arm, and replay every later game at depth 8/unlimited.
+2. Complete the composite candidate's quality sample, explain and repair its
+   Gods regression, then measure a 69-deck held-out population and its CPU.
+3. Address JumboCactuar's finite-budget losses without removing useful lines;
+   recheck every deck's net total on the resulting large sample.
+
+EDF 1519700 should be treated as a shared engine completeness defect and fixed
+for both arms; its current failure is not evidence that A alone lacks the line.
+The recovery gate still needs to hold on the final candidate. Until these
+checks pass, the recommendation remains **hold adoption**.
