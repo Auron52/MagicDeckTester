@@ -735,6 +735,9 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   tracks it. At launch MemAvailable was 14.17 GiB, and its first engine
   worker used ~0.37 GiB. Both Alchemist d8 retries remain live and have
   priority if memory tightens.
+  `bpcomp1057-depth-guard/check-instr-match.py` is prepared to verify
+  every terminal pass against the archived frozen/candidate per-game
+  outcomes and units, then publish the instruction counts and receipts.
 - **Jumbo single-flag diagnosis (2026-12-14 ~17:48 UTC):** 18 frozen-i137
   one-game jobs on the two exact later seeds, original/full-A controls and
   seven single-flag A ablations per seed. Exit 0, all win/unit pairs,
