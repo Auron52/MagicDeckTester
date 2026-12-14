@@ -1461,3 +1461,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The required reference safety scan passed at 16:27 UTC across **114** checkouts/worktrees: every untracked or
   modified reference is protected on origin or the autosave branch. K4 had reached 1074/1199 with K8 1198/1199
   and K1 0; no paired cast-trigger A/B batch had begun.
+
+## 80. Codex continuation (2026-12-14 16:34 UTC)
+
+* **R2-4 projected protection has an isolated follow-on WIP.** `wip/duel-protection-projection` is pushed and clean
+  at `554e0dcff`, based on cast-trigger legality `c60379152`. `DuelChannel::Snapshot` now bakes printed protection
+  into seven internal card-mask bits on the vanilla projection. `ProtectedFromSource` reads those bits for
+  `def_absent` targets and still reads the card definition for real permanents. The card mask already travels through
+  `DuelWire` and the state keys, so this does not grow `Permanent` or change the wire format. A focused test checks
+  projected Progenitus, Auriok Champion, Goblin Piledriver and Emrakul against ability and spell sources. This is
+  **unbuilt and unverified**; the source-pinned gate `projprot/after_castleg.sh` (PID **817517**) waits for the parent
+  cast-legality gate, then queues Release `mtg`/`mtg-test`, the focused unit and full units through `box_lane.sh`.
+  No duel A/B for this child has run; its landing needs the parent gate and a paired duel comparison.
+* The S1 attack path was inspected for the next descriptor point. Attack triggers resolve at many separate inline
+  sites in `GameEngine::RunCombat`, including token creation, land search, damage, and targeted attachment. A point
+  around the entire attack batch would expose the wrong stack timing and cannot meet S1's per-object
+  `CanStillResolve` contract. The next S1 child must open descriptors at individual resolution sites and re-find
+  each source and target after a response. Existing S1 hook, upkeep, damage and native cast-trigger gates remain
+  queued; no S1 child has landed.
