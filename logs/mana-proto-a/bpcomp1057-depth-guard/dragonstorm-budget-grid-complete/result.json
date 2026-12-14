@@ -1,0 +1,108 @@
+{
+  "status": "COMPLETE",
+  "source_population": "full-b24-1525000",
+  "population_receipt_sha256": "1298d9677d940fdd2b4ed52ebc6e4afe91f060510b64d70f56b45f57c42a3774",
+  "seed_budget_rows": {
+    "old__Dragonstorm_fresh_c30_b20": {
+      "wt": 4,
+      "digest": "1db78f009f54950c",
+      "units": 29954
+    },
+    "old__Dragonstorm_fresh_c30_b24": {
+      "wt": 4,
+      "digest": "1db78f009f54950c",
+      "units": 33566
+    },
+    "old__Dragonstorm_fresh_c30_b32": {
+      "wt": 5,
+      "digest": "ba482deaf0cf452e",
+      "units": 28957
+    },
+    "old__Dragonstorm_fresh_c30_b40": {
+      "wt": 5,
+      "digest": "ba482deaf0cf452e",
+      "units": 36015
+    },
+    "old__Dragonstorm_fresh_c30_b80": {
+      "wt": 5,
+      "digest": "ba482deaf0cf452e",
+      "units": 72097
+    },
+    "trial__Dragonstorm_fresh_c30_b20": {
+      "wt": 5,
+      "digest": "617abd1977ed82ef",
+      "units": 36212
+    },
+    "trial__Dragonstorm_fresh_c30_b24": {
+      "wt": 5,
+      "digest": "617abd1977ed82ef",
+      "units": 43461
+    },
+    "trial__Dragonstorm_fresh_c30_b32": {
+      "wt": 5,
+      "digest": "c793b00ccca146f7",
+      "units": 28916
+    },
+    "trial__Dragonstorm_fresh_c30_b40": {
+      "wt": 5,
+      "digest": "c793b00ccca146f7",
+      "units": 36013
+    },
+    "trial__Dragonstorm_fresh_c30_b80": {
+      "wt": 5,
+      "digest": "c793b00ccca146f7",
+      "units": 72069
+    },
+    "old__Dragonstorm_fresh_c41_b20": {
+      "wt": 4,
+      "digest": "e6dd84a21e861709",
+      "units": 15026
+    },
+    "old__Dragonstorm_fresh_c41_b24": {
+      "wt": 4,
+      "digest": "e6dd84a21e861709",
+      "units": 15026
+    },
+    "old__Dragonstorm_fresh_c41_b32": {
+      "wt": 4,
+      "digest": "e6dd84a21e861709",
+      "units": 15026
+    },
+    "old__Dragonstorm_fresh_c41_b40": {
+      "wt": 4,
+      "digest": "e6dd84a21e861709",
+      "units": 15026
+    },
+    "old__Dragonstorm_fresh_c41_b80": {
+      "wt": 4,
+      "digest": "e6dd84a21e861709",
+      "units": 15026
+    },
+    "trial__Dragonstorm_fresh_c41_b20": {
+      "wt": 5,
+      "digest": "0d8c92ca96709aba",
+      "units": 58705
+    },
+    "trial__Dragonstorm_fresh_c41_b24": {
+      "wt": 5,
+      "digest": "0d8c92ca96709aba",
+      "units": 69626
+    },
+    "trial__Dragonstorm_fresh_c41_b32": {
+      "wt": 4,
+      "digest": "e6dd84a21e861709",
+      "units": 23046
+    },
+    "trial__Dragonstorm_fresh_c41_b40": {
+      "wt": 4,
+      "digest": "e6dd84a21e861709",
+      "units": 23046
+    },
+    "trial__Dragonstorm_fresh_c41_b80": {
+      "wt": 4,
+      "digest": "e6dd84a21e861709",
+      "units": 23046
+    }
+  },
+  "forecast_divergences": 0
+}

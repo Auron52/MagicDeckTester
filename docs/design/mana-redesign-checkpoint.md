@@ -951,6 +951,34 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   `bpcomp1057-depth-guard/dragonstorm-frozen-ablation-complete/`.
   This narrows the new quality gap but does not meet the per-deck
   adoption bar. No shared setting changed.
+- **Third full candidate population launched (2026-12-14 ~22:36 UTC):**
+  after the 1525000 batch reached `COMPLETE`, the same pinned composite
+  guard-on candidate and comparison-only Jumbo 24 ms setting started a
+  fresh 69-deck × 1,000 paired-seed batch, seeds 1526000–1526999. Its
+  manifest is exactly the previous full b24 manifest with seed and game
+  index shifted +1,000, SHA-256
+  `b742d457d3f4a15612c88f9b52f59a70575cc122da395830bbed8552f10e88d1`.
+  `freshN.py` pinned the candidate binary/source, verified clean source
+  inputs and launched 28 workers at an 18 GiB per-process RSS cap under
+  `S8/bpcomp1057dg-full-b24-1526000/` (driver PID 779682, engine PID
+  779740). Both shared flags are on in both arms; A flags are trial-only.
+  The older Alchemist and new NivMizzetCombo d8/b0 replays remain in the
+  one-worker small lane. The two serial CPU runners' preflights now also
+  require this new big batch to terminate, preserving an uncontended CPU
+  comparison. No new population result or adoption follows yet.
+- **Dragonstorm play-budget mitigation probe (2026-12-14
+  ~22:45 UTC):** exact candidate two-arm, two-seed depth-5 jobs at
+  20/24/32/40/80 ms all exited 0, had the expected 20 CLI budget
+  banners and no FD. The 20 ms win/digest/unit rows exactly match the
+  completed 1525000 population. At 24 ms both A-later games remain.
+  At 32, 40 and 80 ms A catches up on 1525413 (both T4), but
+  **1525305 becomes T5 in both arms**: the original arm loses its T4
+  line, and a paired tie would hide that absolute regression. This
+  mirrors the Jumbo budget caveat; the two seeds do not justify a
+  simple Dragonstorm budget increase. Report, manifest, all 20 win/unit
+  rows, streams and SHA receipt are under
+  `bpcomp1057-depth-guard/dragonstorm-budget-grid-complete/`.
+  No shared budget/profile/default changed.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects

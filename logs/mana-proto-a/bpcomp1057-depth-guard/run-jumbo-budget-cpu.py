@@ -41,7 +41,9 @@ def preflight():
     assert not OUT.exists(), OUT
     assert sha256(SOURCE) == SOURCE_SHA and sha256(BINARY) == BINARY_SHA
     assert subprocess.check_output(['git', 'rev-parse', 'HEAD:src'], cwd=CANDIDATE, text=True).strip() == SOURCE_TREE
-    for name in ('bpcomp1057dg-oldaa-d8-1523401-cap12', 'bpcomp1057dg-full-b24-1525000'):
+    for name in ('bpcomp1057dg-oldaa-d8-1523401-cap12',
+                 'bpcomp1057dg-full-b24-1525000',
+                 'bpcomp1057dg-full-b24-1526000'):
         meta = json.loads((S8 / name / 'meta.json').read_text())
         assert meta['status'] in ('COMPLETE', 'FAILED'), f'{name} is not terminal'
     available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()

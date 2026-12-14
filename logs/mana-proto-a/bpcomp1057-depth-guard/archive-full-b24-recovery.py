@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate and archive one candidate 1525000-block A-later d8 replay."""
+"""Validate and archive one candidate b24-population A-later d8 replay."""
 
 import argparse
 import hashlib
@@ -13,12 +13,17 @@ from pathlib import Path
 MAIN = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
 CANDIDATE = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-fd')
 S8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
-FULL = S8 / 'bpcomp1057dg-full-b24-1525000'
-DEST_ROOT = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-recover'
 BINARY = S8 / 'bpcomp1057/mtg-bpc1-dg'
-MANIFEST_SHA = 'b02b63dc7dcb9ac20076032ec33404722ddbebb03e8a5fc82aadf8a63d99e8ef'
 BINARY_SHA = 'bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4'
 SOURCE_TREE = '949c0e3d77b59231a04f6c6305b34a6a76b31b12'
+POPULATIONS = {
+    'full-b24-1525000': ('bpcomp1057dg-full-b24-1525000', 1525000,
+                          'b02b63dc7dcb9ac20076032ec33404722ddbebb03e8a5fc82aadf8a63d99e8ef',
+                          'full-b24-recover'),
+    'full-b24-1526000': ('bpcomp1057dg-full-b24-1526000', 1526000,
+                          'b742d457d3f4a15612c88f9b52f59a70575cc122da395830bbed8552f10e88d1',
+                          'full-b24-1526000-recover'),
+}
 
 
 def sha256(path):
@@ -40,38 +45,42 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('target', help='DECK:SEED')
     parser.add_argument('--cap-gb', type=int, default=12)
+    parser.add_argument('--population', choices=POPULATIONS, default='full-b24-1525000')
     args = parser.parse_args()
+    full_name, seed_base, manifest_sha, dest_name = POPULATIONS[args.population]
+    full = S8 / full_name
+    dest_root = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard' / dest_name
     deck, seed_text = args.target.rsplit(':', 1)
     seed = int(seed_text)
-    assert 1525000 <= seed < 1526000 and re.fullmatch(r'[A-Za-z0-9_]+', deck)
-    source = S8 / f'bpcomp1057dg-full-b24-1525000-recover-{deck}-{seed}-cap{args.cap_gb}'
-    dest = DEST_ROOT / f'{deck}-{seed}'
+    assert seed_base <= seed < seed_base + 1000 and re.fullmatch(r'[A-Za-z0-9_]+', deck)
+    source = S8 / f'{full_name}-recover-{deck}-{seed}-cap{args.cap_gb}'
+    dest = dest_root / f'{deck}-{seed}'
     assert not dest.exists(), dest
-    assert sha256(BINARY) == BINARY_SHA and sha256(FULL / 'manifest.json') == MANIFEST_SHA
+    assert sha256(BINARY) == BINARY_SHA and sha256(full / 'manifest.json') == manifest_sha
     assert subprocess.check_output(['git', 'rev-parse', 'HEAD:src'], cwd=CANDIDATE, text=True).strip() == SOURCE_TREE
     meta = json.loads((source / 'meta.json').read_text())
     assert meta['status'] in ('COMPLETE', 'FAILED') and meta['target'] == args.target
     assert meta['binary_sha256'] == BINARY_SHA and meta['source_tree'] == SOURCE_TREE
-    assert meta['full_manifest_sha256'] == MANIFEST_SHA
+    assert meta['full_manifest_sha256'] == manifest_sha
     assert meta['workers'] == 1 and meta['rss_cap_gb'] == args.cap_gb
     assert meta['shared_engine_flags'] == {'MTG_BP_DEV_SEQ_ALL': '1', 'MTG_DVS_DEFER_DEPTH_GUARD': '1'}
-    full_meta = json.loads((FULL / 'meta.json').read_text())
+    full_meta = json.loads((full / 'meta.json').read_text())
     assert full_meta['source_tree'] == SOURCE_TREE and full_meta['binary_sha256'] == BINARY_SHA
-    full_jobs = json.loads((FULL / 'manifest.json').read_text())['jobs']
-    if not (FULL / 'result.json').exists():
+    full_jobs = json.loads((full / 'manifest.json').read_text())['jobs']
+    if not (full / 'result.json').exists():
         assert meta.get('preflight_completed_deck') or meta.get('preflight_paired_seed')
-        chunks = range(100) if meta.get('preflight_completed_deck') else [(seed - 1525000) // 10]
+        chunks = range(100) if meta.get('preflight_completed_deck') else [(seed - seed_base) // 10]
         for arm in ('old', 'trial'):
             for index in chunks:
                 stem = f'{arm}__{deck}_fresh_c{index}'
-                assert len((FULL / 'wins' / (stem + '.wins')).read_text().splitlines()) == 10
-                assert len((FULL / 'wins' / (stem + '.units')).read_text().splitlines()) == 10
-    chunk = (seed - 1525000) // 10
+                assert len((full / 'wins' / (stem + '.wins')).read_text().splitlines()) == 10
+                assert len((full / 'wins' / (stem + '.units')).read_text().splitlines()) == 10
+    chunk = (seed - seed_base) // 10
     play = {}
     for arm in ('old', 'trial'):
         template = next(job for job in full_jobs if job['name'] == f'{arm}__{deck}_fresh_c{chunk}')
-        win = row(FULL / 'wins' / (template['name'] + '.wins'), seed, 3)
-        unit = row(FULL / 'wins' / (template['name'] + '.units'), seed, 2)
+        win = row(full / 'wins' / (template['name'] + '.wins'), seed, 3)
+        unit = row(full / 'wins' / (template['name'] + '.units'), seed, 2)
         assert int(unit[0]) == seed
         play[arm] = {'wt': int(win[1]), 'digest': win[2], 'units': int(unit[1])}
     assert (play['old']['wt'], play['trial']['wt']) == (meta['play_old_wt'], meta['play_A_wt'])
@@ -102,8 +111,8 @@ def main():
         assert meta['engine_own_exit'] == 0 and replay is not None
     else:
         assert meta['engine_own_exit'] != 0 or replay is None
-    if (FULL / 'result.json').exists():
-        full_result = json.loads((FULL / 'result.json').read_text())
+    if (full / 'result.json').exists():
+        full_result = json.loads((full / 'result.json').read_text())
         changes = [x for x in full_result['decks'][deck]['changes'] if x['gi'] == seed]
         assert len(changes) == 1 and changes[0]['kind'] in ('later', 'lost')
         assert (changes[0]['old_wt'], changes[0]['new_wt']) == (meta['play_old_wt'], meta['play_A_wt'])

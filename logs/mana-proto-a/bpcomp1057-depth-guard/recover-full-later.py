@@ -26,6 +26,8 @@ POPULATIONS = {
                           '8807dee4a735f652f01b95fb45bf89a9bcc412b407b018309fbaba4ae21fafc7'),
     'full-b24-1525000': ('bpcomp1057dg-full-b24-1525000', 1525000,
                           'b02b63dc7dcb9ac20076032ec33404722ddbebb03e8a5fc82aadf8a63d99e8ef'),
+    'full-b24-1526000': ('bpcomp1057dg-full-b24-1526000', 1526000,
+                          'b742d457d3f4a15612c88f9b52f59a70575cc122da395830bbed8552f10e88d1'),
 }
 BINARY = S8 / 'bpcomp1057/mtg-bpc1-dg'
 BINARY_SHA = 'bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4'

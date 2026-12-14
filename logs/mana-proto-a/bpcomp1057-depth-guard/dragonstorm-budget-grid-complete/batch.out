@@ -1,0 +1,22 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__Dragonstorm_fresh_c30_b80: played=1 avg=5.0000 digest=9418a9974587c3ba ms=7057 units=72097 cpu=6910
+trial__Dragonstorm_fresh_c30_b80: played=1 avg=5.0000 digest=b41d7b15d8df9d71 ms=4405 units=72069 cpu=4311
+old__Dragonstorm_fresh_c41_b80: played=1 avg=4.0000 digest=d20100fc8959d0f2 ms=3030 units=15026 cpu=2966
+trial__Dragonstorm_fresh_c41_b80: played=1 avg=4.0000 digest=d20100fc8959d0f2 ms=18174 units=23046 cpu=17773
+old__Dragonstorm_fresh_c30_b40: played=1 avg=5.0000 digest=9418a9974587c3ba ms=10122 units=36015 cpu=9858
+trial__Dragonstorm_fresh_c30_b40: played=1 avg=5.0000 digest=b41d7b15d8df9d71 ms=8429 units=36013 cpu=8247
+old__Dragonstorm_fresh_c41_b40: played=1 avg=4.0000 digest=d20100fc8959d0f2 ms=7441 units=15026 cpu=7280
+trial__Dragonstorm_fresh_c41_b40: played=1 avg=4.0000 digest=d20100fc8959d0f2 ms=22056 units=23046 cpu=21554
+old__Dragonstorm_fresh_c30_b32: played=1 avg=5.0000 digest=9418a9974587c3ba ms=10290 units=28957 cpu=10074
+trial__Dragonstorm_fresh_c30_b32: played=1 avg=5.0000 digest=b41d7b15d8df9d71 ms=8667 units=28916 cpu=8475
+old__Dragonstorm_fresh_c41_b32: played=1 avg=4.0000 digest=d20100fc8959d0f2 ms=8297 units=15026 cpu=8106
+trial__Dragonstorm_fresh_c41_b32: played=1 avg=4.0000 digest=d20100fc8959d0f2 ms=23398 units=23046 cpu=22862
+old__Dragonstorm_fresh_c30_b24: played=1 avg=4.0000 digest=278f8acf8b3574ac ms=13237 units=33566 cpu=12954
+trial__Dragonstorm_fresh_c30_b24: played=1 avg=5.0000 digest=1a5bb7864ff0bfc5 ms=11288 units=43461 cpu=11046
+old__Dragonstorm_fresh_c41_b24: played=1 avg=4.0000 digest=d20100fc8959d0f2 ms=8373 units=15026 cpu=8186
+trial__Dragonstorm_fresh_c41_b24: played=1 avg=5.0000 digest=14a55d897623dcf2 ms=26238 units=69626 cpu=25652
+old__Dragonstorm_fresh_c30_b20: played=1 avg=4.0000 digest=278f8acf8b3574ac ms=12992 units=29954 cpu=12653
+trial__Dragonstorm_fresh_c30_b20: played=1 avg=5.0000 digest=1a5bb7864ff0bfc5 ms=11094 units=36212 cpu=10844
+old__Dragonstorm_fresh_c41_b20: played=1 avg=4.0000 digest=d20100fc8959d0f2 ms=8294 units=15026 cpu=8093
+trial__Dragonstorm_fresh_c41_b20: played=1 avg=5.0000 digest=14a55d897623dcf2 ms=26257 units=58705 cpu=25677
+=== BATCH done (20 jobs, 20 games) ===

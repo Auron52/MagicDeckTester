@@ -3,7 +3,7 @@
 
 Uses four ten-game chunks per arm in each of the ten q1 decks.  This is a
 focused causal CPU sample, not an all-deck population or adoption gate.
-Run only after the two Alchemist d8 long tails and the 69-deck b24 batch
+Run only after the two Alchemist d8 long tails and both 69-deck b24 batches
 have terminated, so the CPU sample does not overlap a heavy population.
 """
 
@@ -51,7 +51,8 @@ def preflight():
         assert sha256(binary) == expected, binary
     for name in ('recover1019-f1059b-profile36-1523401',
                  'bpcomp1057dg-oldaa-d8-1523401-cap12',
-                 'bpcomp1057dg-full-b24-1525000'):
+                 'bpcomp1057dg-full-b24-1525000',
+                 'bpcomp1057dg-full-b24-1526000'):
         meta = json.loads((S8 / name / 'meta.json').read_text())
         assert meta['status'] in ('COMPLETE', 'FAILED'), f'{name} is not terminal'
     mem = Path('/proc/meminfo').read_text()
