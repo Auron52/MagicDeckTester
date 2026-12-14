@@ -496,6 +496,18 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   The candidate used extra census logging and different concurrent box load,
   so CPU is a q1 observation, not a clean production estimate. Gods remains
   a quality blocker; no candidate source has been cherry-picked.
+- **fresh1055 COMPLETE and archived (2026-12-14 05:01 UTC):** the two Hinata
+  c69 tail jobs finished without a win-turn or digest change. The engine and
+  analyzer both exit 0; the 13,800-job manifest covers 69 decks × 1,000 seeds
+  per arm, 1521000–1521999. Three deck means improve, 65 tie and NivMizzetCombo
+  worsens by two summed turns; 23 games win earlier, four later. All four later
+  games were already replayed at d8/b0 and recover; no additional Hinata replay
+  is required. All 18 `[fd-diverge]` lines are nine seeds present in both arms.
+  A/original thread CPU ratio is 1.063798. Complete artifacts and replay
+  receipts are in `logs/mana-proto-a/fresh1055-complete/`; binary/source match
+  frozen i137. Across seven complete populations (7,000 seeds/deck), 8 deck
+  means improve, 59 tie, 2 worsen: NivMizzetCombo +1 and JumboCactuar +2
+  summed turns. Pooled thread CPU ratio is 1.070666. Hold adoption.
 
 ## Current source and validation
 
