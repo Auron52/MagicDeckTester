@@ -1,5 +1,28 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Integration compile repair and second attempt (2026-12-14 10:13 UTC)
+
+First combined build c8da5af3a stopped at TurnSolver compile; no tests ran.
+Diagnostic-only overlaps: old pending_death_trigger field list versus Triple's
+delayed_death_head representation, and missing prefix tap-count argument in the
+H/S unfolded verifier. Commit f9985e7fa adapts field diagnostics to all combined
+native fields, supplies tap count/capacity and restores both diagnostic unfold
+counters through RAII. Production proof domains are not weakened.
+
+Current candidate src1160f9edc76625d77318a1be4b7061f28b261aa1 / unchanged
+test25cc54a7. Source freeze resumed. **Attempt2 lane PID4172720,
+shell66552 / actual completion waiter exec841 READY** waits for memory
+(9GiB available, needs10 at2slots/cap4). No engine/compiler from this attempt has
+started yet; do not claim a build or PASS. Distinct evidence:
+`rb/combined-source-20261214/attempt2/{validate.py,validation.json,build.log}`
+(the latter two appear on admission). First failed status/log remain intact at
+parent path. Independent standby source review found no concrete unsafe/lost
+behavior in raw/served/native/end-step seams; this is not a runtime result.
+
+CG official PGO training completed375/375jobs,9884games and moved into profile-use
+LTO compilation under the same BIG3949367; final pooled6480games/d8 still pending.
+Coin viewer4164410 live, primary refs clean10:10; protected b17 untouched.
+
 ## Combined-source integration candidate building (2026-12-14 10:10 UTC)
 
 Root remains active owner. Isolated tree
