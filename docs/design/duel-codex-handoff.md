@@ -249,3 +249,36 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   call.
 * At the K A/B's DONE: the per-deck report and the 4 vs 8 question (4.1).
 * The S0 census numbers, when in (4.5).
+
+## 7. Codex checkpoint (2026-12-14 02:55 UTC)
+
+* **Viewer hotfix landed** on `feature/control-mode`: `cf574fbe4` (mulligan termination/default) and
+  `713c1273f` (detach human choosers from probes/bottom default), pushed. The gates passed: 4,689/4,689 unit tests,
+  23/23 goldfish/control `.wins` identical, 21/21 duel `.wins` and `[duel]` fields identical to set3.
+  The gated hotfix binary and primary HEAD have the same `src` tree (`364106f497a28bb443f2ee04217743c7bfcb7253`)
+  and cards.json. I installed that byte-identical binary atomically at `build/Release/mtg` while the primary `./build.sh`
+  waits in the small-job lane (`build/scratch/duel/hotfix/primary_build.sh`; marker `primary_build.DONE`). A fresh
+  `python3 scripts/check_references_safe.py` passed across 99 checkouts before restart. The primary viewer restarted at
+  port 8080, node PID 333645, backup path `/home/vscode/.claude/mdt-reference-backups`; HTTP `/` returned 200 and
+  `build/Release/mtg` still matched the gated binary. **Live duels may resume.** CI run 49200145668 is watched by
+  `build/scratch/duel/hotfix/ci_watch.sh` (`ci_watch.DONE`), still running at this checkpoint.
+* **Telepathy landing is NOT ready.** The corrected `x2` gate passed 23/23 identity and 21/21 non-Telepathy duel smoke.
+  Four split runs reported zero channel gaps, but parity is **3/4**: `PAR__merfolk__e001_g02` differs. The first
+  divergence is in round 5: in-process EE takes its own end-step Wave/Opalescence sweep, the split skips it. Earlier
+  `[duel-dev]` summary lines match through EE round 5; B's forecast differs after the skipped sweep. The agreement
+  run is queued by `build/scratch/duel/tpland2/chain2.sh` and will use the prebuilt `bin2/mtg`.
+  I added **temporary, uncommitted** `[tp-sweep-diag]` logging in the Telepathy worktree's `src/duel/DuelRunner.cpp` and
+  `src/duel/DuelSplit.inc` at the own-end gate. `build/scratch/duel/tpland2/tpdiag.sh` is queued in the small-job lane:
+  it builds that worktree, then replays just the two Merfolk arms in `m/tpdiag.json`; results `tpdiag/build.DONE`,
+  `tpdiag/DONE`, `tpdiag/batch.err`. Read the `[tp-sweep-diag]` lines to identify which guard or missing combo skips the
+  split sweep. Remove this TEMP DIAG code before landing Telepathy. A full `--game-trace-dir` replay of this pair may be
+  useful if the gate log is insufficient.
+* **Viewer c16**: `viewer_c16/eedattr/DONE` completed. The Burn e083_g14 round-4 FoV scorer stayed at the split value
+  (`.../1`) in all four peer arms: base, live X AI, real hidden zones, both. Thus that probe did not explain the
+  in-process value (`.../-2`). `viewer_c16/b1.sh` built `mtg-test_diag` but its seed-12 unit diagnostic is queued in
+  the lane (`b1.DONE` pending). Preserve the WIP Remirror change; its e2e gate is still owed.
+* **K A/B** remains the one big job under BOX.lock, `nckK/chain2.sh` PID 4113170; at this checkpoint K8 967/1199,
+  K4 260/1199, K1 0. On the 260 matched K8/K4 pairs: EE wins 101/103, flips +20/-22, diff -0.8 pp (se 2.5),
+  K8 CPU 2.10x K4. Keep 4 vs 8 open for the USER after the full report and K-convergence probe.
+* **S0** census `s0/chain.sh` is running in the lane, 2/63 duel `.wins` at this checkpoint. Wait for `s0/ALL.DONE`,
+  report the census, write its measured tables to `duel-stack-priority.md`, then land only if its identity gates pass.
