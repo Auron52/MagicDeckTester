@@ -141,6 +141,10 @@ That is about **2.0 CPU-s per leaf** (one `FovForecast`) and about 1.1 searched 
 site folds for free, because the menu is empty. That fold is the only reason the present cost is small, and section 3.9
 is built around keeping it.
 
+The WP-S0 census is running (2026-12-14). Its first 45 of 63 completed duels include a turn whose holder precheck
+changes from positive to negative, so an entire-turn fold is unsound. The census counts **precheck-positive** points;
+it does not construct legal menus. Its final rates must be reported as candidate rates, not measured search rates.
+
 ### 1.7 The gaps, verified in code
 
 | # | gap | evidence |
@@ -482,7 +486,11 @@ excludes.
 
 **The empty-menu fold is the load-bearing cost control.** A point opens only when the holder's cheap precheck (the
 `DuelResponseWindows`-style mask, extended to all points) says it may have a legal action. An opened point with an empty
-menu returns before anything is copied. That is the present byte-identity mechanism, generalised.
+menu returns before anything is copied. The precheck is a candidate filter, not proof that a legal action exists:
+for a `{T}` ability, its mana test must exclude mana from that same permanent (for example, use
+`AvailableManaPool(g, &host)` for Mind Stone's draw ability). The S0 census also does not prove that its oracle-trait
+list covers every legal action. S1 must prove that a negative precheck implies an empty menu, or build the menu on
+those paths before folding them.
 
 ### 3.3 The stack in a two-state duel: native and foreign objects
 
@@ -668,7 +676,8 @@ perhaps 5-10x. But a point is SEARCHED only when the holder has a legal action. 
 searched count rises mostly in the matchups with instant-speed decks: Merfolk, Merfolk Turns, Cyclone, Spirits, Snow,
 Mill, and EE against everything. A rough projection: 3-6 searched points per duel, at 3-8 leaves each with stacking
 depth. That adds roughly 10-25% to duel CPU at K = 1 for levels 1-2, and the same times K under the nck design. WP-S0
-measures this before anything is built. Level 3 (response-aware planning, 3.6) is the unknown: it multiplies TurnSolver
+measures candidate-point frequency before anything is built; it does not measure the legal-menu rate. Level 3
+(response-aware planning, 3.6) is the unknown: it multiplies TurnSolver
 nodes, not forecast leaves, and is measured in its own package.
 
 **The budget rule decides the shape.** *"A budget may re-price work, it may not make a line unfindable"*, and *"waves are
@@ -736,7 +745,7 @@ branch and worktree.
 
 | WP | content | depends on | gates | size |
 |---|---|---|---|---|
-| **S0 census** | Count, per duel and per point kind, the points that WOULD open and those whose holder has a non-empty menu, with a cheap precheck and no search. Delete the dead `DecisionProvider::DuelWindow` interface | none | U, I, D (logging only) | S (2-3 days) |
+| **S0 census** | Count, per duel and per point kind, the potential priority points and those with a positive cheap holder precheck; no legal menu or search is built. Delete the dead `DecisionProvider::DuelWindow` interface | none | U, I, D (logging only) | S (2-3 days) |
 | **M1 menus on existing windows** (provider lane, parallel to S) | rank 2 BOC (EE Wave on Emrakul / Kalonian); rank 4 EE Force at AfterCast; rank 5 Unexpectedly Absent / Steelbane / Skyclave Vial put; rank 10 Ice-Fang flash, Skred, Sink's permanent mode, Call of the Wild at EOT; rank 1's EOT cycling for Cyclone; rank 14 draw-go. EE-defence items are left to that agent | none | U, I, AB per deck that moves | M (1-2 weeks; items independent) |
 | **S1 priority points** | one hook `duelhook::t_priority(PrioritySite)` replacing `t_window`, migrated byte-identically. New points: upkeep, combat damage, cast triggers above the spell, descriptor points for activated abilities and inline triggers (attack, enters for puts, landfall, dies, upkeep, chapter, loyalty), each with `CanStillResolve` (608.2b). Menus stay empty for the new points | S0 | U, I, D, SP | L (3-4 weeks; many engine sites) |
 | **S2 the exchange** | `SearchPriority` (3.4): recursion, 117.3b/c, stacking, transpositions, depth waves under the budget share (3.9), owner-decides / owner-resolves in-process, K samples (with nck). Depth capped at 2 must reproduce `SearchResponse` byte for byte | S1; nck landed | U, I, D at cap 2, SP, then AB (Merfolk, Cyclone, Spirits, Mill) uncapped | L (3 weeks) |
