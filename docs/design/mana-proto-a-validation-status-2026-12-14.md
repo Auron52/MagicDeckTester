@@ -168,6 +168,12 @@ arms to T7 at 20 ms and preserves all three EDF witnesses at play settings
 and depth 8/unlimited, byte-identically for EDF. The flag is default off on
 the private candidate branch. Its broad quality and CPU effect is unmeasured;
 q1 and a fresh 69-deck population remain required before adoption.
+The next [candidate population manifest](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-prep/report.md)
+is prepared for 69 decks and 1,000 fresh seeds per arm (1524000–1524999),
+with both composite and deferred-depth-guard flags on. Its 13,800 jobs match
+fresh1059's templates exactly except for the 1,000-seed shift; the source,
+binary and manifest hashes are pinned. It has **not run**. The guard-on q1
+comparison and current Alchemist recovery must release the big-run slot first.
 
 ## CPU and decision path
 

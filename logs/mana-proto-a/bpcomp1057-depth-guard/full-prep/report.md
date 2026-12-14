@@ -30,6 +30,9 @@ preparation. `FRESH_ROOT` lets the existing fresh driver, resume driver and
 analyzer use the candidate worktree while retaining their original default.
 `FRESH_EXPECT_MANIFEST_SHA` will reject a later generated manifest that
 differs from this exact prepared one before the engine starts.
+A second prepare-only invocation with that expected hash succeeded and
+produced the same manifest; its checked temporary output was removed without
+starting the engine.
 
 After the Alchemist run releases the big slot and the guard-on q1 result is
 reviewed, launch a new output name with the pinned binary/source/flags and
