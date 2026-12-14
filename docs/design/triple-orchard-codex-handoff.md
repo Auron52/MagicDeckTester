@@ -1,4 +1,36 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~09:40 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~09:53 UTC)
+
+## Coin Flip viewer LIVE and independently verified (09:52 UTC)
+
+The user's immediate server-launch request is fulfilled: **http://localhost:8080**,
+Node PID **4164410**, cwd `/workspaces/MagicDeckTester`. Official matching Release
+build completed all24steps; immutable SHA
+`50b6b55a80eca31c717542dff747f9b267f5a73a1d5b4192523175e27d0d18f1`,
+primary head72836bf1/source tree5eb6e0a498031e23933cf5bd0bdaad4ce2204a90.
+Build waiter735 and launch/API waiter760 completed rc0. Coordinator4160416 has
+ended normally; **do not run another launcher against the live server**.
+
+Actual HTTP200 `/api/decks` confirms Coin Flip has its profile and is selectable
+(alpha:0refs/no generated artifacts). Triple is correctly unplayable without its
+profile/landed implementation. Startup reference scan found no unprotected files;
+backup directory is verified persistent `/home/vscode/.claude/mdt-reference-backups`,
+with no warning or error. Independent root audit also verified listener/cwd, clean
+references and byte-exact user untracked files after the build. Evidence:
+`rb/primary-viewer-{20261214,api-20261214,independent-audit-20261214}.json`,
+`rb/primary-viewer-readiness-20261214.json` and `rb/primary-viewer-20261214.log`.
+
+Server completion waiter **exec780 / shell21086 / PID4164819** actually emitted
+READY09:52:24 and is live. It observes the exact pidfd and reports exit; it does
+not restart a server the user may have stopped. Check reference safety and user
+intent before any restart. Root timer4019788 actually fired09:48:28; all four
+agents/process progress were checked and receipt recorded. Next10:17:29 and
+separate two-hour10:00:29. Backup4095203 actual09:43:59 fire checked; replacement
+read-only observer265/shell17949/PID4162976 self-tested before retiring old212.
+
+The broader Orchard/Triple objective remains ACTIVE and unfinished. No artifact
+generation, suite admission, quality/cost PASS or integrated landing is implied by
+the successful viewer setup. Below are historical stage records; this section
+supersedes their pending-server/build descriptions.
 
 ## Immediate user request: launch Coin Flip viewer (09:40 UTC)
 
