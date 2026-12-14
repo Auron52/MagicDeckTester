@@ -1,5 +1,18 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual two-hour check — 2026-12-14 22:02 UTC
+
+Actual root TWO_HOUR22:00:28.261119 audited22:01:08.473843; goal ACTIVE
+verified separately in the same call. Five identities and fresh observers pass;
+PRIMARY HTTP200/reference changes empty, native c9/0d3/cc85 frozen/clean.
+Gen memory5,423,644,672bytes, host14,896,922,624/free host disk10,699,374,592,
+rolling backup present/no guard. Native10201s rollsub1,213,066, split46,026/
+368,208, journal3345627/0s old, idle0%; wave1x398465, overall floor remains
+incomplete and candidate absent. Progress1069 returned normally on this actual
+timer; completion944 remains active. Root retains sole ownership/active turn,
+shared latest21:49:01; next root22:22:28/separate00:00:28, shared22:13:57/
+23:07. No native changes, other engine/compiler, H/S restart or adoption.
+
 ## Current owner checkpoint — 2026-12-14 21:56 UTC
 
 Actual root STATUS21:53:28.252277 audited21:55:25.229215; goal ACTIVE
