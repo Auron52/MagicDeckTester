@@ -77,6 +77,20 @@
   },
   "settings_log": "settings screen: no value sidecar -- the contract goes into CMC Burn.profile.json\n======================================================================\nPHASE F (1/2): mulligan-generation setting, by measurement\n======================================================================\nno value sidecar -- deriving against the deck's BUILT-IN play settings and writing\n  the generation contract into CMC Burn.profile.json (a sidecar must NOT be created for this: its mere\n  PRESENCE would activate the value hybrid in play).\ndeck=CMC Burn  play=d5 b20  [BuiltinDefaultPlay (deck ships no enabled value_play)]  value_trust_depth=None\n\nscoring 48 openers at R=24 against the play reference d5 b20 ...\n\nnoise ceiling of the reference (1 - rollout noise / label spread): 0.9728\narm             rho    fidel   units/roll     cost_x\nd1  b1      0.9879   1.0000         1405      0.170\nd2  b1      0.9871   1.0000         1613      0.195\nd3  b1      0.9871   1.0000         1688      0.204\nd1  b3      0.9879   1.0000         1392      0.168\nd2  b3      0.9887   1.0000         2069      0.250\nd3  b3      0.9882   1.0000         2396      0.290\nd3  b20     0.9995   1.0000         7239      0.876\nd5  b20     1.0000   1.0000         8266      1.000\n\nPICK: d1 b3  (rho 0.9879, fidelity 1.0000 >= floor 0.990, cheapest clearing it; 0.17x the play cost)\n  written to CMC Burn.profile.json\n\n======================================================================\nPHASE F (2/2): bucket count K -> value_play.expected_buckets\n======================================================================\n  discovered K = 24\n  RECORDED in CMC Burn.profile.json.\n  CONFIRM THIS NUMBER. Every later generation must match it or it refuses to run;\n  that is deliberate -- a silently different K means a differently-bucketed deck and a\n  hand space that can grow as C(K+6,7).\n",
   "settings_log_sha256": "3bbe9db9d76b79a65a9e4e455547d7e0598cb1d8cb776424d8e0f7e0cff4d68e",
-  "status": "SETTINGS_COMPLETE_SCOUT_NEXT",
-  "adoption": false
+  "status": "SCOUT_RUNNING",
+  "adoption": false,
+  "scout_checkpoint": {
+    "checked": "2026-12-14T16:56:44.159999+00:00",
+    "driver_pid": 185272,
+    "child_pid": 185328,
+    "stage": "RUNNING_SCOUT",
+    "completion_cell": 710,
+    "exec_session": 24687,
+    "peak_committed_bytes": 4771926016,
+    "latest_monitor": "[keepgen]   monitor: 600s  phase=floor  roll7=197984 (383/s)  rollsub=0 (0/s)  frozen=0/2454776 (0.0%)  sub=0/844866 (0.0%, 0.0/s)  journal=197697 (0s ago)  idle=0.0%  cap=40",
+    "size_7_hands": 1227388,
+    "all_sizes_hands": 1649821,
+    "projection": null,
+    "adoption": false
+  }
 }

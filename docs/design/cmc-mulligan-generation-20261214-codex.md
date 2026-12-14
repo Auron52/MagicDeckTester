@@ -24,6 +24,10 @@ bytes; no guard fired. Full receipt and actual arm table are preserved in the
 Current scout launched after measured-contract commit/push0402b3ecb:
 
 driver185272/child185328, completion710/session24687 READY+PID delivered.
+The scout confirmed K=24 and counted 1,227,388 size-7 hands, 1,649,821 across all
+sizes. Its ten-minute monitor reports 0% worker idle time and a current journal.
+The first pass is still running; no completed projection or validation is claimed.
+
 The explicit separate phase command is:
 `python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/run.py 'CMC Burn' scout --launch`.
 Inspect the actual recommend projection and slow cells before launching canonical
