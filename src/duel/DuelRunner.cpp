@@ -3357,6 +3357,9 @@ static void AgreeProbe(RespCtx& r, const GameState& s)
         ctrlblock::SetDuelBlockHook(&xd, &CaptureHook, &cap);
         {
             DuelLifeScope life_rec(xd);
+            // RunDuelTurn installs the real-turn blind draw/outcome choosers across stack resolution; PlayOutFrom
+            // does not. Keep Ponder and other post-search reveals on the same decision path as X's real turn.
+            AIEngine::BlindRealTurnScope blind_choosers(ai);
             eng.SetStopAfterTurn(xd.turn_number);
             (void)eng.PlayOutFrom(xd, r.max_turns, GameEngine::ResumeAt::Main1);
             eng.SetStopAfterTurn(0);
