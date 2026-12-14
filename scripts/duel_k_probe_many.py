@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Serial, resumable K4/8/16/32 probe of the states in duel_k_probe_plan.py.
 
-Run under BOX.lock, after the one-deck pilot. Each arm is one engine process and
+Run under BOX.lock with a matching PGO build, after the one-deck pilot. Each arm is one engine process and
 stops as soon as it prints the first target-turn main-phase choice. An intentional
 SIGTERM means its duel outcome is not measured. The K32 choice is a convergence
 reference, not a claim of optimal play.
@@ -63,7 +63,7 @@ def run_arm(row, k, binary: Path, cards: Path, output: Path, workdir: Path,
     if manifest.exists() and json.loads(manifest.read_text()) != body:
         raise ValueError(f"different manifest already exists: {manifest}")
     manifest.write_text(json.dumps(body, indent=2) + "\n")
-    env = dict(os.environ, MTG_DUEL_K_PROBE_TURN=str(row["turn"]), MTG_PGO="0")
+    env = dict(os.environ, MTG_DUEL_K_PROBE_TURN=str(row["turn"]))
     command = [str(binary), "--batch", str(manifest), "--threads", "1", "--cards-json", str(cards),
                "--game-log-dir", str(dest / "game")]
     matched = None
@@ -118,6 +118,12 @@ def main():
         raise ValueError(f"probe binary missing: {args.binary}")
     if not args.dry_run and not args.cards.is_file():
         raise ValueError(f"cards JSON missing: {args.cards}")
+    if not args.dry_run:
+        stamp = args.binary.parent / "SRC_TREE"
+        source = subprocess.check_output(["git", "-C", str(args.workdir), "rev-parse", "HEAD:src"],
+                                         text=True).strip()
+        if args.binary.parent.name != "PGO" or not stamp.is_file() or stamp.read_text().strip() != source:
+            raise ValueError("long K probe requires a PGO binary stamped for the current source tree")
     binary_hash = digest(args.binary) if not args.dry_run else ""
     cards_hash = digest(args.cards) if not args.dry_run else ""
     rows = plan["rows"]
