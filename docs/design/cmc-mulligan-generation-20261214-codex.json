@@ -80,18 +80,20 @@
   "status": "SCOUT_RUNNING",
   "adoption": false,
   "scout_checkpoint": {
-    "checked": "2026-12-14T16:56:44.159999+00:00",
+    "checked": "2026-12-14T17:40:40.653455+00:00",
     "driver_pid": 185272,
     "child_pid": 185328,
     "stage": "RUNNING_SCOUT",
     "completion_cell": 710,
     "exec_session": 24687,
-    "peak_committed_bytes": 4771926016,
-    "latest_monitor": "[keepgen]   monitor: 600s  phase=floor  roll7=197984 (383/s)  rollsub=0 (0/s)  frozen=0/2454776 (0.0%)  sub=0/844866 (0.0%, 0.0/s)  journal=197697 (0s ago)  idle=0.0%  cap=40",
+    "peak_committed_bytes": 4980592640,
+    "latest_monitor": "[keepgen]   monitor: 3300s  phase=floor  roll7=1329169 (314/s)  rollsub=0 (0/s)  frozen=0/2454776 (0.0%)  sub=0/844866 (0.0%, 0.0/s)  journal=1328882 (0s ago)  idle=0.0%  cap=40",
     "size_7_hands": 1227388,
     "all_sizes_hands": 1649821,
     "projection": null,
-    "adoption": false
+    "adoption": false,
+    "committed_bytes": 4980592640,
+    "host_available_bytes": 15278686208
   },
   "required_adoption_case_floor_changes": [
     {
