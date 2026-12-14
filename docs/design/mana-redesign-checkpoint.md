@@ -712,6 +712,15 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   adoption bar**, despite the new 1,000-seed candidate full population's
   Jumbo net zero. Hold adoption. The first frozen Alchemist d8 profile
   remains live and unresolved.
+- **Comparison-only Jumbo b40 population launched (2026-12-14 ~18:39 UTC):**
+  `run-jumbo-b40.py` pins the composite candidate binary/source and exact
+  5,000-seed-per-arm matched Jumbo manifest above, changing only the per-job
+  play budget to 40 ms. The deck's play depth remains 6. One worker under a
+  4 GiB cap is live in `S8/bpcomp1057dg-jumbo-b40/` (runner PID 709646,
+  engine PID 709666). `check-jumbo-b40.py` is prepared to validate and archive
+  all 10,000 per-game outcomes at terminal status. This tests a possible
+  deck-specific budget mitigation; no shipped profile or adoption state was
+  changed. The two Alchemist first-seed d8 jobs remain live.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects
