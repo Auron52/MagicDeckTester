@@ -355,3 +355,17 @@ verdict. prepare_codex22_d8.py only prepares after fresh outputs, retaining arm
 flags, deduplicating literal games and removing ordinary abandonment caps for
 unbounded d8/b0 proofs. Before any launch check inherited g23 PID to avoid
 duplicating the active old recovery.
+
+## Short activation diagnostic04:35 UTC: complete, no activation claim
+
+S/codex22-activation/manifest.json clones exactly Hinata smoke d5 s1001 gi39
+from census base. Detached1small-slot queue4035715, engine wrapper4035734;
+explicit one-thread/RSS3GiB cap for a SHORT diagnostic only, not a full pooled
+comparison or PGO training. Canonical frozen Release SHA256
+315b8ca3193771228842e6480171ac9d3d682e640e2e788294ce112ece5e7360.
+Started04:35:28/DONE rc0 at04:35:32. Completion waiter checked actual exit,
+logs/status/out/err under activation directory. T5,35,534units, BF218decisions/
+3735candidates. Route compared0/dropped0/verified0; same-state compared0/drop0.
+Thus NO fold activation or savings claim from this case; no further diagnostic
+queued. Root+CG informed. Full compiled units and PGO/pooled/census/d8 gates remain.
+Unit build23/410 after this run; source unchanged/frozen.
