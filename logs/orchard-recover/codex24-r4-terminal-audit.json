@@ -1,0 +1,119 @@
+{
+  "utc": "2026-12-14T13:50:03.898560+00:00",
+  "status": "GUARD_STOPPED_INCOMPLETE_NO_RETRY",
+  "source": "407fe5c34a3f380e7aff756bad08d78589b62728",
+  "binary_sha256": "5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7",
+  "manifest_sha256": "f3d05ff0c97083a7b62afff5e43e252d7df398a4b4f293e5d4ee7c96d7947b2d",
+  "post_stop_frozen_input_verification": true,
+  "result": {
+    "rc": -15,
+    "guarded": true,
+    "maps_verified": true,
+    "resume_verified": true,
+    "observed_peak_committed_kib": 14742440,
+    "quality_verdict": "UNDETERMINED_INCOMPLETE"
+  },
+  "guard_stop": {
+    "utc": "2026-12-14T13:47:07.595210+00:00",
+    "pid": 111075,
+    "rss_kib": 14742440,
+    "swap_kib": 0,
+    "committed_kib": 14742440,
+    "host_available_kib": 4971572,
+    "host_swap_free_kib": 24618772,
+    "observed_peak_committed_kib": 14742440,
+    "reason": "PROCESS_RSS_PLUS_SWAP",
+    "method": "exact child pidfd SIGTERM",
+    "limits": {
+      "process_committed_kib": 14680064,
+      "host_swap_free_kib": 8388608,
+      "host_available_kib": 1048576,
+      "admission_available_kib": 16777216,
+      "admission_swap_free_kib": 10485760
+    },
+    "command": [
+      "/workspaces/MagicDeckTester/build/scratch/claude-orchard/mtg-codex23-pgo",
+      "--batch",
+      "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex24-validation-r4/manifest.json",
+      "--resume",
+      "--threads",
+      "4",
+      "--game-log-dir",
+      "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex24-validation-r4/w"
+    ],
+    "authority": "Existing user resource-management authority and root-reviewed bounded validation continuation",
+    "partial_persistence": "--resume enabled from first launch; no original artifact modified"
+  },
+  "partials": [
+    {
+      "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex24-validation-r4/w/hinata2hg_ho_d5_s7007__pay.partial",
+      "sha256": "08c9229c095cd79edc81aa5e56a562373cc9c9e0d46a85bb8d3f4439c15b11d7",
+      "source_path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex23-validation-r3/w/hinata2hg_ho_d5_s7007__pay.partial",
+      "source_sha256": "e992569ce40cc22c4d899e4e115f4abb099e7a5c7e298052417701adc1a9b640",
+      "prior_records": 74,
+      "current_records": 74,
+      "new_records": 0,
+      "new_games": [],
+      "all_prior_records_preserved": true,
+      "checksum_valid_unique": true
+    },
+    {
+      "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex24-validation-r4/w/hinata_ho_d5_s7007__ns.partial",
+      "sha256": "2906f55d940e38d5e8fc597ff0f39ec4598a613d7f5c0eee6fed74bddd209d9c",
+      "source_path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex23-validation-r3/w/hinata_ho_d5_s7007__ns.partial",
+      "source_sha256": "361eaf7993fa8a82afb9b046acf386782fed2db32a4ff876f217f2e5101ab12d",
+      "prior_records": 149,
+      "current_records": 149,
+      "new_records": 0,
+      "new_games": [],
+      "all_prior_records_preserved": true,
+      "checksum_valid_unique": true
+    },
+    {
+      "path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex24-validation-r4/w/hinata_smoke_d5_s1001.partial",
+      "sha256": "4ba71abb61ef7e9a011c9a7325e9dadd4d42f14323b75e0ecdd47069d6cc683b",
+      "source_path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex23-validation-r3/w/hinata_smoke_d5_s1001.partial",
+      "source_sha256": "975ff00c2897a4033d0fd756020ad9d95987ae73d066e80ab977e88a238520df",
+      "prior_records": 74,
+      "current_records": 77,
+      "new_records": 3,
+      "new_games": [
+        {
+          "game_index": 46,
+          "seed": 1047,
+          "turn": "5",
+          "digest": "c0145d97d99b2cc9",
+          "units": 1457959,
+          "ms": 64251,
+          "limit": 0,
+          "relative": "-"
+        },
+        {
+          "game_index": 59,
+          "seed": 1060,
+          "turn": "5",
+          "digest": "f186478c301a50cd",
+          "units": 137688,
+          "ms": 52232,
+          "limit": 0,
+          "relative": "-"
+        },
+        {
+          "game_index": 75,
+          "seed": 1076,
+          "turn": "6",
+          "digest": "13439c0eadebf1d3",
+          "units": 1668181,
+          "ms": 40347,
+          "limit": 0,
+          "relative": "-"
+        }
+      ],
+      "all_prior_records_preserved": true,
+      "checksum_valid_unique": true
+    }
+  ],
+  "retained_partial_records": 300,
+  "new_retained_games": 3,
+  "normal_quality_completion": false
+}

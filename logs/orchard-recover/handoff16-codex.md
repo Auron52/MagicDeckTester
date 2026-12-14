@@ -228,3 +228,31 @@ Goal ACTIVE,242,632tokens at13:46:24. Finish actual first10minheartbeat/checkpoi
 then arrange fresh same-type rotation near250K with root; task remains unfinished.
 Normalcompletion/postrunfreezecheck, strict union/comparators, fresh census and
 every searched-slower d8 remain required in the exact order above.
+
+## R4 guard terminal and retained bank — 2026-12-14 13:50 UTC
+
+RESOURCE_GUARD PROCESS_RSS_PLUS_SWAP fired13:47:07.595210 at14,742,440KiB
+RSS+swap (swap0), crossing unchanged14GiB bound14,680,064KiB. Hostavailable
+4,971,572KiB/swapfree24,618,772KiB. Exact child pidfd SIGTERM succeeded;
+DONE rc=-15 at13:47:08.891588. Guard/engine110082/111075 absent, both
+waiters110081/110706 terminal, observers51/55 delivered terminal. NO normal
+completion, no first10minheartbeat, no quality/comparator evidence. Root
+explicitly said DO NOT relaunch R4. No retry/queue/duplicate has been made.
+
+Post-stop frozen-input/source/binary/originalartifact/destinationmanifest
+verification passed. All partial records were parsed with the exact engine's
+64bit FNV basis1469598103934665603 and xor-fold32 checksum; all unique,
+newline-terminated, sameheader, every previous record semantically byte equal.
+Retained counts are pay74, ns149, smoke77 = **300 records** across3partials.
+New records: smoke gi46/seed1047/T5/digestc0145d97d99b2cc9/units1457959;
+gi59/seed1060/T5/digestf186478c301a50cd/units137688;
+gi75/seed1076/T6/digest13439c0eadebf1d3/units1668181. Exactly THREE new
+physical games retained. Detailed hashes/guard/result receipt in tracked
+`codex24-r4-terminal-audit.json` and `$S/codex24-r4-terminal-audit.json`.
+Three initial hard games remain unfinished (ns129/pay14/smoke24); at stop
+each had199s inflight, plus smoke77 at42s. Original and all failed attempts
+stay immutable. Own timers62438/39 and observer19 remain active.
+
+Root requests fresh same-type continuation after atomic checkpoint (goal>250K),
+with proposed THREE-worker/full32affinity next attempt and same guards/quality.
+See handoff17 for exact continuation proposal; nothing is launched or queued.
