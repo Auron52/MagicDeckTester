@@ -508,6 +508,15 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   frozen i137. Across seven complete populations (7,000 seeds/deck), 8 deck
   means improve, 59 tie, 2 worsen: NivMizzetCombo +1 and JumboCactuar +2
   summed turns. Pooled thread CPU ratio is 1.070666. Hold adoption.
+- **Gods 1519162 budget sweep (2026-12-14 ~05:07 UTC):** candidate binary bpc1,
+  original arm, composite lever off/on at explicit 20/40/80/160/320 ms while
+  keeping the profile's depth 6. Off wins T7 at every budget; on wins T8 at
+  20 ms but T7 with the exact off-mode play digest at 40 ms and above. At 20 ms
+  units are 57,019 off / 79,930 on; at 40 ms, 110,809 / 125,910. No FD.
+  Receipts are in `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/`.
+  This supports finite-budget displacement, not an unlimited search omission;
+  the precise decision point remains unresolved, and Gods' shipped budget is
+  20 ms. Candidate quality blocker remains.
 
 ## Current source and validation
 

@@ -55,7 +55,11 @@ Gods 1519162 changes from turn 7 to turn 8 when `MTG_BP_DEV_SEQ_ALL` is enabled.
 An [on/off replay with traces](../../logs/mana-proto-a/bpcomp1057-gods1519162/)
 isolates the lever and the first changed action on turn 3. The lever-on run
 uses 79,930 units versus 57,019 with it off. The candidate's q1 quality sample
-is complete; it is not ready to cherry-pick.
+is complete. A [budget sweep](../../logs/mana-proto-a/bpcomp1057-gods1519162/report.md)
+restores the exact turn-7 play digest with the lever on at 40 ms and above;
+the shipped Gods setting is 20 ms. This supports a finite-budget displacement,
+though the precise search decision remains unresolved. It is not ready to
+cherry-pick.
 
 ## CPU and decision path
 

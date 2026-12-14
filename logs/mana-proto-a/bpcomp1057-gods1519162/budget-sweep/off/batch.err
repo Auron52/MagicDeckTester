@@ -1,0 +1,25 @@
+box_lane: 05:04 running on 2 slot(s), MTG_RSS_CAP_GB=16: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1 --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/gods_budget/off/manifest.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/gods_budget/off/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] off__Gods_1519162_b20 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Gods
+[play] off__Gods_1519162_b40 depth=6 budget=40ms source=value_play(depth)+cli(budget) provider=Gods
+[play] off__Gods_1519162_b80 depth=6 budget=80ms source=value_play(depth)+cli(budget) provider=Gods
+[play] off__Gods_1519162_b160 depth=6 budget=160ms source=value_play(depth)+cli(budget) provider=Gods
+[play] off__Gods_1519162_b320 depth=6 budget=320ms source=value_play(depth)+cli(budget) provider=Gods
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=16.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=off__Gods_1519162_b160 gi=0 seed=1519162 lever=0 binds=525 reads=403778 game_ns=41181752776 ggi=1519162 wt=7 fp=3799501953842217997 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[goldfish] SLOW-GAME 44004ms  job=off__Gods_1519162_b160 gi=1519162 wt=7 units=242897  repro: --seed 1519162 --game-index 1519162 --games 1
+[mana-play] job=off__Gods_1519162_b320 gi=0 seed=1519162 lever=0 binds=726 reads=667894 game_ns=58688027119 ggi=1519162 wt=7 fp=3799501953842217997 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[goldfish] SLOW-GAME 63175ms  job=off__Gods_1519162_b320 gi=1519162 wt=7 units=386415  repro: --seed 1519162 --game-index 1519162 --games 1
+[mana-play] job=off__Gods_1519162_b80 gi=0 seed=1519162 lever=0 binds=1566 reads=274806 game_ns=29999307859 ggi=1519162 wt=7 fp=3799501953842217997 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[goldfish] SLOW-GAME 31978ms  job=off__Gods_1519162_b80 gi=1519162 wt=7 units=161289  repro: --seed 1519162 --game-index 1519162 --games 1
+[mana-play] job=off__Gods_1519162_b20 gi=0 seed=1519162 lever=0 binds=952 reads=105547 game_ns=11923170903 ggi=1519162 wt=7 fp=3799501953842217997 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=off__Gods_1519162_b40 gi=0 seed=1519162 lever=0 binds=2502 reads=214895 game_ns=26493393396 ggi=1519162 wt=7 fp=3799501953842217997 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[batch] heartbeat: 0/2 workers busy (0%)  slowest 0.02h off__Gods_1519162_b320 gi=1519162  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/16M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=72 win_stores=8 nowin_stores=12032 widened=1846 full_refusals=0
+[game-line-cache] win_hits=76 nowin_hits=12073 stores=14091 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=2835 cur_hits=756 prev_hits=68
+[rollout-game-cache] lookups=5022 hits=12 win_hits=5 stores=9736 full_refusals=0
+[enum-memo] hits=0 misses=20092 clears=0
+[solve-memo] hits=7841 misses=33660 clears=0
+[leaf-eval] published=18771 ties=14881 flips=74 life-equal-ties=14744

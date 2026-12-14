@@ -1,5 +1,50 @@
 # Mana prototype A: Codex continuation — 2026-12-14 04:27 UTC
 
+## Current update — 2026-12-14 05:08 UTC
+
+The 04:27 job and action lists below are retained as history; this section
+supersedes them. The private prototype branch remains the only branch changed.
+No source, shared defaults, ground truth, clean-deck ledger or references have
+changed. The frozen i137 source tree and binary SHA below remain authoritative.
+
+- `fresh1055` and `fresh1057` both finished with engine/analyzer exit 0 and
+  complete 69-deck × 1,000-seed-per-arm artifacts. Their archives are at
+  `logs/mana-proto-a/fresh1055-complete/` and `fresh1057-complete/`.
+  Fresh1055's four later games all recover at d8/b0; its Hinata tail changed
+  neither win turn nor digest. Fresh1057's sole later game also recovers at
+  d8/b0. All nine fresh1055 and seven fresh1057 forecast-divergence seeds
+  appear in both arms.
+- Seven complete fresh populations (7,000 seeds per arm per deck) pool to
+  **8 better / 59 tied / 2 worse decks**: NivMizzetCombo +1 and JumboCactuar
+  +2 summed paired turns. Historical mixed-binary A/original thread CPU ratio
+  is 1.070666. The updated decision memo is
+  `docs/design/mana-proto-a-validation-status-2026-12-14.md`.
+- The candidate's q1 sample finished all 880 identical jobs versus i137
+  `fresh1049` (4,400 games per arm). Exact comparison and reproducer are in
+  `logs/mana-proto-a/bpcomp1057-q1/`. Candidate improves EDF 1519426 in both
+  arms and 1519700 in A, but worsens Gods 1519162 in both arms. Deterministic
+  work rises 7.4% per arm; measured job CPU rises 23.5% pooled with census
+  logging and differing concurrent load, so that CPU ratio is provisional.
+  A focused Gods budget sweep shows the lever-on T8 at the shipped 20 ms
+  becomes the same T7 play digest as lever-off from 40 ms onward. This supports
+  finite-budget displacement. The exact search decision remains unresolved;
+  **do not cherry-pick candidate bpc1**.
+- `fresh1059` is the only live big population, on seeds 1523000–1523999 with
+  frozen i137, 28 workers, 30 GB cap. Driver PID 426108, heavy wrapper 426159,
+  engine PID 426170, log `S8/fresh1059.log`, batch `S8/fresh1059/`. At 05:08
+  UTC, about 2,908/13,800 job results were written; the process is healthy.
+  Its launcher `S8/launch1059.sh` retries an RSS-137 exit (up to three 20-worker
+  resumes), then runs `analyze1017.py` and writes `final rc=` to the log.
+
+Next: keep fresh1059 running, then verify terminal status, archive the same
+six artifacts plus wall, classify FDs by arm, replay every later game at d8/b0,
+and update/push the private branch. Diagnose the candidate's 20 ms Gods
+selection before any cherry-pick or full-population gate. The strict adoption
+bar still fails on NivMizzetCombo and JumboCactuar; preserve useful candidate
+lines when addressing finite-budget losses. `python3 scripts/check_references_safe.py`
+must pass at session close. The candidate worktree is separate and its q1
+process has exited; no candidate source has been edited in this continuation.
+
 Continue the active goal from
 [`handoff-mana-redesign-to-codex-2026-12-14.md`](handoff-mana-redesign-to-codex-2026-12-14.md).
 The user's latest instructions are, verbatim: “Please pick up from
@@ -26,7 +71,7 @@ ledger, cancel long runs, or touch references.**
   `7b9a54c5571f1154517ce05ada0b71111dcadb6e6f4ee8af71eaf4459f356cc0`.
   Do not edit or cherry-pick that worktree while its owner/sample is live.
 
-## Live jobs: inspect authoritative state first
+## Historical 04:27 jobs
 
 1. **fresh1055** i137 population, 69 decks × 1,000 seeds per arm,
    1521000–1521999. Driver PID 355413, engine PID 355481, log
@@ -89,7 +134,7 @@ active goal supplies ongoing continuations.
   earlier in this continuation and again at 04:42 UTC after this handoff was
   committed. No references have been touched.
 
-## Next actions
+## Historical 04:27 next actions
 
 1. Wait on the three live jobs without cancelling or restarting them. Keep
    the big-run slot busy under the CLAUDE.md tail exception, but do not start

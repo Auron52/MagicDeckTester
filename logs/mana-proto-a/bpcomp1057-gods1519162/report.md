@@ -37,3 +37,27 @@ same 7/8 outcome. The trace shows City of Brass plus Faithless Looting is
 considered in both modes; this print-only output does not expose a final
 per-plan selection score, so the reason it is passed over with the lever on
 remains unresolved. The play configuration is depth 6, budget 20 ms.
+
+## Budget sweep
+
+A follow-up ran the same original-arm seed with `MTG_BP_DEV_SEQ_ALL=0/1`,
+the profile's depth 6, and explicit budgets from 20 to 320 ms. Both runs used
+the same candidate binary, two small-lane slots, `MTG_MANA_SOLVER_PLAY_STATS=1`
+and `MTG_DUMP_UNITS=1`, without the composite census flag. Complete manifests,
+batch streams and per-game `.wins`/`.units` are under `budget-sweep/`.
+
+| Budget | Lever off turn | Lever on turn | Off units | On units |
+|---:|---:|---:|---:|---:|
+| 20 ms | 7 | 8 | 57,019 | 79,930 |
+| 40 ms | 7 | 7 | 110,809 | 125,910 |
+| 80 ms | 7 | 7 | 161,289 | 187,142 |
+| 160 ms | 7 | 7 | 242,897 | 331,426 |
+| 320 ms | 7 | 7 | 386,415 | 496,103 |
+
+At 40 ms and above, both modes have the same per-game play digest,
+`acc05fecc262009e`, as lever-off at 20 ms. Lever-on at 20 ms retains the
+later `52fbf903f45d52f8` line. No run emitted `[fd-diverge]`. This supports
+finite-budget displacement of the earlier line: more budget restores it.
+The exact point in the search where the added composite work displaces that
+line remains to be located. The shipped Gods play budget is 20 ms, so the
+candidate still fails the play-settings quality check.
