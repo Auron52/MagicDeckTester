@@ -1,5 +1,5 @@
 {
- "utc": "2026-12-14T15:47:44.936883+00:00",
+ "utc": "2026-12-14T15:49:18.491439+00:00",
  "status": "READ_ONLY_PRIORITY_ASSESSMENT_NO_RUN_CHANGE",
  "banked": 20,
  "required_jobs": 246,
@@ -321,48 +321,48 @@
   "157179": {
    "before": {
     "state": "R",
-    "cpu_ticks": 162613
+    "cpu_ticks": 171968
    },
    "after": {
     "state": "R",
-    "cpu_ticks": 162813
+    "cpu_ticks": 172168
    },
    "cpu_seconds_delta": 2.0,
-   "total_cpu_seconds": 1628.13
+   "total_cpu_seconds": 1721.68
   },
   "157180": {
    "before": {
     "state": "R",
-    "cpu_ticks": 162615
+    "cpu_ticks": 171971
    },
    "after": {
     "state": "R",
-    "cpu_ticks": 162815
+    "cpu_ticks": 172171
    },
    "cpu_seconds_delta": 2.0,
-   "total_cpu_seconds": 1628.15
+   "total_cpu_seconds": 1721.71
   },
   "157181": {
    "before": {
     "state": "R",
-    "cpu_ticks": 162609
+    "cpu_ticks": 171964
    },
    "after": {
     "state": "R",
-    "cpu_ticks": 162809
+    "cpu_ticks": 172164
    },
    "cpu_seconds_delta": 2.0,
-   "total_cpu_seconds": 1628.09
+   "total_cpu_seconds": 1721.64
   }
  },
  "live_memory": {
-  "utc": "2026-12-14T15:47:44.202334+00:00",
+  "utc": "2026-12-14T15:49:18.235644+00:00",
   "pid": 157167,
-  "rss_kib": 1636512,
+  "rss_kib": 1568032,
   "swap_kib": 0,
-  "committed_kib": 1636512,
-  "host_available_kib": 17429716,
-  "host_swap_free_kib": 24619592
+  "committed_kib": 1568032,
+  "host_available_kib": 14746748,
+  "host_swap_free_kib": 24619600
  },
  "limits": "No d8 time/work caps, no automatic stop/retry, process/source unchanged; early rows cannot bound remainder",
  "assessment": "Three workers actively consume CPU; no hang/starvation inferred. D8 remains a recovery diagnostic and cannot repair heldout+13 or zero folded duplicates/positive branching. Digest-only proof supplies recovery outcome rather than full action-line diagnosis. If artifact priority supersedes this still-incomplete diagnostic after root PGO, intentional retirement can preserve all banked prefix/indices as INCOMPLETE rather than failure; no stop authorized/performed by this audit."

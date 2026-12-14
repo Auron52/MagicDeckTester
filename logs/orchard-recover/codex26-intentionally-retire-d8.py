@@ -1,0 +1,37 @@
+"""Explicit-only priority retirement. --preflight never signals; no timers/retry/launch."""
+import argparse,datetime,hashlib,importlib.util,json,os,select,signal
+from pathlib import Path
+S=Path('/workspaces/MagicDeckTester/build/scratch/claude-orchard');Q=S/'codex25-validation-review';D=S/'codex26-d8-all-slower'
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def identity(pid):
+ p=Path('/proc')/str(pid);stat=(p/'stat').read_text().split(') ',1)[1].split()
+ return {'pid':pid,'start_ticks':int(stat[19]),'command':(p/'cmdline').read_bytes().decode().strip('\0').split('\0')}
+def preflight():
+ spec=importlib.util.spec_from_file_location('approved_d8',Q/'followups-d8-all-slower.py');f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f);f.check_prerequisites('d8')
+ startup=json.loads((S/'codex26-d8-all-slower-actual-startup.json').read_text())['actual_processes']
+ expected={'guard':startup['d8_all_slower_launcher'],'engine':startup['d8_all_slower_engine']};actual={}
+ for name,want in expected.items():
+  a=identity(want['pid']);assert a['start_ticks']==want['start_ticks'];assert ' '.join(a['command'])+' '==want['command'];actual[name]=a
+ meta=json.loads((D/'provenance.json').read_text());assert actual['engine']['command']==meta['command']
+ assert meta['source']==f.SRC and meta['binary_sha256']==f.HASHES['candidate']
+ assert sha(D/'manifest.json')==sha(S/'codex26-d8-all-slower.json')=='568aeb1eefde6fb948fcc2acf2e719cc46031b12fe499c04d91458a6cbd1ac23'
+ assert not(D/'DONE').exists() and not(D/'guard-stop.json').exists() and not(D/'monitor-error.json').exists()
+ return f,actual
+if __name__=='__main__':
+ parser=argparse.ArgumentParser();mode=parser.add_mutually_exclusive_group(required=True);mode.add_argument('--preflight',action='store_true');mode.add_argument('--retire',action='store_true');args=parser.parse_args()
+ f,actual=preflight()
+ if args.preflight:
+  print(json.dumps({'status':'INTENTIONAL_RETIREMENT_PREFLIGHT_ONLY_NO_SIGNAL','identities':actual}));raise SystemExit(0)
+ # This file is created only in response to root's actual post-PGO stop direction.
+ authpath=S/'codex26-d8-intentional-retirement-authorization.json';auth=json.loads(authpath.read_text())
+ assert auth['approved'] is True and auth['authority']=='/root' and auth['stage']=='codex26-d8-all-slower'
+ assert auth['classification']=='INCOMPLETE_NOT_A_RECOVERY_FAILURE' and auth['identities']==actual
+ assert auth['after_pgo_terminal_direction'] is True and auth['root_message']
+ assert not(S/'codex26-d8-intentional-retirement-decision.json').exists(),'No duplicate priority stop'
+ engine=actual['engine'];fd=os.pidfd_open(engine['pid']);poll=select.poll();poll.register(fd,select.POLLIN);assert not poll.poll(0)
+ # Recheck after acquiring the pidfd; never target a reused or different process.
+ assert identity(engine['pid'])==engine
+ decision={'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'classification':'INCOMPLETE_NOT_A_RECOVERY_FAILURE','reason':'Root-directed artifact priority; optional recovery cannot waive independent quality/branch blockers','authority_sha256':sha(authpath),'identities':actual,'signal_scope':'ONLY exact engine pidfd SIGTERM; guard/waiter remain to reap and preserve','manifest_sha256':sha(D/'manifest.json'),'requirements_sha256':sha(S/'codex26-d8-all-slower-requirements.json'),'source':f.SRC,'binary_sha256':f.HASHES['candidate'],'pass_d8':None,'complete':False,'automatic_retry':False}
+ f.guard.write_json(S/'codex26-d8-intentional-retirement-decision.json',decision)
+ signal.pidfd_send_signal(fd,signal.SIGTERM);os.close(fd)
+ print(json.dumps(decision));print('INTENTIONAL_ENGINE_ONLY_RETIREMENT_SIGNAL_SENT; await exact existing guard waiter, preserve bank, no full comparator on prefix')

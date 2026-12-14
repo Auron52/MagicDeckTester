@@ -1,0 +1,20 @@
+{
+ "status": "PREPARED_ONLY_NO_SIGNAL_NO_AUTOMATIC_STOP",
+ "script_sha256": "90cde1c656034b217c373ca22dee0b8125598cd5a8f569d4f98c8d875e9b3fd0",
+ "command_now": "python3 Q/intentionally-retire-d8.py --preflight",
+ "future_command_only_after_actual_root_direction": "python3 Q/intentionally-retire-d8.py --retire",
+ "authorization_path": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-intentional-retirement-authorization.json",
+ "authorization_exists": false,
+ "guard": {
+  "pid": 156917,
+  "start_ticks": 71239799
+ },
+ "engine": {
+  "pid": 157167,
+  "start_ticks": 71240451
+ },
+ "signal_scope": "ONLY exact engine pidfd SIGTERM; guard/waiter kept to reap normally",
+ "classification": "INCOMPLETE_NOT_A_RECOVERY_FAILURE",
+ "normal_comparator_on_prefix": "FORBIDDEN; pass_d8 null, complete false",
+ "after_signal": "Await exact86; run stopped-bank integrity audit + verify frozen pins; preserve current manifests/requirements/all refs/prefix; reportnoresourceguard/noqualitypass; no auto run/retry/optimization"
+}
