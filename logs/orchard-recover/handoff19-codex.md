@@ -1,0 +1,198 @@
+# H/S owner5 urgent context handoff19 — 2026-12-14 14:26 UTC
+
+Objective remains ACTIVE and unfinished: complete original frozen H/S Orchard
+correctness validation, strict quality union/score, fresh attributed census and
+EVERY searched-slower d8/b0 proof. No completion/adoption/GT/landing claim.
+Root explicitly accepts urgent handoff/release now; owner5 goal usage375345 at
+14:24 after150769 at14:07: idle waiter turns consumed context unexpectedly. Do
+not resume owner5 for more sampling. Fresh SAME-TYPE Codex HS6 must take over;
+root stays active and continuously watches the run until that replacement.
+
+## Exclusive ownership release and protected live work
+
+Owner5 releases sole H/S ownership to ROOT now after this checkpoint/push.
+Root will assign HS6 and verify its goal/timers/standby/waiter before retiring
+old facilities. Own tree ONLY /workspaces/MagicDeckTester/.claude/worktrees/
+orchard-recover-claude, branchwip/orchard-recover-claude. PRIMARY/viewer/Triple/
+rootbroadtrees and CG belong to others. No source/card/deck/GT/reference changes.
+Read CLAUDE/AGENTS, applicable authoritative skills, fullhandoff18 and this file.
+
+S=/workspaces/MagicDeckTester/build/scratch/claude-orchard.
+Frozen source407fe5c34a3f380e7aff756bad08d78589b62728; immutable
+S/mtg-codex23-pgo SHA256
+5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7.
+Allsource/binary/67oldarchive/13runtimepins reverified14:24:31; no drift.
+
+R5 guard122015 and engine122053 ARE LIVE. DO NOT CANCEL, duplicate, relaunch,
+change current source/flags/script/manifest/guards or touch prior archives.
+Approved command from ownW: S/mtg-codex23-pgo --batch
+S/codex25-validation-r5/manifest.json --resume --threads 3 --game-log-dir
+S/codex25-validation-r5/w. Exact guard launcher python3
+S/codex25-validation-review/run_guarded.py --launch, started13:59:25; engine
+admitted13:59:27. Actual REUSED300/3, jemallocmaps, noMALLOC_CONF/full32CPUchild
+verified13:59:29. THREEworkers is measured memory exception; all32CPU-derived
+budgets/defaultcaches unchanged. Same56jobs22870games, originaljobobjects/flags.
+Native/soundfoldsON, lossyOFF. Root approval tracked codex25-r5-root-authorization.
+
+Root replacement exactguard pidfd waiter135909/session20874/activeobserver438
+ALREADY VERIFIED READY14:25:19, watching122015/engine122053. Root timers4019788/
+observer418 and sharedbackup remainactive. Thus no gap when owner5's attached
+waiters end. Existing owncompletion122014/session44704/observer28 remains until
+hostretirement. Startup/first10mwatch121980/session95961/observer27 NORMAL0.
+Actual10m AND20m engine heartbeats3/3busy(100%); never infer normal completion.
+
+Own detached30m119602 (next14:53:08) and separate2h119603 (next15:53:08), script
+S/codex23-owner-timer.py, logs codex23-owner5-{30m,2h}.jsonl. Actual14:23:08fire
+deliveredviaactiveobserver6/session91102 and audited14:24:31; preserve until
+root/newowner verifies replacements. Dynamicregistry S/codex23-active-jobs.json.
+Shared SAME-TYPE /root/continuity_backup acknowledged coverage/access; actual
+14:18:58 fire confirmed allownersactive, exactR5/timers/viewer/rootchain alive.
+Shared4095203/observer2/session71843/PID24160; next14:43:57/separate15:07.
+No recursive backup. Detached jobs do not guarantee closed-host wakeup. Root
+remains active. New owner must maintain verified active-turn observers.
+
+Resource guard unchanged: childaggregate RSS+swap14GiB; internalRSS18GiB;
+hostswapreserve8GiB, available1GiB twice; admission16GiBavailable/10GiBswap;
+2s exactpidfd failclosed; BIGlock releases on memorywait. LD_PRELOAD exact
+jemalloc.so.2, noMALLOC_CONF. Guard source SHA4514da20cb989cee979d7a0d70c572309a8c1a28cf88ffbe2b0aa9a560ecdcfa;
+remainingmanifest f3d05ff0c97083a7b62afff5e43e252d7df398a4b4f293e5d4ee7c96d7947b2d;
+audit396ad3b0cb01a66e4afb30c7ac02424ec9feb18f3d450d6f5a301654226a0eba.
+Current14:24memory1284348KiB/swap0, peak13993720KiB (~13.35GiB). Healthy
+hostavailable16258184KiB/swapfree24619000KiB. No guardstop/result yet.
+
+## Audited progress, no ETA from first heavy jobs
+
+Last full livecoverage audit14:21:07 trackedcodex25-r5-progress-1420.json:
+- Prior6wholejobs675 + R5threewholejobs250 =9wholejobs925. R5jobs Hinata ns150,
+  2HGpay75 and2HGsmoke25. Fullwins uniqueindices, turns, receiptplayed/average/
+  aggregateFNVdigest allverified. Additional256 checksum-valid uniquepartial
+  records EXCLUDINGrecords already counted in wholejobs. Thus1181banked original
+  job/indexpairs,22364unbanked. NetR5newbank206 over300resumed. LIVEONLY.
+-53jobreductions/22620fulljobgames remain (256prefills included). Ofunbanked,
+  20000d0: Hinata10000/Stuffy10000; searched2364: Hinata d5/b30 normal144 +
+  2HG75, Stuffy d6/b20 normal1000+2HG400, d3/b10 Hinata425/Stuffy300,
+  b0backstops20. Exactpergroupjobcounts inJSON. No naive elapsed projection.
+-20mheartbeat3/3busy, slowestHinatasmoke gi24~0.33h; two otherinflight were
+  Hinataregression s2002 gi72/123. Nextactual heartbeat~14:29:27. Do not add an
+  extra pollingloop. Use completionwaiter/timers and inspect materialreceipts.
+
+R4 remains terminalguardstop rc-15/peak14742440KiB, not quality PASS. Preserved
+300/3partials74pay149ns77smoke included297original+3new. All earlier archives
+and sixpriorwholejobs675 retained. Four-normalgame allocator diagnostic passed
+identical turns/digests/units, but jemalloc does NOT fix measuredlivepeak.
+Oldb17 vanished UNKNOWN_IDE_SESSION_LOSS: never restart it for a receipt.
+Standaloneunits4913cases3861832assertions/focused11/1043/official3PGOstages PASS
+are historical; no newqualityadoption follows. Preserve orchard-old/mtg-old.
+
+## Exact next stages — apparatus approved, prerequisites still unmet
+
+1. Await exact R5 guard122015 normalterminal. Need engineDONE0, result rc0,
+   notguarded, allocator/resumeverified AND POSTRUN_FROZEN_INPUTS_VERIFIED.
+   Guard rechecks source/binary/manifest/cards/deck/profile/sidecarhash+stat+
+   siblingpresence/archives beforeANDafternormalchild. On guardstop preserve
+   terminalbankaudit and return to root; NO automatic resourceguardretry.
+2. Q=S/codex25-validation-review. Run reviewed draft Q/assemble.py only after
+   normalchild: strictdisjoint original62jobs23545physicaljob/indexpairs from
+   prior6whole675 + normalremaining56. Only historical unscored Hinata
+   regressiond3s30001gi1 abandonment allowed. D=S/codex25-validation-complete.
+   AssemblerSHA8e38c5041ae9e99d970426c55a838c56965923dd3c9130792451cdde83b11564.
+3. python3 S/compare_codex22.py D/w S/codex22-old-ho/w and python3
+   S/compare_codex22_tier.py D/w. ReviewALLheldout base-old perdeck net<=0 AND
+   turnsum<=0 (+1fails), save/inspect allslower JSONs. Their22named outputpaths
+   were absent at14:03, do not overwrite oldartifacts if that changes. NoGTaccept.
+4. ONLYafter R5normal+strictunion/comparisonsreviewed, census via approved
+   python3 Q/followups.py census --launch. ExactscriptSHA
+   ad82b4cc50695bb4c4874880a866981448e47a31746a28a904c4bdea980401d7,
+   followup-audit142cbd74b09598c16a6c889b9f0b805178a2097c9c466d53ddf2285a42f27e81,
+   importedguard4514da20... rootconditionallyAPPROVED, tracked authorization
+   codex25-followups-root-authorization.json. Same3workers/full32affinity/
+   allguards/reserves. Minimum8freshprocesses=2decks×old/base/nr/ns because
+   frozen process-globalbranch/foldcounters printonce; perjobflags poolplay but
+   cannotattributecounters. Eachprocess poolsall17Hinata/13Stuffy games,
+   total120games/30physical. NO prefills. Eachchildexactcompletionthread,
+   actualenvMTG_+LD_PRELOAD/MALLOC_CONF==intendedprovenance, allocatorhash/maps,
+   candidateANDoldruntimepins before/afternormal, BIGreleasedonEVERYmemorywait.
+   Fullrationale trackedcodex25-census-process-attribution.md. Rootinspected
+   actualsourcecounterproof and serialattributionexception. Noavoidablewaves.
+5. Normalcensus+strictcomparator python3 S/compare_codex22_census.py creates
+   THIRDfreshslowerJSON. Then python3 S/prepare_codex22_d8.py consumesALLTHREE,
+   exactuniquephysicalsearchedslower requirements current-source d8/b0/
+   ignoreprofile/noabandonment/turn<=minimumreferencealias. Approved
+   python3 Q/followups.py d8 --launch afterrequirements; sameguards, resume
+   FIRSTlaunch, nooldprefills; python3 S/compare_codex22_d8.py mustPASSALL.
+   Arm/verify fresh exactlaunchercompletion and owntimers beforeeachlongstage;
+   perprocess internalwaiter alsoexists. Old32worker unguardedlaunchers MUSTNOT
+   rununchanged. No adopted/GT/sharedlanding claims untilallgates, including
+   no-extra-branches target. Rootowns combinedTripleforeigncontext/nativepriority
+   sourcefieldguards. No source/flags/cache/window/quality/scope shortcuts.
+
+Only privatewip checkpointpush authorized; no directsharedpush/rebase. Root's
+viewer110960 PRIMARY8081 and allreferences protected. Rootproductionrepair
+519e17078 / baselineMerfolk500 normal14:16:44, candidate500 progressing; do not
+cancel or claim itsnonwinclassification. Rootmayuse smalllane; no generation/
+wallscout concurrently with current BIG. Anygenerationfallback is ROOT-owned,
+not thisH/S task. First finish existingnormalquality evidence.
+
+## Reference safety and current transition
+
+Owner4alltree209scan PASS0 at13:54. Owner5 started required fresh globalreference
+scan duringurgenttransition, detached wrapper PID 136517 via
+python3 S/codex25-handoff19-refscan.py; actualcheckerPID file
+S/codex25-handoff19-refscan-engine.pid; output S/codex25-handoff19-refscan.out;
+completion S/codex25-handoff19-refscan.DONE. ROOTremainsactive and mustobserve
+normalcompletion/protectanythinglisted; this scan never cancels/editsreferences.
+Never delete/move/revert references or remove/prune anyworktree. Exactcurrent
+trackedfiles fromowner5 are handoff18/19 andcodex25 apparatus/receipts only.
+
+## Full carried USER rulings, verbatim
+
+## (3) USER rulings, verbatim (carried from handoff8/handoff9 and this session's brief)
+
+- "We should not be accepting Hinata and Stuffy being slower..."
+- "There is no logical reason for them to be slower. For creature giving we need to go through the results in detail
+  as well as I don't want it to be slower except where it specifically required the creature generated before the
+  upkeep in the original. (there was no way to get 3 creatures for the opponent before that)"
+- "Maybe the better way for Creature Giving would be to do an incremental change to the original to make it the
+  beginning of the main phase."
+- "And then work from there to change it to the final result."
+- "That way the change should show no slowdown when going from beginning of main -> on tap and we can isolate the
+  justified losses."
+- "I don't think we should see any changes like that from Stuffy or Hinata, though. Let me know if you see anything
+  different and we can discuss further."
+- "I think this is still fine because: If we need the mana in main 1 we create the token then. If we don't we create it
+  at the beginning of main 2, since all of our sweepers (that care about opponent creatures) are cast there."
+- "Yes, but if that is the case it is still a defect. It means we aren't properly ordering those things. The token
+  should be created before we cast and pay for the costs."
+- "If the spells were instants it would be possible to cast in response to the trigger, but magic doesn't allow
+  sorceries to be cast before the trigger goes off and the creature is present. So it is actually an invalid line."
+- "(to pay the higher cost for Blasphemous Act)"
+- "Okay, nevermind, you are right that it can be tapped to pay and end up with the sorcery cast under the trigger.
+  However, it is also correct that we wouldn't choose that as it simply wastes mana."
+- "+1 is not neutral. 0 is neutral."
+- 2026-12-13: "Possibly, but we should still tap orchards before the end of turn when goldfishing with these decks."
+- 2026-12-13: "That's a maybe from me. Ideally these changes don't require extra branches, so I'm a bit dubious. A
+  small amount of extra CPU is likely expected, though."
+- Brief (carried): target NO extra branches vs pre-Coin; budget-only recoveries are not an acceptable end state; a d0
+  game is justified only if no legal ordering reaches the pre-Coin outcome (list with proof). Adoption bar: every slower
+  game recovers at d8 b0 AND each deck's aggregate is net <= 0 vs pre-Coin.
+- Parent brief (carried): mana floated from a pre-cast Orchard tap stays in the pool through the phase, and the Orchard
+  makes any colour.
+- Parent rulings (carried from handoff8): 1. Greedy-only changes move order only: keep default ON; scope only if valid
+  only for Hinata. 2. FLAT_FOLD / PROMOTE / FILTER_EXACT_FEED clean only if net <= 0 on held-out seeds for EVERY deck that
+  moves. 3. Filter-land payer: A/B per filter deck; do not accept GT. 4. Branching is the USER's central test; each fold
+  default ON with VERIFY, unit test, census. 5. Then d8 b0, justified losses, unit tests. CG d0 belongs to the CG agent.
+  6. The tier is the ONE big process: full threads (nproc), MTG_RSS_CAP_GB=18; lane jobs wait for it. 7. Reuse
+  wip/cg-orchard-claude's OrchardTapFloatsAnyColour rather than a second implementation; make the twin fold and the
+  symmetry fold compose; never edit that branch's worktree.
+- This session's brief (from the parent): review the fix's shape (general, keyed on cards.json parameters, never a
+  card name; greedy only beyond the horizon / d0 runner); PROMOTE default is USER-owned (report, do not adopt); other
+  decks byte-identical unless the general version moves them; every remaining slower game recovers at d8 b0.
+
+
+Additionalbindingverbatim: "I give you authority to do what is most appropriate here";
+"whatever the parent agent is should spawn the same type of agents to do the play sweep";
+"we shouldn't handoff at 150K or the context will run out too quickly. It's even okay if we end up a bit above 250K, but the idea is to ensure we generally end somewhere in the 250-350 range and never go above 400K. That is why I chose 250K."
+
+Newowner trigger~250K, finish concretecurrentstep andhandoff250–350K, never400K;
+watch usage BEFORE idlewaitturns consume another largecontext. No repeatedidle
+sampling. Rootexplicitlyordered owner5 stopafterthisprivatecheckpoint/release.

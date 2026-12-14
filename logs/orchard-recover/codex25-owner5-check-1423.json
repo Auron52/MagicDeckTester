@@ -1,0 +1,96 @@
+{
+ "utc": "2026-12-14T14:24:31.768404+00:00",
+ "fire": {
+  "utc": "2026-12-14T14:23:08.189662+00:00",
+  "kind": "STATUS_FIRE",
+  "pid": 119602,
+  "interval_seconds": 1800,
+  "jobs": {
+   "owner5_30m_timer": {
+    "pid": 119602,
+    "state": "R"
+   },
+   "owner5_2h_timer": {
+    "pid": 119603,
+    "state": "S"
+   },
+   "validation_r5_guard": {
+    "pid": 122015,
+    "state": "S"
+   },
+   "validation_r5_waiter": {
+    "pid": 122014,
+    "state": "S"
+   },
+   "validation_r5_engine": {
+    "pid": 122053,
+    "state": "S"
+   }
+  },
+  "units_status": "DONE rc=0 Mon Dec 14 06:42:41 UTC 2026",
+  "pgo_status": "DONE rc=0 Mon Dec 14 10:58:14 UTC 2026",
+  "old_ho_status": "DONE rc=0 Mon Dec 14 10:24:10 UTC 2026",
+  "validation_status": "2026-12-14T11:10:29.772764+00:00 DONE rc=137",
+  "validation_runner_status": "2026-12-14T11:10:29.276486+00:00 DONE rc=137",
+  "validation_resume_status": "2026-12-14T11:22:06.041182+00:00 DONE rc=137",
+  "validation_resume2_status": "2026-12-14T11:36:03.381285+00:00 DONE rc=-15",
+  "validation_resume3_status": "2026-12-14T11:57:41.838584+00:00 DONE rc=-15",
+  "memory_chain_status": "2026-12-14T13:20:31.932379+00:00 BOTH_NORMAL_COMPLETE; exact played/digest/units check pending",
+  "memory_probe_status": "{\"utc\": \"2026-12-14T13:20:31.919490+00:00\", \"kind\": \"DONE\", \"rc\": 0, \"peak_committed_kib\": 3578880, \"heap_profiles\": 0}",
+  "memory_comparison_status": "FOUR_NORMAL_MATCHED_PHYSICAL_GAMES; receipts/wins/units equal; diagnostic only",
+  "root_gate_status": "PASS full_smoke observed13:40:28; authoritative root READY_TO_LAND13:40:48; R4 conditional authority satisfied",
+  "validation_r4_status": "2026-12-14T13:47:08.891588+00:00 DONE rc=-15",
+  "validation_r5_proposal_status": "PROPOSAL_PREFLIGHT_PASS_NO_LAUNCH; root review required; no engine or BIG queue",
+  "validation_r5_status": "2026-12-14T13:59:29.049144+00:00 JEMALLOC_MAPS_VERIFIED",
+  "validation_r5_firstheartbeat_status": "{\"utc\": \"2026-12-14T14:09:28.296403+00:00\", \"kind\": \"FIRST_ACTUAL_BATCH_HEARTBEAT\", \"guard\": 122015, \"engine\": 122053, \"line\": \"[batch] heartbeat: 3/3 workers busy (100%)  slowest 0.17h hinata_smoke_d5_s1001  [RUNNING] gi=24  rss=1.9G fsl=0M/0M(of 1605M) plan=984M/1003M(of 1003M)  -> logs/batch/heartbeat.txt\", \"startup_verified\": true}"
+ },
+ "ownership": "/root/orchard_hinata_stuffy_5 active sole owner; no takeover",
+ "frozen_inputs_verified": true,
+ "actual_engine_affinity": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31
+ ],
+ "memory": {
+  "utc": "2026-12-14T14:24:31.574028+00:00",
+  "pid": 122053,
+  "rss_kib": 1284348,
+  "swap_kib": 0,
+  "committed_kib": 1284348,
+  "host_available_kib": 16258184,
+  "host_swap_free_kib": 24619000,
+  "observed_peak_committed_kib": 13993720
+ },
+ "next_owner_check": "2026-12-14T14:53:08.187404+00:00",
+ "next_separate_2h_check": "2026-12-14T15:53:08.187404+00:00",
+ "next_action": "Await current exact-pidfd normal completion; no duplicate or automatic retry; approved followups only after all prerequisites"
+}

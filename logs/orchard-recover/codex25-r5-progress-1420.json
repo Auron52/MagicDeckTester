@@ -1,0 +1,214 @@
+{
+ "utc": "2026-12-14T14:21:07.632075+00:00",
+ "status": "LIVE_SNAPSHOT_ONLY_NOT_FULL_VALIDATION",
+ "whole_jobs_prior": 6,
+ "whole_games_prior": 675,
+ "whole_jobs_r5": 3,
+ "whole_games_r5": 250,
+ "whole_games_total": 925,
+ "incomplete_partial_records": 256,
+ "total_banked_physical": 1181,
+ "remaining_unbanked_physical": 22364,
+ "new_banked_since_r5_start": 206,
+ "remaining_job_reductions": 53,
+ "remaining_full_job_games": 22620,
+ "geometry": [
+  {
+   "deck": "hinata",
+   "heads": 1,
+   "depth": 0,
+   "budget_ms": 0,
+   "jobs": 10,
+   "games": 10000,
+   "banked_partial": 0,
+   "unbanked": 10000
+  },
+  {
+   "deck": "hinata",
+   "heads": 1,
+   "depth": 3,
+   "budget_ms": 0,
+   "jobs": 1,
+   "games": 5,
+   "banked_partial": 0,
+   "unbanked": 5
+  },
+  {
+   "deck": "hinata",
+   "heads": 1,
+   "depth": 3,
+   "budget_ms": 10,
+   "jobs": 6,
+   "games": 425,
+   "banked_partial": 0,
+   "unbanked": 425
+  },
+  {
+   "deck": "hinata",
+   "heads": 1,
+   "depth": 5,
+   "budget_ms": 0,
+   "jobs": 1,
+   "games": 5,
+   "banked_partial": 0,
+   "unbanked": 5
+  },
+  {
+   "deck": "hinata",
+   "heads": 1,
+   "depth": 5,
+   "budget_ms": 30,
+   "jobs": 3,
+   "games": 400,
+   "banked_partial": 256,
+   "unbanked": 144
+  },
+  {
+   "deck": "hinata",
+   "heads": 2,
+   "depth": 5,
+   "budget_ms": 30,
+   "jobs": 1,
+   "games": 75,
+   "banked_partial": 0,
+   "unbanked": 75
+  },
+  {
+   "deck": "stuffy",
+   "heads": 1,
+   "depth": 0,
+   "budget_ms": 0,
+   "jobs": 10,
+   "games": 10000,
+   "banked_partial": 0,
+   "unbanked": 10000
+  },
+  {
+   "deck": "stuffy",
+   "heads": 1,
+   "depth": 3,
+   "budget_ms": 0,
+   "jobs": 1,
+   "games": 5,
+   "banked_partial": 0,
+   "unbanked": 5
+  },
+  {
+   "deck": "stuffy",
+   "heads": 1,
+   "depth": 3,
+   "budget_ms": 10,
+   "jobs": 6,
+   "games": 300,
+   "banked_partial": 0,
+   "unbanked": 300
+  },
+  {
+   "deck": "stuffy",
+   "heads": 1,
+   "depth": 6,
+   "budget_ms": 0,
+   "jobs": 1,
+   "games": 5,
+   "banked_partial": 0,
+   "unbanked": 5
+  },
+  {
+   "deck": "stuffy",
+   "heads": 1,
+   "depth": 6,
+   "budget_ms": 20,
+   "jobs": 7,
+   "games": 1000,
+   "banked_partial": 0,
+   "unbanked": 1000
+  },
+  {
+   "deck": "stuffy",
+   "heads": 2,
+   "depth": 6,
+   "budget_ms": 20,
+   "jobs": 6,
+   "games": 400,
+   "banked_partial": 0,
+   "unbanked": 400
+  }
+ ],
+ "whole_jobs": [
+  {
+   "name": "hinata_ho_d5_s7007__ns",
+   "games": 150,
+   "sha256": "b051d80560e4138be658e82be4824b5a6c331d7be33e676026c9a2cc0a5165f2",
+   "receipt": "hinata_ho_d5_s7007__ns: played=150 avg=5.4733 digest=947a75e517da31d8 ms=869903 units=15330665 cpu=209046"
+  },
+  {
+   "name": "hinata2hg_ho_d5_s7007__pay",
+   "games": 75,
+   "sha256": "a8122301ec5e73ebab647d53ec764975ccffc493e1851b70b6c967aebaa6ec77",
+   "receipt": "hinata2hg_ho_d5_s7007__pay: played=75 avg=5.3600 digest=927e28fee8842585 ms=549255 units=4580782 cpu=217950"
+  },
+  {
+   "name": "hinata2hg_smoke_d5_s1001",
+   "games": 25,
+   "sha256": "aa3634e4ba5bff015f01db99b243addc969dca518d8d90a8a3b284f376f6d986",
+   "receipt": "hinata2hg_smoke_d5_s1001: played=25 avg=5.2800 digest=9f0f11398d0ce00d ms=606034 units=1615303 cpu=605554"
+  }
+ ],
+ "partial_snapshots": [
+  {
+   "name": "hinata2hg_ho_d5_s7007__pay",
+   "rows": 75,
+   "whole_job_already_counted": true,
+   "torn_tail_excluded": 0,
+   "snapshot_sha256": "206a2745c6a89a9a03813bd875d6adf4eb7fc0842a4ea52029f8f1c31a0fdd59"
+  },
+  {
+   "name": "hinata2hg_smoke_d5_s1001",
+   "rows": 25,
+   "whole_job_already_counted": true,
+   "torn_tail_excluded": 0,
+   "snapshot_sha256": "dff39e699891e8d3faa52acd06415e9dd705b10ce51fa7e24ae1ef0241861a28"
+  },
+  {
+   "name": "hinata_ho_d5_s7007__ns",
+   "rows": 150,
+   "whole_job_already_counted": true,
+   "torn_tail_excluded": 0,
+   "snapshot_sha256": "195523061e62ce159639511b041fb42488536cc8e18ab784fae743f7b8c3d449"
+  },
+  {
+   "name": "hinata_regression_d5_s2002",
+   "rows": 149,
+   "whole_job_already_counted": false,
+   "torn_tail_excluded": 0,
+   "snapshot_sha256": "052cb27836cae6f984a13253e0be3141703bd2a7b7fde6b1b6d4355b4a8c12d5"
+  },
+  {
+   "name": "hinata_regression_d5_s3003",
+   "rows": 8,
+   "whole_job_already_counted": false,
+   "torn_tail_excluded": 0,
+   "snapshot_sha256": "818d77495bf006a9e6a44af38962e25b61705e5e0268641702d20c64a4605bc7"
+  },
+  {
+   "name": "hinata_smoke_d5_s1001",
+   "rows": 99,
+   "whole_job_already_counted": false,
+   "torn_tail_excluded": 0,
+   "snapshot_sha256": "98f5eef878ecd2e121f51aeb3dfa4c03aa4bc947e55bd75a599f4d1514e375d7"
+  }
+ ],
+ "latest_heartbeat": "[batch] heartbeat: 3/3 workers busy (100%)  slowest 0.33h hinata_smoke_d5_s1001  [RUNNING] gi=24  rss=2.0G fsl=0M/0M(of 1605M) plan=692M/1003M(of 1003M)  -> logs/batch/heartbeat.txt",
+ "inflight_snapshot": "# batch heartbeat -- slowest games (running games included, marked [RUNNING])\n# 3 in flight, 5 finished games retained (top 100 by duration)\n0.33 h  gi=24  hinata_smoke_d5_s1001  [RUNNING]\n0.15 h  gi=24  hinata2hg_smoke_d5_s1001\n0.09 h  gi=72  hinata_regression_d5_s2002  [RUNNING]\n0.06 h  gi=89  hinata_smoke_d5_s1001\n0.06 h  gi=14  hinata2hg_ho_d5_s7007__pay\n0.06 h  gi=129  hinata_ho_d5_s7007__ns\n0.06 h  gi=123  hinata_regression_d5_s2002  [RUNNING]\n0.03 h  gi=23  hinata_regression_d5_s2002\n",
+ "memory": {
+  "utc": "2026-12-14T14:21:07.511630+00:00",
+  "pid": 122053,
+  "rss_kib": 2115984,
+  "swap_kib": 0,
+  "committed_kib": 2115984,
+  "host_available_kib": 16420960,
+  "host_swap_free_kib": 24618976,
+  "observed_peak_committed_kib": 13993720
+ },
+ "cpu_census_scope": "Reused records have no completeCPU/census provenance; live physical coverage only"
+}

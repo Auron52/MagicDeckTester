@@ -204,3 +204,32 @@ Q/followups.py remains DRAFT, no census/d8launch. Threeworkers/fullaffinity with
 ## First actual R5 utilization receipt — 2026-12-14 14:09:28 UTC
 
 Actualengine stderrheartbeat3/3workersbusy(100%), slowest0.17h Hinatasmoke gi24. First10mstartupwatch121980/session95961/observer27 deliverednormal0 and retiredonlyitsregistryentry. Guard122015/engine122053/exactcompletion122014/session44704/observer28 plusowner119602/119603/observer6 continue. Fullfirstheartbeat and contemporaneousmemory/progress in codex25-r5-first-heartbeat.json. Thisproves actual10minutilization, NOT normalfullcompletion/quality/census.
+
+## Followup apparatus conditionally approved — 2026-12-14 14:11 UTC
+
+Root inspected actualfollowups.py SHAad82b4cc50695bb4c4874880a866981448e47a31746a28a904c4bdea980401d7, followup-audit142cbd74... and importedguard4514da20...; process-globalcounterattribution justifies minimum8freshprocesses withall17/13games pooledwithin. Allocatorhashchain and entirechildenvsubsetequality checked. CONDITIONALapparatusapproval: onlyafter R5normalcomplete, strictcomplete62jobs23545physicalunion assembled/audited andslower/heldoutcomparisonsreviewed; censusnormal+allthreefreshslowerfiles/d8requirementsbefore d8. Keep3workers/full32affinity/allguards; noautomaticresourceguardretry, noquality/adoptionverdict. Trackedcodex25-followups-root-authorization.json pins exactapproval. CurrentR5engine/waiter/timerscontinue, nofollowuplaunch. Rootproductionbuild123618/123631 remainsprotectedsmalllane.
+
+## Audited live coverage and remaining geometry — 2026-12-14 14:21:07 UTC
+
+Tracked codex25-r5-progress-1420.json verifies three current normal whole jobs:
+Hinata ns150, Hinata2HG pay75, Hinata2HG smoke25. Each wins file has full unique
+indices, valid turns, receipt played/average and FNV case digest equality. Prior
+six whole675 plus current three whole250 = nine whole925. Additional256 unique
+checksum-valid partial records (excluding records already in whole jobs) gives
+1,181 banked original job/index physical pairs,22,364 unbanked,206 NEW banked
+since R5 resumed300. This is LIVE SNAPSHOT ONLY, no terminal or quality verdict.
+
+53 job reductions remain,22,620 full-job games including256 partial prefills.
+20,000 remaining are d0 (Hinata10,000 + Stuffy10,000). Searched unbanked2,364:
+Hinata d5/b30 normal144 + 2HG75; Stuffy d6/b20 normal1,000 + 2HG400;
+d3/b10 Hinata425/Stuffy300; b0 backstops20. Exact job counts/depths/budgets and
+prefix snapshot hashes in the JSON. No ETA extrapolation from first heavy games.
+Actual20min heartbeat3/3 busy(100%); inflight snapshot Hinata smoke gi24 ~0.33h,
+regression s2002 gi72/123 ~0.09/0.06h. Current2115984KiB RSS+swap/swap0,
+peak13993720 unchanged. Hostavailable16420960KiB/swapfree24618976KiB. Guard,
+engine, completion observer and own timers remain active. Shared standby actual
+14:18:58 check confirms ownership/coverage, next14:43:57/separate15:07.
+
+## Actual owner timer check — 2026-12-14 14:23:08 UTC
+
+Own30m timer119602 fired and activeobserver6 delivered. Owner remainsactive/sole; exactguard122015/engine122053/completion122014 and119602/119603timers verifiedalive. Allfrozen source/binary/67archive/13runtime pins reverified; actualchild32CPUaffinity unchanged. NoR5result/guardstop yet; currentmemory evidence in trackedcodex25-owner5-check-1423.json. Nextown14:53:08; separate2h15:53:08. Continueexactcurrentbatch then eligibleapprovedstages. Proposalstatus text corrected from historicalprelaunch to actualapproved/launched; no approvedscript/audit/manifest change.

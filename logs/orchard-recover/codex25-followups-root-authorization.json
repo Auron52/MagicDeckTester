@@ -1,0 +1,19 @@
+{
+ "utc": "2026-12-14T14:10:54.780775+00:00",
+ "authority": "/root exact apparatus read and conditional approval",
+ "hashes": {
+  "followups.py": "ad82b4cc50695bb4c4874880a866981448e47a31746a28a904c4bdea980401d7",
+  "followup-audit.json": "142cbd74b09598c16a6c889b9f0b805178a2097c9c466d53ddf2285a42f27e81",
+  "run_guarded.py": "4514da20cb989cee979d7a0d70c572309a8c1a28cf88ffbe2b0aa9a560ecdcfa"
+ },
+ "census_process_geometry": "Minimum eight attributable process-global counter partitions; all17/13games pooled insideeach,3workers/full32affinity",
+ "prerequisites": [
+  "R5 normal complete",
+  "Strict complete-disjoint62jobs23545physicalunion audited",
+  "slower/heldoutcomparisons reviewed",
+  "Censusnormal+allthreefreshslowerJSONs+d8requirements befored8"
+ ],
+ "unchanged_guards": true,
+ "automatic_resource_guard_retry": false,
+ "quality_or_adoption_verdict": false
+}
