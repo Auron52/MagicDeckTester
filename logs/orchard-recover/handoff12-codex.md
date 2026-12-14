@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (08:17 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (08:24 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -88,9 +88,16 @@ CURRENT LIVE STATE (08:17 UTC; supersedes all historical IDs below):
   decline before completed-list scan;0834f0c34 caches exactly the state-only
   graveyard-damage-source predicate in two stack-local classification hosts with
   no apply/callback changing state between reads. No concrete narrow blocker
-  found; CG owns fresh validation, root owns integration. Neither ported here.
+  found; root owns integration. CG subsequently REVERTED0834 on measured CPU
+  regressions in both run orders; guardhoist80d retained with full4918 PASS.
+  Neither ported here; semantic review is not a performance/adoption claim.
   S/codex23-freeze.json summary now accurately says focused/full PASS and PGO/
   performance/recovery pending; original failed codex22 evidence remains intact.
+- Read-only queued-training environment audit: CG pins TWIN_FOLD_SELECTED=0,
+  ORCHARD_GREEDY_HOLD=0 and CG_ORCHARD_HOLD_EVAL=0 are absent from H/S source407.
+  H/S base/tier flags{} match defaults and PGO4092991 has no inherited Orchard
+  overrides. Own GREEDY_ORCHARD_READER_PAY_FIRST reader defaultsfalse; pay arm
+  alone opts in per job. No mismatch found and no queued-script/source change.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
 
