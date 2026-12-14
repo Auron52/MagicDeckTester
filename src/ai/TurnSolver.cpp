@@ -5588,7 +5588,7 @@ static bool PbLazyPonderOn()
 // fresh Pin(bound) with bits [off_j, off_j + m) set, (j, m) the k-th (group, count) in the eager loop's order. The
 // group sizes are packed four bits each into fan_pin_off (group 0 lowest), their number in fan_pin_w (see Edit).
 enum : char { kFanPutBack = 0, kFanLookTop = 1, kFanPonder = 2,
-              kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanPayDraw = 6 };
+              kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanPayDraw = 6, kFanCount };
 
 struct PbLazyLayout
 {
@@ -104372,6 +104372,242 @@ inline std::string TailSig(const TurnSolver::Plan& p)
     return Sig(q, {});
 }
 }
+static std::optional<std::vector<std::int64_t>> ObservedResolutionContext(const GameState& state);
+
+namespace orchardproof
+{
+// Terminal board equality is useful only when neither line has an earlier continuation menu.
+// Do not borrow a caller's live apply, observer, request, or payment frame for these trials.
+static bool ForeignContext()
+{
+    return g_apd_depth != 0 || g_bp_enum_depth != 0 || g_rollout_nest != 0
+        || t_main_setup_trial != nullptr || t_main_setup_deriving
+        || t_pps_share != nullptr || t_pps_target != nullptr || t_m2_tail_seen0_in != 0
+        || pbfan::t_req || pbfan::t_cont_frames != 0
+        || pofold::t_base.plan != nullptr || pofold::t_rank0.plan != nullptr
+        || tutorpin::t_watch >= 0 || g_slot_prefix_probe.apd_depth >= 0
+        || manaoracle::t_hook != nullptr || g_deferred_orchard_spirits != nullptr
+        || g_dredge_probe_offer != nullptr || g_dredge_singleton_record != nullptr
+        || g_scripted_dredge != nullptr || g_scripted_keranos_targets != nullptr
+        || g_scripted_sac_pins != nullptr || g_scripted_land_search_pins != nullptr
+        || g_prophets_champion_pins != nullptr || g_scripted_look_top_pins != nullptr
+        || g_incinerator_pins != nullptr || dmgrx::t_pins != nullptr
+        || g_keranos_probe_offer != nullptr || g_loam_probe_offer != nullptr || g_harvest_probe_offer != nullptr
+        || g_convoke_tap_record != nullptr || g_line_order_capture != nullptr || g_line_order_record != nullptr
+        || g_bounce_probe.armed_depth >= 0 || g_attach_cast_probe.armed || g_put_bounce_probe != nullptr
+        || g_put_bounce_live || g_enum_drop_names != nullptr
+        || g_perm_ability_tap_sink != nullptr || g_perm_ability_tap_target != nullptr
+        || g_endm1_sweep_tap_sink != nullptr || g_endm1_sweep_tap_target != nullptr
+        || g_well_probe != nullptr || g_line_pay_frame != nullptr || g_act_drop_sink != nullptr
+        || g_legend_keep_asked.controller >= 0 || g_plan_trail_flips.n != 0
+        || t_wild_true != nullptr || t_wild_true_hybrid != nullptr || t_pay_hand_ctx != nullptr || t_bt_flex_collect
+        || dmgrx::t_frame.state != nullptr || dmgrx::t_frame.depth != 0 || !dmgrx::t_frame.stack.empty()
+        || dmgrx::t_pull_chain.state != nullptr || dmgrx::t_probe != nullptr || dmgrx::t_cycle != nullptr
+        || dmgev::t_pay_cap.live || dmgev::t_pay_hold != 0 || dmgev::t_pending_casts != nullptr
+        || g_scry_chain.depth != 0 || g_look_top_draining || g_opp_loss_draining
+        || !g_dies_counter_lki.empty() || !g_end_step_late_entrants.empty()
+        || !g_prophets_active_champion_entries.empty()
+        || !g_plan_reserved_sources.empty() || g_act_line_paid.ManaValue() != 0 || g_act_line_current.ManaValue() != 0
+        || g_dig_cont_demand != nullptr || g_cycle_seed_paying || g_seed_pay_hold != 0
+        || g_incinerator_target_probe != nullptr
+        || t_upkeep_land_pick_probe != nullptr || t_suspend_tutor_probe != nullptr
+        || t_upkeep_legend_keep_probe != nullptr || t_grace_pick_probe != nullptr
+        || t_upkeep_reanimate_pick_probe != nullptr || t_crossing_land_probe != nullptr
+        || t_upkeep_horn_probe != nullptr || t_real_stut_node != nullptr || t_real_land_node != nullptr
+        || g_klothys_boundary_width_probe != nullptr || g_eot_face_up_width_probe != nullptr
+        || g_keranos_boundary_width_probe != nullptr || g_doth_probe.on;
+}
+static std::optional<std::vector<std::int64_t>> Context(const GameState& state)
+{
+    if (ForeignContext()) { return std::nullopt; }
+    return ObservedResolutionContext(state);
+}
+
+// These are apply OUTPUTS, not computational work. Restore each individual trial, including
+// a rejected or lethal one, so its sibling sees the same receipts and HandEntry sequence.
+// workctr, condemnation/truncation, budget binding and actual payment work remain charged.
+struct Receipts
+{
+    std::uint64_t any = g_bp_any_last, classon = g_bp_classon_last, canon = g_bp_base_canon_last;
+    std::uint64_t latent9 = g_bp_latent9_last, trunc = g_bp_truncasym_last, epoch = g_bp_event_epoch;
+    int seen = g_bp_seen_last, fired = g_bp_fired_last, cands = g_bp_cands_last, demoted = g_bp_demoted_last;
+    int chain = g_bp_chain_ci_last, dlen = g_bp_base_dlen0, latent = g_bp_seen_latent;
+    std::uint64_t scoped = g_bp_scoped_mask, canon_drop = g_bp_canon_drop_mask;
+    int fp_distinct = g_bp_cands_fp_distinct;
+    bool empty = g_bp_cands_has_empty, pb_ok = g_bp_cands_pb_ok, suppressed = g_bp_searchonly_suppressed;
+    bool dev_hit = g_devseq_latent_hit;
+    int dev_turn = g_devseq_latent_min_turn, dev_pass = g_devseq_pass_lmt;
+    unsigned long long dev_n = g_devseq_latent_n, dev_hard = g_devseq_hard_n;
+    std::array<int, kBpChainMemoSlots> chain0{};
+    decltype(g_bp_base_lens) lens = g_bp_base_lens;
+    decltype(g_bp_cands_pb) pb = g_bp_cands_pb;
+    int look = g_look_top_resolved, caller = g_apply_caller_line, axis = cantripattr::t_last_cont_axis;
+    bool dug = g_apd_last_dug;
+    int pb_w = g_apd_last_putback_w, pb_i = g_apd_last_putback_i;
+    decltype(pbfan::t_last) table = pbfan::t_last;
+    int top = pbfan::t_last_top, second = pbfan::t_last_second;
+    bool request = pbfan::t_req;
+    decltype(g_bp_resume_line_seen) resume_line = g_bp_resume_line_seen;
+    decltype(t_pps_share) share = t_pps_share;
+    decltype(t_pps_target) target = t_pps_target;
+    int m2 = t_m2_tail_seen0_in;
+    unsigned long long summit_n = g_summit_tap_resolutions, summit_epoch = g_summit_tap_last_bp_epoch;
+    int summit_avail = g_summit_tap_last_avail, summit_take = g_summit_tap_last_n;
+    bool summit_pin = g_summit_tap_last_pinned;
+    unsigned long long counter_reads = g_etb_counter_pin_reads;
+    int resolved_w = g_putback_resolved_w, resolved_i = g_putback_resolved_i;
+    std::uint32_t hand_seq = g_hand_entry_seq;
+    decltype(g_dies_counter_lki) dies = g_dies_counter_lki;
+    decltype(g_legend_keep_asked) legend = g_legend_keep_asked;
+    bool cracked = g_paysac_cracked;
+    int mana_spent = g_cast_trigger_mana_spent_probe;
+    decltype(dmgrx::t_last_drain) drain = dmgrx::t_last_drain;
+    decltype(dmgrx::t_frame) damage_frame = dmgrx::t_frame;
+    decltype(dmgrx::t_pull_chain) pull_chain = dmgrx::t_pull_chain;
+    decltype(dmgev::t_pay_cap) damage_cap = dmgev::t_pay_cap;
+    decltype(dmgev::t_pay_hold) damage_hold = dmgev::t_pay_hold;
+    int damage_running = dmgev::t_bt_dmg;
+    decltype(g_dropped_cast_count) dropped = g_dropped_cast_count;
+    decltype(g_trailing_act_skips) skipped = g_trailing_act_skips;
+    decltype(g_stranded_activation_count) stranded = g_stranded_activation_count;
+    decltype(g_stranded_tapdraw_count) stranded_draw = g_stranded_tapdraw_count;
+    decltype(g_pending_look_top) pending_look = g_pending_look_top;
+    decltype(g_pending_self_bounces) self_bounces = g_pending_self_bounces;
+    decltype(g_pending_etb_bounces) etb_bounces = g_pending_etb_bounces;
+    decltype(g_pending_etb_free_casts) free_casts = g_pending_etb_free_casts;
+    decltype(g_pending_saga_enters) sagas = g_pending_saga_enters;
+    decltype(g_pending_zero_toughness) zero = g_pending_zero_toughness;
+    decltype(g_draw_ping_stack) pings = g_draw_ping_stack;
+    decltype(g_opp_loss_gains) gains = g_opp_loss_gains;
+    decltype(g_end_step_late_entrants) late = g_end_step_late_entrants;
+    decltype(g_prophets_active_champion_entries) champion = g_prophets_active_champion_entries;
+    int etb_depth = g_own_etb_depth, ping_depth = g_draw_ping_depth, gain_depth = g_lifegain_watch_depth;
+    bool look_draining = g_look_top_draining, gain_draining = g_opp_loss_draining;
+    decltype(g_scry_chain) scry = g_scry_chain;
+    int bounce_width = g_put_bounce_width, bounce_index = g_put_bounce_index;
+    Receipts() { std::copy(std::begin(g_bp_chain_ci0), std::end(g_bp_chain_ci0), chain0.begin()); }
+    bool NoBreakpoint() const
+    {
+        return any == g_bp_any_last && classon == g_bp_classon_last && canon == g_bp_base_canon_last
+            && latent9 == g_bp_latent9_last && trunc == g_bp_truncasym_last && epoch == g_bp_event_epoch
+            && look == g_look_top_resolved && !g_bp_searchonly_suppressed;
+    }
+    ~Receipts()
+    {
+        g_bp_any_last = any; g_bp_classon_last = classon; g_bp_base_canon_last = canon;
+        g_bp_latent9_last = latent9; g_bp_truncasym_last = trunc; g_bp_event_epoch = epoch;
+        g_bp_seen_last = seen; g_bp_fired_last = fired; g_bp_cands_last = cands; g_bp_demoted_last = demoted;
+        g_bp_chain_ci_last = chain; g_bp_base_dlen0 = dlen; g_bp_seen_latent = latent;
+        g_bp_scoped_mask = scoped; g_bp_canon_drop_mask = canon_drop;
+        std::copy(chain0.begin(), chain0.end(), std::begin(g_bp_chain_ci0));
+        g_bp_cands_fp_distinct = fp_distinct; g_bp_cands_has_empty = empty; g_bp_cands_pb_ok = pb_ok;
+        g_bp_searchonly_suppressed = suppressed; g_devseq_latent_hit = dev_hit;
+        g_devseq_latent_min_turn = dev_turn; g_devseq_pass_lmt = dev_pass;
+        g_devseq_latent_n = dev_n; g_devseq_hard_n = dev_hard;
+        g_bp_base_lens = std::move(lens); g_bp_cands_pb = std::move(pb);
+        g_look_top_resolved = look; g_apply_caller_line = caller; cantripattr::t_last_cont_axis = axis;
+        g_apd_last_dug = dug; g_apd_last_putback_w = pb_w; g_apd_last_putback_i = pb_i;
+        pbfan::t_last = std::move(table); pbfan::t_last_top = top; pbfan::t_last_second = second; pbfan::t_req = request;
+        g_bp_resume_line_seen = resume_line; t_pps_share = share; t_pps_target = target; t_m2_tail_seen0_in = m2;
+        g_summit_tap_resolutions = summit_n; g_summit_tap_last_bp_epoch = summit_epoch;
+        g_summit_tap_last_avail = summit_avail; g_summit_tap_last_n = summit_take; g_summit_tap_last_pinned = summit_pin;
+        g_etb_counter_pin_reads = counter_reads; g_putback_resolved_w = resolved_w; g_putback_resolved_i = resolved_i;
+        g_hand_entry_seq = hand_seq; g_dies_counter_lki = std::move(dies); g_legend_keep_asked = std::move(legend);
+        g_paysac_cracked = cracked; g_cast_trigger_mana_spent_probe = mana_spent; dmgrx::t_last_drain = drain;
+        dmgrx::t_frame = std::move(damage_frame); dmgrx::t_pull_chain = std::move(pull_chain);
+        dmgev::t_pay_cap = damage_cap; dmgev::t_pay_hold = damage_hold; dmgev::t_bt_dmg = damage_running;
+        g_dropped_cast_count = dropped; g_trailing_act_skips = skipped;
+        g_stranded_activation_count = stranded; g_stranded_tapdraw_count = stranded_draw;
+        g_pending_look_top = std::move(pending_look); g_pending_self_bounces = std::move(self_bounces);
+        g_pending_etb_bounces = std::move(etb_bounces); g_pending_etb_free_casts = std::move(free_casts);
+        g_pending_saga_enters = std::move(sagas); g_pending_zero_toughness = std::move(zero);
+        g_draw_ping_stack = std::move(pings); g_opp_loss_gains = std::move(gains);
+        g_end_step_late_entrants = std::move(late); g_prophets_active_champion_entries = std::move(champion);
+        g_own_etb_depth = etb_depth; g_draw_ping_depth = ping_depth; g_lifegain_watch_depth = gain_depth;
+        g_look_top_draining = look_draining; g_opp_loss_draining = gain_draining; g_scry_chain = scry;
+        g_put_bounce_width = bounce_width; g_put_bounce_index = bounce_index;
+    }
+};
+
+static bool PlainPlan(const GameState& state, const TurnSolver::Plan& plan, bool pre)
+{
+    if (plan.main_setup_prefix || plan.bp_choice != -1 || plan.bp_at != 0 || plan.bp_all || !plan.bp_pre.empty()
+        || plan.rv_cont_wave != 0 || plan.rv_cont_at != 0 || !plan.breakpoint_actions.empty()
+        || (pre && ResolveProvider(state).MayDeferToPostCombat())) { return false; }
+    for (const Action& a : plan.actions)
+    {
+        if (TurnSolver::IsOrchardPreCastTap(a)) { continue; }
+        if (a.kind != Action::Kind::CastFromHand || a.convoke_green != 0 || a.convoke_other != 0) { return false; }
+    }
+    return true;
+}
+static std::optional<GameState> Apply(const GameState& state, const TurnSolver::Plan& plan, bool pre,
+                                     const std::vector<std::int64_t>& context, bool runtime_only = false)
+{
+    Receipts receipts;
+    g_bp_searchonly_suppressed = false; // an incoming true must not hide a new suppressed site
+    RevealLogPause quiet;
+    routetape::Suspend no_record;
+    if (!PlainPlan(state, plan, pre) || (!runtime_only && PlanOpensBreakpoint(state, plan) != 0)) { return std::nullopt; }
+    const auto keys = TurnSolver::SnapshotActivatableAbilities(state);
+    if (!receipts.NoBreakpoint() || TurnSolver::PostEntryActivationPending(state, keys)) { return std::nullopt; }
+    GameState board = state;
+    ApplyPlanDirect(board, plan, pre);
+    const auto after = Context(board);
+    if (!receipts.NoBreakpoint() || !after || *after != context
+        || TurnSolver::PostEntryActivationPending(board, keys)) { return std::nullopt; }
+    return board;
+}
+}   // namespace orchardproof
+
+// Direct test seam: whole enumeration has other probes, so it cannot attribute receipt changes
+// to this proof. Runtime-only exercises rejection when the static classifier missed a site.
+std::array<long long, 3> OrchardIdentityProofForTest(const GameState& state, const TurnSolver::Plan& plan,
+                                                   bool pre, int input, bool runtime_only, GameState* result)
+{
+    orchardproof::Receipts restore;
+    g_apd_last_dug = true; g_apd_last_putback_w = 1901; g_apd_last_putback_i = 1902;
+    pbfan::t_last_top = 1903; pbfan::t_last_second = 1904;
+    pbfan::t_last.valid = true; pbfan::t_last.take = 1905;
+    g_apply_caller_line = 1906; g_hand_entry_seq = 1907;
+    g_bp_fired_last = 1908; g_bp_cands_last = 1909;
+    g_putback_resolved_w = 1910; g_putback_resolved_i = 1911;
+    g_etb_counter_pin_reads = 1912;
+    g_bp_searchonly_suppressed = true;
+    PrePlanShare share;
+    std::vector<std::string> observed{"sentinel"};
+    struct ObserverRestore
+    {
+        decltype(g_line_order_record) previous = g_line_order_record;
+        ~ObserverRestore() { g_line_order_record = previous; }
+    } observer_restore;
+    if (input == 4) { g_line_order_record = &observed; }
+    if (input == 1) { pbfan::t_req = true; }
+    if (input == 2) { t_pps_share = &share; t_pps_target = &state; }
+    if (input == 3) { t_m2_tail_seen0_in = 17; }
+    const auto before = workctr::t_n[workctr::kApply];
+    const auto context = orchardproof::Context(state);
+    const auto board = context ? orchardproof::Apply(state, plan, pre, *context, runtime_only) : std::nullopt;
+    if (board && result != nullptr) { *result = *board; }
+    const bool preserved = g_apd_last_dug && g_apd_last_putback_w == 1901 && g_apd_last_putback_i == 1902
+        && pbfan::t_last_top == 1903 && pbfan::t_last_second == 1904
+        && pbfan::t_last.valid && pbfan::t_last.take == 1905
+        && g_apply_caller_line == 1906 && g_hand_entry_seq == 1907
+        && g_bp_fired_last == 1908 && g_bp_cands_last == 1909
+        && g_putback_resolved_w == 1910 && g_putback_resolved_i == 1911 && g_etb_counter_pin_reads == 1912
+        && g_bp_searchonly_suppressed
+        && observed == std::vector<std::string>{"sentinel"}
+        && g_line_order_record == (input == 4 ? &observed : observer_restore.previous)
+        && pbfan::t_req == (input == 1)
+        && t_pps_share == (input == 2 ? &share : restore.share)
+        && t_pps_target == (input == 2 ? &state : restore.target)
+        && t_m2_tail_seen0_in == (input == 3 ? 17 : restore.m2)
+        && g_pending_look_top.empty() && g_pending_self_bounces.empty() && g_pending_etb_bounces.empty()
+        && g_pending_etb_free_casts.empty() && g_pending_saga_enters.empty() && g_pending_zero_toughness.empty()
+        && g_draw_ping_stack.empty() && g_opp_loss_gains.empty() && g_dies_counter_lki.empty();
+    return { board ? 1 : 0, preserved ? 1 : 0, workctr::t_n[workctr::kApply] - before };
+}
+
 // ORCHARD TAP SAME-STATE FOLD (MTG_ORCHARD_TAP_SAME_STATE; a sound state-identity fold, DEFAULT ON, heurarm slot).
 // An explicit Orchard pre-cast tap is often the tap the payer makes anyway: {Suture Priest, tap Orchard#24} and
 // {Suture Priest} reach one board when the payer taps #24 for the Priest (its Spirit enters while the Priest is on the
@@ -104383,9 +104619,8 @@ inline std::string TailSig(const TurnSolver::Plan& p)
 // boards, ignoring only Permanent::mana_flex (the prepay's SCRATCH flex label: read solely inside the prepay call
 // that wrote it, never by a later one, and absent from BuildDedupKey; in A the prepay taps the Orchard and labels it,
 // in P the pre-pass tapped it, so the label alone would keep every such pair apart).
-// Same board, same plan fields: the same child and the same subtree, so nothing findable is lost at any
-// budget; A, the plain line, stays. Draw breakpoints change nothing here: a plan-level breakpoint field is part of
-// the exact comparison, and the lookahead's child is the applied board in both cases. Human play is never folded.
+// The proof is restricted to ordinary top-level no-breakpoint lines: otherwise equal terminal boards do not
+// prove equal earlier continuation menus. Declined proofs retain both candidates. Human play is never folded.
 // MTG_ORCHARD_TAP_SAME_STATE_CENSUS=1 prints the pairs compared / dropped at exit.
 namespace orchsamestate
 {
@@ -104414,7 +104649,9 @@ static std::uint64_t OrchardSameStateKey(const std::vector<Action>& acts)
 }
 static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_combat, std::vector<TurnSolver::Plan>& plans)
 {
-    if (!OrchardTapSameStateOn() || manaoracle::t_hook != nullptr || g_deferred_orchard_spirits != nullptr) { return; }
+    if (!OrchardTapSameStateOn()) { return; }
+    const auto context = orchardproof::Context(state);
+    if (!context) { return; }
     RevealLogPause quiet;
     std::unordered_map<std::uint64_t, std::vector<std::size_t>> bare;
     bool any_tap = false;
@@ -104433,7 +104670,7 @@ static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_com
         return n;
     };
     const auto root_hand = TurnSolver::HandCardNumbers(state);
-    std::unordered_map<std::size_t, GameState> bare_board;
+    std::unordered_map<std::size_t, std::optional<GameState>> bare_board;
     std::vector<char> drop(plans.size(), 0);
     std::size_t ndrop = 0;
     for (std::size_t i = 0; i < plans.size(); ++i)
@@ -104452,15 +104689,15 @@ static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_com
             auto bj = bare_board.find(j);
             if (bj == bare_board.end())
             {
-                GameState b = state;
-                ApplyPlanDirect(b, plans[j], is_pre_combat);
-                for (Permanent& q : b.battlefield) { q.mana_flex = 0; }
+                auto b = orchardproof::Apply(state, plans[j], is_pre_combat, *context);
+                if (b) { for (Permanent& q : b->battlefield) { q.mana_flex = 0; } }
                 bj = bare_board.emplace(j, std::move(b)).first;
             }
-            GameState a = state;
-            ApplyPlanDirect(a, plans[i], is_pre_combat);
-            for (Permanent& q : a.battlefield) { q.mana_flex = 0; }
-            if (boardid::BoardsEqual(a, bj->second)) { drop[i] = 1; ++ndrop; break; }
+            if (!bj->second) { continue; }
+            auto a = orchardproof::Apply(state, plans[i], is_pre_combat, *context);
+            if (!a) { continue; }
+            for (Permanent& q : a->battlefield) { q.mana_flex = 0; }
+            if (boardid::BoardsEqual(*a, *bj->second)) { drop[i] = 1; ++ndrop; break; }
         }
     }
     if (ndrop == 0) { return; }
@@ -104490,6 +104727,8 @@ static void DropOrchardRouteDuplicates(const GameState& state, bool pre, std::ve
     static const bool env = EnvOn("MTG_ORCHARD_ROUTE_DEDUP", true); // DEFAULT ON: exact duplicate lines only
     if (HumanPlayActive() || manaoracle::t_hook != nullptr || g_deferred_orchard_spirits != nullptr
         || !heurarm::Flag(heurarm::ORCHARD_ROUTE_DEDUP, env)) { return; }
+    const auto context = orchardproof::Context(state);
+    if (!context) { return; }
     RevealLogPause quiet; // the identity probes are planning, never real reveals/decisions
     const auto key = [](const TurnSolver::Plan& p)
     {
@@ -104529,7 +104768,7 @@ static void DropOrchardRouteDuplicates(const GameState& state, bool pre, std::ve
     if (ordinary.empty()) { return; }
     static const bool verify = EnvOn("MTG_ORCHARD_ROUTE_DEDUP_VERIFY"); // diagnostic, DEFAULT OFF
     const auto hand = TurnSolver::HandCardNumbers(state);
-    std::unordered_map<std::size_t, GameState> ordinary_boards;
+    std::unordered_map<std::size_t, std::optional<GameState>> ordinary_boards;
     std::vector<char> drop(plans.size(), 0);
     for (std::size_t i = 0; i < plans.size(); ++i)
     {
@@ -104542,19 +104781,16 @@ static void DropOrchardRouteDuplicates(const GameState& state, bool pre, std::ve
         {
             if (!(n == other)) { continue; }
             orchroute::compared.fetch_add(1, std::memory_order_relaxed);
-            // The owned prefix can run before early puts/convoke/suspends while a selected bank
-            // runs in the ordinary pre-pass. Equal action lists alone therefore do not prove equal
-            // timing. Compare the actual applied boards in production, not only under VERIFY.
+            // No breakpoint may occur along either line. Otherwise the owned prefix's earlier tap
+            // can change a continuation menu even when the final applied boards happen to agree.
             auto cached = ordinary_boards.find(j);
             if (cached == ordinary_boards.end())
             {
-                GameState b = state;
-                ApplyPlanDirect(b, plans[j], pre);
-                cached = ordinary_boards.emplace(j, std::move(b)).first;
+                cached = ordinary_boards.emplace(j, orchardproof::Apply(state, plans[j], pre, *context)).first;
             }
-            GameState b = state;
-            ApplyPlanDirect(b, p, pre);
-            if (!boardid::BoardsEqual(cached->second, b)) { continue; }
+            if (!cached->second) { continue; }
+            const auto b = orchardproof::Apply(state, p, pre, *context);
+            if (!b || !boardid::BoardsEqual(*cached->second, *b)) { continue; }
             if (verify) { orchroute::verified.fetch_add(1, std::memory_order_relaxed); }
             drop[i] = 1;
             orchroute::dropped.fetch_add(1, std::memory_order_relaxed);
@@ -104565,6 +104801,61 @@ static void DropOrchardRouteDuplicates(const GameState& state, bool pre, std::ve
     for (std::size_t i = 0; i < plans.size(); ++i)
     { if (!drop[i]) { if (w != i) { plans[w] = std::move(plans[i]); } ++w; } }
     plans.resize(w);
+}
+
+// These folds compare COMPLETED plans, after every subdecision axis. A base-plan identity does
+// not prove identity of its future payment/target variants. Never compact indexed BP families.
+// Decline the whole logical list when it contains a lazy family: every one of the seven Edit()
+// cases sets one of the fields below in each eager clone. Thus eager delivery and a lazy view
+// both decline the same family without materializing it or changing cache-resident list content.
+static bool OrchardCompletedListEligible(const std::vector<TurnSolver::Plan>& plans, const PbLazyLayout* lazy)
+{
+    static_assert(kFanCount == 7, "Audit Orchard completed-list eligibility for the new lazy family");
+    if (lazy != nullptr && lazy->active) { return false; }
+    return std::none_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    {
+        return p.bp_choice != -1 || p.bp_at != 0 || p.bp_all || p.bp_wave0 || p.bp_sched != 0
+            || p.bp_base != -1 || p.bp_self != -1 || !p.bp_pre.empty()
+            || p.rv_cont_wave != 0 || p.rv_cont_at != 0 || !p.breakpoint_actions.empty()
+            || p.putback_choice >= 0 || p.putback_group != 0 || p.ponder_choice >= 0
+            || !p.look_top_pins.empty() || !p.champion_pins.empty() || !p.prophets_sac_choice.empty()
+            || p.cast_trigger_target_choice >= 0 || p.mihail_pay_choice.IsPinned();
+    });
+}
+// Exercise the actual lazy Edit/materialization path, including a retired zero-fan layout.
+std::array<int, 3> OrchardCompletedListEligibilityForTest(int family)
+{
+    std::vector<TurnSolver::Plan> plans(1);
+    PbLazyLayout lazy;
+    lazy.OpenBlock(plans.size());
+    TurnSolver::Plan proto;
+    const std::size_t off = family == kFanProphetsChampion || family == kFanProphetsSac ? 2u
+        : family == kFanPayDraw ? 1u : 0u;
+    lazy.pin_flat.push_back(1);
+    lazy.AddFan(std::move(proto), 1, static_cast<char>(family), 0, off, 1);
+    lazy.CloseBlock();
+    const bool compact = OrchardCompletedListEligible(plans, &lazy);
+    PbLazyMaterialize(plans, lazy);
+    const bool full = OrchardCompletedListEligible(plans, &lazy);
+    plans.resize(1);
+    lazy = PbLazyLayout{};
+    lazy.OpenBlock(1);
+    lazy.CloseBlock();
+    return {compact ? 1 : 0, full ? 1 : 0, OrchardCompletedListEligible(plans, &lazy) ? 1 : 0};
+}
+
+static void DropCompletedOrchardIdentityPlans(const GameState& state, bool pre,
+                                             std::vector<TurnSolver::Plan>& plans, const PbLazyLayout* lazy)
+{
+    if (!OrchardCompletedListEligible(plans, lazy)) { return; }
+    DropOrchardRouteDuplicates(state, pre, plans);
+    DropOrchardTapSameStatePlans(state, pre, plans);
+}
+
+void OrchardCompletedIdentityPlansForTest(const GameState& state, bool pre,
+                                         std::vector<TurnSolver::Plan>& plans)
+{
+    DropCompletedOrchardIdentityPlans(state, pre, plans, nullptr);
 }
 
 static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
@@ -104692,8 +104983,6 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             });
         --t_orchard_symmetry_unfold;
     }
-    DropOrchardRouteDuplicates(state, is_pre_combat, plans);
-    DropOrchardTapSameStatePlans(state, is_pre_combat, plans);
     return plans;
 }
 
@@ -122501,7 +122790,7 @@ static long long PbLazyStoredBytes(const std::vector<TurnSolver::Plan>& real, co
     return static_cast<long long>(b);
 }
 
-static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
+static std::vector<TurnSolver::Plan> EnumeratePlansWithLandMemoBody(const GameState& state,
                                                             bool is_pre_combat,
                                                             PbLazyLayout* pb_lazy)
 {
@@ -122813,6 +123102,17 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& sta
     return plans;
 }
 
+// Cache only the unfolded completed family. Proof eligibility belongs to the CURRENT caller's
+// observer/request context, so a cached folded list must never cross that boundary. Every delivery
+// pays its actual proof work; raw cache recomputation/verification still sees exactly the same list.
+static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
+                                                            bool is_pre_combat, PbLazyLayout* pb_lazy)
+{
+    auto plans = EnumeratePlansWithLandMemoBody(state, is_pre_combat, pb_lazy);
+    DropCompletedOrchardIdentityPlans(state, is_pre_combat, plans, pb_lazy);
+    return plans;
+}
+
 // M2 twin of the memoized host above (COVERAGE FIX 2026-08-20): FSLineTail's second-main
 // enumeration calls EnumeratePlans DIRECTLY when the m2 land drop is off -- the shipped
 // configuration -- so the sites today's census ranks hottest (enum.m2.fs5/fs6, ~1.1M calls with
@@ -122820,7 +123120,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& sta
 // entirely; its measured wash was COVERAGE (41k of 1.28M enumeration calls), not hit rate (38%)
 // and not the cap. Same gates, same cache/promotion policy, key at is_pre_combat=false (which
 // now folds the live condemnation stamp -- the filter changes this harvest).
-static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& state)
+static std::vector<TurnSolver::Plan> EnumeratePlansM2MemoizedBody(const GameState& state)
 {
     const bool memo_ok = enummemo::Enabled() && !HumanPlayActive()
                       && !t_main_setup_deriving
@@ -123012,6 +123312,56 @@ static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& s
     }
     if (m2_lz.active) { PbLazyMaterialize(plans, m2_lz); }
     return plans;
+}
+
+static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& state)
+{
+    auto plans = EnumeratePlansM2MemoizedBody(state);
+    DropCompletedOrchardIdentityPlans(state, false, plans, nullptr);
+    return plans;
+}
+
+// A served fold must not be stored by the positional enum memo. Warm from each context and
+// check that the same stored raw family remains available to the other context on a real hit.
+std::array<long long, 6> OrchardIdentityCacheBoundaryForTest(const GameState& state)
+{
+    TurnSolver::ClearPerGameCaches();
+    struct Restore
+    {
+        int nest = g_fsline_nest;
+        bool candidate = g_search_candidate_enum;
+        decltype(g_line_order_record) observer = g_line_order_record;
+        ~Restore()
+        {
+            g_fsline_nest = nest; g_search_candidate_enum = candidate; g_line_order_record = observer;
+            TurnSolver::ClearPerGameCaches();
+        }
+    } restore;
+    g_fsline_nest = 1; g_search_candidate_enum = true;
+    std::vector<std::string> observed;
+    auto serve = [&](bool foreign)
+    {
+        g_line_order_record = foreign ? &observed : nullptr;
+        return EnumeratePlansWithLand(state, false, nullptr);
+    };
+    auto stored = []
+    {
+        long long n = 0;
+        for (const auto& kv : enummemo::t_cache) { if (kv.second.has_plans) { ++n; } }
+        return n;
+    };
+    ++g_decision_epoch;
+    (void)serve(true);
+    const auto foreign_first = serve(true);
+    const auto ordinary_after_foreign = serve(false);
+    const auto raw_after_foreign = EnumeratePlansWithLandMemoBody(state, false, nullptr);
+    const long long first_stores = stored();
+    TurnSolver::ClearPerGameCaches(); ++g_decision_epoch;
+    (void)serve(false); (void)serve(false);
+    const auto foreign_after_ordinary = serve(true);
+    return {static_cast<long long>(foreign_first.size()), static_cast<long long>(ordinary_after_foreign.size()),
+            enummemo::SamePlans(foreign_first, raw_after_foreign) ? 1 : 0,
+            enummemo::SamePlans(foreign_first, foreign_after_ordinary) ? 1 : 0, first_stores, stored()};
 }
 
 // CROSS-DECISION TREE-REUSE PROBE (MTG_TREE_REUSE_PROBE; docs/design/cross-decision-tree-reuse.md).

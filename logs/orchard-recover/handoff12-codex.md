@@ -168,3 +168,28 @@ have exact diff for review. SOURCE HOLD remains, freeze provisional.
 Owner timer6, two-hour timer9 and queue stage waiter32 polled live. At03:33
 b17 engine3596487 still11h33; detached queue3974924/25 alive PPID1. No duplicate
 jobs/process cancellation. Root owns cost and CG owns its resumed build18.
+
+## Live checkpoint: cache delivery boundary repair
+
+Further review found per-caller foreign-context eligibility cannot safely be
+stored in a positional enum memo whose key does not carry every observer.
+CG/root agree the smaller fix: M1 EnumeratePlansWithLandMemoBody and M2
+EnumeratePlansM2MemoizedBody store UNFOLDED completed families. Thin original-
+name wrappers run the fold on the returned by-value list after every cache
+hit/miss. Proof work remains charged on every delivery. Raw cache verifier and
+its full/lazy lists remain unchanged. Actual promotion regression added:
+foreign-observer warm -> ordinary, then ordinary warm -> foreign; raw stored
+family must remain full in both orders. Higher positional BPDeriveCands sets
+bp_enum_depth before enumeration and therefore always stands down. Remaining
+direct raw calls are M2HostForTest and derivation-only UntapLoopKillPlansFor.
+
+CG reviewed final placement, all-seven Edit witnesses, inherited stream guards,
+per-trial suppressed isolation and found no new concrete blocker. Additional
+Spirit-trigger lethal and armed line-order observer tests added. Root narrow
+review confirms APD scripted value pins/payment scopes restore and BP epoch
+increments on actual events; broader integration remains root-owned. Root's
+future combined source has NEW Triple g_upkeep_response_probe/native priority
+contexts absent from this isolated tree: root MUST add their foreign-context
+neutral guards before final combined tests. Never add undefined symbols here.
+Free seam OrchardCompletedIdentityPlansForTest supports CG body-only unit port.
+No compile/runtime verdict, no source hold release yet.

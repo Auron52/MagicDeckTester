@@ -26,10 +26,17 @@
 #include "runner/GoldFishRunner.h"
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <set>
 #include <string>
 #include <vector>
+
+// Local test seams avoid extending the production TurnSolver API.
+extern std::array<long long, 3> OrchardIdentityProofForTest(const GameState&, const TurnSolver::Plan&,
+                                                          bool, int, bool, GameState*);
+extern std::array<int, 3> OrchardCompletedListEligibilityForTest(int);
+extern std::array<long long, 6> OrchardIdentityCacheBoundaryForTest(const GameState&);
 
 namespace
 {
@@ -4246,6 +4253,68 @@ TEST_CASE("Soulfire target declaration: Krark's winning copy inherits the paid s
 }
 
 
+TEST_CASE("Orchard identity folds decline all seven lazy families in full and compact delivery")
+{
+    for (int family = 0; family < 7; ++family)
+    {
+        INFO("lazy family ", family);
+        const auto verdicts = OrchardCompletedListEligibilityForTest(family);
+        CHECK(verdicts[0] == 0);
+        CHECK(verdicts[1] == 0);
+        CHECK(verdicts[2] == 1); // no synthesized entries remain
+    }
+}
+
+TEST_CASE("Orchard identity folds isolate proof receipts and preserve actual work")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 23801);
+    const char* spell = "Lightning Bolt";
+    bool accepted = true, runtime_only = false, lethal = false, spirit_lethal = false;
+    int input = 0;
+    SUBCASE("ordinary accepted proof") {}
+    SUBCASE("lethal early return") { lethal = true; }
+    SUBCASE("Spirit trigger lethal early return") { spirit_lethal = true; }
+    SUBCASE("static breakpoint rejection") { spell = "Ponder"; accepted = false; }
+    SUBCASE("runtime breakpoint rejection") { spell = "Ponder"; accepted = false; runtime_only = true; }
+    SUBCASE("armed putback request") { input = 1; accepted = false; }
+    SUBCASE("armed shared preplan input") { input = 2; accepted = false; }
+    SUBCASE("armed main2 input") { input = 3; accepted = false; }
+    SUBCASE("armed line-order observer") { input = 4; accepted = false; }
+    HandRfx(initial, spell, 23802);
+    for (int i = 0; i < 8; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 23810 + i; initial.players[0].library.push_back(c); }
+    if (lethal) { initial.players[1].life = 3; }
+    if (spirit_lethal)
+    { PutRfx(initial, "Suture Priest", 23803); initial.players[1].life = 1; }
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.actions.push_back(HandCastRfx(initial, spell));
+    GameState result;
+    const auto proof = OrchardIdentityProofForTest(initial, plan, false, input, runtime_only, &result);
+    CHECK(proof[0] == (accepted ? 1 : 0));
+    CHECK(proof[1] == 1);
+    if (accepted || runtime_only) { CHECK(proof[2] > 0); }
+    else { CHECK(proof[2] == 0); }
+    if (accepted)
+    {
+        if (spirit_lethal)
+        {
+            CHECK(result.players[1].life <= 0);
+            CHECK(std::any_of(result.battlefield.begin(), result.battlefield.end(), [](const Permanent& p)
+                { return p.controller_index == 1 && p.is_token; }));
+        }
+        else
+        {
+            CHECK(result.players[1].life == initial.players[1].life - 3);
+            CHECK(result.ActivePlayer().hand.empty());
+            if (lethal) { CHECK(result.players[1].life <= 0); }
+        }
+    }
+}
+
 TEST_CASE("Orchard identity folds preserve every actual outcome")
 {
     GameState initial = ArmedState();
@@ -4273,6 +4342,12 @@ TEST_CASE("Orchard identity folds preserve every actual outcome")
     heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = 0;
     const auto full = TurnSolver::EnumerateMainPlans(initial, false);
     heurarm::t_arm[slot] = 1;
+    const auto boundary = OrchardIdentityCacheBoundaryForTest(initial);
+    CHECK(boundary[0] > boundary[1]);
+    CHECK(boundary[2] == 1);
+    CHECK(boundary[3] == 1);
+    CHECK(boundary[4] > 0);
+    CHECK(boundary[5] > 0);
     const auto folded = TurnSolver::EnumerateMainPlans(initial, false);
     REQUIRE(folded.size() < full.size());
     const auto outcomes = [&](const auto& plans)
