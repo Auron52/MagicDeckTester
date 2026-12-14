@@ -102,11 +102,12 @@ key; stable sorting the runs and expanding must preserve the entire old index
 permutation. Default-OFF `MTG_PB_LAZY_RUN_ORDER_VERIFY` compares both permutations
 and reports actual coverage. A fifth new unit checks 64 layouts with ties,
 zero-width and adjacent fans, and ordering enabled/disabled; it passed in the
-current focused/full suites. Runtime verifier arm completed all five games,
-checking **2 lists / 5,616,716 entries, MISMATCH=0**. OFF and ON game comparisons
-are still running under PID 4042047 / waiter 420; exact wins/digests/units are
-required before a paired verdict. No measured gain is claimed. The candidate
-retains the old ordering by default so native-fold evidence stays separate.
+current focused/full suites. Runtime verifier checked **2 lists / 5,616,716 entries, MISMATCH=0**.
+All three arms then completed with **exact wins, play digests and search units on
+all five games** (`EXACT_WINS_AND_UNITS_ALL_5; VERIFIED_PERMUTATIONS`). Launcher
+4042047 and waiter 420 ended normally. Diagnostic wall was verifier759.9s,
+OFF754.1s, ON804.9s (ON/OFF1.0673); this contended sample demonstrates no gain
+and is not the pooled cost gate. Run ordering remains default OFF.
 
 Static viewer audit now passes for all 24 card definitions (`--no-sweep`, rc=0;
 `rb/codex-viewer-static.log`). Its initial self-guard exposed six unclassified

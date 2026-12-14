@@ -1,8 +1,23 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~03:16 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~05:34 UTC)
 
 ## Active Codex takeover (2026-12-14)
 
 Objective remains completion of all three threads and their verification before one integrated landing.
+
+**Current snapshot (05:34 UTC; supersedes older running-stage descriptions below):**
+
+| Thread/stage | Current evidence and next action |
+|---|---|
+| Root native fold | Official focused85/4514 and full5194/3,879,800 PASS; build/source freeze ended. Native fold remains default ON, with broader quality/cost gates pending. |
+| Exact lazy run ordering | All3arms/all5games exact wins, digests and units;2lists/5,616,716entries verified, mismatch0. Diagnostic ON804.9s vs OFF754.1s, so no gain demonstrated; default remains OFF. Launcher4042047/waiter420 ended. |
+| Small lane | CG first census MAIN engine4064169 admitted in slot2. Root protocol4044863 is queue head; native paired4048435 follows, waiter446. |
+| Root native paired | Still unstarted. At05:31 root atomically changed only its arm order to ON/OFF/old; same12runs and strict checks. Backup `rb/codex-verify-nativefold.before-arm-order.py`, audit `rb/codex-nativefold-arm-order.json`. |
+| Hard cost case | `rb/codex-hard-tail-diagnostic.py` prepared only; requires both component paired gates. Do not claim a pooled cost verdict from it. |
+| Pooled cost/attribution | Inherited cost7 engine3962919 remains live,12workers, healthy memory, no complete aggregate yet. Original root comparator3951161 remains queued on BIG. |
+| Browser/protocol | Engine protocol queued independently. JSDOM remains unverified because pinned dependency downloads time out; lockfile unchanged. No viewer server started. |
+| Other owners | H/S unit build209/410 at05:32, source407 frozen; root approved only3 accurate no-dredge fixture flags if that TU is still unread. CG20 full4918/3,862,031 PASS; fresh census now active; PGO queue preserved. Worker ledgers remain authoritative. |
+| Continuity/safety | Root timer actually fired05:27:29; all4agents active, concrete goal ACTIVE. Reference scan completed rc0 over208worktrees/checkouts; all references protected. Closed-host wake remains unavailable. |
+
 
 Proof-review checkpoint (03:50 UTC): H/S commits `17190838e` and
 `428a91ec765f6a4176fa6024c6ee105dcd08088c` have no additional source blocker
@@ -197,6 +212,42 @@ does not duplicate a running comparison; it waits behind existing lane arrivals.
 Protocol 4044863 and CG census 4043555 remain queued. Browser dependencies remain
 unavailable through npm, npm mirror, jsDelivr and unpkg; GitHub is reachable.
 No package version or lockfile was changed, and browser runtime remains unverified.
+
+**Root diagnostic checkpoint (05:23 UTC):** verifier and OFF arms both completed
+all five jobs. An independent strict row check confirms exact wins, digests and
+units on every job; ON remains running, so the final paired verdict is pending.
+Prepared-only `rb/codex-hard-tail-diagnostic.py` targets the live cost bottleneck,
+`triple_d5_b20_s2002` global gi3, physical shuffle seed **2005**. It requires both
+component paired gates, then runs candidate native-fold ON + run-order ON in
+one slot/cap6 with per-decision census. It has NOT launched. Its timing is a
+development diagnostic, never the pooled cost or quality gate. The inherited
+baseline PID 3962919 remains untouched.
+
+Bounded future-fold reviews are preparation only. CG's proposed ordinary-to-owned
+normalization changes old tap/traits/rebind timing and currently lacks a proof
+that every previous legal trajectory has an unchanged representative. Current
+MainSetup derivation is safely excluded by the existing foreign-context guard;
+that is a future-domain obligation, not a newly found production defect.
+Standby is now auditing native Arbor Elf/Voyaging Satyr untaps for exact effects
+and outside-state receipts before any possible trailing-suffix widening. No
+normalization or activation-fold change has been applied.
+
+Root timer **05:27:29.118300 UTC STATUS_CHECK** actually fired and was checked:
+all four agents are running, cost/paired jobs and memory guard remain live,
+about 13 GiB memory is available, and all queued jobs remain owned. Reference
+scanner **4056332**, completion waiter **480 / session 70834**, is still traversing
+all worktrees; no final scan verdict yet. Root's active goal was rechecked at
+05:16 UTC. Next root status check is approximately **05:56:29**, with the
+separate two-hour check approximately **06:00:29**.
+
+The bounded activation audit found a future proof obligation: enqueueing a literal
+untap-land ability calls `TapForCostShared(cost{})`, which can still invoke an
+installed mana-oracle hook and publish non-GameState receipts at zero cost.
+No activation extension is applied. A possible future candidate must preserve
+the exact ordered activation subsequence, retain every Pass/resolution in the
+earlier exact prefix, and decline nonneutral payer/plan contexts. The existing
+plain-land path goes directly through `TapSourceIntoFloat`, bypasses that payer,
+and has no mana-oracle hook write; no concrete current-source blocker was found.
 
 Combined-proof audit also includes `Plan::main_preparation`,
 `Plan::upkeep_responses`, `Plan::land_exile_number`, and Action fields
