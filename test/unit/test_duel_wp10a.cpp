@@ -645,3 +645,52 @@ TEST_CASE("Duel WP10a: a response that deals lethal damage ends the game at once
     CHECK(duelhook::t_priority == nullptr);
     CHECK_FALSE(duelhook::TurnOver());
 }
+
+TEST_CASE("Duel S1: attack damage triggers keep their sources and order after a response removes an attacker")
+{
+    Load();
+    const CardDefinition* titan = CardDatabase::Instance().Lookup("Inferno Titan");
+    REQUIRE(titan != nullptr);
+    GameState s;
+    s.turn_number = 3;
+    s.players[1].life = 20;
+    for (int number : { 501, 502 })
+    {
+        Permanent p;
+        p.card = titan->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+    static std::vector<int> seen;
+    seen.clear();
+    struct RestorePriority
+    {
+        duelhook::PriorityFn saved;
+        ~RestorePriority() { duelhook::t_priority = saved; }
+    } restore{ duelhook::t_priority };
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->type == StackEntry::EntryType::Triggered);
+        CHECK(site.object->controller_index == 0);
+        REQUIRE(site.object->targets.size() == 1);
+        CHECK(site.object->targets[0].type == Target::Type::Player);
+        CHECK(site.object->targets[0].player_index == 1);
+        seen.push_back(site.object->source.m_number);
+        if (seen.size() == 1)
+        {
+            state.battlefield.erase(state.battlefield.begin());
+            return true;
+        }
+        return false;
+    };
+    CHECK(ApplyAttackTriggerDamage(s, 0, { 0, 1 }, /*live=*/true));
+    const std::vector<int> expected{ 501, 502 };
+    CHECK(seen == expected);
+    CHECK(s.players[1].life == 14);
+    REQUIRE(s.battlefield.size() == 1);
+    CHECK(s.battlefield[0].card.m_number == 502);
+}

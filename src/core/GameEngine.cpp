@@ -1467,7 +1467,17 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // 3 to the opponent's face per attacking copy. Fired HERE, before the Adeline token block, for
     // the same CR 508.4 reason the quest counters above are -- a token PUT onto the battlefield
     // attacking was never declared and must not trigger it. Mirrors TurnSolver::SimulateCombat.
-    ApplyAttackTriggerDamage(state, state.active_player_index, atk_idx);
+    std::vector<int> attack_damage_nums;
+    if (duelhook::t_priority != nullptr)
+    { attack_damage_nums = DeclaredNumbers(state, atk_idx, static_cast<int>(atk_idx.size())); }
+    if (ApplyAttackTriggerDamage(state, state.active_player_index, atk_idx, /*live=*/true))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        int kept_declared = 0;
+        duelhook::RefindAttackers(state, attack_damage_nums, static_cast<int>(attack_damage_nums.size()),
+                                 atk_idx, kept_declared);
+    }
+    if (duelhook::TurnOver()) { return; }
 
     // Tectonic Giant's modal attack trigger ("choose one -- 3 damage to each opponent; or exile
     // the top two and play one"). Same CR 508.4 position as the two calls above. The MODE is the

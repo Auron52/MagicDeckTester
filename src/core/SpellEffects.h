@@ -29801,12 +29801,15 @@ inline int CountAttackThresholdTeamPump(const GameState& state, int controller,
 // whose only creatures are non-blocking, non-attacking spawns (the etb_damage_any convention).
 // x1, NOT scaled by OpponentHeads(): a divided-target effect is not an "each opponent" effect.
 // Gated: an attacker leaving attack_trigger_damage_any at 0 is untouched -> other decks identical.
-inline void ApplyAttackTriggerDamage(GameState& state, int controller,
-                                     const std::vector<int>& attacker_indices)
+inline bool ApplyAttackTriggerDamage(GameState& state, int controller,
+                                     const std::vector<int>& attacker_indices, bool live = false)
 {
-    if (attacker_indices.empty()) { return; }
+    if (attacker_indices.empty()) { return false; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     const int opp = 1 - controller;
+    struct Trigger { Card source; int damage; };
+    std::vector<Trigger> triggers;
+    triggers.reserve(attacker_indices.size());
     for (int idx : attacker_indices)
     {
         if (idx < 0 || idx >= bf_size) { continue; }
@@ -29814,16 +29817,40 @@ inline void ApplyAttackTriggerDamage(GameState& state, int controller,
         if (self.controller_index != controller) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
         if (!d || d->params.attack_trigger_damage_any <= 0) { continue; }
-        const int dmg = d->params.attack_trigger_damage_any;
-        state.players[opp].life -= dmg;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
+        triggers.push_back(Trigger{ self.card, d->params.attack_trigger_damage_any });
+    }
+    bool priority_changed = false;
+    for (const Trigger& trigger : triggers)
+    {
+        if (live && duelhook::t_priority != nullptr)
+        {
+            StackEntry object;
+            object.type = StackEntry::EntryType::Triggered;
+            object.source = trigger.source;
+            object.controller_index = controller;
+            Target target;
+            target.type = Target::Type::Player;
+            target.player_index = opp;
+            object.targets.push_back(target);
+            duelhook::PrioritySite site;
+            site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+            site.object = &object;
+            if (duelhook::t_priority(state, site)) { priority_changed = true; }
+            if (duelhook::TurnOver()) { return priority_changed; }
+            // The defender is still a legal player target unless the response ended the game.
+            // A triggered ability persists if its attacking source leaves before resolution.
+        }
+        state.players[opp].life -= trigger.damage;
+        state.opponent_lost_life_this_turn = true;
+        state.MarkPlayerDealtDamage(opp, trigger.damage);
         if (g_play_event_sink)   // nulled by RevealLogPause -> autonomous byte-identity
         {
             EmitPlayEvent(state.turn_number, "damage",
-                          "\xE2\x9A\x94 " + self.card.m_name.str() + " attack trigger: "
-                          + std::to_string(dmg) + " to opponent");
+                          "\xE2\x9A\x94 " + trigger.source.m_name.str() + " attack trigger: "
+                          + std::to_string(trigger.damage) + " to opponent");
         }
     }
+    return priority_changed;
 }
 
 // ---- Tectonic Giant: modal attack trigger ------------------------------------------------------
