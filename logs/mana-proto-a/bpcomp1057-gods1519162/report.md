@@ -30,3 +30,10 @@ This establishes a play-settings quality regression caused by enabling the
 composite lever in this candidate. It does not by itself explain the search
 decision at turn 3. The candidate needs that diagnosis and a quality-preserving
 fix before cherry-picking; the main prototype branch remains unchanged.
+
+A second one-arm replay set `MTG_FSW_TRACE=1 MTG_FSW_TURN=3` in both modes.
+`off-fsw.err` and `on-fsw.err` retain the turn-3 search trace and confirm the
+same 7/8 outcome. The trace shows City of Brass plus Faithless Looting is
+considered in both modes; this print-only output does not expose a final
+per-plan selection score, so the reason it is passed over with the lever on
+remains unresolved. The play configuration is depth 6, budget 20 ms.

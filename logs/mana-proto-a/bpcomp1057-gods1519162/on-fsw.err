@@ -1,0 +1,383 @@
+box_lane: 03:55 running on 1 slot(s), MTG_RSS_CAP_GB=8: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1 --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/codex-gods1519162/manifest-old.json --threads 1
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__Gods_1519162_diag depth=6 budget=20ms source=value_play provider=Gods
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=8.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass;Faithless Looting, fresh=0 after=20 tail=6 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=7 best=6 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L42, fresh=0 after=20 tail=6 best=6 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=7 best=6 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L42, fresh=0 after=20 tail=6 best=6 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=7 best=6 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=6 cutoff=9
+[fsw-wave] T3 d1 oppL=20 node=[Vivid Creek,Reflecting Pool,] hand=6 p=land=;Life from the Loam, bp=0@0 after=20 kill=0 cont=[k4:Reflecting Pool,]
+[fsw-wave]   ^ bp=0@0 tail=6 best=6
+[fsw-wave] T3 d1 oppL=20 node=[Vivid Creek,Reflecting Pool,] hand=6 p=land=;Life from the Loam, bp=1048576@0 after=20 kill=0 cont=[]
+[fsw-wave]   ^ bp=1048576@0 tail=7 best=6
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool;Faithless Looting, fresh=0 after=20 tail=6 best=9 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=7 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L42, fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=7 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L42, fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=7 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=7 best=9 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=6 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=7 best=9 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=6 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=7 best=9 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L, fresh=0 after=20 tail=7 best=9 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L42, fresh=0 after=20 tail=6 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=7 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L42, fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=7 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=6 cutoff=5
+[fsw-wave] T3 d1 oppL=20 node=[Reflecting Pool,City of Brass,] hand=6 p=land=;Life from the Loam, bp=0@0 after=20 kill=0 cont=[k4:Reflecting Pool,]
+[fsw-wave]   ^ bp=0@0 tail=6 best=6
+[fsw-wave] T3 d1 oppL=20 node=[Reflecting Pool,City of Brass,] hand=6 p=land=;Life from the Loam, bp=1048576@0 after=20 kill=0 cont=[]
+[fsw-wave]   ^ bp=1048576@0 tail=6 best=6
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L, fresh=0 after=20 tail=7 best=9 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=6 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=6 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=7 best=9 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=7 best=9 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=7 best=9 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=8 best=7 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass;Faithless Looting, fresh=0 after=20 tail=7 best=9 cutoff=9
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=9
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L42, fresh=0 after=20 tail=7 best=7 cutoff=9
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=9
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L42, fresh=0 after=20 tail=7 best=7 cutoff=9
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=7 best=7 cutoff=9
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=7 cutoff=9
+[fsw-wave] T3 d2 oppL=20 node=[Vivid Creek,Reflecting Pool,] hand=6 p=land=;Life from the Loam, bp=0@0 after=20 kill=0 cont=[k4:Reflecting Pool,]
+[fsw-wave]   ^ bp=0@0 tail=9 best=7
+[fsw-wave] T3 d2 oppL=20 node=[Vivid Creek,Reflecting Pool,] hand=6 p=land=;Life from the Loam, bp=1048576@0 after=20 kill=0 cont=[]
+[fsw-wave]   ^ bp=1048576@0 tail=7 best=7
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool;Faithless Looting, fresh=0 after=20 tail=7 best=9 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L42, fresh=0 after=20 tail=7 best=7 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L42, fresh=0 after=20 tail=7 best=7 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=7 best=7 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=7 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=6 best=9 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=6 best=6 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=7 best=6 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=6 best=6 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=6 best=6 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=6 best=6 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=6 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L42, fresh=0 after=20 tail=7 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L42, fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw-wave] T3 d2 oppL=20 node=[Reflecting Pool,City of Brass,] hand=6 p=land=;Life from the Loam, bp=0@0 after=20 kill=0 cont=[k4:Reflecting Pool,]
+[fsw-wave]   ^ bp=0@0 tail=9 best=7
+[fsw-wave] T3 d2 oppL=20 node=[Reflecting Pool,City of Brass,] hand=6 p=land=;Life from the Loam, bp=1048576@0 after=20 kill=0 cont=[]
+[fsw-wave]   ^ bp=1048576@0 tail=7 best=7
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=6 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L, fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=6 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=7 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=7 best=7 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=8 best=7 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=6 best=9 cutoff=9
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=6 cutoff=9
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=6 cutoff=9
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=6 cutoff=9
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=6 best=6 cutoff=9
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=6 cutoff=9
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Faithless Looting, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L42, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L42, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw-wave] T3 d3 oppL=20 node=[Vivid Creek,Reflecting Pool,] hand=6 p=land=;Life from the Loam, bp=0@0 after=20 kill=0 cont=[k4:Reflecting Pool,]
+[fsw-wave]   ^ bp=0@0 tail=9 best=9
+[fsw-wave] T3 d3 oppL=20 node=[Vivid Creek,Reflecting Pool,] hand=6 p=land=;Life from the Loam, bp=1048576@0 after=20 kill=0 cont=[]
+[fsw-wave]   ^ bp=1048576@0 tail=9 best=9
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Faithless Looting, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L42, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L42, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=6 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L42, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L42, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw-wave] T3 d3 oppL=20 node=[Reflecting Pool,City of Brass,] hand=6 p=land=;Life from the Loam, bp=0@0 after=20 kill=0 cont=[k4:Reflecting Pool,]
+[fsw-wave]   ^ bp=0@0 tail=9 best=9
+[fsw-wave] T3 d3 oppL=20 node=[Reflecting Pool,City of Brass,] hand=6 p=land=;Life from the Loam, bp=1048576@0 after=20 kill=0 cont=[]
+[fsw-wave]   ^ bp=1048576@0 tail=9 best=9
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=6 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L, fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=6 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=6 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=6 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Faithless Looting, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L42, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L42, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw-wave] T3 d3 oppL=20 node=[Vivid Creek,Reflecting Pool,] hand=6 p=land=;Life from the Loam, bp=0@0 after=20 kill=0 cont=[k4:Reflecting Pool,]
+[fsw-wave]   ^ bp=0@0 tail=9 best=9
+[fsw-wave] T3 d3 oppL=20 node=[Vivid Creek,Reflecting Pool,] hand=6 p=land=;Life from the Loam, bp=1048576@0 after=20 kill=0 cont=[]
+[fsw-wave]   ^ bp=1048576@0 tail=9 best=9
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Faithless Looting, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L42, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L42, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L42, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L42, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw-wave] T3 d3 oppL=20 node=[Reflecting Pool,City of Brass,] hand=6 p=land=;Life from the Loam, bp=0@0 after=20 kill=0 cont=[k4:Reflecting Pool,]
+[fsw-wave]   ^ bp=0@0 tail=9 best=9
+[fsw-wave] T3 d3 oppL=20 node=[Reflecting Pool,City of Brass,] hand=6 p=land=;Life from the Loam, bp=1048576@0 after=20 kill=0 cont=[]
+[fsw-wave]   ^ bp=1048576@0 tail=9 best=9
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Vivid Creek; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=5
+[fsw-skip] T3 d3 oppL=20 p=land=City of Brass;Faithless Looting, node-child bp=0@0 cont=[] after=20 tail=7 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Life from the Loam,Keranos, God of Storms,Reflecting Pool,]
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=9
+[fsw-skip] T3 d3 oppL=20 p=land=City of Brass;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=7 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=9
+[fsw-skip] T3 d3 oppL=20 p=land=;Life from the Loam, node-child bp=0@0 cont=[k4:Reflecting Pool,] after=20 tail=7 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,]
+[fsw-skip] T3 d3 oppL=20 p=land=;Life from the Loam, node-child bp=1048576@0 cont=[] after=20 tail=8 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=6 best=7 cutoff=9
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=6 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=City of Brass;Faithless Looting, node-child bp=0@0 cont=[] after=20 tail=9 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Life from the Loam,Keranos, God of Storms,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=City of Brass;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=9 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=;Life from the Loam, node-child bp=0@0 cont=[k4:Reflecting Pool,] after=20 tail=9 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,]
+[fsw-skip] T3 d1 oppL=20 p=land=;Life from the Loam, node-child bp=1048576@0 cont=[] after=20 tail=9 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=Reflecting Pool;Faithless Looting, node-child bp=0@0 cont=[] after=20 tail=9 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Life from the Loam,Keranos, God of Storms,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=Reflecting Pool;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=9 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=9 best=9 hand=[Xenagos, God of Revels,Reflecting Pool,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=Reflecting Pool; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=City of Brass;Faithless Looting, node-child bp=0@0 cont=[] after=20 tail=6 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Life from the Loam,Keranos, God of Storms,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=7 best=6 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=City of Brass;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=6 best=6 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=7 best=6 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=;Life from the Loam, node-child bp=0@0 cont=[k4:Reflecting Pool,] after=20 tail=6 best=6 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,]
+[fsw-skip] T3 d1 oppL=20 p=land=;Life from the Loam, node-child bp=1048576@0 cont=[] after=20 tail=7 best=6 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=7 best=6 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=6 cutoff=9
+[fsw-skip] T3 d2 oppL=20 p=land=City of Brass;Faithless Looting, node-child bp=0@0 cont=[] after=20 tail=7 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Life from the Loam,Keranos, God of Storms,Reflecting Pool,]
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=7 cutoff=9
+[fsw-skip] T3 d2 oppL=20 p=land=City of Brass;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=7 cutoff=9
+[fsw-skip] T3 d2 oppL=20 p=land=;Life from the Loam, node-child bp=0@0 cont=[k4:Reflecting Pool,] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,]
+[fsw-skip] T3 d2 oppL=20 p=land=;Life from the Loam, node-child bp=1048576@0 cont=[] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=7 cutoff=9
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=7 cutoff=9
+[fsw-skip] T3 d3 oppL=20 p=land=City of Brass;Faithless Looting, node-child bp=0@0 cont=[] after=20 tail=7 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Life from the Loam,Keranos, God of Storms,Reflecting Pool,]
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=7 cutoff=9
+[fsw-skip] T3 d3 oppL=20 p=land=City of Brass;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=7 cutoff=9
+[fsw-skip] T3 d3 oppL=20 p=land=;Life from the Loam, node-child bp=0@0 cont=[k4:Reflecting Pool,] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,]
+[fsw-skip] T3 d3 oppL=20 p=land=;Life from the Loam, node-child bp=1048576@0 cont=[] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=6 best=7 cutoff=9
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=6 cutoff=9
+[fsw-skip] T3 d4 oppL=20 p=land=City of Brass;Faithless Looting, node-child bp=0@0 cont=[] after=20 tail=7 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Life from the Loam,Keranos, God of Storms,Reflecting Pool,]
+[fsw]  T3 d4 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=7 cutoff=9
+[fsw-skip] T3 d4 oppL=20 p=land=City of Brass;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d4 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=7 cutoff=9
+[fsw-skip] T3 d4 oppL=20 p=land=;Life from the Loam, node-child bp=0@0 cont=[k4:Reflecting Pool,] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,]
+[fsw-skip] T3 d4 oppL=20 p=land=;Life from the Loam, node-child bp=1048576@0 cont=[] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d4 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=7 cutoff=9
+[fsw]  T3 d4 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=7 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=City of Brass;Faithless Looting, node-child bp=0@0 cont=[] after=20 tail=9 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Life from the Loam,Keranos, God of Storms,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=City of Brass;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=9 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=;Life from the Loam, node-child bp=0@0 cont=[k4:Reflecting Pool,] after=20 tail=9 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,]
+[fsw-skip] T3 d1 oppL=20 p=land=;Life from the Loam, node-child bp=1048576@0 cont=[] after=20 tail=9 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T3 d2 oppL=20 p=land=City of Brass;Faithless Looting, node-child bp=0@0 cont=[] after=20 tail=8 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Life from the Loam,Keranos, God of Storms,Reflecting Pool,]
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=8 cutoff=9
+[fsw-skip] T3 d2 oppL=20 p=land=City of Brass;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=9 best=8 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=8 cutoff=9
+[fsw-skip] T3 d2 oppL=20 p=land=;Life from the Loam, node-child bp=0@0 cont=[k4:Reflecting Pool,] after=20 tail=9 best=8 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,]
+[fsw-skip] T3 d2 oppL=20 p=land=;Life from the Loam, node-child bp=1048576@0 cont=[] after=20 tail=9 best=8 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=8 cutoff=9
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=8 cutoff=9
+[fsw-skip] T3 d1 oppL=20 p=land=City of Brass;Faithless Looting, node-child bp=0@0 cont=[] after=20 tail=6 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Life from the Loam,Keranos, God of Storms,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=7 best=6 cutoff=6
+[fsw-skip] T3 d1 oppL=20 p=land=City of Brass;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=6 best=6 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=7 best=6 cutoff=6
+[fsw-skip] T3 d1 oppL=20 p=land=;Life from the Loam, node-child bp=0@0 cont=[k4:Reflecting Pool,] after=20 tail=6 best=6 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,]
+[fsw-skip] T3 d1 oppL=20 p=land=;Life from the Loam, node-child bp=1048576@0 cont=[] after=20 tail=7 best=6 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=7 best=6 cutoff=6
+[fsw]  T3 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=7 best=6 cutoff=6
+[fsw-skip] T3 d2 oppL=20 p=land=City of Brass;Faithless Looting, node-child bp=0@0 cont=[] after=20 tail=7 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Life from the Loam,Keranos, God of Storms,Reflecting Pool,]
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=9 best=7 cutoff=6
+[fsw-skip] T3 d2 oppL=20 p=land=City of Brass;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=7 cutoff=6
+[fsw-skip] T3 d2 oppL=20 p=land=;Life from the Loam, node-child bp=0@0 cont=[k4:Reflecting Pool,] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,]
+[fsw-skip] T3 d2 oppL=20 p=land=;Life from the Loam, node-child bp=1048576@0 cont=[] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=7 cutoff=6
+[fsw]  T3 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=7 cutoff=6
+[fsw-skip] T3 d3 oppL=20 p=land=City of Brass;Faithless Looting, node-child bp=0@0 cont=[] after=20 tail=7 best=9 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Life from the Loam,Keranos, God of Storms,Reflecting Pool,]
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass;Life from the Loam>L, fresh=0 after=20 tail=7 best=7 cutoff=6
+[fsw-skip] T3 d3 oppL=20 p=land=City of Brass;Life from the Loam, node-child bp=0@0 cont=[] after=20 tail=8 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=;Life from the Loam>L, fresh=0 after=20 tail=9 best=7 cutoff=6
+[fsw-skip] T3 d3 oppL=20 p=land=;Life from the Loam, node-child bp=0@0 cont=[k4:Reflecting Pool,] after=20 tail=7 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,]
+[fsw-skip] T3 d3 oppL=20 p=land=;Life from the Loam, node-child bp=1048576@0 cont=[] after=20 tail=9 best=7 hand=[Xenagos, God of Revels,Pharika, God of Affliction,City of Brass,Golgari Grave-Troll,Stinkweed Imp,Reflecting Pool,]
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=6 best=7 cutoff=6
+[fsw]  T3 d3 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=6 cutoff=6
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/6M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=19 win_stores=0 nowin_stores=827 widened=127 full_refusals=0
+[game-line-cache] win_hits=25 nowin_hits=1760 stores=1390 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=342 cur_hits=189 prev_hits=96
+[rollout-game-cache] lookups=207 hits=8 win_hits=0 stores=624 full_refusals=0
+[enum-memo] hits=0 misses=1723 clears=0
+[solve-memo] hits=1462 misses=5683 clears=0
+[leaf-eval] published=3794 ties=2839 flips=6 life-equal-ties=2829
