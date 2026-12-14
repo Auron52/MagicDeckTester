@@ -46,9 +46,14 @@ Its nine forecast-divergence seeds all occur in both arms. Cyclone 1523884's
 A loss (T5→T6) recovers to T5 in both arms
 at depth 8/unlimited, with different play digests; the [replay receipt](../../logs/mana-proto-a/fresh1059-complete/recover/f1059a/report.md)
 is archived. The first [two-worker Alchemist replay](../../logs/mana-proto-a/fresh1059-complete/recover/f1059b-2worker-cap16/report.md)
-hit its 16 GiB RSS cap after two hours without completing a game. An A-only,
-one-worker 30 GiB replay of the six later seeds is running; until it finishes,
-their unlimited-depth recovery status is unverified.
+hit its 16 GiB RSS cap after two hours without completing a game. The
+[A-only, one-worker 30 GiB retry](../../logs/mana-proto-a/fresh1059-complete/recover/f1059b-trial30/report.md)
+also exited 137 on the first seed, 1523401, with zero completed win/unit pairs,
+six correct depth-8/unlimited CLI banners and no forecast divergences. All
+six recovery verdicts remain **inconclusive**. A guarded, profiled 36 GiB
+retry of the first seed is now running on the same frozen binary; it will
+capture periodic heap profiles to identify the memory owner if it also reaches
+its cap. No depth-8 recovery result is claimed from either cap exit.
 A [paired play trace of Alchemist 1523401](../../logs/mana-proto-a/fresh1059-complete/recover/f1059b-playtrace-1523401/report.md)
 matches the published original T4/A T5 results and has identical actions and
 boards through T4 draw. Original then uses Living Wish for Galvanic Alchemist

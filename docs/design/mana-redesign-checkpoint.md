@@ -704,21 +704,26 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   i137 at depth 8/unlimited. The first pair stayed in flight for two hours;
   engine exit 137 at its 16 GiB RSS cap, zero game rows, 12 CLI banners.
   Archive: `logs/mana-proto-a/fresh1059-complete/recover/f1059b-2worker-cap16/`.
-  The A-only jobs are now running sequentially with one worker and a 30 GiB
-  cap, same i137 source/binary and exact original A templates, in
-  `S8/recover1019-f1059b-trial30/` (engine PID 478485 at launch).
-  Runner script `S8/recover1019-f1059b-trial30-run.py`; do not cancel.
+  The A-only sequential retry used one worker and a 30 GiB cap on the same
+  i137 source/binary and exact original A templates. Its engine (PID 478485)
+  exited 137 at 12:41 UTC while still processing seed 1523401. The cap line
+  reports 30.00 GiB RSS and 19,737 seconds in flight. There are zero
+  completed win/unit pairs, six correct depth-8/unlimited CLI banners and
+  zero forecast divergences. Every Alchemist recovery verdict remains
+  inconclusive; a cap exit is not an A loss. Exact receipt:
+  `logs/mana-proto-a/fresh1059-complete/recover/f1059b-trial30/`.
   Exact per-seed A recovery thresholds and template comparison are archived
   in `logs/mana-proto-a/fresh1059-complete/recover/f1059b-trial30-prep.md`.
-  Terminal check: engine exit, six CLI banners, six `.wins` and `.units`,
-  FD lines, verdict versus original play-setting win turn. Archive receipts
-  and update the memo/handoff. If this cap also aborts, classify as
-  inconclusive, not a game loss.
   `logs/mana-proto-a/fresh1059-complete/recover/check_f1059b_trial30.py`
-  performs that terminal check and archives an exact receipt. It was syntax
-  checked and its six live templates were compared with fresh1059; while the
-  run is `RUNNING` it exits without creating an archive. Run it only after the
-  launcher writes terminal metadata.
+  validated and archived that terminal receipt.
+  A single-seed 36 GiB retry with periodic jemalloc heap profiles is now
+  running under `S8/recover1019-f1059b-profile36-1523401/` (engine PID
+  616248 at launch). Its guarded preflight verified frozen source/binary,
+  exact job template, terminal predecessor and absent first-seed result;
+  `box_lane` admitted one worker at 12:41 UTC. The q1 launcher preflight
+  refuses to start while this run is active. Watch profile disk growth and
+  engine RSS; after terminal metadata, use `check_f1059b_profile36.py` to
+  archive the win/unit verdict or cap and the largest sampled live heap.
 - **Frozen-i137 heap profiling preflight (2026-12-14 ~11:32 UTC):** a separate
   one-game Gods control with jemalloc periodic profiling exits 0 and exactly
   matches the unprofiled T7 digest/57,019 units. Ten interval profiles plus
@@ -728,9 +733,9 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   interval profiles plus the final one. A play-setting profile samples
   `BpEnumEntryFor` heavily, but does not identify the d8 memory owner.
   `prof_gdump:true` and a 1 MiB interval each emitted thousands of files
-  in a few seconds, so a post-cap diagnostic retry should use a much larger
-  periodic allocation interval and monitor disk use. This does not modify
-  or settle the live Alchemist d8/b0 run. Receipt:
+  in a few seconds, so the active diagnostic retry uses a much larger
+  periodic allocation interval and its disk use must be watched. The
+  play-setting preflight does not settle the Alchemist d8/b0 run. Receipt:
   `logs/mana-proto-a/fresh1059-complete/recover/profiling-smoke/`.
 - **Alchemist d8 memory observation (2026-12-14 ~11:54 UTC):** the exact
   A-only seed 1523401 process (PID 478485) remained live after 4.6 hours,

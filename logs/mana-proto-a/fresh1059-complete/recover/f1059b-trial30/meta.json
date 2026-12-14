@@ -1,0 +1,23 @@
+{
+  "status": "FAILED",
+  "started_utc": "2026-12-14T07:37:38.085252+00:00",
+  "source_manifest": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/recover1019-f1059b/manifest.json",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "jobs": [
+    "trial__AccomplishedAlchemist_1523401_d8b0",
+    "trial__AccomplishedAlchemist_1523453_d8b0",
+    "trial__AccomplishedAlchemist_1523669_d8b0",
+    "trial__AccomplishedAlchemist_1523850_d8b0",
+    "trial__AccomplishedAlchemist_1523885_d8b0",
+    "trial__AccomplishedAlchemist_1523948_d8b0"
+  ],
+  "workers": 1,
+  "rss_cap_gb": 30,
+  "scope": "A-only fresh1059 later-game d8/b0 recovery, sequential high-memory retry after 2-worker cap16 exit137",
+  "engine_own_exit": 137,
+  "results": {},
+  "cli_banners": 6,
+  "completed_utc": "2026-12-14T12:41:02.789605+00:00"
+}

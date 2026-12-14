@@ -35,8 +35,9 @@ uses `lg_prof_interval:36` (64 GiB cumulative allocation per interval),
 run. The exact same binary and profiling configuration reproduced the
 published T5/digest/units on this seed at play settings (see
 `profiling-smoke/aa1523401/`). A profile is diagnostic evidence about memory
-ownership; the depth-8 win/unit pair is the recovery verdict. This retry has
-been prepared but not launched.
+ownership; the depth-8 win/unit pair is the recovery verdict. The 30 GiB run
+exited 137 with no completed seed. The profiled retry then passed preflight
+and started under a one-slot 36 GiB lane at 12:41 UTC; its result is pending.
 After a terminal retry, `check_f1059b_profile36.py` validates the frozen
 source/binary, exact template, depth-8 CLI banner and any complete win/unit
 pair, then archives the streams, trace, all periodic profiles, a per-profile
