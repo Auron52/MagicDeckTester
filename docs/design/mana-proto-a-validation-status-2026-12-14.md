@@ -56,7 +56,11 @@ so those levers need a quality design decision. Exact caching or lazy work
 that preserves the candidate set remains the preferred optimization target.
 The candidate itself increases deterministic work on completed matched seeds:
 about 4% for AccomplishedAlchemist and 5% for Elves in both arms; its full
-population CPU and quality costs are pending.
+population CPU and quality costs are pending. In a separate [depth-3/5 backstop](../../logs/mana-proto-a/bpcomp1057-backstop/),
+the candidate uses 10.63% more units on 1,602 games completed in both builds
+and hits the two-million-unit cap on three additional games. It improves two
+Fluctuator win turns in that backstop; this is a cost signal, not a substitute
+for the play-settings population.
 
 ## Decision to revisit
 

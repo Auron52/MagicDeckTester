@@ -438,6 +438,15 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   and units by arm. Thus this is a finite-budget benefit, not an original-arm d8/b0
   missing-line example. Exact q1 play rows and two d8/b0 replays are appended to
   `logs/mana-proto-a/bpcomp1057-edf-focused/`.
+- **bpcomp1057 backstop archived (2026-12-14 ~04:24 UTC):**
+  `logs/mana-proto-a/bpcomp1057-backstop/` retains the identical 128-job depth-3/5
+  manifests, both batch logs and all completed per-game outcomes/units. Among 1,602
+  matched completed games, bpc1 uses 22,331,118 versus i137's 20,184,627 units
+  (+10.63%); reported total job thread CPU 2,705.000 versus 2,063.648 s (1.311x).
+  bpc1 hits the 2M-unit abandon cap on three more games (Cyclone d3/d5 gi1,
+  Hinata d5 gi1). Two shared game win turns improve (Fluctuator gi17, T5->T3
+  at d3 and T4->T3 at d5), none worsens. The cap and depth make this a cost
+  backstop, not a play-settings or uncapped completeness verdict.
 - **fresh1055 completed-deck CPU census (2026-12-14 03:41 UTC):** the 68 fully completed decks
   account for 91,312,484 ms original and 97,961,536 ms A thread CPU, ratio 1.07282.
   Hinata's two c69 jobs are excluded, so this is not the final 69-deck ratio. Per-deck A/original

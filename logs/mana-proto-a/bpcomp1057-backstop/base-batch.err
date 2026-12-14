@@ -1,0 +1,199 @@
+box_lane: 01:05 running on 2 slot(s), MTG_RSS_CAP_GB=16: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/../mtg-i137-fd --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/bs-base/manifest.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/bs-base/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] zombies_regression_d3_s30281 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Zombies
+[play] zombies_regression_d5_s30281 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Zombies
+[play] elves_regression_d3_s30081 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] elves_regression_d5_s30081 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Elves
+[play] wwelves_regression_d3_s30061 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=WellwisherElves
+[play] wwelves_regression_d5_s30061 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=WellwisherElves
+[play] worldfire_regression_d3_s30401 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Worldfire
+[play] worldfire_regression_d5_s30401 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Worldfire
+[play] storagelands_regression_d3_s30061 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=StorageLands
+[play] storagelands_regression_d5_s30061 depth=5 budget=0ms source=default(depth)+cli(budget) provider=StorageLands
+[play] keepmana_regression_d3_s30221 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=KeepMana
+[play] keepmana_regression_d5_s30221 depth=5 budget=0ms source=default(depth)+cli(budget) provider=KeepMana
+[play] mazesend_regression_d3_s30121 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=MazesEnd
+[play] mazesend_regression_d5_s30121 depth=5 budget=0ms source=default(depth)+cli(budget) provider=MazesEnd
+[play] mazesend_regression_d3_s30081 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=MazesEnd
+[play] mazesend_regression_d5_s30081 depth=5 budget=0ms source=default(depth)+cli(budget) provider=MazesEnd
+[play] boars_regression_d3_s30261 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Boars
+[play] boars_regression_d5_s30261 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Boars
+[play] sea_regression_d3_s30011 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=SeaCreatures
+[play] sea_regression_d5_s30011 depth=5 budget=0ms source=default(depth)+cli(budget) provider=SeaCreatures
+[play] stuffy_regression_d3_s30071 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=StuffyDoll
+[play] stuffy_regression_d5_s30071 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=StuffyDoll
+[play] morph_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Morph
+[play] morph_regression_d5_s30001 depth=5 budget=0ms source=default(depth)+cli(budget) provider=Morph
+[play] hydras_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Hydras
+[play] hydras_regression_d5_s30001 depth=5 budget=0ms source=default(depth)+cli(budget) provider=Hydras
+[play] cyclone_regression_d3_s30031 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Cyclone
+[play] cyclone_regression_d5_s30031 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Cyclone
+[play] shadowborn_regression_d3_s30073 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=ShadowbornApostle
+[play] shadowborn_regression_d5_s30073 depth=5 budget=0ms source=default(depth)+cli(budget) provider=ShadowbornApostle
+[profile] WARNING: exhaustive sidecar resolved to the UNCOMPRESSED .json fallback (decks ship .gz): decks/Midrange Burn/Midrange Burn.keepmodel.exhaustive.profile.json
+[play] midrangeburn_regression_d3_s30021 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=MidrangeBurn
+[play] midrangeburn_regression_d5_s30021 depth=5 budget=0ms source=default(depth)+cli(budget) provider=MidrangeBurn
+[play] onedropburn_regression_d3_s30261 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=OneDropBurn
+[play] onedropburn_regression_d5_s30261 depth=5 budget=0ms source=default(depth)+cli(budget) provider=OneDropBurn
+[play] creatureburn_regression_d3_s30161 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=CreatureBurn
+[play] creatureburn_regression_d5_s30161 depth=5 budget=0ms source=default(depth)+cli(budget) provider=CreatureBurn
+[play] alchemist_regression_d3_s30211 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=AccomplishedAlchemist
+[play] alchemist_regression_d5_s30211 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=AccomplishedAlchemist
+[play] angels_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Angels
+[play] angels_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Angels
+[play] antilife_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=AntiLifegain
+[play] antilife_regression_d5_s30001 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=AntiLifegain
+[play] auras_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Auras
+[play] auras_regression_d5_s30001 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=Auras
+[play] breaching_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=BreachingDragonstorm
+[play] breaching_regression_d5_s30001 depth=5 budget=0ms source=default(depth)+cli(budget) provider=BreachingDragonstorm
+[play] bruna_regression_d3_s30221 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Bruna
+[play] bruna_regression_d5_s30221 depth=7 budget=0ms source=value_play(depth)+cli(budget) provider=Bruna
+[play] burn_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Burn
+[play] burn_regression_d5_s30001 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=Burn
+[play] colossus_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=ColossusHammer
+[play] colossus_regression_d5_s30001 depth=5 budget=0ms source=default(depth)+cli(budget) provider=ColossusHammer
+[play] creature_giving_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=CreatureGiving
+[play] creature_giving_regression_d5_s30001 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=CreatureGiving
+[play] critter_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=CritterLifegain
+[play] critter_regression_d5_s30001 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=CritterLifegain
+[play] lhc_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=LifegainHeliodCombo
+[play] lhc_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=LifegainHeliodCombo
+[play] clerics_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Clerics
+[play] clerics_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Clerics
+[play] dragons_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Dragons
+[play] dragons_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Dragons
+[play] dragonstorm_regression_d3_s30201 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Dragonstorm
+[play] dragonstorm_regression_d5_s30201 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=Dragonstorm
+[play] edf_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] edf_regression_d5_s30001 depth=5 budget=0ms source=default(depth)+cli(budget) provider=EldraziFlicker
+[play] fivecolour_regression_d3_s30331 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=FiveColour
+[play] fivecolour_regression_d5_s30331 depth=7 budget=0ms source=value_play(depth)+cli(budget) provider=FiveColour
+[play] fluctuator_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Fluctuator
+[play] fluctuator_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Fluctuator
+[play] fungusv3_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Fungus
+[play] fungusv3_regression_d5_s30001 depth=5 budget=0ms source=default(depth)+cli(budget) provider=Fungus
+[play] galadriel_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Galadriel
+[play] galadriel_regression_d5_s30001 depth=5 budget=0ms source=default(depth)+cli(budget) provider=Galadriel
+[play] giants_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Giants
+[play] giants_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Giants
+[play] goblins_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Goblins
+[play] goblins_regression_d5_s30001 depth=7 budget=0ms source=value_play(depth)+cli(budget) provider=Goblins
+[play] hinata_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Hinata
+[play] hinata_regression_d5_s30001 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] jumbo_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=JumboCactuar
+[play] jumbo_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=JumboCactuar
+[play] kittyv3_regression_d3_s30301 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Equipment
+[play] kittyv3_regression_d5_s30301 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Equipment
+[play] knights_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Knights
+[play] knights_regression_d5_s30001 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=Knights
+[play] landfall_regression_d3_s30311 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Landfall
+[provider-required] RED-FLAG landfall_regression_d3_s30311 provider=Landfall: Genesis Wave [reveal_x_put_permanents] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck landfall_regression_d3_s30311 holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'Landfall' has none, so the ENGINE DEFAULT runs:
+  * Genesis Wave [reveal_x_put_permanents]: "put any number of permanent cards with mana value X or less from among them onto the battlefield" -- WHICH revealed permanents to put. Running: NOT YET SEARCHED (owed, 2026-11-20 handoff; the full menu is 2^L subsets of the L legal reveals): the disclosed rule still runs -- every legal permanent except a creature whose mandatory ETB destroys one of ours. Implement: DecisionProvider::GenesisWavePutPicks (the subset), then ImplementsRequiredHeuristic(GenesisWavePut).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[play] landfall_regression_d5_s30311 depth=5 budget=0ms source=default(depth)+cli(budget) provider=Landfall
+[provider-required] RED-FLAG landfall_regression_d5_s30311 provider=Landfall: Genesis Wave [reveal_x_put_permanents] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck landfall_regression_d5_s30311 holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'Landfall' has none, so the ENGINE DEFAULT runs:
+  * Genesis Wave [reveal_x_put_permanents]: "put any number of permanent cards with mana value X or less from among them onto the battlefield" -- WHICH revealed permanents to put. Running: NOT YET SEARCHED (owed, 2026-11-20 handoff; the full menu is 2^L subsets of the L legal reveals): the disclosed rule still runs -- every legal permanent except a creature whose mandatory ETB destroys one of ours. Implement: DecisionProvider::GenesisWavePutPicks (the subset), then ImplementsRequiredHeuristic(GenesisWavePut).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[play] elementals_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=LandfallElementals
+[play] elementals_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=LandfallElementals
+[play] martyr_regression_d3_s30201 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=MartyrLifegain
+[play] martyr_regression_d5_s30201 depth=5 budget=0ms source=default(depth)+cli(budget) provider=MartyrLifegain
+[profile] WARNING: exhaustive sidecar resolved to the UNCOMPRESSED .json fallback (decks ship .gz): decks/Red Elementals/Red Elementals.keepmodel.exhaustive.profile.json
+[play] redelem_regression_d3_s30201 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=RedElementals
+[play] redelem_regression_d5_s30201 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=RedElementals
+[play] melira_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=MeliraPod
+[play] melira_regression_d5_s30001 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=MeliraPod
+[play] minotaur_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Minotaur
+[play] minotaur_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Minotaur
+[play] mirrorwing_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Mirrorwing
+[play] mirrorwing_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Mirrorwing
+[play] pd_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=PreventDamage
+[play] pd_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=PreventDamage
+[play] pirates_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Pirates
+[play] pirates_regression_d5_s30001 depth=5 budget=0ms source=default(depth)+cli(budget) provider=Pirates
+[play] selesnyav2_regression_d3_s30061 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=SelesnyaLifegain
+[provider-required] RED-FLAG selesnyav2_regression_d3_s30061 provider=SelesnyaLifegain: Nykthos Paragon [lifegain_counters_once_each_turn], Genesis Wave [reveal_x_put_permanents] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck selesnyav2_regression_d3_s30061 holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'SelesnyaLifegain' has none, so the ENGINE DEFAULT runs:
+  * Nykthos Paragon [lifegain_counters_once_each_turn]: "you may put that many +1/+1 counters on each creature you control. Do this only once each turn" -- WHICH life-gain event of the turn spends the unused uses. Running: NOT YET SEARCHED (owed, 2026-11-20 handoff): the old greedy still runs -- every unused use is spent on the first gain of the turn. Implement: DecisionProvider::LifegainCountersSpendCount (a per-event count), then ImplementsRequiredHeuristic(LifegainCountersSpend).
+  * Genesis Wave [reveal_x_put_permanents]: "put any number of permanent cards with mana value X or less from among them onto the battlefield" -- WHICH revealed permanents to put. Running: NOT YET SEARCHED (owed, 2026-11-20 handoff; the full menu is 2^L subsets of the L legal reveals): the disclosed rule still runs -- every legal permanent except a creature whose mandatory ETB destroys one of ours. Implement: DecisionProvider::GenesisWavePutPicks (the subset), then ImplementsRequiredHeuristic(GenesisWavePut).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[play] selesnyav2_regression_d5_s30061 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=SelesnyaLifegain
+[provider-required] RED-FLAG selesnyav2_regression_d5_s30061 provider=SelesnyaLifegain: Nykthos Paragon [lifegain_counters_once_each_turn], Genesis Wave [reveal_x_put_permanents] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck selesnyav2_regression_d5_s30061 holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'SelesnyaLifegain' has none, so the ENGINE DEFAULT runs:
+  * Nykthos Paragon [lifegain_counters_once_each_turn]: "you may put that many +1/+1 counters on each creature you control. Do this only once each turn" -- WHICH life-gain event of the turn spends the unused uses. Running: NOT YET SEARCHED (owed, 2026-11-20 handoff): the old greedy still runs -- every unused use is spent on the first gain of the turn. Implement: DecisionProvider::LifegainCountersSpendCount (a per-event count), then ImplementsRequiredHeuristic(LifegainCountersSpend).
+  * Genesis Wave [reveal_x_put_permanents]: "put any number of permanent cards with mana value X or less from among them onto the battlefield" -- WHICH revealed permanents to put. Running: NOT YET SEARCHED (owed, 2026-11-20 handoff; the full menu is 2^L subsets of the L legal reveals): the disclosed rule still runs -- every legal permanent except a creature whose mandatory ETB destroys one of ours. Implement: DecisionProvider::GenesisWavePutPicks (the subset), then ImplementsRequiredHeuristic(GenesisWavePut).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[play] slivers_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Vial
+[play] slivers_regression_d5_s30001 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=Vial
+[play] snow_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Snow
+[play] snow_regression_d5_s30001 depth=5 budget=0ms source=default(depth)+cli(budget) provider=Snow
+[play] soldiers_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Soldiers
+[play] soldiers_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Soldiers
+[play] spirits_regression_d3_s30181 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Spirits
+[play] spirits_regression_d5_s30181 depth=5 budget=0ms source=default(depth)+cli(budget) provider=Spirits
+[play] merfolkturns_regression_d3_s30131 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=MerfolkTurns
+[play] merfolkturns_regression_d5_s30131 depth=5 budget=0ms source=default(depth)+cli(budget) provider=MerfolkTurns
+[play] stompy_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Stompy
+[play] stompy_regression_d5_s30001 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=Stompy
+[play] th_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=TreasureHunt
+[play] th_regression_d5_s30001 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=TreasureHunt
+[play] vampires_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Vampires
+[play] vampires_regression_d5_s30001 depth=5 budget=0ms source=value_play(depth)+cli(budget) provider=Vampires
+[play] whiteknights_regression_d3_s30001 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=WhiteKnights
+[play] whiteknights_regression_d5_s30001 depth=5 budget=0ms source=default(depth)+cli(budget) provider=WhiteKnights
+[play] walls_regression_d3_s30071 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=Walls
+[play] walls_regression_d5_s30071 depth=5 budget=0ms source=default(depth)+cli(budget) provider=Walls
+[play] blackdrain_regression_d3_s30091 depth=3 budget=0ms source=cli(--ignore-play-profile) provider=BlackDrain
+[play] blackdrain_regression_d5_s30091 depth=6 budget=0ms source=value_play(depth)+cli(budget) provider=BlackDrain
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=16.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[goldfish] SLOW-GAME 62817ms  job=fivecolour_regression_d5_s30331 gi=3 wt=5 units=716276  repro: --seed 30334 --game-index 3 --games 1
+[goldfish] SLOW-GAME 54810ms  job=jumbo_regression_d5_s30001 gi=11 wt=-1 units=864505  repro: --seed 30012 --game-index 11 --games 1
+[provider-required] RED-FLAG (unnamed) provider=SelesnyaLifegain: Nykthos Paragon [lifegain_counters_once_each_turn], Genesis Wave [reveal_x_put_permanents] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck (unnamed) holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'SelesnyaLifegain' has none, so the ENGINE DEFAULT runs:
+  * Nykthos Paragon [lifegain_counters_once_each_turn]: "you may put that many +1/+1 counters on each creature you control. Do this only once each turn" -- WHICH life-gain event of the turn spends the unused uses. Running: NOT YET SEARCHED (owed, 2026-11-20 handoff): the old greedy still runs -- every unused use is spent on the first gain of the turn. Implement: DecisionProvider::LifegainCountersSpendCount (a per-event count), then ImplementsRequiredHeuristic(LifegainCountersSpend).
+  * Genesis Wave [reveal_x_put_permanents]: "put any number of permanent cards with mana value X or less from among them onto the battlefield" -- WHICH revealed permanents to put. Running: NOT YET SEARCHED (owed, 2026-11-20 handoff; the full menu is 2^L subsets of the L legal reveals): the disclosed rule still runs -- every legal permanent except a creature whose mandatory ETB destroys one of ours. Implement: DecisionProvider::GenesisWavePutPicks (the subset), then ImplementsRequiredHeuristic(GenesisWavePut).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[goldfish] SLOW-GAME 59448ms  job=cyclone_regression_d5_s30031 gi=1 wt=5 units=673947  repro: --seed 30032 --game-index 1 --games 1
+[free-turn] job=worldfire_regression_d5_s30401 gi=0 wt=4 free=1 raw=5 opp_slot=1 trait=1
+[goldfish] SLOW-GAME 36580ms  job=antilife_regression_d5_s30001 gi=9 wt=5 units=683424  repro: --seed 30010 --game-index 9 --games 1
+[goldfish] ABANDONED job=cyclone_regression_d5_s30031 gi=2 units=2000000 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30033 --game-index 2 --games 1
+[goldfish] SLOW-GAME 171507ms  job=cyclone_regression_d5_s30031 gi=2 wt=-2147483648 units=2000000  repro: --seed 30033 --game-index 2 --games 1
+[goldfish] SLOW-GAME 33975ms  job=creature_giving_regression_d5_s30001 gi=12 wt=4 units=448481  repro: --seed 30013 --game-index 12 --games 1
+[goldfish] SLOW-GAME 40352ms  job=mazesend_regression_d5_s30081 gi=0 wt=6 units=536205  repro: --seed 30081 --game-index 0 --games 1
+[goldfish] SLOW-GAME 121774ms  job=hinata_regression_d5_s30001 gi=1 wt=5 units=1627871  repro: --seed 30002 --game-index 1 --games 1
+[goldfish] ABANDONED job=melira_regression_d5_s30001 gi=1 units=2000000 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30002 --game-index 1 --games 1
+[goldfish] SLOW-GAME 107932ms  job=melira_regression_d5_s30001 gi=1 wt=-2147483648 units=2000000  repro: --seed 30002 --game-index 1 --games 1
+[goldfish] SLOW-GAME 41529ms  job=melira_regression_d5_s30001 gi=9 wt=5 units=790926  repro: --seed 30010 --game-index 9 --games 1
+[free-turn] job=storagelands_regression_d5_s30061 gi=0 wt=6 free=1 raw=7 opp_slot=11 trait=1
+[batch] heartbeat: 2/2 workers busy (100%)  slowest 0.05h cyclone_regression_d5_s30031 gi=2  rss=0.3G fsl=0M/0M(of 6434M) plan=34M/193M(of 3200M) t2=0.0MB/1024.0MB  -> logs/batch/heartbeat.txt
+[goldfish] ABANDONED job=melira_regression_d5_s30001 gi=11 units=2000000 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30012 --game-index 11 --games 1
+[goldfish] SLOW-GAME 104301ms  job=melira_regression_d5_s30001 gi=11 wt=-2147483648 units=2000000  repro: --seed 30012 --game-index 11 --games 1
+[goldfish] SLOW-GAME 50873ms  job=creature_giving_regression_d3_s30001 gi=12 wt=4 units=703124  repro: --seed 30013 --game-index 12 --games 1
+[goldfish] SLOW-GAME 43464ms  job=fivecolour_regression_d3_s30331 gi=3 wt=5 units=483114  repro: --seed 30334 --game-index 3 --games 1
+[goldfish] ABANDONED job=hinata_regression_d3_s30001 gi=1 units=2000000 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30002 --game-index 1 --games 1
+[goldfish] SLOW-GAME 112526ms  job=hinata_regression_d3_s30001 gi=1 wt=-2147483648 units=2000000  repro: --seed 30002 --game-index 1 --games 1
+[goldfish] SLOW-GAME 35507ms  job=melira_regression_d3_s30001 gi=11 wt=5 units=641432  repro: --seed 30012 --game-index 11 --games 1
+[free-turn] job=storagelands_regression_d3_s30061 gi=0 wt=6 free=1 raw=7 opp_slot=11 trait=1
+[free-turn] job=worldfire_regression_d3_s30401 gi=0 wt=4 free=1 raw=5 opp_slot=1 trait=1
+[goldfish] ABANDONED job=cyclone_regression_d3_s30031 gi=2 units=2000000 limit=2000000 cause=UNITS elapsed=0.0s  repro: --seed 30033 --game-index 2 --games 1
+[goldfish] SLOW-GAME 100095ms  job=cyclone_regression_d3_s30031 gi=2 wt=-2147483648 units=2000000  repro: --seed 30033 --game-index 2 --games 1
+[batch] heartbeat: 0/2 workers busy (0%)  slowest 0.05h cyclone_regression_d5_s30031 gi=2  rss=0.2G fsl=0M/0M(of 6434M) plan=0M/193M(of 3200M) t2=0.0MB/1024.0MB  -> logs/batch/heartbeat.txt
+[tier2-overflow] on=1 budget=1024.0MB peak=24.0MB | mana: stores=82705 refused=0 lookups=30483 hits=3406 ctx_misses=124 dropped_at_game_end=79299 peak=24.0MB
+[lastply] folded=59
+[inwin-cache] win_hits=9 nowin_hits=23443 win_stores=2432 nowin_stores=177983 widened=26525 full_refusals=0
+[game-line-cache] win_hits=14672 nowin_hits=235007 stores=242320 full_refusals=0 leafless_reads=294
+[id-hint-game] lookups=45512 cur_hits=7088 prev_hits=3797
+[tier1] refusals (deterministic, per-thread fixed allocations): tt=50212 (8 MB)
+[rollout-game-cache] lookups=200939 hits=16747 win_hits=1473 stores=354645 full_refusals=0
+[enum-memo] hits=103242 misses=2015976 clears=117
+[solve-memo] hits=384881 misses=1520485 clears=44
+[m2-search-memo] hits=79348 misses=297271 clears=8
+[pb-fold-x] tables=3295 | F3 mirror: groups=8 folded=0 verify ok=0 MISMATCH=0 | F4 strand: groups=0 folded=0 verify same=0 payment-only=0 MISMATCH=0 unmatched=0
+[pb-exact-width] exact_fans=258663 (of them tight-bound 258663) bound_fans=65927 exact_ranks=258663 (upper bound would emit 0) | verify resolutions=0 MISMATCH=0 (of them emitted > real: 0)
+[leaf-eval] published=652240 ties=477863 flips=27235 life-equal-ties=338873
+[pb-lazy-cands] lazy_lists=251674 clones_not_materialised=1702334 materialised_on_demand=4228 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=177367 entries_not_materialised=1246794 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
