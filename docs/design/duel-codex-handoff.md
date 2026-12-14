@@ -1449,6 +1449,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   batch's combined two-side digest, then writes per-deck EE gains/losses/CPU and a JSON list of games whose result,
   state summary or decision digest moved. It does **not** call a play change a pass: changed games need trace review
   before landing. `py_compile` passed, an absent-batch preflight was rejected, and a synthetic 300-pair fixture with
-  one changed result produced exactly one listed move and the expected 0/1 EE gain/loss count. No real A/B batch has
-  run. At this checkpoint K4 is 1065/1199, K8 1198/1199, K1 0; Telepathy agreement 18 TP / 16 NO; the combined-tree
+  one changed result produced exactly one listed move and the expected 0/1 EE gain/loss count. The combined-digest
+  formula was also checked against an existing real S0 duel `.wins`/`[duel]` pair and matched byte for byte. No real
+  A/B batch has run. At this checkpoint K4 is 1065/1199, K8 1198/1199, K1 0; Telepathy agreement 18 TP / 16 NO; the combined-tree
   Telepathy build reached 321/521 objects.
