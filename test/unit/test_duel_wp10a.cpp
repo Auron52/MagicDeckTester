@@ -205,6 +205,64 @@ TEST_CASE("Duel S1: a first-strike response re-finds regular damage sources")
     CHECK(result.attacker_descs.size() == 2);
 }
 
+TEST_CASE("Duel S1: native cast trigger priority precedes spell priority and resolution")
+{
+    Load();
+    const CardDefinition* elf = CardDatabase::Instance().Lookup("Llanowar Elves");
+    const CardDefinition* emrakul = CardDatabase::Instance().Lookup("Emrakul, the Aeons Torn");
+    REQUIRE(elf != nullptr);
+    REQUIRE(emrakul != nullptr);
+    AIEngine ai(MulliganProfile::DefaultProfile(), 1, 5);
+    GameEngine eng(ai);
+    GameState s = Fresh();
+    StackEntry spell;
+    spell.type = StackEntry::EntryType::Spell;
+    spell.source = elf->card;
+    spell.source.m_number = 42;
+    spell.controller_index = 0;
+    s.stack.push_back(spell);
+    StackEntry trigger;
+    trigger.type = StackEntry::EntryType::Triggered;
+    trigger.trigger_kind = StackEntry::TriggerKind::ExtraTurn;
+    trigger.source = emrakul->card;
+    trigger.source.m_number = 43;
+    trigger.controller_index = 0;
+    s.stack.push_back(trigger);
+    GameState plain = s;
+    MtgTestSeam::GeResolveStack(eng, plain);
+    static int trigger_seen = 0, spell_seen = 0;
+    trigger_seen = spell_seen = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.kind == duelhook::PrioritySite::Kind::CastTrigger)
+        {
+            REQUIRE(site.object != nullptr);
+            CHECK(site.object->trigger_kind == StackEntry::TriggerKind::ExtraTurn);
+            CHECK(site.object->source.m_number == 43);
+            CHECK(state.stack.size() == 1);
+            CHECK(state.pending_extra_turns == 0);
+            ++trigger_seen;
+        }
+        else if (site.kind == duelhook::PrioritySite::Kind::Window && site.window == duelhook::Window::AfterCast)
+        {
+            REQUIRE(site.spell != nullptr);
+            CHECK(site.spell->source.m_number == 42);
+            CHECK(state.pending_extra_turns == 1);
+            CHECK(trigger_seen == 1);
+            ++spell_seen;
+        }
+        return false;
+    };
+    MtgTestSeam::GeResolveStack(eng, s);
+    duelhook::t_priority = nullptr;
+    CHECK(trigger_seen == 1);
+    CHECK(spell_seen == 1);
+    CHECK(s.pending_extra_turns == plain.pending_extra_turns);
+    CHECK(s.pending_extra_turns == 1);
+    CHECK(Sig(s) == Sig(plain));
+    CHECK(Find(s, 42) >= 0);
+}
+
 TEST_CASE("Duel WP10a: the windows open at begin-combat, after attackers, at the end step and after each cast; an inert "
           "hook leaves the game unchanged")
 {

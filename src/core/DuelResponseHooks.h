@@ -87,7 +87,7 @@ inline const char* WindowName(Window w)
 struct PrioritySite
 {
     // New S1 points use this discriminator. The existing window bitmask applies only to Window.
-    enum class Kind : std::uint8_t { Window, Upkeep, CombatDamage };
+    enum class Kind : std::uint8_t { Window, Upkeep, CombatDamage, CastTrigger };
     Kind kind = Kind::Window;
     Window window = Window::EndStep;
     bool first_strike_step = false;              // CombatDamage: true after first-strike damage, false after regular
@@ -98,6 +98,7 @@ struct PrioritySite
     // its row, so its attacker remains BLOCKED (CR 509.1h, 506.4); the row of an attacker that left is dropped.
     const std::vector<std::vector<int>>* blocks = nullptr;
     const StackEntry* spell = nullptr;           // AfterCast / EtbTrigger: the spell about to resolve (already popped)
+    const StackEntry* object = nullptr;          // CastTrigger: the native trigger about to resolve (already popped)
     bool countered = false;                      // out, AfterCast: the window countered it and moved the card; skip it
     // out, EtbTrigger: the chosen response's part that acts on the entering creature, run on the active state right
     // after the spell (and its inline enters trigger) resolved. Empty = none.

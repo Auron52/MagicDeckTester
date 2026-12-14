@@ -1986,6 +1986,21 @@ void GameEngine::ResolveStack(GameState& state)
             { hand_before_nums.push_back(c.m_number); }
         }
 
+        // S1: native cast triggers already occupy real stack entries above their spell. Open their
+        // empty priority point before resolution, then the existing AfterCast point opens when the
+        // spell reaches the top. EtbExileFreeCast is an enters trigger, not a cast trigger.
+        if (duelhook::t_priority != nullptr && entry.type == StackEntry::EntryType::Triggered
+            && entry.trigger_kind != StackEntry::TriggerKind::None
+            && entry.trigger_kind != StackEntry::TriggerKind::EtbExileFreeCast
+            && entry.controller_index == state.active_player_index)
+        {
+            duelhook::PrioritySite site;
+            site.kind = duelhook::PrioritySite::Kind::CastTrigger;
+            site.object = &entry;
+            if (duelhook::t_priority(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+            if (duelhook::TurnOver()) { return; }
+        }
+
         // DUEL WINDOW, AFTER EACH CAST (core/DuelResponseHooks.h, WP10a; null outside a duel side's real turn): the active
         // side's spell, its cast triggers resolved, about to resolve (CR 117.4). The other side may respond; a counter
         // moves the card (the window does) and the spell never resolves. The plan that cast it is stale if anything
