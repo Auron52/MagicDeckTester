@@ -616,3 +616,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   frames, result and trace; the known 47-frame s11 pair exits 0 and a known divergent c14 replay exits 1. The
   running viewer replay shell scripts were not edited; manually rerun the comparator on their outputs because those
   scripts do not propagate its exit status.
+
+## 27. Codex continuation (2026-12-14 07:26 UTC)
+
+* Pushed a separate landing candidate, `wip/duel-telepathy-on-feature` at `341cc69cc`, without touching the running
+  Telepathy validation checkout or primary viewer. Rebasing all 12 Telepathy commits from base `e6ef20b6d` onto
+  current `feature/control-mode` completed without conflicts. `git range-diff` pairs all 12 patches exactly; comparing
+  its tree to `git merge-tree --write-tree feature/control-mode wip/duel-telepathy-land2` finds only a one-line trailing
+  blank-line trim in `docs/design/duel-nc.md`. The branch is clean and `git diff --check` passes. It is **not ready to
+  land until the fresh agreement batch/report passes and the final design section is updated**.
+* The S0 branch merges into current feature cleanly, but a later S0 merge after Telepathy has one predictable
+  `src/cards/CardDatabase.cpp` conflict: Telepathy registers `revealed_hands` from `parameters`, and S0 adds its
+  oracle classifier at file end. Preserve both additions when S0 lands. No S0 source was changed while its census
+  runs. At 07:25 S0 remained 53/63, K8 was 1128/1199, and the K-probe build was at 16/111 objects.
