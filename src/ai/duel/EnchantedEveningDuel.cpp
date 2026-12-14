@@ -671,7 +671,7 @@ unsigned EnchantedEveningDuel::DuelResponseWindows(const GameState& own) const
            | duelhook::WindowBit(Window::EtbTrigger);
     }
     if (wave || grove) { m |= duelhook::WindowBit(Window::AfterCast) | duelhook::WindowBit(Window::AfterBlockers); }
-    if (wave) { m |= duelhook::WindowBit(Window::AfterAttackers); }
+    if (wave) { m |= duelhook::WindowBit(Window::BeginCombat) | duelhook::WindowBit(Window::AfterAttackers); }
     return m | opresp::CounterMenuWindows(own);   // WP10d: a counterspell, if the list ever holds one (A4: a duel deck)
 }
 
@@ -684,8 +684,27 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
     const GameState& own = *c.owner;
     using duelresp::Option;
     using duelhook::Window;
-    if (c.window == Window::BeginCombat || c.window == Window::EtbTrigger) { return; }   // WP10b offers nothing there
+    if (c.window == Window::EtbTrigger) { return; }   // WP10b offers nothing there beyond the loop
     const std::vector<OwnWave> waves = LiveOwnWaves(own, act);
+    if (c.window == Window::BeginCombat)
+    {
+        // M1: exile these attack-trigger threats before attackers are declared. Once Emrakul attacks its annihilator
+        // trigger exists even if it leaves, and Kalonian Hydra has already doubled its team's counters.
+        for (const Permanent& q : act.battlefield)
+        {
+            if (q.controller_index != act.active_player_index || !CreatureNow(q)
+                || !FadeExileTargetLegal(act, q, 1)) { continue; }
+            const std::string name = q.card.m_name.str();
+            if (name != "Emrakul, the Aeons Torn" && name != "Kalonian Hydra") { continue; }
+            for (const OwnWave& w : waves)
+            {
+                const std::vector<int> target{ q.card.m_number };
+                out.push_back(OppExileOption(act, w, target, "Parallax Wave #" + std::to_string(w.num)
+                                             + " exiles " + name + " before attackers", Option::Counter::None));
+            }
+        }
+        return;
+    }
     // Our Groves (own numbers) still on the active side's battlefield.
     std::vector<int> groves;
     for (const Permanent& p : own.battlefield)
