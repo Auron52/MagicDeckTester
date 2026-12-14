@@ -165,3 +165,36 @@ It ONLY observes/notifies, never queues or launches H/S. Shared standby explicit
 reacknowledged continued coverage across the conditional R4 launch. Own62438/39
 timers and observer19 continue; a NEW exact R4 completion waiter must be armed
 and verified on actual launch. All prior evidence remains intact.
+
+## Approved R4 launcher — 2026-12-14 13:41 UTC
+
+The read-only watcher delivered actual full_smoke PASS13:40:28; root's file then
+reached READY_TO_LAND13:40:48 with all gates passed. Root reconfirmed authorization
+to proceed after admissions (fullsmoke303/303, zero changes). Exact gate snapshot
+and content hash are in `$S/codex24-r4-root-authorization.json`, tracked copy
+beside this handoff. This satisfies the conditional gate; no benchmark/client
+result substituted for smoke.
+
+Detached guard **110082** launched13:41:14:
+`python3 $S/codex24-validation-review/run_guarded.py --launch`, cwd ownW, stdin
+DEVNULL, stdout/stderr `$S/codex24-r4-launcher.out`, start_new_session=True.
+Exact guard pidfd completion waiter **110081/session6213** actually READY at
+13:41:14.075; active completion observer **cell51** verifiedREADY. Existing
+owner62438/39 timers/observer19 and acknowledged shared standby remain active.
+
+R4 directory now EXISTS: `$S/codex24-validation-r4` with immutable original56job
+manifest, preflight and hash-verified copies of all297 saved records/3partialfiles.
+DO NOT launch a duplicate or overwrite it. At initial13:41:15 admission,
+MemAvailable14,979,728KiB was below required16GiB; swapfree24,618,048KiB healthy.
+Guard releases BIG and waits/rechecks every15seconds. NO engine spawned yet;
+engine.pid/maps/authoritative REUSED297/3 are PENDING admission, not verified.
+Resource limits/admission are unchanged. Registry now tracks exact110082/110081.
+On admission verify engine pid/maps/full measured affinity/REUSED297/3 and record
+them promptly. Guard will reverify immutable inputs before engine launch and
+again after normal exit; no automatic retry if a guard banks no new records.
+
+Own actual30m timer fired13:27:58 and was inspected: ownership active, root gate
+was FULL_SMOKE_RUNNING, own timers and read-only waiter alive, no H/S engine.
+Next owner13:57:58; separate2h14:57:58. Backup actual13:28:58 also acknowledged
+all owners active; its next13:53:57/separate15:07. No closed-host wakeup guarantee.
+Keep current turn active through the unfinished original validation and later gates.

@@ -1,0 +1,32 @@
+{
+ "observed": "2026-12-14T13:41:14.065481+00:00",
+ "gate": "/workspaces/MagicDeckTester/build/scratch/coin-viewer-controls-20261214/landing2/validation.json",
+ "sha256": "9619dea4b0f596f1b993780df8100c37fbccd5adcb1f5d9e78dd2a7df5ffe78a",
+ "validation": {
+  "pid": 79278,
+  "head": "bc0a9aad73c4ff8baf3bac4a8ebfe7e21c3c4a2a",
+  "src": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+  "test": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+  "tools": "c7fb20c493447057984da950736d2aff9bc3ea1f",
+  "started": "2026-12-14T13:22:01.726647+00:00",
+  "passed": [
+   "reference_safety",
+   "scope",
+   "default_release_build",
+   "coin_human_gambit_tiers",
+   "coin_human_gambit_chance",
+   "coin_human_gambit_charged",
+   "coin_human_efreet_counts",
+   "full_smoke",
+   "ground_truth_logs",
+   "coin_reference_replay",
+   "focused_dom",
+   "seed8_counter"
+  ],
+  "stage": "READY_TO_LAND",
+  "updated": "2026-12-14T13:40:48.258229+00:00",
+  "mtg_sha256": "a939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33",
+  "mtg-analyze_sha256": "89a4d0b7758a98f50225b85719fee517882e4b9cc6063481d79cb4bcabe8c0cc"
+ },
+ "authority": "Root conditional approval: actual full_smoke passed/no failure stage"
+}
