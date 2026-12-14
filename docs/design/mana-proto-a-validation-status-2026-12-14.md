@@ -42,12 +42,20 @@ at unlimited budget. [Focused EDF receipts](../../logs/mana-proto-a/bpcomp1057-e
 show it restores A 1519700 from turn 6 to turn 5 at play and depth 8, while
 preserving A's earlier wins on EDF 1519243 and 1519309.
 
+The complete [q1 paired sample](../../logs/mana-proto-a/bpcomp1057-q1/report.md)
+uses 880 manifest jobs identical to `fresh1049` (4,400 games per arm). It finds
+only three improved and two worsened win turns versus i137: EDF 1519426 improves
+in both arms, EDF 1519700 improves for A, and Gods 1519162 worsens in both arms.
+Candidate deterministic work increases 7.4% per arm. Its measured job CPU rises
+23.5% pooled, with extra candidate census logging and different concurrent load,
+so this is not a production CPU estimate.
+
 The same candidate causes a new finite quality regression in **both** arms:
 Gods 1519162 changes from turn 7 to turn 8 when `MTG_BP_DEV_SEQ_ALL` is enabled.
 An [on/off replay with traces](../../logs/mana-proto-a/bpcomp1057-gods1519162/)
 isolates the lever and the first changed action on turn 3. The lever-on run
-uses 79,930 units versus 57,019 with it off. The candidate's broader quality
-sample is still running; it is not ready to cherry-pick.
+uses 79,930 units versus 57,019 with it off. The candidate's q1 quality sample
+is complete; it is not ready to cherry-pick.
 
 ## CPU and decision path
 
@@ -57,9 +65,9 @@ alone spent about 382 s on 7.38 million full-solve gate refusals. Reducing
 which gate subsets or extra walks are considered could change useful lines,
 so those levers need a quality design decision. Exact caching or lazy work
 that preserves the candidate set remains the preferred optimization target.
-The candidate itself increases deterministic work on completed matched seeds:
-about 4% for AccomplishedAlchemist and 5% for Elves in both arms; its full
-population CPU and quality costs are pending. In a separate [depth-3/5 backstop](../../logs/mana-proto-a/bpcomp1057-backstop/),
+The candidate itself increases deterministic work by 7.4% across q1's matched
+play-settings seeds; its full-population CPU and quality costs are pending.
+In a separate [depth-3/5 backstop](../../logs/mana-proto-a/bpcomp1057-backstop/),
 the candidate uses 10.63% more units on 1,602 games completed in both builds
 and hits the two-million-unit cap on three additional games. It improves two
 Fluctuator win turns in that backstop; this is a cost signal, not a substitute
@@ -69,8 +77,8 @@ for the play-settings population.
 
 1. Finish and publish `fresh1055`, classify all forecast divergences by arm,
    and replay any later Hinata game at depth 8/unlimited; then complete `fresh1059`.
-2. Complete the composite candidate's quality sample, explain and repair its
-   Gods regression, then measure a 69-deck held-out population and its CPU.
+2. Explain and repair the composite candidate's Gods regression, then measure a
+   69-deck held-out population and its CPU.
 3. Address JumboCactuar's finite-budget losses without removing useful lines;
    recheck every deck's net total on the resulting large sample.
 

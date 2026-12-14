@@ -1,0 +1,1 @@
+/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1 MTG_BPCOMP_CENSUS=1

@@ -486,6 +486,16 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   1523000–1523999 with the same i137 binary/source, 28 workers, 30 GB cap,
   69 decks × 1,000 seeds per arm. Driver log `S8/fresh1059.log`, manifest and
   meta in `S8/fresh1059/`; fresh1055 remains on its two Hinata tail jobs.
+- **bpcomp1057 q1 COMPLETE (2026-12-14 ~04:56 UTC):** the 880 jobs / 8,800 games
+  use byte-identical manifests to the same-seed i137 `fresh1049` jobs. Exact
+  paired receipts and reproducer are archived at `logs/mana-proto-a/bpcomp1057-q1/`.
+  Only five win turns change: EDF 1519426 improves T5→T4 in both arms, EDF
+  1519700 improves T6→T5 in A, and Gods 1519162 worsens T7→T8 in both arms.
+  Nine other digests change at the same win turn. Candidate work rises 7.4145%
+  original and 7.4551% A; measured job CPU rises 22.51%/24.32% respectively.
+  The candidate used extra census logging and different concurrent box load,
+  so CPU is a q1 observation, not a clean production estimate. Gods remains
+  a quality blocker; no candidate source has been cherry-picked.
 
 ## Current source and validation
 
