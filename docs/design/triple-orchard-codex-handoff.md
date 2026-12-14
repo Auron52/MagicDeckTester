@@ -1,4 +1,4 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~03:18 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~03:16 UTC)
 
 ## Active Codex takeover (2026-12-14)
 
@@ -135,7 +135,7 @@ resume. Do not cancel inherited work without the user's request. Root's
 diagnostic source build is still unstarted.
 
 
-At 03:18 UTC a separate lazy-plan sorting experiment is implemented but remains
+At 03:16 UTC a separate lazy-plan sorting experiment is implemented but remains
 UNBUILT/UNVERIFIED: `MTG_PB_LAZY_RUN_ORDER` defaults OFF. It stable-sorts one run
 per real entry or virtual fan, then expands their indices. Every fan shares one
 `MoveOrderLess` key, so the required result is the exact old stable permutation,
@@ -150,6 +150,10 @@ The candidate binary therefore measures the native fold alone by default. Run
 ordering needs separate ON/OFF verifier, digest/unit identity, and cost evidence;
 do not combine either optimization's performance claims. The focused test filter
 in the existing queued chain includes this unit; no extra build was launched.
+Prepared, NOT LAUNCHED: `rb/codex-verify-run-order.py` runs the same four games
+in verifier/old/new arms, rejects missing/duplicate rows, requires nonzero verifier
+coverage, and demands exact win-turn/digest and charged-unit identity. Clean-arm
+wall times are diagnostic only; the verifier arm is excluded from timing claims.
 
 Cost7 at 03:13 UTC remains 12/12 busy after 57 minutes, with no aggregate row
 completed. Resident memory is about 16.1 GiB; host MemAvailable is 472 MiB.
