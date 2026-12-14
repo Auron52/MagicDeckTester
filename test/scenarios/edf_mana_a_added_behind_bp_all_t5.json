@@ -9,7 +9,9 @@
     "Cloud's own untap). By value it took rank 1 there and pushed [Cloud] to rank 2, so the rank-1 variant cast",
     "Emiel, the loop had no mana, and A's search found nothing better than turn 6 even at depth 8 budget 0.",
     "With A's additions ordered behind every old-admitted plan of their wins tier, the old ranks are unchanged",
-    "and the kill is found again. The env block is the fresh1049 trial arm (augment + its levers)."
+    "and the kill is found again. The env block is the fresh1049 trial arm (augment + its levers).",
+    "The lever is DEFAULT OFF (mode 1 also loses EDF 1519243 / 1519309 at d8/b0), so this fixture sets it to 1:",
+    "it pins the mechanism. Without the lever the same board under the trial env plays T6."
   ],
   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
   "turn": 5,
@@ -81,7 +83,8 @@
     "MTG_MANA_NATIVE_TAIL": "1",
     "MTG_AUGMENT_NONBINDING_BOUND": "1",
     "MTG_AUGMENT_NO_PLAN_PRICE": "1",
-    "MTG_AUGMENT_LAZY_CAND_RESET": "1"
+    "MTG_AUGMENT_LAZY_CAND_RESET": "1",
+    "MTG_MANA_AUGMENT_ADDED_BEHIND": "1"
   },
   "rad_counters": 2
 }

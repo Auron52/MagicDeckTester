@@ -3619,7 +3619,7 @@ static void StableSortPlans(std::vector<TurnSolver::Plan>& plans, Less less)
     }
 }
 
-// MTG_MANA_AUGMENT_ADDED_BEHIND (prototype A only; DEFAULT 1, =0 restores the value-interleaved order). A plan the
+// MTG_MANA_AUGMENT_ADDED_BEHIND (prototype A only; DEFAULT 0 = OFF, A's additions interleave by value -- see RESULT). A plan the
 // old mana chain refused and A's solver admitted (Plan::mana_solver_added) is ordered after EVERY old-admitted plan of
 // its wins tier in a breakpoint's continuation list (see SCOPE below for mode 2). Ordering only: every A-added plan
 // stays on its menu and in its continuation list, and the search branches over it exactly as before. What it buys is that A's additions never MOVE an old entry: the old
@@ -3641,9 +3641,16 @@ static void StableSortPlans(std::vector<TurnSolver::Plan>& plans, Less less)
 // plan_rank_less and its dedup representative, the land-folded list): on fresh1049 seeds that moved five of A's gains
 // back to the original's play (AA 1519304 / 1519547, EDF 1519243 / 1519309, MazesEnd 1519935), so it is not the
 // default. 0 = off (A's additions interleave by value everywhere).
+//
+// RESULT (edf1053, why the default is OFF): mode 1 restores 1519700 at play and at d8/b0, and LOSES two lines A finds
+// at d8/b0 with mode 0 -- EDF 1519243 (A T5 -> T6) and 1519309 (A T3 -> T4), both also unrecovered at d8/b0 under mode 1,
+// i.e. A's own rank-addressed composites now sit at other ranks. The order a list happens to have decides which
+// composites the rank-k-everywhere family (bp_all) can build, for the original engine as much as for A; moving entries
+// only trades one set of unreachable composites for another. The real fix is order-independent composite coverage
+// at nested breakpoints (see the edf1053 report), not an ordering. Kept as a lever for that measurement.
 static int AugAddedBehindMode()
 {
-    static const int v = EnvInt("MTG_MANA_AUGMENT_ADDED_BEHIND", 1);
+    static const int v = EnvInt("MTG_MANA_AUGMENT_ADDED_BEHIND", 0);   // DEFAULT OFF: mode 1 also LOSES lines (below)
     return v;
 }
 static bool AugAddedBehindOn() { return AugAddedBehindMode() >= 2; }   // every plan sort (mode 2)
