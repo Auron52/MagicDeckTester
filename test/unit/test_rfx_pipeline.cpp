@@ -5329,3 +5329,50 @@ TEST_CASE("CG Orchard: the lethal end-step tap fires only when the Spirits' drai
     CHECK_FALSE(Find(alive, 23001)->tapped);   // left for the last-priority tap (an off-turn instant may want it)
     CHECK(alive.players[1].life == 5);
 }
+
+TEST_CASE("CG Orchard: real end step taps every unused Orchard before passing the turn")
+{
+    GameState s = CgOrchardBoard();   // one untapped Orchard, Forest and Suture Priest
+    s.players[1].life = 5;            // nonlethal: the early lethal shortcut leaves it alone
+    PutRfx(s, "Forbidden Orchard", 23120);
+    PutRfx(s, "Forbidden Orchard", 23121).tapped = true; // spent earlier: no second Spirit
+    const int next_token = s.next_token_number;
+    GameState rollout = s;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine engine(ai);
+    MtgTestSeam::GeEndStep(engine, s);
+    CHECK(s.turn_number == 4);
+    CHECK(s.players[1].life == 3);
+    CHECK(s.next_token_number == next_token + 2);
+    CHECK(Find(s, 23001)->tapped);
+    CHECK(Find(s, 23120)->tapped);
+    CHECK(Find(s, 23121)->tapped);
+    // The existing pre-untap backstop cannot mint a second token from these same taps.
+    PerformOrchardLastPriorityTaps(s);
+    CHECK(s.next_token_number == next_token + 2);
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(rollout));
+    CHECK(rollout.players[1].life == 3);
+    CHECK(rollout.next_token_number == next_token + 2);
+
+    // A beginning-of-end-step untap can make a previously spent Orchard available again. Its new tap
+    // belongs after that trigger and still wins THIS turn in both worlds.
+    GameState untap = CgOrchardBoard();
+    for (Permanent& p : untap.battlefield) { if (p.card.m_number == 23001) { p.tapped = true; } }
+    PutRfx(untap, "Wilderness Reclamation", 23122);
+    untap.players[1].life = 1;
+    GameState untap_rollout = untap;
+    MtgTestSeam::GeEndStep(engine, untap);
+    CHECK(OpponentHasLost(untap));
+    CHECK(untap.turn_number == 4);
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(untap_rollout));
+    CHECK(OpponentHasLost(untap_rollout));
+    CHECK(untap_rollout.turn_number == 4);
+
+    // The own-end-step sweep is a real mana activation: a retainer must keep the Orchard's unused mana.
+    GameState bank = CgOrchardBoard();
+    PutRfx(bank, "Kruphix, God of Horizons", 23123);
+    MtgTestSeam::GeEndStep(engine, bank);
+    CHECK(bank.floating_mana.Total() == 1);
+    CrossManaBoundary(bank, bank.active_player_index);
+    CHECK(bank.floating_mana.colorless == 1);
+}

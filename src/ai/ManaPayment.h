@@ -1393,6 +1393,9 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
                         Color col, ManaPool& floating, ManaPool* available, bool for_creature,
                         const std::vector<int>* aura_colors = nullptr);
 bool ApplyKruphixBankTap(GameState& state, int source_id, char face);
+// USER 2026-12-13: every unused Orchard taps at our final end-step priority. Uses the real mana tap /
+// Spirit pipeline, preserving retained mana. Shared by executor and rollout after end-step triggers resolve.
+void PerformOrchardEndStepTaps(GameState& state);
 
 // ---- KEEP MANA: the BANK FOLD and the untap triggers it rides (2026-12-03; ManaPayment.cpp) ------------
 // BankFoldTapAll taps every FREE mana source the active player controls into the floating pool, through the

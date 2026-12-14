@@ -93099,6 +93099,12 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     PerformEndStepUntapAndBank(state);   // KEEP MANA: per Reclamation, bank then untap (twin of GameEngine::EndStep)
     LegendRuleSbaCheckpoint(state);   // the end step's legend-rule SBA (lockstep twin of GameEngine::EndStep)
 
+    // Our final end-step priority: tap every unused Orchard before cleanup (USER 2026-12-13).
+    // End-step triggers above have resolved; keep their newly returned watchers and this turn's win credit.
+    // GameEngine::EndStep calls the same helper at this boundary, after its ResolveStack.
+    PerformOrchardEndStepTaps(state);
+    if (OpponentHasLost(state)) { return true; }
+
     // End step to cleanup is a separate mana boundary in both executor and rollout.
     CrossManaBoundary(state, state.active_player_index);
 

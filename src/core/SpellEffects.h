@@ -33214,16 +33214,15 @@ inline void SpawnOpponentSpirit(GameState& state)
 }
 
 // FORBIDDEN ORCHARD, LAST-PRIORITY TAP (MTG_ORCHARD_LAST_PRIORITY_TAP, DEFAULT ON: a sound fold + a missing legal timing).
-// An Orchard still untapped when the turn cycle ends can be tapped for mana at the last priority before our untap
-// step (the opponent's end step; our own end step before an extra turn). The mana empties unused, the Orchard untaps
-// a moment later, and its trigger gives the opponent a Spirit. In this goldfish the opponent's creatures never block,
-// attack or act, and every card that reads them only gains from one more (Defense of the Heart, Blasphemous Act,
-// Massacre Wurm, Suture Priest / Wardens, Soulfire / Fiery Gambit targets), so the tap weakly dominates leaving the
-// land untapped. It runs AFTER the opponent's turn and every off-turn activation, so an Orchard used off-turn is
-// already tapped and is not counted. The engine has no decision point there, so without this the line is unfindable
-// at any budget (the 2026-12-10 audit: Creature Giving lost ~0.5 turn/game at d5 after the turn-start free Spirit was
-// removed). This is the LEGAL form of the old per-turn Spirit: one per Orchard per turn cycle, never a free extra.
-// Executor (GameEngine::UntapStep) and rollout (TurnSolver) call it at the same point, lockstep. =0 disables.
+// Our own final end-step taps use PerformOrchardEndStepTaps (the real mana pipeline, including retention).
+// This is the pre-untap backstop: an Orchard put or untapped off-turn can make a Spirit at the opponent's last
+// priority, before our next upkeep. The passive goldfish never blocks, attacks or acts, and this pool's readers
+// only gain from the Spirit, so leaving such an Orchard unused is dominated. PerformPreUntapBank has already
+// banked every retained mana source; any mana from the remaining taps empties at the boundary immediately below.
+// An already tapped Orchard is skipped, so the same physical tap never makes two Spirits; an intervening legal
+// untap can allow another real tap. This is the legal replacement for the old automatic turn-start Spirit
+// (the 2026-12-10 Creature Giving audit lost ~0.5 turn/game without it). Executor (GameEngine::UntapStep) and
+// rollout (TurnSolver) call it at the same point, lockstep. =0 disables both this and the own-end-step site.
 inline void PerformOrchardLastPriorityTaps(GameState& state)
 {
     static const bool s_on = EnvOn("MTG_ORCHARD_LAST_PRIORITY_TAP", true);
@@ -33233,7 +33232,7 @@ inline void PerformOrchardLastPriorityTaps(GameState& state)
     {
         if (p.controller_index != state.active_player_index || p.tapped) { continue; }
         if (!IsForbiddenOrchard(CardDatabase::Instance().LookupCached(p.card))) { continue; }
-        p.tapped = true;   // untapped again by the untap step that follows
+        p.tapped = true;   // one real mana tap; the next legal untap makes the source available again
         ++n;
     }
     for (int i = 0; i < n; ++i) { SpawnOpponentSpirit(state); }
