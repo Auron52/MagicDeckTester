@@ -87,3 +87,29 @@ Four-case Triple comparison launched14:22:27 UTC: launcher134221, runner134234,
 exactpidfdwaiter134469/session25399/cell435 READY verified. Current two-slot
 command: `bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-triple-probes-20261214/run.py`.
 Root timer4019788/observer418 and sharedbackup continue; no BIG or generation.
+
+## Superseded first candidate; retain multiple top alternatives
+
+The complete-removal candidate is NOT adopted. Four-case baseline finished
+normally14:24:59; candidate completed onlys8/gi7 exactly (T6/digest/9137549units),
+then both remaining workers were still busy at its actual10minute heartbeat.
+Root stopped ONLY this self-initiated superseded experiment's exactengine135840
+by verifiedpidfdSIGTERM14:35:12, preserving all receipts and the frozen-input
+check. Runner134234 ended with explicitFAILED_REVIEW_PRESERVED_ARTIFACTS; this
+is not a completed four-case quality result. R5 was untouched. Intent receipt
+is rb/top-family-triple-probes-20261214/intentional-experiment-retirement.json.
+
+Static cause motivating revision: paid/free alternatives of the same physical top
+must remain mutually exclusive; removing their family admits unproductive
+combinations. A singleton has no alternatives to collapse and need not consume
+a hand-group slot. New PlanGroupContext computes whether multiple top candidates
+exist in the existing sacrifice-family pre-pass, with no extra full candidate
+scan, no new runtime flag and no card-name heuristic. Both solver partition
+sites use the same facts. Existing sacrifice grouping is unchanged.
+
+Current proposal CPP SHA256a5b3beb6ea7349499caa73c883bf10dbd8be8bdeb07d0eef3bc2763ead2c82d7.
+Next gate: official default Release + explicit mtg-test, focused paid-top/Triad/
+free-cast tests, full units, then matching old/new pooled504-game manifests
+(Merfolk500 plus the four physical Triple cases). No intermediate wave barrier.
+New immutable binaries/receipt directory will be distinct. No combined-source
+edit until this development check is reviewed. No adoption or generation claim.
