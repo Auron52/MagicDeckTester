@@ -1331,3 +1331,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   (Landfall, Merfolk Turns, Snow) had zero completed K4 jobs at that moment. Its final planner still refuses
   incomplete K4 coverage. K4 later reached 994/1199, K8 remained 1198/1199, K1 0. Telepathy agreement remained
   18 TP / 16 NO; the combined-tree Release build reached 183/521 objects. No terminal gate verdict changed.
+
+## 73. Codex continuation (2026-12-14 15:29 UTC)
+
+* **Targeted cast-trigger legality needs a separate play-change fix before response menus use the new site.**
+  `SpellEffects.h:CastTriggerTargetClasses` filters shroud on creatures and calls `OpposingUntargetable` for opposing
+  permanents, but that helper returns false for the controller's own permanents. Thus an own noncreature enchantment
+  granted shroud by Sterling Grove can still be offered as an Ulamog cast-trigger target. At resolution,
+  `ResolveCastTriggerTargets` re-finds each `m_number` but checks neither newly gained shroud nor hexproof; a response
+  that grants either would leave an illegal target affected. `PermanentHasShroud` already handles noncreature
+  enchantments, and `OpposingUntargetable` handles opposing hexproof. This is a rules-changing fix with targeted
+  tests and duel A/B to run separately from the play-neutral S1 hook migration; no code was changed in the pinned
+  cast-trigger WIP while its gate waits.
