@@ -95,10 +95,20 @@ User authority permits appropriate cost-batch memory management if pressure
 returns; no restart has been needed.
 
 Combined-proof audit also includes `Plan::main_preparation`,
-`Plan::upkeep_responses`, `Action::land_exile_number`, `cast_card_number`,
-`free_mana_source_number`, and `exile_cast_source_number`. Audit these against
-the isolated ordinary-hand proof before combined landing; no worker source was
-changed for undefined Triple-only fields.
+`Plan::upkeep_responses`, `Plan::land_exile_number`, and Action fields
+`rec_main_preparation`, `land_exile_number`, `cast_card_number`,
+`free_mana_source_number`, `exile_cast_source_number`, and
+`gy_cast_source_id >= 0` (default -1), alongside the existing top-source guard.
+`CastFromHand` alone no longer proves an ordinary hand cast. The conservative
+combined domain must decline state native scripts/cursor, active native rules,
+stack/declared-attack/pending-miracle continuations and top-cast permission masks
+until separately audited. Exact native continuation TLS is
+`t_main_continuation.live` (not a symbol named LocalAI); also inspect the live
+`g_play_upkeep_response_chooser`. Native preparation constructs a local AIEngine,
+whose installed madness/optional/exile payer callbacks are covered by the existing
+callback guard domain. Audit these against the isolated ordinary-hand proof
+before combined landing; no worker source was changed for undefined Triple-only
+fields. Standby's review is bounded preparation, not combined proof or adoption.
 
 Additional prepared diagnostic (03:53 UTC, NOT launched):
 `rb/codex-verify-nativefold.py` supersedes the single-arm census as the next

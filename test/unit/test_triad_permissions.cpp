@@ -16,6 +16,7 @@
 #include "core/GameEngine.h"
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
+#include "runner/GoldFishRunner.h"
 
 namespace
 {
@@ -3134,6 +3135,15 @@ GameState CommutingNativeBoundary()
     { state.players[0].library.push_back(TriadCard(item.first,item.second)); }
     state.players[1].library.push_back(TriadCard("Forest",100011));
     state.players[1].library.push_back(TriadCard("Forest",100012));
+    // Use the production deck stamp: an unstamped state conservatively claims
+    // dredge, which opens a legacy fan and correctly disables the native fold.
+    Decklist deck;
+    for (const auto* name : {"Triple Triad", "Forest", "Forest", "Island",
+                             "Worldly Tutor", "Forest", "Arbor Elf", "Terastodon"})
+    { deck.mainboard.push_back(CardDatabase::Instance().Lookup(name)->card); }
+    GoldFishRunner::StampDeckTraits(state,deck);
+    REQUIRE_FALSE(state.deck_has_dredge);
+    REQUIRE(state.triad_rules_observable);
     return state;
 }
 using ExactBoundarySet = std::unordered_map<std::uint64_t,std::vector<const GameState*>>;
