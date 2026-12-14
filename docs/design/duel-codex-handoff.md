@@ -2088,8 +2088,13 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   requires all 12 `.wins` and `[duel]` rows, zero split gaps, and exact
   `peer_fb`/split outcomes, selected digest fields and forecast lines; direct
   in-process differences are reported separately. The source/tree-, manifest-
-  and cards-pinned `tpviewer_wire/gate.sh` (PID **1031784**) waits for the
+  and cards-pinned `tpviewer_wire/gate.sh` (PID **1033157**) waits for the
   Telepathy/viewer and wire-stamp build/full-unit gates, then runs its own
-  Release build, full units and route comparison within the BOX lane. Script
+  Release build, full units and route comparison within the BOX lane. It then
+  repeats the wire-only 24-job non-Telepathy route comparison on the combined
+  binary, using the same strict verifier; this covers a concrete interaction
+  risk between the two source patches. The source, both manifests and card
+  data are pinned. The first watcher was stopped before lane admission when
+  this second comparison was added; PID 1033157 runs the final script. Script
   syntax, verifier syntax and manifest shape checks passed. No result exists
   yet. The required reference scan was restarted after adding this worktree.
