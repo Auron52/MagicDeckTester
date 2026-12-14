@@ -1,5 +1,37 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual shared ownership and R5 adoption preparation — 2026-12-14 23:30 UTC
+
+Shared actual23:29:02.070384 audited23:29:12 by backup/root23:29:12.780403
+with ACTIVE goal. Five exact identities/observer freshness, PRIMARY HTTP200/
+refclean/frozen c9/0d3/cc85 pass. Scout261115/SID261168 RUNNING_SCOUT,
+memory2,233,270,272bytes, host17,920,204,800/freehostdisk10,363,211,776,
+no guard. Latest163,840 fed at380s, floor monitor300s roll7=97,742/311,768,
+sub0/151,664, idle0%. Effective17-bucket table confirmed in scout header:
+155,884 size7 comps/151,664 fused smaller play/draw batches. No timing
+projection/terminal yet. Progress1139 returned normally on first monitor
+phase=floor;1144 returned normally on actual shared timer. Actual1134 whole
+scout completion remains active. Root sole owner, next root23:49:28/
+00:00:28, shared23:53:57/separate01:07. No closed-host wakeup guarantee.
+
+R5 adoption preparation completed23:23:14 normal0, no engine launched. HOST
+native logs/CMC_Burn_mullgen/r5-adoption-preparation-20261214/ contains new
+run_tiers.py SHAb167fa0d6d78b5404f182ed9658a85b4e8f544a06136f9cc3862c0062f3d1c29,
+unchanged coverage auditor/selftest and25 byte-checked original GT snapshots.
+Index remains7ad2cdec6f49c87e7157a43f98faa80dd480220ad916085288f3b8c0779784f0.
+AST and no-launch checks passed; original eight-case selftest evidence reused
+because checker bytes unchanged. Broad6717f9750 pushes R5 doc/JSON/forward
+patch. Consumes actual R5 generation receipt + K17/policySHA + actual completed
+d1b3/K17 settings; generation-reviewed.json also must carry policy_sha256.
+Host drive required for snapshots/results. All prior A/B, expanded production
+coverage525, explicit current test-tree, OFF-before-ON/attribution/deliberate
+GT acceptance gates retained. No actual adoption/GT change/engine test claimed.
+Actual R5 settings receipt/log/baseline also checksum-copied to HOST native
+logs/CMC_Burn_mullgen/r5-settings-terminal-20261214/.
+Owner helper now prioritizes actual progress over a slow-rollout trailing line;
+AST passed. No native source/profile/card/policy/script/test changes. Next
+actual scout terminal → preserve new host bank → matching canonical fastR30.
+
 ## R5 settings complete; actual merged scout running — 2026-12-14 23:22 UTC
 
 R5 settings normal0 at23:19:47.806926, completion1126 drained0. Actual
