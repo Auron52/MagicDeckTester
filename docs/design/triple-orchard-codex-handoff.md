@@ -1,5 +1,15 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CI terminal checkpoint — 2026-12-14 16:29 UTC
+
+Actual gh API terminal/exacthead checks: revised b77410c8 run49311345628 SUCCESS
+16:25:23, combined7eadcc8b run49315936869 SUCCESS16:26:12. Private source unchanged;
+normal CI build/check evidence only, no gameplay/quality/cost/adoption waiver.
+Quiet old465/522 waiters drained0; direct receipt observer680 also completed.
+Receipts/current-final-audit in rb/ci-watches-20261214. Sourcec9 fallbackPGO177467/
+177601 remains finalLTOlink, no error/guard/finalcompletion yet. Next ALONE CMC
+settings/scout/gen as root handoff records; no new engine launched.
+
 ## PGO phase transition — 2026-12-14 16:24 UTC
 
 Fallback namedCMC/Donate training NORMAL: both48games/96total, BATCHdone and
