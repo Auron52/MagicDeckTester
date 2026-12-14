@@ -1716,12 +1716,16 @@ struct DedupFirstSeen
 // the FIRST candidate that reached its state, as an aggregate-able category ("COPY[Glittering Wish]",
 // "A+{Lightning Greaves|k13>Troyan} B+{}", "PL[land]"), so the identity that would fold it can be
 // read off a run instead of guessed. Counters only; never consulted by any live path.
+static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver::Plan& b);
+static std::string ExactFalseActionDiff(const Action& x, const Action& y);
 namespace dupdiff
 {
 inline bool On() { static const bool on = EnvOn("MTG_DUP_DIFF"); return on; }
 inline std::mutex g_mu;
 inline std::map<std::string, long long> g_cls;
 inline std::map<std::string, long long> g_literal_cls;
+inline std::map<std::string, long long> g_field_samples;
+inline std::map<std::string, std::map<std::string, long long>> g_hidden_fields;
 inline std::atomic<long long> g_n{0}, g_literal_equal{0};
 // Read-only coverage of the actual completed lists returned to callers (not post-apply pairs).
 inline std::atomic<long long> g_served_lists{0}, g_served_entries{0}, g_served_complete{0},
@@ -1853,6 +1857,29 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     std::lock_guard<std::mutex> lk(g_mu);
     const long long seen_n = ++g_cls[cls];
     if (literal_equal) { ++g_literal_cls[cls]; }
+    // Bounded explanatory sample, not a replacement identity comparator. The existing field
+    // printer is diagnostic and may omit newer fields; expose that residual explicitly.
+    if (seen_n <= 256)
+    {
+        ++g_field_samples[cls];
+        auto& counts = g_hidden_fields[cls];
+        const std::string fields = PbVerifyFieldDiff(first, dup);
+        std::istringstream names(fields);
+        std::string name;
+        while (names >> name) { ++counts["plan." + name]; }
+        const bool prefix_diff = !(first.orchard_collection_prefix == dup.orchard_collection_prefix);
+        if (prefix_diff) { ++counts["plan.orchard_collection_prefix_full"]; }
+        if (fields.empty() && !prefix_diff && !literal_equal) { ++counts["UNLISTED_PLAN_FIELD"]; }
+        if (first.actions.size() != dup.actions.size()) { ++counts["actions.size"]; }
+        else
+        {
+            for (std::size_t i = 0; i < first.actions.size(); ++i)
+            {
+                if (!(first.actions[i] == dup.actions[i]))
+                { ++counts["action[" + std::to_string(i) + "].operator=="]; }
+            }
+        }
+    }
     // MTG_DUP_DIFF_EX=<n> (print-only): the first n pairs of each class, with ids and the Orchard route.
     static const int s_ex = EnvInt("MTG_DUP_DIFF_EX", 0);
     if (seen_n <= s_ex)
@@ -1869,6 +1896,19 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
         std::fprintf(stderr, "[dup-ex] t%d %s literal_plan_equal=%d\n   FIRST %s\n   DUP   %s\n",
                      s.turn_number, cls.c_str(), literal_equal ? 1 : 0,
                      show(first).c_str(), show(dup).c_str());
+        std::fprintf(stderr, "[dup-fields-ex] class=%s plan_fields=%s prefix_full_equal=%d\n",
+                     cls.c_str(), PbVerifyFieldDiff(first, dup).c_str(),
+                     first.orchard_collection_prefix == dup.orchard_collection_prefix ? 1 : 0);
+        if (first.actions.size() == dup.actions.size())
+        {
+            for (std::size_t i = 0; i < first.actions.size(); ++i)
+            {
+                if (first.actions[i] == dup.actions[i]) { continue; }
+                const std::string fields = ExactFalseActionDiff(first.actions[i], dup.actions[i]);
+                std::fprintf(stderr, "[dup-fields-action-ex] class=%s index=%zu fields=%s\n",
+                             cls.c_str(), i, fields.empty() ? "UNLISTED_ACTION_FIELD" : fields.c_str());
+            }
+        }
     }
 }
 // Pre-apply shape of a combat-pinned variant, split by whether its post-combat state was a duplicate.
@@ -1969,6 +2009,13 @@ struct Printer
         for (std::size_t i = 0; i < v.size() && i < 60; ++i)
         { std::fprintf(stderr, "[dup-diff] %8lld  %s literal_plan_equal=%lld\n",
                        v[i].first, v[i].second.c_str(), g_literal_cls[v[i].second]); }
+        for (const auto& [cls, sampled] : g_field_samples)
+        {
+            std::fprintf(stderr, "[dup-fields] class=%s sampled=%lld total=%lld\n",
+                         cls.c_str(), sampled, g_cls[cls]);
+            for (const auto& [field, count] : g_hidden_fields[cls])
+            { std::fprintf(stderr, "[dup-field] class=%s field=%s count=%lld\n", cls.c_str(), field.c_str(), count); }
+        }
     }
 };
 inline Printer g_printer;
