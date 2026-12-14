@@ -495,7 +495,10 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   original and 7.4551% A; measured job CPU rises 22.51%/24.32% respectively.
   The candidate used extra census logging and different concurrent box load,
   so CPU is a q1 observation, not a clean production estimate. Gods remains
-  a quality blocker; no candidate source has been cherry-picked.
+  a quality blocker; no candidate source has been cherry-picked. A later
+  by-deck recomputation from `result.json` found deterministic unit ratios
+  of 1.2197 Niv, 1.1110 Dragonstorm, 1.1057 Melira and 1.0991 EDF; the
+  complete table is in q1's `report.md`.
 - **fresh1055 COMPLETE and archived (2026-12-14 05:01 UTC):** the two Hinata
   c69 tail jobs finished without a win-turn or digest change. The engine and
   analyzer both exit 0; the 13,800-job manifest covers 69 decks × 1,000 seeds

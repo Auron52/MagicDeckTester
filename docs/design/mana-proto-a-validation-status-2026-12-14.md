@@ -103,6 +103,10 @@ in both arms, EDF 1519700 improves for A, and Gods 1519162 worsens in both arms.
 Candidate deterministic work increases 7.4% per arm. Its measured job CPU rises
 23.5% pooled, with extra candidate census logging and different concurrent load,
 so this is not a production CPU estimate.
+The [per-deck q1 unit breakdown](../../logs/mana-proto-a/bpcomp1057-q1/report.md)
+shows a 22.0% increase in NivMizzetCombo, 11.1% in Dragonstorm, 10.6% in
+MeliraPod and 9.9% in EDF; these are deterministic costs on the matched q1
+jobs, not a full-population estimate.
 
 The same candidate causes a new finite quality regression in **both** arms:
 Gods 1519162 changes from turn 7 to turn 8 when `MTG_BP_DEV_SEQ_ALL` is enabled.

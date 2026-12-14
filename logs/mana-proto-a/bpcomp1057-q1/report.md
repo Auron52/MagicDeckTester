@@ -41,3 +41,21 @@ loss in q1 from Gods because the regression affects both arms, but the
 one-turn absolute loss is a quality blocker. Do not cherry-pick this candidate
 until that loss is explained and fixed, then repeat the play-settings quality
 and CPU gates without the census flag.
+
+The deterministic unit cost is uneven across decks. The counts below pool
+both arms of each deck; `games/arm` is the number of fresh1049 seeds in q1.
+They are recomputed from `result.json`, which in turn checks the archived
+per-game unit receipts.
+
+| Deck | Games/arm | i137 units | Candidate units | Ratio | Added units |
+|---|---:|---:|---:|---:|---:|
+| NivMizzetCombo | 200 | 12,290,104 | 14,989,851 | 1.2197 | +2,699,747 |
+| Dragonstorm | 200 | 622,649 | 691,749 | 1.1110 | +69,100 |
+| MeliraPod | 200 | 36,836,026 | 40,729,272 | 1.1057 | +3,893,246 |
+| EldraziDisplacerFlicker | 1,000 | 26,163,572 | 28,756,011 | 1.0991 | +2,592,439 |
+| Snow | 200 | 26,555,598 | 28,123,394 | 1.0590 | +1,567,796 |
+| Elves | 1,000 | 3,861,921 | 4,072,529 | 1.0545 | +210,608 |
+| AccomplishedAlchemist | 1,000 | 39,295,843 | 40,811,563 | 1.0386 | +1,515,720 |
+| Gods | 200 | 21,563,811 | 22,239,852 | 1.0314 | +676,041 |
+| FiveColour | 200 | 11,470,902 | 11,530,992 | 1.0052 | +60,090 |
+| BreachingDragonstorm | 200 | 21,912 | 21,912 | 1.0000 | 0 |
