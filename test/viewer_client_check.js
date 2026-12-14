@@ -212,6 +212,50 @@ async function testLoamTargetPicker() {
   return fails;
 }
 
+async function testCoinFlipVariantPickers() {
+  const win=buildDom(), S=win.__getS(), fails=[];
+  const check=(ok,msg)=>{if(!ok) fails.push(msg);};
+  await settle(win);
+  const variants=[1,2,128,512].map((n,i)=>({plan_index:i,label:'Frenetic Efreet',
+    subs:[{key:'Frenetic Efreet stacked activations',choice:String(n),card:'Frenetic Efreet',kind:'count'}]}));
+  S.decision={type:'main_phase',turn:5,plans:[],me:{hand:[],battlefield:[]},opponent:{battlefield:[]}};
+  win.renderChooseDialog({variants},'activate=Frenetic Efreet');
+  let panel=win.document.querySelector('#decpanel'), input=panel.querySelector('#activationcount');
+  check(input?.value==='512','Efreet defaults to512 queued activations');
+  if(input){input.value='129'; input.dispatchEvent(new win.Event('input'));}
+  check(panel.querySelector('#countconfirm')?.disabled,'unrepresented count cannot select a different plan');
+  if(input){input.value='128'; input.dispatchEvent(new win.Event('input'));}
+  check(panel.querySelector('#countconfirm')?.disabled===false,'an existing128 count remains selectable');
+  panel.querySelector('#choosecancel')?.click();
+  const bf=[{num:41,name:'Tavern Scoundrel',is_creature:true,power:1,toughness:3},
+            {num:42,name:'Mountain',is_land:true},{num:43,name:'Mountain',is_land:true}];
+  S.decision={type:'main_phase',turn:5,phase:'pre_main',plans:[],
+    me:{life:20,hand:[],battlefield:bf},opponent:{life:20,battlefield:[]}};
+  const sac=[42,43].map((num,i)=>({plan_index:i,label:'Tavern Scoundrel',
+    subs:[{key:'Tavern Scoundrel sacrifice',choice:'Mountain #'+(i+1),card:'Tavern Scoundrel',kind:'sacrifice',num}]}));
+  win.renderChooseDialog({variants:sac},'activate=Tavern Scoundrel');
+  panel=win.document.querySelector('#decpanel');
+  check(panel.classList.contains('prompt') && !panel.classList.contains('modal'),
+        'Tavern sacrifice uses a board prompt');
+  check(panel.textContent.includes('choose a permanent to sacrifice on the board'),
+        'Tavern sacrifice explains the cost');
+  check(win.document.querySelector('.thumb[data-num="42"]')?.classList.contains('selectable'),
+        'first physical Mountain is selectable');
+  check(win.document.querySelector('.thumb[data-num="43"]')?.classList.contains('selectable'),
+        'second same-named Mountain is selectable');
+  check(!win.document.querySelector('.thumb[data-num="41"]')?.classList.contains('selectable'),
+        'Tavern cannot sacrifice itself');
+  panel.querySelector('#choosecancel')?.click();
+  check(!S.variantTargetPick,'cancel clears the exact-victim board selection');
+  let accepted=null;
+  win.applyAccepted=async index=>{accepted=index;};
+  win.renderChooseDialog({variants:sac},'activate=Tavern Scoundrel');
+  win.document.querySelector('.thumb[data-num="43"]')?.click();
+  check(accepted===1,'clicking the second Mountain commits its exact sacrifice plan');
+  check(!S.variantTargetPick,'committing clears the sacrifice picker');
+  win.close(); return fails;
+}
+
 async function testMagusUpkeepPanel() {
   const win = buildDom(), fails = [];
   const d = { type: 'tutor_etb', source: 'Magus of the Bazaar (upkeep ability)',
@@ -2499,6 +2543,11 @@ async function testMorph() {
     fails.forEach(m => console.error(m));
     process.exit(fails.length ? 1 : 0);
   }
+  if (process.argv.includes('--only-coin-pickers')) {
+    const fails=await testCoinFlipVariantPickers();
+    fails.forEach(m=>console.error(m));
+    process.exit(fails.length?1:0);
+  }
   if (process.argv.includes('--only-loam-picker')) {
     const fails = await testLoamTargetPicker();
     fails.forEach(m => console.error(m));
@@ -2531,6 +2580,8 @@ async function testMorph() {
     else { console.log('✓ graveyard cast types and copyable history spacing'); }
   }
   {
+    const coinFails=await testCoinFlipVariantPickers();
+    if(coinFails.length){anyFail=true;coinFails.forEach(m=>console.error(m));}
     const fails = await testLoamTargetPicker();
     if (fails.length) { anyFail = true; console.log(`✗ Life from the Loam target picker: ${fails.length} fail`); fails.forEach(m => console.log('  - ' + m)); }
     else { console.log('✓ Life from the Loam graveyard land picker'); }

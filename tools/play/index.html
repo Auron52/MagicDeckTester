@@ -3924,7 +3924,8 @@ function renderChooseDialog(v, line){
     }
     if (dim.kind==='tutor' && dim.key==='Life from the Loam →' && (S.decision.loam_lands||[]).length)
       return renderLoamPick(dim, choices, remaining, picks);
-    if (dim.kind==='borostarget') return renderBorosTargetPick(dim, choices, remaining, picks);
+    if (dim.kind==='borostarget' || (dim.kind==='sacrifice' && choices.every(c=>c.num>0))) return renderVariantBoardPick(dim, choices, remaining, picks);
+    if (dim.kind==='count') return renderCountPick(dim, choices, remaining, picks);
     renderDimPick(dim, choices, remaining, picks);
   }
 
@@ -3971,8 +3972,8 @@ function renderChooseDialog(v, line){
     draw();
   }
 
-  function renderBorosTargetPick(dim, choices, remaining, picks){
-    const damage = picks.some(p=>p.key==='Boros Charm mode' && p.choice==='Deal 4 damage');
+  function renderVariantBoardPick(dim, choices, remaining, picks){
+    const damage = dim.kind==='borostarget' && picks.some(p=>p.key==='Boros Charm mode' && p.choice==='Deal 4 damage');
     const commitTarget = c=>{
       S.variantTargetPick=null;
       const next=LB.filterByChoice(remaining,dim.key,c.choice);
@@ -3988,7 +3989,7 @@ function renderChooseDialog(v, line){
     function showPrompt(){
       const panel=$('decpanel'), back=$('decback');
       back.className=''; back.style.display='none'; panel.className='show prompt';
-      panel.innerHTML=`<h3>${esc(dim.key)} — ${damage?'deal 4 damage to '+esc(pick.selected.choice):'choose a target on the board'}</h3>`+
+      panel.innerHTML=`<h3>${esc(dim.key)} — ${damage?'deal 4 damage to '+esc(pick.selected.choice):(dim.kind==='sacrifice'?'choose a permanent to sacrifice on the board':'choose a target on the board')}</h3>`+
         `<div class="pbtns"><button id="chooseback" class="ghost">Back</button>`+
         `<span class="spacer"></span><button id="choosecancel" class="ghost">Cancel</button>`+
         (damage?`<button id="chooseconfirm">Confirm</button>`:'')+`</div>`;
@@ -3997,6 +3998,32 @@ function renderChooseDialog(v, line){
       if (damage) $('chooseconfirm').onclick=()=>commitTarget(pick.selected);
     }
     renderBoard(); showPrompt();
+  }
+
+  function renderCountPick(dim, choices, remaining, picks){
+    // The engine supplies every legal represented count. Enter a number instead
+    // of rendering hundreds of identical activation rows; start at its largest.
+    const counts=choices.map(c=>({choice:c, n:Number(c.choice)})).filter(c=>Number.isInteger(c.n));
+    if (counts.length!==choices.length) return renderDimPick(dim, choices, remaining, picks);
+    const min=Math.min(...counts.map(c=>c.n)), max=Math.max(...counts.map(c=>c.n));
+    const panel=$('decpanel'), back=$('decback');
+    back.className=''; back.style.display='none'; panel.className='show prompt';
+    panel.innerHTML=`<h3>${esc(dim.key)}</h3>`+
+      `<label>Activations <input id="activationcount" type="number" min="${min}" max="${max}" step="1" value="${max}"></label>`+
+      `<div class="sub">Queue these activations before any resolve.</div>`+
+      `<div class="pbtns">${picks.length?'<button id="chooseback" class="ghost">Back</button>':''}`+
+      `<span class="spacer"></span><button id="choosecancel" class="ghost">Cancel</button>`+
+      `<button id="countconfirm">Confirm</button></div>`;
+    const input=$('activationcount');
+    const selected=()=>counts.find(c=>c.n===Number(input.value) && input.value.trim()!=='');
+    input.oninput=()=>{ $('countconfirm').disabled=!selected(); };
+    $('countconfirm').onclick=()=>{
+      const c=selected(); if(!c) return;
+      stepChoose(LB.filterByChoice(remaining,dim.key,c.choice.choice),
+                 picks.concat([{key:dim.key,choice:c.choice.choice}]));
+    };
+    $('choosecancel').onclick=()=>{ hideDecPanel(); renderBoard(); };
+    if(picks.length) $('chooseback').onclick=()=>replay(picks.slice(0,-1));
   }
 
   function renderDimPick(dim, choices, remaining, picks){

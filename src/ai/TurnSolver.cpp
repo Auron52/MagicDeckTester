@@ -52312,7 +52312,24 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             bool still_winning = true;
             std::vector<int> stops;
             if (HumanPlayActive())
-            { for (int n = 1; n <= 128; ++n) { stops.push_back(n); } }
+            {
+                stops = {1, 2, 3};
+                // Manual payoff milestones: the spell's three tiers, plus enough
+                // wins to reach an existing luck-counter win condition.
+                for (const Permanent& p : state.battlefield)
+                {
+                    if (p.controller_index != state.active_player_index) { continue; }
+                    const CardDefinition* payoff = CardDatabase::Instance().LookupCached(p.card);
+                    if (!payoff || payoff->params.upkeep_win_luck <= 0) { continue; }
+                    int luck = 0;
+                    for (const Counter& c : p.counters)
+                    { if (c.type == Counter::Type::Luck) { luck = c.count; break; } }
+                    const int needed = payoff->params.upkeep_win_luck - luck;
+                    if (needed > 3) { stops.push_back(needed); }
+                }
+                std::sort(stops.begin(), stops.end());
+                stops.erase(std::unique(stops.begin(), stops.end()), stops.end());
+            }
             else { stops = ResolveProvider(state).FieryStopCounts(state, ap.hand[i], 128); }
             int last_stop = 0;
             for (int stop : stops)
@@ -58287,7 +58304,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // represented range so it can pick a precise stack size.
                 std::vector<int> counts;
                 if (HumanPlayActive())
-                { for (int k = 1; k <= 128; ++k) { counts.push_back(k); } }
+                { for (int k = 1; k <= 512; ++k) { counts.push_back(k); } }
                 else { counts = ResolveProvider(state).FreneticStackCounts(state, src, 128); }
                 for (int k : counts)
                 {

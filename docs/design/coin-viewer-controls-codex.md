@@ -1,0 +1,45 @@
+# Coin Flip viewer controls — Codex continuity
+
+Root owns this isolated tree/branch wip/coin-viewer-controls-codex, based on
+PRIMARY98e2a9559 (source5eb6e0a498031e23933cf5bd0bdaad4ce2204a90).
+Objective: fix user's Fiery Gambit128win menu, raise manual Efreet default beyond128,
+and choose Tavern Scoundrel sacrifice on the actual battlefield. Part of root's
+existing ACTIVE Triple/Orchard/Coin readiness goal, not artifact adoption.
+
+Stage: implementation authored, focused DOM check passed; official engine build next. Read CLAUDE and authoritative mtg-rules/mtg-ai.
+Oracle data: Fiery Gambit tiers at1/2/3wins; Tavern {1},{T}, sacrifice ANOTHER
+permanent; Efreet any finite prequeued zero-cost stack. Preserve exact physical
+victim IDs, no opponent/source sacrifice; no artificial infinite activation.
+Chosen manual range1..512 with numeric control default512. Gambit1..3 plus
+remaining luck needed by live Chance Encounter, per user correction: "possibly
+there might be a situation with Fiery gambit where we might consider enough to
+increase Chance Encounter to the maximum. I will grant that possibility as well." Automated
+provider ranges stay unchanged. Tavern existing CheckLine sub kind=sacrifice,num
+already records victim, frontend currently renders generic modal. Reuse existing
+variantTargetPick physical-board path. Check cancel/back/duplicate named permanents.
+
+Next: implement, official build.sh Release mtg/test target as appropriate, focused
+protocol/client verification plus reference replay of saved Coin games. Then queue
+one ready viewer-fix batch for shared landing, fast-forward PRIMARY/rebuild or pin
+matching tested engine, protect refs and restart only when safe. Viewer MUST remain
+PRIMARY; current PID14086,0.0.0.0:8081, immutable engine50b6b55a80eca31c717542dff747f9b267f5a73a1d5b4192523175e27d0d18f1.
+No live code or binary changed yet. All3newCoinrefs committed/pushed PRIMARY
+8c46b6c09/e7dcb7800/98e2a9559, persistent backup/autosave on.
+
+Root timer4019788/toolobservercell3 active, actual12:13:28fire checked12:14:16.
+Shared same-type backup continuity_backup acknowledged newtree coverage; timer
+4095203/observer24160/cell2 live, next12:38:57 and13:07. Root remains sole owner,
+backup only takes over if inactive. Closed-host wakeup guarantee unavailable.
+Other agents: H/S3 owns orchard-recover-claude (allocator probes, no quality retry
+until reviewed); CG owns cg-orchard-claude. Do not edit their paths or cancel jobs.
+Root also owns triple-triad-codex and triple-orchard-integrated-codex; combined
+5223unitsPASS at source1160 recorded there. Merfolk attribution open/preserved.
+
+Implementation: manual Gambit tiers plus remaining luck threshold; Efreet manual
+range512/automated128; numeric count prompt defaults maximum and rejects missing
+counts; positive-ID sacrifice variant dimensions reuse existing physical-board
+picker, other sacrifice shapes retain their existing UI. DOM coverage includes
+512default, invalid gap, old128selectability, two same-named lands, exclude source,
+cancel and exact second-land commit. Three engine scenario fixtures assert3tier/
+4Chance/512Efreet variants. No binary/liveviewerchange yet. Build via2slot lane
+MTG_PGO=0 MTG_BUILD_JOBS=2 MTG_BUILD_STAGED=1 ./build.sh release -- --target mtg.
