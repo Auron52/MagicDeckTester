@@ -540,3 +540,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `holder may act` figures as precheck-positive rates, not exact legal-action rates or a formal bound, when replacing
   section 3.9's cost projection; the completed duel identity gates still verify logging did not alter play. A future
   S1 precheck should use `AvailableManaPool(g, &host)` for such tap-cost abilities.
+
+## 22. Codex continuation (2026-12-14 06:24 UTC)
+
+* Corrected the scratch K-probe report's decision-kind label before the pilot: `TurnSolver::Action::Kind` 0/1 are
+  casts, while kind 4 is an explicit land play. `kprobe/probe_report.py` now labels land-only roots as `land`,
+  cast roots (including a land plus cast) as `spell`, other actions as `other`, and combinations as `mixed`. Seven
+  synthetic RootKey cases and `py_compile` pass. No probe arm had started, so no measured report was relabeled after
+  the fact. The K-probe build and pilot remain queued while the two running two-slot batches occupy the small-job
+  lane.
+* At 06:24 UTC S0 was 39/63 with 39/39 completed duel identities, Telepathy had 17/52 completed smoke games with
+  17/17 `.wins` byte-identical to set3, and K A/B had K8 1100/1199, K4 260/1199, K1 0. These are live partial counts;
+  none closes its full gate.
