@@ -1,4 +1,35 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~08:39 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~09:40 UTC)
+
+## Immediate user request: launch Coin Flip viewer (09:40 UTC)
+
+User explicitly requested the play server if Coin Flip can receive references.
+Its landed implementation and baseline profile support that; missing overnight GT
+still blocks artifact-generation signoff. PRIMARY official build4150179 is running
+through exec735/shell65945; TurnSolver compiled, DecisionProviders is compiling.
+All-tree reference scan51172 PASS (208 trees), primary-only95361 PASS (one tree).
+
+**Gated coordinator4160416 / exec760 / shell16693 exclusively owns server launch.**
+`rb/codex-primary-viewer-ready-20261214.py` waits for exact BUILD_PASS, calls
+`rb/codex-start-primary-viewer-20261214.py`, then verifies GET `/api/decks`, Coin
+profile/playability, primary cwd and persistent reference safety before recording
+READY in `rb/primary-viewer-readiness-20261214.json` and
+`rb/primary-viewer-20261214.json`. Do not start a competing server. Its actual
+waiter READY notification was verified. Until those records say READY, do not
+claim the server is live.
+
+The launch pins PRIMARY's verified executable and port8080. It holds the existing
+`PLAY_AUTO_BENCH` refresh OFF while shared validation runs: opening the viewer
+would otherwise start reference benchmarks for 37 stale deck entries. Reference
+capture, engine session pinning and persistent backups stay enabled. No new knob
+or play-policy change was introduced.
+
+Root also intentionally retired its **own optional** hard-v5 probe4120073 around
+09:39, using CLAUDE.md's agent-experiment exception, to focus on the viewer request.
+Exact executable/manifest/process identity were checked with a pidfd before
+SIGTERM. Evidence is preserved at `rb/hard-tail-v5/intentional-interruption.json`
+and `rb/hard-tail-v5/interruption-20261214-0939/`. It had no completed game and
+supplies no quality/cost verdict or lossless resume. Protected inherited H/S b17
+PID3596487 was untouched. A current pooled Triple/Hinata cost gate remains required.
 
 ## Primary viewer preparation (2026-12-14 09:23 UTC)
 

@@ -37,13 +37,15 @@ built from landed source and persistent backups:
 
 ```bash
 cd /workspaces/MagicDeckTester
-MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups ./play.sh --no-open
+MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups PLAY_AUTO_BENCH=0 ./play.sh --no-open
 ```
 
 The owner is building that primary engine and checking reference safety before
 starting the server. Coin Flip can then receive human references. Triple still
 needs its implementation landed before its primary viewer can be presented as
 ready. Its preserved untracked deck file alone does not supply that implementation.
+Automatic background reference benchmarking is held while current validation owns
+the compute lanes; reference capture, session pinning and backups remain enabled.
 
 Primary is now on `primary/viewer-landed-20261214`; its old branch and all 100 local
 commits remain intact. The previous dirty benchmark is preserved as stash
