@@ -1,5 +1,40 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~02:30 UTC)
 
+## Active Codex takeover (2026-12-14)
+
+Objective remains completion of all three threads and their verification before one integrated landing.
+Codex `/root` owns Triple Triad and coordination; `/root/orchard_hinata_stuffy` owns only
+`orchard-recover-claude`; `/root/orchard_creature_giving` owns only `cg-orchard-claude`.
+Do not edit those workers' files from the coordinating worktree. PRIMARY remains untouched.
+The concrete Codex goal is active. `/root/continuity_backup` verified repository access and
+acknowledged standby coverage for all three owners. Root's live yielded timer (exec cell 7)
+checks status every 30 minutes and separately notifies every two hours; the standby has its
+own verified 30-minute timer. These timers require an active host session. No exposed tool
+can create an automation to wake a closed conversation, so closed-session continuation is
+unavailable; the owners must keep their turns active through completion.
+
+Initial process audit: Triple `ctl7` PID 3920835, `vlazy7` PID 3930539 and `cost7` PID 3931541
+are alive, still queued on the shared big-process lock. No duplicate runs launched.
+The census PID 3931772 has ended with `CEN7_DONE`; all four games returned rc=0.
+Commands/output paths remain in `logs/triple-prep/handoff7-codex.md` and
+`build/scratch/claude-triple-fold/rb/`. Next root action: inspect completed census,
+watch the three queued jobs, and resolve any deterministic non-Triple leakage before
+further Triple integration. H/S and CG workers audit inherited jobs and continue their
+per-thread handoffs. Current machine affinity is 32 CPUs; available memory was 13 GiB.
+No GT accepted; no suite cases added; no user-owned flags adopted.
+
+Root diagnostic in progress: single-game Merfolk smoke d3 s1001 gi17 reproduces
+the extra equip immediately after Emperor Mihail II. Suspect: the general paid-top
+`PlanOpensBreakpoint` site-10 block was left in Triple while C3 got its apply/execute
+half. A two-slot lane build (exec session 99620) temporarily removes ONLY that block,
+snapshots `build/scratch/claude-triple-fold/rb/mtg-no-topgate`, then restores the source
+in a `finally` block. Command:
+`bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/codex-build-no-topgate.py`.
+Persistent exact source backup: `logs/triple-prep/codex-source-backup/TurnSolver.cpp`.
+Build output: `build/scratch/claude-triple-fold/rb/codex-no-topgate.build.log`;
+completion: `codex-no-topgate.status`. Production `build/Release/mtg` MUST be rebuilt
+after source restoration before use. The inherited jobs use immutable scratch binaries.
+
 Claude session 2ae74382 is handing this work back to Codex. **Read this file first, then the three per-thread
 handoffs it points to.** Each of those was written by the agent that did the work. Each lists its commits, its
 running jobs (with PIDs and DONE markers), its measurements and its next steps in order.
