@@ -1799,3 +1799,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   viewer returned HTTP 200. At that checkpoint the corrected Telepathy/viewer integration build
   had reached 341/497 objects, and K A/B remained partial (K4 1172/1199, K8 1198/1199,
   K1 unstarted).
+
+## 95. Codex continuation (2026-12-14 19:22 UTC)
+
+* **The broad K probe now requires the strict paired K report to pass before planning.** The
+  existing source-pinned `kprobe/broad_after_pgo.sh` originally waited for PGO but then
+  could proceed even if `nckK/ab/rep2.final.DONE` failed. Its old watcher PID **657589** was
+  stopped while it was only sleeping; `broad.STARTED`, `plan2.final.DONE`, and
+  `pgo_build.DONE` were absent. The scratch watcher now checks the strict report marker is
+  exactly `rc=0`, and stops if reporter PID **660966** exits without that marker or writes a
+  failure. `bash -n` passed. It was relaunched as PID **927920**, observed waiting with
+  `broad.launch2.log` empty and no `broad.STOPPED`. The original PGO watcher PID **657272**
+  remains live and source-pinned. This keeps the 100-state, four-arm workflow; no probe was
+  run and no K verdict was inferred.
