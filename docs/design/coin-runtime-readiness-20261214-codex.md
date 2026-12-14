@@ -1,5 +1,20 @@
 # Coin Flip runtime readiness — 2026-12-14 Codex
 
+Root follow-up14:51 UTC completed the saved unfinished seed7002/gi1 prefix
+inspection, using pinned Release enginea939 in one small-lane slot/cap4. Driver
+147331/child147332 finishednormally14:51:20 with protocolexit70; waitercell488/
+session36149 delivered completion. Preserved receipt/input hashes are unchanged.
+Output is a valid `dig`/`coin_flip_keep` for Frenetic Efreet at turn7, decision311,
+with legal winning/losing choices and heuristic_default0. Receipt, stdout/stderr
+and parsed decision are in `build/scratch/coin-runtime-readiness-20261214/preserved-prefix-inspection/`.
+This is bounded prompt diagnosis, not a completed eight-game gate. It establishes
+that the saved prefix is in a legal queued-flip sequence; it does not establish
+whether the whole game eventually exceeds400 decisions. The checker comment
+that eight-turn games never need400 decisions is unsafe with512-action batches.
+Review finite-batch decision budgeting before expensive full verification; do not
+classify a cap hit as an engine runaway without inspecting the actual sequence.
+Root goal/timers and shared continuity backup remain active; no source changed.
+
 This audit uses the frozen source `c9aec00fb0c0af967049a904d9ab6256edc08f6b`, test tree
 `0d3eef11ffbac83c515f868f3af1ec8789eb1d2a`, and official Release engine SHA256
 `a939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33`.
