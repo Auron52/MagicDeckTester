@@ -644,3 +644,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * At 07:38 UTC the K-probe build reached 72/111 objects. S0 remained 53/63 census duels, fresh Telepathy agreement
   0/36, K A/B K8 1131/1199 and K4 260/1199; no final gate marker appeared. The active processes and lane waiters are
   still live. Do not infer a final outcome from these partial counts.
+
+## 29. Codex continuation (2026-12-14 07:52 UTC)
+
+* The K-probe build passed (`build/scratch/duel/kprobe/build.DONE=0`); its Anti-Lifegain pilot shell is waiting for a
+  one-slot lane admission. The viewer's seed-21 in-process replay completed successfully with 39 frames in 311.9 s;
+  its split twin is queued. None of the viewer s21/s31 comparisons has completed yet.
+* Static review of the Telepathy/viewer integration branch found a compile break before its queued build began:
+  `RemotePeer` gained a fourth `viewer` argument, but its server-side construction still supplied three. Fixed that
+  call to pass `nullptr` and pushed `wip/duel-tpviewer-int` at `495a612d3`. The branch is clean and `git diff --check`
+  passes. The build has not yet compiled the fix; inspect `build/scratch/duel/tpviewer_int/build.DONE` and `build.log`.
+* At 07:52 UTC S0 is 53/63 census duels and the K A/B has K8 1135/1199, K4 260/1199. Both engine PIDs are live,
+  and S0's two workers remain busy. The four-slot small-job lane is occupied by S0 (two slots) and the M1 BOC build
+  (two slots). The fresh Telepathy agreement, integration build, viewer replay, viewer CPU build and K pilot remain
+  queued. The reference safety scan passed after the WIP source push (103 checkouts). No gate should be inferred from
+  these partial counts.
