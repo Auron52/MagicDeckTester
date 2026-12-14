@@ -92,6 +92,13 @@ game_index 397, max_turns 8`, scratch `build/scratch/cb_sparse_loser/`): shipped
 vs sparse T6 (11,389 units) reproduces; at d8 b0 both arms win T5 with the identical digest a27abc4698324cf1.
 Recovers at large budget, so not a completeness defect; sparse stays NOT adopted (the E.8 rule wants net <= 0).
 
+## STATUS: COMPLETE (2026-12-14 ~22:30 UTC)
+
+All landed: `32519f0a3` (batch) and `75d328102` (urgent CI fix: two midrange-burn suspend tests updated to the
+no-prompt ruling). Windows CI green on 75d328102. Timer and waiters removed. Nothing running.
+Open USER questions: value leaf stays off (recommended); keep table kept despite overnight searched +0.07t/g;
+should `landing_scope.py` give SCOPE none for test/unit files only mtg-test compiles. Modern Auras waits on refs.
+
 ## Next steps
 
 1. When the chain is DONE: commit the adopted mulligan / value-leaf artifacts locally, report verdicts.
