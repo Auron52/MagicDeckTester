@@ -1,5 +1,36 @@
 # Triple Triad and Orchard combined-source candidate
 
+Reviewed replacement preparation15:12 UTC (not yet launched): distinct directory
+rb/combined-source-20261214/revised-top-family-r2. DriverSHA
+27f5a7c0b4215e40caf64f3363fc1e7a2d1ef7b03bf1d64999df6edd2696c1ee;
+session helper5b4ae8de7694d325c289362fd0e941bba34fd24132034f920d3daaf2cb94457c.
+Helper mechanically verified an owned64MiB child with a differentPGID in the same
+SID: oldPGID measured11993088bytes; fullSID89960448bytes; both exact pidfds became
+terminal after signalling only owned members. No engine games in selftest.
+Replacement aggregates and signals all owned-session members using checked
+SID/starttime/pidfds. Build cap8GiB is realistic after observed4.31GiB compiler;
+unit cap3GiB follows historical~1GiB peak. Both require4GiB host MemAvailable and
+10GiB SwapFree reserves, sampled0.5s; first pressure stops only own session, no
+resource retry. Pre-stage memory admission can wait, preserving active timers.
+Official defaultRelease, explicit unit target, immutable binaries, focused/full
+5223cases follow on unchanged source48810/test24871. Command will use smalllane2/
+cap4 and `python3 <replacement-directory>/run.py --launch`. Root owns source and
+all monitors; H/S owns its independent census/d8 apparatus and retains BIG.
+
+
+Rebuild attempt FAILED15:05:25; no current-source unit evidence. Root discovered
+that Ninja creates per-command PGIDs while retaining the new owned SID150528.
+The intended3GiB guard saw only46MB in leaderPGID; actual compiler/session memory
+was4519180KiB. Root captured and starttime/SID-verified every own member pidfd,
+then SIGTERM'd only those members. Original status/logs/source/pins and exact stop
+receipt are preserved in revised-top-family/intentional-resource-stop-session-scope.json.
+Completion518/session92281 drained1; no source test result is implied. Source48810
+remains committed/unchanged. The analogous unlaunched Coin PGO preparation is
+explicitly INVALID_NOT_LAUNCH with its original script preserved. Next attempt
+must use reviewed whole-owned-session observation/signalling and a realistic
+build cap plus conservative host reserve. No blind retry; H/S census retains BIG.
+
+
 Actual guarded validation launched15:02:33 UTC: driver150470, current official
 build child/PGID150528, source48810c4a53ccfcabf893449153a734f6bbc02730,
 test24871fdc39bc1c66919d5c32596dc871a4dc845c, code7eadcc8bd pushed. Command:
