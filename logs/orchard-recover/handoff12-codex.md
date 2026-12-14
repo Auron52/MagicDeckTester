@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (10:44 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (10:49 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -27,7 +27,7 @@ CURRENT LIVE STATE (10:44 UTC; supersedes all historical IDs below):
   Earlier root-approved SoulWarden/no-dredge fixture corrections remain.
   Failed codex22 binary/focused logs and diagnostic binary/logs retained immutable.
 - Fresh detached PGO4092991 (PPID1/selfSID/selfPGID) LOCKED BIG10:24:47;
-  prior WAITING_BIG06:43:24 now ended. Child4178967; instrumented build37/37 PASS, phase2/3 training4185282;
+  prior WAITING_BIG06:43:24 now ended. Child4178967; instrumented37/37 PASS; training4185282 DONE; phase3/3 profile-use+LTO active;
   S/codex23-pgo.sh/status/pid/launcher.out/build.out. Full affinity training BIG,
   memory-bounded compile concurrency. Completion watcher4093093/session38879 LIVE.
   New S/codex23-freeze.json records source/test/unit hashes and full PASS.
@@ -58,7 +58,8 @@ CURRENT LIVE STATE (10:44 UTC; supersedes all historical IDs below):
   currently tracks freshPGO/waiter/oldHO/b17/gate and their actual status files.
   Added live PGO build wrapper4178967 atomically10:26; after reference completion
   retired its three jobs to completed history10:34; added training4185282
-  atomically10:43; now nine live tracked jobs.
+  atomically10:43, retired to completed after phase3 began10:49; now eight
+  live tracked jobs.
   Atomically expanded08:17 to include verified validation waiter4094802, b17
   waiter3973550, oldHO waiters3975053/3979153 and observer4093438; the existing
   timer processes read this dynamic config on each fire, no restart needed.
@@ -228,6 +229,18 @@ CURRENT LIVE STATE (10:44 UTC; supersedes all historical IDs below):
   synchronously. Automatic validation4094768 remains gated. Source407 frozen,
   no duplicate/restart/new validation run. Root/standby informed. Shared standby
   actual10:33:59 checked all4 owners and build/protectedb17 live; next10:58:57.
+
+- PGO phase3/3 verified10:48: official script advanced from training into
+  profile-use+LTO; training4185282 gone, wrapper4092991/4178967 still active.
+  Final build30/31 at10:48, no PGO_BUILT yet. Retired trainingPID to completed
+  timer history atomically10:49; eight live jobs remain. Existing chain waiter
+  covers final completion; automatic validation4094768 remains WAITING_PGO.
+  Source407 frozen; no new run/source edit. Do not treat training as heldout.
+  Root independently reports combined frozen candidate preserves H/S route slot,
+  heurarm::Flag reader and direct CG seam; LAST_PRIORITY readers both defaultON,
+  no conflicting defaults. Header reminder resolved as integration constraint,
+  not demonstrated correctness blocker. No header change during either freeze;
+  root owns combined validation and any eventual acceptance.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
 
