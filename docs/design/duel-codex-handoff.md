@@ -2027,3 +2027,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   corrected import makes every forecast state or viewer route equivalent.
   The new source-pinned field diagnostic from section 107 is required for
   that comparison.
+
+## 109. Codex continuation (2026-12-14 21:14 UTC)
+
+* **Current-primary Telepathy-only integration is structurally clean.** A
+  read-only `git merge-tree --write-tree HEAD
+  wip/duel-telepathy-primary-landing` exited 0, yielding tree
+  `0c9167599aff9089c77afffc34d08eb25ecb7776`. Its `src` tree is
+  `c5f4dcf24e0366481edd61f6857f9462ab836ba5`, exactly the pinned
+  Telepathy-only candidate source tree; primary changes since its base
+  `b10ee854f` touch only this handoff document. This removes a structural
+  rebase concern, not the need for its queued exact-tree gates or the shared
+  branch's landing procedure.
+* A separate read-only merge of Telepathy-only with `wip/duel-wire-stamps`
+  reports **one** content conflict, in `DuelSplit.inc::ExportJsonOf`. The
+  Telepathy side added `reveal_hand` to `wire::ExportOf`; the wire-stamp side
+  added the pending-Miracle check, sanitized scalar count and public stamp
+  summaries. The eventual combined source must preserve both. No live
+  source-pinned worktree was edited and no combined validation is claimed.
