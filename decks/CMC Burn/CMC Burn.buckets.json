@@ -1,0 +1,16 @@
+{
+  "merge": [
+    {
+      "cards": ["Autochthon Wurm", "Emrakul, the Aeons Torn", "Shadow of Mortality", "Earthquake Dragon"],
+      "why": "User ruling 2026-12-14: merge the non-Draco mana-value-15 payloads for eight-turn CMC Burn mulligan generation. Wurm and Emrakul are practically uncastable; Shadow's Ancient Tomb life-loss discount and Earthquake's discount after a six-mana Draco can matter late, but the user accepts that mulligan approximation. Actual casting, graveyard abilities and triggers remain modelled. Draco stays separate because its printed mana value is 16."
+    },
+    {
+      "cards": ["Mountain", "Stomping Ground", "Sacred Foundry", "Blood Crypt"],
+      "why": "User-selected 2026-12-14 red-source approximation, including the suggested Mountain: all can supply immediate red mana for the burn plan. Shockland life payments, off-colors and extra land types for Draco and Krosan Verge are knowingly not distinguished by the mulligan bucket; actual play still distinguishes them."
+    },
+    {
+      "cards": ["Ziatora's Proving Ground", "Savai Triome"],
+      "why": "User-selected 2026-12-14 approximation: tapped red/black cycling sources for the burn plan. Their green/white and Forest/Plains distinctions remain modelled during play but are shared for mulligan bucketing. Blue-producing Raugrin and Zagoth Triomes remain separate for Blast of Genius."
+    }
+  ]
+}
