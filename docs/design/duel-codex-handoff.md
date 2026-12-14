@@ -2352,3 +2352,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   tree equals the candidate's `ca9325e6e`. This establishes structural
   landing compatibility only. The required reference safety scan passed
   across **125** checkouts/worktrees after this child was added.
+
+## 123. Codex continuation (2026-12-14 23:59 UTC)
+
+* **Legacy NC-off behavior has an isolated paired comparison queued.**
+  `public_pins/nc0.json` (SHA-256
+  `bed953ebbd20bbf3343c9807de419bad664adaf7ae3cbc7559d1e37a4b21d7cd`)
+  selects four existing non-Telepathy seeds and runs each in-process,
+  `peer_fb`, and split with `nc=off`; each triplet differs only by route.
+  The watcher `public_pins/nc0_after_units.sh` is live as PID **1134679**.
+  It waits for passing full-unit markers from both the parent combined tree
+  and `wip/duel-public-pins`, then runs the exact 12 jobs on each pinned
+  Release binary in the small lane. `verify_nc0.py` requires exact job,
+  seed, `.wins`/duel-digest and zero-gap coverage, then reports route and
+  parent/child outcome changes plus paired CPU totals. Its synthetic
+  complete-arm fixture passed and a corrupted digest failed as intended;
+  script syntax and input hashes passed. There is no NC-off dynamic result
+  yet. This measures the privacy patch's legacy effect and does not replace
+  the queued NC-on Telepathy and hidden-hand route gates.
