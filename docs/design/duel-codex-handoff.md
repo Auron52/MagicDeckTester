@@ -449,3 +449,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   All three engine processes remain live. The K probe build, viewer s21/s31 replay, and M1 build wait in that order
   for small-job lane capacity. The earlier reference safety scan passed across 100 worktrees; run it again after this
   new worktree before session close.
+
+## 16. Codex continuation (2026-12-14 05:34 UTC)
+
+* The K probe's scratch runner is now `build/scratch/duel/kprobe/run_probe.py`. Each arm is a separate one-game batch
+  at K4/8/16/32, with both sides K4 before target T3, the opponent's K and both window Ks fixed at 4. The runner
+  streams stderr, records the **first** `[nc-k-probe]` for EE's seed/T3/K, then intentionally terminates that process:
+  the rest of the duel is irrelevant to a choice comparison. It writes `runs/<deck>/P<K>/PROBED` with the choice and
+  wall time; these intentional stops do **not** produce `.wins` or assert an outcome. `probe_report.py` reads those
+  arm logs, requires a common sample key, and counts disagreements with K32 per deck and choice kind. Both scripts
+  syntax-check. `pilot.sh` (PID 404373) waits for the K probe build and then queues one small-lane pilot on Anti-Lifegain;
+  inspect `pilot.DONE`, `pilot.STOPPED`, `pilot.log`, and `pilot.report.txt`. If it succeeds, calibrate K32 cost and widen
+  the state sample, including decision kinds the first T3 sample misses.
+* No gate completed in this interval. At 05:34 UTC Telepathy had 8/52 complete, S0 census 32/63, K A/B K8 1072/1199,
+  K4 260/1199, K1 0. The three engine PIDs and the three queued lane jobs remained live. The required reference
+  safety scan passed after the M1 worktree was added: 101 checkouts/worktrees, all untracked/modified references safe.
