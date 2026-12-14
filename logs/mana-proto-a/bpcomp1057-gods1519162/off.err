@@ -1,0 +1,17 @@
+box_lane: 03:51 running on 2 slot(s), MTG_RSS_CAP_GB=16: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1 --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/codex-gods1519162/manifest.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/codex-gods1519162/off/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/codex-gods1519162/off/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__Gods_1519162_diag depth=6 budget=20ms source=value_play provider=Gods
+[play] trial__Gods_1519162_diag depth=6 budget=20ms source=value_play provider=Gods
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=16.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[bpcomp] job=old__Gods_1519162_diag gi=0 seed=1519162 shipped=0 composite=0
+[bpcomp] job=trial__Gods_1519162_diag gi=0 seed=1519162 shipped=0 composite=0
+[mana-play] job=trial__Gods_1519162_diag gi=0 seed=1519162 lever=2 binds=952 reads=105560 game_ns=13436791411 ggi=1519162 wt=7 fp=3799501953842217997 gate=31/0/31/0/0/54952 rgate=0/0/0/0/0/0/0/31/0 tgate=0/0/0/0/0/0/0/54952/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=31/31/48845/3546 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/2 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/13M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=16 win_stores=4 nowin_stores=1614 widened=328 full_refusals=0
+[game-line-cache] win_hits=30 nowin_hits=2444 stores=1972 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=674 cur_hits=332 prev_hits=48
+[rollout-game-cache] lookups=190 hits=0 win_hits=0 stores=670 full_refusals=0
+[enum-memo] hits=0 misses=4028 clears=0
+[solve-memo] hits=1506 misses=5744 clears=0
+[leaf-eval] published=3794 ties=3042 flips=2 life-equal-ties=3040

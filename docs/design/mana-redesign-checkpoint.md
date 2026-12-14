@@ -417,6 +417,14 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   and 1.1322x/1.1808x on the first 140 completed EDF games. The EDF subset is completion
   biased and preliminary. Units are deterministic work, not CPU time; q1 and the 69-deck
   candidate population are needed before a total cost verdict.
+- **Gods 1519162 candidate lever isolated (2026-12-14 ~03:52 UTC):**
+  `logs/mana-proto-a/bpcomp1057-gods1519162/` archives an exact two-arm one-game replay on
+  candidate `mtg-bpc1`, with `MTG_BP_DEV_SEQ_ALL=0` versus `=1`. Off reproduces i137: both
+  arms T7, digest `acc05fecc262009e`, 57,019 units, zero composite hand-outs. On: both
+  arms T8, digest `52fbf903f45d52f8`, 79,930 units, 437 composite hand-outs. No FD.
+  The first action difference is turn 3 main: with the lever off, City of Brass plus
+  Faithless Looting; with it on, only City of Brass. The full turn-3 search decision still
+  needs diagnosis; this establishes the lever causes the finite-quality regression.
 - **fresh1055 completed-deck CPU census (2026-12-14 03:41 UTC):** the 68 fully completed decks
   account for 91,312,484 ms original and 97,961,536 ms A thread CPU, ratio 1.07282.
   Hinata's two c69 jobs are excluded, so this is not the final 69-deck ratio. Per-deck A/original

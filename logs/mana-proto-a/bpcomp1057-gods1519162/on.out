@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__Gods_1519162_diag: played=1 avg=8.0000 digest=ccb8384718030f41 ms=13475 units=79930 cpu=11612
+trial__Gods_1519162_diag: played=1 avg=8.0000 digest=ccb8384718030f41 ms=13673 units=79930 cpu=12154
+=== BATCH done (2 jobs, 2 games) ===
