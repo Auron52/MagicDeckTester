@@ -1477,7 +1477,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         duelhook::RefindAttackers(state, attack_damage_nums, static_cast<int>(attack_damage_nums.size()),
                                  atk_idx, kept_declared);
     }
-    if (duelhook::TurnOver()) { return; }
+    if (duelhook::TurnOver() || (duelhook::t_priority != nullptr && CheckWinCondition(state))) { return; }
 
     // Tectonic Giant's modal attack trigger ("choose one -- 3 damage to each opponent; or exile
     // the top two and play one"). Same CR 508.4 position as the two calls above. The MODE is the

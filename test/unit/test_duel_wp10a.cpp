@@ -694,3 +694,36 @@ TEST_CASE("Duel S1: attack damage triggers keep their sources and order after a 
     REQUIRE(s.battlefield.size() == 1);
     CHECK(s.battlefield[0].card.m_number == 502);
 }
+
+TEST_CASE("Duel S1: lethal attack trigger ends the game before the next trigger gets priority")
+{
+    Load();
+    const CardDefinition* titan = CardDatabase::Instance().Lookup("Inferno Titan");
+    REQUIRE(titan != nullptr);
+    GameState s;
+    s.players[1].life = 2;
+    for (int number : { 601, 602 })
+    {
+        Permanent p;
+        p.card = titan->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        s.battlefield.push_back(p);
+    }
+    static int seen = 0;
+    seen = 0;
+    struct RestorePriority
+    {
+        duelhook::PriorityFn saved;
+        ~RestorePriority() { duelhook::t_priority = saved; }
+    } restore{ duelhook::t_priority };
+    duelhook::t_priority = [](GameState&, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        ++seen;
+        return false;
+    };
+    CHECK_FALSE(ApplyAttackTriggerDamage(s, 0, { 0, 1 }, /*live=*/true));
+    CHECK(seen == 1);
+    CHECK(s.players[1].life == -1);
+}

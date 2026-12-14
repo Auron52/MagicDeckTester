@@ -29849,6 +29849,10 @@ inline bool ApplyAttackTriggerDamage(GameState& state, int controller,
                           "\xE2\x9A\x94 " + trigger.source.m_name.str() + " attack trigger: "
                           + std::to_string(trigger.damage) + " to opponent");
         }
+        // CR 704.5a: a lethal first trigger ends the game before the next trigger gets priority.
+        // Keep the no-hook goldfish/rollout executor byte-identical to its prior inline batch.
+        if (live && duelhook::t_priority != nullptr && state.players[opp].life <= 0)
+        { return priority_changed; }
     }
     return priority_changed;
 }
