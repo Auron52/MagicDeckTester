@@ -93,3 +93,19 @@ old waiter35998 absent. This was not an engine/chain loss or owner signal.
 Own waiter63807/session62167/observer19, timers62438/39, chain35996 and the exact
 libc50180/50192/50197 were reverified13:06. Shared backup's next ownership13:28:57
 and separate2h13:07 remain covered. Preserve existing diagnostic to normal DONE.
+
+13:09 resume audit: current inherited MTG environment is empty. The engine's
+authoritative partial identity ignores MTG_RSS_CAP_GB and hashes other MTG flags,
+binary/cards contents, exact play job settings, deck/profile sibling stat state;
+LD_PRELOAD is physical allocator plumbing outside that MTG identity. R4 now
+mechanically requires its engine's exact `REUSED297 finished game(s) across3
+job(s)` receipt, matching audited counts/ceiling checks, plus verified allocator
+maps before any normal-evidence receipt. Mismatch fails closed on its own child.
+The original three partials stay immutable. Syntax and boundary selftests PASS;
+no engine launched, no output attempt directory created. Tracked guard copy is
+updated with this check. No completeCPU/census claim from reused records.
+
+Goal usage164,710 at13:09, objective ACTIVE/unfinished. Root must arrange fresh
+same-type continuation near250K, finishing a concrete step; no premature150K
+rotation and no400K overrun. Libc finalgi24 remains pending at13:09:25 with
+3,153,244KiB RSS+swap/swap0, healthy host reserves. Completion observer19 is live.

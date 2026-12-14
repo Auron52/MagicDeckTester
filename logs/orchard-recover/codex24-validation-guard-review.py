@@ -1,5 +1,5 @@
 """Review draft. Only --launch starts the immutable missing-only engine attempt."""
-import argparse,datetime,fcntl,hashlib,json,os,shutil,signal,subprocess,time
+import argparse,datetime,fcntl,hashlib,json,os,re,shutil,signal,subprocess,time
 from pathlib import Path
 S=Path('/workspaces/MagicDeckTester/build/scratch/claude-orchard')
 Q=S/'codex24-validation-review';D=S/'codex24-validation-r4'
@@ -59,10 +59,15 @@ def launch():
    write_json(D/'provenance.json',dict(source=audit['source'],binary_sha256=audit['binary_sha256'],manifest_sha256=sha(D/'manifest.json'),command=command,limits=LIMITS,admission=h))
    with (D/'out.txt').open('w') as out,(D/'err.txt').open('w') as err:
     p=subprocess.Popen(command,cwd=W,env={k:v for k,v in dict(os.environ,MTG_RSS_CAP_GB='18',LD_PRELOAD='/usr/lib/x86_64-linux-gnu/libjemalloc.so.2').items() if k!='MALLOC_CONF'},stdin=subprocess.DEVNULL,stdout=out,stderr=err)
-    fd=None;count=0;peak=0;guarded=False;maps_verified=False
+    fd=None;count=0;peak=0;guarded=False;maps_verified=False;resume_verified=False
     try:
      fd=os.pidfd_open(p.pid);(D/'engine.pid').write_text(str(p.pid)+'\n');mark('ENGINE pid='+str(p.pid))
      while p.poll() is None:
+      if not resume_verified:
+       matches=re.findall(r'\[batch-partial\] resume: REUSED (\d+) finished game\(s\) across (\d+) job\(s\)',(D/'err.txt').read_text())
+       if matches:
+        assert len(matches)==1 and tuple(map(int,matches[0]))==(sum(x['checksum_valid_unique_records'] for x in audit['partials_to_copy']),len(audit['partials_to_copy'])),'Engine resume identity/ceiling acceptance differs from audited297 records/3jobs'
+        resume_verified=True;mark('RESUME_VERIFIED games='+matches[0][0]+' jobs='+matches[0][1])
       sample=process_sample(p.pid)
       if sample is None:
        time.sleep(0.1);continue
@@ -80,6 +85,7 @@ def launch():
       time.sleep(2)
      rc=p.wait()
      assert maps_verified,'No verified allocator maps; decline normal evidence'
+     assert resume_verified,'No authoritative engine resume acceptance; decline normal evidence'
     except BaseException as error:
      # A monitor failure must not orphan an unguarded engine.
      if p.poll() is None:
@@ -93,7 +99,7 @@ def launch():
      raise
     finally:
      if fd is not None:os.close(fd)
-   write_json(D/'result.json',dict(rc=rc,guarded=guarded,observed_peak_committed_kib=peak,quality_verdict='PENDING_COVERAGE_AND_COMPARATORS' if rc==0 else 'UNDETERMINED_INCOMPLETE'))
+   write_json(D/'result.json',dict(rc=rc,guarded=guarded,maps_verified=maps_verified,resume_verified=resume_verified,observed_peak_committed_kib=peak,quality_verdict='PENDING_COVERAGE_AND_COMPARATORS' if rc==0 else 'UNDETERMINED_INCOMPLETE'))
    mark('DONE rc='+str(rc));return rc
  except Exception as e:mark('DONE rc=1 exception='+repr(e));raise
 def selftest():
