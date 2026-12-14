@@ -77,8 +77,11 @@ is still pending. An independent source review found active line-payment TLS
 can survive outside an apply; the fold now requires neutral line context and no
 pending look-top work, and excludes non-plain/effectful land taps. Its 128-entry
 cache is a memory bound only. This narrower proof does not equate arbitrary
-spell histories from equal final boards. The chain first builds the one-block attribution arm from frozen
-pre-fold source, then restores and builds the candidate and runs focused/full units.
+spell histories from equal final boards. The one-slot build first creates the one-block attribution arm from frozen
+pre-fold source, then restores/builds the candidate and runs focused/full units.
+Its independent launcher is PID 4002953, completion watcher 254. The original
+big-lock queue now runs only the 500-game attribution once units pass; see the
+coordinating handoff for exact commands and the early source-freeze marker.
 
 A separate exact-order experiment is implemented with default-OFF
 `MTG_PB_LAZY_RUN_ORDER`. It sorts virtual fan runs rather than repeatedly locating

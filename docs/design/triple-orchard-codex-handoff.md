@@ -3,6 +3,34 @@
 ## Active Codex takeover (2026-12-14)
 
 Objective remains completion of all three threads and their verification before one integrated landing.
+
+Current execution override (03:34 UTC; supersedes the older all-in-one big-lock
+build description below): root split the still-UNSTARTED build from its pooled
+comparison so testing can advance beside the measured long cost tail.
+
+- Independent small-lane launcher PID **4002953**, PPID=1, SID/PGID=PID:
+  `bash scripts/box_lane.sh --slots 1 --cap-gb 5 -- python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/codex-build-only.py`
+  with `CODEX_BUILD_LANE_SLOTS=1`. It is queued behind existing lane work; no
+  started build was cancelled. Adaptive RAM checks remain, capped to its one
+  reserved slot. Log/status/PID: `rb/codex-build-only.{log,status,pid}`.
+  Completion waiter **exec cell 254 / shell session 13246**, verified live.
+  It builds frozen diagnostic, restores current source, builds candidate/tests,
+  then runs focused/full units. FREEZE C++ SOURCE from build-only RUNNING until
+  this process ends; this is earlier than the first build-log write.
+- Original big-lock wrapper PID **3951161** remains the SAME queued process.
+  Before editing its unread script, root briefly paused only that wrapper,
+  verified it had no child and no build had started, atomically replaced its
+  script, then resumed it. The script now performs only strict 500-game Merfolk
+  attribution after FULL_PASS. If admitted before artifacts are ready it
+  releases the big lock while waiting, then rejoins; it never blocks other
+  owners on an unready source build. Its existing descriptor-transfer detach,
+  PID/status/log and completion watcher **171** remain unchanged. Original
+  script backup: `rb/codex-build-no-topgate.before-lane.py`.
+
+No inherited simulation, CG build, or old H/S tail was cancelled/restarted.
+Do not launch another root source build. The comparator remains big-lane only;
+its full-affinity worker count must never run in the one-slot lane.
+
 Codex `/root` owns Triple Triad and coordination; `/root/orchard_hinata_stuffy_2` owns only
 `orchard-recover-claude`; `/root/orchard_creature_giving` owns only `cg-orchard-claude`.
 Do not edit those workers' files from the coordinating worktree. PRIMARY remains untouched.
