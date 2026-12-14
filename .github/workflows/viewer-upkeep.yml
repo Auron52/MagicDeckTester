@@ -1,0 +1,35 @@
+name: viewer upkeep priority
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'tools/play/index.html'
+      - 'tools/play/linebuild.js'
+      - 'test/viewer_upkeep_priority_check.js'
+      - 'test/package.json'
+      - 'test/package-lock.json'
+      - '.github/workflows/viewer-upkeep.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: viewer-upkeep-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  priority-menu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked DOM test dependencies
+        run: npm ci --prefix test --ignore-scripts --no-audit --no-fund
+      # Executes the real client HTML and handlers with mocked API responses.
+      # No viewer server, engine, or saved-reference writer is started.
+      - name: Exercise upkeep priority menus and physical choices
+        run: node test/viewer_upkeep_priority_check.js
