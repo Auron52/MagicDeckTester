@@ -1,0 +1,17 @@
+{
+  "status": "FAILED",
+  "started_utc": "2026-12-14T12:41:47.628484+00:00",
+  "previous_status": "FAILED",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "job": "trial__AccomplishedAlchemist_1523401_d8b0",
+  "rss_cap_gb": 36,
+  "malloc_conf": "prof:true,prof_active:true,prof_final:true,prof_gdump:false,lg_prof_interval:36",
+  "scope": "diagnostic profiled A-only depth-8/unlimited Alchemist 1523401",
+  "engine_own_exit": 137,
+  "result": null,
+  "cli_banners": 1,
+  "profile_count": 320,
+  "completed_utc": "2026-12-14T20:04:38.258121+00:00"
+}

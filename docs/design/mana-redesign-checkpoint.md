@@ -774,8 +774,34 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   outcomes all tie in that block, but b24 must be checked independently
   before extending the mitigation claim to the full candidate population.
   `check-jumbo-full-b24.py` will verify every per-game row and archive it.
-  The runner is **not launched** while frozen Alchemist d8 is live and
-  MemAvailable is below 8 GiB; its preflight enforces both conditions.
+  The runner was held while frozen Alchemist d8 was live and MemAvailable
+  was below 8 GiB; its preflight enforced both conditions.
+- **Frozen Alchemist first-seed profile terminal, inconclusive
+  (2026-12-14 ~20:04 UTC):** exact i137 A-only AccomplishedAlchemist
+  1523401 at depth 8/unlimited ran 7 h 23 m, then its own 36 GiB RSS
+  watchdog exited 137 with no win/unit pair. It had one CLI banner and no
+  forecast divergence. The checker validated all 320 jemalloc snapshots;
+  largest symbolized live allocation estimate was 38,239.6 MB, with major
+  samples in breakpoint walking and plan vectors. The allocation profile
+  does not prove a leak or a recovery result. Exact manifest, streams,
+  profile tar, peak text, report and SHA receipts are under
+  `logs/mana-proto-a/fresh1059-complete/recover/f1059b-profile36-1523401/`.
+  Earlier 16/30 GiB attempts also ended without this game's row. **This
+  remains an unresolved d8 gate, not an A loss.** The candidate guard-on
+  1523401 d8 replay continues separately at 12 GiB and has no row yet.
+- **Independent Jumbo b24 held-out block complete (2026-12-14 ~20:09 UTC):**
+  candidate guard-on, fresh seeds 1524000–1524999 from its complete 69-deck
+  population, 1,000 per arm, only Jumbo budget changed 20→24 ms. All 200
+  jobs / 2,000 games exit 0, depth-6/24 ms banners exact, no forecast
+  divergence. **Every paired seed ties**, original/A means 4.0260/4.0260;
+  both arms improve seed 1524932 T5→T4 relative to b20. A/original within
+  this run CPU 1.2389, units 1.0704; neither ratio measures b24-vs-b20
+  causal CPU cost. Full per-game rows, 400 win/unit files, manifest, streams,
+  report and SHA receipts are under
+  `logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-full-b24-complete/`.
+  This independently supports the **comparison-only** 24 ms Jumbo
+  mitigation on both the 5,000-seed matched block and candidate's full
+  held-out block. The shipped 20 ms profile still fails and was not changed.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects

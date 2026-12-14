@@ -1,0 +1,21 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T20:05:20.982815+00:00",
+  "scope": "candidate full held-out Jumbo at comparison-only 24 ms",
+  "source_manifest_sha256": "8807dee4a735f652f01b95fb45bf89a9bcc412b407b018309fbaba4ae21fafc7",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "jobs": 200,
+  "games": 2000,
+  "seed_base": 1524000,
+  "budget_ms": 24,
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "workers": 1,
+  "rss_cap_gb": 4,
+  "available_gb_at_start": 37.377445220947266,
+  "engine_exit": 0,
+  "completed_utc": "2026-12-14T20:09:37.888448+00:00"
+}

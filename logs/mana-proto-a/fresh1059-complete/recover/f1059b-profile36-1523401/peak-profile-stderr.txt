@@ -1,0 +1,4 @@
+Using local file /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd.
+Argument "MSWin32" isn't numeric in numeric eq (==) at /usr/bin/jeprof line 5222.
+Argument "linux" isn't numeric in numeric eq (==) at /usr/bin/jeprof line 5222.
+Using local file /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/recover1019-f1059b-profile36-1523401/heap.616248.319.i319.heap.

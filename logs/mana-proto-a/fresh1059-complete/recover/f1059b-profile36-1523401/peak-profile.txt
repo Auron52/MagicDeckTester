@@ -1,0 +1,264 @@
+Total: 38239.6 MB
+  7266.0  19.0%  19.0%   7266.0  19.0% std::vector::vector@25ce60
+  6144.0  16.1%  35.1%   6144.0  16.1% BpWaveWalker::Next
+  6144.0  16.1%  51.1%   6144.0  16.1% std::vector::emplace_back [clone .isra.0]@332190
+  5219.4  13.6%  64.8%   5279.4  13.8% std::vector::push_back@267290
+  2984.2   7.8%  72.6%  22428.9  58.7% ApplyPlanDirectBody
+  2226.7   5.8%  78.4%   2226.7   5.8% std::_Rb_tree::_M_insert_unique
+  1891.1   4.9%  83.4%   1891.1   4.9% manasolve::::RunFlow::{lambda#1}::operator
+  1651.6   4.3%  87.7%   1651.6   4.3% std::__detail::_Hashtable_alloc::_M_allocate_node [clone .isra.0]
+  1254.6   3.3%  91.0%   1254.6   3.3% std::vector::push_back@26b680
+  1236.6   3.2%  94.2%   1236.6   3.2% std::__cxx11::basic_string::reserve
+   432.5   1.1%  95.3%    432.5   1.1% std::__cxx11::basic_string::_M_mutate
+   193.5   0.5%  95.8%    228.5   0.6% SpendFloatingTowardCost
+   159.5   0.4%  96.2%    159.5   0.4% manasolve::::AddBill
+   137.0   0.4%  96.6%    137.0   0.4% ExactOrderWalkOnce
+    99.5   0.3%  96.9%     99.5   0.3% std::get_temporary_buffer@91de60
+    96.0   0.3%  97.1%     96.0   0.3% std::vector::vector [clone .isra.0]
+    88.5   0.2%  97.3%   6322.8  16.5% EnumeratePlansWithLandUncachedBody
+    83.6   0.2%  97.6%     83.6   0.2% std::vector::reserve@89db80
+    80.5   0.2%  97.8%     80.5   0.2% std::vector::push_back@26ae90
+    79.5   0.2%  98.0%    132.5   0.3% CollectActions
+    71.0   0.2%  98.2%     71.0   0.2% std::_Temporary_buffer::_Temporary_buffer
+    60.0   0.2%  98.3%     60.0   0.2% std::__cxx11::basic_string::_M_construct [clone .isra.0]@1b7ab0
+    59.1   0.2%  98.5%     59.1   0.2% std::__cxx11::basic_string::_M_construct [clone .isra.0]@1246e60
+    44.4   0.1%  98.6%     44.4   0.1% std::__shrink_to_fit_aux::_S_do_it [clone .isra.0]
+    43.5   0.1%  98.7%     43.5   0.1% std::vector::_M_fill_assign
+    36.0   0.1%  98.8%     36.0   0.1% PoLandAuraHoldFor
+    36.0   0.1%  98.9%     36.0   0.1% std::vector::vector
+    35.0   0.1%  99.0%     35.0   0.1% std::get_temporary_buffer@90e210
+    32.0   0.1%  99.1%     32.0   0.1% std::vector::vector [clone .constprop.0]@1246950
+    28.6   0.1%  99.1%     28.6   0.1% std::vector::_M_realloc_insert
+    27.5   0.1%  99.2%     27.5   0.1% std::__do_uninit_copy@1259be0
+    21.0   0.1%  99.3%   2694.2   7.0% manasolve::::ResourceSolver::SolveModel [clone .isra.0]
+    20.8   0.1%  99.3%     20.8   0.1% std::__detail::_Map_base::operator[]@1386030
+    19.4   0.1%  99.4%     19.4   0.1% std::vector::reserve@8998c0
+    19.0   0.0%  99.4%     19.0   0.0% std::vector::vector@8a2920
+    16.5   0.0%  99.5%     17.5   0.0% manasolve::::AugBuildCand::{lambda#1}::operator
+    16.0   0.0%  99.5%     18.0   0.0% manasolve::::BoardModel::BoardModel
+    16.0   0.0%  99.6%     16.0   0.0% std::vector::_M_default_append
+    14.5   0.0%  99.6%     14.5   0.0% std::vector::vector@2953f0
+    14.5   0.0%  99.6%    233.5   0.6% manasolve::::BuildLineCore
+    14.0   0.0%  99.7%     24.5   0.1% ::PayRefineSnap::Take
+    12.5   0.0%  99.7%     12.5   0.0% std::vector::reserve@86a190
+    12.5   0.0%  99.7%     12.5   0.0% std::vector::reserve@276650
+    10.5   0.0%  99.8%     10.5   0.0% SnapPayFields
+    10.1   0.0%  99.8%     10.1   0.0% Player::operator= [clone .isra.0]
+     7.6   0.0%  99.8%     14.6   0.0% manasolve::::AugPartFor
+     7.5   0.0%  99.8%      7.5   0.0% std::vector::operator= [clone .isra.0]@1246fb0
+     6.0   0.0%  99.8%      6.0   0.0% std::vector::vector [clone .constprop.0]@2f8d50
+     5.0   0.0%  99.9%     88.5   0.2% AaWishBucketSet
+     3.0   0.0%  99.9%     14.0   0.0% manasolve::::BuildBoardPart
+     3.0   0.0%  99.9%   6348.2  16.6% BpEnumEntryFor
+     3.0   0.0%  99.9%      3.0   0.0% std::__cxx11::basic_string::_M_assign
+     2.5   0.0%  99.9%      2.5   0.0% std::vector::emplace_back [clone .isra.0]@3ac3c0
+     2.5   0.0%  99.9%     17.5   0.0% manasolve::::BoardPart
+     2.5   0.0%  99.9%   1963.6   5.1% manasolve::::Feasible
+     2.5   0.0%  99.9%      2.5   0.0% std::vector::emplace_back [clone .isra.0]@36ff20
+     2.5   0.0%  99.9%     45.0   0.1% SubsetFilterPre::DupMBuild
+     2.0   0.0%  99.9%      2.0   0.0% std::vector::push_back@86d0a0
+     2.0   0.0%  99.9%      2.0   0.0% std::vector::emplace_back [clone .isra.0]@117ee30
+     2.0   0.0%  99.9%      2.0   0.0% std::vector::resize
+     1.6   0.0%  99.9%      1.6   0.0% std::_Hashtable::_M_rehash@93d3b0
+     1.5   0.0%  99.9%      1.5   0.0% manasolve::::KeyStr
+     1.5   0.0%  99.9%      1.5   0.0% std::vector::vector [clone .constprop.0]@1246a60
+     1.0   0.0%  99.9%      4.0   0.0% aaroute::WalkPass
+     1.0   0.0%  99.9%      1.0   0.0% std::_Hashtable::_M_emplace [clone .isra.0]@4dd610
+     1.0   0.0%  99.9%      1.0   0.0% GameState::GameState
+     1.0   0.0% 100.0%   1893.6   5.0% manasolve::::RunFlow
+     1.0   0.0% 100.0%      1.0   0.0% std::filesystem::__cxx11::path::path
+     1.0   0.0% 100.0%      1.0   0.0% std::_Rb_tree::_M_emplace_hint_unique [clone .isra.0]
+     1.0   0.0% 100.0%      1.0   0.0% ApplyManaIdealCastArrangement
+     1.0   0.0% 100.0%      1.0   0.0% std::vector::emplace_back [clone .isra.0]@2fcb20
+     1.0   0.0% 100.0%      1.0   0.0% nlohmann::json_abi_v3_11_3::detail::json_sax_dom_parser::handle_value [clone .isra.0]
+     1.0   0.0% 100.0%      1.0   0.0% std::vector::vector@257ce0
+     0.6   0.0% 100.0%      0.6   0.0% std::_Hashtable::_M_rehash@939900
+     0.5   0.0% 100.0%      0.5   0.0% std::_Hashtable::_M_rehash@92f5e0
+     0.5   0.0% 100.0%      0.5   0.0% std::__to_chars_bfloat16_t@@GLIBCXX_3.4.31
+     0.5   0.0% 100.0%      0.5   0.0% std::vector::operator= [clone .isra.0]@2f8790
+     0.5   0.0% 100.0%      8.6   0.0% EnumeratePlansCore::{lambda#1}::operator
+     0.5   0.0% 100.0%      0.5   0.0% std::vector::operator= [clone .isra.0]@3e5740
+     0.5   0.0% 100.0%      0.5   0.0% std::__do_uninit_copy@ee3870
+     0.5   0.0% 100.0%      0.5   0.0% std::_Hashtable::_M_rehash@2d5200
+     0.5   0.0% 100.0%      0.5   0.0% McTier1Insert
+     0.5   0.0% 100.0%     69.5   0.2% manasolve::::GroupsFor
+     0.5   0.0% 100.0%      0.5   0.0% std::vector::_M_range_insert [clone .isra.0]
+     0.5   0.0% 100.0%      1.1   0.0% std::__detail::_Map_base::operator[]@939a50
+     0.5   0.0% 100.0%      0.5   0.0% DvsTailGate::Done
+     0.5   0.0% 100.0%      0.5   0.0% std::_Hashtable::_M_rehash@9278c0
+     0.5   0.0% 100.0%      0.5   0.0% std::__shared_count::__shared_count
+     0.5   0.0% 100.0%      0.5   0.0% std::vector::push_back@1246250
+     0.5   0.0% 100.0%     29.0   0.1% std::vector::push_back@124f220
+     0.5   0.0% 100.0%      0.5   0.0% TutorZoneView
+     0.5   0.0% 100.0%      0.5   0.0% AppendSubdecisionAxes::{lambda#1}::operator
+     0.5   0.0% 100.0%      0.5   0.0% std::_Hashtable::_M_emplace [clone .isra.0]@135a720
+     0.5   0.0% 100.0%      2.1   0.0% std::_Hashtable::_M_emplace [clone .isra.0]@4da6e0
+     0.5   0.0% 100.0%     43.0   0.1% BpWaveWalker::DevSeqOpen::{lambda#1}::operator
+     0.5   0.0% 100.0%      0.5   0.0% nlohmann::json_abi_v3_11_3::basic_json::json_value::json_value
+     0.5   0.0% 100.0%      0.5   0.0% std::vector::vector [clone .constprop.1]
+     0.5   0.0% 100.0%   5219.4  13.6% GenericTutorList
+     0.0   0.0% 100.0%      1.0   0.0% ::CollectActivationKeys
+     0.0   0.0% 100.0%      1.0   0.0% ::ParseJob
+     0.0   0.0% 100.0%      3.5   0.0% ::PayRefineAfter
+     0.0   0.0% 100.0%      1.0   0.0% ::ProfileCache::get
+     0.0   0.0% 100.0%      1.0   0.0% ::ProfileCache::load
+     0.0   0.0% 100.0%  38214.3  99.9% AIEngine::TakeTurn
+     0.0   0.0% 100.0%  12573.9  32.9% AccomplishedAlchemistProvider::TutorCandidates[abi:cxx11]
+     0.0   0.0% 100.0%      4.0   0.0% AlchemistComboRouteOffer
+     0.0   0.0% 100.0%     26.2   0.1% AppendSubdecisionAxes
+     0.0   0.0% 100.0%    205.5   0.5% ApplyActivatedUntap
+     0.0   0.0% 100.0%    173.0   0.5% ApplyPayableCastOrder
+     0.0   0.0% 100.0%    173.0   0.5% ApplyPayableCastOrderBody
+     0.0   0.0% 100.0%      8.0   0.0% ApplyPlanDirect
+     0.0   0.0% 100.0%  22420.9  58.6% ApplyPlanDirect [clone .constprop.0]
+     0.0   0.0% 100.0%      5.0   0.0% ApplyPlanDirectBody::{lambda#1}::operator::{lambda#1}::operator
+     0.0   0.0% 100.0%      4.5   0.0% ApplyPlanDirectBody::{lambda#1}::operator@49a0c0
+     0.0   0.0% 100.0%  10180.7  26.6% ApplyPlanDirectBody::{lambda#1}::operator@5b8d50
+     0.0   0.0% 100.0%  12803.4  33.5% ApplyPlanDirectBody::{lambda#1}::operator@62cdc0
+     0.0   0.0% 100.0%   6348.2  16.6% ApplyPlanDirectBody::{lambda#1}::operator@679310
+     0.0   0.0% 100.0%  12630.4  33.0% ApplyPlanDirectBody::{lambda#1}::operator@7a5060
+     0.0   0.0% 100.0%    206.5   0.5% ApplyPlanDirectBody::{lambda#1}::operator@7b3cc0
+     0.0   0.0% 100.0%      1.0   0.0% AttachExhaustiveSidecar
+     0.0   0.0% 100.0%      3.0   0.0% AttackTapLoss
+     0.0   0.0% 100.0%      6.0   0.0% AuraPlanHostBaseInto
+     0.0   0.0% 100.0%      2.0   0.0% AuraPlanHostKeyOn
+     0.0   0.0% 100.0%      1.0   0.0% BatchRunner::RunManifest
+     0.0   0.0% 100.0%  38214.3  99.9% BatchRunner::RunManifest::{lambda#1}::operator
+     0.0   0.0% 100.0%    693.8   1.8% BpCanonFront
+     0.0   0.0% 100.0%   6300.2  16.5% BpDeriveContinuationList
+     0.0   0.0% 100.0%   9569.3  25.0% BpWaveWalker::DevSeqCanonDrop
+     0.0   0.0% 100.0%   9612.8  25.1% BpWaveWalker::DevSeqFromLast
+     0.0   0.0% 100.0%   9615.3  25.1% BpWaveWalker::Report
+     0.0   0.0% 100.0%      0.5   0.0% BuildFungibleCopyClasses
+     0.0   0.0% 100.0%      0.5   0.0% BuildFungibleEquipClasses
+     0.0   0.0% 100.0%      1.0   0.0% CachedExhaustiveKeep
+     0.0   0.0% 100.0%      0.5   0.0% CardDatabase::BuildCardFromJson
+     0.0   0.0% 100.0%     23.8   0.1% CardDatabase::LoadFromJson
+     0.0   0.0% 100.0%    231.0   0.6% ContPinFrame::ContPinFrame
+     0.0   0.0% 100.0%   6205.6  16.2% EnumeratePlansCore
+     0.0   0.0% 100.0%   2859.0   7.5% EnumeratePlansCore::{lambda#2}::operator
+     0.0   0.0% 100.0%     29.7   0.1% EnumeratePlansCore::{lambda#2}::operator::{lambda#4}::operator
+     0.0   0.0% 100.0%   2696.2   7.1% EnumeratePlansCore::{lambda#2}::operator::{lambda#5}::operator
+     0.0   0.0% 100.0%   6205.6  16.2% EnumeratePlansCrackFirst
+     0.0   0.0% 100.0%   6322.8  16.5% EnumeratePlansWithLand
+     0.0   0.0% 100.0%   6322.8  16.5% EnumeratePlansWithLandUncached
+     0.0   0.0% 100.0%   3081.5   8.1% EnumeratePlansWithLandUncachedBody::{lambda#1}::operator
+     0.0   0.0% 100.0%    173.0   0.5% ExactOrderFirstUnpayable
+     0.0   0.0% 100.0%    173.0   0.5% ExactOrderWalkImpl
+     0.0   0.0% 100.0%  38213.8  99.9% FSLineTail
+     0.0   0.0% 100.0%  38214.3  99.9% FSLineWin
+     0.0   0.0% 100.0%      2.1   0.0% FSLineWin::DvsDirty::~DvsDirty
+     0.0   0.0% 100.0%  38214.3  99.9% GameEngine::MainPhase
+     0.0   0.0% 100.0%  38214.3  99.9% GameEngine::PlayOutFrom
+     0.0   0.0% 100.0%  38214.3  99.9% GameEngine::RunGame
+     0.0   0.0% 100.0%  38214.3  99.9% GameEngine::RunTurnFrom
+     0.0   0.0% 100.0%     10.6   0.0% GameState::operator= [clone .isra.0]
+     0.0   0.0% 100.0%      0.5   0.0% GatherBoardSources
+     0.0   0.0% 100.0%      3.5   0.0% GeneralFloatReplay::Drain
+     0.0   0.0% 100.0%   5219.4  13.6% GenericProvider::TutorCandidates[abi:cxx11] [clone .constprop.0]
+     0.0   0.0% 100.0%      2.5   0.0% KeepOwedFloatPay
+     0.0   0.0% 100.0%      2.5   0.0% KeepOwedFloatPay::{lambda#1}::operator [clone .isra.0]
+     0.0   0.0% 100.0%      3.5   0.0% LineFloatTapFirstPlan [clone .constprop.0]
+     0.0   0.0% 100.0%  12566.9  32.9% LiveTutorCandidates
+     0.0   0.0% 100.0%     23.8   0.1% LoadCardsJsonOrFail
+     0.0   0.0% 100.0%      2.0   0.0% MainPlansBase
+     0.0   0.0% 100.0%    173.0   0.5% PayableCastOrderCore
+     0.0   0.0% 100.0%    173.0   0.5% PayableCastOrderCoreImpl
+     0.0   0.0% 100.0%    173.0   0.5% PayableCastOrderCoreImpl::{lambda#1}::operator
+     0.0   0.0% 100.0%     26.2   0.1% PbAxesAndTwins
+     0.0   0.0% 100.0%      0.5   0.0% PendingAttackDamageImpl
+     0.0   0.0% 100.0%  12578.9  32.9% PerformTutor
+     0.0   0.0% 100.0%   1029.7   2.7% PlainOdometerDfs::{lambda#1}::operator
+     0.0   0.0% 100.0%   1236.6   3.2% PlanSignatureFast
+     0.0   0.0% 100.0%      2.0   0.0% PrePlanAttackIntent
+     0.0   0.0% 100.0%    231.0   0.6% PrepareContinuationPins
+     0.0   0.0% 100.0%  12573.9  32.9% RankedTutorCandidates[abi:cxx11]
+     0.0   0.0% 100.0%      1.5   0.0% SubsetPayableWithFiltersBody
+     0.0   0.0% 100.0%      1.5   0.0% SubsetPayableWithFiltersImpl
+     0.0   0.0% 100.0%      0.5   0.0% SubtypeRegistry::Intern
+     0.0   0.0% 100.0%      0.5   0.0% TapForCostBacktrack
+     0.0   0.0% 100.0%      0.5   0.0% TapForCostBacktrackPass
+     0.0   0.0% 100.0%      0.5   0.0% TapForCostBacktrackTop
+     0.0   0.0% 100.0%     50.5   0.1% TapForCostDirect
+     0.0   0.0% 100.0%    206.0   0.5% TapForCostDirect [clone .constprop.0]
+     0.0   0.0% 100.0%    256.5   0.7% TapForCostShared
+     0.0   0.0% 100.0%    256.5   0.7% TapForCostSharedBody
+     0.0   0.0% 100.0%    256.5   0.7% TapForCostSharedCore
+     0.0   0.0% 100.0%    228.5   0.6% TapForCostSharedImpl
+     0.0   0.0% 100.0%    225.0   0.6% TapForCostSharedOnce
+     0.0   0.0% 100.0%    225.0   0.6% TapForCostSharedOnceImpl
+     0.0   0.0% 100.0%      0.5   0.0% TurnSolver::BatchPrepayMainCasts
+     0.0   0.0% 100.0%    693.8   1.8% TurnSolver::BpUnbranchedCanon
+     0.0   0.0% 100.0%      2.0   0.0% TurnSolver::EnumerateMainPlans
+     0.0   0.0% 100.0%  38214.3  99.9% TurnSolver::FullSearchLine
+     0.0   0.0% 100.0%  38214.3  99.9% TurnSolver::FullSearchLineHybrid
+     0.0   0.0% 100.0%     14.5   0.0% TurnSolver::Plan::Plan
+     0.0   0.0% 100.0%     80.5   0.2% TurnSolver::Site9ChainRepeats
+     0.0   0.0% 100.0%      1.0   0.0% TurnSolver::SnapshotActivatableAbilities
+     0.0   0.0% 100.0%  38214.3  99.9% __clone@@GLIBC_2.2.5
+     0.0   0.0% 100.0%     24.8   0.1% __libc_init_first@@GLIBC_2.2.5
+     0.0   0.0% 100.0%     24.8   0.1% __libc_start_main@GLIBC_2.2.5
+     0.0   0.0% 100.0%      0.5   0.0% __nptl_change_stack_perm@@GLIBC_PRIVATE
+     0.0   0.0% 100.0%      0.5   0.0% _dl_mcount@@GLIBC_2.2.5
+     0.0   0.0% 100.0%     24.8   0.1% _start
+     0.0   0.0% 100.0%      2.5   0.0% aaroute::Dfs
+     0.0   0.0% 100.0%      4.0   0.0% aaroute::Trial
+     0.0   0.0% 100.0%      4.0   0.0% aaroute::Walk1
+     0.0   0.0% 100.0%     29.7   0.1% bool SpsCrossEnumMemo
+     0.0   0.0% 100.0%    225.0   0.6% dmgev::PainAwarePay
+     0.0   0.0% 100.0%      1.0   0.0% keeptable::Collect
+     0.0   0.0% 100.0%      1.0   0.0% keeptable::MaybeCollect
+     0.0   0.0% 100.0%     24.8   0.1% main
+     0.0   0.0% 100.0%      0.5   0.0% manaoracle::::BuildSources
+     0.0   0.0% 100.0%      2.5   0.0% manaoracle::::PayEnum::Dfs
+     0.0   0.0% 100.0%      1.0   0.0% manaoracle::::PayEnum::PayAndRecord
+     0.0   0.0% 100.0%      1.0   0.0% manaoracle::::PayEnum::Verify
+     0.0   0.0% 100.0%      3.5   0.0% manaoracle::RefineImplChecked
+     0.0   0.0% 100.0%      3.5   0.0% manaoracle::RefinePayment
+     0.0   0.0% 100.0%      3.5   0.0% manaoracle::RefinePaymentImpl
+     0.0   0.0% 100.0%     32.1   0.1% manasolve::::AugBuild
+     0.0   0.0% 100.0%     26.0   0.1% manasolve::::AugBuildCand
+     0.0   0.0% 100.0%      0.5   0.0% manasolve::::BoardSourceOf
+     0.0   0.0% 100.0%    233.5   0.6% manasolve::::BuildLine
+     0.0   0.0% 100.0%      1.5   0.0% manasolve::::CastUnmodeled [clone .isra.0]
+     0.0   0.0% 100.0%     16.5   0.0% manasolve::::EffectOfActivation
+     0.0   0.0% 100.0%      0.5   0.0% manasolve::::KeyLanes
+     0.0   0.0% 100.0%      2.0   0.0% manasolve::::ResourceSolver::DirectLeaf::{lambda#1}::operator
+     0.0   0.0% 100.0%    161.0   0.4% manasolve::::ResourceSolver::IdealOrder
+     0.0   0.0% 100.0%    586.0   1.5% manasolve::::ResourceSolver::IsEnabler
+     0.0   0.0% 100.0%   2023.1   5.3% manasolve::::ResourceSolver::OrderFreeFeasible
+     0.0   0.0% 100.0%    426.0   1.1% manasolve::::ResourceSolver::RuleOrders
+     0.0   0.0% 100.0%   2694.2   7.0% manasolve::::ResourceSolver::Solve
+     0.0   0.0% 100.0%   2694.2   7.0% manasolve::::ResourceSolver::SolveBills [clone .isra.0]
+     0.0   0.0% 100.0%      7.5   0.0% manasolve::::Source::Source
+     0.0   0.0% 100.0%    415.0   1.1% manasolve::::StepKey
+     0.0   0.0% 100.0%    231.0   0.6% manasolve::CheckScript
+     0.0   0.0% 100.0%      2.5   0.0% manasolve::RealiseAddedManaOrder
+     0.0   0.0% 100.0%      2.0   0.0% manasolve::ResourceAugmentMayPay
+     0.0   0.0% 100.0%     56.1   0.1% manasolve::ResourceAugmentWalkExtra
+     0.0   0.0% 100.0%      2.5   0.0% manasolve::ResourceIdealOrder
+     0.0   0.0% 100.0%   2694.2   7.0% manasolve::SolveChecked
+     0.0   0.0% 100.0%   2696.2   7.1% manasolve::play::::AskImpl
+     0.0   0.0% 100.0%    231.0   0.6% manasolve::play::AddedPlanPaymentScript
+     0.0   0.0% 100.0%   2696.2   7.1% manasolve::play::AugmentAdmits
+     0.0   0.0% 100.0%      1.5   0.0% manasolve::shadow::SubsetSite [clone .constprop.0]@5d66d0
+     0.0   0.0% 100.0%     29.7   0.1% manasolve::shadow::SubsetSite [clone .constprop.0]@64a2e0
+     0.0   0.0% 100.0%      0.5   0.0% nlohmann::json_abi_v3_11_3::detail::json_sax_dom_parser::start_array
+     0.0   0.0% 100.0%      2.5   0.0% nlohmann::json_abi_v3_11_3::detail::parser::parse
+     0.0   0.0% 100.0%      2.5   0.0% nlohmann::json_abi_v3_11_3::detail::parser::sax_parse_internal
+     0.0   0.0% 100.0%  38214.3  99.9% pthread_condattr_setpshared@GLIBC_2.2.5
+     0.0   0.0% 100.0%      0.5   0.0% std::_Function_handler::_M_invoke@11bb670
+     0.0   0.0% 100.0%  12630.4  33.0% std::_Function_handler::_M_invoke@7b2b00
+     0.0   0.0% 100.0%      0.5   0.0% std::_Hashtable::_M_insert_unique [clone .isra.0]@11d8670
+     0.0   0.0% 100.0%   1651.6   4.3% std::_Hashtable::_M_insert_unique [clone .isra.0]@4dfa60
+     0.0   0.0% 100.0%      0.5   0.0% std::_Hashtable::_M_insert_unique_node
+     0.0   0.0% 100.0%      1.5   0.0% std::__cxx11::basic_string::_M_replace
+     0.0   0.0% 100.0%    400.5   1.0% std::__cxx11::basic_string::append
+     0.0   0.0% 100.0%     16.5   0.0% std::__cxx11::basic_string::append [clone .constprop.0] [clone .isra.0]
+     0.0   0.0% 100.0%     14.0   0.0% std::__cxx11::basic_string::assign [clone .isra.0]
+     0.0   0.0% 100.0%  38214.3  99.9% std::error_code::default_error_condition@@GLIBCXX_3.4.11
+     0.0   0.0% 100.0%      1.0   0.0% std::map::operator[]
+     0.0   0.0% 100.0%      7.5   0.0% std::vector::push_back@1258440
+     0.0   0.0% 100.0%      1.0   0.0% std::vector::push_back@272b80
+     0.0   0.0% 100.0%     14.5   0.0% std::vector::push_back@89ae20
+     0.0   0.0% 100.0%   1046.2   2.7% void PlainOdometerDfs

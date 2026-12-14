@@ -1,0 +1,38 @@
+{
+  "status": "COMPLETE",
+  "scope": "candidate full held-out Jumbo 1524000\u20131524999 at 24 ms",
+  "jobs": 200,
+  "games": 2000,
+  "cli_banners": 200,
+  "fd_lines": [],
+  "earlier": 0,
+  "later": 0,
+  "same_turn": 1000,
+  "paired_turn_delta_sum": 0,
+  "paired_mean_delta": 0.0,
+  "mean_old": 4.026,
+  "mean_trial": 4.026,
+  "cpu_ms": {
+    "old": 109394,
+    "trial": 135525
+  },
+  "trial_over_old_cpu_ratio": 1.2388705047808837,
+  "units": {
+    "old": 7834670,
+    "trial": 8386017
+  },
+  "trial_over_old_units_ratio": 1.07037271512393,
+  "vs_b20_changes": {
+    "old": {
+      "wt": 1,
+      "digest": 2,
+      "units": 150
+    },
+    "trial": {
+      "wt": 1,
+      "digest": 2,
+      "units": 157
+    }
+  },
+  "paired_turn_changes": []
+}
