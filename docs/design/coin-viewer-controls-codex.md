@@ -246,3 +246,37 @@ delivered terminal status and was drained. All log files remain under landing2.
 The H/S4 guardedR4 full-smoke prerequisite is now fulfilled and owner was notified.
 Next land this ready batch, update PRIMARY with all reference/untracked hashes
 preserved, install the validated immutable engines, and restart verified idleviewer.
+
+## 2026-12-14 13:47 UTC — landed and PRIMARY viewer live
+
+Landed09b4c75b7 at13:41:53 through the queue; lease passed to nobody. PRIMARY
+rebased onto that exact shared commit, naturally dropping its ten duplicate
+reference patches while preserving all original bytes. Backup branch
+`backup/primary-before-coin-controls-20261214` retains oldcb1fe77db, whose original
+remote remains untouched. PRIMARY branch `primary/viewer-landed-20261214` now
+tracks origin/phase-1-2-deck-analyzer for later normal updates.
+
+Verified idle oldNode14086 with clean references and successful pushed seed10 save,
+then restarted ONLY it. NewNode110960 serves PRIMARY on0.0.0.0:8081 with auto-bench0,
+pinning1, search-defaults1 and the persistent reference backup directory. Installed
+immutable landing2 mtg SHAa939463e and mtg-analyze89a4d0b7; full source/test/tools
+trees match the validated candidate. Actual HTTP verification13:45:02 matches the
+new index bytes/SHAfe2dc857, Thumb batch buttons, count control and luck CSS;
+/api/decks succeeds and reference backup directory has no warning. The initial
+two-second startup HTTP client was too short and was stopped without touching the
+detached viewer; the replacement sixty-second health check completed normally.
+Final check preserves all1125 existing reference files and all3 protected untracked
+files by SHA256. Exact deployment receipt is tracked in the sibling JSON.
+
+Shared Windows CI49299899632 (head09b4c75b7) has an actual active60s watcher:
+functions cell366/session35160, READY observed. Earlier same-source privateCI
+49292203443/cell243 remains watched separately. No CI verdict is claimed yet.
+
+Guarded H/S R4 actually started engine111075 at13:43:45 and confirmed297/3 reuse,
+jemalloc mappings and unchanged32CPU affinity with4workers; ownerH/S4 and exact
+completion observer remain active. Merfolk matched diagnostic069359c95 isolated
+the top-family grouping line and restored the old22-entry physical play exactly;
+production CPP was restored, and no500-game quality sample/adoption has run.
+Root next: review that bounded production repair and broader gates while H/S
+validation progresses. Coin overnight GT/settings/mulligan and CMC/Donate fallback
+remain authorized and pending appropriate correctness gates/alone-box timing.

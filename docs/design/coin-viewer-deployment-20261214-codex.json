@@ -1,0 +1,63 @@
+{
+  "started": "2026-12-14T13:43:30.052408+00:00",
+  "head": "09b4c75b7fb0aff786ae2e6523c7cda4bd4ab921",
+  "old_server_pid": 14086,
+  "src": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+  "test": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+  "tools": "c7fb20c493447057984da950736d2aff9bc3ea1f",
+  "previous_mtg_sha256": "50b6b55a80eca31c717542dff747f9b267f5a73a1d5b4192523175e27d0d18f1",
+  "previous_mtg-analyze_sha256": "5ad3ccce088bfac7ec72393ceb82430f46d3e0180e52b7fa50620fc73064ad79",
+  "mtg_sha256": "a939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33",
+  "mtg-analyze_sha256": "89a4d0b7758a98f50225b85719fee517882e4b9cc6063481d79cb4bcabe8c0cc",
+  "new_server_pid": 110960,
+  "stage": "LIVE_VERIFIED",
+  "verified": "2026-12-14T13:45:02.707910+00:00",
+  "html_sha256": "fe2dc8572c93a624ecb3b2e63a45202fae956be29baa9d09ab9194b89961c716",
+  "api_keys": [
+    "decks",
+    "binExists",
+    "serverApi",
+    "referenceSafety"
+  ],
+  "reference_safety": {
+    "startup": {
+      "files": [],
+      "backup": null
+    },
+    "lastSave": null,
+    "backupDir": "/home/vscode/.claude/mdt-reference-backups",
+    "backupDirWarning": null
+  },
+  "all_existing_reference_files_unchanged": 1125,
+  "protected_untracked_files_unchanged": 3,
+  "hashes_verified_after_deploy": "2026-12-14T13:46:19.232264+00:00",
+  "primary_upstream": "origin/phase-1-2-deck-analyzer",
+  "validation": {
+    "pid": 79278,
+    "head": "bc0a9aad73c4ff8baf3bac4a8ebfe7e21c3c4a2a",
+    "src": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+    "test": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+    "tools": "c7fb20c493447057984da950736d2aff9bc3ea1f",
+    "started": "2026-12-14T13:22:01.726647+00:00",
+    "passed": [
+      "reference_safety",
+      "scope",
+      "default_release_build",
+      "coin_human_gambit_tiers",
+      "coin_human_gambit_chance",
+      "coin_human_gambit_charged",
+      "coin_human_efreet_counts",
+      "full_smoke",
+      "ground_truth_logs",
+      "coin_reference_replay",
+      "focused_dom",
+      "seed8_counter"
+    ],
+    "stage": "READY_TO_LAND",
+    "updated": "2026-12-14T13:40:48.258229+00:00",
+    "mtg_sha256": "a939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33",
+    "mtg-analyze_sha256": "89a4d0b7758a98f50225b85719fee517882e4b9cc6063481d79cb4bcabe8c0cc"
+  },
+  "url": "http://localhost:8081",
+  "command": "PORT=8081 PLAY_HOST=0.0.0.0 PLAY_AUTO_BENCH=0 PLAY_PIN_BIN=1 PLAY_SEARCH_DEFAULTS=1 MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups ./play.sh --no-open"
+}
