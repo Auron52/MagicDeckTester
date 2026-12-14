@@ -50,3 +50,7 @@ the q1 sample must be repeated with the guard, then a fresh 69-deck held-out
 population and resource measurement are needed before considering the
 candidate for adoption. The default remains off and the candidate stays on
 the private branch.
+
+`run-q1.py` pins the 880-job q1 manifest, guard binary and source tree for the
+next matched sample. It has not been run while the fresh1059 Alchemist
+depth-8 recovery occupies the big-run slot.

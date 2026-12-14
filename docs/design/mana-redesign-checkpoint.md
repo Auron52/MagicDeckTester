@@ -606,7 +606,9 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   guard-off/on in win turn, digest and units. The existing EDF 1519243
   original-only FD line matches prior candidate receipts in both settings.
   The candidate remains comparison-only pending q1 and broad fresh quality/CPU.
-  Report and exact receipts: `logs/mana-proto-a/bpcomp1057-depth-guard/`.
+  `run-q1.py` pins the exact next q1 comparison but has not been launched
+  while the Alchemist recovery owns the big-run slot. Report and exact
+  receipts: `logs/mana-proto-a/bpcomp1057-depth-guard/`.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains
