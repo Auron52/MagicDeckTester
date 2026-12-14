@@ -19,6 +19,13 @@ CURRENT LIVE STATE (06:29 UTC; supersedes historical IDs/hold claims below):
   sessions20917/6375 completed, watcherPIDs4009555/4010754 gone normally.
   No current build/training. Next: targeted one-test cause investigation;
   preserve proof guards/defaultOFF, incremental build through ./build.sh.
+- Failure investigation: temporary TEST-ONLY diagnostic in RFX case reports
+  reconstructed prefix, immutable bill and actual payer tapped-source IDs.
+  Detached one-slot PID4087161 (cap3GiB), completion watcher4087216/session29970
+  verified alive. S/codex22-paydiag.sh/status/out/build.out/launcher.out.
+  Original test backup S/codex22-rfx-before-diagnostic.cpp; restore diagnostic
+  afterward. Production unchanged. Diagnostic queued behind existing lane work,
+  no duplicate simulation. Failed immutable S/mtg-test-codex22 retained.
 - OldHO3974924 remains queued BIG; NEVER duplicate. Old build3974925 RETIRED
   before work, not the current build. Old waiters20/32 monitor oldHO only now.
 - Inherited b17 d8 engine3596487 still active; DO NOT cancel/duplicate.
