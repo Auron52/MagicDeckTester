@@ -40,3 +40,9 @@ expected manifest hash. Use the existing `freshN.py` → `resumeN.py` on an RSS
 cap → `analyze1017.py` chain, setting `FRESH_ROOT` to the candidate worktree
 for every stage. Archive the completed population and replay every later A
 game at depth 8/unlimited before making an adoption decision.
+
+For the q1 review, `../assess-q1-vs-i137.py` compares the guard-on result to
+frozen i137 on every identical job and seed, including both arms' win turns,
+units, per-deck paired sums and observed job CPU. Its `--self-test` reproduced
+all published guard-off q1 changes, per-arm units/CPU and paired deck sums
+from the archived 880 jobs. Run it only after `analyze-q1.py` finishes.
