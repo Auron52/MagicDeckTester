@@ -1539,3 +1539,35 @@ andPIDstate. Retired49402/cell170; timer4019788 unchanged, next13:40:29 andsepar
 unavailable (automationtools exposepeek/update only, nocreate); activeturncontinues.
 CoinviewerdefaultRelease+4scenarios+seed8counter102 GREEN; fullclientinprogress,
 strictall10refsnext. Immutableattempt4enginea939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33.
+
+## 2026-12-14 13:50 UTC — Coin viewer live and Merfolk grouping attribution expands
+
+Coin fixes landed09b4c75b7 after303/303 identical smoke rows and allten strict
+reference replays. PRIMARY is updated; newNode110960 serves8081, actualnewHTML
+and immutableenginea939463e verified, persistentbackups healthy. All1125existing
+reference files and3protected untracked files retain exactSHA256. Detailed deployment
+receipt/privatecommit8e913eb59 is in the Coin viewer tree; root source/test/tools
+freeze and sharedCI49299899632 watcher366 remain separate from broadwork.
+
+Merfolk owner finished/pushed069359c95 and formally released sourceownership. Root
+owns this broadtree again. Fresh matched control reproduced oldNO_TOP exactly;
+removing ONLYthe-9000000PlanGroupKeyreturn restored all22physicalentries/digest/units
+toGEN5 for1044/gi43. OriginalCPPf271... andallotherinputs restored. WorktreeRelease
+binary remains diagnostic and MUST NOT be mistaken for current tracked source.
+
+Rootreviewed that bounded evidence and prepared a500-game extension using ONLY
+the immutable244fc6f1candidate, originalsubTp1ctlmanifest, unchangedcurrentMerfolk
+inputs andthe strictsubGEN5per-gamebaseline. Command:
+`bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/merfolk-top-family-500-20261214/run.py`.
+Runner,status,exactinputhashes,comparison andlogs live beside that script. This is
+a quick Release attribution exercise; no timing/adoption or production-quality
+claim. Every500index/turn/digest must be accounted for. No sourcechange or BIG
+lock is needed. Afterresult, separately assess retaining the legal paid-top
+breakpoint with the grouping repair on production source.
+
+H/S R4guard stopped engine111075 normally by exactsignal at13:47 after14GiB
+thresholdcrossing. Completed-record/provenanceaudit and freshownerhandoff pending;
+no retry queued. A proposed THREEworker attempt must preserve32CPUaffinity,
+cachebudgets, flags, guard thresholds andqualitysemantics; rootreview required.
+RootgoalisACTIVE, timer4019788/observer276 andsharedsame-typebackupactive; actual
+13:40:28fire checked. No closed-host continuation guarantee asserted.
