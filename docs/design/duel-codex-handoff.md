@@ -832,3 +832,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   decision. Telepathy agreement had 10/36 `.wins`, and the split viewer seed-21 replay had 30 frames (39 expected).
   M1 BOC, S1 precheck, Telepathy+viewer, Drogskol, Utvara and the new Force builds/gates were still in the lane.
   A reference-safety scan for the new 108th worktree is running; its result must be checked before ending the turn.
+
+## 40. Codex continuation (2026-12-14 11:13 UTC)
+
+* The 108-worktree reference-safety scan finished with exit 0: every untracked/modified reference is on origin or
+  `references-autosave`. The primary checkout's unrelated `test/ref_bench.json` and scratch text files were not touched.
+* **Viewer seed 21 fails strict route parity.** `build/scratch/duel/viewer_c16/model_more/s21.result.txt` reports
+  39/39 frames, first difference at frame 10, with different result and trace. In-process B played Steam Vents then
+  Brainstorm/Scalding Tarn on its second turn; split B played Mountain then Brainstorm. The first-turn public events
+  and the human's first ten frames match, but the opponent's *private digest already differs after its first turn*
+  (`e5f26d0d548d4b4d` versus `cfb3d64fae6732ed`). The split prints an extra turn-one NC-K decision after Ponder.
+  This is an actual game divergence, not a display-only frame. The cause has not been established. Compare the
+  opponent's Ponder decision and post-turn hidden zones at the first differing half before changing the viewer route.
+  Seed 31 and the matched CPU replay remain pending. `verify_routes.py` must pass before viewer landing.
