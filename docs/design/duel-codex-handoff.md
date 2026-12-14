@@ -1812,3 +1812,14 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `broad.launch2.log` empty and no `broad.STOPPED`. The original PGO watcher PID **657272**
   remains live and source-pinned. This keeps the 100-state, four-arm workflow; no probe was
   run and no K verdict was inferred.
+
+## 96. Codex continuation (2026-12-14 19:25 UTC)
+
+* **The queued S1 duel identity gate follows the replacement K probe watcher.** Its scratch
+  `s1priority/duel/after_kprobe.sh` still checked the stopped broad watcher PID **657589**.
+  The old S1 watcher PID **746526** was stopped while only waiting; no `ALL.DONE`, `STOPPED`,
+  or batch marker had been written. The script now checks the live broad watcher PID
+  **927920**. `bash -n` passed, and the S1 watcher was relaunched as PID **929774** with no
+  terminal marker. A search of the duel scratch shell scripts found no other reference to
+  PID 657589. This preserves the S1 gate's place behind the K probe without changing its
+  pinned source or batches.
