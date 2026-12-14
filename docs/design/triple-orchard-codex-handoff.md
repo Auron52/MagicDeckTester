@@ -60,6 +60,13 @@ unit chain and near18 game follow under the worker's ownership. Root attribution
 compilation is now active (initial TurnSolver compiler PID 4019119); **C++ SOURCE
 IS FROZEN** until launcher 4002953 ends and its restoration guard is inspected.
 Transient changes to TurnSolver during the diagnostic are owned by that script.
+At 04:08 UTC the attribution build passed and saved `rb/mtg-no-topgate`, SHA-256
+`6fb1027b618ad32aaa748a4f69783bf813ff97068fb95d254e7f68dab6cfa82f`.
+The guarded source restoration succeeded; `git diff --quiet --
+src/ai/TurnSolver.cpp` returned 0. Its backup and committed candidate both hash
+`db1879b30611d3e5352251546758e631af1a5cb91455cd208b6a331067e71a51`.
+Candidate `mtg` compilation is now active. Source remains frozen through its
+`mtg-test` build and focused/full runs; no candidate unit or comparison verdict yet.
 
 Additional prepared diagnostic (03:53 UTC, NOT launched):
 `rb/codex-verify-nativefold.py` supersedes the single-arm census as the next
