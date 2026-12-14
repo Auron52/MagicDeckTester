@@ -235,6 +235,11 @@ TEST_CASE("Duel split: a window's state patch carries its change, and names what
     post.players[0].life -= 3;
     post.players[1].life = 17;
     post.spells_cast_this_turn = 2;
+    // A spell can leave mana floating while an after-cast counter window is open. The remote responder must see it
+    // to offer the active player the correct tax-payment answer (Hexcatcher vs Opalescence).
+    post.floating_mana.green = 1;
+    post.floating_creature_mana.blue = 2;
+    post.floating_bigspell_mana.red = 3;
     CHECK(duel::WindowPatchCheck(pre, post, /*hand_known=*/true).empty());
     // The scratch's hand is a sample unless the real one was fetched: a hand change is then a gap, never carried.
     CHECK(duel::WindowPatchCheck(pre, post, /*hand_known=*/false).find("p0.hand") != std::string::npos);
