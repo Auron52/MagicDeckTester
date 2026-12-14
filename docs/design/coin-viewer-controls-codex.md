@@ -207,3 +207,27 @@ H/S4conditionalR4approvalrecorded onlyafter landing2 passedcontains full_smoke;
 actualprerequisiteobserver47/waiter83149 read-only, noqueue/launchbeforethatpass.
 Rootreviewednormal4/4matchingproof andguarded4workerresume/postrunfreezeconditions.
 Globalreference scan79316stilladvancesgitls-tree/gitstatuschildrenat13:26; nofailure.
+
+## 2026-12-14 13:35 UTC — generation readiness and deployment preflight
+
+The separate static Coin verifier reports all 19 cards covered, static viewer and
+wiring, provider, suite membership and recorded Codex-play sweep PASS, but missing
+overnight GT FAIL. Network/runtime checks were explicitly skipped; ten-reference
+replay and reference benchmark are separately recorded. The new tracked
+`coin-generation-readiness-20261214-codex.{md,json}` records the remaining gates and
+latest user authorization. A later Coin overnight command is
+`flock /workspaces/MagicDeckTester/build/scratch/claude_box.lock bash test/regression.sh --overnight --deck=coinflip,coinflip2hg`
+from a frozen committed checkout, allowing the driver to ensure matching PGO. It
+must wait for current priority work, and its new results require inspection before
+GT acceptance. No generation or timing scout is running.
+
+The actual PRIMARY viewer is Node14086, cwd `/workspaces/MagicDeckTester`,
+stdout `build/scratch/claude-triple-fold/rb/primary-viewer-8081-20261214.log`,
+PORT8081, PLAY_HOST0.0.0.0, PLAY_AUTO_BENCH0 and persistent backup directory. No
+engine child was present at the preflight. All ten PRIMARY reference bytes match
+the candidate; pushed last-save seed10 is successful. Exact hashes, existing HEAD
+and protected untracked paths are in
+`build/scratch/coin-viewer-controls-20261214/deploy/before.json`. Recheck immediately
+before deployment; preserve originals, branches and protected untracked files.
+The live queue gate remains FULL_SMOKE_RUNNING (driver79278/hold79277), with
+reference safety, scope, official default Release and four Coin scenarios passed.
