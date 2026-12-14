@@ -1,22 +1,37 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~05:34 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~05:46 UTC)
 
 ## Active Codex takeover (2026-12-14)
 
 Objective remains completion of all three threads and their verification before one integrated landing.
 
-**Current snapshot (05:34 UTC; supersedes older running-stage descriptions below):**
+**Current snapshot (05:46 UTC; supersedes older running-stage descriptions below):**
 
 | Thread/stage | Current evidence and next action |
 |---|---|
 | Root native fold | Official focused 85 cases / 4514 assertions and full 5194 cases / 3,879,800 assertions PASS; build/source freeze ended. Native fold remains default ON, with broader quality/cost gates pending. |
 | Exact lazy run ordering | All 3 arms / all 5 games exact wins, digests and units; 2 lists / 5,616,716 entries verified, mismatch 0. Diagnostic ON 804.9 s vs OFF 754.1 s, so no gain demonstrated; default remains OFF. Launcher4042047/waiter420 ended. |
-| Small lane | CG first census MAIN engine4064169 admitted in slot2. Root protocol4044863 is queue head; native paired4048435 follows, waiter446. |
-| Root native paired | Still unstarted. At05:31 root atomically changed only its arm order to ON/OFF/old; same 12 runs and strict checks. Backup `rb/codex-verify-nativefold.before-arm-order.py`, audit `rb/codex-nativefold-arm-order.json`. |
+| Small lane | Root native paired4048435 owns slot2; CG20 first candidate arm4065301 waits behind it. H/S unit build owns slot1; inherited H/S d8 owns slots3/4. |
+| Root native paired | Admitted05:34, Python4065667, waiter446. All four ON jobs completed with exact wins/digests/billed units versus prior current-OFF rows; present OFF arm running, old baseline remains pending. Equal finite-budget units do not establish fold inactivity. |
 | Hard cost case | `rb/codex-hard-tail-diagnostic.py` prepared only; requires both component paired gates. Do not claim a pooled cost verdict from it. |
 | Pooled cost/attribution | Inherited cost7 engine3962919 remains live, 12 workers, healthy memory, no complete aggregate yet. Original root comparator3951161 remains queued on BIG. |
-| Browser/protocol | Engine protocol queued independently. JSDOM remains unverified because pinned dependency downloads time out; lockfile unchanged. No viewer server started. |
-| Other owners | H/S unit build 209/410 at05:32, source407 frozen; root approved only 3 accurate no-dredge fixture flags if that TU is still unread. CG20 full 4918 cases / 3,862,031 assertions PASS; fresh census now active; PGO queue preserved. Worker ledgers remain authoritative. |
+| Browser/protocol | Independent real engine protocol PASS rc0. JSDOM remains unverified because pinned dependency downloads time out; lockfile unchanged. No viewer server started. |
+| Other owners | H/S unit build254/410 at05:44:51, no errors; source407 frozen. Test-only no-dredge flags applied and audited8f28a7d9d. CG20 full4918 cases /3,862,031 assertions PASS; fresh MAIN census exactly reproduces all8 historical counters, candidate arm queued. Worker ledgers remain authoritative. |
 | Continuity/safety | Root timer actually fired05:27:29; all 4 agents active, concrete goal ACTIVE. Reference scan completed rc0 over 208 worktrees/checkouts; all references protected. Closed-host wake remains unavailable. |
+
+
+**Native paired checkpoint (05:46 UTC):** ON completed s8_g7/s1_g0/s2_g1/s6_g5.
+Wins and digests exactly match the earlier current-OFF ordering arm; billed units
+are respectively9,137,549 /3,994,752 /527,063 /727,079. The present OFF arm and
+old baseline arm still must complete before the strict paired verdict. Equal
+finite-budget units alone do not demonstrate whether physical fold work occurred:
+`DeadCrossMeter` bills every adaptive prefix and may spend the same quota elsewhere.
+Standby prepared only `rb/codex-standby-realguard-20261214-0539.{gdb,txt}` against
+the exact immutable engine SHA, with rejection/cache/compare/duplicate counters.
+No inferior was started and no inherited process attached. Root requested removal
+of the suggested external timeout (engine runs must not be timed out) and static
+offset verification before a fresh one-slot diagnostic after the paired gate.
+Cost7 remains unchanged, ~13GiB available memory /16.5GiB free swap. The user's
+authority to manage cost-batch memory remains in force; no restart is needed.
 
 
 Proof-review checkpoint (03:50 UTC): H/S commits `17190838e` and
