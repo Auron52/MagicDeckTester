@@ -723,6 +723,18 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   jobs to be terminal and at least 16 GiB available. It will estimate
   candidate-vs-i137 cost on 800 matched play-setting games per run, not
   all-deck CPU or the adoption gate.
+- **Matched instruction screen in flight (2026-12-14 18:07 UTC):**
+  `bpcomp1057-depth-guard/run-instr-match.py` pins the frozen and candidate
+  Release binaries/source trees and the q1 manifest, selects one ten-game
+  chunk per arm in each of ten decks, and runs frozen/candidate/candidate/
+  frozen serially under `perf stat instructions:u`, one worker and a 4 GiB
+  cap. This tests 200 identical play-setting games per pass. It is a
+  load-resistant *instruction* comparison, not an all-deck CPU result or
+  quality gate. Runner PID 702041 and exact scratch
+  `S8/bpcomp1057dg-instr-match/` are live; a same-conversation PID waiter
+  tracks it. At launch MemAvailable was 14.17 GiB, and its first engine
+  worker used ~0.37 GiB. Both Alchemist d8 retries remain live and have
+  priority if memory tightens.
 - **Jumbo single-flag diagnosis (2026-12-14 ~17:48 UTC):** 18 frozen-i137
   one-game jobs on the two exact later seeds, original/full-A controls and
   seven single-flag A ablations per seed. Exit 0, all win/unit pairs,
