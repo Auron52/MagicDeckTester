@@ -1472,7 +1472,10 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   projected Progenitus, Auriok Champion, Goblin Piledriver and Emrakul against ability and spell sources. This is
   **unbuilt and unverified**; the source-pinned gate `projprot/after_castleg.sh` (PID **817517**) waits for the parent
   cast-legality gate, then queues Release `mtg`/`mtg-test`, the focused unit and full units through `box_lane.sh`.
-  No duel A/B for this child has run; its landing needs the parent gate and a paired duel comparison.
+  The source-pinned `projprot/ab/after_gates.sh` (PID **819026**) waits for that gate and the parent cast-legality
+  300-pair A/B report. It reuses the parent's candidate logs as its paired baseline, runs the same pinned 300-job
+  manifest for the projection child under `BOX.lock`, and invokes the strict report. No duel A/B for this child has
+  run; changed games still require trace review before landing.
 * The S1 attack path was inspected for the next descriptor point. Attack triggers resolve at many separate inline
   sites in `GameEngine::RunCombat`, including token creation, land search, damage, and targeted attachment. A point
   around the entire attack batch would expose the wrong stack timing and cannot meet S1's per-object
