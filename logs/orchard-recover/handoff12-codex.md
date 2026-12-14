@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (07:10 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (07:23 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -37,7 +37,8 @@ CURRENT LIVE STATE (07:10 UTC; supersedes all historical IDs below):
   retaining all diagnostics; py_compile PASS. Failure never permits adoption.
 - Protected oldHO3974924 WAITING BIG, S/codex22-old-ho.sh/status; old waiters20/32
   now monitor oldHO only. Inherited b17 d8 engine3596487 still alive, finalHinata
-  seed2025/globalgi23; DO NOT cancel/duplicate. Waiter10/session10047 remains live.
+  seed2025/globalgi23; DO NOT cancel/duplicate. Exact completion waiter3973550/
+  session10047 reverified live07:15; old cell10 is secondary.
 - Primary detached timers now4093355(owner30m)/4093356(separate2h), PPID1/selfSID/
   selfPGID, actual5sec VERIFIED_HEARTBEAT06:44:24. Observer4093438/session44897
   LIVE. Actual new30m STATUS_FIRE07:02:56 verified through44897/log; dynamic
@@ -50,9 +51,10 @@ CURRENT LIVE STATE (07:10 UTC; supersedes all historical IDs below):
   is secondary/stale, not primary. Tool timers6/9 also secondary.
 - Shared same-type standby /root/continuity_backup acknowledged ownership/access;
   now detached timer4095203, actual06:48:59 selftest/heartbeat; observer212/
-  session63998 (old211 completed after observer replacement). Prior118 retired after replacement verification. Next ownership
-  check07:13:57, separate2h actual07:07:04 verified; next2h09:07.
-  All4owners running07:08, no takeover.
+  session63998 (old211 completed after observer replacement). Prior118 retired
+  after replacement verification. Actual ownership check07:13:59 verified all4
+  owners running, PGO/gate live; next07:38:57. Separate2h actual07:07:04 verified;
+  next2h09:07. No takeover.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
 - Prepared ONLY: unchanged codex22-validation.json62jobs23545games, strict
@@ -73,6 +75,11 @@ CURRENT LIVE STATE (07:10 UTC; supersedes all historical IDs below):
 - Global reference scan PASS209; safe obsolete orchard-verify cleanup DONErc0.
   Baseline orchard-old-claude preserved and required by oldHO/census. Deck/profile
   inputs byte-identical old/new, no deck/cards.json tracked changes.
+- Targeted read-only review of root02e39e1bc combat-budget repair completed:
+  inspected DeadCrossMeter, native BoundaryFan::Cross and added scorer tests.
+  No concrete blocker found in inspected paths: incomplete native crossings
+  remain unscored, finite budgets charge them, null/unlimited meter stays inactive.
+  Not an exhaustive certification; root owns source/tests/landing. No H/S edit.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
 
