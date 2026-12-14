@@ -2266,3 +2266,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   points, interval −2.77 to +2.56; 3.98× CPU). K1, the remaining K4/K8
   outliers, and the broad convergence probe are still live/pending; these
   partial numbers cannot decide the default K.
+
+## 119. Codex continuation (2026-12-14 23:24 UTC)
+
+* **The K4 agreement probe now also matches the real turn's reveal-logger scope.**
+  `GameEngine::RunDuelTurn` sets `g_reveal_logger` while the turn resolves;
+  the probe's `PlayOutFrom` did not. Effect-level draws and reveals can use
+  that logger, so the probe's action trace could omit draw context even where
+  the real trace records it. The separate `wip/duel-agree-k4` WIP now scopes
+  its local `GameLogger` around `PlayOutFrom`, restoring the pooled thread's
+  prior logger afterward. This is diagnostic fidelity; no agreement-rate
+  effect has been measured.
+* The previous gate (PID 1101866, group 1101866) was stopped **before lane
+  admission**. Its build log was still empty, and the gate, lane waiter and
+  `flock` child exited before the edit. The WIP is clean and pushed at
+  `0d5ba480d` (tree `46953df2a`), now 27 added lines relative to the
+  Telepathy landing candidate: K/sample context, blind chooser scope and
+  reveal logger scope. `git diff --check` and `bash -n` passed. The repinned
+  gate is live as PID 1112683, with its two-slot build child queued; it has
+  no build, unit or corrected-agreement verdict yet.
