@@ -1484,3 +1484,8 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `CanStillResolve` contract. The next S1 child must open descriptors at individual resolution sites and re-find
   each source and target after a response. Existing S1 hook, upkeep, damage and native cast-trigger gates remain
   queued; no S1 child has landed.
+* The reference safety scan that began before this new worktree passed across 114 checkouts. A second scan after
+  the worktree was added passed at 16:45 UTC across **115** checkouts/worktrees; every modified or untracked
+  reference is protected on origin or the autosave branch. At that checkpoint K4 was 1095/1199, K8 1198/1199,
+  K1 unstarted; the Telepathy agreement and combined build, viewer diagnostic, cast-legality gate and both
+  projection watchers remained live. No new terminal gate result was available.
