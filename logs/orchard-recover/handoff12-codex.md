@@ -140,3 +140,31 @@ all inherited b21 residual evidence are in handoff11/main ledger. Next actions:
 complete/review proof repair, refreeze/release source hold, current full units
 and PGO, paired heldout+census, every slower d8/b0, sound branch reduction until
 strict perdeck quality and zero-extra target are met. No GT accepted, no landing.
+
+## Live checkpoint 03:33 UTC: H/S-owned proof repair under review
+
+CG explicitly delegated common helper/tests to H/S while its frozen build18 runs;
+CG has no competing patch. Current UNCOMMITTED src/ai/TurnSolver.cpp and
+ test/unit/test_rfx_pipeline.cpp are review draft only, not verified source.
+Exact full diff: build/scratch/claude-orchard/codex22-proof-draft.patch.
+Both identity folds moved out of EnumeratePlansCore to completed M1 wrapper and
+M2 body AFTER axes, Miracle and MainSetup. Base equality before later axes was
+not sufficient. Whole list declines any BP pin/index metadata and all seven
+lazy families: active layout OR eager clone field witness. kFanCount assertion
+requires reviewing any new family. Test seam exercises actual Edit and
+PbLazyMaterialize for each family and zero-fan retirement. Provider uniform lazy
+filter rebuilds CloseBlock (P=0 clears active); nonuniform filter materializes.
+
+Common proof now stands down for top-level foreign contexts/observers, inherited
+pointer streams (including Dredge/Keranos and all observed scripted pin vectors),
+PPS/M2/putback inputs. Individual RAII output receipt restoration includes hand
+entry seq, BP/APD/pbfan/Summit/putback/header diagnostics and pending queues.
+Static AND runtime noBP guard; incoming searchonly-suppressed=true is saved then
+cleared so a new true cannot be hidden, restored on exit. Actual work remains
+charged. Tests cover ordinary/lethal acceptance, static/runtime rejection,
+armed pbfan/PPS/M2 and receipt restoration. No runtime result claimed. CG/root
+have exact diff for review. SOURCE HOLD remains, freeze provisional.
+
+Owner timer6, two-hour timer9 and queue stage waiter32 polled live. At03:33
+b17 engine3596487 still11h33; detached queue3974924/25 alive PPID1. No duplicate
+jobs/process cancellation. Root owns cost and CG owns its resumed build18.
