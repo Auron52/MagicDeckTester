@@ -39,7 +39,8 @@ void HandChecks(const GameState& g, int holder, const ManaPool& pool, Pre& out)
 }
 
 // A permanent's own ability (the {T} part checked by the caller) and its fetch crack.
-void PermCheck(const CardDefinition& d, bool tap_ok, int life, const ManaPool& pool, Pre& out)
+void PermCheck(const GameState& g, const Permanent& host, const CardDefinition& d, bool tap_ok, int life,
+               const ManaPool& pool, Pre& out)
 {
     if (!d.params.fetch_land_types.empty())
     {
@@ -48,7 +49,10 @@ void PermCheck(const CardDefinition& d, bool tap_ok, int life, const ManaPool& p
     }
     if (!d.census.Has(CT::Ability)) { return; }
     if (d.census.ability_taps && !tap_ok) { return; }
-    if (pool.CanPay(d.census.ability_cost)) { out.perm = true; }
+    // A permanent paying {T} cannot also supply mana for its own ability's cost. The whole-board pool counts mana
+    // rocks such as Mind Stone, making its {1}, {T}, sacrifice: draw appear payable when it is the only source.
+    const ManaPool usable = d.census.ability_taps ? AvailableManaPool(g, &host) : pool;
+    if (usable.CanPay(d.census.ability_cost)) { out.perm = true; }
 }
 }  // namespace
 
@@ -94,7 +98,7 @@ Pre PrecheckOther(const GameState& active, const GameState& own)
     const ManaPool pool = AvailableManaPool(g);
     HandChecks(own, 0, pool, out);
     const int life = own.players[0].life;
-    for (const Permanent& p : own.battlefield)
+    for (const Permanent& p : g.battlefield)
     {
         if (p.controller_index != 0) { continue; }
         const CardDefinition* d = Def(p.card);
@@ -102,8 +106,8 @@ Pre PrecheckOther(const GameState& active, const GameState& own)
         const Permanent* q = FindNum(active, duel::kProjBase + p.card.m_number);
         if (q == nullptr || q->controller_index != 1) { continue; }   // gone this turn
         // {T}: untapped here, and not summoning sick in its own state (it entered on its controller's last turn).
-        const bool tap_ok = !q->tapped && CanTapNow(p, own.battlefield);
-        PermCheck(*d, tap_ok, life, pool, out);
+        const bool tap_ok = !q->tapped && CanTapNow(p, g.battlefield);
+        PermCheck(g, p, *d, tap_ok, life, pool, out);
     }
     return out;
 }
@@ -120,7 +124,7 @@ Pre PrecheckActive(const GameState& active)
         if (p.controller_index != me) { continue; }
         const CardDefinition* d = Def(p.card);
         if (d == nullptr) { continue; }
-        PermCheck(*d, !p.tapped && CanTapNow(p, active.battlefield), life, pool, out);
+        PermCheck(active, p, *d, !p.tapped && CanTapNow(p, active.battlefield), life, pool, out);
     }
     return out;
 }
