@@ -972,3 +972,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * At this checkpoint the Telepathy agreement remains live with 17 TP and no NO completed `.wins`; its strict
   post-batch watcher PID 642630 is live. K A/B is live with K8 1198/1199, K4 502/1199, K1 0. The S1 precheck build
   reached 191/516. These are partial markers; the goal and landing gates remain open.
+
+## 50. Codex continuation (2026-12-14 12:45 UTC)
+
+* **The broad K probe now has a source-pinned, deferred execution chain.** `wip/duel-kprobe` is clean at
+  `f7ac4dc3d`. `build/scratch/duel/kprobe/pgo_build.sh` (live PID 657272) waits for the K A/B `ab/DONE` marker,
+  refuses a stopped chain or changed source, acquires `BOX.lock`, and runs the canonical `./build.sh pgo` with eight
+  training/build threads. It checks the resulting `PGO/SRC_TREE` stamp and writes `pgo_build.DONE`. The initial
+  lock-only waiter was stopped before any build began because `chain2.sh` releases the lock between retries; the
+  revised watcher cannot interrupt the unfinished K A/B batch. `bash -n` passed and the revised watcher was observed
+  sleeping while the K chain remained live.
+* `build/scratch/duel/kprobe/broad_after_pgo.sh` (live PID 657589) waits for a successful PGO build, creates the
+  final plan only from all 1199 K4 completions, dry-runs the 100-state/400-arm plan, takes `BOX.lock` for the real
+  serial K4/8/16/32 probes, and runs the strict per-deck/choice-kind report. The script passed `bash -n` and was
+  observed waiting. It records `plan2.final.DONE`, `broad.dryrun.DONE`, `broad.run.DONE`, `broad.report.DONE` and
+  `broad.ALL.DONE` (or `broad.STOPPED`); these are **future gates, not passed results**. The one-deck pilot remains
+  forced `<none>` and supplies no convergence evidence.
+* At 12:40 the live K batch had K8 1198/1199, K4 521/1199 and K1 0; Telepathy had 17 TP and 1 NO `.wins`; the S1
+  build and viewer diagnostic were still queued or running. No landing verdict changed here.
