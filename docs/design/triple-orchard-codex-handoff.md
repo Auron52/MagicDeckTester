@@ -150,10 +150,10 @@ The candidate binary therefore measures the native fold alone by default. Run
 ordering needs separate ON/OFF verifier, digest/unit identity, and cost evidence;
 do not combine either optimization's performance claims. The focused test filter
 in the existing queued chain includes this unit; no extra build was launched.
-Prepared, NOT LAUNCHED: `rb/codex-verify-run-order.py` runs the same four games
-in verifier/old/new arms, rejects missing/duplicate rows, requires nonzero verifier
-coverage, and demands exact win-turn/digest and charged-unit identity. Clean-arm
-wall times are diagnostic only; the verifier arm is excluded from timing claims.
+Prepared, NOT LAUNCHED: `rb/codex-verify-run-order.py` runs the four census games plus seed 1 gi3
+(the inherited known lazy-coverage case) in verifier/old/new arms, rejects missing/duplicate rows, requires nonzero verifier
+coverage, and demands exact win-turn/digest and charged-unit identity. The native fold is explicitly OFF in every sort arm, so this isolates ordering.
+Clean-arm wall times are diagnostic only; the verifier arm is excluded from timing claims.
 
 Cost7 at 03:13 UTC remains 12/12 busy after 57 minutes, with no aggregate row
 completed. Resident memory is about 16.1 GiB; host MemAvailable is 472 MiB.
@@ -204,6 +204,13 @@ kill or reconfigure any process. It shares the active-host limitation of the
 other live waiters; root/backup must handle any pressure notification using the
 user's recorded authority. The 03:25 sample has 13.4 GiB available RAM, 16.3 GiB
 free swap and cost's combined RSS+swap about 2.7 GiB.
+
+Root's 03:30 ownership check is complete: concrete goal ACTIVE, all three
+owners and standby running, root tree clean/pushed (`4127d052f` before this
+checkpoint). Timer 194 actually fired at 03:30:42 UTC (`STATUS_CHECK` in its log),
+not merely armed; it remains live. Cost PID 3962919 is active at about 75 minutes,
+root build PID 3951161 still queued with no source-build log, CG build progressing.
+No process was cancelled/restarted. Memory guard remains live with healthy headroom.
 
 Read-only attribution confirms s8's 139 probe roots are London-bottoming trial
 games, chiefly the 21 candidate pairs for a five-card keep, not repeated real
