@@ -2104,3 +2104,29 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   exactly the candidate's `533acd5f5a508b648f644be2e2324eb437ace27a`.
   This checks structural landing compatibility only; the queued dynamic gate
   and privacy review still determine whether the source is ready.
+
+## 112. Codex continuation (2026-12-14 22:01 UTC)
+
+* **The combined source now has a focused hand-stamp state test.** Pushed
+  `wip/duel-tpviewer-wire-integration` commit **`66aa9d151`** adds a unit in
+  `test_duel_nc.cpp` that exercises an exporter hand revealed by the viewer's
+  Telepathy while the exporter's own battlefield does not show that revealer.
+  It checks the public and hidden stamp summaries with `nc_known` on/off, then
+  checks that a revealed hand preserves its public identities without assigning
+  a formerly held hidden-library card to it, while an unrevealed sampled hand
+  receives the hidden count on sampled card numbers. This targets the gap the
+  route parity fixture alone could miss. The source tree remains
+  `533acd5f5a508b648f644be2e2324eb437ace27a`; the new test has not compiled
+  or run yet. `git diff --check` passed and the worktree is clean.
+* The earlier combined watcher PID **1033157** was stopped before lane
+  admission to repin the new test commit. `tpviewer_wire/gate.sh` now pins
+  `66aa9d151` with unchanged source, manifest and cards hashes; `bash -n`
+  passed, and the replacement watcher PID **1055278** is live, still waiting
+  for both component build/full-unit gates. No dynamic result exists yet.
+* The scalar privacy review did not turn every `scripted_*` state pin into a
+  new blocker: `duel-nc.md` section 2.8 explicitly leaves the responder's
+  model of the active side's in-turn plan pins as an open item with the current
+  behavior retained. The serializer excludes the hand/library containers and
+  the hand-stamp arrays from generic scalar export; the targeted first-draw,
+  stacked-top and pending-Miracle treatments remain in the candidate. Broader
+  dynamic parity and privacy validation remain pending.
