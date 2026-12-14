@@ -1,0 +1,7 @@
+{
+ "utc": "2026-12-14T15:20:19.647887+00:00",
+ "authority": "parent /root",
+ "approved": true,
+ "scope": "Exact hashes Q/d8-all-slower-review.json, all264aliases/246jobs including201d0/17twohead",
+ "message": "Reviewed concrete forward preparer, independent raw-source audit, comparator and mechanical guard patch. Approved exact hashes guardfd085639/manifest568aeb1e. Explicit d0 LA false->true follows literal d8 and remains documented; no adoption waiver. Launch after preflight/host admission; actualenv/maps/affinity/completionwaiter required. Preserve failures without automatic retry. Root combinedcompiler finished."
+}

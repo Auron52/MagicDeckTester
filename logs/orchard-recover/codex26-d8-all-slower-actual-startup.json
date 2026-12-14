@@ -1,0 +1,55 @@
+{
+ "utc": "2026-12-14T15:21:05.914412+00:00",
+ "status": "D8_FRESH_ACTUAL_ENGINE_EXACT_ENV_MAPS_FULL_AFFINITY_AND_WAITERS_VERIFIED",
+ "actual_processes": {
+  "d8_all_slower_waiter": {
+   "pid": 156916,
+   "command": "python3 -u /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower-launch-and-wait.py ",
+   "start_ticks": 71239796
+  },
+  "d8_all_slower_launcher": {
+   "pid": 156917,
+   "command": "python3 /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/followups-d8-all-slower.py d8 --launch ",
+   "start_ticks": 71239799
+  },
+  "d8_all_slower_engine": {
+   "pid": 157167,
+   "command": "/workspaces/MagicDeckTester/build/scratch/claude-orchard/mtg-codex23-pgo --batch /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower/manifest.json --threads 3 --game-log-dir /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower/w --resume ",
+   "start_ticks": 71240451
+  },
+  "d8_all_slower_startup_observer": {
+   "pid": 157175,
+   "command": "python3 -u /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower-startup-watch.py ",
+   "start_ticks": 71240604
+  },
+  "owner6_30m_timer": {
+   "pid": 138594,
+   "command": "python3 /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex23-owner-timer.py 1800 owner6-30m 2026-12-14T14:59:37.212836+00:00 ",
+   "start_ticks": 70934788
+  },
+  "owner6_2h_timer": {
+   "pid": 138595,
+   "command": "python3 /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex23-owner-timer.py 7200 owner6-2h 2026-12-14T16:29:37.212836+00:00 ",
+   "start_ticks": 70934788
+  },
+  "owner6_timer_observer": {
+   "pid": 139050,
+   "command": "python3 -u - ",
+   "start_ticks": 70936966
+  }
+ },
+ "status_events": "{\"utc\": \"2026-12-14T15:20:33.657774+00:00\", \"kind\": \"ENGINE_READY\", \"pid\": 157167}\n{\"utc\": \"2026-12-14T15:20:33.658168+00:00\", \"kind\": \"COMPLETION_WAITER_READY\", \"exact_pid\": 157167}\n{\"utc\": \"2026-12-14T15:20:33.658638+00:00\", \"kind\": \"EXACT_CHILD_ENVIRONMENT_VERIFIED\", \"exact_pid\": 157167}\n{\"utc\": \"2026-12-14T15:20:35.659629+00:00\", \"kind\": \"ALLOCATOR_MAPS_VERIFIED\", \"exact_pid\": 157167}\n",
+ "completion_session": 3700,
+ "completion_cell": 86,
+ "startup_session": 73340,
+ "startup_cell": 87,
+ "manifest_sha256": "568aeb1eefde6fb948fcc2acf2e719cc46031b12fe499c04d91458a6cbd1ac23",
+ "jobs": 246,
+ "aliases": 264,
+ "environment": {
+  "MTG_RSS_CAP_GB": "18",
+  "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2"
+ },
+ "guards": "unchanged, no retry",
+ "quality": "diagnostic only; prior quality bars FAIL"
+}
