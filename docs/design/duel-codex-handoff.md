@@ -524,3 +524,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * S0 reached 37/63 games: 23/23 identity and 37/37 duel `.wins`/`[duel]` fields match set3; the partial census has
   442 active turns, 159 holder-positive, and one mixed. Telepathy remains at 12/52 full-batch games. No code branch
   is ready to land from these partial gates.
+
+## 21. Codex continuation (2026-12-14 06:21 UTC)
+
+* The first S0 mixed turn has a likely concrete explanation in the existing set3 replay for
+  `B9__dragons__e132_g08n`. On EE's round 7 the Dragons board begins with an untapped Mind Stone and two untapped
+  Mountains. EE's Force of Vigor removes Mind Stone and Urza's Incubator before EE casts Enchanted Evening, so the
+  holder's payable Mind Stone draw ability can change from present to absent within that turn. The S0 census records
+  only aggregate point counts, so this is an inference from the replay and precheck code, not a per-event census log.
+  The per-point fold remains necessary even if this precise attribution is revised.
+* The cheap S0 precheck is a conservative candidate test, not an exact legal menu: `AvailableManaPool(g)` includes a
+  tap-ability permanent itself when checking whether its separate `{T}` ability's mana cost is payable. For example,
+  Mind Stone alone can make its `{1}, {T}, sacrifice: draw` ability look payable although it cannot supply its own
+  mana and tap again for that ability. Treat the final `holder may act` rates as an upper bound and state this caveat
+  when replacing section 3.9's cost projection; the completed duel identity gates still verify logging did not alter
+  play. A future S1 precheck should use `AvailableManaPool(g, &host)` for such tap-cost abilities.
