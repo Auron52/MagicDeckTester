@@ -77,6 +77,18 @@ def main():
     assert all(all(entry[:2] == (6, 24) and 'cli(budget)' in entry[2] for entry in banners[job['name']])
                for job in jobs if '__JumboCactuar_' in job['name'])
     assert len(fd_lines) == len(result['forecast_execution_divergences'])
+    repairs = result['forecast_divergence_interleaving_repairs']
+    for repair in repairs:
+        assert repair['file'] in {path.name for path in streams}
+        seen = {}
+        with (SOURCE / repair['file']).open() as stream:
+            for number, line in enumerate(stream, 1):
+                if number in (repair['first_line'], repair['first_line'] + 1):
+                    seen[number] = line.rstrip('\n')
+                if number > repair['first_line'] + 1:
+                    break
+        assert seen == {repair['first_line']: repair['raw_first'],
+                        repair['first_line'] + 1: repair['raw_second']}
     fd_games = defaultdict(set)
     for row in result['forecast_execution_divergences']:
         arm, job_suffix = row['job'].split('__', 1)
@@ -99,8 +111,10 @@ def main():
     (stage / 'wall').mkdir()
     shutil.copy2(SOURCE / 'wall/all.txt', stage / 'wall/all.txt')
     (stage / 'fd-lines.txt').write_text(''.join(fd_lines))
+    (stage / 'fd-repairs.json').write_text(json.dumps(repairs, indent=2) + '\n')
     (stage / 'fd-summary.json').write_text(json.dumps({
         'lines': len(fd_lines), 'games': len(fd_games), 'classes': dict(fd_classes),
+        'interleaving_repairs': len(repairs),
         'by_game': [{'job_suffix': suffix, 'seed': seed, 'arms': sorted(arms)}
                     for (suffix, seed), arms in sorted(fd_games.items())]
     }, indent=2) + '\n')
@@ -128,6 +142,7 @@ def main():
              f'{len(fd_lines)} forecast-divergence lines across {len(fd_games)} games: '
              f'{fd_classes.get("old", 0)} original-only, {fd_classes.get("trial", 0)} A-only, '
              f'{fd_classes.get("both", 0)} in both arms.',
+             f'{len(repairs)} split stderr divergence record(s) reconstructed with raw lines retained.',
              'This CPU ratio does not measure the causal',
              'cost of changing Jumbo from 20 to 24 ms.', '',
              '## Candidate later or lost games', '']

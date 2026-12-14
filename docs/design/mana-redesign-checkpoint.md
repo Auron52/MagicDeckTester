@@ -880,6 +880,21 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   block's Alchemist d8 gate; the older seed 1523401 candidate d8 replay
   remains live and unresolved. The full 69-deck run is still live, so no
   all-deck verdict follows.
+- **Second full candidate population: FD stderr repair (2026-12-14
+  ~21:22 UTC):** the live stderr has one concurrent-write interleaving at
+  Dragons 1525750. The original-arm `[fd-diverge]` line is split before
+  its job name by a full unrelated `[mana-play]` line; its continuation
+  begins on the next line with `old__Dragons_fresh_c75`. Naive line-wise
+  parsing falsely labels this as an A-only Dragons divergence and an
+  original-only divergence in c72. `fd_reconstruct.py` now joins exactly
+  this split form, retains both raw lines in a repair record, and the
+  analyzer validates every parsed job/seed against the manifest. On the
+  current partial stderr it finds eight FD records across four games,
+  **all in both arms**, with one repaired record. On the prior complete
+  candidate population it reproduces 30 lines / 15 both-arm games with
+  zero repairs. `archive-full-b24-1525000.py` will retain and verify the
+  raw repair evidence at completion. This is an analysis correction,
+  not an engine/source change or a final FD verdict for the live batch.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects

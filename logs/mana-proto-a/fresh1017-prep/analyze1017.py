@@ -4,13 +4,14 @@ Outputs S8/fresh1017/result.json, all-games.json.gz, wall/*.txt and a markdown t
 S8/fresh1017/main69-table.md. Scores: win turn, unwon = 9 (max_turns 8), as in whole651/798.
 """
 from pathlib import Path
-import collections, datetime, gzip, hashlib, json, os, re, subprocess, sys
+import collections, datetime, gzip, hashlib, json, os, subprocess, sys
 
 root = Path(os.environ.get('FRESH_ROOT', '/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a'))
 d = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8') / os.environ.get('FRESH_NAME', 'fresh1017')
 sys.path.insert(0, str(root / 'scripts'))
 import mana_inplay as mi
 import collections as _c
+from fd_reconstruct import read_forecast_divergences
 
 
 def complete_all(jobs, stats, rows):
@@ -74,8 +75,13 @@ for deck, arms in sorted(games.items()):
                         old_units=sum(v['units'] for v in a.values()), new_units=sum(v['units'] for v in b.values()),
                         counts=dict(c), changes=changed)
 
-# every stderr file: a resumed run splits it (fresh1017: batch.err + batch.1.err; fd1031 found 6 FDs missed)
-fd = [dict(re.findall(r'(\w+)=(\S+)', l)) for e in sorted(d.glob('batch*.err')) for l in e.open() if '[fd-diverge]' in l]
+# Include every attempt. Concurrent stderr writers can split one FD record
+# around a complete mana-play line; preserve the two raw lines as evidence.
+fd, fd_repairs = read_forecast_divergences(d)
+jobs_by_name = {job['name']: job for job in jobs}
+for record in fd:
+    job = jobs_by_name[record['job']]
+    assert job['seed'] <= int(record['seed']) < job['seed'] + job['games']
 wall = d / 'wall'
 wall.mkdir(exist_ok=True)
 with (wall / 'all.txt').open('w') as out:
@@ -92,7 +98,9 @@ cpu_new = sum(r['new_cpu_s'] for r in result.values())
 out = dict(status='COMPLETE', analysed_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
            source_commit=meta['source_commit'], source_tree=meta['source_tree'], binary_sha256=meta['binary_sha256'],
            seed_base=meta['seed_base'], games_per_arm=N, deck_mean_counts=dict(counts), game_change_counts=dict(tot),
-           per_game_thread_cpu_ratio=cpu_new / cpu_old, decks=result, forecast_execution_divergences=fd)
+           per_game_thread_cpu_ratio=cpu_new / cpu_old, decks=result,
+           forecast_execution_divergences=fd,
+           forecast_divergence_interleaving_repairs=fd_repairs)
 (d / 'result.json').write_text(json.dumps(out, indent=2) + '\n')
 (d / 'all-games.json.gz').write_bytes(gzip.compress(json.dumps(games, separators=(',', ':')).encode(), mtime=0))
 for f, h in meta['inputs'].items():
