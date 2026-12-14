@@ -722,7 +722,9 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   **not launched**: its preflight requires both first-seed Alchemist d8
   jobs to be terminal and at least 16 GiB available. It will estimate
   candidate-vs-i137 cost on 800 matched play-setting games per run, not
-  all-deck CPU or the adoption gate.
+  all-deck CPU or the adoption gate. `check-cpu-match.py` is prepared to
+  verify every terminal per-game row against the published q1 archives and
+  publish the serial CPU receipt; it must not run while the replay is live.
 - **Matched instruction screen complete (2026-12-14 ~18:30 UTC):**
   `bpcomp1057-depth-guard/run-instr-match.py` pins the frozen and candidate
   Release binaries/source trees and the q1 manifest, selects one ten-game
