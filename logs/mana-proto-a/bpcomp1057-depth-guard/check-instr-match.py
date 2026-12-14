@@ -100,9 +100,22 @@ def main():
     # each pass. Geometric ABBA ratio cancels common multiplicative drift.
     ratio = math.sqrt(counts['candidate1'] * counts['candidate2'] /
                       (counts['frozen1'] * counts['frozen2']))
+    units = {'frozen': 0, 'candidate': 0}
+    win_changes = digest_changes = 0
+    for job in manifest['jobs']:
+        side, deck, _ = NAME_RE.fullmatch(job['name']).groups()
+        for seed in range(job['seed'], job['seed'] + job['games']):
+            old = published['frozen'][deck][side][str(seed)]
+            new = published['candidate'][deck][side][str(seed)]
+            units['frozen'] += old['units']
+            units['candidate'] += new['units']
+            win_changes += old['wt'] != new['wt']
+            digest_changes += old['digest'] != new['digest']
     result = {'status': 'COMPLETE', 'scope': 'ten q1 decks, one ten-game chunk per arm, 200 games per pass',
               'instructions_user': counts, 'games_verified_against_published': checked,
               'candidate_over_frozen_geometric_ratio': ratio,
+              'deterministic_units': units, 'candidate_over_frozen_units_ratio': units['candidate'] / units['frozen'],
+              'candidate_vs_frozen_win_changes': win_changes, 'candidate_vs_frozen_digest_changes': digest_changes,
               'frozen_repeat_ratio': counts['frozen2'] / counts['frozen1'],
               'candidate_repeat_ratio': counts['candidate2'] / counts['candidate1']}
     stage = DEST.with_name(DEST.name + '-staging')
@@ -126,6 +139,8 @@ def main():
     lines += [f'| {name} | {counts[name]:,} |' for name in ORDER]
     lines += ['', f'Candidate/frozen geometric ABBA ratio: **{ratio:.6f}**.',
               f'Frozen repeat ratio: {result["frozen_repeat_ratio"]:.6f}; candidate repeat ratio: {result["candidate_repeat_ratio"]:.6f}.',
+              f'Deterministic units on the same 200 games: frozen {units["frozen"]:,}, candidate {units["candidate"]:,} '
+              f'(ratio {result["candidate_over_frozen_units_ratio"]:.6f}); {win_changes} win-turn and {digest_changes} play-digest changes.',
               'This counts user-space instructions in the engine, box wrapper and perf child tree;',
               'the wrapper is small relative to the games. It is a focused matched q1 sample,',
               'not a candidate-vs-frozen all-deck CPU estimate. It does not replace the serial',
