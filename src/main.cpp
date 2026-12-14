@@ -10754,6 +10754,23 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
     }
     else { r = duel::RunDuel(dc); }
     human.EndGame();
+    // DEFAULT OFF; =1 prints the engine's per-side CPU/work counters for comparing viewer routes.
+    if (EnvOn("MTG_DUEL_VIEWER_CPU"))
+    {
+        const auto side = [](const char* name, long long cpu, const duel::DuelResult::SideCost& c)
+        {
+            std::cerr << "[duel-viewer-cpu] " << name << " cpu_us=" << cpu << " fresh=" << c.fresh_n
+                      << '/' << c.fresh_units << '/' << c.fresh_cpu_us << " live=" << c.live_n << '/'
+                      << c.live_units << '/' << c.live_cpu_us << " skip=" << c.skip_n << '/'
+                      << c.skip_units << '/' << c.skip_cpu_us << " dev=" << c.dev_n << '/'
+                      << c.dev_cpu_us << " setup_us=" << c.setup_cpu_us << " block=" << c.blk_calls << '/'
+                      << c.blk_cands << '/' << c.blk_cpu_us << '\n';
+        };
+        std::cerr << "[duel-viewer-cpu] route=" << (split ? "split" : "inproc") << " units=" << r.units
+                  << " msgs=" << r.msgs << " round=" << r.round << '\n';
+        side("A", r.a_cpu_us, r.a_cost);
+        side("B", r.b_cpu_us, r.b_cost);
+    }
 
     const char* winner = r.draw ? "draw" : r.winner == 1 ? "ee" : r.winner == 2 ? "opp" : "none";
     const bool won = r.winner == 1;
