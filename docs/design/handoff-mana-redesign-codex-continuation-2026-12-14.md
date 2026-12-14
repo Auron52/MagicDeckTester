@@ -78,6 +78,11 @@ changed. The frozen i137 source tree and binary SHA below remain authoritative.
   `logs/mana-proto-a/fresh1059-complete/recover/f1059c/`. Preserve this useful
   line while optimizing; it is distinct from EDF 1519700's shared
   composite-breakpoint gap.
+- At 06:53 UTC, fresh1059 has 63/69 whole deck slices and 63,540 paired
+  games complete, with the same seven later A games already under recovery.
+  NivMizzetCombo is −2 summed turns in this slice, offsetting the +1 across
+  the previous seven populations. The full-population terminal result is
+  pending; keep its driver and the six-game Alchemist d8/b0 replay running.
 
 Next: keep fresh1059 running, then verify terminal status, archive the same
 six artifacts plus wall, classify FDs by arm, replay every later game at d8/b0,

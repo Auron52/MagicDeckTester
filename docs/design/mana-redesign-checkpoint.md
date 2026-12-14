@@ -587,6 +587,12 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   archived at `logs/mana-proto-a/fresh1059-complete/recover/f1059c/`. This
   is a concrete useful A line unrecoverable by the original at the user's
   backstop; it does not neutralize the strict pooled worse-deck results.
+- **Fresh1059 late progress (2026-12-14 ~06:53 UTC):** 63/69 whole deck slices
+  and 63,540 paired games are complete. The only seven later A games remain
+  six Alchemist and one Cyclone; the six Alchemist d8/b0 replays are running.
+  NivMizzetCombo's slice is −2 summed turns, so it offsets its historical
+  +1 pooled loss if terminal verification holds. EDF is −7 in this slice.
+  Full-population analysis remains pending.
 
 ## Current source and validation
 

@@ -42,6 +42,11 @@ retains the same result with no forecast divergence. This is a held-out
 A-only line that the original cannot recover at the user's backstop; useful
 lines of this kind must survive any cost or search-scheduling change. The
 existing EDF 1519700 shared completeness gap remains unresolved.
+At 06:53 UTC, 63 of fresh1059's 69 deck slices are complete. No further
+later A game has appeared in 63,540 paired games; the seven remain the six
+Alchemist losses and Cyclone 1523884. NivMizzetCombo's completed slice is
+−2 summed turns, offsetting its +1 across the preceding seven populations.
+These are provisional until the full population and analyzer finish.
 
 A [fresh1059 CPU outlier](../../logs/mana-proto-a/fresh1059-aa-c81-cpu/report.md)
 in AccomplishedAlchemist c81 has 1,374,619 ms A versus 81,193 ms original
