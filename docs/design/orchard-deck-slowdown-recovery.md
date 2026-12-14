@@ -723,3 +723,47 @@ previously unsound all-or-nothing flat fold. Added an on/off outcome-set unit;
 compilation/VERIFY/census are next. No source build is currently running here:
 the owner's newly started 410-object unit rebuild was stopped early as superseded
 so source changes can finish before rebuilding once. No inherited process touched.
+
+
+### Codex source / queued verification checkpoint, 2026-12-14 02:10 UTC
+
+Local coherent commits (verification pending, not yet pushed):
+`2b3537897` exact cross-route identity fold + on/off outcome-set unit;
+`6187b39b0` narrow greedy payer-prefix trial (OFF, user-owned pending data);
+`1a1432475` excludes observer/reveal side effects from identity probes;
+`28be069e6` ports CG's production exact-state tap/no-tap fold with observer and
+hand-provenance guards, default ON. Shared cross-route code will be reconciled
+with CG at parent integration; no edit in the sibling worktree.
+
+The new greedy trial preserves the chosen cast list and existing partial prefix,
+then probes the first Soulfire's real pure-R bill; only actually used plain
+Orchards may join the prefix in the same literal R face. A collected-prefix twin
+with the same chosen casts/sub-decisions must exist. It is explicitly greedy
+(`GreedyPermit` scope), never a searched-execution payer choice, and has not been
+called a sound dominance fold. New mechanics test checks partial-prefix completion
+and executor/rollout target-count agreement.
+
+Pre-Coin held-out reference is queued under the shared big lock:
+`bash build/scratch/claude-orchard/codex22-old-ho.sh`, shell PID **3953692**,
+active-turn session **68963**, completion waiter cell **53**. Exact manifest
+`codex22-old-ho.json`: 10 jobs/4,575 games; seeds7007/9009 d0 and seed7007 searched,
+Hinata+Stuffy+their 2HG rows. Runs `$S/mtg-old` from `orchard-old-claude` with
+MTG_PGO=0 / MTG_RSS_CAP_GB=18 / nproc threads. Status marker:
+`codex22-old-ho.status`; outputs `codex22-old-ho/{out,err}.txt`, wins `.../w/`.
+The owner script closes lock FD9 in the engine child and can unlock its OWN held
+FD if the batch heartbeat reports only1–2 active workers, retaining those games.
+
+Candidate held-out manifest `codex22-ho.json`: 40 jobs/18,300 games, arms base
+(both sound folds ON), pay (narrow greedy trial ON), nr (both sound folds OFF),
+ns (tap/no-tap fold OFF; cross-route ON). It is prepared, not launched. This
+measures each sound fold and the trial independently against identical seeds.
+The final d8 set has 19 rows but **16 distinct literal games**:
+`d8b21-unique.json` plus `d8b21-aliases.json` share exact duplicates across d3/d5
+rows, preventing duplicate expensive recovery searches.
+
+Parent assigned H/S the next available big slot after Triple cost/root diagnostic
+build. Before compiling, consume CG's reviewed own-end-step sweep commit; CG is
+hardening that helper to retain actual floated mana under Kruphix/Omnath. Then
+build mtg and current mtg-test, run focused/new units, full suite, candidate held-out,
+census/VERIFY and unique d8 recovery. Keep current source frozen during a build.
+No GT accepted; inherited b17 g23 PID3596487 remains live and untouched.
