@@ -273,3 +273,36 @@ strict per-partition rc, refuses duplicate output directories. This makes global
 BF counters attributable to one deck/arm. No projected savings claimed.
 Comparison replay-seed field corrected to job.seed + global_gi - game_index;
 current heldout starts0 so no measured cells changed.
+
+## Live checkpoint 04:20 UTC: compiled core and fresh validation preparation
+
+Frozen source428/src407 unchanged. TurnSolver and DecisionProviders compiled
+successfully; Release reached8/27, still live source chain4009313. Existing DP
+enum arithmetic warning only; no compile errors. Unit and PGO verdict pending.
+H/S has NO CG orchtwinverify/TWINVERIFY direct-APD wrapper; only guarded route
+VERIFY counter path. CG's planned diagnostic-only followup is CG-owned, not an
+H/S source change. CG18 focused PASS37cases1699assertions, full pending; that
+source predates required Reclamation/common repair, not final shared validation.
+
+Prepared downstream scripts ONLY, none launched:
+- S/codex22-ho-run.py now uses S/codex22-validation.json: existing40heldout
+  jobs18300games PLUS unchanged22tier rows5245games from d20/big.json, one BIG
+  pooled batch62jobs23545games. Final-source tier rerun is necessary to regenerate
+  slower d8 cases after the common repair; old b21's19rows are not a final list.
+  BIG/full nproc affinity, RSS18, immutable PGO binary SHA256/source provenance.
+- S/compare_codex22_tier.py compares tracked pre-Coin a92f296d1~1 wins with
+  exact output accounting. One known unscored cell: hinata_regression_d3_s30001
+  gi1, historically abandoned at existing2M-unit cap; GT contains0/2/3/4 only.
+  Matrix and caps unchanged. Parser explicitly reports it; any newly missing or
+  abandoned SCORED reference fails. No GT write/accept. Scores5244 known cells.
+- S/compare_codex22.py now also emits per-deck base-old heldout net/turn gate;
+  independent seeds/rows remain distinct from tier. Branch/d8 gates separate.
+- S/compare_codex22_census.py requires full per-partition wins/counter footers,
+  reports attributed decisions/candidates/work and all slower cases. Census runner
+  also enables same-state CENSUS and guarded route VERIFY counters; zero mismatch
+  receipt alone is NOT an independent equivalence proof. All scripts pycompile.
+
+Next: finish current Release/unit chain, inspect focused/full actual verdicts;
+PGO4010567 waits UNIT_PASS then BIG. Only after PGO success launch prepared pooled
+validation and eight-partition census under BIG, derive final unique d8 proofs.
+No new simulation/duplicate launched and inherited b17 g23 remains untouched.
