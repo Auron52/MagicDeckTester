@@ -47,6 +47,14 @@ All ten A-later games in fresh 1525000 recover by the original play turn;
 the [all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-recover/all-deck-summary/report.md)
 verifies each receipt against the complete population's per-game rows.
 The third population's Goblins later game also recovers turn 3 at depth 8.
+Three additional Alchemist later games found in completed paired chunks
+([1526678](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-recover/AccomplishedAlchemist-1526678/result.json),
+[1526728](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-recover/AccomplishedAlchemist-1526728/result.json), and
+[1526772](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-recover/AccomplishedAlchemist-1526772/result.json))
+recover T5, T4 and T5 respectively under the same exact candidate depth-8,
+unlimited setting. Each replay exited 0 with no forecast divergence and has
+an archived SHA-256 receipt. The complete population may expose more later
+games, so its all-deck recovery gate remains open.
 
 An older Accomplished Alchemist later game, seed 1523401, remains unresolved:
 frozen-i137 attempts hit memory caps without a win row, and the exact candidate
