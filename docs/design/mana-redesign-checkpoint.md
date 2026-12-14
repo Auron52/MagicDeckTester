@@ -1010,6 +1010,18 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   adoption bar. Full focused manifest, rows, streams, checker, report
   and SHA receipt are under
   `bpcomp1057-depth-guard/goblins-frozen-1526322-complete/`.
+- **Second population CPU concentration (2026-12-14 ~22:54 UTC):**
+  the complete 1525000 result's per-game thread CPU sums are
+  99,259.1 s original and 106,290.6 s A, an A/original ratio
+  **1.07084** and 7,031.5 s extra in this one 69-deck population.
+  Every deck has positive A-minus-original CPU. EDF contributes
+  +874.8 s (1.352×), AccomplishedAlchemist +639.5 s (1.410×),
+  Cyclone +626.9 s (1.176×), and Gods +626.7 s (1.056×);
+  those four account for 39.4% of the summed difference. The top
+  eight account for 61.1%. These are within-candidate A-vs-original
+  costs, **not** the causal cost of the composite fix versus frozen
+  i137 or of Jumbo's 20→24 ms budget change. The serial matched
+  CPU runners remain gated on the live long-tail and population jobs.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects
