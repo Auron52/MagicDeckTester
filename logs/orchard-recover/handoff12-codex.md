@@ -5,6 +5,11 @@ CURRENT LIVE STATE (08:34 UTC; supersedes all historical IDs below):
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
   integration/landing; CG owns CG. No shared landing or GT acceptance.
+- Root's combined landing MUST extend the proof guards for its new Triple
+  upkeep-response/native-priority contexts and audit all additional physical
+  cast-source flags (native exile/OWM). Those symbols are absent here; isolated
+  H/S PASS does not certify the combined domain. Root owns that integration and
+  fresh combined tests; never add undefined Triple symbols to this branch.
 - Production428a91ec7, HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728 remains
   FROZEN; no production fix needed for focused failure. Release27/27 PASS,
   immutable S/mtg-codex22-release. Common proof guards/defaultOFF trial unchanged.
