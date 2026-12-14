@@ -32,6 +32,12 @@ struct SideConfig
     std::shared_ptr<const MulliganProfile> profile;    // the deck's shipped profile (keep table, sidecars)
     int depth = 3;
     int budget_ms = 10;
+    // A human's real engine stays at depth 0 so only the human chooses its plays. The other side's models of that
+    // human use the deck's shipped play settings; -1 keeps the ordinary side's depth and budget.
+    int model_depth = -1;
+    int model_budget_ms = -1;
+    int ModelDepth() const { return model_depth >= 0 ? model_depth : depth; }
+    int ModelBudgetMs() const { return model_budget_ms >= 0 ? model_budget_ms : budget_ms; }
     // TURN BUDGET (diagnostic, manifest duel "a_turn_budget_ms" / "b_turn_budget_ms"; -1 = budget_ms): this side's
     // search budget from the end of its mulligan on (its own turns and its response searches). The mulligan and the
     // OTHER side's forecast of this side keep budget_ms, so two jobs that differ only here keep the same hand (the duel
@@ -159,8 +165,12 @@ struct DuelConfig
     std::string trace_dir;
     const char* job = "";
     // OBSERVER (the human duel route's per-half-turn record; null everywhere else): called on the driver's thread after
-    // each half-turn's channel exchange, with both side threads idle. `a_moved` = side A took that half-turn.
-    std::function<void(int round, bool a_moved, const GameState& a, const GameState& b)> on_half_turn;
+    // each half-turn's channel exchange, with both side threads idle. `a_moved` = side A took that half-turn. `a` / `b`
+    // are the sides' states for their PUBLIC zones: over the split the remote side's is a public MIRROR rebuilt from its
+    // export (hidden zones sized, never its real cards), so its hidden zones are read only through `b_digest` /
+    // `a_digest` (HalfTurnDigest of the REAL state, computed in the process that holds it).
+    std::function<void(int round, bool a_moved, const GameState& a, const GameState& b, const std::string& a_digest,
+                       const std::string& b_digest)> on_half_turn;
 };
 
 struct DuelResult
@@ -224,6 +234,9 @@ struct DuelResult
 };
 
 DuelResult RunDuel(const DuelConfig& cfg);
+// A per-half-turn fingerprint of a side's REAL state, hidden zones included (DuelConfig::on_half_turn; the viewer's save
+// audit compares it, it is never shown in a frame). Over the split the process that holds the state computes it.
+std::string HalfTurnDigest(const GameState& s);
 
 // THE TWO-PROCESS DUEL (stage 1b; docs/design/duel-proc-split-plan.md, wire docs/design/duel-protocol-v1.md). Side B
 // lives in an opponent server process (`mtg --duel-opponent-server`) reached through `server`; side A in this one.

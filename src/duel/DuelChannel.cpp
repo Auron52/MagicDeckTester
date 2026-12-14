@@ -179,6 +179,15 @@ std::vector<Card> HiddenLibrary(const GameState& s, std::uint64_t seed)
     return out;
 }
 
+void CarryProjectedLibrary(const GameState& s, PublicView& v)
+{
+    const Library& lib = s.players[1].library;
+    v.has_library = true;
+    v.library.clear();
+    v.library.reserve(lib.size());
+    for (std::size_t i = 0; i < lib.size(); ++i) { v.library.push_back(lib.RawAt(i)); }
+}
+
 PublicView Snapshot(const GameState& s)
 {
     PublicView v;

@@ -4176,6 +4176,10 @@ static void WriteMulliganDecisionJson(std::ostream& os, const std::vector<Card>&
         os << " }";
     });
     d.Int("ai_choice", ai_keep ? 1 : 0);
+    // The engine's keep decision as the protocol's common default key too: a driver answering every frame with its
+    // heuristic_default (viewer_e2e.py, the sweep tools) found none here, fell back to 0 = "mulligan again" and
+    // mulliganed for ever (2026-12-13). `ai_choice` stays for the viewer's existing reader.
+    d.HeuristicDefault(ai_keep ? 1 : 0);
     d.Note("reply 1 to KEEP this hand (then bottom " + std::to_string(mulligan_count)
            + " card(s)), or 0 to mulligan again");
 }
@@ -4248,6 +4252,7 @@ static void WriteBottomDecisionJson(std::ostream& os, const std::vector<Card>& h
         JsonStr(os, hand[ai_pick].m_name);
     }
     os << " },\n";
+    d.HeuristicDefault(ai_pick >= 0 && ai_pick < static_cast<int>(hand.size()) ? ai_pick : 0);   // the common default key
     d.Array("ai_set", ai_set.size(), [&](std::size_t i) { os << ai_set[i]; });
     d.Note("reply the hand INDEX (0-based) of the card to put on the bottom (step "
            + std::to_string(step + 1) + " of " + std::to_string(total) + ")");
@@ -10416,27 +10421,6 @@ static void PublicDiff(const DuelPublicSnap& a, const DuelPublicSnap& b, std::ve
     if (a.life != b.life) { out.push_back("life " + std::to_string(a.life) + " -> " + std::to_string(b.life)); }
     if (a.poison != b.poison) { out.push_back("poison " + std::to_string(a.poison) + " -> " + std::to_string(b.poison)); }
 }
-// A per-half-turn fingerprint of a side's state (the save audit compares it; it is never shown in a frame).
-static std::string DuelStateDigest(const GameState& s)
-{
-    std::uint64_t h = 1469598103934665603ull;
-    auto mix = [&h](long long v) { h ^= static_cast<std::uint64_t>(v); h *= 1099511628211ull; };
-    mix(s.players[0].life); mix(s.players[0].poison_counters); mix(s.players[1].life); mix(s.turn_number);
-    for (const Card& c : s.players[0].hand) { mix(c.m_number); }
-    mix(-1);
-    for (const Card& c : s.players[0].library) { mix(c.m_number); }
-    mix(-2);
-    for (const Card& c : s.players[0].graveyard) { mix(c.m_number); }
-    mix(-3);
-    for (const Card& c : s.exile) { mix(c.m_number); }
-    mix(-4);
-    for (const Permanent& p : s.battlefield)
-    { mix(p.card.m_number); mix(p.controller_index); mix(p.tapped ? 1 : 0); mix(p.damage); mix(p.fade_counters); }
-    char buf[17];
-    std::snprintf(buf, sizeof(buf), "%016llx", static_cast<unsigned long long>(h));
-    return buf;
-}
-
 class ClaudeDuelHuman final : public duel::HumanSide
 {
 public:
@@ -10532,7 +10516,8 @@ public:
     }
 
     // DuelConfig::on_half_turn: the public log of the half-turn just played, and both sides' digests.
-    void OnHalfTurn(int round, bool ee_moved, const GameState& ee, const GameState& opp)
+    void OnHalfTurn(int round, bool ee_moved, const GameState& ee, const GameState& opp, const std::string& ee_digest,
+                    const std::string& opp_digest)
     {
         if (m_ai != nullptr && m_mulligan_json.empty()) { CaptureMulligan(); }
         const DuelPublicSnap now = SnapPublic(opp);
@@ -10543,8 +10528,8 @@ public:
         Half h;
         h.round = round;
         h.half = ee_moved ? "ee" : "opp";
-        h.ee_digest = DuelStateDigest(ee);
-        h.opp_digest = DuelStateDigest(opp);
+        h.ee_digest = ee_digest;   // duel::HalfTurnDigest of each REAL state (over the split, computed where it lives)
+        h.opp_digest = opp_digest;
         h.events = std::move(lines);
         m_halves.push_back(std::move(h));
         m_ee_final = ee;
@@ -10642,8 +10627,28 @@ static std::shared_ptr<const MulliganProfile> LoadDuelOpponentProfile(const std:
     return prof;
 }
 
+// THE VIEWER'S DUEL ROUTE (docs/design/duel-references.md 3.2, "bootstrap"; duel-proc-split-plan.md): side B in an
+// opponent-server child of this same binary (duel::RunDuelSplit), so every recording exercises the duel protocol, or
+// both sides in this process (duel::RunDuel). MTG_DUEL_VIEWER_PROC = "split" | "inproc"; the split transport is POSIX
+// only, so Windows always runs in-process.
+static constexpr bool kDuelViewerSplitDefault = false;
+static bool DuelViewerSplit()
+{
+#if defined(_WIN32)
+    return false;
+#else
+    const char* v = std::getenv("MTG_DUEL_VIEWER_PROC");
+    const std::string s = v != nullptr ? v : "";
+    if (s.empty()) { return kDuelViewerSplitDefault; }
+    if (s == "split") { return true; }
+    if (s == "inproc") { return false; }
+    std::cerr << "[duel-human] MTG_DUEL_VIEWER_PROC='" << s << "' is neither split nor inproc\n";
+    std::_Exit(2);
+#endif
+}
+
 static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, const std::filesystem::path& deck_path,
-                         const std::filesystem::path& opp_path, uint64_t ee_seed, uint64_t opp_seed, int game_index,
+                         const std::filesystem::path& profile_path, const std::filesystem::path& opp_path, uint64_t ee_seed, uint64_t opp_seed, int game_index,
                          int max_turns, int depth, int budget_ms, std::vector<int> choices,
                          const std::filesystem::path& log_dir, bool interactive, const std::string& cast_order_spec,
                          const std::string& validate_line, const std::string& full_enum_spec)
@@ -10653,6 +10658,7 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
     const std::filesystem::path opp_prof_path = opp_path.parent_path() / (opp_path.stem().string() + ".profile.json");
     const std::shared_ptr<const MulliganProfile> opp_prof = LoadDuelOpponentProfile(opp_prof_path);
     const PlaySettings ops = ResolvePlaySettings(*opp_prof, -1, -1, false);
+    const PlaySettings own_model = ResolvePlaySettings(profile, -1, -1, false);
     const DecisionProvider& a_gold = SelectDecisionProvider(deck);
     const DecisionProvider& b_gold = DetectDecisionProvider(opp_deck);
     duelprov::OpponentProfile a_view, b_view;
@@ -10660,6 +10666,8 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
     const DecisionProvider& b_sel = duelprov::SelectDuelProvider(b_gold, deck, a_gold, &b_view);
     std::cerr << "[duel-human] opponent " << opp_path.string() << " depth=" << ops.depth << " budget=" << ops.budget_ms
               << "ms source=" << ops.source << "\n";
+    std::cerr << "[duel-human] human model depth=" << own_model.depth << " budget=" << own_model.budget_ms
+              << "ms source=" << own_model.source << " (real controller depth=" << depth << ")\n";
 
     ClaudePlayHarness h;
     h.choices = std::move(choices);
@@ -10705,6 +10713,8 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
     dc.a.profile = std::make_shared<MulliganProfile>(profile);
     dc.a.depth = depth;
     dc.a.budget_ms = budget_ms;
+    dc.a.model_depth = own_model.depth;
+    dc.a.model_budget_ms = own_model.budget_ms;
     dc.a.second_main = GoldFishRunner::DeckUsesSecondMain(deck);
     dc.a.seed = ee_seed;
     dc.a.provider = &a_sel;
@@ -10725,10 +10735,42 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
     dc.game_index = game_index;
     dc.max_turns = max_turns;
     dc.job = "human-duel";
-    dc.on_half_turn = [&human](int round, bool a_moved, const GameState& a, const GameState& b)
-    { human.OnHalfTurn(round, a_moved, a, b); };
-    const duel::DuelResult r = duel::RunDuel(dc);
+    dc.on_half_turn = [&human](int round, bool a_moved, const GameState& a, const GameState& b, const std::string& ad,
+                               const std::string& bd)
+    { human.OnHalfTurn(round, a_moved, a, b, ad, bd); };
+    const bool split = DuelViewerSplit();
+    std::cerr << "[duel-human] route=" << (split ? "split (opponent server child)" : "in-process") << "\n";
+    duel::DuelResult r;
+    if (split)
+    {
+        // The server builds B, and its model of A, from these paths exactly as the batch's split does (BatchRunner
+        // ProfileCache: profile + keep table + eval + value sidecars). A's model gets no keep table when this process
+        // loaded none (claude-play skips it unless --exhaustive-keep), so both models hold what the in-process duel holds.
+        duel::SplitPaths sp;
+        sp.a = duel::SplitSide{ deck_path.string(), profile_path.string(), profile.exhaustive_keep ? std::string() : "none",
+                                -1, std::string(), true };
+        sp.b = duel::SplitSide{ opp_path.string(), opp_prof_path.string(), std::string(), -1, std::string(), true };
+        r = duel::RunDuelSplit(dc, sp, BatchRunner::SplitOpponentServer());
+    }
+    else { r = duel::RunDuel(dc); }
     human.EndGame();
+    // DEFAULT OFF; =1 prints the engine's per-side CPU/work counters for comparing viewer routes.
+    if (EnvOn("MTG_DUEL_VIEWER_CPU"))
+    {
+        const auto side = [](const char* name, long long cpu, const duel::DuelResult::SideCost& c)
+        {
+            std::cerr << "[duel-viewer-cpu] " << name << " cpu_us=" << cpu << " fresh=" << c.fresh_n
+                      << '/' << c.fresh_units << '/' << c.fresh_cpu_us << " live=" << c.live_n << '/'
+                      << c.live_units << '/' << c.live_cpu_us << " skip=" << c.skip_n << '/'
+                      << c.skip_units << '/' << c.skip_cpu_us << " dev=" << c.dev_n << '/'
+                      << c.dev_cpu_us << " setup_us=" << c.setup_cpu_us << " block=" << c.blk_calls << '/'
+                      << c.blk_cands << '/' << c.blk_cpu_us << '\n';
+        };
+        std::cerr << "[duel-viewer-cpu] route=" << (split ? "split" : "inproc") << " units=" << r.units
+                  << " msgs=" << r.msgs << " round=" << r.round << '\n';
+        side("A", r.a_cpu_us, r.a_cost);
+        side("B", r.b_cpu_us, r.b_cost);
+    }
 
     const char* winner = r.draw ? "draw" : r.winner == 1 ? "ee" : r.winner == 2 ? "opp" : "none";
     const bool won = r.winner == 1;
@@ -10743,7 +10785,8 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
               << game_index << ", \"ee_on_play\": " << (r.a_on_play ? "true" : "false") << ", \"parity_forced\": "
               << (r.parity_forced ? "true" : "false") << " }"
               << ",\n  \"config\": { \"max_turns\": " << max_turns << ", \"ee_depth\": " << depth << ", \"ee_budget_ms\": "
-              << budget_ms << ", \"opp_depth\": " << ops.depth << ", \"opp_budget_ms\": " << ops.budget_ms
+              << budget_ms << ", \"ee_model_depth\": " << own_model.depth << ", \"ee_model_budget_ms\": "
+              << own_model.budget_ms << ", \"opp_depth\": " << ops.depth << ", \"opp_budget_ms\": " << ops.budget_ms
               << ", \"opp_play_source\": ";
     JsonStr(duel_json, ops.source);
     duel_json << ", \"blocks\": \"searched\", \"channel\": \"full\", \"race\": \"on\", \"land_life\": \"searched\", "
@@ -13257,7 +13300,8 @@ int main(int argc, char* argv[])
             if (!duel_opponent.empty())
             {
                 // HUMAN DUEL (duel-references.md stage 1c): side A is this deck played by the human, side B the engine.
-                return RunClaudeDuel(deck, profile, deck_path, duel_opponent, seed,
+                BatchRunner::SetSplitCardsJson(cards_json.string());   // the viewer's opponent-server child (split route)
+                return RunClaudeDuel(deck, profile, deck_path, profile_path, duel_opponent, seed,
                                      duel_opp_seed_provided ? duel_opp_seed : seed + 1, base_game_index,
                                      max_turns_provided ? max_turns : 15, lookahead_depth, timeout_ms, choices,
                                      log_dir, play_interactive, cast_order_str, validate_line, full_enum_str);

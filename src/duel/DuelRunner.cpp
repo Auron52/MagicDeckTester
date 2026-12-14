@@ -2896,11 +2896,13 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
 {
     std::vector<ForecastTurn> out;
     AIEngine ai(yai);
+    ai.DetachExternalControl();   // a probe plays as the engine, never the viewer's human
     ai.SetLogger(nullptr);
     ai.DropCommittedLineForCtrlInject();
     // TURN BUDGET (SideConfig::turn_budget_ms) is Y's OWN in-duel budget; the other side's model of Y keeps
     // Y's budget_ms, so a turn-budget pair isolates Y's own decisions.
-    if (ycfg.turn_budget_ms >= 0) { ai.SetSearchSettings(ycfg.depth, ycfg.budget_ms); }
+    if (ycfg.turn_budget_ms >= 0 || ycfg.model_depth >= 0 || ycfg.model_budget_ms >= 0)
+    { ai.SetSearchSettings(ycfg.ModelDepth(), ycfg.ModelBudgetMs()); }
     DeterminiseSample(st, 0, seed, sample);   // sample 0 = Determinise(seed); k > 0 = joint sample k (NcK.h)
     // NC (SideConfig::nc of the forecast side; an A/B arm sets both sides alike): re-key the salts, so a fetch or tutor in the
     // forecast does not land on Y's real post-shuffle order.
@@ -3033,6 +3035,14 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
     return fc;
 }
 
+// Defined in DuelSplit.inc. Both duel routes must forecast the opponent from the same public export: a copy of the
+// opponent's real hidden zones lets the in-process route use cards that the acting side has not seen.
+wire::json ExportJsonOf(const Side& s);
+void ScratchForecast(std::optional<Forecast>& fc, const wire::json& exp, const SideConfig& model, const Side& X,
+                     const PublicView& pv, const PublicView& xv, int base_turn, int turns, std::uint64_t fseed,
+                     const DuelConfig& cfg, long long& fcpu, long long* dev_cpu, const Side* real_y,
+                     int fc_diag, std::vector<Forecast>* fck, int nk);
+
 // THE FORCE OF VIGOR WINDOW SCORER, WHOLE POSITION (DuelChannel.h FovScore; duel-fov-audit.md section 7.2). Called on
 // X's thread inside X's real turn with X's state `probe` after the candidate (targets destroyed, the window's
 // continuation run, X's hidden zones determinised by the caller). Both sides are played forward on two scratch threads
@@ -3086,7 +3096,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         pay.fov_cast.push_back(RespCtx::Fov{ r.fov.back(), pitched, 0 });
     }
     // Each side's forecast engine searches at the window's price (FovForecastMs) of its model budget (budget_ms).
-    const int x_ms = FovForecastMs(r, xc.budget_ms), y_ms = FovForecastMs(r, yc.budget_ms);
+    const int x_ms = FovForecastMs(r, xc.ModelBudgetMs()), y_ms = FovForecastMs(r, yc.ModelBudgetMs());
     // The plies (FovForecastSchedule): the rest of X's turn, then Y, X, ..., Y (manifest "fov_window_turns" Y turns),
     // then X once more when the window closes on X's turn (manifest "fov_window_close": "opp").
     const std::string sched = FovForecastSchedule(yc.fov_turns, yc.fov_close_opp);
@@ -3134,9 +3144,10 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         // does not land on X's real post-shuffle order.
         if (yc.nc) { nclib::RekeySalts(xs, nclib::Mix(FovDetSeed(r.win_seed, det), 0x58534C54ull)); }
         xai.emplace(*r.x_ai);
+        xai->DetachExternalControl();   // a probe plays as the engine, never the viewer's human
         xai->SetLogger(nullptr);
         xai->DropCommittedLineForCtrlInject();
-        xai->SetSearchSettings(xc.depth, x_ms);
+        xai->SetSearchSettings(xc.ModelDepth(), x_ms);
         TurnSolver::ClearPerGameCaches();
         xe.emplace(*xai);
         xlg.StartGame(std::string(), 0, std::string(), xc.seed, {});
@@ -3180,9 +3191,10 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         Apply(*ys, msgs);
         if (!yc.nc) { ys->players[0].library.Shuffle(FovDetSeed(r.win_seed, det) ^ 0x5953454544ull); }
         yai.emplace(*r.y_ai);
+        yai->DetachExternalControl();
         yai->SetLogger(nullptr);
         yai->DropCommittedLineForCtrlInject();
-        yai->SetSearchSettings(yc.depth, y_ms);
+        yai->SetSearchSettings(yc.ModelDepth(), y_ms);
         TurnSolver::ClearPerGameCaches();
         ye.emplace(*yai);
         ylg.StartGame(std::string(), 0, std::string(), yc.seed, {});
@@ -3423,8 +3435,11 @@ int SearchPitch(const SideConfig& ycfg, const AIEngine& yai, const GameState& st
             if (ycfg.nc) { NcBlind(ycfg, g, seed); }   // NC: sample the unknown order, keep what Y knows
             else         { me.library.Shuffle(seed); }
             AIEngine ai(yai);
+            ai.DetachExternalControl();
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
+            if (ycfg.model_depth >= 0 || ycfg.model_budget_ms >= 0)
+            { ai.SetSearchSettings(ycfg.ModelDepth(), ycfg.ModelBudgetMs()); }
             TurnSolver::ClearPerGameCaches();
             int won = 0, alive = 1;
             {
@@ -3614,8 +3629,11 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
             if (X.cfg->nc) { NcBlind(*X.cfg, g, seed); }
             else           { g.players[0].library.ShuffleByKey(seed); }
             AIEngine ai(*X.ai);
+            ai.DetachExternalControl();
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
+            if (X.cfg->model_depth >= 0 || X.cfg->model_budget_ms >= 0)
+            { ai.SetSearchSettings(X.cfg->ModelDepth(), X.cfg->ModelBudgetMs()); }
             TurnSolver::ClearPerGameCaches();
             int won = 0, alive = 1;
             int b_life = 0, b_olife = 0;   // WP9b keys log: our / their life right after `between`
@@ -3998,6 +4016,26 @@ void Loop(std::vector<Msg>& ms)
 }  // namespace
 
 thread_local bool t_scorer_lib_off = false;
+std::string HalfTurnDigest(const GameState& s)
+{
+    std::uint64_t h = 1469598103934665603ull;
+    auto mix = [&h](long long v) { h ^= static_cast<std::uint64_t>(v); h *= 1099511628211ull; };
+    mix(s.players[0].life); mix(s.players[0].poison_counters); mix(s.players[1].life); mix(s.turn_number);
+    for (const Card& c : s.players[0].hand) { mix(c.m_number); }
+    mix(-1);
+    for (const Card& c : s.players[0].library) { mix(c.m_number); }
+    mix(-2);
+    for (const Card& c : s.players[0].graveyard) { mix(c.m_number); }
+    mix(-3);
+    for (const Card& c : s.exile) { mix(c.m_number); }
+    mix(-4);
+    for (const Permanent& p : s.battlefield)
+    { mix(p.card.m_number); mix(p.controller_index); mix(p.tapped ? 1 : 0); mix(p.damage); mix(p.fade_counters); }
+    char buf[17];
+    std::snprintf(buf, sizeof(buf), "%016llx", static_cast<unsigned long long>(h));
+    return buf;
+}
+
 DuelResult RunDuel(const DuelConfig& cfg)
 {
     DuelResult res;
@@ -4029,6 +4067,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
             // hand and library order as in its cached game (the spec's pairing contract, 2.6). The duel state is
             // prepared only after the mulligan.
             x.st = GoldFishRunner::SetupGame(*c.deck, c.seed, sgi);
+            x.universe.clear();
+            for (const Card& h : x.st.players[0].hand) { x.universe.push_back(h.m_number); }
+            for (const Card& h : x.st.players[0].library) { x.universe.push_back(h.m_number); }
+            for (const Card& h : x.st.players[0].sideboard) { x.universe.push_back(h.m_number); }
             GoldFishRunner::PopulateOpponentSpawns(x.st, sgi);
             if (force_play >= 0) { x.st.on_the_play = force_play != 0; }
             if (c.provider != nullptr) { x.st.m_provider = c.provider; }   // WP11: the duel provider, before the mulligan
@@ -4250,13 +4292,17 @@ DuelResult RunDuel(const DuelConfig& cfg)
     auto end_step_sync = [&](Side& S, Side& O, int rnd, const std::function<void()>& body, bool& s_lost, bool& o_lost)
     {
         PublicView pv2;
-        O.thread.Run([&] { pv2 = Snapshot(O.st); });   // no library view and no `searched` bit: the next turn's view sends them
+        // No `searched` bit: the next turn's view sends it. No library from O either: a READER (S.reads_lib) keeps the
+        // library it already projects (CarryProjectedLibrary, below), so its own end-of-turn opponent draw does not deck
+        // an emptied projection (the scorer's E8 defect, in the real state).
+        O.thread.Run([&] { pv2 = Snapshot(O.st); });
         pv2.life = ViewLife(O);
         Loop(pv2);
         std::vector<Msg> m2;
         std::vector<std::string> notes2;
         S.thread.Run([&]
         {
+            if (S.reads_lib) { CarryProjectedLibrary(S.st, pv2); }   // E8: a reader keeps its projected library
             const Given g2 = Project(S.st, pv2);
             DuelLifeScope life_rec(S.st);
             body();
@@ -4384,19 +4430,13 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 PublicView xv;
                 X.thread.Run([&] { xv = Snapshot(X.st); });
                 xv.life = ViewLife(X);
-                fc.emplace(MakeForecast(Y, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg.abandon_units,
-                                        gi, X.cfg->develop_alt, fcpu, &X.dev_cpu_us));
-                ++X.dev_n;
+                wire::json exp;
+                Y.thread.Run([&] { exp = ExportJsonOf(Y); });
+                const int nk = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
+                ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed,
+                                cfg, fcpu, &X.dev_cpu_us, nullptr, 0, &fck, nk);
+                X.dev_n += nk;
                 X.dev_cpu_us += fcpu;
-                // K JOINT SAMPLES (NcK.h): one forecast per joint sample, the same seed, determinisation k (stratified hands).
-                for (int k = 1; X.cfg->nc && X.cfg->human == nullptr && k < X.cfg->nc_k; ++k)
-                {
-                    long long kcpu = 0;
-                    fck.push_back(MakeForecast(Y, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg.abandon_units,
-                                               gi, X.cfg->develop_alt, kcpu, &X.dev_cpu_us, k));
-                    ++X.dev_n;
-                    X.dev_cpu_us += kcpu;
-                }
                 if (cfg.log)
                 {
                     std::string fl;
@@ -4799,7 +4839,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 for (const std::string& n : Y.resp.lines)
                 { std::fprintf(stderr, "[duel-resp] job=%s gi=%d round=%d by=%s %s\n", cfg.job, gi, round, name(Y), n.c_str()); }
             }
-            if (cfg.on_half_turn) { cfg.on_half_turn(round, &X == &A, A.st, B.st); }
+            if (cfg.on_half_turn) { cfg.on_half_turn(round, &X == &A, A.st, B.st, HalfTurnDigest(A.st), HalfTurnDigest(B.st)); }
             if (X.abandoned || y_lost || x_won || x_lost)
             {
                 over = true;
