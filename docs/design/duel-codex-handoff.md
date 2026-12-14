@@ -431,3 +431,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   27/63 games; its partial report had 54 side rows and zero mixed turns, not yet a final conclusion. K A/B was K8
   1056/1199, K4 260/1199, K1 0; on the first 260 matched games EE had 101 K8 wins vs 103 K4 wins, with 20 flips to
   EE and 22 to the opponent. No final K choice has been made.
+
+## 15. Codex continuation (2026-12-14 05:23 UTC)
+
+* The first M1 menu is implemented on pushed `wip/duel-m1-boc` commit `50c46efaa`: EE offers a searched Parallax Wave
+  exile at the existing BeginCombat window against Emrakul, the Aeons Torn and Kalonian Hydra, before their attack
+  triggers. It checks the projected Wave and target legality, offers each live Wave, and keeps pass available. Focused
+  units cover both targets, the linked exile and fading payment, and the changed window mask. Its `mtg`/`mtg-test`
+  build is queued at `build/scratch/duel/m1boc/build.log`; it has not passed compilation or A/B gates yet. Required
+  later: units, 23/23 goldfish/control identity, and paired Cyclone/Hydras duels with every moved game traced.
+* The scratch K probe generator now prefers completed K4 games, so a matched replay's turns before the selected one
+  reproduce an observed K4 history. The report takes the **first** main-phase root on the target turn; later roots
+  may already diverge after the first action. It natural-sorts resumed stderr logs and requires one common
+  blind-search sample key across K4/8/16/32 before counting a comparison. Scripts syntax-check; no probe game has
+  run. They currently prepare 18/20 opponent decks from completed seeds; regenerate once K4 finishes.
+* At 05:23 UTC Telepathy's full batch had 5/52 complete, S0 census 30/63, K A/B K8 1067/1199, K4 260/1199, K1 0.
+  All three engine processes remain live. The K probe build, viewer s21/s31 replay, and M1 build wait in that order
+  for small-job lane capacity. The earlier reference safety scan passed across 100 worktrees; run it again after this
+  new worktree before session close.
