@@ -6,8 +6,8 @@ remaining problem is finding a legal representation that preserves play quality
 and controls the added Orchard preparation branches. This is a read-only review
 of completed evidence, with no new simulation or code change.
 
-The private candidate is source407fe5c34a3f380e7aff756bad08d78589b62728 on
-`wip/orchard-recover-claude`; final owner handoff3012d276d. All measurements below
+The private candidate is source tree `407fe5c34a3f380e7aff756bad08d78589b62728` on
+`wip/orchard-recover-claude`; final owner handoff `3012d276d`. All measurements below
 are that candidate's evidence, not the source-c9 engine now generating CMC artifacts.
 
 The rules correction removed Spirits that the old engine created without tapping
@@ -18,8 +18,8 @@ to remove duplicate alternatives while preserving every legal continuation.
 
 ## Completed evidence and decision
 
-The R5 quality run completed normally at14:55:20. Its disjoint audited union is
-62jobs/23,545games. On held-out games:
+The R5 quality run completed normally at 14:55:20. Its disjoint audited union is
+62 jobs / 23,545 games. On held-out games:
 
 | Deck | Slower minus faster games | Total win-turn change | Held-out bar |
 | --- | ---: | ---: | --- |
@@ -27,12 +27,12 @@ The R5 quality run completed normally at14:55:20. Its disjoint audited union is
 | Stuffy Doll | -7 | -8 | Passes this aggregate only |
 
 Stuffy's aggregate is not full adoption clearance: slower-game recovery and the
-branching requirement still apply. Hinata's +13turns alone prevents adoption.
+branching requirement still apply. Hinata's +13 turns alone prevents adoption.
 
 The separately attributed census completed all eight fresh processes normally,
-120arm-game rows over30physical games per arm. Compared with the old engine,
-Hinata's17games produced628,696candidates versus514,625 (+22.2%); Stuffy's13games
-produced69,712versus55,282 (+26.1%). Each deck was two turns slower in this census.
+120 arm-game rows over 30 physical games per arm. Compared with the old engine,
+Hinata's 17 games produced628,696 candidates versus 514,625 (+22.2%); Stuffy's 13 games
+produced69,712 versus 55,282 (+26.1%). Each deck was two turns slower in this census.
 Both new route/state folds reported zero comparisons and zero drops. Disabling
 either produced identical turns, digests and work. These are **no observed savings**,
 not successful fold activation or proof that a particular guard caused the miss.
@@ -54,9 +54,9 @@ is not an explanation for its measured quality failure.
 ## Preserved optional proof and next work
 
 Root intentionally retired the optional depth8/unlimited-budget diagnostic at
-16:13:55 to prioritize the authorized CMC/Donate artifact work. It banked29of246
-physical proofs, covering35of264aliases, all from the PAY arm. No observed prefix
-target failed, but217physical proofs/229aliases remain unproved and there is no
+16:13:55 to prioritize the authorized CMC/Donate artifact work. It banked 29 of 246
+physical proofs, covering 35 of 264 aliases, all from the PAY arm. No observed prefix
+target failed, but 217 physical proofs / 229 aliases remain unproved and there is no
 completed base-arm recovery result. Classification is
 `INCOMPLETE_NOT_A_RECOVERY_FAILURE`, pass=null. No full comparator ran. All original
 inputs, checksums, logs and partials remain preserved; do not restart this as filler.
@@ -67,7 +67,7 @@ The sole current engine is CMC Burn's ALONE recommend scout, under root ownershi
 Continue its settings → scout → canonicalfast generation → A/B/artifact/GT adoption
 workflow. Orchard remains an unfinished source repair to resume with an attributed,
 sound folding strategy after that priority, without accepting its current losses.
-The broad root goal stays active; retired H/S owner6 must not resume automatically.
+The broad root goal stays active; retired H/S owner 6 must not resume automatically.
 
 The [companion JSON](orchard-recovery-blockers-20261214-codex.json) contains the
 actual comparison summaries, fold receipts, partial-proof classification and SHA256
