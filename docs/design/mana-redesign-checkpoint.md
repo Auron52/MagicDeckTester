@@ -350,6 +350,13 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   brief logs/mana-proto-a/fresh1049-complete/recover/edf1053-brief.md): root-cause EDF 1519700 (completeness at d8/b0).
 - **fresh1051 RUNNING** (task bffyddhr2, timer 88e95c2d every 2 h at :23): same chain as fresh1049, seeds
   1520000-1520999, i137, 28 workers, cap 30. Log S8/fresh1051.log.
+- **fresh1051 COMPLETE 2026-12-14 00:18 UTC** (logs/mana-proto-a/fresh1051-complete/; i137): decks **6 better / 62 tie /
+  1 worse**; games 28 earlier / 4 later / 422 same-turn digest changes; thread-CPU **1.069**; FD 12 games, all both arms.
+  Better: Elves -0.019 (se 0.0043; CPU 89 -> 142 s), EDF -0.002, AA -0.001 (4 earlier / 3 later), Bruna/Fungus/Niv -0.001.
+  Worse: JumboCactuar 1520125 (3->4). Later: AA 1520229 (6->7), 1520449 (4->5), 1520681 (4->5).
+- **recover1019-f1051 RUNNING** (task bcl2yd9xc): d8/b0 both arms for those 4 games.
+- **fresh1055 RUNNING** (task blih6nwrl, timer 532991a3 every 2 h at :23): same chain, seeds 1521000-1521999, i137, 28
+  workers, cap 30. Log S8/fresh1055.log. (Name 1053 skipped: S8/edf1053 is the agent's scratch.)
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation
