@@ -9,6 +9,7 @@ reference, not a claim of optimal play.
 
 import argparse
 import copy
+import hashlib
 import json
 import os
 import re
@@ -21,10 +22,19 @@ PROBE = re.compile(r"^\[nc-k-probe\] seed=(\d+) T(\d+) K=(\d+) sample_key=(\d+) 
 KS = (4, 8, 16, 32)
 
 
-def marker_line(marker: Path, row, k, job_name):
+def digest(path: Path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def marker_line(marker: Path, row, k, job_name, binary_hash, cards_hash):
     lines = marker.read_text().splitlines()
     if not lines or f'id={row["id"]}' not in lines or f'source={row["source"]}' not in lines \
-            or f'job={job_name}' not in lines:
+            or f'job={job_name}' not in lines or f'binary_sha256={binary_hash}' not in lines \
+            or f'cards_sha256={cards_hash}' not in lines:
         raise ValueError(f"stale probe marker: {marker}")
     match = PROBE.fullmatch(lines[0])
     if match is None or tuple(int(match[i]) for i in (1, 2, 3)) != (row["seed"], row["turn"], k):
@@ -32,7 +42,8 @@ def marker_line(marker: Path, row, k, job_name):
     return match
 
 
-def run_arm(row, k, binary: Path, cards: Path, output: Path, workdir: Path, dry_run: bool):
+def run_arm(row, k, binary: Path, cards: Path, output: Path, workdir: Path,
+            binary_hash, cards_hash, dry_run: bool):
     job = copy.deepcopy(row["base_job"])
     job_name = f'Q{k}__{row["id"]}'
     job["name"] = job_name
@@ -42,7 +53,7 @@ def run_arm(row, k, binary: Path, cards: Path, output: Path, workdir: Path, dry_
     dest = output / row["id"] / f"K{k}"
     marker = dest / "PROBED"
     if marker.exists():
-        return marker_line(marker, row, k, job_name)
+        return marker_line(marker, row, k, job_name, binary_hash, cards_hash)
     if dry_run:
         print(f'would probe {row["id"]} K{k}: {job_name}', flush=True)
         return None
@@ -81,7 +92,8 @@ def run_arm(row, k, binary: Path, cards: Path, output: Path, workdir: Path, dry_
         raise RuntimeError(f'{row["id"]} K{k}: no target-turn choice, rc={rc}')
     wall_s = time.monotonic() - started
     marker.write_text(matched[0] + f'\nid={row["id"]}\nsource={row["source"]}\n'
-                      f'job={job_name}\nintentional_stop_rc={rc}\nwall_s={wall_s:.1f}\n')
+                      f'job={job_name}\nbinary_sha256={binary_hash}\ncards_sha256={cards_hash}\n'
+                      f'intentional_stop_rc={rc}\nwall_s={wall_s:.1f}\n')
     print(f'{row["id"]} K{k} wall={wall_s:.1f}s: {matched[0]}', flush=True)
     return matched
 
@@ -104,6 +116,10 @@ def main():
         raise ValueError("refusing to run a completion-order-biased partial K4 sample")
     if not args.dry_run and not args.binary.is_file():
         raise ValueError(f"probe binary missing: {args.binary}")
+    if not args.dry_run and not args.cards.is_file():
+        raise ValueError(f"cards JSON missing: {args.cards}")
+    binary_hash = digest(args.binary) if not args.dry_run else ""
+    cards_hash = digest(args.cards) if not args.dry_run else ""
     rows = plan["rows"]
     ids = [row["id"] for row in rows]
     if len(ids) != len(set(ids)):
@@ -111,7 +127,8 @@ def main():
     for row in rows:
         keys = []
         for k in KS:
-            match = run_arm(row, k, args.binary, args.cards, args.output, args.workdir, args.dry_run)
+            match = run_arm(row, k, args.binary, args.cards, args.output, args.workdir,
+                            binary_hash, cards_hash, args.dry_run)
             if match is not None:
                 keys.append(match[4])
         if not args.dry_run and len(set(keys)) != 1:
