@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (06:52 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (07:10 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -40,7 +40,9 @@ CURRENT LIVE STATE (06:52 UTC; supersedes all historical IDs below):
   seed2025/globalgi23; DO NOT cancel/duplicate. Waiter10/session10047 remains live.
 - Primary detached timers now4093355(owner30m)/4093356(separate2h), PPID1/selfSID/
   selfPGID, actual5sec VERIFIED_HEARTBEAT06:44:24. Observer4093438/session44897
-  LIVE. Next30m07:02:56, separate2h08:32:56 (preserved previous schedule).
+  LIVE. Actual new30m STATUS_FIRE07:02:56 verified through44897/log; dynamic
+  snapshot included freshPGO/waiter/validation gate/oldHO/b17, all alive.
+  Next30m07:32:56, separate2h08:32:56 (preserved previous schedule).
   Timer script S/codex23-owner-timer.py dynamically reads codex23-active-jobs.json,
   currently tracks freshPGO/waiter/oldHO/b17 and their actual status files.
   Old own timers4034568/69 retired ONLY AFTER replacement verification; they
@@ -49,7 +51,8 @@ CURRENT LIVE STATE (06:52 UTC; supersedes all historical IDs below):
 - Shared same-type standby /root/continuity_backup acknowledged ownership/access;
   now detached timer4095203, actual06:48:59 selftest/heartbeat; observer212/
   session63998 (old211 completed after observer replacement). Prior118 retired after replacement verification. Next ownership
-  check07:13:57, separate status07:07. Last manual all4ownership verified06:48.
+  check07:13:57, separate2h actual07:07:04 verified; next2h09:07.
+  All4owners running07:08, no takeover.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
 - Prepared ONLY: unchanged codex22-validation.json62jobs23545games, strict
