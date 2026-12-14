@@ -804,3 +804,12 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   compile, units, split/in-process parity, two-window resource tests and Anti-Lifegain A/B pass.
 * M1 BOC continued building (506/518 at 10:45); its full gate is still pending. The other queues and the K decision
   gates from sections 35-36 remain open. No worktree was added since the 107-worktree reference scan passed.
+
+## 38. Codex continuation (2026-12-14 10:52 UTC)
+
+* **M1 beginning-of-combat Wave built successfully:** `build/scratch/duel/m1boc/build.DONE` is `0`, after all 518
+  Release build steps. Its `gate.sh` is live and its full-unit command is queued in the small-job lane; `units.DONE`,
+  the 23-job identity comparison and ten traced Cyclone/Hydras duels remain pending. Do not land from build alone.
+* The new M1 rank-4 Force ledger compile is queued as `build/scratch/duel/m1aria/build.DONE`; the WIP source commit
+  is `716982701`. The 107-worktree reference-safety scan was run again and passed at about 10:51 UTC. The primary
+  checkout's unrelated `test/ref_bench.json` and text scratch files remain untouched.
