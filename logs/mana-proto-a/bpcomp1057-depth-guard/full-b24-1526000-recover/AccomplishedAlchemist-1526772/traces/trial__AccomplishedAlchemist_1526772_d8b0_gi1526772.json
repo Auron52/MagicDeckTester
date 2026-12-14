@@ -1,0 +1,2017 @@
+{
+  "cardNumbering": {},
+  "deckId": "trial__AccomplishedAlchemist_1526772_d8b0",
+  "gameNumber": 1526772,
+  "mulliganSequence": [
+    {
+      "attempt": 0,
+      "hand": [
+        {
+          "card": 38,
+          "cardName": "Living Wish"
+        },
+        {
+          "card": 20,
+          "cardName": "Forest"
+        },
+        {
+          "card": 39,
+          "cardName": "Living Wish"
+        },
+        {
+          "card": 21,
+          "cardName": "Forest"
+        },
+        {
+          "card": 51,
+          "cardName": "Stroke of Genius"
+        },
+        {
+          "card": 4,
+          "cardName": "Arbor Elf"
+        },
+        {
+          "card": 22,
+          "cardName": "Forest"
+        }
+      ],
+      "kept": true
+    }
+  ],
+  "openingHand": [
+    {
+      "card": 38,
+      "cardName": "Living Wish"
+    },
+    {
+      "card": 20,
+      "cardName": "Forest"
+    },
+    {
+      "card": 39,
+      "cardName": "Living Wish"
+    },
+    {
+      "card": 21,
+      "cardName": "Forest"
+    },
+    {
+      "card": 51,
+      "cardName": "Stroke of Genius"
+    },
+    {
+      "card": 4,
+      "cardName": "Arbor Elf"
+    },
+    {
+      "card": 22,
+      "cardName": "Forest"
+    }
+  ],
+  "result": {
+    "turn": 5,
+    "winner": "player"
+  },
+  "runId": "",
+  "seed": 1526772,
+  "turns": [
+    {
+      "actions": [
+        {
+          "card": 20,
+          "cardName": "Forest",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 4,
+          "cardName": "Arbor Elf",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          38,
+          39,
+          21,
+          51,
+          22
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          38,
+          39,
+          21,
+          51,
+          22
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          38,
+          39,
+          21,
+          51,
+          22
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 55,
+          "cardName": "Utopia Sprawl",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          38,
+          39,
+          21,
+          51,
+          22,
+          55
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 21,
+          "cardName": "Forest",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 55,
+          "cardName": "Utopia Sprawl",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 38,
+          "cardName": "Living Wish",
+          "manaPaid": "{1}{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            200000
+          ],
+          "lookedAt": [
+            {
+              "card": 200000,
+              "cardName": "Accomplished Alchemist",
+              "to": "to hand"
+            }
+          ],
+          "source": "Living Wish (searched)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 39,
+          "cardName": "Living Wish",
+          "manaPaid": "{1}{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            200010
+          ],
+          "lookedAt": [
+            {
+              "card": 200010,
+              "cardName": "Brindle Boar",
+              "to": "to hand"
+            }
+          ],
+          "source": "Living Wish (searched)",
+          "type": "REVEAL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          51,
+          22,
+          200000,
+          200010
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          51,
+          22,
+          200000,
+          200010
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          51,
+          22,
+          200000,
+          200010
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 60,
+          "cardName": "Wild Growth",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          51,
+          22,
+          200000,
+          200010,
+          60
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 22,
+          "cardName": "Forest",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 60,
+          "cardName": "Wild Growth",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 200000,
+          "cardName": "Accomplished Alchemist",
+          "manaPaid": "{3}{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 200010,
+          "cardName": "Brindle Boar",
+          "manaPaid": "{2}{G}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200000,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200010,
+            "cardName": "Brindle Boar",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          51
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200000,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200010,
+            "cardName": "Brindle Boar",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          51
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200000,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200010,
+            "cardName": "Brindle Boar",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          51
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 11,
+          "cardName": "Elvish Harbinger",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200000,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200010,
+            "cardName": "Brindle Boar",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          51,
+          11
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100036,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "card": 11,
+          "cardName": "Elvish Harbinger",
+          "manaPaid": "{2}{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            46
+          ],
+          "lookedAt": [
+            {
+              "card": 46,
+              "cardName": "Seedcradle Witch",
+              "to": "to top"
+            }
+          ],
+          "source": "Elvish Harbinger (searched)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 51,
+          "cardName": "Stroke of Genius",
+          "chosenX": 3,
+          "manaPaid": "{5}{U}",
+          "targets": [
+            {
+              "kind": "player",
+              "who": "you"
+            }
+          ],
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200000,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 11,
+            "cardName": "Elvish Harbinger",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          51,
+          200010
+        ],
+        "hand": [
+          46,
+          58,
+          45
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100036,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 24,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 4
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200000,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 11,
+            "cardName": "Elvish Harbinger",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          51,
+          200010
+        ],
+        "hand": [
+          46,
+          58,
+          45
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100036,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 24,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 4
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200000,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 11,
+            "cardName": "Elvish Harbinger",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          51,
+          200010
+        ],
+        "hand": [
+          46,
+          58,
+          45
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100036,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 24,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "card": 49,
+          "cardName": "Staff of Domination",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200000,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 11,
+            "cardName": "Elvish Harbinger",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          51,
+          200010
+        ],
+        "hand": [
+          46,
+          58,
+          45,
+          49
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100036,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100047,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 24,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 5
+    },
+    {
+      "actions": [
+        {
+          "card": 8,
+          "cardName": "Crab Umbra",
+          "type": "DRAW"
+        },
+        {
+          "card": 28,
+          "cardName": "Forest",
+          "type": "DRAW"
+        },
+        {
+          "card": 42,
+          "cardName": "Nourish",
+          "type": "DRAW"
+        },
+        {
+          "card": 44,
+          "cardName": "Nourish",
+          "type": "DRAW"
+        },
+        {
+          "card": 1,
+          "cardName": "Accomplished Alchemist",
+          "type": "DRAW"
+        },
+        {
+          "card": 40,
+          "cardName": "Living Wish",
+          "type": "DRAW"
+        },
+        {
+          "card": 50,
+          "cardName": "Staff of Domination",
+          "type": "DRAW"
+        },
+        {
+          "card": 7,
+          "cardName": "Crab Umbra",
+          "type": "DRAW"
+        },
+        {
+          "card": 34,
+          "cardName": "Forest",
+          "type": "DRAW"
+        },
+        {
+          "card": 2,
+          "cardName": "Accomplished Alchemist",
+          "type": "DRAW"
+        },
+        {
+          "card": 26,
+          "cardName": "Forest",
+          "type": "DRAW"
+        },
+        {
+          "card": 41,
+          "cardName": "Living Wish",
+          "type": "DRAW"
+        },
+        {
+          "card": 43,
+          "cardName": "Nourish",
+          "type": "DRAW"
+        },
+        {
+          "card": 6,
+          "cardName": "Arbor Elf",
+          "type": "DRAW"
+        },
+        {
+          "card": 9,
+          "cardName": "Crab Umbra",
+          "type": "DRAW"
+        },
+        {
+          "card": 3,
+          "cardName": "Accomplished Alchemist",
+          "type": "DRAW"
+        },
+        {
+          "card": 33,
+          "cardName": "Forest",
+          "type": "DRAW"
+        },
+        {
+          "card": 18,
+          "cardName": "Feed the Clan",
+          "type": "DRAW"
+        },
+        {
+          "card": 14,
+          "cardName": "Elvish Harbinger",
+          "type": "DRAW"
+        },
+        {
+          "card": 27,
+          "cardName": "Forest",
+          "type": "DRAW"
+        },
+        {
+          "card": 53,
+          "cardName": "Stroke of Genius",
+          "type": "DRAW"
+        },
+        {
+          "ability": "combo route: win",
+          "card": 0,
+          "cardName": "Combo Off",
+          "type": "ABILITY"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 20,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 21,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 22,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 20,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 200000,
+            "cardName": "Accomplished Alchemist",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 11,
+            "cardName": "Elvish Harbinger",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 46,
+            "cardName": "Seedcradle Witch",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 49,
+            "cardName": "Staff of Domination",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          51,
+          200010,
+          45,
+          53
+        ],
+        "hand": [
+          58,
+          8,
+          28,
+          42,
+          44,
+          1,
+          40,
+          50,
+          7,
+          34,
+          2,
+          26,
+          41,
+          43,
+          6,
+          9,
+          3,
+          33,
+          18,
+          14,
+          27
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100046,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100039,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100036,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100047,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 33,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 5
+    }
+  ]
+}

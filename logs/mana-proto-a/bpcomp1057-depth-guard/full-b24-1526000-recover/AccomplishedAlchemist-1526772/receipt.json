@@ -1,0 +1,10 @@
+{
+  "batch.err": "6ff7faff404ebb466bf20c83471cdeed0b877dbaad2ce111cbb2247e59e0f026",
+  "batch.out": "476fc400210c77afb0ebed05280dc34f77d177a079053841d4d018cc1c87b660",
+  "manifest.json": "dcb4171e52a38d2743d81be115c09116100ebb469896697b338bd735e3cf0e54",
+  "meta.json": "c28f9df423c3980f2055fd367f4da1033618430c4b0d93ed0b6bd8fab1f9215f",
+  "result.json": "c682e8f0cf290e9af32db6e98dfc5869d5820d7cf94faf9f3c68837a0d546c17",
+  "traces/trial__AccomplishedAlchemist_1526772_d8b0_gi1526772.json": "84fba6f527a500d7515b393f00c3b921c9ce626e169600f850a8c842ed3bbaea",
+  "wins/trial__AccomplishedAlchemist_1526772_d8b0.units": "0d6c1673ddb489f733e34d3033cb8056a92f3d517030e0f11e502f0b9acdab24",
+  "wins/trial__AccomplishedAlchemist_1526772_d8b0.wins": "9858f91e7bd6d32f3e2645cd0e80886a40b2ab5545f656f0d6098180c685a983"
+}
