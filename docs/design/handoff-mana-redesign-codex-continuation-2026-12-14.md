@@ -86,8 +86,8 @@ active goal supplies ongoing continuations.
   Fluctuator gi17 improves at both depths; no shared completed game worsens.
   This is not a play-settings or uncapped completeness verdict.
 - `python3 scripts/check_references_safe.py` passed across 148 worktrees
-  earlier in this continuation. Run it again at session close. No references
-  have been touched.
+  earlier in this continuation and again at 04:42 UTC after this handoff was
+  committed. No references have been touched.
 
 ## Next actions
 
