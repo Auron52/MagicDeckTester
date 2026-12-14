@@ -79,6 +79,8 @@ int EnchantedEveningDuel::DefenderPermanentValue(const GameState& s, int owner, 
 //   driver's damage step finds blockers by card number. A threatened blocking Grove may be sacrificed for its tutor.
 //  AFTER ATTACKERS: a non-attacking creature of the active side whose leaving changes an attacker's power or toughness
 //   (a lord) may be exiled by the Wave before blocks (the existing joint Wave + block search then sees the new board).
+//  BEGIN COMBAT: the Wave may exile Emrakul or Kalonian Hydra before attackers are declared and their attack triggers
+//   are created. Other creatures wait for the more informative after-attackers window.
 // NOT HERE (stated, defaults taken): a response to an ETB TRIGGER or an ACTIVATED ability needs a window the engine
 // does not open (WP10a opens five: begin-combat, after attackers / blockers, end step, after cast); Force of Vigor's
 // end-step pitch and its declare-attackers / cycle casts are the existing Force windows (duel-fov-audit.md section 7);
