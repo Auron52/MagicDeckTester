@@ -128,6 +128,19 @@ were retargeted to v3 FULL_PASS; the comparator had zero children during its
 paused atomic script update. No failed gate was bypassed; production source and
 engine reuse SHA are unchanged.
 
+Root v3 focused verdict (04:44 UTC): **85/85 cases, 4514/4514 assertions
+PASS**, including a nonzero native fold, fewer crossings, exact complete-outcome
+sets and retained-script replay. Official test build passed. New immutable test
+SHA `0ab698849dc5a21db35dc2d534f3c17c784d86dd47cc180087f551d5acac00e5`;
+fixture SHA `0b858acf2e1f55a3de96c335b36dd86746ba1852cc8daf498478a3a16953f70f`.
+Full units are RUNNING (test PID **4040082**, time parent **4040078**); no full
+verdict yet. Observed peak so far 892124 KiB; use final time-v log for final peak.
+Source freeze remains active. After FULL_PASS + DONE rc=0 and hash inspection,
+run prepared `rb/codex-viewer-runtime.py` in one slot/cap2 (pinned npm ci, real
+engine protocol, JSDOM; no server), then the native OFF/baseline/ON and exact
+run-order diagnostics. Both paired scripts now use exclusive STARTED markers,
+explicit FAILED statuses and immutable binary provenance; neither has launched.
+
 Combined-proof audit also includes `Plan::main_preparation`,
 `Plan::upkeep_responses`, `Plan::land_exile_number`, and Action fields
 `rec_main_preparation`, `land_exile_number`, `cast_card_number`,
