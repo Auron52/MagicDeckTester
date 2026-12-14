@@ -2,6 +2,8 @@
 
 ## Current owner and CMC scout — 2026-12-14 17:06 UTC
 
+Orchard blocker review: [completed quality/census and next repair](orchard-recovery-blockers-20261214-codex.md).
+
 Codex `/root` owns the active objective and retains this turn. CMC Burn is the
 current artifact priority. Orchard remains blocked by measured quality and
 branching failures; the retired H/S lane must not restart. Broad and combined
