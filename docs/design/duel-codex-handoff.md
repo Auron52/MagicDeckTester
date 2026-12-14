@@ -1312,3 +1312,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   new clean cast-trigger worktree. Every untracked or modified reference is protected by origin or the autosave
   branch. At this checkpoint the K run was live (K4 985/1199, K8 1198/1199, K1 0), Telepathy agreement was
   18 TP / 16 NO, and the combined-tree Telepathy Release build had reached 161/521 objects.
+
+## 72. Codex continuation (2026-12-14 15:26 UTC)
+
+* **The final S1 D300 manifest and strict verifier are prepared, not run.**
+  `build/scratch/duel/s1final/make_manifest300.py` selects 15 fixed one-game K4 configurations for each of the
+  20 opponent decks from `nckK/ab/manifest2.json`, spread every fourth sorted source game; it never selects by
+  completion order. `manifest300.json` has exactly 300 distinct matchup/seed tuples and matches its 300 source
+  configurations field for field apart from job names. The source manifest SHA-256 is
+  `d8e373d386ca97fc94d30a87a7e1ade36eb0acaa0f0ee29565e8297b89d9a49e`. A separate read-only preflight
+  matched seed and game-index fields for the 251 selected K4 jobs that already have `[duel]` rows.
+  `s1final/verify300.py` requires both arm markers, exact 300 `.wins` and deterministic `[duel]` coverage, then
+  byte-equal outcomes and fields; `py_compile` passed and an absent-batch preflight was correctly rejected.
+  **No S1 final candidate or 300-duel run has been launched.** Source-pinned exact-binary provenance, the one-big-run
+  lock, and the final S1 code package still need to be supplied before this gate can decide landing.
+* The K broad probe watcher and its PGO-build parent are live. At 986 completed K4 games, a partial planner run
+  selected 85/100 distinct states across the 17 decks with any completed K4 jobs; the three missing decks
+  (Landfall, Merfolk Turns, Snow) had zero completed K4 jobs at that moment. Its final planner still refuses
+  incomplete K4 coverage. K4 later reached 994/1199, K8 remained 1198/1199, K1 0. Telepathy agreement remained
+  18 TP / 16 NO; the combined-tree Release build reached 183/521 objects. No terminal gate verdict changed.
