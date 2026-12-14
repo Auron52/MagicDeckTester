@@ -1165,3 +1165,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   The required second scan completed at 14:16 UTC and passed across **110 checkouts/worktrees**: every untracked or
   modified reference is on origin or the autosave branch. Primary unrelated `test/ref_bench.json` and scratch text
   files remain untouched.
+
+## 63. Codex continuation (2026-12-14 14:22 UTC)
+
+* **S1 upkeep point is staged, not landed.** `wip/duel-s1-upkeep` at `6915bfd94` in the new persistent worktree
+  `.claude/worktrees/duel-s1-upkeep` builds on the exact hook-migration commit `a772b5c32`. `PrioritySite::Kind`
+  distinguishes a legacy window from the new upkeep point; `GameEngine::UpkeepTail` opens upkeep priority after its
+  triggers resolve and before the draw. The three in-process/emulated/split callbacks return an empty menu for that
+  kind, so the split sends no new wire request. Duel real-turn hook installation now covers the new point even when
+  the responder named no legacy window; the legacy mask and scorer setup remain conditional. A WP10 unit recorder
+  asserts four upkeep points on four real Stompy turns, at `Step::Upkeep`, and the original no-op-hook state identity.
+  `git diff --check` passed and the branch is clean/pushed. This is a pending WIP: it has **not compiled** and does
+  not implement the other S1 priority points or menus.
+* `s1upkeep/after_parent.sh` is live as PID 725939. It waits for `s1priority/ALL.DONE`, checks the pinned
+  `6915bfd94` source and clean `src`/`test`, then queues Release `mtg`/`mtg-test` and full units in the small lane.
+  It writes `{build,units}.DONE`, `ALL.DONE` or `STOPPED`. Shell syntax passed. The parent migration gate remains
+  queued; no result should be inferred from this watcher.
+* The earlier S1 precheck Release build had reached 501/516 objects. Telepathy agreement had 18 TP and 13 NO jobs;
+  K4 had 853/1199 and K8 remained 1198/1199. The 111-worktree reference safety scan was started after the new
+  worktree was created and must be checked before closing.
