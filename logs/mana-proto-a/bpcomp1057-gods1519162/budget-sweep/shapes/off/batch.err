@@ -1,0 +1,355 @@
+box_lane: 07:12 running on 1 slot(s), MTG_RSS_CAP_GB=8: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1 --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/gods-shapes/off/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/gods-shapes/off/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] off__Gods_1519162_b20 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Gods
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=8.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[p16] k=decks/Gods/Gods.profile.json s=1519162 T1 sm=0 used=11712 limit=18000 cd=5 n=6 | H1:4/0/0/1/5 H2:21/0/0/1/6 H3:81/0/0/1/6 H4:811/0/0/1/6 H5:10795/0/0/1/6 H1:1614/1610/0/1/8
+[p17] j=off__Gods_1519162_b20 s=1519162 T1 sm=0 h=6558268f034d95e1 | H1:394368,5,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H2:1204768,22,17,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,21,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H3:5187087,80,58,0,0,0,7,0,7,0,0,5,5,0,0,0,0,0,0,0,0,75,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H4:58463928,683,603,0,0,5,17,0,17,0,0,15,15,0,6,0,0,0,0,0,0,495,307,0,0,0,0,0,0,0,0,0,0,0,9,0,0,0,0,0,0,0 H5:641341252,684,1,0,0,2,276,2,270,0,6,58,58,0,28,5420,0,0,0,0,0,5116,3852,0,0,0,0,0,0,0,0,0,0,0,1827,0,0,0,0,0,0,0 H1:64084919,5,4,204,0,0,0,0,0,0,0,0,0,0,0,0,4,0,647,0,0,4,0,0,619,203,141,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 Z0:17713,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+[p16] k=decks/Gods/Gods.profile.json s=1519162 T2 sm=0 used=30552 limit=18000 cd=5 n=5 | H1:5/0/0/1/6 H2:5/0/0/1/6 H3:48/0/0/1/6 H4:1357/0/0/1/6 H5:29137/0/0/1/7
+[p17] j=off__Gods_1519162_b20 s=1519162 T2 sm=0 h=365c85d53b3b33ff | H1:218104,6,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H2:140116,6,0,0,0,1,4,1,4,0,0,1,1,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H3:4177681,26,16,0,0,2,5,2,5,0,0,2,1,1,1,0,0,0,0,0,0,20,28,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H4:35684403,951,793,0,0,2,78,2,78,0,0,9,1,8,3,14,0,0,0,0,0,658,482,0,0,0,0,0,0,4,0,0,0,0,213,0,0,0,0,0,0,0 H5:3017479694,2327,1,0,0,2,569,2,568,0,1,214,76,3,16,13254,0,0,0,0,0,16374,5514,0,0,0,0,0,0,7,0,0,0,0,7242,0,0,0,0,0,0,0 Z0:180793,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+[p16] k=decks/Gods/Gods.profile.json s=1519162 T3 sm=0 used=12753 limit=18000 cd=4 n=6 | H1:11/0/0/1/6 H2:11/0/0/1/7 H3:11/0/0/1/6 H4:3281/0/0/1/7 H1:1464/1453/0/1/9 H2:7975/7782/0/1/8
+[p17] j=off__Gods_1519162_b20 s=1519162 T3 sm=0 h=b6c9479239172ee9 | H1:924475,9,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0 H2:359392,9,0,0,0,1,7,1,7,0,0,1,1,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0 H3:237180,9,0,0,0,2,6,2,6,0,0,1,1,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0 H4:112837381,246,1,0,0,1,188,1,187,0,1,16,1,10,3,789,0,0,0,0,0,829,1838,0,0,0,0,0,0,33,0,0,0,0,581,0,0,0,0,0,0,0 H1:41146061,9,8,249,47,0,0,0,0,0,0,0,0,0,0,0,8,0,535,0,0,7,0,0,495,369,54,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0 H2:185830691,142,133,1558,396,0,0,0,0,0,0,1,1,0,0,0,83,0,2785,0,0,100,14,0,2511,1725,736,0,0,79,0,0,0,0,25,0,0,0,0,0,0,0 Z0:84240,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+[p16] k=decks/Gods/Gods.profile.json s=1519162 T4 sm=0 used=388 limit=18000 cd=4 n=4 | H1:32/0/0/1/7 H2:33/0/0/1/7 H3:36/0/0/1/7 H4:287/0/0/1/7
+[p17] j=off__Gods_1519162_b20 s=1519162 T4 sm=0 h=d5fad949056582cb | H1:820036,33,32,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,18,14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H2:704147,34,1,0,0,1,30,1,30,0,0,1,1,0,0,0,0,0,0,0,0,19,14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H3:818594,35,1,0,0,1,30,1,30,0,0,1,1,0,0,1,0,0,0,0,0,21,15,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 H4:26453740,46,1,0,0,0,13,0,13,0,0,11,2,2,0,76,0,0,0,0,0,128,159,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 Z0:17483,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/7M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=8 win_stores=2 nowin_stores=807 widened=164 full_refusals=0
+[game-line-cache] win_hits=15 nowin_hits=1222 stores=986 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=337 cur_hits=166 prev_hits=24
+[rollout-game-cache] lookups=95 hits=0 win_hits=0 stores=335 full_refusals=0
+[enum-memo] hits=0 misses=2014 clears=0
+[bp-shapes] == turn: 11 keys, 12243 applies
+[bp-shapes] turn         6807  T6 d1
+[bp-shapes] turn         3961  T5 d1
+[bp-shapes] turn          481  T5 d2
+[bp-shapes] turn          381  T4 d2
+[bp-shapes] turn          357  T4 d1
+[bp-shapes] turn          131  T7 d1
+[bp-shapes] turn           79  T4 d3
+[bp-shapes] turn           28  T6 d2
+[bp-shapes] turn            6  T3 d1
+[bp-shapes] turn            6  T3 d2
+[bp-shapes] turn            6  T3 d3
+[bp-shapes] == fresh: 18 keys, 9775 applies
+[bp-shapes] fresh         3498  T6 d1 dup-state
+[bp-shapes] fresh         2087  T6 d1 fresh
+[bp-shapes] fresh         1852  T5 d1 fresh
+[bp-shapes] fresh         1180  T5 d1 dup-state
+[bp-shapes] fresh          278  T5 d2 fresh
+[bp-shapes] fresh          255  T4 d2 fresh
+[bp-shapes] fresh          216  T4 d1 fresh
+[bp-shapes] fresh           86  T4 d1 dup-state
+[bp-shapes] fresh           75  T4 d3 fresh
+[bp-shapes] fresh           69  T4 d2 dup-state
+[bp-shapes] fresh           69  T5 d2 dup-state
+[bp-shapes] fresh           51  T7 d1 dup-state
+[bp-shapes] fresh           33  T7 d1 fresh
+[bp-shapes] fresh            9  T6 d2 dup-state
+[bp-shapes] fresh            5  T6 d2 fresh
+[bp-shapes] fresh            4  T3 d3 fresh
+[bp-shapes] fresh            4  T3 d2 fresh
+[bp-shapes] fresh            4  T3 d1 fresh
+[bp-shapes] == node: 10 keys, 22524 applies
+[bp-shapes] node         6807  T6 d1 NOWIN
+[bp-shapes] node         6807  T6 d1 NOWIN G=0 add<=0 S- M- B- A- ME- hl=0
+[bp-shapes] node         3961  T5 d1 NOWIN
+[bp-shapes] node         3961  T5 d1 NOWIN G=0 add<=0 S- M- B- A- ME- hl=0
+[bp-shapes] node          357  T4 d1 NOWIN
+[bp-shapes] node          357  T4 d1 NOWIN G=0 add<=0 S- M- B- A- ME- hl=0
+[bp-shapes] node          131  T7 d1 NOWIN
+[bp-shapes] node          131  T7 d1 NOWIN G=0 add<=0 S- M- B- A- ME- hl=0
+[bp-shapes] node            6  T3 d1 NOWIN
+[bp-shapes] node            6  T3 d1 NOWIN G=0 add<=0 S- M- B- A- ME- hl=0
+[bp-shapes] == rank: 88 keys, 12243 applies
+[bp-shapes] rank         1730  T6 d1 rank0 at0
+[bp-shapes] rank         1656  T5 d1 rank0 at0
+[bp-shapes] rank         1385  T6 d1 rank30 at0
+[bp-shapes] rank          975  T5 d1 rank30 at0
+[bp-shapes] rank          584  T6 d1 rank1 at0
+[bp-shapes] rank          529  T6 d1 rank0 at1
+[bp-shapes] rank          465  T5 d1 rank1 at0
+[bp-shapes] rank          349  T6 d1 rank2 at0
+[bp-shapes] rank          256  T6 d1 rank3 at0
+[bp-shapes] rank          246  T5 d2 rank0 at0
+[bp-shapes] rank          227  T5 d1 rank0 at1
+[bp-shapes] rank          211  T5 d1 rank2 at0
+[bp-shapes] rank          178  T4 d2 rank0 at0
+[bp-shapes] rank          158  T4 d1 rank0 at0
+[bp-shapes] rank          148  T6 d1 rank4 at0
+[bp-shapes] rank          139  T5 d2 rank30 at0
+[bp-shapes] rank          131  T4 d2 rank30 at0
+[bp-shapes] rank          122  T5 d1 rank3 at0
+[bp-shapes] rank          118  T4 d1 rank30 at0
+[bp-shapes] rank          113  T6 d1 rank5 at0
+[bp-shapes] rank           98  T6 d1 rank6 at0
+[bp-shapes] rank           95  T6 d1 rank15 at0
+[bp-shapes] rank           95  T6 d1 rank17 at0
+[bp-shapes] rank           95  T6 d1 rank16 at0
+[bp-shapes] rank           95  T6 d1 rank12 at0
+[bp-shapes] rank           95  T6 d1 rank14 at0
+[bp-shapes] rank           95  T6 d1 rank13 at0
+[bp-shapes] rank           95  T6 d1 rank10 at0
+[bp-shapes] rank           95  T6 d1 rank11 at0
+[bp-shapes] rank           95  T6 d1 rank19 at0
+[bp-shapes] rank           95  T6 d1 rank18 at0
+[bp-shapes] rank           95  T6 d1 rank9 at0
+[bp-shapes] rank           95  T6 d1 rank8 at0
+[bp-shapes] rank           95  T6 d1 rank7 at0
+[bp-shapes] rank           91  T5 d1 rank4 at0
+[bp-shapes] rank           77  T5 d1 rank5 at0
+[bp-shapes] rank           63  T5 d1 rank6 at0
+[bp-shapes] rank           55  T5 d1 rank7 at0
+[bp-shapes] rank           54  T5 d2 rank1 at0
+[bp-shapes] rank           50  T4 d2 rank1 at0
+[bp-shapes] rank           49  T4 d1 rank1 at0
+[bp-shapes] rank           48  T7 d1 rank0 at0
+[bp-shapes] rank           38  T6 d1 rank27 at0
+[bp-shapes] rank           38  T6 d1 rank26 at0
+[bp-shapes] rank           38  T6 d1 rank25 at0
+[bp-shapes] rank           38  T6 d1 rank24 at0
+[bp-shapes] rank           38  T6 d1 rank23 at0
+[bp-shapes] rank           38  T6 d1 rank22 at0
+[bp-shapes] rank           38  T6 d1 rank21 at0
+[bp-shapes] rank           38  T6 d1 rank20 at0
+[bp-shapes] rank           38  T6 d1 rank28 at0
+[bp-shapes] rank           38  T6 d1 rank29 at0
+[bp-shapes] rank           36  T4 d3 rank0 at0
+[bp-shapes] rank           33  T7 d1 rank0 at1
+[bp-shapes] rank           32  T4 d3 rank30 at0
+[bp-shapes] rank           29  T7 d1 rank30 at0
+[bp-shapes] rank           28  T5 d2 rank0 at1
+[bp-shapes] rank           15  T4 d1 rank0 at1
+[bp-shapes] rank           14  T6 d2 rank0 at0
+[bp-shapes] rank           13  T7 d1 rank1 at0
+[bp-shapes] rank           11  T5 d2 rank2 at0
+[bp-shapes] rank           11  T5 d1 rank8 at0
+[bp-shapes] rank           11  T4 d3 rank1 at0
+[bp-shapes] rank           10  T4 d2 rank0 at1
+[bp-shapes] rank           10  T4 d1 rank2 at0
+[bp-shapes] rank            7  T6 d2 rank0 at1
+[bp-shapes] rank            7  T6 d2 rank30 at0
+[bp-shapes] rank            7  T4 d2 rank2 at0
+[bp-shapes] rank            4  T4 d1 rank3 at0
+[bp-shapes] rank            4  T3 d3 rank0 at0
+[bp-shapes] rank            4  T3 d2 rank0 at0
+[bp-shapes] rank            4  T3 d1 rank0 at0
+[bp-shapes] rank            3  T5 d2 rank3 at0
+[bp-shapes] rank            3  T4 d2 rank3 at0
+[bp-shapes] rank            3  T4 d1 rank4 at0
+[bp-shapes] rank            2  T7 d1 rank2 at0
+[bp-shapes] rank            2  T7 d1 rank3 at0
+[bp-shapes] rank            2  T7 d1 rank4 at0
+[bp-shapes] rank            2  T5 d1 rank30 at1
+[bp-shapes] rank            2  T5 d1 rank3 at1
+[bp-shapes] rank            2  T5 d1 rank2 at1
+[bp-shapes] rank            2  T5 d1 rank1 at1
+[bp-shapes] rank            2  T4 d2 rank4 at0
+[bp-shapes] rank            2  T3 d3 rank30 at0
+[bp-shapes] rank            2  T3 d2 rank30 at0
+[bp-shapes] rank            2  T3 d1 rank30 at0
+[bp-shapes] rank            1  T7 d1 rank1 at1
+[bp-shapes] rank            1  T7 d1 rank30 at1
+[bp-shapes] == base: 479 keys, 12243 applies
+[bp-shapes] base          496  T6 d1 land=- [Life from the Loam>L53,]
+[bp-shapes] base          483  T6 d1 land=- [k1:Faithless Looting,]
+[bp-shapes] base          386  T5 d1 land=- [Life from the Loam>L17,]
+[bp-shapes] base          301  T5 d1 land=- [Life from the Loam>L43,17,]
+[bp-shapes] base          259  T6 d1 land=- [Life from the Loam>L17,53,]
+[bp-shapes] base          234  T6 d1 land=Reflecting Pool [k1:Faithless Looting,]
+[bp-shapes] base          233  T5 d1 land=- [k1:Faithless Looting,]
+[bp-shapes] base          232  T5 d1 land=- [Life from the Loam>L43,]
+[bp-shapes] base          230  T6 d1 land=- [Life from the Loam>L43,53,]
+[bp-shapes] base          206  T6 d1 land=- [Life from the Loam>L17,]
+[bp-shapes] base          186  T5 d1 land=- [Life from the Loam>L53,]
+[bp-shapes] base          173  T5 d1 land=Reflecting Pool [k1:Faithless Looting,]
+[bp-shapes] base          160  T6 d1 land=City of Brass [k1:Faithless Looting,]
+[bp-shapes] base          157  T5 d1 land=- [Life from the Loam>L17,53,]
+[bp-shapes] base          148  T6 d1 land=Gemstone Mine [k1:Faithless Looting,]
+[bp-shapes] base          138  T5 d1 land=- [Life from the Loam>L43,17,53,]
+[bp-shapes] base          137  T5 d1 land=- [Life from the Loam>L43,53,]
+[bp-shapes] base          136  T6 d1 land=- [Life from the Loam>L43,]
+[bp-shapes] base          136  T6 d1 land=- [Life from the Loam>L43,17,53,]
+[bp-shapes] base          124  T5 d1 land=- [Life from the Loam>L42,17,]
+[bp-shapes] base          124  T5 d1 land=- [Life from the Loam>L42,]
+[bp-shapes] base          110  T5 d1 land=- [Life from the Loam>L42,43,]
+[bp-shapes] base          109  T5 d1 land=- [Life from the Loam>L42,43,17,]
+[bp-shapes] base          109  T6 d1 land=- [Life from the Loam>L43,17,]
+[bp-shapes] base          107  T6 d1 land=- [Life from the Loam>L42,53,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L17,53,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L53,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L53,5,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L53,5,6,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L5,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L5,6,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L43,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L43,53,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L43,53,5,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L43,5,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L43,5,6,]
+[bp-shapes] base          104  T5 d1 land=- [Faithless Looting,Life from the Loam>L,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L17,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L17,53,5,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L17,5,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L17,5,6,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L43,17,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L43,17,5,]
+[bp-shapes] base          104  T6 d1 land=- [Careful Study,Life from the Loam>L43,17,53,]
+[bp-shapes] base           88  T5 d1 land=- [Faithless Looting,]
+[bp-shapes] base           80  T6 d1 land=- [Life from the Loam>L42,]
+[bp-shapes] base           77  T6 d1 land=- [Life from the Loam>L42,43,53,]
+[bp-shapes] base           73  T5 d2 land=- [Life from the Loam>L17,]
+[bp-shapes] base           72  T5 d1 land=- [Faithless Looting,Life from the Loam>L43,]
+[bp-shapes] base           71  T5 d1 land=City of Brass [k1:Faithless Looting,]
+[bp-shapes] base           70  T5 d1 land=- [Life from the Loam>L42,53,]
+[bp-shapes] base           66  T6 d1 land=Reflecting Pool [Life from the Loam>L53,]
+[bp-shapes] base           66  T5 d1 land=Gemstone Mine [k1:Faithless Looting,]
+[bp-shapes] base           64  T6 d1 land=- [Life from the Loam>L42,17,]
+[bp-shapes] base           61  T6 d1 land=- [Life from the Loam>L42,17,53,]
+[bp-shapes] base           55  T6 d1 land=- [Life from the Loam>L42,43,]
+[bp-shapes] base           52  T5 d1 land=- [Life from the Loam>L42,17,53,]
+[bp-shapes] base           51  T6 d1 land=City of Brass [Life from the Loam>L53,]
+[bp-shapes] base           50  T5 d1 land=Reflecting Pool [Faithless Looting,Life from the Loam>L,]
+[bp-shapes] == slot: 667 keys, 12243 applies
+[bp-shapes] slot          433  T6 d1 land=- [k1:Faithless Looting,] @0
+[bp-shapes] slot          429  T6 d1 land=- [Life from the Loam>L53,] @0
+[bp-shapes] slot          358  T5 d1 land=- [Life from the Loam>L17,] @0
+[bp-shapes] slot          280  T5 d1 land=- [Life from the Loam>L43,17,] @0
+[bp-shapes] slot          238  T6 d1 land=- [Life from the Loam>L17,53,] @0
+[bp-shapes] slot          216  T5 d1 land=- [k1:Faithless Looting,] @0
+[bp-shapes] slot          211  T6 d1 land=Reflecting Pool [k1:Faithless Looting,] @0
+[bp-shapes] slot          206  T6 d1 land=- [Life from the Loam>L43,53,] @0
+[bp-shapes] slot          185  T5 d1 land=- [Life from the Loam>L43,] @0
+[bp-shapes] slot          182  T6 d1 land=- [Life from the Loam>L17,] @0
+[bp-shapes] slot          178  T5 d1 land=- [Life from the Loam>L53,] @0
+[bp-shapes] slot          165  T5 d1 land=Reflecting Pool [k1:Faithless Looting,] @0
+[bp-shapes] slot          154  T5 d1 land=- [Life from the Loam>L17,53,] @0
+[bp-shapes] slot          147  T6 d1 land=City of Brass [k1:Faithless Looting,] @0
+[bp-shapes] slot          135  T5 d1 land=- [Life from the Loam>L43,17,53,] @0
+[bp-shapes] slot          133  T6 d1 land=Gemstone Mine [k1:Faithless Looting,] @0
+[bp-shapes] slot          129  T5 d1 land=- [Life from the Loam>L43,53,] @0
+[bp-shapes] slot          128  T6 d1 land=- [Life from the Loam>L43,17,53,] @0
+[bp-shapes] slot          124  T5 d1 land=- [Life from the Loam>L42,17,] @0
+[bp-shapes] slot          120  T5 d1 land=- [Life from the Loam>L42,] @0
+[bp-shapes] slot          112  T6 d1 land=- [Life from the Loam>L43,] @0
+[bp-shapes] slot          109  T5 d1 land=- [Life from the Loam>L42,43,17,] @0
+[bp-shapes] slot          106  T5 d1 land=- [Life from the Loam>L42,43,] @0
+[bp-shapes] slot          102  T6 d1 land=- [Life from the Loam>L42,53,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L53,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L53,5,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L53,5,6,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L5,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L5,6,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L43,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L43,53,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L43,53,5,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L43,5,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L43,17,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L43,5,6,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L17,5,6,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L17,5,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L17,53,5,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L17,53,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L17,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L43,17,5,] @0
+[bp-shapes] slot          101  T6 d1 land=- [Careful Study,Life from the Loam>L43,17,53,] @0
+[bp-shapes] slot          100  T6 d1 land=- [Life from the Loam>L43,17,] @0
+[bp-shapes] slot           93  T5 d1 land=- [Faithless Looting,Life from the Loam>L,] @0
+[bp-shapes] slot           77  T5 d1 land=- [Faithless Looting,] @0
+[bp-shapes] slot           73  T6 d1 land=- [Life from the Loam>L42,43,53,] @0
+[bp-shapes] slot           73  T6 d1 land=- [Life from the Loam>L42,] @0
+[bp-shapes] slot           70  T5 d1 land=- [Life from the Loam>L42,53,] @0
+[bp-shapes] slot           69  T5 d1 land=City of Brass [k1:Faithless Looting,] @0
+[bp-shapes] slot           67  T5 d2 land=- [Life from the Loam>L17,] @0
+[bp-shapes] slot           67  T6 d1 land=- [Life from the Loam>L53,] @1
+[bp-shapes] slot           66  T5 d1 land=Gemstone Mine [k1:Faithless Looting,] @0
+[bp-shapes] slot           65  T5 d1 land=- [Faithless Looting,Life from the Loam>L43,] @0
+[bp-shapes] slot           61  T6 d1 land=- [Life from the Loam>L42,17,] @0
+[bp-shapes] slot           59  T6 d1 land=- [Life from the Loam>L42,17,53,] @0
+[bp-shapes] slot           52  T5 d1 land=- [Life from the Loam>L42,17,53,] @0
+[bp-shapes] slot           51  T6 d1 land=- [Life from the Loam>L42,43,] @0
+[bp-shapes] slot           50  T6 d1 land=- [k1:Faithless Looting,] @1
+[bp-shapes] slot           50  T6 d1 land=- [Life from the Loam>L53,k1:Faithless Looting,] @0
+[bp-shapes] == cont: 199 keys, 12243 applies
+[bp-shapes] cont         1736  T6 d1 []
+[bp-shapes] cont         1679  T5 d1 []
+[bp-shapes] cont          483  T5 d1 [k4:Gemstone Mine,]
+[bp-shapes] cont          439  T6 d1 [k1:Faithless Looting,]
+[bp-shapes] cont          415  T6 d1 [k4:Tendo Ice Bridge,]
+[bp-shapes] cont          390  T5 d1 [k4:Reflecting Pool,]
+[bp-shapes] cont          281  T6 d1 [k4:Reflecting Pool,]
+[bp-shapes] cont          270  T6 d1 [k4:Gemstone Mine,]
+[bp-shapes] cont          267  T5 d1 [k4:Tendo Ice Bridge,]
+[bp-shapes] cont          255  T6 d1 [k1:Faithless Looting,k4:Reflecting Pool,]
+[bp-shapes] cont          245  T5 d2 []
+[bp-shapes] cont          178  T4 d2 []
+[bp-shapes] cont          168  T5 d1 [k1:Faithless Looting,k4:Reflecting Pool,]
+[bp-shapes] cont          158  T4 d1 []
+[bp-shapes] cont          146  T6 d1 [k1:Faithless Looting,k4:Tendo Ice Bridge,]
+[bp-shapes] cont          133  T6 d1 [Life from the Loam>L,]
+[bp-shapes] cont          133  T6 d1 [Life from the Loam>L53,]
+[bp-shapes] cont          133  T6 d1 [k1:Faithless Looting,k4:Gemstone Mine,]
+[bp-shapes] cont          125  T5 d1 [k1:Faithless Looting,k4:Gemstone Mine,]
+[bp-shapes] cont          111  T5 d1 [k1:Faithless Looting,]
+[bp-shapes] cont          108  T6 d1 [k1:Faithless Looting,k4:City of Brass,]
+[bp-shapes] cont          103  T6 d1 [Life from the Loam>L43,53,]
+[bp-shapes] cont          103  T6 d1 [Life from the Loam>L43,]
+[bp-shapes] cont          101  T6 d1 [Life from the Loam>L17,]
+[bp-shapes] cont          101  T6 d1 [Life from the Loam>L17,53,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L17,53,5,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L43,5,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L43,53,5,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L43,5,6,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L43,17,53,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L43,17,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L43,17,5,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L5,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L17,5,6,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L5,6,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L53,5,6,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L17,5,]
+[bp-shapes] cont           95  T6 d1 [Life from the Loam>L53,5,]
+[bp-shapes] cont           79  T5 d1 [Life from the Loam>L,]
+[bp-shapes] cont           77  T6 d1 [Careful Study,]
+[bp-shapes] cont           73  T5 d2 [k4:Gemstone Mine,]
+[bp-shapes] cont           73  T4 d2 [k4:Gemstone Mine,]
+[bp-shapes] cont           72  T5 d1 [Life from the Loam>L43,]
+[bp-shapes] cont           68  T5 d2 [k4:Reflecting Pool,]
+[bp-shapes] cont           61  T4 d1 [k4:Gemstone Mine,]
+[bp-shapes] cont           50  T6 d1 [Careful Study,k4:Reflecting Pool,]
+[bp-shapes] cont           46  T4 d2 [k4:Reflecting Pool,]
+[bp-shapes] cont           44  T7 d1 []
+[bp-shapes] cont           42  T7 d1 [k1:Faithless Looting,]
+[bp-shapes] cont           40  T5 d1 [Life from the Loam>L53,]
+[bp-shapes] cont           40  T5 d1 [Life from the Loam>L43,53,]
+[bp-shapes] cont           40  T5 d1 [Life from the Loam>L43,17,]
+[bp-shapes] cont           40  T5 d1 [Life from the Loam>L43,17,53,]
+[bp-shapes] cont           40  T5 d1 [Life from the Loam>L17,]
+[bp-shapes] cont           40  T5 d1 [Life from the Loam>L17,53,]
+[bp-shapes] cont           36  T6 d1 [Careful Study,k4:Gemstone Mine,]
+[bp-shapes] cont           36  T4 d3 []
+[bp-shapes] cont           34  T5 d1 [Magus of the Bazaar,k4:Reflecting Pool,]
+[bp-shapes] cont           34  T4 d1 [k4:Reflecting Pool,]
+[bp-shapes] cont           34  T5 d1 [Careful Study,]
+[bp-shapes] cont           32  T5 d1 [Magus of the Bazaar,k4:Tendo Ice Bridge,]
+[bp-shapes] cont           32  T5 d1 [Magus of the Bazaar,k4:Gemstone Mine,]
+[bp-shapes] cont           31  T6 d1 [Life from the Loam>L53,k4:Reflecting Pool,]
+[bp-shapes] cont           31  T5 d2 [k4:Tendo Ice Bridge,]
+[bp-shapes] cont           31  T6 d1 [Life from the Loam>L,k4:Reflecting Pool,]
+[bp-shapes] cont           30  T5 d1 [k1:Faithless Looting,k4:City of Brass,]
+[bp-shapes] cont           29  T5 d1 [Life from the Loam>L,k4:Gemstone Mine,]
+[bp-shapes] cont           29  T4 d1 [Magus of the Bazaar,]
+[bp-shapes] cont           28  T6 d1 [Life from the Loam>L53,k4:City of Brass,]
+[bp-shapes] cont           28  T6 d1 [Life from the Loam>L,k4:City of Brass,]
+[bp-shapes] cont           26  T5 d1 [Life from the Loam>L43,k4:Gemstone Mine,]
+[bp-shapes] cont           26  T5 d1 [k1:Faithless Looting,k4:Tendo Ice Bridge,]
+[bp-shapes] cont           24  T4 d2 [Magus of the Bazaar,]
+[bp-shapes] cont           22  T5 d2 [k1:Faithless Looting,k4:Reflecting Pool,]
+[bp-shapes] cont           22  T6 d1 [Careful Study,k4:Tendo Ice Bridge,]
+[bp-shapes] cont           21  T6 d1 [Life from the Loam>L17,53,k4:City of Brass,]
+[bp-shapes] cont           21  T6 d1 [Life from the Loam>L43,k4:City of Brass,]
+[bp-shapes] cont           21  T6 d1 [Life from the Loam>L17,k4:City of Brass,]
+[bp-shapes] cont           21  T4 d3 [k4:Gemstone Mine,]
+[bp-shapes] cont           21  T6 d1 [Life from the Loam>L43,53,k4:Reflecting Pool,]
+[solve-memo] hits=753 misses=2872 clears=0
+[leaf-eval] published=1897 ties=1521 flips=1 life-equal-ties=1520

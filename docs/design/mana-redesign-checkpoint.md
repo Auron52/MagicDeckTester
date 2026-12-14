@@ -546,6 +546,12 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   lines are at T5 or T7, depth 1; none is T3 H4. This after-apply dump does
   not identify the compound work behind T3 H4's 12,761 extra units. Exact
   receipts: `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/devseq/dump-on20/`.
+- **Gods breakpoint wave shapes (2026-12-14 ~07:15 UTC):** frozen candidate
+  off/on 20 ms pair with `MTG_BP_WAVE_SHAPES=1` preserves T7/T8, digests and
+  units. Whole-game wave applies rise 12,243→19,663; T3 d3 rises 6→12 and
+  neither arm has T3 d4 applies. Shapes are by node, not by hybrid pass, so
+  they do not isolate T3 H4's extra wave work. Exact receipts:
+  `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/shapes/`.
 - **Jumbo/Niv play-budget sweep complete (2026-12-14 ~05:39 UTC):** 24 one-game
   i137 jobs cover four known later A seeds, both arms, explicit 20/40/80 ms;
   every 20 ms win/digest/unit receipt matches its published population and

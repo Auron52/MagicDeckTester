@@ -40,6 +40,10 @@ live-job lists and next actions.
   composite entries occur at T5/T7 depth 1, with none in T3 H4; the dump
   does not identify the H4 compound origin. Receipts and classification:
   `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/devseq/dump-on20/`.
+- A matched print-only wave-shape replay preserves the off T7 / on T8
+  outcomes and units. Whole-game wave applies rise 12,243→19,663, but
+  the node-level counts cannot isolate the T3 H4 pass. Receipts:
+  `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/shapes/`.
 
 **Next:** finish and archive the six Alchemist d8/b0 replays, recheck the
 strict adoption gates, and present the evidence to the user. The pooled

@@ -120,3 +120,10 @@ the digest and 79,930 units. Its 41 after-apply composite dump lines occur
 only at T5 and T7, depth 1; none occurs in T3 H4. This dump therefore does
 not identify the compound work responsible for H4's increase. The exact
 receipts and classification are in its `report.md`.
+
+`budget-sweep/shapes/` repeats the same off/on pair with print-only
+`MTG_BP_WAVE_SHAPES=1`. Both outcomes, digests and units match the controls.
+The whole-game wave applies rise 12,243→19,663, including T3 d3 6→12;
+neither run has T3 d4 applies. These node-level shapes are not indexed by
+the P16 H4 pass, which explores future turns, so they still do not establish
+the exact compound slot behind the H4 increase. See its `report.md`.

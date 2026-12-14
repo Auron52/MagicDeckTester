@@ -102,6 +102,10 @@ The [after-apply composite dump](../../logs/mana-proto-a/bpcomp1057-gods1519162/
 preserves the failing outcome but records 41 composite candidates only at
 turns 5 and 7, depth 1. It does not establish an exact turn-3 H4 origin or a
 safe pruning rule.
+The [wave-shape replay](../../logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/shapes/report.md)
+also preserves the on/off outcomes. Whole-game breakpoint-wave applies grow
+from 12,243 to 19,663, but its node-level counters do not isolate the
+turn-three H4 pass.
 
 ## CPU and decision path
 
