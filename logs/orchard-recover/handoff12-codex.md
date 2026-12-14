@@ -1,0 +1,142 @@
+# H/S Orchard recovery: live continuity checkpoint12, 2026-12-14 03:15 UTC
+
+UNFINISHED. Owner `/root/orchard_hinata_stuffy_2` remains active on the SAME
+objective as handoff11. Exclusive tree
+`/workspaces/MagicDeckTester/.claude/worktrees/orchard-recover-claude`, branch
+`wip/orchard-recover-claude`. Parent `/root` owns Triple/integration; sibling
+`/root/orchard_creature_giving` owns CG. Do not edit those trees or PRIMARY.
+Read handoff11 FULLY for inherited evidence and downstream commands; this file
+supersedes its live IDs, source-freeze status and proof claims. Tracked main
+ledger: `docs/design/orchard-deck-slowdown-recovery.md`.
+
+Objective: recover every slower searched game at d8/budget0, each deck held-out
+net <=0 (games AND turn sum; +1 is not neutral), target zero extra search branches
+versus pre-Coin. No GT acceptance hides a regression. Sound folds ON; lossy and
+new greedy payer-prefix trials OFF/user-owned. No generators or scope creep.
+Concrete Codex goal is active; do not complete it on a handoff/running job.
+
+## Continuity guarantees and live waiters
+
+Owner timer cell6 checks every30min, separate2h reminder cell9; both verified
+live. Inherited b17 waiter cell10/session10047 remains live. Detached queue
+per-stage waiter cell32/session97198 is verified live; combined final-PID waiter
+cell20/session34985 also exists. Use literal IDs: cross-exec store/load was not
+shared. Shared same-type standby `/root/continuity_backup` reverified access and
+all owners active at03:04UTC; latest standby recurring30min/2h timer cell70.
+No recursive backup spawn (four-slot team). Keep one active owner.
+
+Parent verified actual agent-interruption survival for detached
+`Popen(start_new_session=True, stdin=DEVNULL, stdout/stderr=file)` using a
+45second disposable process: it remained PPID1/selfSID/selfPGID and wrote DONE
+following standby interruption. This does NOT prove closed-host/conversation
+wakeup or continuation. Keep the active turn open with live waiters. Interrupting
+an agent can terminate tool-attached foreground queues; never interrupt a
+running user simulation to transfer ownership.
+
+## Exact processes and queue admission
+
+S=`/workspaces/MagicDeckTester/build/scratch/claude-orchard`.
+Big lock `/workspaces/MagicDeckTester/build/scratch/claude_box.lock`.
+One big process; small jobs via box_lane <=2 slots. RSS18GiB/engine (never >20).
+Maximum CPU concurrency from nproc subject to actual memory safety.
+
+* Inherited b17 engine3596487, parent3593345, elapsed11h15 at03:14UTC,
+  `$S/mtg-b17 --batch $S/val/new_d8b0.json --threads 2 --game-log-dir
+  $S/val/newd8w`. Stdout `$S/val/new_d8b0.out`. Final Hinata g23 remains running;
+  completed HGg72 and smokeg22 bothT5. DO NOT CANCEL/DUPLICATE. Reserves2 small
+  slots. g23 is absent from newer b21 slower set.
+* Parent big-lock cost engine3962919, parent3962915, started02:15:51UTC,
+  elapsed58min22 at03:14, RSS~16GiB. Triple cost7 manifest,12workers. Parent
+  owns monitoring and next no-topgate diagnostic build. Do not touch.
+* CG frozen build18 shell3953777/Ninja3954270, paused by CG at parent's request
+  at145/426 for memory pressure; wrapper/waiters intact, compiler children done.
+  No current final unit verdict. CG controls resumption.
+* Detached H/S old-heldout shell3974924, PPID1/selfSID/selfPGID, WAITING.
+* Detached H/S build shell3974925, PPID1/selfSID/selfPGID, WAITING.
+  Their scripts `$S/codex22-{old-ho,build}.sh`, PID/status files, launcher stdout
+  `$S/codex22-{old-ho,build}-launcher.out`. DO NOT relaunch.
+
+Old owner attached queues3953692/session68963 and3959681/session89382 plus
+scanner3965478/session26757 died after explicit owner interruption. Exact audit
+found WAITING markers only, no child simulation/build. Replacement attached
+queues3973863/3973864 were replaced while still flock-only by the detached pair
+above. No simulation was canceled or duplicated. Parent confirmed this history.
+
+Build script was safely edited ONLY in unread tail: verified shell3974925
+fd255 byte308 immediately after `flock 9`, kept consumed prefix/inode and passed
+bash-n. `compile_jobs` now waits until one frontend PLUS2GiB reserve actually
+fits (no forced1 when computed0). Engine per-job4096MiB; unit1400MiB; nproc cap.
+Focused tests now explicitly include every-Reclamation in addition to prior four.
+
+CRITICAL SOURCE HOLD: `$S/codex22-source.hold` exists for required proof repair.
+After flock, if held, script RELEASES shared lock while reporting SOURCE_HOLD,
+waits, then rejoins flock when hold removed. Same PID/queue. Do not remove hold
+until reviewed common repair is ported/committed and source stamp updated.
+No unrelated owner's queue is blocked by H/S proof work.
+
+## Source and required soundness repair BEFORE final build
+
+Current source commit438c8a8cf, `HEAD:src`
+4b9bc33bf019fc60ee084e1c514bc2e516c880ad, PROVISIONAL. Latest tracked ledger
+checkpoint db2f83c1a; subsequent docs checkpoint may supersede it. Prior binaries
+immutable. Parent approved required CG381b350f9 body fix, ported as438c8a8cf:
+after retained-mana BankFoldTapAll and before EACH Reclamation untap, real
+Orchard sweep and stop on lethal, preserving final sweep. Without retainer this
+fixes missing legal two-tap Priest kill. Tests1/2 Reclamations N+1Spirits/T4win
+in executor+rollout and no backstop double mint. Runtime verification PENDING.
+
+Current default-ON Orchard route and tap-same-state folds have an identified
+proof gap. Final APD BoardsEqual alone does NOT prove equal intermediate BP
+menus; APD proof trials also pollute caller receipts beyond old BpChannels.
+Never claim zero route diagnostic mismatches proves soundness: its mismatch
+counter is not incremented. Parent agrees hardening required before nextfreeze.
+
+CG prepares shared patch; H/S independently audits/reviews/ports, no duplicate
+common source edits. Proposed conservative scope: ordinary top-level enumeration
+only, no APD/BP derivation/rollout or armed observers/requests, static and runtime
+noBP checks, scoped output receipts, real work counters remain charged. Each
+proof must start from same HandEntry seq; rejected/lethal early exits restore
+as well. Entry-neutral trigger queues do not guarantee exit-neutrality.
+No exhaustive generic APD-isolation guarantee claimed. Broader applicability
+needs its own complete prefix/context proof later.
+
+Audited missing channels sent CG/root: consumed M2-tail/PPS; APD last-dug and
+putback w/i; pbfan request/table/top/second; BP any/classon/latent9/trunc/epoch,
+basecanon/base-lens/dlen/searchonly/canon/devseq; HandEntry seq; Summit count and
+last avail/n/pinned/epoch; putback resolved w/i; bounded dies-counter LKI;
+cast mana-spent and dmgrx last-drain diagnostics; conservative paysac crack flag.
+Observers include dredge offer/singleton, Keranos/Loam/Harvest, convoke, line
+order, attach/bounce, put-bounce, incinerator, mana oracle, main setup, tutors'
+read witness and effect/payment frames. Existing ObservedResolutionContext at
+TS125080 and MainSetupForeignContext at69065 are guard checklists, not a complete
+new proof. Pending effect queues must restore on every exit. No new source
+patch for this repair yet. Remeasure savings/heldout after narrowing; prior
+arm's performance cannot be projected onto repaired source.
+
+## Memory, references, prepared downstream work
+
+Shared memory pressure severe: MemAvailable603MiB at03:09; swap heavily used.
+Own targeted write-inventory Python (~146MiBRSS) naturally failed ENOMEM; no
+runtime touched. Avoid broad/expensive scans until parent clears pressure.
+Reference scan rerun session87266/PID3973738 completedrc2 on transient
+maze-batch2 bad-tree-object. Immediate direct read-only HEAD/log/status recheck
+passed. Parent says defer retry, do not infer damage. No tree removed.
+Global check must pass before ONLY wrapper cleanup of orchard-verify:
+`bash scripts/safe_worktree_remove.sh /workspaces/MagicDeckTester/.claude/worktrees/orchard-verify-claude`.
+NEVER remove orchard-old: old heldout depends on it. Parent prior209-tree scan
+passed. Session-end reference safety still required.
+
+Prepared manifests/comparator unchanged from handoff11:
+`codex22-old-ho.json`10jobs4575games, `codex22-ho.json`40jobs18300games across
+base/pay/nr/ns, literal settings/IDs matched; compare_codex22.py strictly rejects
+partial/missing wins and prints candidate-minus-reference (positive slower),
+NW=max_turns+1. Outputs totals and every slower detail JSON. Candidate outputs
+not yet present. `codex22-census.json`90jobs pools same17Hinata+13Stuffy cases
+acrossbase/nr/ns; counters acrossallarms may need per-arm pooled process for
+attribution. `codex22-freeze.json` now explicitly provisional/source-hold.
+B21 d8 unique manifest19rows/16games with aliases; do not duplicate b17g23.
+Final slower set must be recomputed after new measurements. Build stages and
+all inherited b21 residual evidence are in handoff11/main ledger. Next actions:
+complete/review proof repair, refreeze/release source hold, current full units
+and PGO, paired heldout+census, every slower d8/b0, sound branch reduction until
+strict perdeck quality and zero-extra target are met. No GT accepted, no landing.
