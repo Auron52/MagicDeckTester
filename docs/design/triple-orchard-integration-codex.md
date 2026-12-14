@@ -35,3 +35,27 @@ resolved files were copied. No lock was removed.
 
 Root ownership timer4019788/observer4019892 and standby4095203/observer265 are
 verified live; goal remains active. No guarantee of closed-host continuation.
+
+## CG integration resolution (10:07 UTC)
+
+All six conflicted paths are resolved. The CG net patch retains H/S's cost pre-tap,
+reader/hold policy domains and route-arm control, plus CG capacity checks, default-OFF
+selected twin fold, guarded VERIFY/receipt restoration and CG23 foreign-context
+fast return. Identical Orchard-ID/interchangeability helpers have one definition.
+A prefix menu uses CG's validated single-face tags when present after FinalizeFoldTags;
+otherwise it uses H/S's per-face prefix canonicalizer. They never both filter one
+menu. Both diagnostic unfolded walks disable both canonicalizers. This resolution
+requires combined outcome tests; isolated proofs alone do not certify it.
+
+CG's early lethal Orchard sweep preserves Triple's response-consumption return.
+The final sweep remains exactly once inside the end-step branch; cleanup resumes
+do not repeat it. CG's served-list diagnostic runs only at the final serving
+wrappers, after native assembly and Orchard folds. No raw memo stores served folds.
+
+Static audit confirms every input enum-slot-to-env-name mapping remains identical
+(1,211 unique combined slots), including existing abbreviated aliases. All exact
+RFX test names from Triple130, H/S140 and CG146 remain present: 153 unique combined
+test cases. Both H/S's full-enumerator outcome fixture and CG's completed-seam /
+memo fixtures remain distinct, with their original end-step fixture helpers.
+`static-resolution-audit.json` records the check. These are structural checks,
+not compilation, coverage, runtime or adoption results. Combined guards/tests next.

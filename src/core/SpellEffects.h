@@ -34166,6 +34166,37 @@ inline void PerformOrchardLastPriorityTaps(GameState& state)
     for (int i = 0; i < n; ++i) { SpawnOpponentSpirit(state); }
 }
 
+// FORBIDDEN ORCHARD, LETHAL END-STEP TAP (a sound dominance fold, always on; USER 2026-12-13: "we should still tap
+// orchards before the end of turn when goldfishing with these decks"). PerformOrchardLastPriorityTaps taps every
+// untapped Orchard at the last priority before our untap step -- after the turn counter has moved on, so a Spirit
+// whose drain (Suture Priest) or count would kill the opponent was credited to the NEXT turn. Tapping the same
+// Orchards in OUR end step instead is legal (a mana ability, any time we hold priority) and differs only in giving
+// up that Orchard's mana for an off-turn instant; when the earlier tap kills the opponent now, nothing later can
+// beat it. So: tap them here exactly when doing so wins (checked on a copy, then applied), and otherwise leave the
+// last-priority tap where it is. Creature Giving d0 s1001 gi336 T4: Crop Rotation fetched a second Orchard, the
+// opponent sat at 1 with Suture Priest out, and the win waited for T5. Executor (GameEngine::EndStep) and rollout
+// (TurnSolver::SimulateEndAndStartNextTurn) call it at the same point as the Zhur-Taa ping, lockstep.
+inline bool PerformOrchardLethalEndStepTaps(GameState& state)
+{
+    if (OpponentHasLost(state) || LandNonManaAbilitiesSuppressed(state)) { return false; }
+    // A Spirit entering can end the game only through a creature-enters drain (Suture Priest's
+    // opp_creature_enters_life_loss); without one of ours on the battlefield the probe could never win: no copy.
+    bool any = false, watcher = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!p.tapped && IsForbiddenOrchard(d)) { any = true; }
+        if (d != nullptr && d->params.opp_creature_enters_life_loss > 0) { watcher = true; }
+    }
+    if (!any || !watcher) { return false; }
+    GameState probe = state;
+    PerformOrchardLastPriorityTaps(probe);
+    if (!OpponentHasLost(probe)) { return false; }
+    PerformOrchardLastPriorityTaps(state);
+    return true;
+}
+
 // RAD COUNTERS (Mariposa Military Base). The rule is not printed on the card -- it is inherent to
 // the counter type: "At the beginning of each player's precombat main phase, that player mills a
 // number of cards equal to the number of rad counters they have. For each NONLAND card milled this
@@ -35706,6 +35737,116 @@ inline void PerformUpkeepSacTutorLegacy(GameState& state, DothSearchNote search_
     state.scripted_doth_put = -1;
 }
 
+// ---- THE SEARCHED ORCHARD RESPONSE TO A DEFENSE OF THE HEART TRIGGER (2026-12-13) -------------------------------
+// Once Defense of the Heart's trigger is on the stack, the active player holds priority and may activate any ready
+// Forbidden Orchard before it resolves: the opponent gets a 1/1 Spirit NOW, the mana floats and empties with the
+// upkeep step. That Spirit can die to a Massacre Wurm the trigger puts (2 life through the Wurm, more through
+// Priest-style watchers), and it can repair the trigger's resolution-time recheck (CR 603.4) when the opposing
+// board shrank under three after the trigger was put on the stack. It costs that Orchard's mana in main 1. A
+// genuine choice, so it is SEARCHED: the provider's immediate-win preview (SacTutorResponseTaps) was the only
+// response the engine made, so a nonlethal tap that still wins the turn (or a later one) was unfindable at any
+// budget.
+//
+// The choice rides the Defense pin's per-ordinal RANK (no new state): the trigger's menu is the put-list menu
+// (DothMenuCached) FLATTENED with a tap count k. Live trigger (the recheck passes without a response):
+//   ranks [0, P)       = put list r with the provider's default response (bit-identical to the pre-axis menu);
+//   then per put list j that contains an opposing-creature sweeper (etb_opp_creatures_debuff), n entries: every
+//   k in 0..n except j's default count.
+// Trigger whose recheck fails without a response (needs `need` more opposing creatures):
+//   rank 0             = no response (the trigger does nothing; the pre-axis behaviour);
+//   then per put list j: k = need, and for a sweeper list every k in need..n.
+// SOUND FOLDS, not heuristics: (1) the ready Orchards are interchangeable (same card, untapped, ours), so only
+// the COUNT is branched; (2) for a list with no sweeper, a Spirit made now instead of by a main-1 tap of the same
+// Orchard reaches every watcher identically (enter drains do not depend on timing, nothing in the put list reads
+// the opposing board on entry) and only loses the mana, so a tap beyond what the recheck needs is dominated by
+// the main-phase bank tap. Beyond the horizon (rank 0, no probe) the provider's default stays: the permitted
+// playout policy. Lockstep: both upkeeps call PerformUpkeepSacTutor.
+inline std::vector<int> DothResponseOrchards(const GameState& s)
+{
+    std::vector<int> out;
+    if (g_sac_tutor_orchard_tap == nullptr) { return out; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.tapped || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.taps_spawn_opp_token && p.card.IsLand()) { out.push_back(p.card.m_number); }
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+inline bool DothListSweeps(const std::vector<std::string>& list)
+{
+    for (const std::string& nm : list)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        if (d != nullptr && d->params.etb_opp_creatures_debuff > 0) { return true; }
+    }
+    return false;
+}
+struct DothResponsePick
+{
+    std::vector<std::string> list;
+    int  taps    = -1;      // -1 = the provider's default response; else the searched tap count
+    bool decline = false;   // the trigger's recheck fails and no response was chosen
+};
+inline DothResponsePick DothResponseChoice(const GameState& s, const GameState::UpkeepSacTutorTrigger& trigger,
+    bool original_source, const CardParams& pp, int ordinal, int pin, int n, int need)
+{
+    DothResponsePick out;
+    const int controller = trigger.controller;
+    const int max_puts   = pp.upkeep_sac_tutor_creatures;
+    const bool live      = need == 0;
+    const int rank       = DothPinRank(pin, ordinal);
+    if (rank == 0 && !g_doth_probe.on)
+    {
+        if (!live) { out.decline = true; return out; }
+        out.list = DothUpkeepPutList(s, controller, pp, max_puts, ordinal, pin);
+        return out;
+    }
+    const std::vector<std::vector<std::string>>& menu = DothMenuCached(s, controller, pp, max_puts);
+    const int P = std::min(static_cast<int>(menu.size()), kDothPinRankMask + 1);
+    std::vector<int> width(static_cast<std::size_t>(P), 0);   // extra entries per put list
+    long long total = live ? P : 1;
+    for (int j = 0; j < P; ++j)
+    {
+        const bool sweeps = DothListSweeps(menu[static_cast<std::size_t>(j)]);
+        width[static_cast<std::size_t>(j)] = live ? (sweeps ? n : 0) : (sweeps ? n - need + 1 : 1);
+        total += width[static_cast<std::size_t>(j)];
+    }
+    const int sz = static_cast<int>(std::min<long long>(total, kDothPinRankMask + 1));
+    if (DothCensusOn())
+    {
+        g_doth_menu_built.fetch_add(1, std::memory_order_relaxed);
+        g_doth_menu_sum.fetch_add(sz, std::memory_order_relaxed);
+        for (long long cur = g_doth_menu_max.load(std::memory_order_relaxed);
+             sz > cur && !g_doth_menu_max.compare_exchange_weak(cur, sz, std::memory_order_relaxed); ) {}
+    }
+    if (g_doth_probe.on && ordinal >= 0 && ordinal < kDothPinMaxOrd)
+    {
+        g_doth_probe.size[ordinal] = sz;
+        g_doth_probe.n = std::max(g_doth_probe.n, ordinal + 1);
+    }
+    int r = std::min(rank, sz - 1);
+    if (live && r < P) { out.list = menu[static_cast<std::size_t>(r)]; return out; }
+    if (!live && r == 0) { out.decline = true; return out; }
+    r -= live ? P : 1;
+    for (int j = 0; j < P; ++j)
+    {
+        const int w = width[static_cast<std::size_t>(j)];
+        if (r >= w) { r -= w; continue; }
+        out.list = menu[static_cast<std::size_t>(j)];
+        if (!live) { out.taps = need + r; return out; }
+        // Every k in 0..n except this list's default count (the base entry already covers it).
+        const int dflt = static_cast<int>(
+            ResolveProvider(s).SacTutorResponseTaps(s, trigger, original_source, out.list).size());
+        out.taps = r < dflt ? r : r + 1;
+        return out;
+    }
+    out.decline = !live;   // unreachable: r < total
+    out.list = live ? menu.front() : std::vector<std::string>{};
+    return out;
+}
+
 // The closed native path runs before the legacy all-trigger draw deferral.
 // Unsupported current triggers enter the legacy host without consuming their
 // ordinal/marker/menu. Already completed triggers are never replayed.
@@ -35730,8 +35871,18 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
             break;
         }
         const CardParams& pp = trigger.source_def->params;
-        if (CreatureCount(state, 1 - trigger.controller) < pp.upkeep_sac_tutor_opp_min) { continue; }
+        // THE SEARCHED ORCHARD RESPONSE (see DothResponseChoice): the ready Orchards the
+        // active player may tap while this trigger waits on the stack.
+        std::vector<int> ready_orchards = DothResponseOrchards(state);
+        const int opp_count = CreatureCount(state, 1 - trigger.controller);
+        const bool live = opp_count >= pp.upkeep_sac_tutor_opp_min;
+        const int need = live ? 0 : pp.upkeep_sac_tutor_opp_min - opp_count;
+        // The resolution-time recheck fails and no legal response can repair it.
+        if (!live && need > static_cast<int>(ready_orchards.size())) { continue; }
         const int pin = state.scripted_doth_put;
+        // Not live, and not searched here: the playout policy keeps the old decline
+        // (an unresolved trigger) without consuming anything else.
+        if (!live && DothPinRank(pin, ordinal) == 0 && !g_doth_probe.on) { continue; }
         NoteDothCover(pin, ordinal);
         // The sole searched callback is census-only. A custom callback must opt
         // into this earlier point; otherwise the legacy post-sac call is kept.
@@ -35743,9 +35894,25 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
         }
         // DotH itself contributes no input to the native CG menu. Freeze this
         // exact selected list before any response changes opposing toughnesses.
-        const auto selected = DothUpkeepPutList(state, trigger.controller, pp,
-            pp.upkeep_sac_tutor_creatures, ordinal, pin);
-        const auto taps = ResolveProvider(state).SacTutorResponseTaps(state, trigger, original_source, selected);
+        std::vector<std::string> selected;
+        int response_k = -1;   // -1 = the provider's default response (SacTutorResponseTaps)
+        if (ready_orchards.empty())
+        {
+            selected = DothUpkeepPutList(state, trigger.controller, pp, pp.upkeep_sac_tutor_creatures, ordinal, pin);
+        }
+        else
+        {
+            const DothResponsePick pick = DothResponseChoice(state, trigger, original_source, pp, ordinal, pin,
+                static_cast<int>(ready_orchards.size()), need);
+            if (pick.decline) { continue; }   // the recheck fails: rank 0 of a non-live trigger is "no response"
+            selected = pick.list;
+            response_k = pick.taps;
+        }
+        std::vector<int> taps;
+        if (response_k < 0)
+        { taps = ResolveProvider(state).SacTutorResponseTaps(state, trigger, original_source, selected); }
+        else
+        { taps.assign(ready_orchards.begin(), ready_orchards.begin() + response_k); }
         if (!taps.empty())
         {
             const GameState before_response = state;
@@ -35755,6 +35922,10 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
                 if (OpponentHasLost(state)) { break; }
             }
         }
+        // The intervening-if is rechecked on resolution, after the response (a response can only
+        // add opposing creatures, so a live trigger stays live).
+        if (!OpponentHasLost(state) && CreatureCount(state, 1 - trigger.controller) < pp.upkeep_sac_tutor_opp_min)
+        { continue; }
         // A Priest can end the game on the response itself: no sacrifice/search
         // takes place after that. Otherwise replay the real frozen resolution.
         if (!OpponentHasLost(state))

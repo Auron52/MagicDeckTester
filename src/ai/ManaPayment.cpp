@@ -20571,12 +20571,36 @@ bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
         if (d && d->params.kruphix_banks_mana) { kruphix = true; break; }
     }
     const std::string letters = "WUBRGC";
-    const std::size_t pos = letters.find(face);
+    // '*': the ANY-COLOUR Orchard tap (DecisionProvider::OrchardTapFloatsAnyColour, emitted by TurnSolver's
+    // CollectBankManaActions). The real tap runs through its first free face, so the trigger and every tap
+    // side effect are the ordinary ones, and that one unit is then turned to `wild` (the LockPrefloatInstaller
+    // shape): the payer chooses its colour when it is spent. Orchard only, and only with all five faces free.
+    const bool any_colour = face == '*';
+    const std::size_t pos = any_colour ? 0 : letters.find(face);
     if (pos == std::string::npos) { return false; }
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != state.active_player_index || p.card.m_number != source_id) { continue; }
         const CardDefinition* source = CardDatabase::Instance().LookupCached(p.card);
+        if (any_colour)
+        {
+            if (!(source && source->params.taps_spawn_opp_token)) { return false; }
+            const HumanPreTapOffer offer = HumanPreTapOfferFor(state, p);
+            if (offer.route != HumanPreTapOffer::Route::Plain || offer.sacrifice
+                || std::string("WUBRG").find_first_not_of(offer.free_faces) != std::string::npos) { return false; }
+            TurnSolver::PreTap tap;
+            tap.name = p.card.m_name.str();
+            tap.num = source_id;
+            tap.color = 0;   // W
+            const int white_before = state.floating_mana.white;
+            if (!ApplyEnginePreTap(state, tap).empty()) { return false; }
+            if (state.floating_mana.white > white_before)
+            {
+                state.floating_mana.white -= 1;
+                state.floating_mana.wild += 1;
+            }
+            return true;
+        }
         if (!kruphix && !(source && source->params.taps_spawn_opp_token)) { return false; }
         TurnSolver::PreTap tap;
         tap.name = p.card.m_name.str();

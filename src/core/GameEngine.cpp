@@ -2040,6 +2040,7 @@ void GameEngine::EndStep(GameState& state)
     // TurnSolver::SimulateEndAndStartNextTurn). A lethal one is a win THIS turn: PlayOutFrom reads
     // CheckWinCondition right after RunTurn, before the counter advances. No-op without a ping dork.
     PingDorkEndSweep(state, state.active_player_index);
+    PerformOrchardLethalEndStepTaps(state);   // lethal Orchard Spirits now, not at the next turn's untap (lockstep twin)
     // Our coin trigger can resolve before our delayed sacrifice/exile triggers.
     // That order preserves a marked Bronze-Blooded put through Athreos's return.
     PerformAthreosCoinEndStep(state, state.active_player_index);

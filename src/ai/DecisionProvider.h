@@ -3855,6 +3855,12 @@ public:
     // prices; it never interprets a colour mask as floated mana. False defers the
     // choice to the ordinary menu. No mutation of the entry board is permitted.
     virtual bool UsesAutomaticOrchardPreparations() const { return false; }
+    // OrchardTapFloatsAnyColour -- a searched pre-cast Forbidden Orchard tap (TurnSolver::IsOrchardPreCastTap) is offered
+    // as ONE action per Orchard whose mana floats as `wild` (any colour, spent by the payer), instead of one action per
+    // demanded colour face. Only for a provider whose Orchard taps carry no colour intent of their own (Creature Giving:
+    // the tap exists for the opponent's Spirit; the colour is a mana-payment choice, the standing exemption). Hinata
+    // keeps literal faces (its AutomaticOrchardPreparations allocates colours). Human play always keeps the faces.
+    virtual bool OrchardTapFloatsAnyColour() const { return false; }
     // Materialized, provider-requested no-reveal setup casts. The host
     // replays each cumulative prefix before recollecting complete payoff tails.
     // first_setup means no earlier setup cast precedes this action. A false
@@ -3884,6 +3890,18 @@ public:
     // admit a cast that a legal prefix could enable; admission must then use the prefix actually
     // chosen by this subset. Defaults incur no board copy or per-subset virtual call.
     virtual bool RestrictsSelectedPrefixActions() const { return false; }
+    // OrchardTapReadCapacity -- the per-TAP form of a provider's Orchard reader fold: the most Forbidden Orchard
+    // pre-cast taps one plan's readers can read, given the plan's OTHER actions `acts` and the board they see. A plan
+    // holding more taps than this has an unread tap, which the reader fold's own argument shows weakly dominated by
+    // leaving that Orchard untapped (the Spirit still comes by the last priority; the mana stays available), and the
+    // sub-plan without it is enumerated too. 0 = no tap is read; INT_MAX = no bound (the default: nothing folds).
+    // OrchardTapReadCapacityAny: an upper bound of that over EVERY action the board could produce (hand, graveyard,
+    // own battlefield), so a host may skip Orchard prefixes no tail could ever admit. Both read only our own permanents
+    // and hand, which an Orchard tap does not change, so the pre-tap board gives the post-tap answer.
+    virtual int OrchardTapReadCapacity(const GameState& board, const std::vector<const Action*>& acts) const
+    { (void)board; (void)acts; return std::numeric_limits<int>::max(); }
+    virtual int OrchardTapReadCapacityAny(const GameState& board) const
+    { (void)board; return std::numeric_limits<int>::max(); }
     virtual bool SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
                                                const std::vector<int>& sel, bool is_pre_combat) const
     { (void)prefix; (void)cands; (void)sel; (void)is_pre_combat; return true; }
@@ -5961,12 +5979,12 @@ public:
 
     // Candidate value of a committed mana tap. The default preserves the
     // existing bank/Orchard ranking; archetypes may price the phase's spent tap.
+    // ORCHARD GREEDY HOLD (MTG_ORCHARD_GREEDY_HOLD, playout policy only; DecisionProviders.cpp): beyond the
+    // horizon and in the depth-0 runner a Forbidden Orchard's bare tap ranks -1, so the greedy pass never
+    // takes it ahead of the casts (it fixed the float's colour blind -- WUBRG order picks W -- and steered
+    // the casts to white spells). Every searched node keeps the ranking below.
     virtual int BankManaTapEval(const GameState&, const Permanent& source,
-                               const CardDefinition* def, bool is_pre_combat) const
-    {
-        return def != nullptr && def->params.taps_spawn_opp_token ? 2
-             : is_pre_combat && source.card.IsCreature() ? -1 : 1;
-    }
+                               const CardDefinition* def, bool is_pre_combat) const;
 
 };
 

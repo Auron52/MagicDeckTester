@@ -4,6 +4,7 @@
 #include "ai/BoardIdentity.h"
 #include "ai/DecisionProviders.h"
 #include "ai/GameWorkMeter.h"
+#include "ai/HeuristicArm.h"
 #include "ai/TranspositionTable.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -12,7 +13,9 @@
 #include "core/WorkCounters.h"
 #include "mtg_test_seam.h"
 
+#include <algorithm>
 #include <array>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -430,14 +433,35 @@ void CheckNativeRecruiter(bool empty, bool base_empty = false, bool explicit_ord
     if (orchard)
     {
         bool found = false;
-        for (const auto& offered : TurnSolver::EnumerateMainPlans(source, true))
+        // The Recruiter's three mana include the Orchard, so the payer of the bare {Recruiter} taps it anyway and
+        // MTG_ORCHARD_TAP_SAME_STATE folds {tap, Recruiter} into it (same board). This test needs the tap plan.
+        const std::int8_t saved_ss = heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE];
+        heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = 0;
+        const auto offered_plans = TurnSolver::EnumerateMainPlans(source, true);
+        heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = saved_ss;
+        for (const auto& offered : offered_plans)
         {
-            if (!offered.orchard_collection_prefix || offered.actions.size() != 2) { continue; }
+            if (offered.actions.size() != 2
+                || std::none_of(offered.actions.begin(), offered.actions.end(), TurnSolver::IsOrchardPreCastTap))
+            { continue; }
             int recruiters = 0;
             for (const Action& a : offered.actions)
             { recruiters += a.kind == Action::Kind::CastFromHand && a.card_name == "Imperial Recruiter"; }
             if (recruiters != 1) { continue; }
             plan = offered;
+            // Exact cross-route dedup keeps the selected copy of this line. Rebuild the collection's owned
+            // provenance from that offered tap and its real post-trigger board to exercise native prefix replay.
+            if (!plan.orchard_collection_prefix)
+            {
+                GameState prefix_board = source;
+                REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(prefix_board, plan.actions));
+                auto owned = std::make_shared<TurnSolver::OrchardCollectionPrefix>();
+                for (const Action& a : plan.actions)
+                { if (TurnSolver::IsOrchardPreCastTap(a)) { owned->taps.push_back(a); } }
+                owned->hand_numbers = TurnSolver::HandCardNumbers(prefix_board);
+                owned->next_token_number = prefix_board.next_token_number;
+                plan.orchard_collection_prefix = std::move(owned);
+            }
             plan.land_decided = true;
             plan.bp_choice = empty ? TurnSolver::kBpEmptyChoice : 0;
             plan.dig_choice = 0;
@@ -759,8 +783,8 @@ TEST_CASE("observed suffix owner: finite same-main phases finish beyond the lega
 TEST_CASE("observed native event: explicit cast order and clean set reach the same native host")
 { CheckNativeRecruiter(false, false, true); }
 
-TEST_CASE("observed native event: production Orchard prefix survives Recruiter continuation replay")
+TEST_CASE("observed native event: owned Orchard prefix survives Recruiter continuation replay")
 { CheckNativeRecruiter(false, false, false, true); }
 
-TEST_CASE("observed native event: production Orchard prefix survives explicit empty Recruiter replay")
+TEST_CASE("observed native event: owned Orchard prefix survives explicit empty Recruiter replay")
 { CheckNativeRecruiter(true, false, false, true); }

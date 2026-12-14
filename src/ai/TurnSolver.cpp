@@ -1727,12 +1727,22 @@ struct DedupFirstSeen
 // the FIRST candidate that reached its state, as an aggregate-able category ("COPY[Glittering Wish]",
 // "A+{Lightning Greaves|k13>Troyan} B+{}", "PL[land]"), so the identity that would fold it can be
 // read off a run instead of guessed. Counters only; never consulted by any live path.
+static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver::Plan& b);
+static std::string ExactFalseActionDiff(const Action& x, const Action& y);
 namespace dupdiff
 {
 inline bool On() { static const bool on = EnvOn("MTG_DUP_DIFF"); return on; }
 inline std::mutex g_mu;
 inline std::map<std::string, long long> g_cls;
-inline std::atomic<long long> g_n{0};
+inline std::map<std::string, long long> g_literal_cls;
+inline std::map<std::string, long long> g_field_samples;
+inline std::map<std::string, std::map<std::string, long long>> g_hidden_fields;
+inline std::atomic<long long> g_n{0}, g_literal_equal{0};
+inline std::atomic<long long> g_completed_foreign{0};
+// Read-only coverage of the actual completed lists returned to callers (not post-apply pairs).
+inline std::atomic<long long> g_served_lists{0}, g_served_entries{0}, g_served_complete{0},
+    g_served_complete_entries{0}, g_served_lazy{0}, g_served_oversize{0}, g_served_partial{0},
+    g_served_comparisons{0}, g_served_duplicates{0}, g_served_duplicate_lists{0}, g_served_examples{0};
 // [pinned][dup]: post-COMBAT state duplicates in the la_cand loop (see the recording site).
 inline std::atomic<long long> g_pc[2][2];
 inline std::string NameOf(const GameState& s, int id)
@@ -1853,9 +1863,67 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
             cls += "}";
         }
     }
+    // Literal identity is measured independently of the deliberately incomplete class label.
+    // This is a read-only diagnostic: no ignored fields or additional Apply calls.
+    const bool literal_equal = first == dup;
     g_n.fetch_add(1, std::memory_order_relaxed);
+    if (literal_equal) { g_literal_equal.fetch_add(1, std::memory_order_relaxed); }
     std::lock_guard<std::mutex> lk(g_mu);
-    ++g_cls[cls];
+    const long long seen_n = ++g_cls[cls];
+    if (literal_equal) { ++g_literal_cls[cls]; }
+    // Bounded explanatory sample, not a replacement identity comparator. The existing field
+    // printer is diagnostic and may omit newer fields; expose that residual explicitly.
+    if (seen_n <= 256)
+    {
+        ++g_field_samples[cls];
+        auto& counts = g_hidden_fields[cls];
+        const std::string fields = PbVerifyFieldDiff(first, dup);
+        std::istringstream names(fields);
+        std::string name;
+        while (names >> name) { ++counts["plan." + name]; }
+        const bool prefix_diff = !(first.orchard_collection_prefix == dup.orchard_collection_prefix);
+        if (prefix_diff) { ++counts["plan.orchard_collection_prefix_full"]; }
+        if (fields.empty() && !prefix_diff && !literal_equal) { ++counts["UNLISTED_PLAN_FIELD"]; }
+        if (first.actions.size() != dup.actions.size()) { ++counts["actions.size"]; }
+        else
+        {
+            for (std::size_t i = 0; i < first.actions.size(); ++i)
+            {
+                if (!(first.actions[i] == dup.actions[i]))
+                { ++counts["action[" + std::to_string(i) + "].operator=="]; }
+            }
+        }
+    }
+    // MTG_DUP_DIFF_EX=<n> (print-only): the first n pairs of each class, with ids and the Orchard route.
+    static const int s_ex = EnvInt("MTG_DUP_DIFF_EX", 0);
+    if (seen_n <= s_ex)
+    {
+        auto show = [](const TurnSolver::Plan& p)
+        {
+            std::string o = p.orchard_collection_prefix ? "[walk] " : "[sel] ";
+            for (const Action& x : p.actions)
+            { o += x.card_name.str() + "#s" + std::to_string(x.sac_source_id) + "h" + std::to_string(x.hand_index) + "k"
+                 + std::to_string(static_cast<int>(x.kind)) + "; "; }
+            o += " bp=" + std::to_string(p.bp_choice);
+            return o;
+        };
+        std::fprintf(stderr, "[dup-ex] t%d %s literal_plan_equal=%d\n   FIRST %s\n   DUP   %s\n",
+                     s.turn_number, cls.c_str(), literal_equal ? 1 : 0,
+                     show(first).c_str(), show(dup).c_str());
+        std::fprintf(stderr, "[dup-fields-ex] class=%s plan_fields=%s prefix_full_equal=%d\n",
+                     cls.c_str(), PbVerifyFieldDiff(first, dup).c_str(),
+                     first.orchard_collection_prefix == dup.orchard_collection_prefix ? 1 : 0);
+        if (first.actions.size() == dup.actions.size())
+        {
+            for (std::size_t i = 0; i < first.actions.size(); ++i)
+            {
+                if (first.actions[i] == dup.actions[i]) { continue; }
+                const std::string fields = ExactFalseActionDiff(first.actions[i], dup.actions[i]);
+                std::fprintf(stderr, "[dup-fields-action-ex] class=%s index=%zu fields=%s\n",
+                             cls.c_str(), i, fields.empty() ? "UNLISTED_ACTION_FIELD" : fields.c_str());
+            }
+        }
+    }
 }
 // Pre-apply shape of a combat-pinned variant, split by whether its post-combat state was a duplicate.
 inline std::map<std::string, std::array<long long, 2>> g_pin_cls;
@@ -1933,16 +2001,37 @@ struct Printer
     {
         for (const auto& kv : g_pin_cls)
         { std::fprintf(stderr, "[pin-class] %-70s unique=%lld dup=%lld\n", kv.first.c_str(), kv.second[0], kv.second[1]); }
+        if (g_completed_foreign.load() != 0)
+        { std::fprintf(stderr, "[orchard-completed-foreign] eligibility_calls_avoided=%lld\n", g_completed_foreign.load()); }
+        if (g_served_lists.load() != 0)
+        {
+            std::fprintf(stderr, "[dup-served] lists=%lld entries=%lld complete=%lld complete_entries=%lld "
+                         "lazy_declined=%lld oversize_declined=%lld partial=%lld comparisons=%lld "
+                         "literal_duplicates=%lld duplicate_lists=%lld\n",
+                         g_served_lists.load(), g_served_entries.load(), g_served_complete.load(),
+                         g_served_complete_entries.load(), g_served_lazy.load(), g_served_oversize.load(),
+                         g_served_partial.load(), g_served_comparisons.load(), g_served_duplicates.load(),
+                         g_served_duplicate_lists.load());
+        }
         if (g_n.load() == 0) { return; }
         std::vector<std::pair<long long, std::string>> v;
         for (const auto& kv : g_cls) { v.push_back({ kv.second, kv.first }); }
         std::sort(v.begin(), v.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
-        std::fprintf(stderr, "[dup-diff] duplicates=%lld classes=%zu\n", g_n.load(), v.size());
+        std::fprintf(stderr, "[dup-diff] duplicates=%lld classes=%zu literal_plan_equal=%lld\n",
+                     g_n.load(), v.size(), g_literal_equal.load());
         std::fprintf(stderr, "[dup-diff] POST-COMBAT unpinned: n=%lld dup=%lld | pinned: n=%lld dup=%lld\n",
                      g_pc[0][0].load() + g_pc[0][1].load(), g_pc[0][1].load(),
                      g_pc[1][0].load() + g_pc[1][1].load(), g_pc[1][1].load());
         for (std::size_t i = 0; i < v.size() && i < 60; ++i)
-        { std::fprintf(stderr, "[dup-diff] %8lld  %s\n", v[i].first, v[i].second.c_str()); }
+        { std::fprintf(stderr, "[dup-diff] %8lld  %s literal_plan_equal=%lld\n",
+                       v[i].first, v[i].second.c_str(), g_literal_cls[v[i].second]); }
+        for (const auto& [cls, sampled] : g_field_samples)
+        {
+            std::fprintf(stderr, "[dup-fields] class=%s sampled=%lld total=%lld\n",
+                         cls.c_str(), sampled, g_cls[cls]);
+            for (const auto& [field, count] : g_hidden_fields[cls])
+            { std::fprintf(stderr, "[dup-field] class=%s field=%s count=%lld\n", cls.c_str(), field.c_str(), count); }
+        }
     }
 };
 inline Printer g_printer;
@@ -13896,6 +13985,35 @@ static std::string NonconvWitnessPlan(const TurnSolver::Plan& plan)
     return os.str();
 }
 
+// MTG_ENUM_REJECT_CENSUS=1 -- diagnostic (default OFF, print-only): EnumeratePlans' subsets that passed the rule
+// battery, counted by the gate that dropped them (the SeqChainTrace label; "EMITTED" for a survivor) and by context
+// (`ctx` bits, set by the walk: 1 = a collected-Orchard-prefix tail walk, 2 = the subset holds an Orchard pre-cast tap,
+// 4 = wild mana floating on the board). Printed at exit. Changes no decision.
+namespace rejcensus
+{
+    inline bool On() { static const bool v = EnvOn("MTG_ENUM_REJECT_CENSUS"); return v; }
+    inline std::mutex g_mu;
+    inline std::map<std::string, std::uint64_t>* g_counts = new std::map<std::string, std::uint64_t>();
+    inline void Note(const char* label, int ctx)
+    {
+        std::string k = std::string(label ? label : "?") + " ctx=" + std::to_string(ctx);
+        std::lock_guard<std::mutex> lk(g_mu);
+        ++(*g_counts)[k];
+    }
+    struct Dumper
+    {
+        ~Dumper()
+        {
+            if (!On()) { return; }
+            std::lock_guard<std::mutex> lk(g_mu);
+            std::fprintf(stderr, "\n=== ENUM REJECT CENSUS (post-rules subsets; ctx 1=prefix walk 2=orchard tap 4=wild float) ===\n");
+            for (const auto& kv : *g_counts)
+            { std::fprintf(stderr, "[rejcensus] %-40s %llu\n", kv.first.c_str(), static_cast<unsigned long long>(kv.second)); }
+        }
+    };
+    inline Dumper g_dumper;
+}
+
 struct SeqChainTrace
 {
     bool armed = false;
@@ -13904,8 +14022,11 @@ struct SeqChainTrace
     const std::vector<int>* sel = nullptr;
     const char* label = "early-gate";
     int pool_total = -1;   // set by eval_and_push once the pool is in scope
+    int census_ctx = -1;   // MTG_ENUM_REJECT_CENSUS: >= 0 once the subset passed the rule battery
+    bool emitted = false;  // MTG_ENUM_REJECT_CENSUS: the subset reached the emit
     ~SeqChainTrace()
     {
+        if (census_ctx >= 0) { rejcensus::Note(emitted ? "EMITTED" : label, census_ctx); }
         if (!armed) { return; }
         std::string names;
         for (int j : *sel)
@@ -13914,6 +14035,11 @@ struct SeqChainTrace
             names += (*cands)[j].card_name.str();
             if ((*cands)[j].chosen_x > 0)
             { names += "(x" + std::to_string((*cands)[j].chosen_x) + ")"; }
+            if ((*cands)[j].kind == Action::Kind::BankManaTap)
+            {
+                names += "#" + std::to_string((*cands)[j].sac_source_id) + "/t" + std::to_string((*cands)[j].equiv_tag != 0)
+                       + "o" + std::to_string((*cands)[j].equiv_ord);
+            }
         }
         std::fprintf(stderr, "[chain] t%d pool=%d hand=%zu %s: %s\n", st->turn_number, pool_total,
                      st->ActivePlayer().hand.size(), label, names.c_str());
@@ -19602,11 +19728,24 @@ static bool EvalCastTokensOn()
 // Uses the current turn number against an assumed 6-turn average game length for
 // aggressive decks, so creatures placed early score higher than late-game drops.
 // Callers subtract 1 for non-haste creatures (they miss the current attack step).
+//
+// THE HARD-CODED TURN-6 HORIZON (root-caused 2026-12-13, docs/design/greedy-turn6-horizon.md). The constant dates
+// from the first TurnSolver commit (a88e7096f, 2026-06-02: "ExpectedAttacks decreases with turn number (5 on turn 1,
+// 1 on turn 5+) so late creatures are valued below burn"), a tempo heuristic for the aggro decks of the time that
+// was never revisited. From turn 6 it returns 1, so a non-haste creature (the caller subtracts the summoning-sick
+// attack) scores 0: the d0 runner and the beyond-horizon playout then drop a castable Massacre Wurm or Hunted
+// Phantasm on any eval tie. MTG_GREEDY_HORIZON_FLOOR (DEFAULT OFF, the USER's call after a held-out A/B) floors the
+// horizon at the NEXT turn: a plan that does not win this turn leaves a game that goes on at least one more turn.
+static bool GreedyHorizonFloorOn()
+{
+    static const bool env = EnvOn("MTG_GREEDY_HORIZON_FLOOR");
+    return heurarm::Flag(heurarm::GREEDY_HORIZON_FLOOR, env);
+}
 static int ExpectedAttacks(const GameState& state)
 {
     // +1: include the current turn's attack step (haste creatures attack now).
     int remaining = 6 - state.turn_number + 1;
-    return std::max(1, std::min(remaining, 5));
+    return std::max(GreedyHorizonFloorOn() ? 2 : 1, std::min(remaining, 5));
 }
 
 // What the greedy chooser (TurnSolver::Solve -- the d0 runner and the playout beyond the horizon) charges a
@@ -19908,6 +20047,12 @@ static int EvalCard(const CardDefinition& def, const GameState& state, int chose
                   || HasConditionalSelfHaste(def.card, state.battlefield, state.active_player_index);
         int  attacks = ExpectedAttacks(state);
         if (!haste && attacks > 0) { --attacks; }
+        // MTG_GREEDY_CREATURE_ATTACK_FLOOR (DEFAULT OFF; the USER's call after a held-out A/B): a creature cast now
+        // is credited at least its next-turn attack, so a castable body never scores 0 past the turn-6 horizon.
+        {
+            static const bool s_floor_env = EnvOn("MTG_GREEDY_CREATURE_ATTACK_FLOOR");
+            if (attacks < 1 && heurarm::Flag(heurarm::GREEDY_CREATURE_ATTACK_FLOOR, s_floor_env)) { attacks = 1; }
+        }
         // MTG_EVAL_COMBAT_TOKEN_SELF (default OFF): the tokens this body's OWN connections make (Spawning Kraken is a
         // Kraken; Koma watches itself; Millicent is a nontoken Spirit), once per own attack in the horizon.
         int token_credit = 0;
@@ -48353,12 +48498,169 @@ static thread_local AutomaticOrchardRequest g_automatic_orchard_request;
 // The explicit collection prefix is outside the selected tail's action list.
 // Bind its provider tail rule to this exact board, including the d0 argmax.
 static thread_local const GameState* g_collected_orchard_tail_board = nullptr;
+static thread_local int g_collected_orchard_tail_taps = 0;
+
+// ORCHARD TAP READ CAPACITY (a SOUND fold, DEFAULT ON, no lever; 2026-12-13). A bare Forbidden Orchard tap placed
+// ahead of a plan's casts is weakly dominated by the same plan without it unless a cast or a board watcher READS the
+// Spirit (DecisionProvider::OrchardTapReadCapacity): the Spirit still arrives at the last-priority tap, before the
+// next upkeep, and the untapped Orchard keeps its mana for the turn. The provider's reader fold used to admit EVERY
+// tap once any reader was present; its per-tap form admits only as many taps as the plan can read (one per
+// land-leaving reader: Crop Rotation sacrifices one land, Azorius Chancery returns one). Every sub-plan with fewer
+// taps is enumerated by both routes, so no line is lost. Default capacity is unbounded: inert for every provider
+// that does not override it. MTG_ORCHARD_TAP_CAP_VERIFY=1 keeps the old walk and menu and prints a MISMATCH line for
+// any plan the cheap checks would have dropped that the full test admits (diagnostic; play is unchanged under it).
+static bool OrchardTapCapVerify() { static const bool v = EnvOn("MTG_ORCHARD_TAP_CAP_VERIFY"); return v; }
+static int OrchardTapReadCapacityOf(const GameState& board, const std::vector<Action>& acts)
+{
+    std::vector<const Action*> rest;
+    rest.reserve(acts.size());
+    for (const Action& a : acts) { if (!TurnSolver::IsOrchardPreCastTap(a)) { rest.push_back(&a); } }
+    return ResolveProvider(board).OrchardTapReadCapacity(board, rest);
+}
+// A collection-route tail on the post-tap board is admitted only when its prefix's taps fit the tail's capacity.
+static bool CollectedOrchardTailWithinCapacity(const GameState& prefix_board, const std::vector<Action>& tail, int taps)
+{ return taps <= 0 || taps <= OrchardTapReadCapacityOf(prefix_board, tail); }
+// The selected route's Orchard tap CANDIDATES are dropped outright when no plan on this board can read a tap
+// (OrchardTapReadCapacityAny == 0): every subset holding one would be refused by the capacity test, so collecting
+// them only multiplies the subsets enumerated and refused (2^taps). Human play keeps every tap; VERIFY keeps them
+// so the per-subset checks above can compare.
+static bool OrchardTapCandidatesAdmissible(const GameState& state)
+{
+    return HumanPlayActive() || OrchardTapCapVerify()
+        || ResolveProvider(state).OrchardTapReadCapacityAny(state) > 0;
+}
+// The SELECTED route's cheap pre-check: a subset whose Orchard taps exceed the capacity read on the PRE-tap board is
+// dropped before SelectedOrchardPrefix::Prepare() copies the board. The taps change only the Orchards' tapped state
+// and the opponent's Spirits, neither of which a capacity reads, so the pre-tap and post-tap capacities agree; the
+// provider's own post-tap test (SelectedPrefixActionsAllowed) stays the authority. Under VERIFY nothing is dropped
+// early: the full test runs and a MISMATCH is printed when it admits a subset this check would have dropped.
+static bool SelectedOrchardTapsOverCapacity(const GameState& state, const std::vector<Action>& cands,
+    const std::vector<int>& sel)
+{
+    int taps = 0;
+    for (int j : sel) { if (TurnSolver::IsOrchardPreCastTap(cands[static_cast<std::size_t>(j)])) { ++taps; } }
+    if (taps == 0) { return false; }
+    std::vector<const Action*> rest;
+    rest.reserve(sel.size());
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (!TurnSolver::IsOrchardPreCastTap(a)) { rest.push_back(&a); }
+    }
+    return taps > ResolveProvider(state).OrchardTapReadCapacity(state, rest);
+}
+// ORCHARD TAP READER DEPENDENCY (MTG_ORCHARD_TAP_DEP, cost only, DEFAULT ON; =0 leaves the refusal to the per-subset
+// test above). SelectedOrchardTapsOverCapacity refused Creature Giving's one-tap subsets that hold no reader only
+// AFTER the odometer had generated them and every rules and mana gate had run (gi5 b0 T1: ~461K refusals, the
+// census's `selected-prefix-cap`). When the board term of the capacity is 0 (no drain watcher of ours, no bigger
+// untapped source, no bounce land in hand), a subset with a tap passes only if one of its other actions reads a tap
+// (capacity({a}) > 0: a land-leaving reader, or an action that makes the capacity unbounded on its own). That is a
+// NECESSARY condition of the test above, so the odometer may require it per Orchard-tap digit with the equip-piece
+// dependency it already walks (an any-of-groups requirement: EquipPieceDepViolated / the dep jump) and never
+// generate those subsets; the test above stays the authority for every subset that is generated. The same set of
+// plans survives. CONTRACT it relies on (DecisionProvider::OrchardTapReadCapacity): with a 0 board term, a set of
+// actions has capacity > 0 only if one of its actions has capacity > 0 alone (true of CG's per-reader sum; every
+// other provider is unbounded, so this never arms there). Declines (adds nothing) when a reader sits outside the
+// groups (an independent bit or a forced auto_sel action), when the odometer is wider than 64 groups, and under
+// MTG_ORCHARD_TAP_CAP_VERIFY, which instead reports any subset the dependency would have skipped that the full test
+// admits ([orchard-tap-cap] MISMATCH dep).
+static bool OrchardTapDepOn()
+{
+    static const bool env = EnvOn("MTG_ORCHARD_TAP_DEP", true);
+    return heurarm::Flag(heurarm::ORCHARD_TAP_DEP, env);
+}
+static bool OrchardTapReads(const DecisionProvider& prov, const GameState& state, const Action& a)
+{
+    if (TurnSolver::IsOrchardPreCastTap(a)) { return false; }
+    const std::vector<const Action*> one{&a};
+    return prov.OrchardTapReadCapacity(state, one) > 0;
+}
+static void AppendOrchardTapReaderDeps(const GameState& state, const std::vector<Action>& cands,
+                                       const std::vector<std::vector<int>>& groups,
+                                       const std::vector<int>& independent, const std::vector<int>& auto_sel,
+                                       bool cap_live, EquipPieceDeps& out)
+{
+    if (!cap_live || !OrchardTapDepOn() || OrchardTapCapVerify() || HumanPlayActive() || groups.size() > 64) { return; }
+    std::vector<int> tap_groups;
+    for (std::size_t g = 0; g < groups.size(); ++g)
+    {
+        if (groups[g].empty()) { continue; }
+        bool all_taps = true;
+        for (int j : groups[g]) { if (!TurnSolver::IsOrchardPreCastTap(cands[static_cast<std::size_t>(j)])) { all_taps = false; break; } }
+        if (all_taps) { tap_groups.push_back(static_cast<int>(g)); }
+    }
+    if (tap_groups.empty()) { return; }
+    const DecisionProvider& prov = ResolveProvider(state);
+    if (prov.OrchardTapReadCapacity(state, std::vector<const Action*>{}) > 0) { return; }
+    for (int j : independent) { if (OrchardTapReads(prov, state, cands[static_cast<std::size_t>(j)])) { return; } }
+    for (int j : auto_sel)    { if (OrchardTapReads(prov, state, cands[static_cast<std::size_t>(j)])) { return; } }
+    std::uint64_t readers = 0;
+    for (std::size_t g = 0; g < groups.size(); ++g)
+    {
+        for (int j : groups[g])
+        { if (OrchardTapReads(prov, state, cands[static_cast<std::size_t>(j)])) { readers |= 1ull << g; break; } }
+    }
+    for (int g : tap_groups)
+    {
+        std::vector<std::array<PieceReq, 2>> req(groups[static_cast<std::size_t>(g)].size());
+        for (auto& r : req) { r[0] = { true, readers }; }   // readers == 0: no subset with this tap can pass
+        out.gs.push_back(g);
+        out.req.push_back(std::move(req));
+        out.gs_mask |= 1ull << g;
+    }
+    // EquipPieceDepAdvance scans gs from the HIGHEST group down and stops early, so gs must stay ascending (an
+    // Orchard tap digit appended after an equip digit of a higher index would break that).
+    if (!std::is_sorted(out.gs.begin(), out.gs.end()))
+    {
+        std::vector<std::size_t> ord(out.gs.size());
+        for (std::size_t i = 0; i < ord.size(); ++i) { ord[i] = i; }
+        std::sort(ord.begin(), ord.end(), [&](std::size_t x, std::size_t y) { return out.gs[x] < out.gs[y]; });
+        std::vector<int> gs;
+        std::vector<std::vector<std::array<PieceReq, 2>>> req;
+        for (std::size_t i : ord) { gs.push_back(out.gs[i]); req.push_back(std::move(out.req[i])); }
+        out.gs = std::move(gs);
+        out.req = std::move(req);
+    }
+    out.needed.clear();
+    std::uint64_t needed_mask = 0;
+    for (const auto& req : out.req) { for (const auto& r : req) { needed_mask |= r[0].groups | r[1].groups; } }
+    for (int g = 0; g < 64; ++g) { if (needed_mask & (1ull << g)) { out.needed.push_back(g); } }
+}
+// MTG_ORCHARD_TAP_CAP_VERIFY: would the dependency above have skipped this subset? (A tap, a 0 board term, no reader.)
+static bool OrchardTapDepWouldSkip(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    const DecisionProvider& prov = ResolveProvider(state);
+    bool tap = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (TurnSolver::IsOrchardPreCastTap(a)) { tap = true; continue; }
+        if (OrchardTapReads(prov, state, a)) { return false; }
+    }
+    return tap && prov.OrchardTapReadCapacity(state, std::vector<const Action*>{}) <= 0;
+}
+// VERIFY: an admitted collection-route plan whose prefix exceeds the entry board's walk bound would have been lost to
+// the walk cap (the walk is kept whole under the env, so it reaches here).
+static void OrchardTapCapVerifyAdmitted(const GameState& entry, const GameState& prefix_board,
+    const std::vector<Action>& prefix, const std::vector<Action>& tail, const char* site)
+{
+    const int cap_any = ResolveProvider(entry).OrchardTapReadCapacityAny(entry);
+    const int cap_plan = OrchardTapReadCapacityOf(prefix_board, tail);
+    if (static_cast<long long>(prefix.size()) > static_cast<long long>(cap_any) || cap_plan > cap_any)
+    { std::fprintf(stderr, "[orchard-tap-cap] MISMATCH walk site=%s turn=%d taps=%zu cap_any=%d cap_plan=%d\n",
+                   site, entry.turn_number, prefix.size(), cap_any, cap_plan); }
+}
+
 struct CollectedOrchardTailScope
 {
     const GameState* previous = g_collected_orchard_tail_board;
-    explicit CollectedOrchardTailScope(const GameState& board)
-    { g_collected_orchard_tail_board = ResolveProvider(board).RestrictsSelectedPrefixActions() ? &board : nullptr; }
-    ~CollectedOrchardTailScope() { g_collected_orchard_tail_board = previous; }
+    int previous_taps = g_collected_orchard_tail_taps;
+    CollectedOrchardTailScope(const GameState& board, int taps)
+    {
+        g_collected_orchard_tail_board = ResolveProvider(board).RestrictsSelectedPrefixActions() ? &board : nullptr;
+        g_collected_orchard_tail_taps = taps;
+    }
+    ~CollectedOrchardTailScope() { g_collected_orchard_tail_board = previous; g_collected_orchard_tail_taps = previous_taps; }
 };
 static bool CollectedOrchardTailSelectionAllowed(const GameState& board,
     const std::vector<Action>& cands, const std::vector<int>& sel, bool pre)
@@ -48367,7 +48669,8 @@ static bool CollectedOrchardTailSelectionAllowed(const GameState& board,
     std::vector<Action> tail;
     tail.reserve(sel.size());
     for (int j : sel) { tail.push_back(cands[static_cast<std::size_t>(j)]); }
-    return ResolveProvider(board).CollectedOrchardTailAllowed(board, tail, pre);
+    return ResolveProvider(board).CollectedOrchardTailAllowed(board, tail, pre)
+        && CollectedOrchardTailWithinCapacity(board, tail, g_collected_orchard_tail_taps);
 }
 
 struct AutomaticOrchardScope
@@ -48438,6 +48741,95 @@ static bool AutomaticOrchardSelectionAllowed(const GameState& s, const std::vect
     return false;
 }
 
+// TWIN ORCHARD FOLD (MTG_ORCHARD_TWIN_FOLD, a sound identity fold, DEFAULT ON; =0 offers every physical Orchard).
+// Two untapped Orchards of ours are INTERCHANGEABLE when they are the same Permanent in every field but the object
+// id (OrchardsInterchangeable, the test the orchard-recover branch's MTG_ORCHARD_PREFIX_SYMMETRY_FOLD uses in the
+// collection walk) and no other permanent refers to either id. Tapping one and tapping the other then make boards
+// that are equal once the two ids are swapped, and every later tap, cast and payment on one has its mirror on the
+// other. Before this, an Orchard tap carried no equiv_tag at all (only casts and ActivationEquivTag activations
+// did), so the act-source fold never saw twin Orchards and BOTH routes offered each line once per physical Orchard:
+// Creature Giving's selected route kept {tap s24, Crop Rotation} and {tap s25, Crop Rotation}. The fold stamps one
+// tag per (class, face) on the taps, and the existing machinery does the rest: FinalizeFoldTags validates the class
+// (field-identical members, one action per source), the canonical-prefix rule keeps the oldest member in every
+// odometer (the selected route and the greedy), and the collection walk taps only the lowest-ordinal unused member
+// (ForEachOrchardCollectionPrefix). Human play is never folded (FinalizeFoldTags clears every tag there).
+// MTG_ORCHARD_TWIN_FOLD_VERIFY=1 re-enumerates every searched menu that holds a twin class with the fold off and
+// checks eligible no-breakpoint outcomes up to the twins' identity swap; counters report declined coverage.
+static thread_local int t_orchard_twin_unfold = 0;
+static thread_local int t_orchard_twin_trace = 0;   // VERIFY diagnostic: [chain] every Orchard-tap subset
+static bool OrchardTwinFoldOn()
+{
+    static const bool env = EnvOn("MTG_ORCHARD_TWIN_FOLD", true);
+    return heurarm::Flag(heurarm::ORCHARD_TWIN_FOLD, env) && t_orchard_twin_unfold == 0 && !HumanPlayActive();
+}
+static bool OrchardIdReferenced(const GameState& board, int id)
+{
+    for (const Permanent& q : board.battlefield)
+    {
+        if (q.aura_attached_to == id || q.equipped_to == id || q.paired_with == id || q.islandize_target == id)
+        { return true; }
+    }
+    return false;
+}
+static bool OrchardsInterchangeable(const GameState& board, const Permanent& a, const Permanent& b)
+{
+    if (a.card.m_number == b.card.m_number) { return false; }
+    Permanent c = a;
+    c.card.m_number = b.card.m_number;
+    return c == b && !OrchardIdReferenced(board, a.card.m_number) && !OrchardIdReferenced(board, b.card.m_number);
+}
+// The canonical-prefix rule of the act-source fold, for twin Orchard taps only, in the SEARCH's enumeration (whose
+// odometer applies DupEquivReject only under MTG_FOLD_SEARCH_ODO / a deck opt-in). A tap of ord k > 0 needs the tap
+// of ord k - 1 of its class in the same subset. The tags are stamped only while MTG_ORCHARD_TWIN_FOLD is on.
+static bool SelectedOrchardTwinNonCanonical(const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.equiv_tag == 0 || a.equiv_ord <= 0 || !TurnSolver::IsOrchardPreCastTap(a)) { continue; }
+        bool pred = false;
+        for (int k : sel)
+        {
+            const Action& b = cands[static_cast<std::size_t>(k)];
+            if (b.equiv_tag == a.equiv_tag && b.equiv_ord == a.equiv_ord - 1) { pred = true; break; }
+        }
+        if (!pred) { return true; }
+    }
+    return false;
+}
+static bool IsOwnUntappedOrchard(const GameState& board, const Permanent& q)
+{
+    if (q.controller_index != board.active_player_index || q.tapped) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+    return d != nullptr && d->params.taps_spawn_opp_token;
+}
+// The id of p's twin class representative (the first interchangeable untapped Orchard of ours in battlefield order,
+// possibly p itself), or 0 when p has no twin on this board.
+static int OrchardTwinRep(const GameState& board, const Permanent& p)
+{
+    int rep = 0;
+    bool twin = false;
+    for (const Permanent& q : board.battlefield)
+    {
+        if (&q == &p) { if (rep == 0) { rep = p.card.m_number; } continue; }
+        if (!IsOwnUntappedOrchard(board, q) || !OrchardsInterchangeable(board, q, p)) { continue; }
+        twin = true;
+        if (rep == 0) { rep = q.card.m_number; }
+    }
+    return twin ? rep : 0;
+}
+static int OrchardTwinTag(const GameState& board, const Permanent& p, char face)
+{
+    if (!OrchardTwinFoldOn() || !FoldActSourcesOn() || !PermIsPlainForFold(board, p)) { return 0; }
+    const int rep = OrchardTwinRep(board, p);
+    if (rep == 0) { return 0; }
+    std::uint64_t h = 0x0C4A2D7317ull;
+    h ^= static_cast<std::uint64_t>(rep) + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2);
+    h ^= static_cast<std::uint64_t>(static_cast<unsigned char>(face)) + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2);
+    h ^= h >> 29; h *= 0xBF58476D1CE4E5B9ull; h ^= h >> 32;
+    return static_cast<int>(h & 0x1FFFFFFFull) | 0x20000000;
+}
+
 // The ordinary bank menu, shared by collection and pre-collection Orchard
 // discovery. Do not call the full hand/target collector merely to obtain taps.
 static std::vector<Action> CollectBankManaActions(const GameState& state, bool is_pre_combat,
@@ -48487,6 +48879,35 @@ static std::vector<Action> CollectBankManaActions(const GameState& state, bool i
                 for (const std::string& c : ChosenFloatColorCandidates(state)) { orchard_colours += c; }
                 orchard_colours_done = true;
             }
+            // ORCHARD ANY-COLOUR TAP (DecisionProvider::OrchardTapFloatsAnyColour; Creature Giving). ONE action per
+            // Orchard, face '*': ApplyKruphixBankTap floats its one unit as `wild`, so the payer spends it as any colour
+            // (or generic), exactly as it spends an untapped Orchard it taps itself -- the colour of a pre-cast tap is a
+            // mana-payment choice, not a searched one. Before this every Orchard was a (1 + demanded colours)-way group
+            // in BOTH routes (the selected subset odometer and the collection-prefix walk, which re-enumerates the whole
+            // tail per face): Creature Giving reg d5 s30001 gi5 spent its 2,000,000-unit budget-0 ceiling on turn 1
+            // (MAIN: 145,595), 105x the enumerations. Exact for the RULES: Forbidden Orchard makes one mana of any of
+            // the five colours, no card reads the colour mana was spent as, and the Spirit does not depend on it.
+            // Requires all five faces offered (no {C} pip: wild never pays one) and one mana per tap.
+            const bool any_colour_tap = orchard && !HumanPlayActive()
+                && ResolveProvider(state).OrchardTapFloatsAnyColour()
+                && offer.free_faces.find_first_of("WUBRG") != std::string::npos
+                && std::string("WUBRG").find_first_not_of(offer.free_faces) == std::string::npos
+                && pd->params.produces_amount <= 1;
+            if (any_colour_tap)
+            {
+                Action a;
+                a.kind = Action::Kind::BankManaTap;
+                a.card_name = p.card.m_name;
+                a.hand_index = -1;
+                a.sac_source_id = p.card.m_number;
+                a.chosen_float_color = std::string(1, '*');
+                a.sac_victim_id = 7;
+                a.eval = ResolveProvider(state).BankManaTapEval(state, p, pd, is_pre_combat);
+                a.is_noncreature = true;
+                a.equiv_tag = OrchardTwinTag(state, p, '*');   // MTG_ORCHARD_TWIN_FOLD (0 = no twin)
+                actions.push_back(std::move(a));
+                continue;
+            }
             for (const char face : offer.free_faces)
             {
                 if (orchard && s_orchard_fold && face != 'C'
@@ -48501,6 +48922,9 @@ static std::vector<Action> CollectBankManaActions(const GameState& state, bool i
                 a.sac_victim_id = face_index == std::string::npos ? 0 : static_cast<int>(face_index) + 1;
                 a.eval = ResolveProvider(state).BankManaTapEval(state, p, pd, is_pre_combat);
                 a.is_noncreature = true;
+                // MTG_ORCHARD_TWIN_FOLD: one tag per (class, face). A multi-face Orchard offers several actions on
+                // one source, which FinalizeFoldTags' CONDITION 2 refuses, so the fold declines here by design.
+                if (orchard) { a.equiv_tag = OrchardTwinTag(state, p, face); }
                 actions.push_back(std::move(a));
             }
         }
@@ -71317,22 +71741,6 @@ static void MarkPlayoutPayDraw(const GameState& state, bool is_pre_combat, TurnS
 // still catches the face-order transpositions (11R,12W == 11W,12R).
 // MTG_ORCH_FOLD_VERIFY re-walks with the fold off (see EnumeratePlansCore); raised only there.
 static thread_local int t_orchard_symmetry_unfold = 0;
-static bool OrchardIdReferenced(const GameState& board, int id)
-{
-    for (const Permanent& q : board.battlefield)
-    {
-        if (q.aura_attached_to == id || q.equipped_to == id || q.paired_with == id || q.islandize_target == id)
-        { return true; }
-    }
-    return false;
-}
-static bool OrchardsInterchangeable(const GameState& board, const Permanent& a, const Permanent& b)
-{
-    if (a.card.m_number == b.card.m_number) { return false; }
-    Permanent c = a;
-    c.card.m_number = b.card.m_number;
-    return c == b && !OrchardIdReferenced(board, a.card.m_number) && !OrchardIdReferenced(board, b.card.m_number);
-}
 static bool OrchardSymmetryFoldOn()
 {
     static const bool env = EnvOn("MTG_ORCHARD_PREFIX_SYMMETRY_FOLD", true);   // DEFAULT ON (sound identity fold)
@@ -71368,6 +71776,12 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
     };
     std::unordered_map<std::uint64_t, std::vector<PrefixState>> seen;
     const bool sym_fold = OrchardSymmetryFoldOn() && t_orchard_symmetry_unfold == 0;
+    // ORCHARD TAP READ CAPACITY (above): no tail can read more than `cap_any` taps, so a deeper prefix has no admitted
+    // tail. Unbounded (INT_MAX) for every provider that does not override it. Under the VERIFY env the walk is kept
+    // whole and each over-cap prefix's tails are checked at the visit sites instead.
+    const int cap_any = ResolveProvider(entry).OrchardTapReadCapacityAny(entry);
+    const bool cap_verify = OrchardTapCapVerify();
+    if (cap_any <= 0 && !cap_verify) { return; }
     std::function<void(const GameState&)> walk;
     walk = [&](const GameState& board)
     {
@@ -71396,16 +71810,33 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
         }
         if (!prefix.empty()) { visit(board, prefix); }
         if (OpponentHasLost(board) || (board.own_death_live && SelfHasLost(board))) { return; }
+        if (!cap_verify && static_cast<long long>(prefix.size()) >= static_cast<long long>(cap_any)) { return; }
         // No commutativity assumption: enumerate each actual remaining source
         // order, re-reading faces/provider gates after every ordinary trigger.
         // Newly entered sources are included. This bank segment uses a physical
         // source once; an untap/interleaved casting segment is a separate space.
-        const std::vector<Action> offers = CollectBankManaActions(board, is_pre_combat, true);
-        std::vector<const Action*> level_reps;   // MTG_ORCHARD_PREFIX_SYMMETRY_FOLD: (class, face) offered at this level
+        std::vector<Action> offers = CollectBankManaActions(board, is_pre_combat, true);
+        // Use one canonicalizer per menu. Tagged single-face classes use the existing
+        // act-source proof; a menu without those classes keeps the per-face prefix proof.
+        if (std::any_of(offers.begin(), offers.end(), [](const Action& o) { return o.equiv_tag != 0; }))
+        { FinalizeFoldTags(board, offers); }
+        const bool s_twin = std::any_of(offers.begin(), offers.end(), [](const Action& o) { return o.equiv_tag != 0; });
+        std::vector<const Action*> level_reps;
         for (const Action& bank : offers)
         {
             if (std::find(used.begin(), used.end(), bank.sac_source_id) != used.end()) { continue; }
-            if (sym_fold)
+            if (s_twin && bank.equiv_tag != 0 && bank.equiv_ord > 0)
+            {
+                bool earlier_unused = false;
+                for (const Action& o : offers)
+                {
+                    if (o.equiv_tag == bank.equiv_tag && o.equiv_ord < bank.equiv_ord
+                        && std::find(used.begin(), used.end(), o.sac_source_id) == used.end())
+                    { earlier_unused = true; break; }
+                }
+                if (earlier_unused) { continue; }
+            }
+            else if (!s_twin && sym_fold)
             {
                 const Permanent* bp = OwnPermanentById(board, bank.sac_source_id);
                 bool mirror = false;
@@ -71421,6 +71852,8 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
             GameState after = board;
             if (!TurnSolver::ApplyOrchardPreCastTaps(after, std::vector<Action>{bank})) { continue; }
             prefix.push_back(bank);
+            prefix.back().equiv_tag = 0;   // walk metadata only: the prefix carries the tap as it always did
+            prefix.back().equiv_ord = 0;
             used.push_back(bank.sac_source_id);
             walk(after);
             used.pop_back();
@@ -71564,7 +71997,7 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
         // plan the walk already offers. Greedy only (the d0 runner and the beyond-horizon playout).
         static const bool s_flat_fold_env = EnvOn("MTG_GREEDY_ORCHARD_FLAT_FOLD", true);
         const bool s_flat_fold = heurarm::Flag(heurarm::GREEDY_ORCHARD_FLAT_FOLD, s_flat_fold_env);
-        Plan tail = SolveUncachedBody(state, is_pre_combat, permit, /*include_orchard_banks=*/!s_flat_fold);
+        Plan tail = SolveUncachedBody(state, is_pre_combat, permit, /*include_orchard_banks=*/!s_flat_fold && OrchardTapCandidatesAdmissible(state));
         if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
             || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value)) { best = std::move(tail); }
     }
@@ -71595,11 +72028,13 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
         {
-            CollectedOrchardTailScope tail_rule(prefix_board);
+            CollectedOrchardTailScope tail_rule(prefix_board, static_cast<int>(prefix.size()));
             Plan tail = SolveUncachedBody(prefix_board, is_pre_combat, permit,
                                            /*include_orchard_banks=*/false, &state);
-            if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat))
+            if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat)
+                || !CollectedOrchardTailWithinCapacity(prefix_board, tail.actions, static_cast<int>(prefix.size())))
             { return; }
+            if (OrchardTapCapVerify()) { OrchardTapCapVerifyAdmitted(state, prefix_board, prefix, tail.actions, "solve"); }
             AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(prefix_board, prefix));
             const auto first_cast = std::find_if(tail.actions.begin(), tail.actions.end(),
                 [](const Action& a) { return !TurnSolver::IsOrchardPreCastTap(a); });
@@ -71756,6 +72191,70 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
         if (best.wins_this_turn) { break; }
     }
     return best;
+}
+
+// MTG_GREEDY_SWEEP_DRAIN_PROJ (DEFAULT OFF; the USER's call after a held-out A/B): the greedy chooser's this-turn win
+// projection credits an ETB opposing-creature sweep (etb_opp_creatures_debuff: Massacre Wurm, "-2/-2 to creatures
+// your opponents control" + "whenever a creature an opponent controls dies, that player loses 2 life"). Without it
+// the projection reads a lethal Wurm as 0 face damage (CG d0 gi53 T8 chose Defense of the Heart at 100 over the kill).
+// Kills = opposing creatures whose toughness - damage the sweep(s) take to 0 (the SacTutorBurstScorer model), each
+// draining every death watcher of ours: those on the battlefield plus every watcher the plan casts (optimistic: the
+// cast order is not checked -- a projection term, never a win; execution decides). Gifts the plan makes (Hunted
+// Phantasm's tokens) join the swept board first, as the provider's cast order puts the sweeper last.
+static bool GreedySweepDrainProjOn()
+{
+    static const bool env = EnvOn("MTG_GREEDY_SWEEP_DRAIN_PROJ");
+    return heurarm::Flag(heurarm::GREEDY_SWEEP_DRAIN_PROJ, env);
+}
+static int SweepDrainReach(const GameState& board, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    auto cast_def = [&](int j) -> const CardDefinition*
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { return nullptr; }
+        return a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    };
+    bool sweeps = false;
+    for (int j : sel)
+    {
+        const CardDefinition* d = cast_def(j);
+        if (d != nullptr && d->params.etb_opp_creatures_debuff > 0) { sweeps = true; break; }
+    }
+    if (!sweeps) { return 0; }
+    const int me = board.active_player_index;
+    int watch = 0;
+    std::vector<int> margin;
+    for (const Permanent& p : board.battlefield)
+    {
+        if (p.controller_index == me)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr) { watch += d->params.opp_dies_life_loss; }
+        }
+        else if (p.card.IsCreature() || p.is_animated) { margin.push_back(p.EffectiveToughness() - p.damage); }
+    }
+    for (int j : sel)
+    {
+        const CardDefinition* d = cast_def(j);
+        if (d == nullptr) { continue; }
+        watch += d->params.opp_dies_life_loss;
+        for (int k = 0; k < d->params.etb_opp_creates_tokens; ++k)
+        { margin.push_back(std::max(1, d->params.etb_created_token_toughness)); }
+    }
+    int drain = 0;
+    for (int j : sel)
+    {
+        const CardDefinition* d = cast_def(j);
+        if (d == nullptr || d->params.etb_opp_creatures_debuff <= 0) { continue; }
+        std::size_t live = 0;
+        for (int& m : margin)
+        {
+            m -= d->params.etb_opp_creatures_debuff;
+            if (m > 0) { margin[live++] = m; } else { drain += watch; }
+        }
+        margin.resize(live);
+    }
+    return drain;
 }
 
 TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_pre_combat,
@@ -72171,6 +72670,21 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     int m = static_cast<int>(cands.size());
     Plan best;
     int  best_mask = 0;     // action mask of `best` (0 = the do-nothing default); ties keep min mask
+    // MTG_GREEDY_TIE_CASTS_MORE (DEFAULT OFF; the USER's call after a held-out A/B): an equal-rank subset that casts
+    // more beats the smaller mask (a 0-eval creature beside a bare Orchard tap). Read off best_sel, which every
+    // short-circuit's save/restore already keeps in step with `best`.
+    static const bool s_tie_casts_env = EnvOn("MTG_GREEDY_TIE_CASTS_MORE");
+    const bool tie_casts_more = heurarm::Flag(heurarm::GREEDY_TIE_CASTS_MORE, s_tie_casts_env);
+    auto cast_count = [&](const std::vector<int>& v)
+    {
+        int n = 0;
+        for (int j : v)
+        {
+            const Action::Kind k = cands[static_cast<std::size_t>(j)].kind;
+            if (k == Action::Kind::CastFromHand || k == Action::Kind::CastFromGraveyard) { ++n; }
+        }
+        return n;
+    };
     // MANA-VERDICT CACHE for the inline odometer walk (perf, 2026-09-08; byte-identical). The walk
     // visits every 2^num_ind independent-bit extension of each group selection CONSECUTIVELY, and
     // on a board whose independent actions are MANA-INERT (cost 0, no hybrid, no float/rock/mint
@@ -73524,8 +74038,14 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                               ? GreedyTrickStackCredit(state, cands, sel,
                                                        combined.ManaValue(), (credited ? eff : pool).Total())
                               : 0;
+        int sweep_drain = 0;
+        if (GreedySweepDrainProjOn())
+        {
+            if (selected_prefix.HasTaps() && !selected_prefix.Prepare()) { return; }
+            sweep_drain = SweepDrainReach(selected_prefix.HasTaps() ? selected_prefix.Board() : state, cands, sel);
+        }
         bool wins = (projected_atk + boros_extra + direct_dmg + extra_lethal + cannons_dmg + herald_dmg + freecast_dmg + kill_combo_dmg + ping_reach
-                     + trick_stack)
+                     + trick_stack + sweep_drain)
                     >= state.Opponent().life;
         // A NON-DAMAGE win this turn (Dimensional Infiltrator decking them out). Rides the same
         // has_extra_lethal gate, so a deck with no such model never calls it and stays
@@ -73733,15 +74253,22 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                  && verified_win != std::binary_search(best_sel.begin(), best_sel.end(), route_win_j))
         { better = verified_win; }                                               // a VERIFIED win dominates a projected one
         else if (rank_value != best.value) { better = rank_value > best.value; } // then higher (learned) value
+        else if (tie_casts_more && cast_count(sel) != cast_count(best_sel)) { better = cast_count(sel) > cast_count(best_sel); }
         else if (sel_wide || (!best_sel.empty() && best_sel.back() >= 32))   // either mask aliases
         { better = CanonSubsetMaskLess(sel, best_sel, best_mask); }
         else                               { better = mask < best_mask; }        // tie -> smallest mask
         if (!better) { return; }
         if (selected_prefix_rule)
         {
+            const bool over_cap = SelectedOrchardTapsOverCapacity(state, cands, sel);
+            if (over_cap && !OrchardTapCapVerify()) { return; }
+            if (!over_cap && OrchardTapCapVerify() && OrchardTapDepWouldSkip(state, cands, sel))
+            { std::fprintf(stderr, "[orchard-tap-cap] MISMATCH dep site=solve turn=%d\n", state.turn_number); }
             if (!selected_prefix.Prepare()
                 || !provider.SelectedPrefixActionsAllowed(selected_prefix.Board(), cands, sel, is_pre_combat))
             { return; }
+            if (over_cap)
+            { std::fprintf(stderr, "[orchard-tap-cap] MISMATCH selected site=solve turn=%d\n", state.turn_number); }
         }
         // Only selected Orchard taps pin formerly flexible mana sources. Prove the would-be
         // replacement payable AFTER those exact faces execute; leave every legal colour offered.
@@ -74775,6 +75302,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // Byte-identical (SubsetHasStrandedEquip rejects the same positions); see BuildEquipPieceDeps.
     EquipPieceDeps equip_deps;
     if (EquipPieceDepsEnabled()) { BuildEquipPieceDeps(state, cands, groups, group_hand_index, auto_sel, equip_deps); }
+    AppendOrchardTapReaderDeps(state, cands, groups, independent, auto_sel, selected_prefix_rule, equip_deps);   // MTG_ORCHARD_TAP_DEP
     // Choice-independent inputs to the two splice predicates (name ids, copy positions, hand counts),
     // plus the lowest odometer digit that can change any predicate. See BuildSpliceOdometerIndex.
     std::unique_ptr<SpliceOdometerIndex> sidx_owned;
@@ -94457,6 +94985,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
         // HERE, before the counter advances, so every caller's OpponentHasLost check reports THIS turn (the
         // opponent_decked precedent below). No-op without a ping dork.
         if (PingDorkEndSweep(state, state.active_player_index) > 0 && OpponentHasLost(state)) { return ResponseCrossingConsumed(state); }
+        if (PerformOrchardLethalEndStepTaps(state)) { return ResponseCrossingConsumed(state); }
         PerformAthreosCoinEndStep(state, state.active_player_index);
 
         // "Exile those tokens at the beginning of the next end step" (Twinflame token copies,
@@ -99486,6 +100015,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             if (has_untap && (has_reducer || HinataInPlay(state)))
             { _ct.armed = true; _ct.st = &state; _ct.cands = &cands; _ct.sel = &sel; }
         }
+        // MTG_ORCHARD_TWIN_FOLD_VERIFY's re-enumeration of an UNMATCHED menu: name the gate of every Orchard-tap subset.
+        if (t_orchard_twin_trace != 0 && !_ct.armed)
+        {
+            for (int j : sel)
+            {
+                if (TurnSolver::IsOrchardPreCastTap(cands[j]))
+                { _ct.armed = true; _ct.st = &state; _ct.cands = &cands; _ct.sel = &sel; break; }
+            }
+        }
         // MTG_EDF_HAND_GOFF_DEBUG: arm the same tracer for every subset carrying a HAND go-off
         // (Action::needs_cast_mask != 0), so the first gate that rejects it is named.
         {
@@ -100395,6 +100933,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             }
         }
         if (enumstats::Enabled()) { enumstats::g_e_rules.fetch_add(1, std::memory_order_relaxed); }
+        if (rejcensus::On())
+        {
+            int ctx = g_collected_orchard_tail_board == &state ? 1 : 0;
+            for (int j : sel) { if (TurnSolver::IsOrchardPreCastTap(cands[static_cast<std::size_t>(j)])) { ctx |= 2; break; } }
+            if (state.floating_mana.wild > 0) { ctx |= 4; }
+            _ct.census_ctx = ctx;
+            if (std::strcmp(_ct.label, "early-gate") == 0) { _ct.label = "post-rules(unlabelled)"; }
+        }
         bool mana_ok = credited ? (eff.CanPay(combined) && eff_nc.CanPay(noncreature_combined))
                                  : (pool.CanPay(combined) && pool_noncreature.CanPay(noncreature_combined));
         if (mana_ok && big_only.live
@@ -101590,10 +102136,26 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         }
         if (selected_prefix_rule)
         {
+            // MTG_ORCHARD_TWIN_FOLD_SELECTED (DEFAULT OFF: LOSSY as measured, so the USER's call). The twin fold in the
+            // search's selected route FAILS MTG_ORCHARD_TWIN_FOLD_VERIFY even with the scratch mana_flex canonicalised
+            // (CGF16: gi5 unmatched=2, residual 17 unmatched=223; the collection walk's fold stays clean). Root cause
+            // (gi5 T4, {Soul Warden, Birds, Crop Rotation, tap Orchard}): which twin is pre-tapped changes WHICH cast the
+            // payer later pays with the other Orchard, so its Spirit enters before Soul Warden (no life) with #25
+            // pre-tapped and after it (+1 life) with #24 -- the payer is not symmetric in the twins, so the twins are
+            // not interchangeable on that board and the fold would lose the line.
+            static const bool s_twin_sel = EnvOn("MTG_ORCHARD_TWIN_FOLD_SELECTED");
+            if (s_twin_sel && any_orchard_precast && SelectedOrchardTwinNonCanonical(cands, sel))
+            { _ct.label = "selected-orchard-twin"; return; }
+            const bool over_cap = any_orchard_precast && SelectedOrchardTapsOverCapacity(state, cands, sel);
+            if (over_cap && !OrchardTapCapVerify()) { _ct.label = "selected-prefix-cap"; return; }
+            if (!over_cap && any_orchard_precast && OrchardTapCapVerify() && OrchardTapDepWouldSkip(state, cands, sel))
+            { std::fprintf(stderr, "[orchard-tap-cap] MISMATCH dep site=enum turn=%d\n", state.turn_number); }
             SelectedOrchardPrefix prefix(state, cands, sel, any_orchard_precast);
             if (!prefix.Prepare()
                 || !prefix_provider.SelectedPrefixActionsAllowed(prefix.Board(), cands, sel, is_pre_combat))
             { _ct.label = "selected-prefix-rule"; return; }
+            if (over_cap)
+            { std::fprintf(stderr, "[orchard-tap-cap] MISMATCH selected site=enum turn=%d\n", state.turn_number); }
             // PAYABLE AS EXECUTED (a sound dedupe; the searched twin of Solve's check at the argmax). A selected
             // Orchard tap runs BEFORE the casts with its pinned face, and every gate above priced the subset on the
             // PRE-tap board, where the Orchard still pays any colour. So {tap W, Crop Rotation} passed although the
@@ -101721,6 +102283,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         // co-planned draw has a distinct reachable result when moved before that draw. Keep both
         // plan orders so the search can choose from the actual post-draw states.
         if (BfCensusOn()) { bfcensus::g_subsets_scored[1].fetch_add(1, std::memory_order_relaxed); }
+        _ct.emitted = true;
         if (enumstats::Enabled())
         {
             enumstats::g_e_surv.fetch_add(1, std::memory_order_relaxed);
@@ -102693,6 +103256,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // Equip piece dependencies (mirrors Solve). See BuildEquipPieceDeps.
     EquipPieceDeps equip_deps;
     if (EquipPieceDepsEnabled()) { BuildEquipPieceDeps(state, cands, groups, group_hand_index, auto_sel, equip_deps); }
+    AppendOrchardTapReaderDeps(state, cands, groups, independent, auto_sel, selected_prefix_rule && any_orchard_precast, equip_deps);   // MTG_ORCHARD_TAP_DEP
     // Choice-independent inputs to the two splice predicates + the lowest predicate-relevant odometer
     // digit (mirrors Solve). See BuildSpliceOdometerIndex / MinPredicateDigit.
     std::unique_ptr<SpliceOdometerIndex> sidx_owned;
@@ -106091,6 +106655,55 @@ inline std::string TailSig(const TurnSolver::Plan& p)
     return Sig(q, {});
 }
 }
+static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& state, bool is_pre_combat);
+#include "OrchardTwinDiffFields.inc"
+
+// MTG_ORCHARD_TWIN_FOLD_VERIFY=1 is a diagnostic restricted to the audited neutral/no-breakpoint domain. A twin Orchard
+// class is enumerated again with the fold off only in that domain. Each guarded trial board, with every twin
+// id renamed to its class representative and the battlefield sorted, must equal the same canonical board of some
+// folded base plan. Counters cover only base menus; base_plans_checked=0 is UNEXERCISED, never a pass.
+namespace orchtwinverify
+{
+inline std::atomic<long long> calls{0}, folded{0}, unfolded{0}, unmatched{0}, checked{0};
+inline std::atomic<long long> declined_context{0}, declined_setup{0}, declined_plans{0}, partial{0}, complete{0}, unexercised{0};
+struct Printer { ~Printer() { if (EnvOn("MTG_ORCHARD_TWIN_FOLD_VERIFY")) { std::fprintf(stderr,
+    "[orchard-twin-verify] calls=%lld base_folded_plans=%lld base_unfolded_plans=%lld base_plans_checked=%lld unmatched=%lld "
+    "declined_context=%lld declined_setup=%lld declined_plans=%lld partial_base_menus=%lld complete_base_menus=%lld unexercised_base_menus=%lld\n",
+    calls.load(), folded.load(), unfolded.load(), checked.load(), unmatched.load(), declined_context.load(),
+    declined_setup.load(), declined_plans.load(), partial.load(), complete.load(), unexercised.load()); } } };
+inline Printer printer;
+inline GameState Canon(GameState b, const std::unordered_map<int, int>& rep)
+{
+    auto rn = [&rep](Card& c) { auto it = rep.find(c.m_number); if (it != rep.end()) { c.m_number = it->second; } };
+    // A token's provenance names the twin that made it (the Orchard's Spirit): renamed with the twin. No reader
+    // consults an Orchard's provenance (fade-exhaust, doomed creators and linked-token cards only), and the
+    // oracle's own interchangeability canon (ManaOracle) re-maps created_by_number the same way.
+    // Permanent::mana_flex is SCRATCH: the whole-turn prepay's flex label, written by the collecting solve and read
+    // only by that same BatchPrepayMainCasts call, for the permanents it newly tapped (TurnSolver, the
+    // PrepayWildTrack block). A twin swap moves WHICH copy the prepay tapped, so the label sits on a different copy
+    // (gi5 T4: all 108 unmatched plans differed only there, MTG_ORCHARD_TWIN_VERIFY_TRACE). No later reader, so the
+    // check ignores it.
+    for (Permanent& q : b.battlefield)
+    {
+        q.mana_flex = 0;
+        rn(q.card);
+        auto it = rep.find(q.created_by_number);
+        if (it != rep.end()) { q.created_by_number = it->second; }
+    }
+    for (Player& pl : b.players)
+    {
+        for (Card& c : pl.graveyard) { rn(c); }
+        for (Card& c : pl.hand) { rn(c); }
+    }
+    for (Card& c : b.exile) { rn(c); }
+    std::stable_sort(b.battlefield.begin(), b.battlefield.end(), [](const Permanent& x, const Permanent& y)
+        { return std::make_tuple(x.card.m_number, x.tapped ? 1 : 0) < std::make_tuple(y.card.m_number, y.tapped ? 1 : 0); });
+    return b;
+}
+}   // namespace orchtwinverify
+
+static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat);
+
 static std::optional<std::vector<std::int64_t>> ObservedResolutionContext(const GameState& state);
 
 namespace orchardproof
@@ -106287,6 +106900,132 @@ static std::optional<GameState> Apply(const GameState& state, const TurnSolver::
 }
 }   // namespace orchardproof
 
+// Verification borrows the same audited neutral/no-breakpoint domain as the production proof.
+// It checks Core base plans before later target/payment axes, never final variant families.
+// It never diagnoses an unfolded base menu against an incompletely proved folded base menu.
+// Real work stays charged; receipts and proof-owned residual queues are restored on every exit.
+static void VerifyOrchardTwinMenu(const GameState& state, bool pre, const std::vector<TurnSolver::Plan>& plans)
+{
+    std::unordered_map<int, int> rep;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (!IsOwnUntappedOrchard(state, q)) { continue; }
+        const int r = OrchardTwinRep(state, q);
+        if (r != 0) { rep[q.card.m_number] = r; }
+    }
+    if (rep.empty()) { return; }
+    orchtwinverify::calls.fetch_add(1, std::memory_order_relaxed);
+    const auto context = orchardproof::Context(state);
+    if (!context)
+    {
+        orchtwinverify::declined_context.fetch_add(1, std::memory_order_relaxed);
+        orchtwinverify::unexercised.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    orchardproof::Receipts outputs;
+    g_bp_searchonly_suppressed = false;
+    const auto full = [&]
+    {
+        struct UnfoldScope
+        {
+            UnfoldScope() { ++t_orchard_twin_unfold; ++t_orchard_symmetry_unfold; }
+            ~UnfoldScope() { --t_orchard_symmetry_unfold; --t_orchard_twin_unfold; }
+        } unfold;
+        return EnumeratePlansCoreBody(state, pre);
+    }();
+    orchtwinverify::folded.fetch_add(static_cast<long long>(plans.size()), std::memory_order_relaxed);
+    orchtwinverify::unfolded.fetch_add(static_cast<long long>(full.size()), std::memory_order_relaxed);
+    const auto after_enumeration = orchardproof::Context(state);
+    if (!outputs.NoBreakpoint() || !after_enumeration || *after_enumeration != *context)
+    {
+        orchtwinverify::declined_setup.fetch_add(1, std::memory_order_relaxed);
+        orchtwinverify::unexercised.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    std::unordered_map<std::uint64_t, std::vector<GameState>> seen;
+    bool folded_incomplete = false;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        const auto board = orchardproof::Apply(state, p, pre, *context);
+        if (!board)
+        {
+            folded_incomplete = true;
+            orchtwinverify::declined_plans.fetch_add(1, std::memory_order_relaxed);
+            continue;
+        }
+        GameState c = orchtwinverify::Canon(*board, rep);
+        seen[boardid::BoardHash(c)].push_back(std::move(c));
+    }
+    if (folded_incomplete)
+    {
+        orchtwinverify::partial.fetch_add(1, std::memory_order_relaxed);
+        orchtwinverify::unexercised.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    bool partial = false;
+    long long checked = 0;
+    for (const TurnSolver::Plan& p : full)
+    {
+        const auto board = orchardproof::Apply(state, p, pre, *context);
+        if (!board)
+        {
+            partial = true;
+            orchtwinverify::declined_plans.fetch_add(1, std::memory_order_relaxed);
+            continue;
+        }
+        ++checked;
+        orchtwinverify::checked.fetch_add(1, std::memory_order_relaxed);
+        const GameState c = orchtwinverify::Canon(*board, rep);
+        const auto it = seen.find(boardid::BoardHash(c));
+        bool hit = false;
+        if (it != seen.end())
+        { for (const GameState& g : it->second) { if (boardid::BoardsEqual(g, c)) { hit = true; break; } } }
+        if (hit) { continue; }
+        const long long um = orchtwinverify::unmatched.fetch_add(1, std::memory_order_relaxed);
+        if (um < 40)
+        {
+            std::string sig;
+            for (const Action& a : p.actions)
+            { sig += a.card_name.str() + "#" + std::to_string(a.sac_source_id) + "/" + std::to_string(a.hand_index) + ";"; }
+            std::fprintf(stderr, "[orchard-twin-verify] UNMATCHED turn=%d pre=%d prefix=%d plan=%s\n", state.turn_number,
+                         int(pre), int(static_cast<bool>(p.orchard_collection_prefix)), sig.c_str());
+        }
+    }
+    (partial ? orchtwinverify::partial : orchtwinverify::complete).fetch_add(1, std::memory_order_relaxed);
+    if (checked == 0) { orchtwinverify::unexercised.fetch_add(1, std::memory_order_relaxed); }
+}
+static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool pre)
+{
+    std::vector<TurnSolver::Plan> plans = EnumeratePlansCoreBody(state, pre);
+    static const bool verify = EnvOn("MTG_ORCHARD_TWIN_FOLD_VERIFY"); // diagnostic only, DEFAULT OFF
+    if (verify && OrchardTwinFoldOn()) { VerifyOrchardTwinMenu(state, pre, plans); }
+    return plans;
+}
+
+// Body-only test seam: ordinary enumeration precedes the sentinel; only diagnostic work is measured.
+std::array<long long, 8> OrchardTwinDiagnosticForTest(const GameState& state, bool foreign)
+{
+    const auto plans = EnumeratePlansCoreBody(state, false);
+    orchardproof::Receipts restore;
+    g_hand_entry_seq = 2901; g_apd_last_putback_w = 2902; g_apd_last_putback_i = 2903;
+    g_etb_counter_pin_reads = 2904; g_bp_searchonly_suppressed = true;
+    PrePlanShare share;
+    if (foreign) { t_pps_share = &share; t_pps_target = &state; }
+    const auto checked = orchtwinverify::checked.load(), declined = orchtwinverify::declined_context.load();
+    const auto plans_declined = orchtwinverify::declined_plans.load(), unexercised = orchtwinverify::unexercised.load();
+    const auto unmatched = orchtwinverify::unmatched.load(), complete = orchtwinverify::complete.load();
+    const auto before = workctr::t_n[workctr::kApply];
+    VerifyOrchardTwinMenu(state, false, plans);
+    const bool preserved = g_hand_entry_seq == 2901 && g_apd_last_putback_w == 2902 && g_apd_last_putback_i == 2903
+        && g_etb_counter_pin_reads == 2904 && g_bp_searchonly_suppressed
+        && t_pps_share == (foreign ? &share : restore.share)
+        && t_pps_target == (foreign ? &state : restore.target);
+    return {orchtwinverify::checked.load() - checked, orchtwinverify::declined_context.load() - declined,
+            orchtwinverify::declined_plans.load() - plans_declined, orchtwinverify::unexercised.load() - unexercised,
+            preserved ? 1 : 0, workctr::t_n[workctr::kApply] - before,
+            orchtwinverify::unmatched.load() - unmatched, orchtwinverify::complete.load() - complete};
+}
+
 // Direct test seam: whole enumeration has other probes, so it cannot attribute receipt changes
 // to this proof. Runtime-only exercises rejection when the static classifier missed a site.
 std::array<long long, 3> OrchardIdentityProofForTest(const GameState& state, const TurnSolver::Plan& plan,
@@ -106395,6 +107134,7 @@ static std::uint64_t OrchardSameStateKey(const std::vector<Action>& acts)
     }
     return h;
 }
+static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver::Plan& b);
 static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_combat, std::vector<TurnSolver::Plan>& plans)
 {
     if (!OrchardTapSameStateOn()) { return; }
@@ -106432,7 +107172,37 @@ static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_com
         const TurnSolver::Plan n = norm(plans[i]);
         for (std::size_t j : it->second)
         {
-            if (!(norm(plans[j]) == n)) { continue; }
+            const TurnSolver::Plan other = norm(plans[j]);
+            // DEFAULT OFF; print-only diagnosis of exact pairs the same-state fold cannot yet prove.
+            static const int trace_limit = EnvInt("MTG_ORCHARD_SAME_STATE_NEAR", 0);
+            static std::atomic<int> trace_count{0};
+            const bool trace = trace_limit > 0 && trace_count.load() < trace_limit;
+            if (!(other == n))
+            {
+                if (trace && trace_count.fetch_add(1) < trace_limit)
+                {
+                    std::string fields;
+                    if (other.actions.size() == n.actions.size())
+                    {
+                        for (std::size_t k = 0; k < n.actions.size(); ++k)
+                        {
+                            const Action& x = other.actions[k];
+                            const Action& y = n.actions[k];
+                            if (x == y) { continue; }
+                            fields += y.card_name.str() + ":";
+#define ORCH_SS_ACTION(f) if (!(x.f == y.f)) { fields += #f " "; }
+                            ORCH_ACTION_FIELDS(ORCH_SS_ACTION)
+#undef ORCH_SS_ACTION
+                        }
+                    }
+                    TurnSolver::Plan m = n;
+                    m.actions = other.actions;
+                    if (!(m == other)) { fields += PbVerifyFieldDiff(m, other); }
+                    std::fprintf(stderr, "[orchard-same-state-near] turn=%d plan fields=%s\n",
+                                 state.turn_number, fields.c_str());
+                }
+                continue;
+            }
             orchsamestate::compared.fetch_add(1, std::memory_order_relaxed);
             auto bj = bare_board.find(j);
             if (bj == bare_board.end())
@@ -106446,6 +107216,31 @@ static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_com
             if (!a) { continue; }
             for (Permanent& q : a->battlefield) { q.mana_flex = 0; }
             if (boardid::BoardsEqual(*a, *bj->second)) { drop[i] = 1; ++ndrop; break; }
+            if (trace && trace_count.fetch_add(1) < trace_limit)
+            {
+                const GameState& x = *a;
+                const GameState& y = *bj->second;
+                std::string fields;
+#define ORCH_SS_BOARD(f) if (!(x.f == y.f)) { fields += #f " "; }
+                ORCH_GS_FIELDS(ORCH_SS_BOARD)
+#undef ORCH_SS_BOARD
+                if (x.battlefield.size() == y.battlefield.size())
+                {
+                    for (std::size_t k = 0; k < x.battlefield.size(); ++k)
+                    {
+                        const Permanent& a = x.battlefield[k];
+                        const Permanent& b = y.battlefield[k];
+                        if (a == b) { continue; }
+                        fields += "| bf[" + std::to_string(k) + "]" + a.card.m_name.str()
+                            + "#" + std::to_string(a.card.m_number) + ":";
+#define ORCH_SS_PERM(f) if (!(a.f == b.f)) { fields += #f " "; }
+                        ORCH_PERM_FIELDS(ORCH_SS_PERM)
+#undef ORCH_SS_PERM
+                    }
+                }
+                std::fprintf(stderr, "[orchard-same-state-near] turn=%d board fields=%s\n",
+                             state.turn_number, fields.c_str());
+            }
         }
     }
     if (ndrop == 0) { return; }
@@ -106595,6 +107390,13 @@ std::array<int, 3> OrchardCompletedListEligibilityForTest(int family)
 static void DropCompletedOrchardIdentityPlans(const GameState& state, bool pre,
                                              std::vector<TurnSolver::Plan>& plans, const PbLazyLayout* lazy)
 {
+    // Both proofs decline this context before applying or editing anything. Avoid the list
+    // eligibility scan here; preserve every plan/index and the existing proof domain.
+    if (orchardproof::ForeignContext())
+    {
+        if (dupdiff::On()) { dupdiff::g_completed_foreign.fetch_add(1, std::memory_order_relaxed); }
+        return;
+    }
     if (!OrchardCompletedListEligible(plans, lazy)) { return; }
     DropOrchardRouteDuplicates(state, pre, plans);
     DropOrchardTapSameStatePlans(state, pre, plans);
@@ -106606,7 +107408,7 @@ void OrchardCompletedIdentityPlansForTest(const GameState& state, bool pre,
     DropCompletedOrchardIdentityPlans(state, pre, plans, nullptr);
 }
 
-static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
+static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& state, bool is_pre_combat)
 {
     std::vector<TurnSolver::Plan> plans;
     std::vector<int> replaced;
@@ -106635,7 +107437,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         // flat plans with no prefix-walk twin on the equal post-tap board -- e.g. Soulfire Eruption with
         // soulfire_own_targets=1 after one pre-tap, which the prefix walk's tail menu did not offer -- so the flat copy is
         // not a duplicate (docs/design/orchard-deck-slowdown-recovery.md, session 8).
-        auto tails = EnumeratePlansCoreOnBoard(state, is_pre_combat, true);
+        auto tails = EnumeratePlansCoreOnBoard(state, is_pre_combat, OrchardTapCandidatesAdmissible(state));
         plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end()));
     }
     const std::size_t diag_before = plans.size();
@@ -106645,7 +107447,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
         {
-            CollectedOrchardTailScope tail_rule(prefix_board);
+            CollectedOrchardTailScope tail_rule(prefix_board, static_cast<int>(prefix.size()));
             auto tails = EnumeratePlansCoreOnBoard(prefix_board, is_pre_combat, false);
             ++prefixes;
             if (census && (tails.size() > 10000 || plans.size() > 100000))
@@ -106661,8 +107463,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             const auto owned = MakeCollectedOrchardPrefix(prefix_board, prefix);
             for (TurnSolver::Plan& tail : tails)
             {
-                if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat))
+                if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat)
+                    || !CollectedOrchardTailWithinCapacity(prefix_board, tail.actions, static_cast<int>(prefix.size())))
                 { continue; }
+                if (OrchardTapCapVerify()) { OrchardTapCapVerifyAdmitted(state, prefix_board, prefix, tail.actions, "enum"); }
                 AttachCollectedOrchardPrefix(tail, owned);
                 plans.push_back(std::move(tail));
             }
@@ -106697,6 +107501,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             tails_by_hash[boardid::BoardHash(boards[slot])].emplace_back(slot, orchverify::TailSig(plans[i]));
         }
         ++t_orchard_symmetry_unfold;
+        ++t_orchard_twin_unfold;
         ForEachOrchardCollectionPrefix(state, is_pre_combat,
             [&](const GameState& prefix_board, const std::vector<Action>& prefix)
             {
@@ -106729,6 +107534,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     if (show) { std::fprintf(stderr, "[orch-fold-verify] sym T%d pre=%d applied=%d %s\n", state.turn_number, int(is_pre_combat), int(applied), sig.c_str()); }
                 }
             });
+        --t_orchard_twin_unfold;
         --t_orchard_symmetry_unfold;
     }
     return plans;
@@ -124999,6 +125805,68 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandMemoBody(const GameSt
     return plans;
 }
 
+// MTG_DUP_DIFF only: inspect completed served copies without changing a plan, index, cache or
+// lazy representation. Value-only coarse buckets cannot separate literally equal plans; full
+// Plan::operator== is the sole equality witness. Bounds are reported, never treated as coverage.
+static void RecordServedLiteralPlans(const GameState& state, const char* host,
+                                     const std::vector<TurnSolver::Plan>& plans, const PbLazyLayout* lazy)
+{
+    if (!dupdiff::On()) { return; }
+    dupdiff::g_served_lists.fetch_add(1, std::memory_order_relaxed);
+    dupdiff::g_served_entries.fetch_add(plans.size(), std::memory_order_relaxed);
+    if (lazy && lazy->active)
+    { dupdiff::g_served_lazy.fetch_add(1, std::memory_order_relaxed); return; }
+    if (plans.size() > 16384)
+    { dupdiff::g_served_oversize.fetch_add(1, std::memory_order_relaxed); return; }
+    std::unordered_map<uint64_t, std::vector<std::size_t>> buckets;
+    long long comparisons = 0, duplicates = 0;
+    bool partial = false;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        const auto& p = plans[i];
+        uint64_t h = 1469598103934665603ull;
+        auto fold = [&h](uint64_t x) { h ^= x; h *= 1099511628211ull; };
+        fold(p.actions.size());
+        fold(std::hash<std::string>{}(p.land_to_play));
+        for (const auto& a : p.actions)
+        {
+            fold(static_cast<uint64_t>(a.kind));
+            fold(std::hash<std::string>{}(a.card_name.str()));
+            fold(static_cast<uint64_t>(a.hand_index));
+            fold(static_cast<uint64_t>(a.sac_source_id));
+        }
+        auto& bucket = buckets[h];
+        bool equal = false;
+        for (std::size_t first : bucket)
+        {
+            if (comparisons == 100000) { partial = true; break; }
+            ++comparisons;
+            if (!(plans[first] == p)) { continue; }
+            equal = true;
+            ++duplicates;
+            if (dupdiff::g_served_examples.fetch_add(1, std::memory_order_relaxed) < 5)
+            {
+                std::fprintf(stderr, "[dup-served-ex] t%d host=%s size=%zu first=%zu dup=%zu "
+                             "literal_plan_equal=1 actions=%zu owned=%d bp=%d value=%d\n",
+                             state.turn_number, host, plans.size(), first, i, p.actions.size(),
+                             p.orchard_collection_prefix ? 1 : 0, p.bp_choice, p.value);
+            }
+            break;
+        }
+        if (partial) { break; }
+        if (!equal) { bucket.push_back(i); }
+    }
+    dupdiff::g_served_comparisons.fetch_add(comparisons, std::memory_order_relaxed);
+    dupdiff::g_served_duplicates.fetch_add(duplicates, std::memory_order_relaxed);
+    if (duplicates != 0) { dupdiff::g_served_duplicate_lists.fetch_add(1, std::memory_order_relaxed); }
+    if (partial) { dupdiff::g_served_partial.fetch_add(1, std::memory_order_relaxed); }
+    else
+    {
+        dupdiff::g_served_complete.fetch_add(1, std::memory_order_relaxed);
+        dupdiff::g_served_complete_entries.fetch_add(plans.size(), std::memory_order_relaxed);
+    }
+}
+
 // Cache only the unfolded completed family. Proof eligibility belongs to the CURRENT caller's
 // observer/request context, so a cached folded list must never cross that boundary. Every delivery
 // pays its actual proof work; raw cache recomputation/verification still sees exactly the same list.
@@ -126011,6 +126879,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& sta
             pb_lazy && PbLazyCandsOn() ? pb_lazy : nullptr);
     }
     DropCompletedOrchardIdentityPlans(state, is_pre_combat, plans, pb_lazy);
+    RecordServedLiteralPlans(state, is_pre_combat ? "M1" : "M1-postcombat", plans, pb_lazy);
     return plans;
 }
 static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& state)
@@ -126019,6 +126888,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& s
         : MainPreparationPlans(state, false, [&](const GameState& copy, PbLazyLayout*)
         { return EnumeratePlansM2MemoizedBody(copy); });
     DropCompletedOrchardIdentityPlans(state, false, plans, nullptr);
+    RecordServedLiteralPlans(state, "M2", plans, nullptr);
     return plans;
 }
 
@@ -141948,6 +142818,30 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                         else { wave_key_slot.emplace(wk, slot_id); }
                     }
                     if (bpshapes::On()) { bpshapes::NoteFresh(state, depth, fresh_wk); }   // MTG_BP_WAVE_SHAPES
+                    // MTG_BP_DUP_DUMP=<turn> -- diagnostic (default 0 = off, print-only): every wave candidate applied at
+                    // that turn, with its post-apply dedup key, so a dup-state apply can be paired with the plan that
+                    // first reached the same state (MTG_BP_DUP_DUMP_MAX lines, default 20000).
+                    {
+                        static const int s_dd = EnvInt("MTG_BP_DUP_DUMP", 0);
+                        static const int s_dd_max = EnvInt("MTG_BP_DUP_DUMP_MAX", 20000);
+                        static std::atomic<int> s_dd_n{0};
+                        if (s_dd > 0 && state.turn_number == s_dd && s_dd_n.fetch_add(1) < s_dd_max)
+                        {
+                            std::string acts, pre;
+                            for (const Action& a : v.actions)
+                            {
+                                acts += std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str() + ":s"
+                                      + std::to_string(a.sac_source_id) + ":h" + std::to_string(a.hand_index) + ":f"
+                                      + a.chosen_float_color.str() + ";";
+                            }
+                            for (int x : v.bp_pre) { pre += std::to_string(x); pre += ","; }
+                            std::fprintf(stderr, "[bpdup] T%d d%d %s key=%016llx%016llx node=%016llx land=%s at=%d choice=%d pre=[%s] plan=[%s]\n",
+                                         state.turn_number, depth, fresh_wk ? "FRESH" : "DUP",
+                                         static_cast<unsigned long long>(wk.h1), static_cast<unsigned long long>(wk.h2),
+                                         static_cast<unsigned long long>(boardid::BoardHash(state)),
+                                         v.land_to_play.c_str(), v.bp_at, v.bp_choice, pre.c_str(), acts.c_str());
+                        }
+                    }
                     if (!fresh_wk) { continue; }
                 }
                 _dhs.fresh = true;

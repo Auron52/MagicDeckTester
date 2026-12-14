@@ -3802,6 +3802,34 @@ static bool OrchardHoldEvalApplies()
     return !heurarm::Flag(heurarm::ORCHARD_HOLD_EVAL_GREEDY_ONLY, greedy_only_env) || TurnSolverInGreedySolve();
 }
 
+// ORCHARD GREEDY HOLD (MTG_ORCHARD_GREEDY_HOLD; the PLAYOUT POLICY only -- TurnSolver::InRolloutPlayout /
+// InD0Runner, the doctrine's two permitted greedy sites; every searched node keeps the old ranking).
+// The greedy pass takes actions best-eval first, and a bare Orchard tap ranked 2 -- above every cast -- so the
+// d0 runner and every horizon playout tapped each untapped Orchard at the head of main 1 with the FIRST
+// colour face the colour fold admits (W in WUBRG order). That float then decided the casts: Creature Giving
+// d0, MAIN -> landed GT, 68 slower games, 62 of them diverging first at an Orchard bare tap; 14 of those cast Soul
+// Warden off the white float where the pre-tap engine cast Birds of Paradise. Ranked -1 (the Stuffy hold
+// shape) the greedy never takes the bare tap: an Orchard the casts need pays through the payment, whose tap
+// makes the Spirit (CR 601.2g; OrchardPaymentTriggerScope / TapForCostShared), and one left untapped makes
+// its Spirit at the last priority before our untap step (PerformOrchardLastPriorityTaps) -- before the next
+// upkeep's Defense of the Heart check, after any Suture Priest cast this turn. DEFAULT OFF (=1 enables): a playout-
+// policy change, adopted only by the USER after a held-out A/B.
+static bool OrchardGreedyHoldOn()
+{
+    static const bool on = EnvOn("MTG_ORCHARD_GREEDY_HOLD", false);   // DEFAULT OFF until the USER rules (playout policy)
+    return on;
+}
+int DecisionProvider::BankManaTapEval(const GameState&, const Permanent& source,
+                                      const CardDefinition* def, bool is_pre_combat) const
+{
+    if (def != nullptr && def->params.taps_spawn_opp_token)
+    {
+        if (OrchardGreedyHoldOn() && (TurnSolver::InRolloutPlayout() || TurnSolver::InD0Runner())) { return -1; }
+        return 2;
+    }
+    return is_pre_combat && source.card.IsCreature() ? -1 : 1;
+}
+
 int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& source,
                                       const CardDefinition* def, bool is_pre_combat) const
 {
@@ -3814,6 +3842,150 @@ int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& sou
     if (def != nullptr && def->params.taps_spawn_opp_token
         && heurarm::Flag(heurarm::STUFFY_ORCHARD_HOLD_EVAL, hold) && OrchardHoldEvalApplies()) { return -1; }
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
+}
+
+// ---- CreatureGivingProvider: ORCHARD HOLD EVAL (MTG_CG_ORCHARD_HOLD_EVAL, DEFAULT OFF: an ORDERING change whose adoption
+// is the USER's call after a held-out A/B) ---------------------------------------------------------------------------
+// A bare Forbidden Orchard tap ranks -1 in every context (the StuffyDoll shape), not 2. The searched host sorts its
+// plans by this value and keeps the FIRST among equal rollout results, so at 2 the plan {bare tap} sorted ahead of
+// {cast the one-drop the same Orchard pays for} and won every value tie against it (smoke d5 s1001 gi4 / gi18: a
+// turn-1 bare tap with Birds and Essence Warden in hand). Ordering only: every plan stays offered.
+int CreatureGivingProvider::BankManaTapEval(const GameState& s, const Permanent& source,
+                                           const CardDefinition* def, bool is_pre_combat) const
+{
+    static const bool hold = EnvOn("MTG_CG_ORCHARD_HOLD_EVAL", false);   // DEFAULT OFF until the USER rules
+    if (hold && def != nullptr && def->params.taps_spawn_opp_token) { return -1; }
+    return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
+}
+
+// ---- CreatureGivingProvider: ORCHARD READER FOLD (a sound fold; always on) -----------------------------------------
+// A selected BankManaTap on Forbidden Orchard runs BEFORE the plan's casts (TurnSolver::IsOrchardPreCastTap): it
+// makes the opponent's Spirit now and pins the Orchard's face for the casts. Leaving the Orchard untapped instead,
+// the landed engine still makes that Spirit -- through the payment if a cast taps it, or at the last priority before
+// our untap step (PerformOrchardLastPriorityTaps), which is before the next Defense of the Heart check. So the bare
+// tap changes only (a) WHEN the Spirit arrives and (b) WHICH source pays. Against the passive goldfish (never
+// attacks, never blocks) the arrival time is read only by:
+//   * a cast in the plan whose effect reads the opposing board now: Massacre Wurm's ETB sweep (etb_opp_creatures_debuff),
+//     a cast that sacrifices or bounces a land (sacrifice_land / etb_bounce_land: the Orchard may leave before the last
+//     priority), Blasphemous-Act-style cost reduction (cost_less_per_creature_on_battlefield);
+//   * a drain watcher ALREADY on our battlefield (opp_creature_enters_life_loss / opp_dies_life_loss): the Spirit's
+//     drain lands this turn instead of next, which can make this turn lethal. (A watcher CAST in the plan resolves
+//     after the pre-cast tap, so the tap forfeits that drain and is never better there.)
+// and (b) matters only when another untapped source makes more than one mana per tap (Azorius Chancery), where
+// pinning the Orchard can leave the bigger source for main 2. A bounce land in hand (a later land drop can return
+// the untapped Orchard before the last priority) also keeps the tap. Without any of those, every plan with the bare tap is
+// weakly dominated by the same plan without it (the Orchard, any colour, stays available; the Spirit still comes),
+// so refusing it is a sound fold, not a heuristic. The plan without the tap is always still offered.
+bool CreatureGivingProvider::RestrictsSelectedPrefixActions() const { return true; }
+
+// The reader test shared by both routes that put a bare Orchard tap ahead of a plan's casts, in its PER-TAP form
+// (ORCHARD TAP READ CAPACITY, a sound fold; 2026-12-13). `acts` are the plan's OTHER actions (the casts that follow
+// the tap); `prefix` is the board those casts see. Returns how many Orchard pre-taps the plan can read:
+//   * UNBOUNDED (INT_MAX) -- every extra Spirit is read: a drain watcher of ours on the battlefield (each Spirit's
+//     drain lands now), a bigger untapped source (pinning the Orchard keeps it), a cast whose effect reads the
+//     opposing board (Massacre Wurm's sweep kills each Spirit, Blasphemous Act costs 1 less per creature) or a drain
+//     watcher cast in the plan (kept conservatively; the doc above shows the tap forfeits that drain);
+//   * ONE PER LAND-LEAVING READER -- a sacrifice-a-land cast (Crop Rotation) or a land-bounce cast sacrifices /
+//     returns ONE land, and a bounce land in hand (Azorius Chancery, the turn's one land drop) returns ONE: only that
+//     land's Orchard tap is read (its Spirit would otherwise be lost); every other tap is unread.
+// An unread tap is weakly dominated by the same plan without it (the reader fold's argument, per tap): the Spirit
+// still comes at the last priority, before the next upkeep, and the untapped Orchard keeps its mana for the turn.
+// The plan without that tap is enumerated too (every subset of the taps is, in both routes), and whichever land the
+// reader takes, one of those sub-plans holds exactly its tap. The previous all-or-nothing test (any reader admits
+// every tap) is this with capacity > 0; it admitted {tap A, tap B, Crop Rotation}, of which one tap is always unread.
+static int CgOrchardTapCapacity(const GameState& prefix, const std::vector<const Action*>& acts)
+{
+    constexpr int kUnbounded = std::numeric_limits<int>::max();
+    int cap = 0;
+    for (const Action* a : acts)
+    {
+        const CardDefinition* d = a->def != nullptr ? a->def : CardDatabase::Instance().LookupInterned(a->card_name);
+        if (d == nullptr) { continue; }
+        const CardParams& q = d->params;
+        if (q.etb_opp_creatures_debuff > 0 || q.cost_less_per_creature_on_battlefield
+            || q.opp_creature_enters_life_loss > 0 || q.opp_dies_life_loss > 0) { return kUnbounded; }
+        if (q.sacrifice_land || q.etb_bounce_land) { ++cap; }
+    }
+    for (const Permanent& p : prefix.battlefield)
+    {
+        if (p.controller_index != prefix.active_player_index) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.opp_creature_enters_life_loss > 0 || d->params.opp_dies_life_loss > 0) { return kUnbounded; }
+        if (!p.tapped && !d->params.taps_spawn_opp_token && ManaProducedPerTap(*d) > 1) { return kUnbounded; }
+    }
+    // A bounce land still in hand (Azorius Chancery) can be the turn's land drop later -- in main 2 too -- and
+    // return an untapped Orchard before the last-priority tap. Conservative: one per such card in hand.
+    for (const Card& c : prefix.players[static_cast<std::size_t>(prefix.active_player_index)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.etb_bounce_land) { ++cap; }
+    }
+    return cap;
+}
+static bool CgOrchardTapIsRead(const GameState& prefix, const std::vector<const Action*>& acts)
+{ return CgOrchardTapCapacity(prefix, acts) > 0; }
+
+int CreatureGivingProvider::OrchardTapReadCapacity(const GameState& board, const std::vector<const Action*>& acts) const
+{ return CgOrchardTapCapacity(board, acts); }
+
+// The bound over every action this board could produce: the per-plan capacity with every card that an action of ours
+// can name (hand, graveyard, exile, own battlefield) as one action. Capacity only grows with actions, so this bounds
+// every plan whose land-leaving readers come one per card (Creature Giving's Crop Rotation / Azorius Chancery: one cast
+// or one land drop each). MTG_ORCHARD_TAP_CAP_VERIFY checks the bound against every plan the walk would have visited.
+int CreatureGivingProvider::OrchardTapReadCapacityAny(const GameState& board) const
+{
+    const int me = board.active_player_index;
+    std::vector<Action> pseudo;
+    const Player& pl = board.players[static_cast<std::size_t>(me)];
+    pseudo.reserve(pl.hand.size() + pl.graveyard.size() + board.exile.size() + board.battlefield.size());
+    auto add = [&](const Card& c)
+    {
+        Action a;
+        a.card_name = c.m_name;
+        a.def = CardDatabase::Instance().LookupCached(c);
+        pseudo.push_back(std::move(a));
+    };
+    for (const Card& c : pl.hand) { add(c); }
+    for (const Card& c : pl.graveyard) { add(c); }
+    for (const Card& c : board.exile) { add(c); }   // castable-from-exile faces (conservative: every exiled card)
+    for (const Permanent& p : board.battlefield) { if (p.controller_index == me) { add(p.card); } }
+    std::vector<const Action*> acts;
+    acts.reserve(pseudo.size());
+    for (const Action& a : pseudo) { acts.push_back(&a); }
+    return CgOrchardTapCapacity(board, acts);
+}
+
+bool CreatureGivingProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+    const std::vector<int>& sel, bool) const
+{
+    bool bank = false;
+    std::vector<const Action*> rest;
+    rest.reserve(sel.size());
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (TurnSolver::IsOrchardPreCastTap(a)) { bank = true; } else { rest.push_back(&a); }
+    }
+    if (!bank) { return true; }
+    int taps = 0;
+    for (int j : sel) { if (TurnSolver::IsOrchardPreCastTap(cands[static_cast<std::size_t>(j)])) { ++taps; } }
+    return taps <= CgOrchardTapCapacity(prefix, rest);
+}
+
+// The COLLECTION-PREFIX route (TurnSolver ForEachOrchardCollectionPrefix: the searched host's EnumeratePlans and
+// the playout's SolveCrackFirst) applies one or more Orchard taps to the board FIRST and then collects the tail on
+// the post-tap board, so its taps never reach SelectedPrefixActionsAllowed. Without this hook the {taps} + {idle
+// tail} plan stayed on the menu (2HG smoke d5 gi7, reg d3 s2002 gi51: a turn-1 bare tap with only the Orchard
+// out). Same fold, same argument: the tail plays on the post-tap board, so the drain-watcher / bigger-source /
+// bounce-land checks read exactly the board the casts see.
+bool CreatureGivingProvider::CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
+    bool) const
+{
+    std::vector<const Action*> rest;
+    rest.reserve(tail.size());
+    for (const Action& a : tail) { if (!TurnSolver::IsOrchardPreCastTap(a)) { rest.push_back(&a); } }
+    return CgOrchardTapIsRead(prefix, rest);
 }
 
 bool StuffyDollProvider::RestrictsCollectedActions() const { return StuffyMainSplitOn() || StuffyEscapeScryPruneOn(); }

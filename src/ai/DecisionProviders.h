@@ -2654,6 +2654,21 @@ public:
         const std::vector<std::string>&) const override;
     bool SacTutorPutsCommute(const CardDefinition& a, const CardDefinition& b) const override;
     bool SacTutorFreeGainPut(const CardDefinition& d) const override;
+    // ORCHARD HOLD EVAL (MTG_CG_ORCHARD_HOLD_EVAL, default OFF; DecisionProviders.cpp): a bare Orchard tap ranks -1.
+    int BankManaTapEval(const GameState& s, const Permanent& source,
+                       const CardDefinition* def, bool is_pre_combat) const override;
+    // ORCHARD READER FOLD (a sound fold; see DecisionProviders.cpp): a bare Forbidden Orchard tap ahead of the casts
+    // is refused unless something this turn reads the earlier Spirit (both the selected and the collection route).
+    bool RestrictsSelectedPrefixActions() const override;
+    bool SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+                                      const std::vector<int>& sel, bool is_pre_combat) const override;
+    bool CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
+                                     bool is_pre_combat) const override;
+    // ORCHARD TAP READ CAPACITY (a sound fold; the per-tap form of the reader fold, DecisionProviders.cpp).
+    int OrchardTapReadCapacity(const GameState& board, const std::vector<const Action*>& acts) const override;
+    int OrchardTapReadCapacityAny(const GameState& board) const override;
+    // ORCHARD ANY-COLOUR TAP (see DecisionProvider.h / TurnSolver CollectBankManaActions): one tap per Orchard, wild float.
+    bool OrchardTapFloatsAnyColour() const override { return true; }
 };
 
 // FiveColour (5-colour domain/goodstuff): eleven fetchlands feeding six shocks, two triomes and

@@ -39,6 +39,9 @@ extern std::array<int, 3> OrchardCompletedListEligibilityForTest(int);
 extern std::array<long long, 3> OrchardIdentitySearchFrameForTest(const GameState&, const TurnSolver::Plan&, int);
 extern std::array<long long, 6> OrchardIdentityCacheBoundaryForTest(const GameState&, bool);
 
+extern void OrchardCompletedIdentityPlansForTest(const GameState&, bool, std::vector<TurnSolver::Plan>&);
+extern std::array<long long, 8> OrchardTwinDiagnosticForTest(const GameState&, bool);
+
 namespace
 {
 
@@ -4267,6 +4270,42 @@ TEST_CASE("Soulfire target declaration: Krark's winning copy inherits the paid s
 }
 
 
+TEST_CASE("CG Orchard twin diagnostic reports guarded coverage and preserves receipts")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 24001);
+    PutRfx(initial, "Forbidden Orchard", 24002);
+    const auto neutral = OrchardTwinDiagnosticForTest(initial, false);
+    CHECK(neutral[0] > 0);
+    CHECK(neutral[1] == 0);
+    CHECK(neutral[2] == 0);
+    CHECK(neutral[3] == 0);
+    CHECK(neutral[6] == 0);
+    CHECK(neutral[7] == 1);
+    CHECK(neutral[4] == 1);
+    CHECK(neutral[5] > 0);
+    const auto foreign = OrchardTwinDiagnosticForTest(initial, true);
+    CHECK(foreign[0] == 0);
+    CHECK(foreign[1] == 1);
+    CHECK(foreign[3] == 1);
+    CHECK(foreign[4] == 1);
+    CHECK(foreign[5] == 0);
+    CHECK(foreign[6] == 0);
+    CHECK(foreign[7] == 0);
+    HandRfx(initial, "Ponder", 24003);
+    for (int i = 0; i < 4; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 24010 + i; initial.players[0].library.push_back(c); }
+    const auto breakpoint = OrchardTwinDiagnosticForTest(initial, false);
+    CHECK(breakpoint[0] == 0);
+    CHECK(breakpoint[2] > 0);
+    CHECK(breakpoint[3] == 1);
+    CHECK(breakpoint[4] == 1);
+    CHECK(breakpoint[6] == 0);
+    CHECK(breakpoint[7] == 0);
+}
+
 TEST_CASE("Orchard identity folds decline all seven lazy families in full and compact delivery")
 {
     for (int family = 0; family < 7; ++family)
@@ -4360,6 +4399,99 @@ TEST_CASE("Orchard identity folds decline caller-owned search frames before appl
     }
 }
 
+// Port with the shared free-extern completed-fold seam after frozen CGF18 validation.
+TEST_CASE("CG Orchard completed identity folds preserve each fully pinned outcome")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 23901);
+    PutRfx(initial, "Soul Warden", 23902);
+    HandRfx(initial, "Loran's Escape", 23903);
+    for (int i = 0; i < 6; ++i)
+    { Card card = DefRfx("Mountain").card; card.m_number = 23910 + i; initial.players[0].library.push_back(card); }
+    bool owned_route = false;
+    SUBCASE("selected and owned prefix routes") { owned_route = true; }
+    SUBCASE("explicit and payer taps") {}
+    struct RestoreArm
+    {
+        std::int8_t tap = heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE];
+        ~RestoreArm() { heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = tap; }
+    } restore;
+    heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = owned_route ? 0 : 1;
+    TurnSolver::Plan bare;
+    bare.land_decided = true;
+    bare.scry_choice = 0;
+    Action cast = HandCastRfx(initial, "Loran's Escape");
+    cast.enchant_target = 23902;
+    bare.actions.push_back(cast);
+    const Action tap = OrchardTapRfx(23901, 'W');
+    TurnSolver::Plan selected = bare;
+    selected.actions.insert(selected.actions.begin(), tap);
+    TurnSolver::Plan other = bare;
+    if (owned_route)
+    {
+        GameState prefix_board = initial;
+        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(prefix_board, {tap}));
+        auto prefix = std::make_shared<TurnSolver::OrchardCollectionPrefix>();
+        prefix->taps = {tap};
+        prefix->hand_numbers = TurnSolver::HandCardNumbers(prefix_board);
+        prefix->next_token_number = prefix_board.next_token_number;
+        other = selected;
+        other.orchard_collection_prefix = std::move(prefix);
+    }
+    std::vector<TurnSolver::Plan> plans{selected, other};
+    const auto full = plans;
+    OrchardCompletedIdentityPlansForTest(initial, false, plans);
+    REQUIRE(plans.size() == 1);
+    const auto outcomes = [&](const auto& input)
+    {
+        std::vector<GameState> result;
+        for (const auto& plan : input)
+        {
+            GameState board = initial;
+            TurnSolver::ApplyPlan(board, plan, false);
+            result.push_back(std::move(board));
+        }
+        return result;
+    };
+    const auto before = outcomes(full), after = outcomes(plans);
+    for (const GameState& board : before)
+    { CHECK(std::any_of(after.begin(), after.end(), [&](const GameState& candidate)
+        { return boardid::BoardsEqual(board, candidate); })); }
+    for (const GameState& board : after)
+    { CHECK(std::any_of(before.begin(), before.end(), [&](const GameState& candidate)
+        { return boardid::BoardsEqual(board, candidate); })); }
+}
+
+TEST_CASE("CG Orchard served folds keep complete families in both memo hosts")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 23901);
+    PutRfx(initial, "Soul Warden", 23902);
+    HandRfx(initial, "Loran's Escape", 23903);
+    for (int i = 0; i < 6; ++i)
+    { Card card = DefRfx("Mountain").card; card.m_number = 23910 + i; initial.players[0].library.push_back(card); }
+    struct RestoreArm
+    {
+        std::int8_t tap = heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE];
+        ~RestoreArm() { heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = tap; }
+    } restore;
+    heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = 1;
+    for (const bool m2 : {false, true})
+    {
+        INFO("memo host m2=", m2);
+        const auto boundary = OrchardIdentityCacheBoundaryForTest(initial, m2);
+        CHECK(boundary[0] > boundary[1]);
+        CHECK(boundary[2] == 1);
+        CHECK(boundary[3] == 1);
+        CHECK(boundary[4] > 0);
+        CHECK(boundary[5] > 0);
+    }
+}
+
 TEST_CASE("Orchard identity folds preserve every actual outcome")
 {
     GameState initial = ArmedState();
@@ -4439,8 +4571,16 @@ TEST_CASE("Orchard prefix state fold preserves every physical outcome and prefix
     struct Arm
     {
         std::int8_t saved = heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD];
-        ~Arm() { heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = saved; }
+        std::int8_t saved_twin = heurarm::t_arm[heurarm::ORCHARD_TWIN_FOLD];
+        ~Arm()
+        {
+            heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = saved;
+            heurarm::t_arm[heurarm::ORCHARD_TWIN_FOLD] = saved_twin;
+        }
     } restore;
+    // The two Orchards are twins: MTG_ORCHARD_TWIN_FOLD (default ON) would already fold them in BOTH arms, so pin it
+    // off to measure the prefix STATE fold alone.
+    heurarm::t_arm[heurarm::ORCHARD_TWIN_FOLD] = 0;
     heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 0;
     const auto old = TurnSolver::EnumerateMainPlans(initial, false);
     heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 1;
@@ -5347,6 +5487,357 @@ TEST_CASE("DotH upkeep response: Priest lethal stops before sacrifice or search"
 
 namespace
 {
+struct CgResponseOutcome { int rank; int taps; int opp_life; bool resolved; };
+// Every rank of ordinal 0's flattened menu, each on its own copy (the boundary fan's walk, by hand).
+std::vector<CgResponseOutcome> CgResponseWalk(const GameState& base)
+{
+    int size = 0;
+    {
+        GameState probe = base;
+        DothProbeScope scope;
+        PerformUpkeepSacTutor(probe);
+        size = scope.Read().size[0];
+    }
+    std::vector<CgResponseOutcome> out;
+    for (int r = 0; r < size; ++r)
+    {
+        GameState s = base;
+        s.scripted_doth_put = DothPinPack(1, &r);
+        PerformUpkeepSacTutor(s);
+        int taps = 0;
+        for (const Permanent& p : s.battlefield)
+        { taps += p.card.m_name == "Forbidden Orchard" && p.tapped; }
+        out.push_back({r, taps, s.players[1].life, Find(s, 22000) == nullptr});
+    }
+    return out;
+}
+}
+
+TEST_CASE("DotH upkeep response: a nonlethal Orchard response is a searched rank")
+{
+    // Three bodies, opponent at 40: no immediate win, so the provider's default declines (28).
+    // Tapping in response adds a body each Wurm kills: one Orchard -> 24, both -> 20.
+    const GameState base = CgUpkeepResponseRfx(3, 40);
+    const auto walk = CgResponseWalk(base);
+    REQUIRE(walk.size() >= 3);
+    CHECK(walk[0].taps == 0); CHECK(walk[0].opp_life == 28); CHECK(walk[0].resolved);
+    bool one = false, two = false;
+    for (const auto& o : walk)
+    {
+        CHECK(o.resolved);
+        CHECK(o.taps <= 2);
+        if (o.taps == 1 && o.opp_life == 24) { one = true; }
+        if (o.taps == 2 && o.opp_life == 20) { two = true; }
+    }
+    CHECK(one); CHECK(two);
+}
+
+TEST_CASE("DotH upkeep response: a response can repair the resolution-time recheck")
+{
+    // The trigger was put on the stack with three opposing creatures; one is gone before it resolves.
+    GameState base = CgUpkeepResponseRfx(3, 40);
+    REQUIRE(base.upkeep_sac_tutor_triggers.size() == 1);
+    base.battlefield.erase(std::find_if(base.battlefield.begin(), base.battlefield.end(),
+        [](const Permanent& p) { return p.card.m_number == 22100; }));
+    {
+        GameState s = base;   // unpinned (the playout policy): the recheck fails, nothing is tapped
+        PerformUpkeepSacTutor(s);
+        CHECK(Find(s, 22000) != nullptr);
+        CHECK_FALSE(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
+    }
+    const auto walk = CgResponseWalk(base);
+    REQUIRE(walk.size() >= 2);
+    CHECK_FALSE(walk[0].resolved); CHECK(walk[0].taps == 0);
+    bool repaired = false;
+    for (const auto& o : walk)
+    {
+        if (o.rank == 0) { continue; }
+        CHECK(o.resolved); CHECK(o.taps >= 1);
+        if (o.taps == 1 && o.opp_life == 28) { repaired = true; }   // 2 + 1 Spirit, each killed by both Wurms
+    }
+    CHECK(repaired);
+}
+
+// ---- Creature Giving: the ANY-COLOUR Orchard tap and the cross-route duplicate fold (2026-12-13) ---------------
+// DecisionProvider::OrchardTapFloatsAnyColour (Creature Giving): a searched pre-cast Orchard tap is ONE action per
+// Orchard, face '*', whose mana floats as `wild` (the payer picks its colour when it is spent). And
+// EnumeratePlansCore drops a collection-route plan that is the same line as a selected-route plan.
+namespace
+{
+const CreatureGivingProvider& CgP() { static const CreatureGivingProvider p; return p; }
+GameState CgOrchardBoard()
+{
+    GameState s = ArmedState();
+    s.m_provider = &CgP();
+    s.phase = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 23001);
+    PutRfx(s, "Forest", 23002);
+    PutRfx(s, "Suture Priest", 23003);   // a drain watcher of ours: the reader fold admits every Orchard tap
+    HandRfx(s, "Birds of Paradise", 23010);
+    HandRfx(s, "Soul Warden", 23011);
+    for (int i = 0; i < 10; ++i)
+    { Card m = DefRfx("Forest").card; m.m_number = 23030 + i; s.players[0].library.push_back(m); }
+    return s;
+}
+int OppCreatures(const GameState& s)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == 1 && p.card.IsCreature()) { ++n; } }
+    return n;
+}
+}   // namespace
+
+TEST_CASE("CG Orchard: the any-colour tap floats ONE wild unit and makes the opponent's Spirit")
+{
+    GameState s = CgOrchardBoard();
+    const int wild0 = s.floating_mana.wild;
+    REQUIRE(ApplyKruphixBankTap(s, 23001, '*'));
+    CHECK(s.floating_mana.wild == wild0 + 1);
+    CHECK(s.floating_mana.white == 0);
+    CHECK(OppCreatures(s) == 1);
+    CHECK(Find(s, 23001)->tapped);
+    // '*' is the Orchard's face only: a Forest has no any-colour tap.
+    GameState f = CgOrchardBoard();
+    CHECK_FALSE(ApplyKruphixBankTap(f, 23002, '*'));
+}
+
+namespace {
+struct SameStateArm   // pins MTG_ORCHARD_TAP_SAME_STATE for one scope
+{
+    std::int8_t saved;
+    explicit SameStateArm(int v) : saved(heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE])
+    { heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = static_cast<std::int8_t>(v); }
+    ~SameStateArm() { heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = saved; }
+};
+}   // namespace
+
+TEST_CASE("CG Orchard: one tap action per Orchard (face '*'); {tap, Birds, Soul Warden} offered and lockstep")
+{
+    // The same-state fold (below) drops this explicit-tap plan for its bare twin; pinned off to test the tap's lockstep.
+    SameStateArm off(0);
+    const GameState initial = CgOrchardBoard();
+    const auto plans = TurnSolver::EnumerateMainPlans(initial, true);
+    int both = 0;
+    for (const auto& p : plans)
+    {
+        for (const Action& a : p.actions)
+        {
+            if (TurnSolver::IsOrchardPreCastTap(a)) { CHECK(a.chosen_float_color.str() == "*"); }
+        }
+        if (!TapsOrchard(p) || !CastsRfx(p, "Birds of Paradise") || !CastsRfx(p, "Soul Warden")) { continue; }
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, true);
+        GameState exec = initial;
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, p, true);
+        eng.TakeTurn(exec, true, ResolveStackRfx);
+        for (const GameState* g : { &roll, &exec })
+        {
+            CHECK(g->players[0].hand.empty());   // Birds ({G}) and Soul Warden ({W}) off Forest + the wild unit
+            CHECK(OppCreatures(*g) == 1);         // exactly one Spirit
+        }
+        ++both;
+    }
+    CHECK(both >= 1);
+}
+
+TEST_CASE("CG Orchard: an explicit tap the payer would make anyway is folded into the bare plan (same board)")
+{
+    // {tap Orchard, Birds, Soul Warden} and {Birds, Soul Warden}: Soul Warden's {W} can come only from the Orchard, so
+    // the bare plan's payer taps it and its Spirit enters while the Warden is on the stack, exactly as the pre-tap's
+    // Spirit enters before it. Fold OFF: both are offered and reach equal boards. Fold ON: only the bare plan remains.
+    const GameState initial = CgOrchardBoard();
+    auto find = [](const std::vector<TurnSolver::Plan>& ps, bool tap) -> const TurnSolver::Plan*
+    {
+        for (const auto& p : ps)
+        {
+            if (TapsOrchard(p) != tap || p.actions.size() != (tap ? 3u : 2u)) { continue; }
+            if (CastsRfx(p, "Birds of Paradise") && CastsRfx(p, "Soul Warden")) { return &p; }
+        }
+        return nullptr;
+    };
+    std::vector<TurnSolver::Plan> unfolded, folded;
+    { SameStateArm off(0); unfolded = TurnSolver::EnumerateMainPlans(initial, true); }
+    { SameStateArm on(1);  folded   = TurnSolver::EnumerateMainPlans(initial, true); }
+    const TurnSolver::Plan* tap_u = find(unfolded, true);
+    const TurnSolver::Plan* bare_u = find(unfolded, false);
+    REQUIRE(tap_u != nullptr);
+    REQUIRE(bare_u != nullptr);
+    GameState a = initial, b = initial;
+    TurnSolver::ApplyPlan(a, *tap_u, true);
+    TurnSolver::ApplyPlan(b, *bare_u, true);
+    CHECK(OppCreatures(a) == 1);
+    CHECK(OppCreatures(b) == 1);
+    CHECK(a.players[0].hand.empty());
+    CHECK(b.players[0].hand.empty());
+    CHECK(find(folded, true) == nullptr);
+    CHECK(find(folded, false) != nullptr);
+    CHECK(folded.size() < unfolded.size());
+    // A plan without taps is never dropped (the idle plan, "do nothing", included).
+    auto untapped = [](const std::vector<TurnSolver::Plan>& ps)
+    { return std::count_if(ps.begin(), ps.end(), [](const TurnSolver::Plan& p) { return !TapsOrchard(p); }); };
+    CHECK(untapped(folded) == untapped(unfolded));
+}
+
+TEST_CASE("CG Orchard: no collection-route plan duplicates a selected-route plan")
+{
+    const GameState initial = CgOrchardBoard();
+    const auto plans = TurnSolver::EnumerateMainPlans(initial, true);
+    auto norm = [](const TurnSolver::Plan& p)
+    {
+        TurnSolver::Plan n = p;
+        n.orchard_collection_prefix.value.reset();
+        n.value = 0;
+        std::stable_partition(n.actions.begin(), n.actions.end(), TurnSolver::IsOrchardPreCastTap);
+        return n;
+    };
+    int collected = 0, dups = 0;
+    for (const auto& c : plans)
+    {
+        if (!c.orchard_collection_prefix) { continue; }
+        ++collected;
+        const TurnSolver::Plan nc = norm(c);
+        for (const auto& o : plans)
+        {
+            if (o.orchard_collection_prefix || !TapsOrchard(o)) { continue; }
+            if (norm(o) == nc) { ++dups; }
+        }
+    }
+    CHECK(dups == 0);
+    INFO("collection-route plans kept: " << collected);
+}
+
+TEST_CASE("CG Orchard: tap read capacity admits one tap per land-leaving reader, every tap under a drain watcher")
+{
+    // ORCHARD TAP READ CAPACITY (TurnSolver.cpp / DecisionProviders.cpp, a sound fold, DEFAULT ON): Crop Rotation
+    // sacrifices ONE land, so of two pre-cast Orchard taps at most one is read; the other Spirit comes at the
+    // last-priority tap anyway. {tap A, tap B, Crop Rotation} is dominated by {tap A, Crop Rotation} and its twin.
+    GameState s = ArmedState();
+    s.m_provider = &CgP();
+    s.phase = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 23101);
+    PutRfx(s, "Forbidden Orchard", 23102);
+    PutRfx(s, "Forest", 23103);
+    PutRfx(s, "Forest", 23104);
+    HandRfx(s, "Crop Rotation", 23110);
+    for (int i = 0; i < 10; ++i)
+    { Card m = DefRfx("Forest").card; m.m_number = 23130 + i; s.players[0].library.push_back(m); }
+    const DecisionProvider& prov = CgP();
+    Action cr = HandCastRfx(s, "Crop Rotation");
+    CHECK(prov.OrchardTapReadCapacity(s, {}) == 0);
+    CHECK(prov.OrchardTapReadCapacity(s, {&cr}) == 1);
+    CHECK(prov.OrchardTapReadCapacityAny(s) == 1);
+    const std::vector<Action> cands{OrchardTapRfx(23101, '*'), OrchardTapRfx(23102, '*'), cr};
+    CHECK(prov.SelectedPrefixActionsAllowed(s, cands, {0, 2}, true));
+    CHECK(prov.SelectedPrefixActionsAllowed(s, cands, {1, 2}, true));
+    CHECK_FALSE(prov.SelectedPrefixActionsAllowed(s, cands, {0, 1, 2}, true));
+    CHECK_FALSE(prov.SelectedPrefixActionsAllowed(s, cands, {0}, true));
+    CHECK(prov.SelectedPrefixActionsAllowed(s, cands, {2}, true));
+
+    // The menu: no plan carries two Orchard taps; a one-tap Crop Rotation plan survives.
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    int one_tap_cr = 0;
+    std::set<int> tapped_ids;
+    for (const auto& p : plans)
+    {
+        int taps = 0;
+        for (const Action& a : p.actions)
+        { if (TurnSolver::IsOrchardPreCastTap(a)) { ++taps; tapped_ids.insert(a.sac_source_id); } }
+        CHECK(taps <= 1);
+        if (taps == 1 && CastsRfx(p, "Crop Rotation")) { ++one_tap_cr; }
+    }
+    CHECK(one_tap_cr >= 1);
+    // The collection walk folds twins; the selected route deliberately keeps both because payment can
+    // distinguish them on other boards. This test checks read capacity, not the disabled selected-route fold.
+    CHECK(tapped_ids.count(23101) == 1);
+    CHECK(tapped_ids.count(23102) == 1);
+
+    // A drain watcher of ours reads every Spirit: capacity is unbounded and both taps are admitted.
+    GameState w = s;
+    PutRfx(w, "Suture Priest", 23105);
+    CHECK(prov.OrchardTapReadCapacity(w, {}) == std::numeric_limits<int>::max());
+    CHECK(prov.SelectedPrefixActionsAllowed(w, cands, {0, 1}, true));
+
+    // Every other provider leaves the capacity unbounded (the fold is inert there).
+    static const GenericProvider base;
+    CHECK(base.OrchardTapReadCapacity(s, {}) == std::numeric_limits<int>::max());
+    CHECK(base.OrchardTapReadCapacityAny(s) == std::numeric_limits<int>::max());
+}
+
+TEST_CASE("CG Orchard: twin Orchards fold to the oldest copy in the collection walk; non-twins keep both")
+{
+    // TWIN ORCHARD FOLD (MTG_ORCHARD_TWIN_FOLD, TurnSolver.cpp OrchardTwinTag; a sound identity fold, DEFAULT ON).
+    // Under a drain watcher every Spirit is read, so one- and two-tap plans are all admitted: with twin Orchards the
+    // collection walk holds {23101} and {23101, 23102} but never {23102} alone (its mirror). Make them differ and
+    // both single-tap walk lines come back. The selected route retains both single taps under its default-OFF fold.
+    // Both routes, each on its own: the collection walk (taps first, tail collected after) and the search's selected
+    // odometer (SelectedOrchardTwinNonCanonical: the canonical-prefix rule for twin taps, which the odometer otherwise
+    // applies only under MTG_FOLD_SEARCH_ODO / a deck opt-in).
+    auto tap_sets_route = [](const GameState& b, bool walk)
+    {
+        std::set<std::set<int>> out;
+        for (const auto& p : TurnSolver::EnumerateMainPlans(b, true))
+        {
+            if (static_cast<bool>(p.orchard_collection_prefix) != walk) { continue; }
+            std::set<int> ids;
+            for (const Action& a : p.actions) { if (TurnSolver::IsOrchardPreCastTap(a)) { ids.insert(a.sac_source_id); } }
+            if (!ids.empty()) { out.insert(ids); }
+        }
+        return out;
+    };
+    // Presence is checked over BOTH routes: the cross-route dedup drops the walk's copy of a line the selected route
+    // already offers (identical up to the cached Action::def), so a tap set may live in either route.
+    auto tap_sets = [&tap_sets_route](const GameState& b)
+    { auto u = tap_sets_route(b, true); const auto v = tap_sets_route(b, false); u.insert(v.begin(), v.end()); return u; };
+    auto sel_sets = [&tap_sets_route](const GameState& b) { return tap_sets_route(b, false); };
+    GameState s = ArmedState();
+    s.m_provider = &CgP();
+    s.phase = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 23101);
+    PutRfx(s, "Forbidden Orchard", 23102);
+    PutRfx(s, "Forest", 23103);
+    PutRfx(s, "Suture Priest", 23105);
+    HandRfx(s, "Crop Rotation", 23110);
+    for (int i = 0; i < 10; ++i)
+    { Card m = DefRfx("Forest").card; m.m_number = 23130 + i; s.players[0].library.push_back(m); }
+    const auto twins = tap_sets(s);
+    CHECK(twins.count(std::set<int>{23101}) == 1);
+    CHECK(twins.count(std::set<int>{23101, 23102}) == 1);
+    CHECK(tap_sets_route(s, true).count(std::set<int>{23102}) == 0);   // the walk folds the younger twin
+    // The selected route's twin fold is DEFAULT OFF (MTG_ORCHARD_TWIN_FOLD_SELECTED: it fails VERIFY, the payer is not
+    // symmetric in the twins), so that route offers the younger twin's tap as well.
+    const auto twins_sel = sel_sets(s);
+    CHECK(twins_sel.count(std::set<int>{23101}) == 1);
+
+    GameState d = s;
+    for (Permanent& q : d.battlefield) { if (q.card.m_number == 23102) { q.entered_this_turn = true; } }
+    const auto distinct = tap_sets(d);
+    CHECK(distinct.count(std::set<int>{23101}) == 1);
+    CHECK(distinct.count(std::set<int>{23102}) == 1);
+    CHECK(distinct.count(std::set<int>{23101, 23102}) == 1);
+    const auto distinct_sel = sel_sets(d);
+    CHECK(distinct_sel.count(std::set<int>{23101}) == 1);
+    CHECK(distinct_sel.count(std::set<int>{23102}) == 1);
+}
+
+TEST_CASE("CG Orchard: the lethal end-step tap fires only when the Spirits' drain kills now")
+{
+    GameState s = CgOrchardBoard();   // Orchard (untapped), Forest, Suture Priest
+    s.players[1].life = 1;
+    REQUIRE(PerformOrchardLethalEndStepTaps(s));
+    CHECK(OpponentHasLost(s));
+    CHECK(Find(s, 23001)->tapped);
+    GameState alive = CgOrchardBoard();
+    alive.players[1].life = 5;
+    CHECK_FALSE(PerformOrchardLethalEndStepTaps(alive));
+    CHECK_FALSE(Find(alive, 23001)->tapped);   // the final own-end-step sweep follows this lethal-only shortcut
+    CHECK(alive.players[1].life == 5);
+}
+
+namespace {
 GameState CgEndStepOrchardRfx()
 {
     static const CreatureGivingProvider provider;
