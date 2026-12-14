@@ -1567,3 +1567,27 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   queued gates have no terminal verdict. The required reference safety scan passed at 17:36 UTC across **118**
   checkouts/worktrees, including this child: every modified or untracked reference is protected on origin or the
   autosave branch.
+
+## 84. Codex continuation (2026-12-14 17:45 UTC)
+
+* **Correction: the S1 attack-damage child must not land on its current design.** A source audit found a
+  cross-helper trigger-existence bug that the child's focused tests and 23-job identity cannot detect. All triggers
+  from one attacker declaration exist before the first one resolves. The current engine's ordered attack helpers
+  discover their sources from the live `atk_idx`. If a response to an Inferno Titan damage trigger removes an
+  attacking Tectonic Giant, `ApplyAttackModalTriggers` later sees no Giant and silently loses its already-created
+  trigger. The same issue occurs if a proposed Beastmaster Ascension priority point removes a Titan before its
+  damage helper runs. `RefindAttackers` is correct for later combat participation but not for trigger existence.
+  The design now states the required declaration-time snapshot across helper categories in
+  `docs/design/duel-stack-priority.md` section 3.3, with both cross-helper cases as required tests.
+* The source-pinned attack-damage build and identity watchers (old PIDs **856786**, **856860**) were stopped before
+  their parent Xenagos gate finished; `s1attackdmg/STOPPED` records the reason. The pushed
+  `wip/duel-s1-attack-damage` at `091e36c5d` remains an **unsafe prototype, not a landing candidate**. A proposed
+  quest-trigger child was never committed or pushed; its draft diff is retained only at
+  `build/scratch/duel/s1quest/prototype.patch`, and its worktree and local branch were removed. The Xenagos
+  before-attackers child remains source-pinned and queued. The next attack S1 implementation must create the
+  complete trigger set at declaration, then resolve descriptors in the approved order without re-deriving whether
+  each trigger exists from the live battlefield.
+* At this checkpoint Telepathy agreement is still 34/36 `.wins`, the combined Telepathy Release build passed but
+  its full units remain queued, the Telepathy/viewer integration tree has built 98/497 objects, and K4 reached
+  1122/1199 (K8 1198/1199, K1 unstarted). A fresh reference safety scan is running after the temporary quest
+  worktree was removed.

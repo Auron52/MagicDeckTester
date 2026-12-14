@@ -585,6 +585,17 @@ priority point. A response is then applied in one of three ways:
 * it makes the object's targets illegal: the engine skips or shrinks the effect, which needs a `CanStillResolve(entry,
   state)` re-check at each site (CR 608.2b).
 
+**Attack triggers need one declaration-time snapshot across helper categories.** All abilities that trigger from the
+same attacker declaration exist before either player receives priority. The current `GameEngine::RunCombat` helpers
+run in a chosen resolution order and derive their sources from the live `atk_idx`; that order must not become the
+trigger-creation order. Before the first attack-trigger descriptor opens, record every triggered object's source,
+controller, relevant attacking event and choices made as it goes on the stack. Later helpers resolve those records
+in the engine's established order and re-check only what resolution requires. Re-finding `atk_idx` after a response
+updates who remains in combat; it must never erase a trigger that already fired. For example, removing Inferno Titan
+in response to Beastmaster Ascension must not erase the Titan's damage trigger, and removing Tectonic Giant in
+response to Titan must not erase the Giant's modal trigger. Test such cross-helper removals before landing an
+attack-trigger priority point.
+
 Goldfish and control never see a descriptor (the hook is null). The trade-off is stated: an object resolved inline
 cannot have OTHER objects of its own controller put above it, only the other player's responses and their answers.
 Section 3.2's own-object fold shows that loses nothing in the gauntlet except the named exceptions. Those go through
