@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (10:49 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (11:05 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -26,51 +26,47 @@ CURRENT LIVE STATE (10:49 UTC; supersedes all historical IDs below):
   Temporary diagnostic removed. Test SHA256815c172ad583c00844d411dd71d115651d6dcbcff9b2e369ac5f4ca9a25a0a92.
   Earlier root-approved SoulWarden/no-dredge fixture corrections remain.
   Failed codex22 binary/focused logs and diagnostic binary/logs retained immutable.
-- Fresh detached PGO4092991 (PPID1/selfSID/selfPGID) LOCKED BIG10:24:47;
-  prior WAITING_BIG06:43:24 now ended. Child4178967; instrumented37/37 PASS; training4185282 DONE; phase3/3 profile-use+LTO active;
-  S/codex23-pgo.sh/status/pid/launcher.out/build.out. Full affinity training BIG,
-  memory-bounded compile concurrency. Completion watcher4093093/session38879 LIVE.
-  New S/codex23-freeze.json records source/test/unit hashes and full PASS.
+- Fresh detached PGO4092991 completed all3 stages PASS/DONE rc0 at10:58:14.
+  Instrumented37/37 PASS; official96-game training4185282 completed normally;
+  profile-use/LTO and final analyzer builds PASS. Completion4093093/session38879
+  exited0/drained. Immutable S/mtg-codex23-pgo SHA256
+  5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7,
+  25,280,952bytes; source407 unchanged. Wrapper4092991/build4178967 exited
+  normally; moved to timer completed history. Training is not quality evidence.
+  S/codex23-freeze.json records actual stage/unit/source/test/binary hashes.
   Old source4009313/PGO4010567 failed chain EXITED normally; no old training ran.
-  Old completion cells190/194 CLOSED. No duplicate build/training/simulation.
-- Fresh detached validation coordinator4094768 WAITING_PGO (no BIG lock held),
-  completion4094802/session6649 LIVE. S/codex23-validation.py/status/pid/
-  launcher.out gates UNIT_PASS + fresh PGO_BUILT, then calls existing
-  codex22-ho-run.py BIG/full affinity on unchanged62-job23545-game manifest.
-  Duplicate output guard verified absent before launch; no simulation started.
-  Dynamic timer config tracks gate and eventual child. No census/d8 auto-launch.
-  Heldout comparator now exitsnonzero if either deck fails netANDturnsum<=0,
-  retaining all diagnostics; py_compile PASS. Failure never permits adoption.
+- Existing detached validation coordinator4094768 automatically spawned original
+  runner4193215 at10:58:19; runner acquired BIG at11:00:52 with32threads.
+  Engine4194135 now RUNNING, exact32CPU affinity verified11:05; existing
+  completion4094802/session6649 LIVE covers the whole chain. Command:
+  S/mtg-codex23-pgo --batch S/codex22-validation.json --threads 32
+  --game-log-dir S/codex22-ho/w.
+  Unchanged62jobs23545games (40heldout18300 +22tier5245), manifest SHA256
+  ab2b60e420e274cc2238cc95033bc457a19c4701fd7d9a4bd6a2b4f4d4cf16af;
+  S/codex22-ho/provenance.json verifies immutable binary/source/manifest.
+  No result/adoption claim yet. Dynamic timer now includes runner and engine.
+  Heldout comparator exitsnonzero if either deck fails netANDturnsum<=0,
+  retaining all diagnostics. Census/d8 are prepared only, no auto-launch.
 - Old referenceHO3974924 DONE rc0 at10:24:10 (engine4177991); strict complete
   unique coverage10jobs/4575games PASS, S/codex23-old-ho-coverage.json. Old
   waiters3975053/3979153 exited and tool sessions34985/97198 are now reaped.
   Preserve immutable outputs; do not restart. Old cells20/32 are obsolete. Inherited b17 d8 engine3596487 still alive, finalHinata
   seed2025/globalgi23; DO NOT cancel/duplicate. Exact completion waiter3973550/
-  session10047 reverified live08:15; old cell10 is secondary. OldHO waiter3975053/
-  session34985 and3979153/session97198 also directly repolled live08:15.
-- Primary detached timers now4093355(owner30m)/4093356(separate2h), PPID1/selfSID/
-  selfPGID, actual5sec VERIFIED_HEARTBEAT06:44:24. Observer4093438/session44897
-  LIVE. Actual new30m STATUS_FIRE07:02:56/07:32:56/08:02:56/08:32:56/09:02:56/09:32:56/10:02:56/10:32:56 and separate
-  two-hour STATUS_FIRE08:32:56/10:32:56 verified through44897/log; dynamic
-  snapshot included freshPGO/waiter/validation gate/oldHO/b17, all alive.
-  Next30m11:02:56, separate2h12:32:56 (preserved previous schedule).
-  Timer script S/codex23-owner-timer.py dynamically reads codex23-active-jobs.json,
-  currently tracks freshPGO/waiter/oldHO/b17/gate and their actual status files.
-  Added live PGO build wrapper4178967 atomically10:26; after reference completion
-  retired its three jobs to completed history10:34; added training4185282
-  atomically10:43, retired to completed after phase3 began10:49; now eight
-  live tracked jobs.
-  Atomically expanded08:17 to include verified validation waiter4094802, b17
-  waiter3973550, oldHO waiters3975053/3979153 and observer4093438; the existing
-  timer processes read this dynamic config on each fire, no restart needed.
-  Old own timers4034568/69 retired ONLY AFTER replacement verification; they
-  actually fired30m05:02/05:32/06:02/06:32 and separate2h06:32:56. Old observer89988
-  is secondary/stale, not primary. Tool timers6/9 also secondary.
+  session10047 remains completion coverage; old cell10 is secondary.
+  Completed oldHO tool handles are reaped; no restart.
+- Primary detached timers4093355(owner30m)/4093356(separate2h), PPID1/selfSID,
+  actual heartbeat06:44:24. Observer4093438/session44897 LIVE. Actual30m fires
+  through11:02:56.064428 verified in log AND observer; snapshot all6then-tracked
+  jobs alive and runner LOCKED32. Engine4194135 added atomically afterward;
+  seven live jobs now tracked, completed PGO/reference jobs retained in history.
+  Separate2h actual08:32:56/10:32:56 verified; next30m11:32:56, next2h12:32:56.
+  S/codex23-owner-timer.py reads codex23-active-jobs.json each fire; no timer
+  restart needed. Old4034568/69/89988 and6/9 remain retired/secondary.
 - Shared same-type standby /root/continuity_backup acknowledged ownership/access;
   now detached timer4095203, actual06:48:59 selftest/heartbeat; observer265/
   session17949/PID4162976 via verified replacement cell265 (09:45; old212 retired). Prior118 retired
   after replacement verification. Actual ownership checks07:13:59/07:38:59/08:03:59/
-  08:28:59/08:53:59/09:18:59/09:43:59/10:08:59/10:33:59 verified all4 owners running, PGO/gate live; next10:58:57. Separate2h actual07:07:04/09:07:04 verified;
+  08:28:59/08:53:59/09:18:59/09:43:59/10:08:59/10:33:59/10:59:01 verified all4 owners running; next11:23:57. Separate2h actual07:07:04/09:07:04 verified;
   next2h11:07. No takeover.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
@@ -78,8 +74,8 @@ CURRENT LIVE STATE (10:49 UTC; supersedes all historical IDs below):
   heldout/tier comparators; eight attributed census partitions and comparator;
   fresh slower->d8 preparation/runner/comparator. All candidate runners now require
   codex23-pgo.status and immutable mtg-codex23-pgo (py_compile PASS). Output/input
-  series remains codex22. No validation/census/d8 launched. Before d8 check exact
-  inherited physical game to avoid duplicate. Every slower requires current-source
+  series remains codex22. Validation now running as above; census/d8 unlaunched.
+  Before d8 check exact inherited physical game to avoid duplicate. Every slower requires current-source
   d8/b0 recovery; per-deck heldout netANDturnsum<=0, +1 unacceptable; zeroextra
   branches target. No prior savings claim carried forward.
 - Prepared census preflight found old job names lacked __old suffix and would
@@ -104,8 +100,8 @@ CURRENT LIVE STATE (10:49 UTC; supersedes all historical IDs below):
   found; root owns integration. CG subsequently REVERTED0834 on measured CPU
   regressions in both run orders; guardhoist80d retained with full4918 PASS.
   Neither ported here; semantic review is not a performance/adoption claim.
-  S/codex23-freeze.json summary now accurately says focused/full PASS and PGO/
-  performance/recovery pending; original failed codex22 evidence remains intact.
+  S/codex23-freeze.json now records focused/full/PGO PASS and validation running;
+  performance/recovery pending. Failed codex22 evidence remains intact.
 - Read-only queued-training environment audit: CG pins TWIN_FOLD_SELECTED=0,
   ORCHARD_GREEDY_HOLD=0 and CG_ORCHARD_HOLD_EVAL=0 are absent from H/S source407.
   H/S base/tier flags{} match defaults and PGO4092991 has no inherited Orchard
