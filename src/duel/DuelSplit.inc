@@ -783,9 +783,10 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
         if (diag & 2) { tmp.ai.emplace(*real_y->ai); }
         else
         {
-            tmp.ai.emplace(*model.profile, model.depth, model.budget_ms);
+            tmp.ai.emplace(*model.profile, model.ModelDepth(), model.ModelBudgetMs());
             tmp.ai->SetSearchPostCombat(model.second_main);
-            if (model.turn_budget_ms >= 0) { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
+            if (model.turn_budget_ms >= 0 && model.model_depth < 0 && model.model_budget_ms < 0)
+            { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
         }
     });
     fc.emplace(MakeForecast(tmp, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
@@ -1795,9 +1796,10 @@ private:
         {
             const SideConfig& m = *xmodel_;
             InstallThreadSettings(m);
-            auto e = std::make_shared<AIEngine>(*m.profile, m.depth, m.budget_ms);
+            auto e = std::make_shared<AIEngine>(*m.profile, m.ModelDepth(), m.ModelBudgetMs());
             e->SetSearchPostCombat(m.second_main);
-            if (m.turn_budget_ms >= 0) { e->SetSearchSettings(m.depth, m.turn_budget_ms); }
+            if (m.turn_budget_ms >= 0 && m.model_depth < 0 && m.model_budget_ms < 0)
+            { e->SetSearchSettings(m.depth, m.turn_budget_ms); }
             out = std::move(e);
         });
         return out;
@@ -2511,6 +2513,7 @@ json SideToJson(const SideConfig& c, const SplitSide& p)
                  { "exh_bottom", p.exh_bottom }, { "value_profile", p.value_profile },
                  { "provider", c.provider != nullptr ? "duel" : "goldfish" }, { "seed", wire::Hex64(c.seed) },
                  { "game_index", c.game_index }, { "depth", c.depth }, { "budget_ms", c.budget_ms },
+                 { "model_depth", c.model_depth }, { "model_budget_ms", c.model_budget_ms },
                  { "turn_budget_ms", c.turn_budget_ms }, { "second_main", c.second_main },
                  { "blocks", wire::BlocksWire(c.blocks) }, { "channel", static_cast<int>(c.channel) },
                  { "life_taken_only", c.life_taken_only }, { "starting_life", c.starting_life },
@@ -2529,6 +2532,8 @@ void SideScalarsFromJson(const json& j, SideConfig& c)
     c.game_index = j.at("game_index").get<int>();
     c.depth = j.at("depth").get<int>();
     c.budget_ms = j.at("budget_ms").get<int>();
+    c.model_depth = j.value("model_depth", -1);
+    c.model_budget_ms = j.value("model_budget_ms", -1);
     c.turn_budget_ms = j.at("turn_budget_ms").get<int>();
     c.second_main = j.at("second_main").get<bool>();
     c.blocks = wire::BlocksFromWire(j.at("blocks").get<std::string>());

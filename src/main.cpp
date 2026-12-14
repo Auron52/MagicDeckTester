@@ -10658,6 +10658,7 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
     const std::filesystem::path opp_prof_path = opp_path.parent_path() / (opp_path.stem().string() + ".profile.json");
     const std::shared_ptr<const MulliganProfile> opp_prof = LoadDuelOpponentProfile(opp_prof_path);
     const PlaySettings ops = ResolvePlaySettings(*opp_prof, -1, -1, false);
+    const PlaySettings own_model = ResolvePlaySettings(profile, -1, -1, false);
     const DecisionProvider& a_gold = SelectDecisionProvider(deck);
     const DecisionProvider& b_gold = DetectDecisionProvider(opp_deck);
     duelprov::OpponentProfile a_view, b_view;
@@ -10665,6 +10666,8 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
     const DecisionProvider& b_sel = duelprov::SelectDuelProvider(b_gold, deck, a_gold, &b_view);
     std::cerr << "[duel-human] opponent " << opp_path.string() << " depth=" << ops.depth << " budget=" << ops.budget_ms
               << "ms source=" << ops.source << "\n";
+    std::cerr << "[duel-human] human model depth=" << own_model.depth << " budget=" << own_model.budget_ms
+              << "ms source=" << own_model.source << " (real controller depth=" << depth << ")\n";
 
     ClaudePlayHarness h;
     h.choices = std::move(choices);
@@ -10710,6 +10713,8 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
     dc.a.profile = std::make_shared<MulliganProfile>(profile);
     dc.a.depth = depth;
     dc.a.budget_ms = budget_ms;
+    dc.a.model_depth = own_model.depth;
+    dc.a.model_budget_ms = own_model.budget_ms;
     dc.a.second_main = GoldFishRunner::DeckUsesSecondMain(deck);
     dc.a.seed = ee_seed;
     dc.a.provider = &a_sel;
@@ -10763,7 +10768,8 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
               << game_index << ", \"ee_on_play\": " << (r.a_on_play ? "true" : "false") << ", \"parity_forced\": "
               << (r.parity_forced ? "true" : "false") << " }"
               << ",\n  \"config\": { \"max_turns\": " << max_turns << ", \"ee_depth\": " << depth << ", \"ee_budget_ms\": "
-              << budget_ms << ", \"opp_depth\": " << ops.depth << ", \"opp_budget_ms\": " << ops.budget_ms
+              << budget_ms << ", \"ee_model_depth\": " << own_model.depth << ", \"ee_model_budget_ms\": "
+              << own_model.budget_ms << ", \"opp_depth\": " << ops.depth << ", \"opp_budget_ms\": " << ops.budget_ms
               << ", \"opp_play_source\": ";
     JsonStr(duel_json, ops.source);
     duel_json << ", \"blocks\": \"searched\", \"channel\": \"full\", \"race\": \"on\", \"land_life\": \"searched\", "

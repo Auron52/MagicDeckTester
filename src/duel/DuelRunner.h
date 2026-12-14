@@ -31,6 +31,12 @@ struct SideConfig
     std::shared_ptr<const MulliganProfile> profile;    // the deck's shipped profile (keep table, sidecars)
     int depth = 3;
     int budget_ms = 10;
+    // A human's real engine stays at depth 0 so only the human chooses its plays. The other side's models of that
+    // human use the deck's shipped play settings; -1 keeps the ordinary side's depth and budget.
+    int model_depth = -1;
+    int model_budget_ms = -1;
+    int ModelDepth() const { return model_depth >= 0 ? model_depth : depth; }
+    int ModelBudgetMs() const { return model_budget_ms >= 0 ? model_budget_ms : budget_ms; }
     // TURN BUDGET (diagnostic, manifest duel "a_turn_budget_ms" / "b_turn_budget_ms"; -1 = budget_ms): this side's
     // search budget from the end of its mulligan on (its own turns and its response searches). The mulligan and the
     // OTHER side's forecast of this side keep budget_ms, so two jobs that differ only here keep the same hand (the duel

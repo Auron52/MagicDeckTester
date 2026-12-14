@@ -2766,7 +2766,8 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     ai.DropCommittedLineForCtrlInject();
     // TURN BUDGET (SideConfig::turn_budget_ms) is Y's OWN in-duel budget; the other side's model of Y keeps
     // Y's budget_ms, so a turn-budget pair isolates Y's own decisions.
-    if (ycfg.turn_budget_ms >= 0) { ai.SetSearchSettings(ycfg.depth, ycfg.budget_ms); }
+    if (ycfg.turn_budget_ms >= 0 || ycfg.model_depth >= 0 || ycfg.model_budget_ms >= 0)
+    { ai.SetSearchSettings(ycfg.ModelDepth(), ycfg.ModelBudgetMs()); }
     DeterminiseSample(st, 0, seed, sample);   // sample 0 = Determinise(seed); k > 0 = joint sample k (NcK.h)
     // NC (SideConfig::nc of the forecast side; an A/B arm sets both sides alike): re-key the salts, so a fetch or tutor in the
     // forecast does not land on Y's real post-shuffle order.
@@ -2952,7 +2953,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         pay.fov_cast.push_back(RespCtx::Fov{ r.fov.back(), pitched, 0 });
     }
     // Each side's forecast engine searches at the window's price (FovForecastMs) of its model budget (budget_ms).
-    const int x_ms = FovForecastMs(r, xc.budget_ms), y_ms = FovForecastMs(r, yc.budget_ms);
+    const int x_ms = FovForecastMs(r, xc.ModelBudgetMs()), y_ms = FovForecastMs(r, yc.ModelBudgetMs());
     // The plies (FovForecastSchedule): the rest of X's turn, then Y, X, ..., Y (manifest "fov_window_turns" Y turns),
     // then X once more when the window closes on X's turn (manifest "fov_window_close": "opp").
     const std::string sched = FovForecastSchedule(yc.fov_turns, yc.fov_close_opp);
@@ -3002,7 +3003,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         xai->DetachExternalControl();   // a probe plays as the engine, never the viewer's human
         xai->SetLogger(nullptr);
         xai->DropCommittedLineForCtrlInject();
-        xai->SetSearchSettings(xc.depth, x_ms);
+        xai->SetSearchSettings(xc.ModelDepth(), x_ms);
         TurnSolver::ClearPerGameCaches();
         xe.emplace(*xai);
         xlg.StartGame(std::string(), 0, std::string(), xc.seed, {});
@@ -3047,7 +3048,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         yai->DetachExternalControl();
         yai->SetLogger(nullptr);
         yai->DropCommittedLineForCtrlInject();
-        yai->SetSearchSettings(yc.depth, y_ms);
+        yai->SetSearchSettings(yc.ModelDepth(), y_ms);
         TurnSolver::ClearPerGameCaches();
         ye.emplace(*yai);
         ylg.StartGame(std::string(), 0, std::string(), yc.seed, {});
@@ -3195,6 +3196,8 @@ int SearchPitch(const SideConfig& ycfg, const AIEngine& yai, const GameState& st
             ai.DetachExternalControl();
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
+            if (ycfg.model_depth >= 0 || ycfg.model_budget_ms >= 0)
+            { ai.SetSearchSettings(ycfg.ModelDepth(), ycfg.ModelBudgetMs()); }
             TurnSolver::ClearPerGameCaches();
             int won = 0, alive = 1;
             {
@@ -3387,6 +3390,8 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
             ai.DetachExternalControl();
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
+            if (X.cfg->model_depth >= 0 || X.cfg->model_budget_ms >= 0)
+            { ai.SetSearchSettings(X.cfg->ModelDepth(), X.cfg->ModelBudgetMs()); }
             TurnSolver::ClearPerGameCaches();
             int won = 0, alive = 1;
             int b_life = 0, b_olife = 0;   // WP9b keys log: our / their life right after `between`
