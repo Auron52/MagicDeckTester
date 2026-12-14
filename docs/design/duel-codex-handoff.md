@@ -1533,6 +1533,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `.wins` identity on the fixed 23-job goldfish/control manifest against the exact Ardenn parent binary. Both
   watchers are live, with no result yet.
 * At this checkpoint the K batch remains the sole big run under `BOX.lock`. Its last observed counts were K4
-  1105/1199, K8 1198/1199, K1 unstarted. The Telepathy agreement process, combined-tree build, viewer diagnostic,
-  cast-trigger legality and projection-protection watchers also remain live without terminal verdicts. The new
-  worktree requires a fresh reference safety scan before this continuation ends.
+  1112/1199, K8 1198/1199, K1 unstarted. The Telepathy agreement process, combined-tree build, viewer diagnostic,
+  cast-trigger legality and projection-protection watchers also remain live without terminal verdicts. The
+  required reference safety scan passed at 17:19 UTC across **117** checkouts/worktrees, including Xenagos: every
+  modified or untracked reference is protected on origin or the autosave branch.
