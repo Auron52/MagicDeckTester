@@ -552,6 +552,11 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   neither arm has T3 d4 applies. Shapes are by node, not by hybrid pass, so
   they do not isolate T3 H4's extra wave work. Exact receipts:
   `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/shapes/`.
+- **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
+  separate clean worktree commit `1a63140c1` was pushed to
+  `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains
+  `52a5f8bed028212baecd3a60f60c2d49c474fca4`. This preserves the
+  exact measured candidate without cherry-picking it or changing A defaults.
 - **Jumbo/Niv play-budget sweep complete (2026-12-14 ~05:39 UTC):** 24 one-game
   i137 jobs cover four known later A seeds, both arms, explicit 20/40/80 ms;
   every 20 ms win/digest/unit receipt matches its published population and
