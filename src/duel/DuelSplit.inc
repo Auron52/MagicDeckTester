@@ -1849,7 +1849,8 @@ class RemotePeer final : public Peer
 public:
     // `model`: this process's model of the remote side (its full SideConfig in the driver; built from the OtherSpec in
     // the server), used for the forecast's scratch engine.
-    RemotePeer(proc::WireSession& s, const SideConfig& model, const DuelConfig& cfg) : s_(s), model_(model), cfg_(cfg) {}
+    RemotePeer(proc::WireSession& s, const SideConfig& model, const DuelConfig& cfg, const Side* viewer)
+        : s_(s), model_(model), cfg_(cfg), viewer_(viewer) {}
     const SideConfig& Cfg() const override { return model_; }
     PublicView EndView() override
     {
@@ -1970,9 +1971,9 @@ public:
     }
     const GameState* Mirror(std::string& digest) override
     {
-        // A's Telepathy can reveal Y's hand before Y has received A's turn projection. Ask Y to include that hand in
-        // the public export, just as the forecast export does for the same mid-turn state.
-        const bool reveal_hand = x_ != nullptr && ViewRevealsHand(Snapshot(x_->st));
+        // A's Telepathy can reveal Y's hand before Y has received A's projection, even at the initial human bind.
+        // The viewer always owns side A (player 0 in its state); player 1 is the opponent whose hand it sees.
+        const bool reveal_hand = viewer_ != nullptr && HandRevealed(viewer_->st, 1);
         const json r = s_.Call("mirror", json{ { "reveal_hand", reveal_hand } });
         const wire::PublicExport e = wire::ExportFromJson(r.at("export"));
         const int sgi = model_.game_index >= 0 ? model_.game_index : cfg_.game_index;
@@ -2102,6 +2103,7 @@ private:
     proc::WireSession& s_;
     const SideConfig& model_;
     const DuelConfig& cfg_;
+    const Side* viewer_ = nullptr;
     YBrief brief_;
     Side* x_ = nullptr;
     bool deviated_ = false;
@@ -2784,7 +2786,7 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
     SplitBegin(A, -1, cfg, b_tricks, cfg.b.deck->mainboard);
     ws.Call("begin", json{ { "force_play", b_force } });
 
-    RemotePeer pb(ws, cfg.b, cfg);
+    RemotePeer pb(ws, cfg.b, cfg, &A);
     if (cfg.a.human != nullptr)
     {
         std::string bd;
