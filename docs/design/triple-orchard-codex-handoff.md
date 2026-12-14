@@ -116,6 +116,18 @@ original big comparator wrapper was paused with zero children, its unread script
 atomically retargeted to v2 FULL_PASS, and resumed; the two unlaunched paired
 verifiers now also require v2. None has run through a failed gate.
 
+**Root validation override (04:40 UTC):** v2 ended at compile, before any
+runtime test: doctest tried to bind the `deck_has_dredge` bit field by reference.
+Commit `c929ca0f7` adds the required explicit bool conversion. Historical v2 logs
+and FAILED status are preserved. New detached launcher **4038168** runs the same
+one-slot/cap-5 official test rebuild via `rb/codex-validate-nativefold-v3.py`;
+all new files use `codex-nativefold-v3.*` / `mtg[-test]-nativefold-v3`.
+Completion waiter **397** is armed. Source/test freeze now belongs to this
+launcher until it ends. The unstarted comparator and unlaunched paired verifiers
+were retargeted to v3 FULL_PASS; the comparator had zero children during its
+paused atomic script update. No failed gate was bypassed; production source and
+engine reuse SHA are unchanged.
+
 Combined-proof audit also includes `Plan::main_preparation`,
 `Plan::upkeep_responses`, `Plan::land_exile_number`, and Action fields
 `rec_main_preparation`, `land_exile_number`, `cast_card_number`,
