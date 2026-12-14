@@ -3142,7 +3142,7 @@ GameState CommutingNativeBoundary()
                              "Worldly Tutor", "Forest", "Arbor Elf", "Terastodon"})
     { deck.mainboard.push_back(CardDatabase::Instance().Lookup(name)->card); }
     GoldFishRunner::StampDeckTraits(state,deck);
-    REQUIRE_FALSE(state.deck_has_dredge);
+    REQUIRE_FALSE(static_cast<bool>(state.deck_has_dredge));
     REQUIRE(state.triad_rules_observable);
     return state;
 }
