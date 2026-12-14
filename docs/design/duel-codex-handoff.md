@@ -1515,3 +1515,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Ardenn child: every modified or untracked reference is protected on origin or the autosave branch. The
   source-pinned Telepathy agreement, combined-tree build, viewer diagnostic, cast-trigger legality and S1 gates
   remained live without a new terminal verdict; K4 was 1105/1199, K8 1198/1199, K1 unstarted.
+
+## 82. Codex continuation (2026-12-14 17:14 UTC)
+
+* **The Xenagos beginning-of-combat trigger is an isolated S1 child, pending gates.**
+  `wip/duel-s1-xenagos` is pushed and clean at `7641ce8c3`, based on the still-unlanded Ardenn descriptor
+  `daad409c1`. `FireXenagosCombat` snapshots each source, exposes a virtual `Triggered` inline descriptor with
+  the selected creature's stable card number, and re-finds that target after priority. A target that left, changed
+  controller, ceased to be a creature, or acquired shroud or protection causes the trigger to fizzle; a legal
+  target's power is read after responses. A departed Xenagos source does not erase its trigger. A changed response
+  drops the live executor's committed line. Two focused units exercise target removal and source departure with a
+  post-response power change. This child has **not built or passed units or identity**.
+* `s1xenagos/after_ardenn.sh` PID **839247** pins `7641ce8c3` and waits for the Ardenn gate before queuing
+  Release `mtg`/`mtg-test`, focused `Duel S1:*` units and full units in the small lane.
+  `s1xenagos/id/after_units.sh` PID **839326** waits for those units, then checks binary provenance and exact
+  `.wins` identity on the fixed 23-job goldfish/control manifest against the exact Ardenn parent binary. Both
+  watchers are live, with no result yet.
+* At this checkpoint the K batch remains the sole big run under `BOX.lock`. Its last observed counts were K4
+  1105/1199, K8 1198/1199, K1 unstarted. The Telepathy agreement process, combined-tree build, viewer diagnostic,
+  cast-trigger legality and projection-protection watchers also remain live without terminal verdicts. The new
+  worktree requires a fresh reference safety scan before this continuation ends.
