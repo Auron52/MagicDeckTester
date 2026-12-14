@@ -43,7 +43,10 @@ thread CPU for a 1.085× deterministic-unit ratio. Seed 1523817 accounts for
 most of it: the A per-game counters attribute 1,050.7 seconds to payment
 repair. Across the 39 complete fresh1059 slices, A/original CPU is 1.1258;
 the full-population CPU verdict is pending. The c81 win turns tie, so this is
-a separate cost concern, not a c81 quality loss.
+a separate cost concern, not a c81 quality loss. An independent archived
+fresh1051 Alchemist chunk also costs 11.96× original thread CPU with 275.3
+seconds in payment repair on one paired seed; the tail recurs across seed
+blocks on the same i137 binary.
 
 A [focused play-budget sweep](../../logs/mana-proto-a/loss-budget1060/report.md)
 replays both Jumbo later seeds and both fresh1055 Niv later seeds on frozen

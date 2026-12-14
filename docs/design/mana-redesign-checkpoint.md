@@ -569,6 +569,9 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   exact paired receipts and cost attribution are archived at
   `logs/mana-proto-a/fresh1059-aa-c81-cpu/`. The 39 complete deck slices use
   1.1258× A/original CPU; assess the full 69-deck CPU after terminal analysis.
+  An independently archived fresh1051 c22 pair on the same i137 binary uses
+  11.96× A/original CPU, with 275.3 seconds of A payment repair on seed
+  1520223; the expensive repair tail recurs across held-out blocks.
 
 ## Current source and validation
 

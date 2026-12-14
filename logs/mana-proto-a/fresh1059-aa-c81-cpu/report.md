@@ -27,3 +27,15 @@ units are retained in the receipts. On the 39 complete fresh1059 deck slices
 available at capture, A/original thread CPU is 1.1258 and deterministic units
 are 1.0023; that population ratio is provisional and includes this outlier.
 The full 69-deck result is needed before judging the population CPU bar.
+
+## Earlier independent seed block
+
+`previous-f1051-c22/` archives the same two-arm receipts from the already
+complete fresh1051 population, using the same frozen i137 binary and seeds
+1520220–1520229. Its ten-game jobs use 25,375 ms original versus 303,518 ms
+A thread CPU (11.96×), while units rise 294,559→329,942 (1.12×). On seed
+1520223, both arms win turn 5 with the same terminal fingerprint; A's
+per-game line records 275.3 seconds in 31,056 payment-repair probes, against
+287.1 seconds total game CPU. Thus the repair-heavy tail is not unique to
+fresh1059 c81. The c22 chunk has a separate A later game; its cost example
+does not establish a quality result for that seed.
