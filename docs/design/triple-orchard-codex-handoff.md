@@ -141,6 +141,32 @@ engine protocol, JSDOM; no server), then the native OFF/baseline/ON and exact
 run-order diagnostics. Both paired scripts now use exclusive STARTED markers,
 explicit FAILED statuses and immutable binary provenance; neither has launched.
 
+**Latest root gate/next stages (04:48 UTC):** v3 FULL_PASS + DONE rc=0,
+**5194/5194 cases, 3,879,800 assertions PASS**, final peak RSS **892124 KiB**.
+Both production/test source hashes match the recorded provenance after completion.
+Launcher 4038168 ended; source/test freeze is lifted. Root queued detached
+viewer runtime **4041680**, watcher **418 / session 78436**, one slot/cap2:
+`rb/codex-viewer-runtime.py` installs pinned test dependencies and checks real
+engine protocol + actual JSDOM viewer, without a server. Root also queued
+exact-order comparison **4042047**, watcher **420 / session 96721**, one slot/cap6:
+`rb/codex-verify-run-order.py`, verifier/OFF/ON, five games each, native fold OFF.
+Its binary is the verified unchanged-production `mtg-nativefold-v3`.
+Ordering is first because the census shows giant logical plan lists; no attached
+stack proof of the inherited cost worker's present location is claimed.
+Native-fold paired comparison remains prepared and unlaunched. Neither new
+runtime/paired verdict exists yet. Current root status/two-hour timer and cost
+memory guard remain active; inherited engine 3962919 remains unchanged.
+
+CG20 isolated full gate also passed (4918 cases, 3,862,031 assertions; worker
+ledger authoritative). Root authorized preserving the wholly unstarted big17
+queue while superseding its known-unsound CGF17 source. After a successful
+private-lock suffix probe, the worker verified bash 3949367's sole blocked flock
+child 3949370, FD255 inode426106/position298 and no engine, preserved its prefix
+and old script, replaced only the unread suffix in-place with fsync, and resumed
+same PID. It now dispatches official PGO+CG20's final 20-row batch after gates.
+No in-flight engine was cancelled or restarted. Metadata:
+`claude-cg-orchard/runs/big17/SUPERSESSION.json`; use worker ledger for details.
+
 Combined-proof audit also includes `Plan::main_preparation`,
 `Plan::upkeep_responses`, `Plan::land_exile_number`, and Action fields
 `rec_main_preparation`, `land_exile_number`, `cast_card_number`,
