@@ -8211,7 +8211,7 @@ inline bool FireXenagosCombat(GameState& state, int controller, bool live = true
     std::vector<Card> sources;
     for (const Permanent& p : state.battlefield)
     {
-        if (p.controller_index != controller || p.def_absent) { continue; }
+        if (p.controller_index != controller) { continue; }
         const CardDefinition* sd = CardDatabase::Instance().LookupCached(p.card);
         if (!sd || !sd->params.xenagos_combat_pump) { continue; }
         sources.push_back(p.card);
