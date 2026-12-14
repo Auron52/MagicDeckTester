@@ -20,7 +20,7 @@ with CMC Burn then Donate as fallbacks. Do not mark the broad task complete.
   source5c000e888092809cdd72deaafe8e355305f6d5d5. Diagnostic500 had identical win
   turns and five digest differences. Current official default Release, explicit
   units and500 paired production checks are watched by launcher123618/runner123631,
-  exactpidfdwaiter123826/cell401/session76146. Receipts under
+  exactpidfdwaiter123826/cell401/session76146 (now completed). Receipts under
   `build/scratch/claude-triple-fold/rb/merfolk-top-family-production-20261214/`.
   Full units PASS5195/3879838; production500pairs complete with identical outcomes/turns (499wins each), 24historicalpaths restored; next validate Triple
   behavior, broad quality/cost and combined source before any adoption claim.
@@ -1642,3 +1642,10 @@ Receipt persisted in rb/codex-root-ownership-checks.jsonl; backup notified.
 37historicaldifferences reduce13 while both earlierT5vsT6 wins remain.
 Source/currentinputs frozen, receiptJSON tracked; waiter401 drainedrc0. Four
 Triple physical-case paired driver prepared next; no broad cost/adoption claim.
+
+14:23 nextsource check launched: four physical Triple pairs, immutable v5 versus
+production8a28bd5f, two-slot smalllane launcher134221/runner134234,
+exactcompletion134469/session25399/cell435 READY. Production500 and fullunit
+evidence remain frozen; no new build/BIG/gen. After four-case review, validate
+the one-line grouping change on the separately integrated Orchard/Triple source
+before any combined-source gameplay, cost or adoption claim.

@@ -82,3 +82,8 @@ rb/top-family-triple-probes-20261214/run.py. It requires the completed productio
 receipt, pins every Triple deck sibling and current cards, pools four games per
 binary, and handles non-win markers explicitly. Use two small-lane slots/cap4;
 no build, BIG, profile generation or timing scout. Root retains source ownership.
+
+Four-case Triple comparison launched14:22:27 UTC: launcher134221, runner134234,
+exactpidfdwaiter134469/session25399/cell435 READY verified. Current two-slot
+command: `bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-triple-probes-20261214/run.py`.
+Root timer4019788/observer418 and sharedbackup continue; no BIG or generation.
