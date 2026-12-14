@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (08:24 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (08:34 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -42,9 +42,10 @@ CURRENT LIVE STATE (08:24 UTC; supersedes all historical IDs below):
   session34985 and3979153/session97198 also directly repolled live08:15.
 - Primary detached timers now4093355(owner30m)/4093356(separate2h), PPID1/selfSID/
   selfPGID, actual5sec VERIFIED_HEARTBEAT06:44:24. Observer4093438/session44897
-  LIVE. Actual new30m STATUS_FIRE07:02:56/07:32:56/08:02:56 verified through44897/log; dynamic
+  LIVE. Actual new30m STATUS_FIRE07:02:56/07:32:56/08:02:56/08:32:56 and separate
+  two-hour STATUS_FIRE08:32:56 verified through44897/log; dynamic
   snapshot included freshPGO/waiter/validation gate/oldHO/b17, all alive.
-  Next30m08:32:56, separate2h08:32:56 (preserved previous schedule).
+  Next30m09:02:56, separate2h10:32:56 (preserved previous schedule).
   Timer script S/codex23-owner-timer.py dynamically reads codex23-active-jobs.json,
   currently tracks freshPGO/waiter/oldHO/b17/gate and their actual status files.
   Atomically expanded08:17 to include verified validation waiter4094802, b17
@@ -56,8 +57,8 @@ CURRENT LIVE STATE (08:24 UTC; supersedes all historical IDs below):
 - Shared same-type standby /root/continuity_backup acknowledged ownership/access;
   now detached timer4095203, actual06:48:59 selftest/heartbeat; observer212/
   session63998 (old211 completed after observer replacement). Prior118 retired
-  after replacement verification. Actual ownership checks07:13:59/07:38:59/08:03:59
-  verified all4 owners running, PGO/gate live; next08:28:57. Separate2h actual07:07:04 verified;
+  after replacement verification. Actual ownership checks07:13:59/07:38:59/08:03:59/
+  08:28:59 verified all4 owners running, PGO/gate live; next08:53:57. Separate2h actual07:07:04 verified;
   next2h09:07. No takeover.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
@@ -98,6 +99,12 @@ CURRENT LIVE STATE (08:24 UTC; supersedes all historical IDs below):
   H/S base/tier flags{} match defaults and PGO4092991 has no inherited Orchard
   overrides. Own GREEDY_ORCHARD_READER_PAY_FIRST reader defaultsfalse; pay arm
   alone opts in per job. No mismatch found and no queued-script/source change.
+- Two-hour progress audit08:34: exact goal still ACTIVE. Source407 clean/frozen;
+  fresh unit PASS unchanged. PGO/oldHO/validation still gated, all ten tracked
+  job/waiter PIDs alive in BOTH actual timer snapshots. b17 latest16.50h heartbeat
+  one worker/plan673M of1003M; root cost latest6.17h heartbeat12/12busy/plan189M
+  of277M, CPU advances/RSS2GiB. No final new result, no process touched and no
+  duplicate work. Unit pass/queued work never completes the recovery objective.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
 
