@@ -1,6 +1,9 @@
 # Creature Giving: the Coin Flip landing slowdown, step by step
 
-Status: IN PROGRESS (Codex `/root/orchard_creature_giving`, branch `wip/cg-orchard-claude`; latest continuity/evidence entries at the end). CG20 focused/full and residual17 d8 passed; guarded searched coverage is unexercised, fresh branch census and final PGO pooled batch remain open.
+Status: IN PROGRESS (Codex `/root/orchard_creature_giving`, branch `wip/cg-orchard-claude`). Final source c8a1c5783/srcb433dc86 retains the validated CG23 guard hoist; focused44/2364 and full4918/3,862,031 PASS. Original17/17d8 proof is preserved. Fresh unlimited census still exceeds MAIN by5.316x/4.892x units; branch target is UNMET. Final PGO+LTO pooled20-row batch and regenerated slower d8 proof are source-ready, queued under the original BIG owner; no adoption or searched-VERIFY coverage claim.
+
+Current live checkpoint (08:24UTC): exclusively own CG worktree; parent owns Triple, H/S2 owns orchard-recover-claude. Original bash3949367/sole blockedflock3949370, exact command `bash S/runs/big17/run.sh`, now selects `S/tools/final_source_batch_pgo.sh` stageCGF23. Source hold released07:59:10; helperSHA43b15e253fa64921c86ab8a7012f7cfe3c1d10b75ef691eeaa2d9a756311c393. Next action is verify official PGO admission/training/hash gates, read every final ON/SSOFF row versus historical MAIN turns/units, then inspect the automatically regenerated d8 proof and diagnose unrecovered targets; no GT acceptance. `S=/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard`, status paths `S/runs/{big17,final_cgf23}/STATUS`, dynamic record `S/ACTIVE_STAGE.json`. Completion34 and stageobserver673 live; own403 actual08:09:38/next08:34:38/separate2h09:58, shared standby4095203/observer212 actual08:03:59/next08:28:57/separate09:07. Current turn must stay active: attached BIG process and no closed-session wake guarantee. Goal remains active. All short validation/diagnostic jobs are complete. Selected twin and user-owned lossy holding decisions stayOFF; sound narrowed folds remainON and searched proof may correctly stand down everywhere. Latest detailed audit entries follow at the end.
+
 
 ## The question
 

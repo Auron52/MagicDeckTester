@@ -1,20 +1,14 @@
-# Creature Giving Orchard slowdown: handoff 10 FOR CODEX (Claude agent #10, 2026-12-14 ~01:40 UTC)
+# Creature Giving Orchard recovery: live Codex checkpoint (2026-12-14 08:24UTC)
 
-Historical handoff: resume from the latest entries in
-[`docs/design/creature-giving-orchard-slowdown.md`](../../docs/design/creature-giving-orchard-slowdown.md).
-Current owner is Codex `/root/orchard_creature_giving`; shared standby `/root/continuity_backup`.
-The old v17 direct-APD VERIFY and pre-axis fold counts below are historical only: they do not prove isolated
-instrumentation, earlier breakpoint equivalence, or complete plan-family equivalence. Do not adopt those results.
-CG20 source311fcd0c now passed focused44/2364 and full4918/3,862,031; current guarded residual17 d8 recovered17/17.
-Searched guarded VERIFY is explicitly UNEXERCISED (all contexts declined); targeted eligible-domain tests passed.
-The no-extra-branches goal remains open. Selected twin and user-owned lossy holds remain OFF.
+Current authoritative ledger is [`docs/design/creature-giving-orchard-slowdown.md`](../../docs/design/creature-giving-orchard-slowdown.md), including latest exact commands, hashes and audit paths. This is a live checkpoint, not an ownership transfer. Exclusive owner Codex `/root/orchard_creature_giving`; same-type shared standby `/root/continuity_backup`. Parent owns Triple, H/S2 owns orchard-recover-claude; do not edit those trees or PRIMARY.
 
-Live work at04:56UTC: census-only detached4043555 runs sequential one-slot MAIN/CG20 pairs (waiter432);
-queued3949367/flock3949370 now preserves the old queue position but dispatches final exact-source official PGO+LTO
-and the20-row CG20 batch, not the known-unsound CGF17 arm. Supersession/probe audit is in the current ledger.
-Own status timer403 fired04:49:37, next~05:14:37; separate two-hour05:57:50; big completion waiter34.
-No closed-session wake guarantee: keep this owner active. Goal remains active through final census, pooled batch,
-new-slower d8 validation, and tracked handoff. See current ledger for all exact commands and status paths.
+Final source c8a1c5783/srcb433dc8676abcd64c00cb96c53a87fcd3f86baa8 exactly restores validated80d source/test/build inputs: focused44/2364 and full4918/3,862,031 PASS. Retained early ForeignContext guard avoids84733 eligibility calls with exact non-timing census equality. CG24 classifier cache was rejected after both timing orders were slower; all evidence preserved. Complete served scan84733lists/1341368entries found ZERO literal copies. SAMEACTS samples differ in real sacrifice/tutor/BP pins; no normalization or pruning authorized.
+
+OriginalCG20 residual17d8 recovered17/17; searched guarded base-menu VERIFY was explicitly UNEXERCISED, not successful coverage. Oldv17 direct-APD/pre-axis evidence below is non-adoptable. Unlimited current-quality census versus MAIN remains5.316x/4.892x units; no-extra-branches target UNMET. No GT acceptance, no greedy search; selected twin and user-owned lossy holding decisions OFF, sound folds ON. Same-upkeep Varchild/Defense correctness losses stay isolated; previous-upkeep tokens count. Every unused Orchard end-step tap and each Reclamation interval use actual mana/Spirit pipeline.
+
+Only pending process is original tool-attached BIG bash3949367/sole blockedflock3949370. Do not interrupt/end this owner while attached work remains. `bash S/runs/big17/run.sh` preserves original queue/manifests but dispatches exact finalCGF23 PGO+LTO training,20-row6480-game ON/SSOFF pooled batch, strict report, regenerated exact slower d8b0 replay. `S=/workspaces/MagicDeckTester/build/scratch/claude-cg-orchard`. Still-unread helperSHA43b15e253fa64921c86ab8a7012f7cfe3c1d10b75ef691eeaa2d9a756311c393; sourcehold archived/released07:59:10. Full/source/card/hash gates precede training; selected0/holds0 pinned during training,batch,replay. No Release fallback. Current/source status: `S/ACTIVE_STAGE.json`, `S/runs/big17/STATUS`, `S/runs/final_cgf23/STATUS`. No current CG engine has started. Next action: follow admission/build/training and every quality row; inspect final regenerated slower proof, preserve/document known correctness losses and diagnose any new residuals.
+
+Live completion34 and stageobserver673 (actualselftest08:01:44.388). Ownstatus403 actual08:09:38/next08:34:38, separate2hactual07:58:08/next09:58. Shared standby4095203/observer212 actual08:03:59/next08:28:57/separate09:07. All short jobs and their waiters completed. Concrete Codex goal staysactive through final gates/handoff. Host has no verified closed-session wake guarantee, so keep this turnactive. Never cancel inherited engines, externally unlock BIG, alter fixed workers, or touch protected Codex2688203/Coin2760531,2761584,2775190,2805337. OneBIG + small lane max2slots, cap20; no timeouts or shared branch pushes.
 
 The original handoff follows for historical context.
 
