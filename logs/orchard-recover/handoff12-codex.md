@@ -16,8 +16,10 @@ CURRENT LIVE STATE (04:32 UTC; supersedes historical IDs/hold claims below):
   Its waiter10/session10047 lives. g23 is absent from b21 residual set.
 - Global refs PASS209 and safe single-tree scan PASS; obsolete orchard-verify
   removed rc0. Baseline orchard-old-claude preserved and required by oldHO.
-- Owner recurring30m timer6, separate2h timer9 live; shared standby
-  /root/continuity_backup timer70 acknowledged; no closed-host continuation proof.
+- Primary detached owner30m4034568 / separate owner2h4034569 armed04:32:51,
+  both5sec heartbeats verified; log observer session89988 live. Prior tool timers
+  6/9 remain secondary live handles. Shared standby /root/continuity_backup
+  timer70 acknowledged; no closed-host continuation proof.
 - Prepared only: S/codex22-validation.json62jobs23545games (40heldout+22existing
   tier); S/codex22-ho-run.py under BIG; S/codex22-census-run.py eight attributed
   BIG partitions; strict compare_codex22*.py; prepare_codex22_d8.py requires all
@@ -333,3 +335,23 @@ Next: finish current Release/unit chain, inspect focused/full actual verdicts;
 PGO4010567 waits UNIT_PASS then BIG. Only after PGO success launch prepared pooled
 validation and eight-partition census under BIG, derive final unique d8 proofs.
 No new simulation/duplicate launched and inherited b17 g23 remains untouched.
+
+## Timer observability checkpoint04:33 UTC
+
+Added two detached primary timer processes using the parent-tested surviving
+Popen(start_new_session=True, stdin=DEVNULL, stdout/stderr=file) pattern.
+S/codex22-owner-timer.py:1800sec owner30m PID4034568; separate7200sec owner2h
+PID4034569. Verified both PPID1/selfSID/selfPGID and actual5second
+VERIFIED_HEARTBEAT at04:32:56, not merely a live tool handle. Read-only checks
+record own job PIDs/states and build/PGO/oldHO stage status to S/codex22-
+owner30m.jsonl and owner2h.jsonl; PID/launcher files alongside. Next actual status
+fires05:02:56 /06:32:56 UTC. Active observer session89988 polls logs and owner
+checks runs on each fire; attached observer may require replacement on handoff.
+Prior tool timer handles6/9 left intact as secondary, no user process touched.
+Detached timer process survival follows the verified interruption launch pattern,
+NOT a closed-host/conversation wakeup guarantee. Shared standby remains required.
+No simulation launched. Release saved; units16/410 at04:33, still1slot; no test
+verdict. prepare_codex22_d8.py only prepares after fresh outputs, retaining arm
+flags, deduplicating literal games and removing ordinary abandonment caps for
+unbounded d8/b0 proofs. Before any launch check inherited g23 PID to avoid
+duplicating the active old recovery.
