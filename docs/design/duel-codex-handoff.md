@@ -1696,3 +1696,31 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `identity.STOPPED`. No landing-tree identity result exists yet. The parity watcher is also still waiting
   for the landing build. At this checkpoint Telepathy agreement remains 35/36 games, and K A/B is
   incomplete (K4 1151/1199, K8 1198/1199, K1 unstarted).
+
+## 91. Codex continuation (2026-12-14 18:49 UTC)
+
+* **Fresh K4 Telepathy/NO agreement is complete and strictly verified.** The source-pinned 36-job batch has
+  `candidate/ag/DONE=rc=0`; `strict.DONE=rc=0` requires all 18 TP and 18 NO jobs, exact `.wins`/`[duel]`
+  coverage, complete traces and parsed agreement records. `report.DONE=rc=0` and
+  `paired_report.DONE=rc=0` produced `report.txt`, `paired_report.txt` and `paired_games.csv`. Across the
+  18 matched seeds, informative draw-step probes have first-action agreement **180/213 TP (84.5%)** versus
+  **56/230 NO (24.3%)**, and whole-turn agreement **146/213 TP (68.5%)** versus **16/230 NO (7.0%)**.
+  The paired game-rate differences are +60.6 points (descriptive 95% interval +54.6 to +66.7) and
+  +62.5 points (+53.8 to +71.2), respectively; probe counts differ after play diverges. With revealed,
+  fully known hands and no private top, model and oracle match in **164/174 (94.3%)** probes. The ten
+  residual model/oracle mismatches need information-root-cause review before claiming exact agreement;
+  the report also flags 29 TP `engine:other` and one `info:other` model/real disagreements for review.
+  This is strong positive information-test evidence, not a landing decision by itself.
+* **The prepared landing tree has a 21-job non-Telepathy duel smoke queued.** `tpviewer_landing/on.json`
+  copies the exact `ON__` jobs from the previously passed 52-job gate; SHA256
+  `d685ab95c0308423dc8a33555cde3b50ac3d5ec7ba1d29382974f75486773735`.
+  Source-pinned `on.sh` PID **902338** waits for landing build/full units, then runs in the two-slot
+  small lane. `verify_on.py` requires 21 exact `.wins` and `[duel]` rows, correct game indices,
+  byte-identical outcome/play digests and identical deterministic duel fields against the old
+  `tpland2/y` baseline. It passed the historical candidate fixture, rejected an altered duel digest,
+  and passed `py_compile`/`bash -n`. `on.ALL.DONE` or `on.STOPPED` will record the result; it has
+  not run yet. The current landing build, its goldfish identity, and split parity also remain queued.
+* The reference safety scan passed across **120** checkouts/worktrees at 18:46 UTC: every untracked
+  or modified reference is on origin or the autosave branch. The original integration build's old
+  `build.DONE=rc=1` predates its `ExportJsonOf` fix; the corrected `build2.log` is live and reached
+  264/497 objects at 18:48 UTC. Do not treat the old marker as a fresh failure.
