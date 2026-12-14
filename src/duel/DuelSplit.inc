@@ -1857,6 +1857,7 @@ public:
         Note(r);
         reply = wire::MsgsFromJson(r.at("reply"));
         Lines(r, applied);
+        Remirror();
         return r.at("o_lost").get<bool>();
     }
     void Hop(const std::vector<Msg>& in, int from_life, std::vector<Msg>& reply, std::vector<std::string>* lines) override
@@ -1865,6 +1866,7 @@ public:
         Note(r);
         reply = wire::MsgsFromJson(r.at("reply"));
         Lines(r, lines);
+        Remirror();
     }
     YBrief Brief(const XInfo& x, int round, int oi, const DuelConfig&) override
     {
@@ -1947,6 +1949,7 @@ public:
         Note(r);
         reply = wire::MsgsFromJson(r.at("reply"));
         Lines(r, applied);
+        Remirror();
         return r.at("y_lost").get<bool>();
     }
     int Life() const override { return life_; }
@@ -1967,6 +1970,7 @@ public:
                                       own.deck->mainboard, nullptr);
         if (r.at("export").contains("scalars")) { ApplyStatePatch(mirror_, r.at("export")["scalars"]); }
         digest = r.at("digest").get<std::string>();
+        mirror_live_ = true;
         return &mirror_;
     }
     std::vector<std::string> EndHalf() override
@@ -2090,6 +2094,17 @@ private:
     int life_ = 20, view_life_ = 20;
     bool lost_ = false;
     GameState mirror_;   // Mirror(): the remote side's public mirror (the human route's frames read it; stable address)
+    // The mirror follows Y's REAL state wherever the active side's half changes it (the batch after X's turn, an end-step
+    // sync, a bounce hop), as the in-process human's live pointer to Y's state does: the human's frames later in the same
+    // half (the own-end sweep) read the opponent as it now stands (viewer e2e s11 frame 27, 2026-12-14: the mirror still
+    // held the Mountains Opalescence had killed at A's end step). Only once the human route has asked for a mirror.
+    bool mirror_live_ = false;
+    void Remirror()
+    {
+        if (!mirror_live_) { return; }
+        std::string d;
+        (void)Mirror(d);
+    }
 };
 
 // Y's state facts every Y-op reply carries (RemotePeer::Note).
@@ -2710,8 +2725,9 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
         }
     } close_on_throw{ ws };
     // THE HUMAN ROUTE (DuelHuman.h; side A only, the viewer's): its frames and DuelConfig::on_half_turn read B through
-    // RemotePeer::Mirror -- B's PUBLIC zones rebuilt from its export, refreshed at the bind and at every half-turn end
-    // (B's real state changes only there: a response is applied after the active side's turn) -- and B's hidden zones
+    // RemotePeer::Mirror -- B's PUBLIC zones rebuilt from its export, refreshed at the bind, at every half-turn end, and
+    // wherever A's half changes B's real state (the batch after A's turn, an end-step sync, a hop: RemotePeer::Remirror),
+    // so it reads what the in-process human's live pointer to B's state reads -- and B's hidden zones
     // only as the digest B's process computes. X's answers to B's windows come back as `human_ask` (RemoteHuman).
     if (cfg.b.human != nullptr) { throw wire::ProtocolGap("a human side B over the split is not wired (the viewer's human is A)"); }
     SplitBegin(A, -1, cfg, b_tricks, cfg.b.deck->mainboard);
