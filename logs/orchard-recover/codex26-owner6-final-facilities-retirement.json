@@ -1,0 +1,43 @@
+{
+ "utc": "2026-12-14T16:18:03.594591+00:00",
+ "authority": "/root explicit coverageacknowledgment and facilities-only retirement direction after79c5b7720",
+ "classification": "OWNER6_HANDOFF_VERIFIED_ROOT_OWNS_REMAINING_STRATEGY",
+ "retired": [
+  {
+   "pid": 138594,
+   "exact_command": [
+    "python3",
+    "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex23-owner-timer.py",
+    "1800",
+    "owner6-30m",
+    "2026-12-14T14:59:37.212836+00:00"
+   ],
+   "start_ticks": 70934788
+  },
+  {
+   "pid": 138595,
+   "exact_command": [
+    "python3",
+    "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex23-owner-timer.py",
+    "7200",
+    "owner6-2h",
+    "2026-12-14T16:29:37.212836+00:00"
+   ],
+   "start_ticks": 70934788
+  },
+  {
+   "pid": 160224,
+   "exact_command": [
+    "python3",
+    "-u",
+    "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-owner6-timer-observer.py"
+   ],
+   "start_ticks": 71303112
+  }
+ ],
+ "method": "Exact verified own pidfds SIGTERM only",
+ "goal": "ACTIVE/unachieved; no false complete",
+ "root_and_shared_backup": "Coverage acknowledged; root broaderACTIVEgoal/sharedCodexbackup own remaining H/S strategy",
+ "engine_source_BIG_retry": "No engine/source/BIG/retry action",
+ "final_prefix": "29/246 physical proofs,35/264PAYaliases;217physical/229aliasesunproved;fullcomparatorNOTRUN"
+}
