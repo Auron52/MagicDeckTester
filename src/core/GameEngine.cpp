@@ -494,6 +494,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // Resumed from inside the Vial charge loop: finish the upkeep the caller interrupted.
         UpkeepTail(state);
     }
+    if (duelhook::TurnOver()) { return; }
     if (at <= static_cast<int>(ResumeAt::Draw))
     {
         DrawStep(state);
@@ -1148,6 +1149,15 @@ void GameEngine::UpkeepTail(GameState& state)
 
     ResolveStack(state);
     duelcensus::Note(state, duelcensus::Ev::Upkeep);   // WP-S0 census (logging only): the upkeep's priority point
+    // S1: the upkeep's priority point after its triggers resolve and before the draw. Its menu remains empty until
+    // the priority exchange is installed; the hook is null in goldfish, control, and rollout games.
+    if (duelhook::t_priority != nullptr)
+    {
+        duelhook::PrioritySite site;
+        site.kind = duelhook::PrioritySite::Kind::Upkeep;
+        if (duelhook::t_priority(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+        if (duelhook::TurnOver()) { return; }
+    }
     // The upkeep is over: its searched legend keep (Boars LK3, opened at the untap) stops deciding. Lockstep twin just
     // before the rollout's draw in SimulateEndAndStartNextTurn.
     LegendKeepCloseUpkeep(state);

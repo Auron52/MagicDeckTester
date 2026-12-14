@@ -1220,10 +1220,11 @@ public:
             duelhook::t_end_step_response = &EndStepResponse;
             if (!Y.resp.fov.empty()) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
         }
+        // S1 priority points open on every real duel turn; only named legacy windows build menus.
+        duelhook::t_priority = &GenericWindow;
         if (Y.resp.win_mask != 0)
         {
             t_resp = &Y.resp;
-            duelhook::t_priority = &GenericWindow;
             if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
         }
         duelhook::t_devil = duelhook::DevilDefender{ &X.st, Y.devil_removal, Y.devil_soon, &DevilKillChoice, Y.cfg->provider };
@@ -1249,7 +1250,7 @@ public:
                 duelhook::t_end_step_response = &EmuEndStepResponse;
             }
             if (Y.cfg->blocks == Blocks::Searched) { duelhook::t_annihilator = &EmuAnnihilator; }
-            if (Y.resp.win_mask != 0) { duelhook::t_priority = &EmuWindow; }
+            duelhook::t_priority = &EmuWindow;
         }
     }
     long long BlockCpu() const override { return Y.block.cpu_us; }
@@ -1719,6 +1720,7 @@ private:
     // peer_fb == split on every gap-free duel.
     static bool EmuWindow(GameState& s, duelhook::PrioritySite& site)
     {
+        if (site.kind != duelhook::PrioritySite::Kind::Window) { return false; }
         LocalPeer& p = *t_emu;
         RespCtx* rp = t_resp;
         if (!(rp != nullptr && &s == rp->real && rp->y_menu != nullptr && rp->owner != nullptr && !duelhook::TurnOver()
@@ -1917,7 +1919,7 @@ public:
             duelhook::t_cycle_response = &RemoteCycleResponse;
             duelhook::t_end_step_response = &RemoteEndStepResponse;
         }
-        if (brief_.window) { duelhook::t_priority = &RemoteWindow; }
+        duelhook::t_priority = &RemoteWindow;
         duelhook::t_devil = duelhook::DevilDefender{ &X.st, brief_.devil_removal, brief_.devil_soon, &RemoteDevil, nullptr };
         if (brief_.human) { duelhook::t_devil.human_choice = &RemoteDevil; }   // the human is asked in its own process
     }
@@ -2043,6 +2045,7 @@ private:
     // GenericWindow's guards, then the window in Y's process (LocalPeer::Window): its reply applied to X's real state.
     static bool RemoteWindow(GameState& s, duelhook::PrioritySite& site)
     {
+        if (site.kind != duelhook::PrioritySite::Kind::Window) { return false; }
         RemotePeer& p = *t_remote;
         if (&s != &p.x_->st) { return false; }   // the real state only (the in-process hook's `&s != real` guard)
         if (duelhook::TurnOver()) { return false; }

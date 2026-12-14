@@ -100,10 +100,17 @@ struct Seen
     bool spell_ok;    // the spell is the active player's, a non-copy, and off the stack
 };
 std::vector<Seen> g_seen;
+int g_upkeep_seen = 0;
 const GameState* g_real = nullptr;   // the windows open on the REAL state only (the driver's hook checks the same)
 bool Record(GameState& s, duelhook::PrioritySite& site)
 {
     if (&s != g_real) { return false; }
+    if (site.kind == duelhook::PrioritySite::Kind::Upkeep)
+    {
+        CHECK(s.step == Step::Upkeep);
+        ++g_upkeep_seen;
+        return false;
+    }
     Seen e{ site.window, s.turn_number, site.atk_idx != nullptr ? static_cast<int>(site.atk_idx->size()) : -1,
             site.blocks != nullptr ? static_cast<int>(site.blocks->size()) : -1,
             site.spell != nullptr ? site.spell->source.m_number : 0, true };
@@ -159,6 +166,7 @@ TEST_CASE("Duel WP10a: the windows open at begin-combat, after attackers, at the
     GameEngine eng(ai);
     GameState st = StompyGame(ai, eng);
     g_seen.clear();
+    g_upkeep_seen = 0;
     g_real = &st;
     duelhook::t_priority = &Record;
     int casts = 0;
@@ -169,6 +177,7 @@ TEST_CASE("Duel WP10a: the windows open at begin-combat, after attackers, at the
     }
     duelhook::t_priority = nullptr;
     CHECK(Sig(st) == plain);
+    CHECK(g_upkeep_seen == 4);
     int begin = 0, after_atk = 0, end = 0, after_cast = 0, after_blk = 0;
     int last_turn = -1;
     bool order_ok = true, spell_ok = true;

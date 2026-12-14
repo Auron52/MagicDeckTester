@@ -86,6 +86,9 @@ inline const char* WindowName(Window w)
 // the attackers by card number (RefindAttackers below) and continues with live indices.
 struct PrioritySite
 {
+    // New S1 points use this discriminator. The existing window bitmask applies only to Window.
+    enum class Kind : std::uint8_t { Window, Upkeep };
+    Kind kind = Kind::Window;
     Window window = Window::EndStep;
     const std::vector<int>* atk_idx = nullptr;   // AfterAttackers / AfterBlockers: the attackers (battlefield indices)
     int declared_n = 0;                          // ...the first declared_n of them were declared (the rest put attacking)

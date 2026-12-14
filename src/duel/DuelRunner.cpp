@@ -1959,6 +1959,7 @@ static GameState NcModelOf(const GameState& g, int p, std::uint64_t seed)
 
 bool GenericWindow(GameState& s, duelhook::PrioritySite& site)
 {
+    if (site.kind != duelhook::PrioritySite::Kind::Window) { return false; }   // S1 points have empty menus for now
     RespCtx* rp = t_resp;
     if (rp == nullptr || &s != rp->real || rp->y_menu == nullptr || rp->owner == nullptr) { return false; }
     if (duelhook::TurnOver()) { return false; }   // the game already ended in an earlier window
@@ -4268,12 +4269,12 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     // committed line already dropped above), so X's own engine is never used off its turn's path.
                     if (!Y.resp.fov.empty()) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
                 }
-                // WP10a: the generalised windows (GenericWindow), only at the windows Y named; their scorer is the Force
-                // windows' (FovForecast), so it gets the same copy of X's engine.
+                // S1: install the priority hook on the real duel turn even when no legacy window is named. New points
+                // have empty menus; legacy windows still use their mask and the Force scorer's engine copy.
+                duelhook::t_priority = &GenericWindow;
                 if (Y.resp.win_mask != 0)
                 {
                     t_resp = &Y.resp;
-                    duelhook::t_priority = &GenericWindow;
                     if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
                 }
                 if (fc)
