@@ -9,7 +9,12 @@ fire audited17:39:41. All six exact PID/starttimes live, PRIMARY HTTP200/referen
 clean, sourcec9/test0d3/scriptscc85 clean; scout~4.98GB with no guard. Root750
 heartbeat records17:32; latest line not visibly replayed through wait, so manual
 audit is the evidence. Rootnext18:01:28/separate18:00:28; sharednext18:03:57/
-separate19:07. Standby is reviewing its observer transport, no takeover.
+separate19:07. Shared replacement observer58 verified READY+2sSELFTEST+replayed
+17:38fire and live re-poll17:41; fresh persisted heartbeat is
+`rb/standby-direct-observer-20261214-1745-heartbeat.json`. No persistent observerPID.
+Old173777/start71481407 alone retired via verifiedpidfdSIGTERM;39 drained143;
+intermediate56 read-only tool retired after58 verification. Timer4095203 unchanged.
+Do not require retired173777 to be live in future ownership checks. No takeover.
 
 Scout50-minute monitor:1,234,830tasks, journal1,234,543/current, idle0%. It remains
 initial floor/no completed projection. Completion710 remains active; no competing
@@ -88,8 +93,8 @@ Replacement observer functions750 delivered READY17:04:38/2sSELFTEST, active re-
 and fresh persisted15s heartbeat verified; standby acknowledged. Only old644cell
 terminated after replacement, no daemon/process signalled. Receipts:
 `rb/observer-poll-20261214-1705-{ready,heartbeat}.json`.
-Next root check17:32:28; separate2h18:00:28. Shared Codex backup4095203 with observer
-173777/cell39: actual16:48fire audited16:49; separate17:07/nextownership17:13:57.
+Next root check17:32:28; separate2h18:00:28. Shared Codex backup4095203 now observer58/no persistentPID (old173777/39 retired);
+actual17:38fire audited17:39; nextownership18:03:57/separate19:07.
 No closed-host/conversation wake guarantee; keep active turn through completion.
 PRIMARY viewer110960/start70658088 remains on8081, HTTP200/referenceclean17:03.
 Protected untracked files and all other-agent source/GT/references remain untouched.
