@@ -1,12 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/coin-viewer-controls-codex",
-   "head_since": "2026-12-14T12:48:37Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/coin-viewer-controls-codex",
-   "joined": "2026-12-14T12:48:37Z",
-   "note": "Coin Flip manual Gambit milestones, Efreet512 count control, Tavern board sacrifice; six saved references preserved, focused/fullbrowser/strictreplay PASS"
-  }
- ]
+ "entries": []
 }
