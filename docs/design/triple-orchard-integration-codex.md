@@ -1,3 +1,15 @@
+## Bounded gameplay attempt preserved — 2026-12-14 16:19 UTC
+
+R1 driver175701/baseline175761 actual16:08:43→16:10:05. Own2GiB cap was undersized;
+peak2228563968bytes, host15.28GBabove12GiBreserve. Guard signalled ONLY ownengine
+SIGTERM; actualrc-15/FAILED_PRESERVED_NO_AUTO_RETRY/completion646terminal1. All
+original partial files preserved; candidate NEVER launched, no normal504baseline
+or combined gameplayPASS. Current48810 unit5223PASS remains separately valid.
+No automatic retry/resource increase launched. Root prioritizes authorized
+CMC/Donate artifact path, new matchingc9PGOfullBIG177467/177601 active, existing
+rootgoal/timers/standby cover. Remaining combinedgameplay/quality/cost/adoption
+are unresolved; root ownswrites. Other-agent source/GT/references untouched.
+
 ## Current bounded gameplay stage — 2026-12-14 16:08 UTC
 
 Root active goal/owner. Current48810/test24871 already passed current official
