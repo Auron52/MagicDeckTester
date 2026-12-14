@@ -259,6 +259,7 @@ TEST_CASE("duel NC: the model of the active side keeps only the counts of its ha
         s.m1_hand_turn = s.TurnSeq();
         s.combat_hand = { static_cast<std::uint8_t>(p.hand[4].m_number), 0 };
         s.combat_hand_turn = static_cast<std::int16_t>(s.TurnSeq());
+        s.players[0].first_draw_card_number_this_turn = p.hand[0].m_number;
         return s;
     };
     const GameState a = make(0), b = make(0x9E3779B9ull);
@@ -268,6 +269,8 @@ TEST_CASE("duel NC: the model of the active side keeps only the counts of its ha
     CHECK(ma.m1start_hand_mask[0] == mb.m1start_hand_mask[0]);
     CHECK(ma.m1_hand == mb.m1_hand);
     CHECK(ma.combat_hand == mb.combat_hand);
+    CHECK(ma.players[0].first_draw_card_number_this_turn == 1);
+    CHECK(mb.players[0].first_draw_card_number_this_turn == 1);
     const std::vector<Card>& h = ma.players[0].hand;
     REQUIRE(h.size() == 5u);
     int held = 0;
