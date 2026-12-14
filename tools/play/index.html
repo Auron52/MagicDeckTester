@@ -218,6 +218,7 @@
   .thumb .cnt.quest{ background:#f0782f; }  /* orange -- the anthem clock, distinct from storage gold */
   .thumb .cnt.hone{ background:#8fb3d9; }   /* steel blue -- a whetstone on the Equipment art */
   .thumb .cnt.time{ background:#e0a0a0; }   /* rose -- vanishing's time counters (Keldon Marauders): upkeeps left */
+  .thumb .cnt.luck{ background:#f2d660; }   /* Chance Encounter's progress toward its upkeep win */
   /* floating (unspent) mana, shown beside the Lands header */
   .floatmana { margin-left:10px; display:inline-flex; gap:3px; vertical-align:middle; }
   .mpip { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 5px;
@@ -5088,6 +5089,15 @@ function lookPanelHtml(d, dec){
 // dimmed/non-takeable, and a "Take nothing" option declines. The AI's pick is tagged. After a card
 // enters hand the engine re-enumerates (the library shrank), so a dug card is playable THIS turn.
 function digPanelHtml(d){
+  if (d.role==='coin_flip_keep') {
+    let h=`<h3>${esc(d.source)} — choose a coin-flip result</h3>`+
+      '<div class="sub">Keep one of the results offered by Krark’s Thumb. A batch preference applies to the remaining flips in this sequence; forced results stay forced.</div><div class="pbtns">';
+    (d.examined||[]).filter(c=>c.legal!==false).forEach(c=>{
+      h+=`<button data-opt="${c.index}">${esc(c.name)}</button>`;
+    });
+    return h+'</div><div class="pbtns"><button data-coin-batch="win">Keep wins for remaining flips</button>'+
+      '<button class="ghost" data-coin-batch="loss">Keep losses for remaining flips</button></div>';
+  }
   if ((d.source||'').startsWith('Sprout Swarm (convoke ')) {
     let h='<h3>Sprout Swarm — choose a creature to tap</h3>'+
       '<div class="sub">Choose the exact creature to tap for this convoke payment. A green creature can pay {G} or {1}; another creature pays {1}.</div><div class="tutgrid">';
@@ -6334,8 +6344,10 @@ function wireDecisionPanel(d, dec){
     panel.querySelectorAll('button[data-opt]').forEach(b=>b.onclick=()=>commitLook(d, +b.dataset.opt));
   else if (dec==='vial_charge')
     panel.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>commitVial(d, +b.dataset.v));
-  else if (dec==='dig')
+  else if (dec==='dig'){
     panel.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>commitDig(d, +b.dataset.opt));
+    panel.querySelectorAll('[data-coin-batch]').forEach(b=>b.onclick=()=>beginCoinFlipBatch(d,b.dataset.coinBatch));
+  }
   else if (dec==='lightpaws')
     panel.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>commitLightPaws(d, +b.dataset.opt));
   else if (dec==='lackey_put')
@@ -6508,11 +6520,42 @@ function commitLook(d, oi){
 function commitVial(d, v){ pushChoice(d, v, v?'Vial: +counter':'Vial: hold'); }
 function commitDig(d, oi){
   const c=(d.examined||[]).find(x=>x.index===oi);
+  if (d.role==='coin_flip_keep') {
+    pushChoice(d, oi, `${d.source}: ${c?.name||'coin-flip result'}`);
+    return;
+  }
   if ((d.source||'')==='Archive Trap (opponent fetch)') {
     pushChoice(d, oi, oi===0?'Archive Trap: cast for {0}':'Archive Trap: hold');
     return;
   }
   pushChoice(d, oi, `${d.source}: ${oi<0||!c?'take nothing':'take '+c.name}`);
+}
+function coinFlipBatchChoice(d, preference){
+  if (!d || d.type!=='dig' || d.role!=='coin_flip_keep') return null;
+  const name=preference==='win'?'Keep winning flip':'Keep losing flip';
+  return (d.examined||[]).find(c=>c.legal!==false && c.name===name);
+}
+function commitCoinFlipBatch(d, choice){
+  const batch=S.coinFlipBatch; batch.answered++;
+  commitDig(d,choice.index);
+  const panel=$('decpanel'); $('decback').style.display='none'; panel.className='show prompt';
+  panel.innerHTML=`<h3>Keeping ${batch.preference==='win'?'wins':'losses'} — ${batch.answered} choices resolved</h3>`+
+    '<div class="pbtns"><button id="coinbatchstop" class="ghost">Stop batch</button></div>';
+  $('coinbatchstop').onclick=()=>{ S.coinFlipBatch=null; $('coinbatchstop').disabled=true; $('coinbatchstop').textContent='Stopping…'; };
+}
+function beginCoinFlipBatch(d, preference){
+  if (S.busy || S.decision!==d) return;
+  const choice=coinFlipBatchChoice(d,preference); if(!choice) return;
+  S.coinFlipBatch={source:d.source,turn:turnKey(d),preference,answered:0};
+  commitCoinFlipBatch(d,choice);
+}
+function coinFlipBatchAuto(d){
+  const batch=S.coinFlipBatch; if(!batch) return false;
+  const choice=coinFlipBatchChoice(d,batch.preference);
+  if (!choice || d.source!==batch.source || turnKey(d)!==batch.turn) {
+    S.coinFlipBatch=null; return false;
+  }
+  d._autoStep=true; commitCoinFlipBatch(d,choice); return true;
 }
 function commitLightPaws(d, oi){
   const c=(d.pool||[]).find(x=>x.index===oi);
@@ -7600,7 +7643,8 @@ function advanceTo(dec) { (dec&&dec.mdfc_backs||[]).forEach(n=>MDFC_BACKS.add(n)
   // onto the follow-up frames. Called unconditionally so ANY other frame clears a stale queue.
   if (!undoing && sacBurstAuto(dec)) return;
   if (!undoing && gyExileBurstAuto(dec)) return;
-  if (undoing) { S.sacBurst=null; S.gyExBurst=null; }
+  if (undoing) { S.sacBurst=null; S.gyExBurst=null; S.coinFlipBatch=null; }
+  if (!undoing && coinFlipBatchAuto(dec)) return;
   // Options-menu "let AI decide": auto-reply the heuristic default without surfacing the modal
   // (default for the repetitive shock/reveal land-entry choice). Short-circuits before rendering.
   if (autoResolveDecision(dec)) return;
@@ -7655,11 +7699,13 @@ function renderHistory() {
   $('hist').querySelectorAll('.sbadge').forEach(b => b.onclick = () => { const h = S.history[+b.getAttribute('data-h')]; if (h) showSearchNote(h.note); });
 }
 function hideVerdict() { $('verdict').style.display='none'; }
-function showError(msg, raw) { $('board').innerHTML=`<div class="err">⚠ ${esc(msg)}${raw?'\n\n'+esc(raw):''}</div>`; }
+function showError(msg, raw) { if($('coinbatchstop')) hideDecPanel(); S.coinFlipBatch=null; $('board').innerHTML=`<div class="err">⚠ ${esc(msg)}${raw?'\n\n'+esc(raw):''}</div>`; }
 function flashHint(msg) { const ve=$('verdict'); ve.className=''; ve.style.display='block';
   ve.innerHTML=`<div class="hint">${esc(msg)}</div>`; clearTimeout(S._ht); S._ht=setTimeout(hideVerdict,4000); }
 
 function showResult(r) {
+  if($('coinbatchstop')) hideDecPanel();
+  S.coinFlipBatch=null;
   S.over=true; S.result=r; S.commitTurn=null;   // game over -> end any in-progress turn-skip
   // Keep Undo usable AFTER a win (the win can arrive via commitLine/showResult, which bypasses step()
   // where the button state is otherwise set) so the user can step back into the winning turn to inspect.
@@ -7773,6 +7819,7 @@ async function nextGame() {
 // by undo() (user-initiated) and rollbackLine() (auto-reject of an unpayable line). Returns false if
 // there was nothing to pop. Callers then step() to replay + re-log the returned decision exactly.
 function rollbackStep() {
+  S.coinFlipBatch=null;
   if (!(S.steps&&S.steps.length)) return false;
   S.sacBurst=null;   // a queued multi-victim sacrifice belongs to the click being rolled back
   S.gyExBurst=null; S._gyExFor=null; S.gyExSel=null;   // likewise the queued second exile-cost card

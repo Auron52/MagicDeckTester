@@ -108,3 +108,30 @@ lease. On failure requeue before debugging. On success inspect results then land
 PRIMARY still old source/engine/server14086/8081; six original refs intact. New
 shared server.js adds optional cantrip advice, so account for loaded server code
 when deploying; preserve the user's unfinished game's old pinned engine.
+
+12:59 expanded scope checkpoint: user added missing Chance Encounter counters
+(seed8 example, recorded102 luck counters) and Thumb resolve-remaining preference.
+Safely stopped ONLY our own lease process50516/50517 during read-only reference
+scan, preserved landing/validation.json STOPPED_USER_SCOPE_EXPANDED12:48:32,
+requeued then LEFT12:49:55 before debugging. No current queue lease or deployment.
+New code serializes Luck in viewer JSON and logged board snapshots; gold luck badge.
+New charged Chance scenario starts3 luck and must offer1/2/3/7. Seed8 replay check
+observes last aligned main frame and requires102 luck on the wire plus same win.
+RED on immutable1c4f15... at12:57 failed exactly missingcounter(expected102,
+Chance Encounter num8); Python harness itself reached correct state normally.
+Thumb UI offers keep wins / keep losses for remaining consecutive coin choices,
+uses actual offered legal result indices, tracks same source+turn, resets on
+unrelated decision/result/error/undo/newgame. Stop interrupts future choices.
+Subsequent automated answers group with initiating click for Undo; no protocol
+change and no change to random outcomes or forced flips. Focused DOM firstPASS
+at12:54; added turn/unavailable-result/error checks next. Full rebuild/replay
+required for latest source, then ONE ready batch queue. Old validated binary is
+not deployment candidate. Live viewer remains unchanged PRIMARY14086/8081.
+All NINE Coin references promptly committed+pushed in PRIMARY, latestf64c2d987,
+originals intact; ninth copied here. Feature has new dirty source/HTML/tests until
+this checkpoint commit. No user saved game altered.
+Root goal remains ACTIVE. Timer4019788/observer49402/cell170 verified12:58;
+next13:11:29, separate14:00:29. Shared backupcontinuity_backup acknowledged.
+H/S3 rotated cleanly at~267K with430a3bac1/handoff15; interrupted before appointing
+fresh same-type orchard_hinata_stuffy_4. Existing diagnostic processes untouched;
+shared backup covers new owner. No closed-host wakeup guarantee available.

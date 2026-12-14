@@ -64,6 +64,7 @@ static void CollectBoardState(const GameState& state,
                              : c.type == Counter::Type::Loyalty          ? "loyalty"
                              : c.type == Counter::Type::Poison           ? "poison"
                              : c.type == Counter::Type::Depletion        ? "depletion"
+                             : c.type == Counter::Type::Luck             ? "luck"
                              :                                             "counter";
             if (c.count != 0) { snap.counters.push_back({ kind, c.count }); }
         }

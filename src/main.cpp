@@ -171,7 +171,7 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         bool is_le = d && d->params.discard_land_damage > 0;
         // Aggregate counters by kind so the GUI can draw one badge per kind (with a count).
-        int p1 = 0, m1 = 0, loy = 0, poi = 0, dep = 0;
+        int p1 = 0, m1 = 0, loy = 0, poi = 0, dep = 0, luck = 0;
         for (const Counter& ct : p.counters)
         {
             switch (ct.type)
@@ -181,6 +181,7 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
                 case Counter::Type::Loyalty:          loy += ct.count; break;
                 case Counter::Type::Poison:           poi += ct.count; break;
                 case Counter::Type::Depletion:        dep += ct.count; break;
+                case Counter::Type::Luck:             luck += ct.count; break;
             }
         }
         std::vector<Cnt> cs;
@@ -189,6 +190,7 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
         if (loy)                { cs.push_back({ "loyalty",   "loyalty",   loy }); }
         if (poi)                { cs.push_back({ "poison",    "poison",    poi }); }
         if (dep)                { cs.push_back({ "depletion", "depletion", dep }); }
+        if (luck)               { cs.push_back({ "luck",      "luck",      luck }); }
         if (p.charge_counters)
         { const bool mine = d && d->params.mana_counters_are_mining;
           cs.push_back({ mine ? "mining" : "charge", mine ? "mining" : "charge",
@@ -11664,6 +11666,7 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             // +1/+1 counters (Walking Ballista's X / pinger fixtures) and Heliod's until-EOT lifelink grant,
             // staged with the features that read them (LifegainHeliodCombo, 2026-10-27).
             if (const int pc = e.value("plus_counters", 0); pc > 0) { p.counters.Add(Counter::Type::PlusOnePlusOne, pc); }
+            if (const int lc = e.value("luck_counters", 0); lc > 0) { p.counters.Add(Counter::Type::Luck, lc); }
             p.temp_lifelink     = e.value("temp_lifelink", false);
             p.temp_vigilance    = e.value("temp_vigilance", false);   // End-Raze until-EOT grant (Boars I3a)
             p.temp_attack_despite_defender = e.value("temp_attack_despite_defender", false);   // Assault Formation

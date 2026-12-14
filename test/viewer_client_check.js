@@ -253,6 +253,50 @@ async function testCoinFlipVariantPickers() {
   win.document.querySelector('.thumb[data-num="43"]')?.click();
   check(accepted===1,'clicking the second Mountain commits its exact sacrifice plan');
   check(!S.variantTargetPick,'committing clears the sacrifice picker');
+  S.decision.me.battlefield=[{num:44,name:'Chance Encounter',is_land:false,
+    counters:[{kind:'luck',label:'luck',count:102}]}];
+  win.renderBoard();
+  const luck=win.document.querySelector('.thumb[data-num="44"] .cnt.luck');
+  check(luck?.textContent==='102','Chance Encounter displays its actual luck count');
+  check(luck?.title==='102 luck counters','Chance Encounter badge identifies luck counters');
+  check(luck && win.getComputedStyle(luck).backgroundColor==='rgb(242, 214, 96)',
+        'luck badge has a visible dedicated background');
+  win.step=async()=>{};
+  S.choices=[]; S.steps=[]; S.history=[]; S.checkpoints=[]; S.busy=false;
+  const flip={type:'dig',role:'coin_flip_keep',source:'Frenetic Efreet',turn:4,
+    decision_index:20,me:S.decision.me,opponent:S.decision.opponent,
+    examined:[{index:0,name:'Keep winning flip',legal:true},{index:1,name:'Keep losing flip',legal:true}]};
+  S.decision=flip; win.__panel(flip,'dig');
+  check(!!win.document.querySelector('[data-coin-batch="loss"]'),'Thumb offers a losses batch as well as wins');
+  win.document.querySelector('[data-coin-batch="win"]')?.click();
+  check(S.choices.length===1 && S.choices[0]===0,'wins batch answers its first legal choice');
+  const next={...flip,decision_index:21,
+    examined:[{index:3,name:'Keep losing flip',legal:true},{index:7,name:'Keep winning flip',legal:true}]};
+  win.advanceTo(next);
+  check(S.choices.length===2 && S.choices[1]===7,'batch follows the offered winning result, not a hard-coded index');
+  check(S.steps[1]?.auto===true,'subsequent batch choices group with the initiating click for Undo');
+  win.document.querySelector('#coinbatchstop')?.click();
+  check(!S.coinFlipBatch,'Stop batch clears the preference');
+  win.rollbackStep();
+  check(S.choices.length===0,'Undo removes the complete two-choice batch');
+  S.busy=false; S.decision=next;
+  win.beginCoinFlipBatch(next,'loss');
+  check(S.choices[0]===3,'losses batch selects its offered losing result');
+  const before=S.choices.length;
+  check(!win.coinFlipBatchAuto({...next,role:'tutor'}),'a different dig role ends the flip sequence');
+  check(!S.coinFlipBatch && S.choices.length===before,'batch does not answer an unrelated decision');
+  S.decision=flip; win.beginCoinFlipBatch(flip,'win');
+  check(!win.coinFlipBatchAuto({...flip,source:'Another source'}),'a different source ends the batch');
+  check(!S.coinFlipBatch,'a batch preference cannot leak into the next source');
+  S.decision=flip; win.beginCoinFlipBatch(flip,'win');
+  check(!win.coinFlipBatchAuto({...flip,turn:5}),'a new turn ends the batch');
+  S.decision=flip; win.beginCoinFlipBatch(flip,'win');
+  check(!win.coinFlipBatchAuto({...flip,examined:[{index:1,name:'Keep losing flip',legal:true}]}),
+        'batch cannot choose an unavailable result');
+  S.decision=flip; win.beginCoinFlipBatch(flip,'win');
+  win.showError('test request failure');
+  check(!S.coinFlipBatch && !win.document.querySelector('#coinbatchstop'),
+        'request failure clears the batch and its progress panel');
   win.close(); return fails;
 }
 
