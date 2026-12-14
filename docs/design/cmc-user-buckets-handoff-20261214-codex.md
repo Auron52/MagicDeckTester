@@ -1,5 +1,35 @@
 # CMC Burn user-directed bucket generation — 2026-12-14 23:15 UTC
 
+## Actual current stage — 2026-12-14 23:44 UTC
+
+R4 settings underlying0 but wrapper1: finalizer retained stale recorded K24.
+Evidence preserved in host logs/CMC_Burn_mullgen/r4-settings-stale-count-20261214.
+Cleared only that stale key in0cc4ac65d; fresh immutable R5 same reviewed
+launcher bytes completed settings0 at23:19:47, actually discovered17 and
+retained d1b3. Native b92d78c14 records17; profileSHAce6680691132fc5cbae6a6575700576f069dc3d592e6ee5f26dba27036f6cdb6.
+
+R5 scout normal0 at23:41:06: floor1132s/463,432sides/409rollouts/s, FAST
+projection6.3h rough guide (not firm ETA), complete12.6h upper guide before
+adaptive trimming. Host r5-frozen-scout-bank-20261214 indexSHA
+a04d77dd84ef8672635ad121452125a2f522712b003de8a639c1a57d17a02dfa,
+nine archives decompressed/original SHA verified, all originals retained.
+Actual settings terminal also preserved host r5-settings-terminal-20261214.
+
+Canonical FAST actually launched23:42:14 through identical R5 launcher:
+`python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r5-user-buckets/run.py 'CMC Burn' generate --launch`.
+Driver265185/start74250732, childSID265243/start74251106, session64104,
+whole canonical completion1151 active. Full32/ALONE/c9/0d3/cc85/officialPGO;
+force-merge K17 check passes,463,432 scout cell-sides reused byte-identically.
+Receipt/phase.log R5/CMC_Burn/generate; native sampling gen.log appends after
+R3 history, so scope to last settings header. No candidate/adoption yet.
+Root ACTIVE goal/audit23:43:16 identities/observers/refHTTP/frozen trees pass;
+root750/shared58 remain, next23:49:28/00:00:28 and23:53:57/01:07 respectively.
+Actual R5 adoption runner/snapshots/results prepared on HOST under native
+logs/CMC_Burn_mullgen/r5-adoption-preparation-20261214 (SHA b167fa0d...);
+all canonical hard A/B/coverage525/OFF-before-ON/attribution/GT review gates
+remain. Main broad handoff is authoritative current owner ledger. No final
+or goal-complete while dependent stages remain. Earlier R4 plan below is history.
+
 Root owns the still-active Triple/Orchard recovery objective. User selected
 merges to make CMC Burn generation practical. Exact rulings:
 
