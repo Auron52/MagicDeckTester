@@ -1,5 +1,22 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current owner checkpoint — 2026-12-14 21:25 UTC
+
+Actual shared21:24:01.283493/rootSTATUS21:24:28.300993 audited together
+21:24:54.699095; goal ACTIVE verified same call. Backup independently audited
+21:25:01. All five current identities live, observers fresh, PRIMARY HTTP200/
+refclean, native c9/0d3/cc85 frozen/clean. Gen memory5,325,795,328bytes,
+host14,951,829,504/freehostdisk9,790,337,024/no guard; rolling backup present.
+Actual8101s monitor sub784,745/844,866 (92.8%), all seven-card minimum sides;
+latest3,338,240 tasks at8290s. Overall floor still incomplete, candidate absent.
+Progress1048 completed normally on shared timer transition; current v2 1057
+READY21:25:29 uses the tracked progress reader, additionally returns on
+candidate, subwave and sub-floor-completion changes. It never stops generation.
+Actual completion944 unchanged/active; root750 yielded running during this
+check. Next root21:53:28/separate22:00:28; shared21:48:57/separate23:07. Root
+sole owner/active turn retained; no closed-host wakeup guarantee, native/input
+changes, other engine/compiler, artifact acceptance or H/S restart.
+
 ## Recoverable observer commands — 2026-12-14 21:15 UTC
 
 The previously in-session-only commands are now tracked, outside the frozen
