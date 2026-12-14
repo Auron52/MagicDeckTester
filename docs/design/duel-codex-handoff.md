@@ -1431,3 +1431,6 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   two-slot Release `mtg` build; `viewer_c17/analyze_after.sh` PID **796853** waits on that parent. Their shell syntax
   passed. Earlier viewer watcher PIDs in sections 42/67 are superseded. The live viewer server in the primary tree
   was not touched, and the viewer WIP has no modified or untracked references.
+* The required reference safety scan passed again at 16:12 UTC across **114** checkouts/worktrees: every untracked
+  or modified reference is protected on origin or the autosave branch. K4 reached 1052/1199 while K8 remained
+  1198/1199 and K1 0; the Telepathy agreement and the source-pinned viewer watcher remained live.
