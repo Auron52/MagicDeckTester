@@ -104275,6 +104275,100 @@ inline std::string TailSig(const TurnSolver::Plan& p)
     return Sig(q, {});
 }
 }
+// The selected-bank route and the collected-prefix route can encode exactly the same line.
+// Port of CG e00161624's cross-route identity fold. Keep the ordinary copy and drop only a
+// collected copy with equal actions/pins/plan fields after the taps are moved to their actual
+// pre-cast execution order. Evaluation and provenance are not decisions; cached tap definitions
+// and equivalent-copy tags likewise do not reach the applier. A prefix with different hand IDs
+// retains its provenance: RebindCollectedOrchardHand could otherwise change what an index casts.
+namespace orchroute
+{
+inline std::atomic<long long> compared{0}, dropped{0}, verified{0}, mismatched{0};
+struct Printer { ~Printer() { if (EnvOn("MTG_ORCHARD_ROUTE_DEDUP_VERIFY")) { std::fprintf(stderr,
+    "[orchard-route-dedup] compared=%lld dropped=%lld verified=%lld mismatched=%lld\n",
+    compared.load(), dropped.load(), verified.load(), mismatched.load()); } } };
+inline Printer printer;
+}
+static void DropOrchardRouteDuplicates(const GameState& state, bool pre, std::vector<TurnSolver::Plan>& plans)
+{
+    static const bool env = EnvOn("MTG_ORCHARD_ROUTE_DEDUP", true); // DEFAULT ON: exact duplicate lines only
+    if (HumanPlayActive() || !heurarm::Flag(heurarm::ORCHARD_ROUTE_DEDUP, env)) { return; }
+    const auto key = [](const TurnSolver::Plan& p)
+    {
+        std::uint64_t h = 1469598103934665603ull;
+        const auto mix = [&h](std::uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+        mix(p.actions.size());
+        for (const Action& a : p.actions)
+        {
+            mix(static_cast<std::uint64_t>(a.kind)); mix(reinterpret_cast<std::uintptr_t>(a.card_name.c_str()));
+            mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.hand_index)));
+            mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.sac_source_id)));
+        }
+        return h;
+    };
+    const auto norm = [](TurnSolver::Plan p)
+    {
+        std::stable_partition(p.actions.begin(), p.actions.end(), TurnSolver::IsOrchardPreCastTap);
+        p.value = 0;
+        p.orchard_collection_prefix.value.reset();
+        for (Action& a : p.actions)
+        {
+            if (!TurnSolver::IsOrchardPreCastTap(a)) { continue; }
+            a.equiv_tag = 0; a.equiv_ord = 0;
+            if (a.def == CardDatabase::Instance().LookupInterned(a.card_name)) { a.def = nullptr; }
+        }
+        return p;
+    };
+    std::unordered_map<std::uint64_t, std::vector<std::pair<std::size_t, TurnSolver::Plan>>> ordinary;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        const auto& p = plans[i];
+        if (p.orchard_collection_prefix
+            || std::none_of(p.actions.begin(), p.actions.end(), TurnSolver::IsOrchardPreCastTap)) { continue; }
+        TurnSolver::Plan n = norm(p);
+        ordinary[key(n)].emplace_back(i, std::move(n));
+    }
+    if (ordinary.empty()) { return; }
+    static const bool verify = EnvOn("MTG_ORCHARD_ROUTE_DEDUP_VERIFY"); // diagnostic, DEFAULT OFF
+    const auto hand = TurnSolver::HandCardNumbers(state);
+    std::unordered_map<std::size_t, GameState> ordinary_boards;
+    std::vector<char> drop(plans.size(), 0);
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        const auto& p = plans[i];
+        if (!p.orchard_collection_prefix || p.orchard_collection_prefix->hand_numbers != hand) { continue; }
+        const TurnSolver::Plan n = norm(p);
+        const auto it = ordinary.find(key(n));
+        if (it == ordinary.end()) { continue; }
+        for (const auto& [j, other] : it->second)
+        {
+            if (!(n == other)) { continue; }
+            orchroute::compared.fetch_add(1, std::memory_order_relaxed);
+            // The owned prefix can run before early puts/convoke/suspends while a selected bank
+            // runs in the ordinary pre-pass. Equal action lists alone therefore do not prove equal
+            // timing. Compare the actual applied boards in production, not only under VERIFY.
+            auto cached = ordinary_boards.find(j);
+            if (cached == ordinary_boards.end())
+            {
+                GameState b = state;
+                ApplyPlanDirect(b, plans[j], pre);
+                cached = ordinary_boards.emplace(j, std::move(b)).first;
+            }
+            GameState b = state;
+            ApplyPlanDirect(b, p, pre);
+            if (!boardid::BoardsEqual(cached->second, b)) { continue; }
+            if (verify) { orchroute::verified.fetch_add(1, std::memory_order_relaxed); }
+            drop[i] = 1;
+            orchroute::dropped.fetch_add(1, std::memory_order_relaxed);
+            break;
+        }
+    }
+    std::size_t w = 0;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    { if (!drop[i]) { if (w != i) { plans[w] = std::move(plans[i]); } ++w; } }
+    plans.resize(w);
+}
+
 static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
 {
     std::vector<TurnSolver::Plan> plans;
@@ -104400,6 +104494,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             });
         --t_orchard_symmetry_unfold;
     }
+    DropOrchardRouteDuplicates(state, is_pre_combat, plans);
     return plans;
 }
 

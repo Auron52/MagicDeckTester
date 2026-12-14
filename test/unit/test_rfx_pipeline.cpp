@@ -4212,6 +4212,47 @@ TEST_CASE("Soulfire target declaration: Krark's winning copy inherits the paid s
 }
 
 
+TEST_CASE("Orchard route duplicate fold preserves every actual outcome")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 23901);
+    PutRfx(initial, "Ornithopter", 23902);
+    HandRfx(initial, "Loran's Escape", 23903);
+    for (int i = 0; i < 6; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 23910 + i; initial.players[0].library.push_back(c); }
+    struct Arm
+    {
+        std::int8_t saved = heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP];
+        ~Arm() { heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP] = saved; }
+    } restore;
+    heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP] = 0;
+    const auto full = TurnSolver::EnumerateMainPlans(initial, false);
+    heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP] = 1;
+    const auto folded = TurnSolver::EnumerateMainPlans(initial, false);
+    REQUIRE(folded.size() < full.size());
+    const auto outcomes = [&](const auto& plans)
+    {
+        std::vector<GameState> out;
+        for (const auto& plan : plans)
+        {
+            GameState b = initial;
+            TurnSolver::ApplyPlan(b, plan, false);
+            out.push_back(std::move(b));
+        }
+        return out;
+    };
+    const auto before = outcomes(full), after = outcomes(folded);
+    const auto covers = [](const auto& a, const auto& b)
+    {
+        for (const GameState& x : a)
+        { CHECK(std::any_of(b.begin(), b.end(), [&](const GameState& y) { return boardid::BoardsEqual(x, y); })); }
+    };
+    covers(before, after);
+    covers(after, before);
+}
+
 TEST_CASE("Orchard prefix state fold preserves every physical outcome and prefix value")
 {
     GameState initial = ArmedState();

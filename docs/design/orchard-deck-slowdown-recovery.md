@@ -1,6 +1,6 @@
 # Orchard-deck slowdown recovery: Hinata and Stuffy Doll (2026-12-13)
 
-Owner: Claude (`wip/orchard-recover-claude`). Sibling for Creature Giving: `wip/cg-orchard-claude` /
+Owner: Codex (`wip/orchard-recover-claude`; resumed 2026-12-14). Sibling for Creature Giving: `wip/cg-orchard-claude` /
 `wip/cg-orchard-chain-edit`.
 
 ## The question
@@ -626,7 +626,7 @@ and Remand, and Crackle never. None of eleven Orchard levers turned off one at a
 pre-Coin line is legal on the b15 board, so gi350 is NOT a justified loss; it is a d0 greedy choice still to explain.
 
 
-## Codex takeover 2026-12-14 03:10 UTC
+## Codex takeover 2026-12-14 01:50 UTC
 
 Objective: finish Hinata/Stuffy recovery against pre-Coin, including the Soulfire
 pre-tap defect, pending compiled unit, branch census, each slower game's d8/b0
@@ -651,3 +651,75 @@ compile pending Soulfire unit through the small lane; read chain21 DONE and run
 `deckagg.py` / held-out `ho/abcmp.py`; prepare b21 d8 and census without duplicating
 running inherited work. No ground truth accepted. Sound fixes remain ON; lossy
 settings remain user-owned pending evidence/approval.
+
+
+## Sessions 9–10: colour gate and Soulfire completeness (Claude; results read by Codex)
+
+`da68c1225` rescued the necessary colour-presence gate for subsets containing an
+`untap_x_mana_sources` cast: the old gate saw only the tapped board, while Reality
+Spasm returns those colours before a later cast. `f3fd0c213` made the rescue exact:
+a widened subset must also pass the sequential real payer. Both defaults are ON.
+The `etb_untap_lands` twin (`387937e63`) uses the exact payer; EDF was byte-identical
+with the rescue off/on on 2,175 held-out games (d0 2,000, searched 150, 2HG 25).
+
+`387937e63` also fixes autonomous Soulfire plan dedup: every own-target count of
+one subset formerly collapsed to its first-ranked count. The post-Orchard board
+can make their costs tie, so count zero survived and count one disappeared. The
+`#OT<k>` signature now preserves this searched decision, default ON under the
+no-greedy rule. Fast/legacy signature lockstep: 511,901 checks, zero mismatches.
+Held-out b21 off-vs-ON: Hinata d0 0/0 (2,000 games), searched 7 slower/5 faster
+(225), 2HG 3 slower/0 faster (75). Exact rescue vs widen-only: searched 0 slower/
+2 faster; d0 unchanged. The new unit was authored previously; final compilation
+and execution remain owed. The b19b suite passed 4,905/4,905 (one duration line
+interleaved with diagnostic stdout confused the shard count parser).
+
+b21 chain21 is now **DONE**, rc=0, 42 jobs/14,194 games, completed 2026-12-14
+01:56:07 UTC. Command and paths are recorded in the takeover above. All totals
+below compare per-game outcomes to `a92f296d1~1` using `deckagg.py`; non-wins score 9.
+
+| Deck / shape | games | slower | faster | net games | summed turn delta |
+|---|---:|---:|---:|---:|---:|
+| Hinata d0 | 2,000 | 39 | 25 | +14 | +17 |
+| Hinata searched including 2HG | 634 | 17 | 28 | -11 | -8 |
+| Stuffy d0 | 2,000 | 2 | 8 | -6 | -11 |
+| Stuffy searched including 2HG | 610 | 2 | 0 | +2 | +2 |
+
+Hinata all shapes remains +9 summed turns; Stuffy all shapes is -9. These tier
+numbers do not substitute for the independent held-out per-deck bar. The final
+searched recovery manifest is `build/scratch/claude-orchard/d8b21.json`: **19 jobs**,
+17 Hinata + 2 Stuffy, depth8/budget0. It is prepared, not yet launched. The old b17
+g23 recovery remains live, never duplicated or canceled. Previously completed b17
+smoke d5 g46 reached T5, matching pre-Coin T5.
+
+PROMOTE remains OFF pending the user-owned decision: b19b held-out d0 on-vs-off
+31 slower/21 faster, searched 0/2, 2HG 1/0; b21 tier d0 on-vs-pre-Coin 34/24
+(net+10), compared with 39/25 (net+14) with it off. This does not establish a sound
+fold. The b21 trace investigation found about 30 of 39 slower d0 games exile 1–3
+fewer Soulfire cards: an Orchard pays during casting, after target declaration.
+Smoke s1001 gi516 reaches the same T4 board, but pre-Coin exiled seven cards and
+won; b21 pre-taps one Orchard, pays from the second after declaration, exiles six,
+and wins T5. `DeclareSoulfireTargets` currently selects every opposing creature;
+pre-tapping the second Orchard therefore changes the target set and can shift
+the positional damage onto own targets. Any blanket pre-tap rule requires greedy/
+provider treatment or a stronger dominance proof; it must not be called an exact
+state fold merely because its mana payment ends equal.
+
+## Codex b21 census and current implementation checkpoint
+
+Census completed through one lane slot (`--cap-gb 3`), same 17 Hinata and 13 Stuffy
+single-game manifests as the prior census, with MTG_BF_CENSUS=1 and
+MTG_ROLLOUT_STATS=1. Files: `build/scratch/claude-orchard/census/{hb21,sb21}/`.
+
+| Deck | pre-Coin units | b18 units | b21 units | pre-Coin searched candidates | b21 searched candidates |
+|---|---:|---:|---:|---:|---:|
+| Hinata | 1,340,828 | 2,070,151 | 1,583,885 | 514,625 | 639,383 |
+| Stuffy | 215,430 | 341,084 | 341,084 | 55,282 | 74,440 |
+
+The no-extra-branches target is still unmet. Current uncommitted work ports CG's
+exact cross-route duplicate fold to H/S: normalized plan equality, identical hand
+provenance, and **production applied-board equality** before dropping the collected
+copy in favor of the ordinary copy. This deliberately does not resurrect the
+previously unsound all-or-nothing flat fold. Added an on/off outcome-set unit;
+compilation/VERIFY/census are next. No source build is currently running here:
+the owner's newly started 410-object unit rebuild was stopped early as superseded
+so source changes can finish before rebuilding once. No inherited process touched.
