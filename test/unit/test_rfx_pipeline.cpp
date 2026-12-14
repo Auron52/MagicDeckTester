@@ -3959,11 +3959,21 @@ TEST_CASE("Hinata Orchard joint ranking: actual discounted Soulfire retains two 
     CHECK(actual.players[1].life == roll.players[1].life);
 }
 
-TEST_CASE("Greedy Soulfire paying-Orchard ordering completes an existing partial prefix")
+TEST_CASE("Greedy Soulfire paying-Orchard ordering adds only an Orchard needed by the payer")
 {
     const HinataOrchardJointArm joint;
     GameState initial = HinataOrchardJointBoard();
     HandRfx(initial, "Soulfire Eruption", 19020);
+    bool needs_second_orchard = false;
+    SUBCASE("spare Reflecting Pools leave the second Orchard unused") {}
+    SUBCASE("the immutable red bill requires the second Orchard")
+    {
+        needs_second_orchard = true;
+        // Leave exactly three mana sources: the two Orchards and one Pool.
+        // After the selected R prefix, paying the remaining RR must use Orchard #2.
+        for (Permanent& p : initial.battlefield)
+        { if (p.card.m_number == 19003 || p.card.m_number == 19004) { p.tapped = true; } }
+    }
     struct Arm
     {
         std::int8_t saved = heurarm::t_arm[heurarm::GREEDY_ORCHARD_READER_PAY_FIRST];
@@ -3978,12 +3988,15 @@ TEST_CASE("Greedy Soulfire paying-Orchard ordering completes an existing partial
     REQUIRE(CastsRfx(old, "Soulfire Eruption"));
     REQUIRE(CastsRfx(ordered, "Soulfire Eruption"));
     CHECK(JointOrchardBanks(old) == 1);
-    CHECK(JointOrchardBanks(ordered) > JointOrchardBanks(old));
+    CHECK(JointOrchardBanks(ordered) == (needs_second_orchard ? 2 : 1));
     GameState a = initial, b = initial;
     TurnSolver::ApplyPlan(a, old, true);
     TurnSolver::ApplyPlan(b, ordered, true);
     CHECK(GyCount(b, 0, "Soulfire Eruption") == 1);
-    CHECK(b.players[0].library.size() < a.players[0].library.size());
+    if (needs_second_orchard)
+    { CHECK(b.players[0].library.size() < a.players[0].library.size()); }
+    else
+    { CHECK(b.players[0].library.size() == a.players[0].library.size()); }
     // Real execution must declare exactly the same extra pre-cast Spirit targets as the rollout.
     GameState live = initial;
     AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);

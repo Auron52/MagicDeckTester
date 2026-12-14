@@ -991,3 +991,10 @@ receipt, frame, lazy, outcome and both memo-host tests passed. Full not started;
 gated PGO exited without training. Failed binaries/logs preserved under codex22.
 Root authorized demonstrated-cause narrow repair followed by focused/full; no
 production change yet and no savings/adoption claim. Exact state in handoff12.
+
+H/S06:38 fixture-only correction: real payer diagnostic proved spare Pools paid
+RR after the first R Orchard bank; the second Orchard stayed untapped. The OFF
+trial correctly declined. Original board retained as explicit decline subcase;
+positive subcase leaves only two Orchards plus one Pool untapped, forcing the
+second Orchard payment. Both preserve full cast/replay assertions. Source407
+unchanged, failed/diagnostic artifacts retained. Focused/full verification next.

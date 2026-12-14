@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (06:29 UTC; supersedes historical IDs/hold claims below):
+CURRENT LIVE STATE (06:38 UTC; supersedes historical IDs/hold claims below):
 
 - Owner H/S2 ACTIVE; objective unfinished. Source428a91ec7 /
   HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728 remains FROZEN.
@@ -19,13 +19,16 @@ CURRENT LIVE STATE (06:29 UTC; supersedes historical IDs/hold claims below):
   sessions20917/6375 completed, watcherPIDs4009555/4010754 gone normally.
   No current build/training. Next: targeted one-test cause investigation;
   preserve proof guards/defaultOFF, incremental build through ./build.sh.
-- Failure investigation: temporary TEST-ONLY diagnostic in RFX case reports
-  reconstructed prefix, immutable bill and actual payer tapped-source IDs.
-  Detached one-slot PID4087161 (cap3GiB), completion watcher4087216/session29970
-  verified alive. S/codex22-paydiag.sh/status/out/build.out/launcher.out.
-  Original test backup S/codex22-rfx-before-diagnostic.cpp; restore diagnostic
-  afterward. Production unchanged. Diagnostic queued behind existing lane work,
-  no duplicate simulation. Failed immutable S/mtg-test-codex22 retained.
+- Demonstrated failure cause: TEST fixture assumed the second Orchard pays, but
+  actual RRR payer used both Reflecting Pools19001/19004 and left Orchard19006
+  untapped. Trial correctly declines. Diagnostic4087161 DONErc1 06:36:24,
+  waiter4087216/session29970 drained/CLOSED. Preserved S/codex22-paydiag.out and
+  mtg-test-codex22-paydiag. Temporary diagnostic removed, production407 unchanged.
+  Root explicitly approved fixture-only repair: original board now a decline
+  subcase; second subcase taps bird19003/pool19004 so remaining RR MUST use the
+  second Orchard, requiring completion and extra target/exile. Replay checks kept.
+  New test SHA256815c172ad583c00844d411dd71d115651d6dcbcff9b2e369ac5f4ca9a25a0a92.
+  Next official incremental one-slot unit build/focused/full: codex23-unit.
 - OldHO3974924 remains queued BIG; NEVER duplicate. Old build3974925 RETIRED
   before work, not the current build. Old waiters20/32 monitor oldHO only now.
 - Inherited b17 d8 engine3596487 still active; DO NOT cancel/duplicate.
@@ -33,10 +36,10 @@ CURRENT LIVE STATE (06:29 UTC; supersedes historical IDs/hold claims below):
 - Global refs PASS209 and safe single-tree scan PASS; obsolete orchard-verify
   removed rc0. Baseline orchard-old-claude preserved and required by oldHO.
 - Primary detached owner30m4034568 / separate owner2h4034569 armed04:32:51,
-  both5sec heartbeats verified; actual30m STATUS_FIRE05:02:56/05:32:56/06:02:56 observed through
+  both5sec heartbeats verified; actual30m STATUS_FIRE05:02:56/05:32:56/06:02:56/06:32:56 observed through
   session89988. Allfour owners running, goalACTIVE, exact completion watcher
-  PID3973550 live; source/PGO completed with focused failure above. Next30m06:32:56,
-  separate2h06:32:56. Log observer session89988 live. Prior tool timers
+  PID3973550 live; source/PGO completed with focused failure above. Next30m07:02:56,
+  separate2h08:32:56 (first actual2h fire06:32:56 verified). Log observer session89988 live. Prior tool timers
   6/9 remain secondary live handles. Shared standby /root/continuity_backup
   now uses timer118: actual2sec selftest, recurring25min ownership checks and
   separate2h status. Old70 expected05:04notification was unseen despite a live
