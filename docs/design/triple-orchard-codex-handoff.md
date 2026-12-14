@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current owner checkpoint — 2026-12-14 22:53 UTC
+
+Actual root STATUS22:51:28.172128 audited22:51:55.468982 with ACTIVE goal;
+shared22:39:01.733184 audited22:39:26 by backup/22:39:32 by root. All five
+identities/observer freshness, PRIMARY HTTP200/reference changes empty and
+frozen c9/0d3/cc85 pass. Gen memory5,466,427,392bytes, host14,837,608,448/
+free host disk10,674,327,552, rolling backup present/no guard. Native13202s
+rollsub2,567,522, split215,341/1,722,736, journal3514942/0s old, idle0%;
+first wave1x398465/overall floor incomplete, candidate absent. Progress1079
+returned normally on actual root timer. Canonical completion944 explicitly
+yielded running22:23; root750/shared58 separate observers remain active.
+Next root23:20:28/separate00:00:28; shared23:03:57/separate23:07. Root sole
+active owner; no native changes/second engine/compiler/adoption/H/S revival.
+
+User asked which buckets CMC Burn uses. Read-only actual discovery cache
+confirmed24 singleton classes, one for each distinct card name; none merged.
+Answered with all24 names and deck quantities. No bucket/recipe change requested
+or made. Cache meta:400 probes/threshold0.01/discovery d5b20/H8, reused by the
+current generation; actual gen.log K=24 cache hit and expected_buckets match.
+Next action remains real generation/timer monitoring, then canonical evidence
+review and prepared R3 adoption stages. Preserve every journal and frozen bank.
+
 ## Current owner checkpoint — 2026-12-14 22:23 UTC
 
 Actual root STATUS22:22:28.219285 audited22:22:48.537179 with separate
