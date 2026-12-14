@@ -1,5 +1,36 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Viewer forwarding repair (11:32 UTC)
+
+User reported VS Code unable to forward8080. Prior server4164410 was bound only
+127.0.0.1; refs were clean and no interactive child before restart. Retained exact
+runtime environment/engine/persistent backup/auto-bench OFF; changed ONLY documented
+PLAY_HOST=0.0.0.0 for devcontainer forwarding. Old viewer exited SIGTERM normally;
+old exit waiter780 completed. New PRIMARY server11023 started11:30:27, listening
+0.0.0.0:8080. HTTP200 verified both127.0.0.1 and container172.17.0.2, root responses
+0.099/0.017s. /api/decks HTTP20011:31:40 (7.7s), Coin alpha/profiletrue0refs,
+persistent backup without warning and PRIMARY refs clean. User told remove stale
+8080 entry in VS Code Ports then forward8080 and use assigned local address;
+host-side success awaits their retry, not assumed. No code/config edits.
+
+Evidence rb/primary-viewer-forwarding-20261214.{json,log}. New actual exit waiter
+exec971/session75201 emitted VIEWER_EXIT_WAITER_READY pid11023; no autorestart.
+Root/standby timers must check11023 now instead4164410. Same matching PRIMARY
+binary SHA50b6b55a80eca31c717542dff747f9b267f5a73a1d5b4192523175e27d0d18f1.
+Combined build347/44311:31:39; source/test freeze unchanged and no test PASS yet.
+H/S16worker attempt2 remains current; actual10min check11:33:35 upcoming.
+
+CG bounded read-only75-case join:2 reproduce upkeep-only slowdown (d0 gi114/597,
+traces illegalDefense with2prior-end opposing creatures); other73 have VONLY==MAIN,
+comprising55d0+18searched. Older source paired traces show explicitOrchard-tap first
+divergence in20/55d0 cases, three old projection receipts show tap/cast policy
+mistakes, and16/18searched cases overlap old budget probes (13recover10xbudget,
+3unlimited). Those older sources/flagdomains are NOT final-CGF23 causal proof;
+remaining35d0 and2searched lack those preserved traces. No final-source full
+original-budget traces for75. Cannot attribute all75 to upkeep correction, and
+no newly proven final-source misplay count. Strict qualityFAIL/branchUNMET remain.
+No new CG run/source/GT. Existing evidence paths supplied by CG owner in mailbox.
+
 ## Second H/S memory guard and bounded continuation (11:24 UTC)
 
 24worker engine4798 self-aborted11:22:06 rc137 at unchanged18GiB RSS guard;
