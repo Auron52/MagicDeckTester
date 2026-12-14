@@ -369,6 +369,13 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
 - **fresh1055 RUNNING** (task blih6nwrl, timer 532991a3 every 2 h at :23): same chain, seeds 1521000-1521999, i137, 28
   workers, cap 30. Log S8/fresh1055.log. (Name 1053 skipped: S8/edf1053 is the agent's scratch.)
 - **HANDOFF TO CODEX 2026-12-14 ~01:35 UTC (USER request):** docs/design/handoff-mana-redesign-to-codex-2026-12-14.md.
+- **Codex continuation 2026-12-14 02:33 UTC:** fresh1055 is in a long tail (13,799/13,800 chunk results;
+  two engine threads running, RSS about 7 GB, 31 GB available). The big-run overlap exception in CLAUDE.md
+  applies. fresh1057 was launched on the next unused seeds 1522000-1522999 with the same frozen i137 binary/source,
+  28 workers and a 30 GB per-process cap; shell driver log S8/fresh1057.log. `heavy_run.sh` handed over its lock
+  at 02:32 UTC after detecting a 1.90-core tail, and fresh1057 began. The bpcomp1057 candidate is still undergoing
+  its own quality sample and is not ready for the 69-deck population.
+  When fresh1055 finishes, publish it, classify every FD by arm, and replay every later game at d8/b0.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation
