@@ -865,3 +865,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   viewer replays in both routes with the flag, then writes `diag.txt` and `compare.txt`. Markers:
   `viewer_c17/{build,ALL}.DONE` and per-route `run.DONE`. The script passed `bash -n` before launch. Its result is
   pending; remove the diagnostic before landing the viewer.
+
+## 43. Codex continuation (2026-12-14 11:30 UTC)
+
+* The isolated K32 pilot finished successfully (`build/scratch/duel/kprobe/pilot.DONE=0`). All four Anti-Lifegain
+  arms reached the same turn-3 state (`sample_key=7139966627145878690`), and each stopped intentionally after its
+  first recorded choice. K4/8/16/32 took 526/542/562/628 seconds. **Every choice was `<none>`**, so the reported
+  0/1 disagreements calibrate the replay protocol and cost only; they are no evidence that K4 or K8 converges to
+  K32 on actual play decisions. Keep the complete K A/B and broad, decision-kind-stratified probe as decision gates.
+  The broad planner's partial diagnostic presently finds 28 states across 7/20 decks from 392/1199 K4 completions;
+  it deliberately requires the entire K4 arm before issuing a final plan to avoid completion-order bias.
+* At this checkpoint the M1 BOC full-unit gate is queued behind the two running small-lane jobs; Telepathy's fresh
+  agreement has 12/36 `.wins`. K A/B is still live, with K8 1197/1199, K4 about 392/1199 and K1 not started. The
+  M1 Force menu, S1, Drogskol, Utvara and viewer diagnostic builds are queued. These are progress markers, not
+  validation results. The active goal remains open for the remaining gates, viewer parity, K decision and stack work.
