@@ -1,0 +1,23 @@
+{
+  "target": "NivMizzetCombo:1525603",
+  "play": {
+    "old": {
+      "wt": 5,
+      "digest": "9bea94906cafd0d5",
+      "units": 143830
+    },
+    "trial": {
+      "wt": 6,
+      "digest": "d93d592189452c26",
+      "units": 172409
+    }
+  },
+  "d8_replay": {
+    "wt": 5,
+    "digest": "831b5e04db3442ff",
+    "units": 24915996
+  },
+  "recovered": true,
+  "engine_exit": 0,
+  "fd_lines": []
+}

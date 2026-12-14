@@ -1,0 +1,109 @@
+{
+  "status": "COMPLETE",
+  "population": "full-b24-1525000",
+  "population_receipt_sha256": "1298d9677d940fdd2b4ed52ebc6e4afe91f060510b64d70f56b45f57c42a3774",
+  "later_count": 10,
+  "recovered_count": 10,
+  "recoveries": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1525006,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "ea224ac366e94091",
+      "A_d8_units": 59163,
+      "receipt_files": 8
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1525162,
+      "old_play_wt": 6,
+      "A_play_wt": 7,
+      "A_d8_wt": 6,
+      "A_d8_digest": "3f54c93efa22766b",
+      "A_d8_units": 94048,
+      "receipt_files": 8
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1525190,
+      "old_play_wt": 7,
+      "A_play_wt": 8,
+      "A_d8_wt": 7,
+      "A_d8_digest": "4f7f04a4d95e3433",
+      "A_d8_units": 382103,
+      "receipt_files": 8
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1525208,
+      "old_play_wt": 5,
+      "A_play_wt": 6,
+      "A_d8_wt": 5,
+      "A_d8_digest": "8eec6bfc7885e824",
+      "A_d8_units": 733540,
+      "receipt_files": 8
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1525219,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "1fd1137accf1c7fc",
+      "A_d8_units": 7315,
+      "receipt_files": 8
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1525464,
+      "old_play_wt": 5,
+      "A_play_wt": 6,
+      "A_d8_wt": 5,
+      "A_d8_digest": "1a93497673f82045",
+      "A_d8_units": 50120,
+      "receipt_files": 8
+    },
+    {
+      "deck": "Dragonstorm",
+      "seed": 1525305,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "d2144c6238ea38fb",
+      "A_d8_units": 7793,
+      "receipt_files": 8
+    },
+    {
+      "deck": "Dragonstorm",
+      "seed": 1525413,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "e6dd84a21e861709",
+      "A_d8_units": 23044,
+      "receipt_files": 8
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 1525603,
+      "old_play_wt": 5,
+      "A_play_wt": 6,
+      "A_d8_wt": 5,
+      "A_d8_digest": "831b5e04db3442ff",
+      "A_d8_units": 24915996,
+      "receipt_files": 8
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1525752,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "4ab612c7214ef17f",
+      "A_d8_units": 4524,
+      "receipt_files": 8
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "batch.err": "3893aee7e94cb4c99ccdea29b333d7b4796304d7b8809bed663b9b5678a0b84d",
+  "batch.out": "7d6fd1a39d190b748c56d5d747b7267780eec79dd542b10d30affd93978d1e99",
+  "manifest.json": "873554fe494de11811faf477e7ed2afb7e7f35d4cf72aa0f987ffcb8f4270cb7",
+  "meta.json": "7cff8d6baed3199c2b5cb3c00896c33c75d731b8c150569a21b00f03671d83e4",
+  "result.json": "edb0964654bf0b0bd7c8ebee4a2d89a6b975d74ed414dda5ca4c095fa2a853dc",
+  "traces/trial__NivMizzetCombo_1525603_d8b0_gi1525603.json": "d1e7ef134484e998da81fce19939a6f936ea96ed5b6fe6c363e30d763483c761",
+  "wins/trial__NivMizzetCombo_1525603_d8b0.units": "9f48619e5d5d3756a365a3efe47f0b3858de5e886390ac2b3369938c22afcb60",
+  "wins/trial__NivMizzetCombo_1525603_d8b0.wins": "e30a86a60502104b1bf361ad97211549adb38d08bf226361e83a71b38e3c9264"
+}

@@ -1,0 +1,18 @@
+box_lane: 22:12 running on 1 slot(s), MTG_RSS_CAP_GB=12: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-full-b24-1525000-recover-NivMizzetCombo-1525603-cap12/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-full-b24-1525000-recover-NivMizzetCombo-1525603-cap12/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-full-b24-1525000-recover-NivMizzetCombo-1525603-cap12/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__NivMizzetCombo_1525603_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 0.17h trial__NivMizzetCombo_1525603_d8b0  [RUNNING] gi=1525603  rss=0.5G fsl=0M/0M(of 6434M) plan=95M/103M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 0.33h trial__NivMizzetCombo_1525603_d8b0  [RUNNING] gi=1525603  rss=0.4G fsl=0M/0M(of 6434M) plan=30M/123M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 0.50h trial__NivMizzetCombo_1525603_d8b0  [RUNNING] gi=1525603  rss=0.4G fsl=0M/0M(of 6434M) plan=41M/123M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 0.67h trial__NivMizzetCombo_1525603_d8b0  [RUNNING] gi=1525603  rss=0.4G fsl=0M/0M(of 6434M) plan=50M/123M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 0.83h trial__NivMizzetCombo_1525603_d8b0  [RUNNING] gi=1525603  rss=0.4G fsl=0M/0M(of 6434M) plan=50M/123M(of 3200M)  -> logs/batch/heartbeat.txt
+[mana-play] job=trial__NivMizzetCombo_1525603_d8b0 gi=0 seed=1525603 lever=2 binds=0 reads=149088755 game_ns=3017682692280 ggi=1525603 wt=5 fp=1033573248046884048 gate=28026498/321048/27705450/0/10626805/27438010142 rgate=0/13977/5300/0/0/254634/0/17125782/0 tgate=0/345678554/193930095/0/0/8448214424/0/3076063169/15374123900 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=28026498/17125782/4810511/214207 pc=187120/187120/8464/0/178656/60698107031/0/0 repair=1132781/945661/520579697189 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[goldfish] SLOW-GAME 3075218ms  job=trial__NivMizzetCombo_1525603_d8b0 gi=1525603 wt=5 units=24915996  repro: --seed 1525603 --game-index 1525603 --games 1
+[batch] heartbeat: 0/1 workers busy (0%)  slowest 0.85h trial__NivMizzetCombo_1525603_d8b0 gi=1525603  rss=0.2G fsl=0M/0M(of 6434M) plan=0M/123M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=5 win_stores=0 nowin_stores=630 widened=32 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=3937 stores=1176 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=74 cur_hits=0 prev_hits=0
+[enum-memo] hits=4595 misses=189931 clears=20
+[solve-memo] hits=0 misses=0 clears=0

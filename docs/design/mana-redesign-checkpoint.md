@@ -1034,6 +1034,23 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   streams, manifest, report and SHA receipt are in
   `bpcomp1057-depth-guard/goblins-budget-grid-complete/`.
   No shared profile or default changed.
+- **Second candidate population d8 gate complete (2026-12-14
+  ~23:03 UTC):** the last pending A-later game, NivMizzetCombo
+  1525603 (original T5/A T6 at play settings), completed an exact
+  pinned candidate A depth-8/unlimited replay after roughly 51
+  minutes. Engine exit 0, one CLI depth/budget banner, no FD; A won
+  **T5**, digest `831b5e04db3442ff`, 24,915,996 units. Its independent
+  per-seed archive verifier checked the play rows, replay, source,
+  binary and manifest and saved trace, streams, win/unit row and SHA
+  receipt under `bpcomp1057-depth-guard/full-b24-recover/
+  NivMizzetCombo-1525603/`. The all-deck recovery checker then
+  reconciled **all ten** later games in the complete 1525000
+  population against their archived receipts and exact population
+  per-game rows: all ten recover by the original play turn at d8/b0,
+  no FD. `full-b24-recover/all-deck-summary/` holds the verified table
+  and SHA receipt. This closes that population's d8 gate, but its
+  Dragonstorm +0.002 deck mean still fails adoption. The older
+  Alchemist 1523401 and third population remain live.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects
