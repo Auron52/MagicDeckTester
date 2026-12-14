@@ -1,0 +1,20 @@
+box_lane: 22:27 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-dragonstorm-frozen/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-dragonstorm-frozen/candidate/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__Dragonstorm_fresh_c30 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[play] trial__Dragonstorm_fresh_c30 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[play] old__Dragonstorm_fresh_c41 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[play] trial__Dragonstorm_fresh_c41 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=old__Dragonstorm_fresh_c30 gi=0 seed=1525305 lever=0 binds=31 reads=204188 game_ns=5084859399 ggi=1525305 wt=4 fp=9628086492431584704 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=trial__Dragonstorm_fresh_c30 gi=0 seed=1525305 lever=2 binds=39 reads=249061 game_ns=4274969736 ggi=1525305 wt=5 fp=13884551951334187860 gate=83881/0/83881/0/50488/62035403 rgate=0/2681/0/0/0/0/0/30712/0 tgate=0/22055253/0/0/0/0/0/6732926/33247224 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=83881/30712/2816/1216 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=1792/1700/1700 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=old__Dragonstorm_fresh_c41 gi=0 seed=1525413 lever=0 binds=0 reads=183307 game_ns=3014637448 ggi=1525413 wt=4 fp=6215932873210172005 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=trial__Dragonstorm_fresh_c41 gi=0 seed=1525413 lever=2 binds=26 reads=1141556 game_ns=10009437401 ggi=1525413 wt=5 fp=5609869682686694475 gate=842824/0/842824/0/699027/674451130 rgate=0/18413/0/0/0/164/0/125220/0 tgate=0/132283531/0/0/0/2667133/0/15695189/523805277 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=842824/125220/7593/1036 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=6875/6875/6875 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/464M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=11 win_stores=1 nowin_stores=701 widened=96 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=309 stores=936 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=196 cur_hits=2 prev_hits=0
+[rollout-game-cache] lookups=194 hits=31 win_hits=4 stores=450 full_refusals=0
+[enum-memo] hits=0 misses=1012 clears=0
+[solve-memo] hits=141 misses=1981 clears=0
+[leaf-eval] published=18 ties=12 flips=4 life-equal-ties=8

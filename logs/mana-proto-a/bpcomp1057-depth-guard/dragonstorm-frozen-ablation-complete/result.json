@@ -1,0 +1,145 @@
+{
+  "status": "COMPLETE",
+  "seeds": [
+    1525305,
+    1525413
+  ],
+  "source_population": "full-b24-1525000",
+  "candidate_population_receipt_sha256": "1298d9677d940fdd2b4ed52ebc6e4afe91f060510b64d70f56b45f57c42a3774",
+  "outcomes": {
+    "frozen": {
+      "old__Dragonstorm_fresh_c30": {
+        "wt": 5,
+        "digest": "854292b89d32dcd0",
+        "units": 12120
+      },
+      "trial__Dragonstorm_fresh_c30": {
+        "wt": 5,
+        "digest": "617abd1977ed82ef",
+        "units": 9630
+      },
+      "old__Dragonstorm_fresh_c41": {
+        "wt": 4,
+        "digest": "e6dd84a21e861709",
+        "units": 15014
+      },
+      "trial__Dragonstorm_fresh_c41": {
+        "wt": 5,
+        "digest": "0d8c92ca96709aba",
+        "units": 31090
+      }
+    },
+    "candidate": {
+      "old__Dragonstorm_fresh_c30": {
+        "wt": 4,
+        "digest": "1db78f009f54950c",
+        "units": 29954
+      },
+      "trial__Dragonstorm_fresh_c30": {
+        "wt": 5,
+        "digest": "617abd1977ed82ef",
+        "units": 36212
+      },
+      "old__Dragonstorm_fresh_c41": {
+        "wt": 4,
+        "digest": "e6dd84a21e861709",
+        "units": 15026
+      },
+      "trial__Dragonstorm_fresh_c41": {
+        "wt": 5,
+        "digest": "0d8c92ca96709aba",
+        "units": 58705
+      }
+    },
+    "none": {
+      "old__Dragonstorm_fresh_c30": {
+        "wt": 5,
+        "digest": "854292b89d32dcd0",
+        "units": 12120
+      },
+      "trial__Dragonstorm_fresh_c30": {
+        "wt": 5,
+        "digest": "617abd1977ed82ef",
+        "units": 9630
+      },
+      "old__Dragonstorm_fresh_c41": {
+        "wt": 4,
+        "digest": "e6dd84a21e861709",
+        "units": 15014
+      },
+      "trial__Dragonstorm_fresh_c41": {
+        "wt": 5,
+        "digest": "0d8c92ca96709aba",
+        "units": 31090
+      }
+    },
+    "seq": {
+      "old__Dragonstorm_fresh_c30": {
+        "wt": 4,
+        "digest": "1db78f009f54950c",
+        "units": 29954
+      },
+      "trial__Dragonstorm_fresh_c30": {
+        "wt": 5,
+        "digest": "617abd1977ed82ef",
+        "units": 36212
+      },
+      "old__Dragonstorm_fresh_c41": {
+        "wt": 4,
+        "digest": "e6dd84a21e861709",
+        "units": 15026
+      },
+      "trial__Dragonstorm_fresh_c41": {
+        "wt": 5,
+        "digest": "0d8c92ca96709aba",
+        "units": 58705
+      }
+    },
+    "guard": {
+      "old__Dragonstorm_fresh_c30": {
+        "wt": 5,
+        "digest": "854292b89d32dcd0",
+        "units": 12120
+      },
+      "trial__Dragonstorm_fresh_c30": {
+        "wt": 5,
+        "digest": "617abd1977ed82ef",
+        "units": 9630
+      },
+      "old__Dragonstorm_fresh_c41": {
+        "wt": 4,
+        "digest": "e6dd84a21e861709",
+        "units": 15014
+      },
+      "trial__Dragonstorm_fresh_c41": {
+        "wt": 5,
+        "digest": "0d8c92ca96709aba",
+        "units": 31090
+      }
+    },
+    "both": {
+      "old__Dragonstorm_fresh_c30": {
+        "wt": 4,
+        "digest": "1db78f009f54950c",
+        "units": 29954
+      },
+      "trial__Dragonstorm_fresh_c30": {
+        "wt": 5,
+        "digest": "617abd1977ed82ef",
+        "units": 36212
+      },
+      "old__Dragonstorm_fresh_c41": {
+        "wt": 4,
+        "digest": "e6dd84a21e861709",
+        "units": 15026
+      },
+      "trial__Dragonstorm_fresh_c41": {
+        "wt": 5,
+        "digest": "0d8c92ca96709aba",
+        "units": 58705
+      }
+    }
+  },
+  "forecast_divergences": 0,
+  "conclusion": "SEQ_ALL improves original 1525305 T5 to T4; A remains T5. Guard has no effect on either seed. A-later 1525413 predates composite."
+}

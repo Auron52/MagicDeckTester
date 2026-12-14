@@ -932,6 +932,25 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   per-deck adoption bar fails on Dragonstorm even if Niv recovers, so
   keep the composite candidate comparison-only and do not change shared
   defaults/profile/ground truth/ledger.
+- **Dragonstorm full-population deficit isolated (2026-12-14
+  ~22:35 UTC):** exact frozen-i137 and candidate one-game replays of
+  1525305 and 1525413, both arms, all reproduce their archived play
+  turns/digests/units. An explicit four-way candidate ablation of
+  `MTG_BP_DEV_SEQ_ALL` and `MTG_DVS_DEFER_DEPTH_GUARD` shows that
+  `SEQ_ALL=1` changes **original** 1525305 from T5 to T4 while A stays
+  T5; `SEQ_ALL=0` matches frozen i137 exactly in all four per-game rows.
+  The guard has no effect on either seed. Seed 1525413 is old T4/A T5
+  in frozen i137 and every candidate configuration, so that finite
+  deficit predates the composite fix. Both A games recover T4 at
+  candidate d8/b0, as archived above. All focused jobs exited 0 at the
+  exact depth-5/20-ms play profile with no FD. The checker also retained
+  an exploratory unset-flag run as a setup erratum: `SEQ_ALL` defaults
+  on in this candidate source, so leaving it unset cannot isolate its
+  effect. Valid controls use explicit 0/1. Full manifests, streams,
+  per-game rows, report and SHA receipt are under
+  `bpcomp1057-depth-guard/dragonstorm-frozen-ablation-complete/`.
+  This narrows the new quality gap but does not meet the per-deck
+  adoption bar. No shared setting changed.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects

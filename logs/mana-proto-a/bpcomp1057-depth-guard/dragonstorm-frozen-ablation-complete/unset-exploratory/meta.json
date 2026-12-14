@@ -1,0 +1,39 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-14T22:29:39.246859+00:00",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "source_manifest_sha256": "a27a1e74940c46ce0a5c4f5be3ec784cc887f9cec55f7d5f2507656db1c0a98f",
+  "workers": 1,
+  "rss_cap_gb": 4,
+  "variants": {
+    "none": {
+      "engine_exit": 0,
+      "flags": {},
+      "completed_utc": "2026-12-14T22:30:02.575656+00:00"
+    },
+    "seq": {
+      "engine_exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1"
+      },
+      "completed_utc": "2026-12-14T22:30:25.522287+00:00"
+    },
+    "guard": {
+      "engine_exit": 0,
+      "flags": {
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+      },
+      "completed_utc": "2026-12-14T22:30:48.608460+00:00"
+    },
+    "both": {
+      "engine_exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+      },
+      "completed_utc": "2026-12-14T22:31:11.881549+00:00"
+    }
+  },
+  "completed_utc": "2026-12-14T22:31:11.882009+00:00"
+}

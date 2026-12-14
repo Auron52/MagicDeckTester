@@ -1,0 +1,32 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-14T22:27:56.482827+00:00",
+  "seeds": [
+    1525305,
+    1525413
+  ],
+  "source_manifest_sha256": "b02b63dc7dcb9ac20076032ec33404722ddbebb03e8a5fc82aadf8a63d99e8ef",
+  "jobs": 4,
+  "workers": 1,
+  "rss_cap_gb": 4,
+  "arms": {
+    "candidate": {
+      "engine_exit": 0,
+      "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+      "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+      "shared_flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+      },
+      "completed_utc": "2026-12-14T22:28:19.614014+00:00"
+    },
+    "frozen": {
+      "engine_exit": 0,
+      "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+      "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+      "shared_flags": {},
+      "completed_utc": "2026-12-14T22:28:41.742785+00:00"
+    }
+  },
+  "completed_utc": "2026-12-14T22:28:41.743356+00:00"
+}
