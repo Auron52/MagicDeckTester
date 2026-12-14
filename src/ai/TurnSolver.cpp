@@ -1728,7 +1728,6 @@ inline std::map<std::string, long long> g_field_samples;
 inline std::map<std::string, std::map<std::string, long long>> g_hidden_fields;
 inline std::atomic<long long> g_n{0}, g_literal_equal{0};
 inline std::atomic<long long> g_completed_foreign{0};
-inline std::atomic<long long> g_bp_graveyard_scans_avoided{0};
 // Read-only coverage of the actual completed lists returned to callers (not post-apply pairs).
 inline std::atomic<long long> g_served_lists{0}, g_served_entries{0}, g_served_complete{0},
     g_served_complete_entries{0}, g_served_lazy{0}, g_served_oversize{0}, g_served_partial{0},
@@ -1991,8 +1990,6 @@ struct Printer
         { std::fprintf(stderr, "[pin-class] %-70s unique=%lld dup=%lld\n", kv.first.c_str(), kv.second[0], kv.second[1]); }
         if (g_completed_foreign.load() != 0)
         { std::fprintf(stderr, "[orchard-completed-foreign] eligibility_calls_avoided=%lld\n", g_completed_foreign.load()); }
-        if (g_bp_graveyard_scans_avoided.load() != 0)
-        { std::fprintf(stderr, "[bp-state-facts] graveyard_source_scans_avoided=%lld\n", g_bp_graveyard_scans_avoided.load()); }
         if (g_served_lists.load() != 0)
         {
             std::fprintf(stderr, "[dup-served] lists=%lld entries=%lld complete=%lld complete_entries=%lld "
@@ -34429,14 +34426,7 @@ static int BpChainSlots(const GameState& state)
 // Defined with the wave-0 selector far below; the chain slot reads the same predicate.
 // `look_top_route` = false asks the same question WITHOUT site 10's look-top route (Risen Reef) -- the
 // land-position prefix probe's guard reads both (PositionPrefixProbeGuard).
-// Stack-local to a host's classification loop: no apply or callback changes its const state.
-// Keep only the state-only source predicate here; all plan-dependent routes are still read per plan.
-struct BpPlanStateFacts
-{
-    int graveyard_damage_source = -1;
-};
-static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p,
-                               bool look_top_route = true, BpPlanStateFacts* facts = nullptr);
+static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p, bool look_top_route = true);
 // The wave-0 / wave-walker DIG BYPASS: when site 4 is in the mask and the board is about to
 // dig, every plan is fanned out regardless of PlanOpensBreakpoint. Forward-declared so the
 // canon audit can count it as a real route rather than reporting a false violation.
@@ -106016,26 +106006,7 @@ static bool PlanLandPutFoldsInert(const GameState& state, const TurnSolver::Plan
     return !TurnSolver::LandPutReaderLive(state, !pp.land_search_tapped);
 }
 
-static bool BpGraveyardDamageSource(const GameState& state, BpPlanStateFacts* facts)
-{
-    if (facts != nullptr && facts->graveyard_damage_source >= 0)
-    {
-        if (dupdiff::On()) { dupdiff::g_bp_graveyard_scans_avoided.fetch_add(1, std::memory_order_relaxed); }
-        return facts->graveyard_damage_source != 0;
-    }
-    bool found = false;
-    for (const Permanent& q : state.battlefield)
-    {
-        if (q.controller_index != state.active_player_index || q.tapped) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
-        if (d && d->params.tap_graveyard_exile_damage > 0) { found = true; break; }
-    }
-    if (facts != nullptr) { facts->graveyard_damage_source = found ? 1 : 0; }
-    return found;
-}
-
-static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p,
-                               bool look_top_route, BpPlanStateFacts* facts)
+static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p, bool look_top_route)
 {
     int mask = 0;
     // Site 10, WELL OF LOST DREAMS (lifegain_may_pay_draw): a plan whose searched X pins a Well payment draws X cards
@@ -106064,7 +106035,15 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
         }
     }
     // Every resolved nonpermanent can add an exile-cost card to an established Lavamancer.
-    if (BpGraveyardDamageSource(state, facts))
+    bool graveyard_damage_source = false;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != state.active_player_index || q.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d && d->params.tap_graveyard_exile_damage > 0)
+        { graveyard_damage_source = true; break; }
+    }
+    if (graveyard_damage_source)
     {
         for (const Action& a : p.actions)
         {
@@ -107246,7 +107225,6 @@ static void AppendBreakpointVariants(const GameState& state, std::vector<TurnSol
     const int  chain_slots = BpChainSlots(state);
     std::vector<TurnSolver::Plan> variants;
     int fanned = 0;
-    BpPlanStateFacts facts;
     for (std::size_t base_i = 0; base_i < plans.size(); ++base_i)
     {
         TurnSolver::Plan& p = plans[base_i];
@@ -107258,7 +107236,7 @@ static void AppendBreakpointVariants(const GameState& state, std::vector<TurnSol
         // bp_searched_plan, which gates the EnumerateBreakpointPlans cost off the FULL BpSiteMask
         // and is not reached by this mask at all.
         if (!dig_bp && !BpDigFanoutForPlan(state, sites, p)
-            && (PlanOpensBreakpoint(state, p, true, &facts) & sites) == 0) { continue; }
+            && (PlanOpensBreakpoint(state, p) & sites) == 0) { continue; }
         if (s_max_base > 0 && fanned++ >= s_max_base) { break; }
         p.bp_wave0 = true;   // covered by wave 0; the wave phase starts this plan at rank W, not 0
         for (int at = 0; at < BpSearchDepth(); ++at)
@@ -107355,17 +107333,6 @@ static void AppendBreakpointVariants(const GameState& state, std::vector<TurnSol
     }
     plans.insert(plans.end(), std::make_move_iterator(variants.begin()),
                               std::make_move_iterator(variants.end()));
-}
-
-std::vector<int> BreakpointStateFactsMasksForTest(const GameState& state,
-                                                 const std::vector<TurnSolver::Plan>& plans,
-                                                 bool share)
-{
-    BpPlanStateFacts facts;
-    std::vector<int> masks;
-    for (const TurnSolver::Plan& p : plans)
-    { masks.push_back(PlanOpensBreakpoint(state, p, true, share ? &facts : nullptr)); }
-    return masks;
 }
 
 // ---- DEFERRED CONTINUATION WAVES --------------------------------------------------------------
@@ -108140,7 +108107,6 @@ public:
                           ? BpSiteMask() : BpWaveSiteMask(state);
         const bool dig_bp = BpDigFanoutPending(state, sites);
         if (limit > plans.size()) { limit = plans.size(); }
-        BpPlanStateFacts facts;
         for (std::size_t i = 0; i < limit; ++i)
         {
             const TurnSolver::Plan& p = plans[i];
@@ -108154,7 +108120,7 @@ public:
             // is a record of fact; open the slot on it.
             const bool canon_hit = canon_bases != nullptr && canon_bases->count(i) != 0;
             const bool predicted = dig_bp || BpDigFanoutForPlan(state, sites, p)
-                                || (PlanOpensBreakpoint(state, p, true, &facts) & sites) != 0;
+                                || (PlanOpensBreakpoint(state, p) & sites) != 0;
             if (!canon_hit && !predicted) { continue; }
             // A base opened ONLY on the canon record is the canon wave's own work: its slots are handed
             // out after every other slot of this walker (Next), and its variants are billed by their real
