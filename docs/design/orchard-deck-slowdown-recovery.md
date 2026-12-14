@@ -1048,3 +1048,11 @@ affinity and unchanged32CPU-derived cache budgets, guard/reserves and original
 three immutable partial files copied and hashed. It has NOT launched; root's
 next BIG viewer smoke must also be coordinated. No cap increase, source change,
 GT acceptance or quality/performance verdict follows from this checkpoint.
+
+At 12:44:54 UTC the jemalloc probe completed all four physical games normally
+(rc 0), preserving 561 sparse profiles. The gated matched libc probe started at
+12:44:55 with actual maps verifying that jemalloc was absent. Its engine is
+50197, owner 50192, lane launcher 50180; exact chain/waiter are 35996/35998.
+The matched comparison is pending. H/S quality remains unqueued while root's
+viewer landing/full smoke has priority. Current detailed receipts and continuation
+instructions are in handoff14 and its next ownership checkpoint.

@@ -194,3 +194,31 @@ three normal receipts unchanged, final smoke gi24 is still advancing allocation
 work at approximately1.13GiB RSS andzero swap. No resource guard and no quality
 or BIG queue. Next owner timer13:06:26UTC; separate two-hour timer14:06:26UTC.
 Reported concrete goal usage202,929; objective remains active/unfinished.
+
+12:44:54 UTC: the sparse jemalloc diagnostic completed normally, rc 0, all four
+physical games. Peak sampled process RSS+swap was 3,585,628 KiB, swap zero;
+561 sparse profiles were preserved. Exact turns/digests/units:
+
+| Physical game | Turn | Digest | Units |
+| --- | ---: | --- | ---: |
+| Hinata ns, seed 7136, gi 129 | 7 | 3beae4cf40c94be8 | 5,787,261 |
+| Hinata 2HG pay, seed 7021, gi 14 | 8 | 26a80b8e1f6c0c68 | 78,981 |
+| Hinata smoke, seed 1047, gi 46 | 5 | c0a6f6b67e158c8a | 1,457,959 |
+| Hinata smoke, seed 1025, gi 24 | 5 | 807fe55b5a79313b | 124,640 |
+
+The normal-completion gate started the matched libc stage at 12:44:55 UTC:
+launcher 50180, owner 50192, engine 50197. Actual `/proc` maps verified jemalloc
+absent at 12:44:57. Same immutable PGO/source, four jobs, two workers, unchanged
+full affinity/cache budgets, diagnostic flags and exact-owned 6 GiB guard.
+At 12:47, RSS+swap was 3,065,376 KiB with zero swap and healthy host reserves.
+No paired verdict yet. Chain 35996 and completion waiter 35998/session 98470,
+active observer cell 33, remain responsible for normal libc completion.
+Owner timers 30794/30795 and observer cell 5 remain authoritative. The active
+job registry now points at libc rather than the completed jemalloc process.
+
+Root's viewer feature passed its browser checks and six strict reference
+replays at 12:43; root is preparing landing/default build/BIG full smoke.
+H/S quality remains UNQUEUED. After libc normal DONE 0, run
+`python3 $S/codex24-memory/compare.py`, inspect exact turn/digest/units and
+physical win equality, then obtain root's four-worker strategy review and
+BIG-lane coordination. No CPU/wall performance claim from sampled diagnostics.
