@@ -124,3 +124,30 @@ Sparse35543 completion observer27 remains active. Activeowner timers30794/95.
 Next: inspect normal matchedfourgame outputs, assert turn/digest/units equality,
 profile dominantallocations and compare committedmemory shape. Root reviews
 materially revised allocator-only strategy BEFORE any validation retry.
+
+
+12:15 sparseprogress: hard ns129 T7/digest3beae4cf40c94be8/5,787,261units and
+2HGpay14 T8/digest26a80b8e1f6c0c68/78,981units completed normally; two smoke
+cells still running.2workerpeak3,585,628KiBcommitted, afterlistfalls~1.1GiB.
+Largest sampled-live profileheap35543.83.i83 estimated3,385,083,537bytes;
+99%search/96.7%enumeration. True live transient lists demonstrablylarge:
+existing highwater262,838plans/1,759,234KiB atbpT8. Allocator-onlystrategy is
+not yet enough evidence for eightworkers;14GiBguard/3.42GiB2workerpeak leaves
+little eightworkerheadroom. Pendingmatchednormaloutputs and rootreview.
+
+Review-only `$S/codex24-validation-review/` prepared:strategy,56jobmanifest,
+coverage-audit/hashpins and guardedrunner; selftestPASS, NOlaunch. Proposed
+actualjemalloc preload withoutprofiling, identicalsource/defaultcaches/full32CPU
+affinity, copiedthreeR3partialfiles297records, --resumeFIRSTlaunch. Threads8
+in draft are still tentative; actualdiagnosticmayrequirefourworkers. Original
+14GiBcombinedguard/18RSSwatchdog/reserves/admissionunchanged. Root owns approval.
+Backup's actual12:13:58ownershipack received; sent currentowner3timerIDs and
+handoff14 to replace predecessor4093355/56/24329 asownershipauthority.
+
+
+12:18: three sparse diagnostic jobs normal (smoke gi46 T5,
+c0a6f6b67e158c8a,1,457,959units); smoke gi24 remains in a legitimate one-of-two
+worker tail,~1GiB RSS/no swap, no guard. Fourworker validation draft now reflects
+live allocation bound instead of eight. Still NO quality launch/rootreviewpending.
+Matchedlibc chain35996 remains gated on sparse normalDONE0. Backup explicitly
+reacknowledged newowner3timers30794/95 andobserver5. Predecessor timers historical.
