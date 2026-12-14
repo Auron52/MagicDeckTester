@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (06:45 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (06:49 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -27,6 +27,14 @@ CURRENT LIVE STATE (06:45 UTC; supersedes all historical IDs below):
   New S/codex23-freeze.json records source/test/unit hashes and full PASS.
   Old source4009313/PGO4010567 failed chain EXITED normally; no old training ran.
   Old completion cells190/194 CLOSED. No duplicate build/training/simulation.
+- Fresh detached validation coordinator4094768 WAITING_PGO (no BIG lock held),
+  completion4094802/session6649 LIVE. S/codex23-validation.py/status/pid/
+  launcher.out gates UNIT_PASS + fresh PGO_BUILT, then calls existing
+  codex22-ho-run.py BIG/full affinity on unchanged62-job23545-game manifest.
+  Duplicate output guard verified absent before launch; no simulation started.
+  Dynamic timer config tracks gate and eventual child. No census/d8 auto-launch.
+  Heldout comparator now exitsnonzero if either deck fails netANDturnsum<=0,
+  retaining all diagnostics; py_compile PASS. Failure never permits adoption.
 - Protected oldHO3974924 WAITING BIG, S/codex22-old-ho.sh/status; old waiters20/32
   now monitor oldHO only. Inherited b17 d8 engine3596487 still alive, finalHinata
   seed2025/globalgi23; DO NOT cancel/duplicate. Waiter10/session10047 remains live.
