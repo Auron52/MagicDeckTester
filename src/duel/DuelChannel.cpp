@@ -138,6 +138,13 @@ bool HandRevealed(const GameState& s, int player)
     return false;
 }
 
+bool ViewRevealsHand(const PublicView& v)
+{
+    if (!revealed_hands::Any()) { return false; }
+    for (const PubPerm& pp : v.perms) { if (revealed_hands::RevealsOpponentHands(pp.perm.card)) { return true; } }
+    return false;
+}
+
 void MarkRevealedHand(GameState& s, int player)
 {
     if (!HandRevealed(s, player)) { return; }

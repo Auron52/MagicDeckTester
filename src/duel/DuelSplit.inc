@@ -802,9 +802,9 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
     tmp.thread.Run([&] { tmp.ai.reset(); tmp.st = GameState{}; });
 }
 
-json ExportJsonOf(const Side& s)
+json ExportJsonOf(const Side& s, bool reveal_hand = false)
 {
-    json j = wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe));
+    json j = wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe, reveal_hand));
     j["scalars"] = AllScalarsOf(s.st);   // the turn state (AllScalarsOf), applied by the split's scratch imports
     return j;
 }
@@ -1186,7 +1186,7 @@ public:
         if (emu_forecast)
         {
             json exp;
-            Y.thread.Run([&] { exp = ExportJsonOf(Y); });
+            Y.thread.Run([&] { exp = ExportJsonOf(Y, ViewRevealsHand(xv)); });
             ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu, &Y, fc_diag_, &fck, nk);
             return;
         }
@@ -1668,10 +1668,10 @@ public:
         });
         return out;
     }
-    json Export()
+    json Export(bool reveal_hand = false)
     {
         json out;
-        Y.thread.Run([&] { out["export"] = ExportJsonOf(Y); });
+        Y.thread.Run([&] { out["export"] = ExportJsonOf(Y, reveal_hand); });
         return out;
     }
     Side& Y;
@@ -1894,7 +1894,9 @@ public:
         // Design 3.2 item 4a: the forecaster's own model of Y on a scratch state rebuilt from Y's export (Y's hidden
         // hand and library determinised with the forecast seed), never Y's real state or engine. One export serves
         // every joint sample (K JOINT SAMPLES: Y's state does not change between them).
-        const json r = s_.Call("export", json::object());
+        // TELEPATHY (duel-nc.md 7.8): the forecaster's board as it stands (xv) may reveal Y's hand although Y's state does
+        // not show it yet (Y holds X as of Y's last turn); in-process, MakeForecast projects xv before it determinises.
+        const json r = s_.Call("export", json{ { "reveal_hand", ViewRevealsHand(xv) } });
         ScratchForecast(fc, r.at("export"), model_, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu, nullptr, 0,
                         &fck, nk);
     }
@@ -2125,7 +2127,7 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
         out["lines"] = lines;
     }
     else if (t == "end_half") { out["lines"] = p.EndHalf(); }
-    else if (t == "export") { return p.Export(); }
+    else if (t == "export") { return p.Export(req.value("reveal_hand", false)); }
     else if (t == "blocks") { return p.Blocks(req); }
     else if (t == "combat_response") { return p.CombatResp(req); }
     else if (t == "annihilator") { return p.Annih(req); }
