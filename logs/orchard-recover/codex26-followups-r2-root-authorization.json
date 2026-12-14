@@ -1,0 +1,14 @@
+{
+ "utc": "2026-12-14T15:02:57.458767+00:00",
+ "status": "ROOT_APPROVED_REVISED_APPARATUS_DIAGNOSTIC_ONLY",
+ "followups_sha256": "ce425ab903a54f35f0166810c8289574081b643a35a722d85dd304a6987597cc",
+ "comparator_sha256": "2dd72df536e461c5f79754c5d1bc73118cd351d76c633c9969766ad8ca078d91",
+ "approval": "Root reviewed full mechanicaldiff andstatfields50/51 gating; exactenv equality/endproof/allguards retained; freshcodex26-census-r2 permitted afterfrozenprereqs; noqualitybarwaiver; failedstageuntouched; CoinPGOdeferred",
+ "command": [
+  "python3",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/followups-r2.py",
+  "census",
+  "--launch"
+ ],
+ "actual_launch": "PENDING_EXACT_WAITER_WRAPPER"
+}

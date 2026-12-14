@@ -1,0 +1,11 @@
+{
+ "utc": "2026-12-14T15:03:33.952550+00:00",
+ "launcher": 150854,
+ "exact_waiter": 150852,
+ "session": 80910,
+ "observer": 49,
+ "stage_status": "2026-12-14T15:03:10.300380+00:00 WAITING_BIG pid=150854\n",
+ "partitions": [],
+ "quality": "DIAGNOSTIC_ONLY_HINATA_HELDOUT_FAIL",
+ "failed_first_stage_unchanged": true
+}
