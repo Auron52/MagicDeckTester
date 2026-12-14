@@ -70,3 +70,22 @@ before next validation attempt.
 
 Prepared strict comparators, d8 and fresh census commands remain exactly in13.
 No quality/adoption/landing verdict, no GT accepted. Work remains active.
+
+
+### Bounded diagnostic launched12:14UTC
+
+Root explicitly approved allocator diagnostic (distinct from validation union),
+existing host reserves, exact-owned guards, <=2slot lane. Detached launcher34228:
+`bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- python3
+$S/codex24-memory/probe.py jemalloc`. Four pooled literal hard cells: Hinata
+s7136/gi129/ns, Hinata2HGs7021/gi14/pay, Hinatas1025/gi24/base ands1047/gi46/base.
+All other original job settings retained; diagnostic names/chunk offsets explicit.
+`--resume` from first launch; full32CPU affinity/two workers. MTG_ENUM_HIWATER_KB65536,
+MTG_PLAN_POOL_STATS1, default small pool unchanged. LD_PRELOAD actual jemalloc .so.2,
+MALLOC_CONF sampled1MiB/prof_gdump/prof_final. Script verifies /proc child maps.
+Engine RSS watchdog8GiB, external exact pidfd guard6GiB RSS+VmSwap, hostswap8GiB,
+MemAvailable1GiB twice. Lane admission10GiBavailable; script admission10GiBswapfree.
+Outputs/provenance/profiles/memory samples `$S/codex24-memory/jemalloc/`.
+Completion waiter PID34334/session68054 actualSELFTEST+READY; active-turn observer
+cell19 verifiedREADY. It waits launcher exactpidfd; no timeout. Check DONE/status
+before next step. Owner timers30794/95 andcell5 remain active.
