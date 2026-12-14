@@ -1,100 +1,124 @@
 # Merfolk paid-top grouping diagnostic — 2026-12-14
 
 Owner: Codex `/root/artifact_fallback_readiness`; root retains orchestration.
-Objective: attribute the remaining Merfolk physical seed1044/game-index43/d3/b10
-digest difference using fresh matched NO_TOP and no-top-family Release arms.
-This is a bounded development diagnostic, not production adoption or a quality gate.
+**Status: COMPLETE, bounded result; production source restored.**
 
-## Current stage: fresh control PASS; candidate building (13:40 UTC)
+## Finding and limits
 
-Fresh official Release control build completed normally. Immutable binary
-`matched/attempt2/mtg-fresh-no-top` SHA256
-00bb75ab41f342ebcbec68278e4181014127b80efcf93f556c30d9048d96c50a.
-`attempt2/control-comparison.json`: old6fb and fresh control both WIN5,
-digest9761e863fb2011f3, units9841, identical opening/mulligan and all22 physical
-turn entries (runId excluded). The new replay of old6fb also exactly matches its
-preserved historical JSON. Thus the changed UpkeepPriority header causes no
-additional observed provenance difference for this physical case.
+For physical seed1044/global game-index43/d3/b10, removing only the paid-top
+`PlanGroupKey` return restores GEN5's complete physical game, digest and work
+units. This attributes this remaining witness to that grouping line. It is
+consistent with an enumeration/tie-order effect; the test does not establish a
+production repair, general quality, or parity for all28 of500 historical digest
+movers. No500-game batch was launched and no production change was adopted.
 
-Second official one-slot Release build is active, child105177 under unchanged
-runner102549/session4828/completion47. Candidate CPP SHA256 remains the prepared
-b46745dd9e32e84412bf9cdaedd4dee0d7ebbbf98d37a03cfe7a97ac5839dff1;
-the sole matched-arm difference is removal of the top PlanGroupKey return.
-No candidate result or production-adoption conclusion exists yet.
+| Arm | Win turn | Per-game digest | Work units |
+|---|---:|---|---:|
+| Historical NO_TOP6fb | 5 | 9761e863fb2011f3 | 9841 |
+| Fresh matched NO_TOP | 5 | 9761e863fb2011f3 | 9841 |
+| Fresh matched no-top-family | 5 | e06aebd0a59891b1 | 9837 |
+| Historical GEN5 | 5 | e06aebd0a59891b1 | 9837 |
 
+Old and fresh NO_TOP have identical opening, mulligan and all22 physical turn
+entries, with only runId excluded. Old NO_TOP's new replay also matches the
+preserved historical game JSON. This removes the changed UpkeepPriority header
+as an observed provenance ambiguity for this case. Candidate and GEN5 also
+match every physical entry, opening, mulligan, digest and unit count.
 
-Private checkpoint1982da327 pushed before launch. First launch stopped before any
-build/source replacement because a generic text anchor was not unique. Its
-`matched/status.json` records FAILED_SOURCE_RESTORED and unchanged other source.
-Those receipts remain intact. Attempt2 uses the complete, unique PlanGroupKey
-declaration as anchor and verifies the exact prepared control/candidate hashes.
+Fresh control/candidate differ in two turn entries. The first is entry20,
+T5/extraTurn1/MAIN_1. Both cast Seahunter#38 and equip Lightning Greaves#26 to
+it; control casts Rishadan Dockhand#32 between those actions, whereas candidate
+and GEN5 cast Silvergill Douser#42. Both still winT5. There is no measured win
+quality improvement or loss in this one-case diagnostic.
 
-Active runner PID102549, toolsession4828, completioncell47. Independent exact
-pidfd waiter PID102812/session89090 printed VERIFIED and waits on runner102549.
-Own timer86869/session21913/observercell42 is verified live: owner30m due13:57:59,
-separate2h15:27:59 UTC. Shared continuity_backup confirmed coverage13:28:58.
-Actual runner: `matched/attempt2/run.py`; status and all immutable evidence are
-under `matched/attempt2/`. The original runner and failed receipts remain in
-`matched/`. No BIG lane was acquired; lane admission was13:30 UTC, one slot/cap4.
-
-Original tracked CPP SHA256 f271588e36af9255590cb001bc49e40086e1f147ce090f9db270dfde4dd0f87b;
-HEAD:src9c49b69414a3cd7e574095bb1d7d57bd75fd0632;
-current UpkeepPriority.h blob287f5005538fafd918d90a56d849d97ef6897238.
-Every other source file is enumerated/hash-pinned in `attempt2/other-src.json`.
-The runner snapshots all Merfolk deck-directory inputs plus cards-G4 and asserts
-them around each build/replay. Physical CLI replay is followed by a one-game
-official batch receipt at seed1044/globalgi43 to obtain digest and work units;
-this is the same bounded physical case, not a broader sample. Old NO_TOP and
-GEN5 are replayed as immutable historical crosschecks. Control must match the
-old NO_TOP physical JSON (excluding runId), digest and units before candidate.
+## Exact provenance and preserved evidence
 
 Authoritative preparation:
 `build/scratch/claude-triple-fold/rb/merfolk-top-family-20261214/plan.txt`, including
-the 13:18 correction: old NO_TOP predates `UpkeepPriority.h` change1a56668a0.
-Broad context: `docs/design/triple-orchard-codex-handoff.md`.
+its13:18 correction; broad context is `docs/design/triple-orchard-codex-handoff.md`.
+Old NO_TOP dates04:08 and predates UpkeepPriority optimization1a56668a0.
+Both fresh builds use current identical other source files; the control is the
+exact saved `rb/codex-pre-nativefold-TurnSolver.cpp` minus the historical paid-top
+`PlanOpensBreakpoint` block. The candidate additionally removes exactly:
 
-Evidence/output root (PRIMARY build volume):
-`/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/merfolk-top-family-20261214/matched`.
-Exact historical physical replay is taken from `rb/merfolk-attribution-20261214/run.py`:
+```cpp
+if (a.kind == Action::Kind::CastFromHand && a.cast_from_top) { return -9000000; }
+```
+
+Source SHA256 values:
+
+- Restored original CPP: f271588e36af9255590cb001bc49e40086e1f147ce090f9db270dfde4dd0f87b.
+- Fresh control CPP: d87b1d47b7ba94f3ccd16d6d79619b6997cc65e26ed4bc879b8d1d0f3776ae0a.
+- Candidate CPP: b46745dd9e32e84412bf9cdaedd4dee0d7ebbbf98d37a03cfe7a97ac5839dff1.
+- HEAD:src stayed9c49b69414a3cd7e574095bb1d7d57bd75fd0632.
+- Current UpkeepPriority.h git blob:287f5005538fafd918d90a56d849d97ef6897238.
+
+Immutable engine SHA256 values:
+
+- Fresh control:00bb75ab41f342ebcbec68278e4181014127b80efcf93f556c30d9048d96c50a.
+- Candidate:244fc6f1c57f6eb4fc1ee36700780d6620b2195b2b110aac13c96c27984e3699.
+- Old NO_TOP:6fb1027b618ad32aaa748a4f69783bf813ff97068fb95d254e7f68dab6cfa82f.
+- GEN5:1aeca7b7ffce8482f35acfc06e42edc7814c2e3717b7ccfa4892f6138708ef75.
+
+All results live on the PRIMARY build volume at:
+`/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/merfolk-top-family-20261214/matched/attempt2/`.
+Important receipts are `status.json`, `control-comparison.json`,
+`comparisons.json`, `other-src.json`, each arm's `stdout.log`/`batch.log`, physical
+`game/*.json`, and official per-game `wins/*.wins`/`*.units`. Immutable binaries
+are `mtg-fresh-no-top` and `mtg-no-top-family`; exact source snapshots and patches
+are stored alongside them. `status.json` pins every Merfolk deck-directory file,
+cards-G4, inherited MTG flags, commands and engine hashes. All other source hashes
+and all deck/cards/profile/sidecar hashes were asserted around each stage.
+
+## Commands and completed execution
+
+Both builds used only ONE small slot/cap4:
 
 ```
-<immutable-engine> 'decks/Merfolk Turns/Merfolk Turns.cod' --profile 'decks/Merfolk Turns/Merfolk Turns.profile.json' --ignore-play-profile --cards-json /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/cards-G4.json --games 1 --seed 1044 --game-index 43 --depth 3 --budget-ms 10 --threads 1 --log-dir <arm-output>
+bash scripts/box_lane.sh --slots 1 --cap-gb 4 -- python3 -u /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/merfolk-top-family-20261214/matched/attempt2/run.py
+./build.sh release -- --target mtg --parallel 1
 ```
 
-Both arms use the same cards, deck/profile/sidecars, flags, compiler and other source
-files. Fresh control starts from `rb/codex-pre-nativefold-TurnSolver.cpp` minus
-the historical paid-top `PlanOpensBreakpoint` block. Candidate additionally removes
-only `if (a.kind == Action::Kind::CastFromHand && a.cast_from_top) { return -9000000; }`.
-The prepared candidate/control SHA256 values are b46745dd9e32e84412bf9cdaedd4dee0d7ebbbf98d37a03cfe7a97ac5839dff1
-and d87b1d47b7ba94f3ccd16d6d79619b6997cc65e26ed4bc879b8d1d0f3776ae0a.
+Build flags were MTG_BUILD_JOBS=1 and MTG_PGO=0. Both official optimized Release
+mtg target builds passed. No BIG lock, PGO build, unit suite, regression tier,
+full quality run or GT change occurred. The physical CLI invocation was copied
+from historical `rb/merfolk-attribution-20261214/run.py`:
 
-## Commands, ownership and continuation
+```
+<immutable-engine> 'decks/Merfolk Turns/Merfolk Turns.cod' --profile 'decks/Merfolk Turns/Merfolk Turns.profile.json' --ignore-play-profile --cards-json /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/cards-G4.json --games 1 --seed 1044 --game-index 43 --depth 3 --budget-ms 10 --threads 1 --log-dir <arm-output>/game
+```
 
-Runner (being prepared): `matched/run.py`; launch exclusively through
-`bash scripts/box_lane.sh --slots 1 --cap-gb 4 -- python3 <matched/run.py>`.
-Each build uses `./build.sh release -- --target mtg --parallel 1` with
-`MTG_BUILD_JOBS=1`, `MTG_PGO=0`. No BIG lock, PGO, full units, full quality,
-500-game batch, production default change or shared-branch push is authorized.
+Every arm then ran an official one-game batch receipt for this SAME physical
+case (seed1044, game_index43, depth3, budget_ms10, ignore_play_profile=true), with
+MTG_DUMP_UNITS=1, to preserve actual digest and work counts. The manifest,
+commands and logs are saved. This added no new physical seed to the sample.
 
-Only this tree's `src/ai/TurnSolver.cpp` is temporarily writable. Snapshot its
-original bytes before replacement and restore them in `finally`; assert hashes of
-every other source file before/after each build/replay and at terminal exit.
-Preserve immutable binaries, source patches, commands, hashes and status receipts.
-If the fresh NO_TOP control differs physically from old immutable NO_TOP, stop
-before candidate and resolve that provenance difference first.
+Runner PID102549/toolsession4828 completed exit0 at13:43:59. Its exact pidfd
+completion waiter PID102812/session89090 printed VERIFIED and later TERMINAL;
+observercell47 was harvested normally. Finally restored the original CPP and
+verified every other source hash unchanged. Source was never committed in a
+temporary diagnostic state. **The tree's build/Release/mtg now holds the diagnostic
+candidate, whose source differs from restored tracked CPP; use the immutable
+receipts or rebuild before any later current-source verification.**
 
-Shared same-type standby `continuity_backup` acknowledged repository/tool access
-and <=30-minute checks; no recursive backup. Own30-minute and separate2-hour
-timers and an exact completion waiter must be verified before launch. No
-closed-host wakeup guarantee is claimed; the owner remains active through completion.
+Private tracked checkpoints before/after material stages:1982da327 (preparation),
+632af2b01 (active build/continuity),6e3c55507 (fresh control parity); this final
+report is pushed only to origin/wip/triple-triad-codex. Initial preflight launch
+stopped before any build or source replacement because a generic text anchor
+was not unique. Its original `matched/status.json` and runner remain preserved;
+attempt2 uses the complete unique PlanGroupKey declaration and exact SHA checks.
 
-Other owners: root owns PRIMARY, Coin viewer tree, and broad integration; H/S4
-owns orchard-recover-claude. Do not edit those trees, their scripts, or artifacts.
-The root grants this diagnostic temporary exclusive TurnSolver ownership in
-triple-triad-codex and will not edit it until release.
+## Continuity and ownership release
 
-Next: inspect terminal receipt. On fresh-control parity, runner builds the one-line
-candidate and compares both matched arms plus historical GEN5. On a control
-provenance mismatch, it stops before candidate. In either case it restores the
-original CPP in finally and verifies every other source hash. Report to root
-before any broader sample or production change.
+Own timer PID86869/session21913/observer42 was verified live with30-minute owner
+checks (first13:57:59) and a separate2-hour timer (first15:27:59). Shared same-type
+standby continuity_backup acknowledged repository/tool access and <=30-minute
+checks. No closed-host wakeup guarantee was claimed. Build/replay/waiter stages
+have ended; own status timers cover this final handoff and are stopped after the
+private final push. The final close receipt is `matched/final-close.json`.
+
+Root owns PRIMARY, Coin viewer tree and broad integration; H/S4 owns
+orchard-recover-claude. None was edited. Temporary TurnSolver ownership in
+triple-triad-codex is released after the final report to root. Root reviews this
+bounded attribution before deciding any broader sample or production repair;
+no follow-up run is queued by this diagnostic.
