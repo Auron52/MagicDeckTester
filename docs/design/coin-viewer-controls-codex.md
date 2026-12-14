@@ -79,3 +79,17 @@ Queue not joined yet; stale BuybackP4 head remains. Prepared but NOT launched
 scratch landing.py performs global safety, actual scope, default Release build,
 full smoke under common BIG lock, GT consistency and Coin replay under queue hold.
 Only one ready viewer batch, no unvalidated broad Triple/Orchard code included.
+
+12:44 ready checkpoint: attempt3 VERIFIED, all3scenarios, focused DOM and full
+viewer client PASS; all4 full browser games reproduce undo histories. Strict
+Coin replay: all6 repaired by intent with identical wins/turns, zero drift, board
+divergence, enum gaps or contract failures;179 interactive steps/no fallbacks.
+Exact count-label audit saved. New sixth reference originalPRIMARYf12f0ec42 is
+committed/pushed. Rebased this own feature branch onto PRIMARYf12f0ec42 to keep
+all original reference commits in ancestry; copied duplicates dropped naturally.
+Source/test/tools bytes exactly unchanged vs validated dc0b025b7. No force update
+of PRIMARY, no reference deletion/overwrite. Queue join is next.
+Actual root ownership12:42:28 checked and recorded; daemon4019788 unchanged, new
+observer49402/cell170/session68783 actually delivered READY/selftest12:43:01.
+Old observercell3 ended. Next root13:11:29/separate14:00:29; shared backup actual
+12:38:58 checked12:39:21, next13:03:57/separate13:07.
