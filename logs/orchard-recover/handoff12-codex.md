@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (06:49 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (06:52 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -47,7 +47,9 @@ CURRENT LIVE STATE (06:49 UTC; supersedes all historical IDs below):
   actually fired30m05:02/05:32/06:02/06:32 and separate2h06:32:56. Old observer89988
   is secondary/stale, not primary. Tool timers6/9 also secondary.
 - Shared same-type standby /root/continuity_backup acknowledged ownership/access;
-  active timer118 actual selftest/25min checks/separate2h, last verified06:27.
+  now detached timer4095203, actual06:48:59 selftest/heartbeat; observer211/
+  session89020. Prior118 retired after replacement verification. Next ownership
+  check07:13:57, separate status07:07. Last manual all4ownership verified06:48.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
 - Prepared ONLY: unchanged codex22-validation.json62jobs23545games, strict
@@ -58,6 +60,12 @@ CURRENT LIVE STATE (06:49 UTC; supersedes all historical IDs below):
   inherited physical game to avoid duplicate. Every slower requires current-source
   d8/b0 recovery; per-deck heldout netANDturnsum<=0, +1 unacceptable; zeroextra
   branches target. No prior savings claim carried forward.
+- Prepared census preflight found old job names lacked __old suffix and would
+  make comparator drop their __gN game suffix. Corrected30unstarted old names
+  ONLY, no physical settings/matrix change; S/codex23-census-preflight.json records
+  exact rename audit. Verified30physicalgames x4arms have identical settings
+  excluding name/flags; heldout10groups x5arms likewise PASS. Model-less omitted
+  depth intentionally resolves builtin d5; old/new deck/profile inputs identical.
 - Global reference scan PASS209; safe obsolete orchard-verify cleanup DONErc0.
   Baseline orchard-old-claude preserved and required by oldHO/census. Deck/profile
   inputs byte-identical old/new, no deck/cards.json tracked changes.
