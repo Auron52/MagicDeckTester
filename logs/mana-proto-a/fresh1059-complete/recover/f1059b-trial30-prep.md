@@ -36,3 +36,9 @@ published T5/digest/units on this seed at play settings (see
 `profiling-smoke/aa1523401/`). A profile is diagnostic evidence about memory
 ownership; the depth-8 win/unit pair is the recovery verdict. This retry has
 been prepared but not launched.
+After a terminal retry, `check_f1059b_profile36.py` validates the frozen
+source/binary, exact template, depth-8 CLI banner and any complete win/unit
+pair, then archives the streams, trace, all periodic profiles, a per-profile
+hash/index and a symbolized report for the largest sampled live heap. Its
+profile selector was checked against the 19-file play-setting control; the
+largest interval is earlier than the final dump.
