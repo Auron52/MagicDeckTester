@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (11:16 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (11:25 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -47,15 +47,26 @@ CURRENT LIVE STATE (11:16 UTC; supersedes all historical IDs below):
   manifest SHA9f2513f956a9837fa6573006687bc2be44edeba64e8059ef99e7bfa7c02c6c96.
   Original62job23,545game manifest unchanged, SHA
   ab2b60e420e274cc2238cc95033bc457a19c4701fd7d9a4bd6a2b4f4d4cf16af.
-- Root authorized necessary missing-only recovery under same source/binary/cap.
-  New detached wrapper4722/selfSID, script S/codex23-validation-r1/run.py;
-  verified completion4769/session86953 LIVE. Acquired BIG11:13:19; memory wait
-  cleared after15s at15,985MiB available. Engine4798 started11:13:34,24workers
-  (projected13.52GiB+2GiB reserve versus observed32worker18.03GiB self-abort).
-  Full32CPU affinity verified; no extra gameplay/heuristic flags. New output
-  separate in S/codex23-validation-r1/w; failed attempt remains immutable.
-  Next action: actual10min memory/utilisation11:23:34, then
-  strict union62jobcoverage before heldout/tier comparisons. No census/d8 yet.
+- First recovery attempt24workers also self-aborted rc137 at11:22:06 on same
+  18GiB guard (rss18.00G, plan992M/1003M). Wrapper4722/engine4798 and
+  completion4769/session86953 exited/drained. Entire S/codex23-validation-r1
+  preserved; one additional75game Hinata2HG ns job completed, exact same full
+  .wins SHA/digest/units as base/nr. Three complete jobs225games now audited.
+  At24workers4m43 actual RSS15.75GiB+swap3.48GiB=19.23GiB committed; prior
+  RSS-only projection was insufficient, no same-concurrency retry/cap increase.
+- Root authorized necessary missing-only recovery and proposed16worker memory
+  exception. New immutable S/codex23-validation-r2/preflight.json inventories
+  BOTH failed attempts/hashes and exact3completed jobs. Remaining59jobs23,320games
+  are unchanged original objects; manifest SHA
+  8166f4e757cc189da645df96cea0d6399e38002352b5c3d9a7ea1f53b6236441.
+  Detached wrapper8386/selfSID; engine8388 admitted11:23:35 at16workers, full
+  32CPU affinity verified, available16,255MiB. Same18GiB guard and source/binary.
+  Verified completion8443/session40241 LIVE. Observed19.23GiB at24workers gives
+  projected12.82GiB at16 plus reserve for cumulative growth/root2.6GiB compilers,
+  unrelated1.9GiB engine/protectedb17; projection is NOT a guaranteed bound.
+  No existing process interrupted. New outputs separate in r2/w; failures remain
+  immutable. Next actual10min memory/utilisation11:33:35, then strict62jobunion
+  before heldout/tier comparisons. No census/d8 yet; no quality/adoption verdict.
 - Old referenceHO3974924 DONE rc0 at10:24:10 (engine4177991); strict complete
   unique coverage10jobs/4575games PASS, S/codex23-old-ho-coverage.json. Old
   waiters3975053/3979153 exited and tool sessions34985/97198 are now reaped.
@@ -68,7 +79,8 @@ CURRENT LIVE STATE (11:16 UTC; supersedes all historical IDs below):
   through11:02:56.064428 verified in log AND observer; snapshot all6then-tracked
   jobs alive and runner LOCKED32. Engine4194135 added atomically afterward;
   after RSS abort original validation jobs retired to completed history; new
-  resume4722/waiter4769/engine4798 tracked with b17/waiter/observer (six live jobs).
+  both failed attempts retired; resume8386/waiter8443/engine8388 tracked with
+  b17/waiter/observer (six live jobs).
   Separate2h actual08:32:56/10:32:56 verified; next30m11:32:56, next2h12:32:56.
   S/codex23-owner-timer.py reads codex23-active-jobs.json each fire; no timer
   restart needed. Old4034568/69/89988 and6/9 remain retired/secondary.
@@ -76,8 +88,9 @@ CURRENT LIVE STATE (11:16 UTC; supersedes all historical IDs below):
   now detached timer4095203, actual06:48:59 selftest/heartbeat; observer265/
   session17949/PID4162976 via verified replacement cell265 (09:45; old212 retired). Prior118 retired
   after replacement verification. Actual ownership checks07:13:59/07:38:59/08:03:59/
-  08:28:59/08:53:59/09:18:59/09:43:59/10:08:59/10:33:59/10:59:01 verified all4 owners running; next11:23:57. Separate2h actual07:07:04/09:07:04 verified;
-  next2h11:07. No takeover.
+  08:28:59/08:53:59/09:18:59/09:43:59/10:08:59/10:33:59/10:59:01 verified all4
+  owners running; next11:23:57. Separate2h actual07:07:04/09:07:04/11:07:01
+  verified; next2h13:07. No takeover.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
 - Prepared ONLY: unchanged codex22-validation.json62jobs23545games, strict
