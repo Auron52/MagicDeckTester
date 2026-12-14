@@ -1,36 +1,57 @@
-## CMC settings complete; scout active — 2026-12-14 16:46 UTC
+## Current owner and CMC scout — 2026-12-14 17:06 UTC
 
-Root goal ACTIVE/current turn retained. Fallback PGO R4 normal0 at16:38:23,
-sourcec9/test0d3, immutable mtg bdcd708a26b406decc2b56d05bb268a9baf969fcb6a0add9a059de582668ef06
-and analyzer f07af21732b4a399516f6d1bca45704ce5ae2bb18f12afebaae82a3621f7aff9;
-verified SRC_TREE/TRAINED_ON and normal96-game training. Full receipts preserved.
+Codex `/root` owns the active objective and retains this turn. CMC Burn is the
+current artifact priority. Orchard remains blocked by measured quality and
+branching failures; the retired H/S lane must not restart. Broad and combined
+code CI passed, but their gameplay, quality and cost gates remain unfinished.
 
-CMC settings R2 COMPLETE_SETTINGS normal0 at16:43:59, source/test/scripts/card/
-list/binaries frozen. Actual48openers/R24 selected d1/b3, rawrho0.9879/reference
-noiseceiling0.9728/adjustedfidelity1.0000,1392vs8266units(0.168x); discoveredK24.
-Only3generationkeys changed. Measured contract+fullreceipt/table committed and
-pushed `0402b3ecb` in Coin checkout, docs/design/cmc-mulligan-generation-20261214-codex.{md,json}.
-Settingscompletion693 drained0, no value sidecar/table/adoption claim.
+**Sole active engine:** CMC Burn's separate recommend scout, using frozen source
+`c9aec00fb0c0af967049a904d9ab6256edc08f6b`, test
+`0d3eef11ffbac83c515f868f3af1ec8789eb1d2a`, and matching PGO+LTO.
+Command: `python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/run.py 'CMC Burn' scout --launch`.
+Driver185272/start71745863; childSID185328/start71746171; completion waiter
+functions710 / exec24687 delivered actual READY/PID and remains active.
+Receipt/log: `build/scratch/codex-artifacts-20261214-r2/CMC_Burn/scout/`.
+Wrapper SHA514e70151d1f2007d96be4565d64aac4241740dc56e1ccf590a9ba16f07e05dd.
 
-Current sole ALONE stage:
-`python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/run.py 'CMC Burn' scout --launch`.
-WrapperSHA514e70151d1f2007d96be4565d64aac4241740dc56e1ccf590a9ba16f07e05dd,
-driver185272/childSID185328, completion710/session24687 actualREADY+PID delivered.
-Outputs codex-artifacts-20261214-r2/CMC_Burn/scout/{receipt.json,phase.log}.
-Actualsettings d1/b3/discoveryd5b20/H8, rolloutdigest1ccde37a901d8f0c. Discovery
-cachefingerprint miss caused normal rediscovery, active69% at60s; no failure or
-projection yet. Own14GiB/host4GiB/SwapFree10 guard; no otherengine permitted.
+Settings completed normally16:43:59: depth1 / budget3ms / K24. The48-opener R24
+screen measured rho0.9879, noise ceiling0.9728, adjusted fidelity1.0000 and
+1392versus8266work units per rollout (0.168x). Only the three generation keys
+changed; contract committed/pushed0402b3ecb. Readiness and actual settings/scout
+receipts are in the Coin checkout's `docs/design/cmc-mulligan-generation-20261214-codex.{md,json}`
+and readiness reports, pushed through582115722. No value sidecar or adopted table.
 
-Next actual normal scout/K/projection/slowcell review → explicitly canonicalfast
-`python3 <samewrapper> 'CMC Burn' generate --launch`; inspect hard A/Bs/artifacts
-and attribute every changed tier game before deliberate GT acceptance/adoption.
-Donate follows as warranted; Coin corrected8R5/overnight/5c2 remain unlaunched.
-H/S retired3012d276d/qualityFAIL/incompleteproofs; no revival. Combined504R1 resource
-stop preserved/no automaticretry. Currentbroad+combinedcodeCI SUCCESS. PRIMARY
-viewer110960/8081 HTTP200/refclean16:42; protecteduntrackedfiles untouched.
-Roottimer4019788/verifiedobserver644 next17:03:28/separate2h18:00:28; sharedCodex
-backup4095203/173777/cell39 next16:48:57/separate17:07. No closed-host guarantee.
-Root owns launches and docs; other-agent source/GT/PRIMARYrefs remain untouched.
+Scout independently confirmed K24: 1,227,388size-7 hands, 1,649,821all sizes.
+Fifteen-minute monitor:308,404rollout tasks fed, journal308,117/current, idle0%.
+At17:03:54 session memory4,859,654,144bytes/host available15,427,121,152bytes;
+no guard. Inputs unchanged. Discovery cache was correctly rebuilt for generation
+play digest1ccde37a901d8f0c; the completed probe can carry into fast. No completed
+projection or quality/validation result yet. Keep this timing phase ALONE.
+
+Next: actual normal scout terminal → inspect full projection and slow cells →
+explicitly launch `python3 <samewrapper> 'CMC Burn' generate --launch` (canonical
+fast generation plus hard A/Bs). Inspect actual artifact, keep/bottom and regression
+outputs; attribute every changed solo AND 2HG tier game before deliberate GT
+acceptance/adoption. Preserve journals/probe/cache. Donate follows as warranted;
+Coin corrected8 R5, overnight and Stage5c2 remain pending. Do not launch beside
+this ALONE phase. Original root objective remains unachieved.
+
+Fallback PGO R4 completed normally16:38:23, all96 namedCMC/Donate training games,
+verified frozen stamps/postpins; immutable binaries in guarded-pgo-r4-fallback-big:
+mtg SHA bdcd708a26b406decc2b56d05bb268a9baf969fcb6a0add9a059de582668ef06;
+analyzer f07af21732b4a399516f6d1bca45704ce5ae2bb18f12afebaae82a3621f7aff9.
+
+Continuity: root timer4019788/start67159635 unchanged, actual17:03:28 fire manually
+audited17:03:54 (process identities/frozen inputs/HTTP200/referenceclean).
+Replacement observer functions750 delivered READY17:04:38/2sSELFTEST, active re-poll
+and fresh persisted15s heartbeat verified; standby acknowledged. Only old644cell
+terminated after replacement, no daemon/process signalled. Receipts:
+`rb/observer-poll-20261214-1705-{ready,heartbeat}.json`.
+Next root check17:32:28; separate2h18:00:28. Shared Codex backup4095203 with observer
+173777/cell39: actual16:48fire audited16:49; separate17:07/nextownership17:13:57.
+No closed-host/conversation wake guarantee; keep active turn through completion.
+PRIMARY viewer110960/start70658088 remains on8081, HTTP200/referenceclean17:03.
+Protected untracked files and all other-agent source/GT/references remain untouched.
 
 ## PGO phase transition — 2026-12-14 16:24 UTC
 
