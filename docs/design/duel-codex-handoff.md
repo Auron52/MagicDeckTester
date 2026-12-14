@@ -1838,3 +1838,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   parity watchers remain live; this static check is not a gate pass. At this checkpoint K4 had
   1,175/1,199 `.wins`, K8 1,198/1,199, and K1 had not started. The combined viewer integration
   build had advanced to 388/497 objects.
+
+## 98. Codex correction (2026-12-14 19:43 UTC)
+
+* **The S1 watcher restart had also stopped two downstream A/B watchers.**
+  `castleg/ab/after_gates.sh` still checked old S1 duel watcher PID **746526**, so it wrote
+  `castleg/ab/STOPPED` at 19:22 while all three real parent gates were merely pending.
+  `projprot/ab/after_gates.sh` then saw that marker and wrote its own `STOPPED`. Neither
+  A/B batch had begun; the directories contained only scripts, reporter fixtures, and the
+  stopped markers. The old markers are retained as `STOPPED.stale-old-s1-pid` and
+  `STOPPED.stale-parent-pid`. The cast-legality scratch script now checks live S1 watcher
+  **929774** and was relaunched as **943184**; the projection-protection child now checks
+  **943184** and was relaunched as **943235**. `bash -n` passed for both. Their source-pinned
+  parent build/units watchers **780906** and **821290**, and the required control-binary
+  watcher **678862**, remain live. Neither new A/B watcher has a terminal marker. A search
+  of all scratch shell/Python scripts found no remaining reference to PIDs 746526 or 804900.
+  The A/B dependency chain is restored without changing a source-pinned worktree or batch.
