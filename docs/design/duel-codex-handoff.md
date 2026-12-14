@@ -1960,3 +1960,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   broader scalar privacy audit remain required. No source-pinned landing tree
   was edited; K A/B, the viewer seed-21 diagnostic and the existing gates
   remain live.
+
+## 105. Codex continuation (2026-12-14 20:42 UTC)
+
+* **A focused route comparison is prepared behind the wire-stamp build.**
+  `wire_stamps/parity.json` contains **24** exact one-game jobs: four established
+  duel seeds, `nc_known=on/off`, and in-process / in-process public-scratch
+  (`peer_fb`) / split routes. Each route triplet differs only by `proc`. The
+  Telepathy starting permanent was removed so these games exercise sampled
+  hidden hands. `prepare_parity.py` and `verify_parity.py` passed syntax checks;
+  the manifest triplets were independently checked for exact config identity.
+  The verifier requires every job and zero split gaps, and requires `peer_fb`
+  and split to match in `.wins`, selected `[duel]` fields and forecast lines.
+  It reports in-process differences separately because an unknown hand may be
+  sampled differently; those differences are diagnostic, not an automatic gate
+  pass. The source-, manifest- and cards-pinned watcher
+  `wire_stamps/parity_after.sh` (PID **989977**) is live and waits for the
+  source-pinned build/full-unit gate (PID **982200**) before taking a small
+  lane. No parity result exists yet. This comparison does not replace the
+  seed-21 viewer route diagnostic or a focused hand-stamp state test.
