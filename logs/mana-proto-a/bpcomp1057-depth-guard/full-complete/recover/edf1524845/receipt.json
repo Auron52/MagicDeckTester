@@ -1,0 +1,12 @@
+{
+  "scope": "candidate EDF 1524845 A-only depth-8 unlimited recovery",
+  "files": {
+    "batch.err": "b544e23f68c3e76ceb72aa0b79c5546552c77d0fc07241c4cb17ee24da46684b",
+    "batch.out": "70e8bd16446a5b3b7a21ce05ec9640772420465609f3befc5ff38f5faf24c429",
+    "manifest.json": "d3acbc00f44e3c55f752b49a6f58f057f502cd495b617ce9f099dee352ac47d9",
+    "meta.json": "b60a5edc12f68dfdee7b2229c8f1e488bfb3e1229d387d267745345ec5e9a087",
+    "traces/trial__EldraziDisplacerFlicker_1524845_d8b0_gi1524845.json": "85f2c52dc32bcd61279f69ba32001ace30c456fb82e4f70a3efac567d7944366",
+    "wins/trial__EldraziDisplacerFlicker_1524845_d8b0.units": "78a2325ab97eb70fd4a221537df3f09735ee48fffeb491661e9bfe262b149bd4",
+    "wins/trial__EldraziDisplacerFlicker_1524845_d8b0.wins": "551c131463281b599f9a6bb1dea04832762dac52c63f7089e2f583a6f896b995"
+  }
+}

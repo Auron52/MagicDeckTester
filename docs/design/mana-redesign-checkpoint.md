@@ -656,6 +656,22 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   616248 remains live without a win row; the two engine processes together
   use about 25 GiB RSS, with roughly 14 GiB MemAvailable. The repository
   reference-safety scan passed across 148 worktrees at ~15:50 UTC.
+- **Composite full candidate terminal (2026-12-14 ~16:21 UTC):** all 13,800
+  jobs / 138,000 games completed with engine exit 0; analyzer verified all
+  paired seeds, win/unit rows and input hashes. On fresh 1524000–1524999,
+  A has **5 better / 64 tied / 0 worse** deck means, 35 earlier / 6 later /
+  1 recovered / 0 lost games, and 426 same-turn digest changes. Candidate
+  A/original in-game thread CPU is **1.06650**; deterministic units 1.00134.
+  The CPU ratio is within candidate and is not the candidate-vs-i137 causal
+  cost. All 15 forecast-divergence seeds appear in both arms. The EDF later
+  seed 1524845 original T3/A T4 recovered A T3 at candidate d8/b0, same
+  digest as original play, with exit 0, one CLI banner and no FD. The other
+  five later games are Alchemist seeds 1524012, 1524063, 1524479, 1524804
+  and 1524885; their d8/b0 checks remain owed. Full report, per-game data,
+  all 27,600 win/unit receipts, FD classification and EDF recovery:
+  `logs/mana-proto-a/bpcomp1057-depth-guard/full-complete/`. Adoption stays
+  on hold until every later A game recovers; older frozen-i137 Jumbo losses
+  and causal composite CPU also remain unresolved.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains

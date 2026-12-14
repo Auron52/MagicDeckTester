@@ -1,0 +1,20 @@
+{
+  "scope": "complete candidate full held-out population",
+  "jobs": 13800,
+  "games": 138000,
+  "win_unit_tar_members": 27600,
+  "fd_lines": 30,
+  "files": {
+    "all-games.json.gz": "0aa35d111bdd7dc02408d87d68abd3d28c6af28c6952f98d8175e3f60f1d87b1",
+    "batch.err.gz": "a53f9626aa44c7d18bac09ba08d000161c08c64ac073cd3eef8d422fdf417a33",
+    "batch.out": "dcb20ca19402a36064198660ef6c9089bedbbffb3dece0975790eebcb05836ec",
+    "driver.log": "606b4977a3572313cd7bebfd9a883026912762719bd36e2a5483c243055d4dea",
+    "fd-lines.txt": "f679064a0495d3cd6d50b2fa2c975a0e8246caaed9536b6d6b7b3c2ffba8d158",
+    "main69-table.md": "c2422279453ecdbff9b5ddf2d24e5ddf31bb2bf8d9cf9908d63f3870436cee5f",
+    "manifest.json": "8807dee4a735f652f01b95fb45bf89a9bcc412b407b018309fbaba4ae21fafc7",
+    "meta.json": "3d6ca37e5d2ccd319b117a044d506ebff1f984921784cf81315eb89afb56d4de",
+    "result.json": "3ffd7f5c3f7827a83c933b64a282cb6f0a7dc59fb7e272d019c8171aa24ef51f",
+    "wall/all.txt": "a0e23cab088ea225ff7b4dccc1fd03cb417079157567ed7e8b9e2e62f92daaeb",
+    "wins.tar.gz": "5d43d59d29e9255f937652097cf68c6a34a64e71aa85c09f296355826683a868"
+  }
+}
