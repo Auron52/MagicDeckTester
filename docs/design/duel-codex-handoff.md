@@ -352,3 +352,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   viewer model build. The earlier `viewer_c16/resume_model_after_tpdiag.sh` waiter was stopped before launch to avoid
   two model builds. `viewer_c16/model_s11.sh` and `resume_attr_nc.sh` still wait for `model_build.DONE`.
 * A full 99-worktree reference safety scan passed at ~03:49 UTC. The hotfix Windows CI was still in progress then.
+
+## 11. Codex continuation (2026-12-14 04:06 UTC)
+
+* The old Telepathy peer diagnostic completed the inproc and split games and wrote their `.wins` and traces. I
+  interrupted its optional third `peer_fcdiag` arm after it began, so `tpland2/tpdiag_peer/DONE` is rc=143; the two
+  needed route traces are complete. The inproc replay's round-5 Hexcatcher window shows **all five EE lands tapped**
+  while EE pays `{1}`, direct evidence that its floating mana mattered. The split replay still does not pay and loses
+  Opalescence. The fixed `tpland2/candidate.sh` entered the lane at 04:05 UTC and is building; its focused unit and
+  parity pair follow automatically, then the viewer model build.
+* The S0 census report script in `build/scratch/duel/s0/tools/census_report.py` mislabeled every row as opponent-active:
+  census logs say `active=A/B`, while the script looked for the deck name in that field. I changed it to `act == "A"`
+  (the manifest puts EE in A). At 14/63 duels, the corrected provisional report has 153 turns, 53 holder-positive,
+  0 mixed. **Do not write the final tables from this partial sample**; wait for `s0/ALL.DONE` and rerun the fixed script.
+* The K A/B was still live at 04:00 UTC: K8 1017/1199, K4 260/1199, K1 0. The hotfix Windows CI run 49200145668
+  was still in progress.
