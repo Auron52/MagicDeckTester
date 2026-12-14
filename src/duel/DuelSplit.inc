@@ -2878,14 +2878,8 @@ void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build)
                     if (EnvOn("MTG_DUEL_VIEWER_DIAG") && round == 1)
                     {
                         const GameState& s = d.B->st;
-                        std::fprintf(stderr, "[duel-viewer-diag] route=split round=1 hand=");
-                        for (const Card& c : s.players[0].hand) { std::fprintf(stderr, "%d,", c.m_number); }
-                        std::fprintf(stderr, " libtop=");
-                        for (std::size_t i = 0; i < std::min<std::size_t>(5, s.players[0].library.size()); ++i)
-                        { std::fprintf(stderr, "%d,", s.players[0].library.RawAt(i).m_number); }
-                        std::fprintf(stderr, " gy=");
-                        for (const Card& c : s.players[0].graveyard) { std::fprintf(stderr, "%d,", c.m_number); }
-                        std::fprintf(stderr, " stacked=%d searches=%d\n", s.top_stacked_card_number, s.search_count);
+                        std::fprintf(stderr, "[duel-viewer-diag] route=split round=1 %s\n",
+                                     HalfTurnDiagnostic(s).c_str());
                     }
                     return json{ { "half", HalfToJson(h) }, { "gaps", d.remote->gaps } };
                 }

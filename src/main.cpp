@@ -10742,14 +10742,7 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
         // DEFAULT OFF; diagnostic for the first private-state route divergence. The split's callback
         // sees a public mirror, so its real B state is printed by the opponent server instead.
         if (!EnvOn("MTG_DUEL_VIEWER_DIAG") || DuelViewerSplit() || round != 1 || a_moved) { return; }
-        std::cerr << "[duel-viewer-diag] route=inproc round=1 hand=";
-        for (const Card& c : b.players[0].hand) { std::cerr << c.m_number << ','; }
-        std::cerr << " libtop=";
-        for (std::size_t i = 0; i < std::min<std::size_t>(5, b.players[0].library.size()); ++i)
-        { std::cerr << b.players[0].library.RawAt(i).m_number << ','; }
-        std::cerr << " gy=";
-        for (const Card& c : b.players[0].graveyard) { std::cerr << c.m_number << ','; }
-        std::cerr << " stacked=" << b.top_stacked_card_number << " searches=" << b.search_count << '\n';
+        std::cerr << "[duel-viewer-diag] route=inproc round=1 " << duel::HalfTurnDiagnostic(b) << '\n';
     };
     const bool split = DuelViewerSplit();
     std::cerr << "[duel-human] route=" << (split ? "split (opponent server child)" : "in-process") << "\n";

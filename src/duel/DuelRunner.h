@@ -233,6 +233,7 @@ DuelResult RunDuel(const DuelConfig& cfg);
 // A per-half-turn fingerprint of a side's REAL state, hidden zones included (DuelConfig::on_half_turn; the viewer's save
 // audit compares it, it is never shown in a frame). Over the split the process that holds the state computes it.
 std::string HalfTurnDigest(const GameState& s);
+std::string HalfTurnDiagnostic(const GameState& s);   // default-off viewer route diagnosis: every digest input
 
 // THE TWO-PROCESS DUEL (stage 1b; docs/design/duel-proc-split-plan.md, wire docs/design/duel-protocol-v1.md). Side B
 // lives in an opponent server process (`mtg --duel-opponent-server`) reached through `server`; side A in this one.

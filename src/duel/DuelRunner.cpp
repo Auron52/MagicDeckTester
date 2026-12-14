@@ -3801,6 +3801,34 @@ std::string HalfTurnDigest(const GameState& s)
     std::snprintf(buf, sizeof(buf), "%016llx", static_cast<unsigned long long>(h));
     return buf;
 }
+std::string HalfTurnDiagnostic(const GameState& s)
+{
+    // Print every HalfTurnDigest input, in the same order, plus the search state that can
+    // explain a later decision difference. Keep this on the real side: the split mirror has
+    // only sizes for hidden zones and cannot supply their card numbers.
+    std::ostringstream o;
+    o << "digest=" << HalfTurnDigest(s)
+      << " life0=" << s.players[0].life << " poison0=" << s.players[0].poison_counters
+      << " life1=" << s.players[1].life << " turn=" << s.turn_number;
+    o << " hand=";
+    for (const Card& c : s.players[0].hand) { o << c.m_number << ','; }
+    o << " library=";
+    for (std::size_t i = 0; i < s.players[0].library.size(); ++i)
+    { o << s.players[0].library.RawAt(i).m_number << ','; }
+    o << " graveyard=";
+    for (const Card& c : s.players[0].graveyard) { o << c.m_number << ','; }
+    o << " exile=";
+    for (const Card& c : s.exile) { o << c.m_number << ','; }
+    o << " battlefield=";
+    for (const Permanent& p : s.battlefield)
+    {
+        o << p.card.m_number << ':' << p.controller_index << ':' << (p.tapped ? 1 : 0)
+          << ':' << p.damage << ':' << p.fade_counters << ',';
+    }
+    o << " stacked=" << s.top_stacked_card_number << " searches=" << s.search_count
+      << " stack_size=" << s.stack.size();
+    return o.str();
+}
 
 DuelResult RunDuel(const DuelConfig& cfg)
 {
