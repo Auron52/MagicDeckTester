@@ -1,6 +1,6 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Current owner index — 2026-12-14 15:35 UTC
+## Current owner index — 2026-12-14 15:44 UTC
 
 This index supersedes historical snapshots below. Root goal remains ACTIVE.
 User authorizes autonomous overnight completion, Coin generation after readiness,
@@ -19,24 +19,30 @@ and CMC Burn/Donate fallback. No artifact generation has started.
   Eight meaningful synthetic protocol guard tests PASS; actual seed7002/gi1 prefix24
   emits activate=true/x512 and grants512 credits. Prefix22 is cast (no credit),
   prefix23 legend_keep; two wrong-prefix probe assertions preserved/classified.
-  Scriptfix3150d1917 and queued-builddocs04480fc5b pushed; no engine/card/test changes.
-  Original PGO guard remains disabled. NEW corrected whole-SID PGO driver158947
-  actually queued15:27:07, WAITING_BIG until H/S d8 releases shared lock. Runner
-  SHAca73eec651c5e43dc3f30ea7c1540db57ef7d3af886e6958560dc963d3b6c19c;
-  build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r2/run.py --launch.
-  Official named Coin/CMC/Donate PGO uses12GiB own-session cap+4GiB host reserve,
-  SwapFree10GiB,2compiler/LTO workers (memory exception), actualnproc training;
-  exactenv/publication plus all frozen inputs and reviewed SID/helper/selftest pins.
-  Completioncell574/session65327 READY verified; root30m/separate2h timers cover.
-  No compile/training beside H/S14GiB envelope. Next inspect admission/normalPGO,
-  then full Coin runtime/overnight/5c2 and alone-box CMC-first fallback generation.
-  Corrected full8 scalar invariant driver prepared NOT LAUNCHED at
-  build/scratch/coin-runtime-readiness-20261214/invariants-pgo-r3/run.py,
-  SHAfaabcf8be930f5f58e24d45e181ed5a25f883ea43535ccbd00c430be2e4522e9.
-  Requires COMPLETE_FROZEN_PGO, pins script/helper/source/test/deck/cards+engine,
-  logs actual per-step PID/choices/full protocol and completed games; own3GiB SID
-  cap/host4GiB+swap10 reserves, no timeout/retry. Launch later via smalllane1/cap3
-  only when compatible work admitted; generation/scout must remain ALONE.
+  Scriptfix3150d1917 and builddocs04480fc5b pushed; no engine/card/test changes.
+  Original invalid PGO script remains disabled. Queued-R2 wrapper158947 verified
+  WAITING_BIG/no children/start71279530, then own exactpidfdSIGTERM15:41:52; before/
+  retirement/final INTENTIONALLY_RETIRED_UNSTARTED receipts preserved,574 drained143.
+  Because H/S d8 longtail20/246 used3cores/host17GiB available, reviewed NEW small
+  lane worktree PGO started15:41:52: driver163121/childSID163172,2slots/cap4. Runner
+  SHA4a4c56ae06ea8bdb7d6c3a1fb924fb2599e269beb832212768dbbb0c46ba0ea9 at
+  build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r3-small/run.py --launch.
+  Actual env verified compile/LTO1, training2 (memory/small-lane exceptions), own
+  SID8GiB cap, host8GiB first-pressure reserve, SwapFree10GiB. Start requires16GiB
+  available; exactSID/pidfd/no-auto-retry/frozen pins intact. Completion599/session
+  29164 READY. This is dynamic early retirement, not simultaneous14+8+8 static
+  fit or guaranteed trigger ordering under bursts. H/S ACTUAL host guard1GiB on
+  two samples/SwapFree8GiB; earlier4GiB was root planning buffer, corrected in
+  separate immutable-scope clarification receipt. Protected H/S unchanged.
+  Official named Coin/CMC/Donate instrumented compilation active2/37 at15:43.
+  No timing/scout/generation alongside H/S. Next actual normalPGO then runtime/
+  overnight/5c2 and ALONE-box CMC settings/K→recommend→fast mullgen/adoption.
+  Forward full8 scalar invariant driver prepared NOT LAUNCHED at
+  build/scratch/coin-runtime-readiness-20261214/invariants-pgo-r4/run.py,
+  SHA980a2cdacfda4e1f0a3f1195c9c76f1f373c7e696bf8db15b617f7e9dda525b5.
+  Requires R3-small COMPLETE_FROZEN_PGO, immutable engine+pinned inputs; own3GiB /
+  host8GiB guard/admission, full per-step protocol/choices/completed games saved.
+  Old prepared R3→retired-R2 dependency disabled/preserved; NEVER launch olddriver.
 - Revised top-family grouping b77410c842/sourceeeb822 passed official default and
   explicit current unit builds, focused89 and full5195/3879838 tests. Pooled504
   baseline/candidate completed normally14:58:11; independent audit14:58:32 verifies
@@ -92,13 +98,17 @@ and CMC Burn/Donate fallback. No artifact generation has started.
   actual fire checked manually15:09. Replacement161021/session70556/cell587
   ACTUALLY READY15:32:58, replayed real15:07line; standby acknowledged then exact
   pidfdSIGTERM retired only oldobserver15:33:30; old418 drained143. Read-only
-  replacement/retirement receipts in rb/observer-20261214-1534/. Actual15:07:28 fire
-  checked15:09:18; next15:36:29/separate2h16:00. Shared continuity_backup checked
+  replacement/retirement receipts in rb/observer-20261214-1534/. Actual15:36:28
+  fire delivered through587 and checked15:36:56: all required PIDs/live, viewer
+  HTTP200/PRIMARY refs clean, H/S20/246partial, thenPGO wasWAITING_BIG. Ownership
+  receipt appended. Next16:05:29/separate2h16:00. Shared continuity_backup checked
   separate15:07 and ownership15:08:59, next15:33:57/separate17:07.
   QuietCI442 watches shared49299899632 and old broad49304894418; current broad
   b774CI49311345628 watched146425/146426/session52419/cell465. Combined old
   49282583829/current49315936869 watched151033/151037/151036/session50005/cell522.
-  Windows builds still running/current heads pending; no remote CI cancelled.
+  Shared49299899632 Windows CI PASSED15:09:19; old broad49304894418 PASSED15:22:01,
+  quiet442 drained0. Current broad49311345628 started15:21:10/current combined
+  49315936869 started15:23:34, stillbuilding15:39. No remote CI cancelled.
   Cumulative goal usage is NOT current context. Actual context metric unavailable.
   No closed-host continuation guarantee; keep turn active and existing timers.
 - CG strict24 unrecovered and branch/cost UNMET remain; speculative CG work stays
