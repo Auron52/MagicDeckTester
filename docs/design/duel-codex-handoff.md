@@ -291,3 +291,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   K8 CPU 2.10x K4. Keep 4 vs 8 open for the USER after the full report and K-convergence probe.
 * **S0** census `s0/chain.sh` is running in the lane, 2/63 duel `.wins` at this checkpoint. Wait for `s0/ALL.DONE`,
   report the census, write its measured tables to `duel-stack-priority.md`, then land only if its identity gates pass.
+
+## 8. Codex continuation (2026-12-14 03:31 UTC)
+
+* The goal for the remaining 1v1 work is active. The primary viewer remains live at port 8080. A full reference safety
+  scan passed across 99 checkouts/worktrees at 03:27 UTC.
+* The primary `./build.sh` had rebuilt `mtg` from the landed hotfix source and was spending the lane on `mtg-test` objects
+  (57/154 after 46 minutes). I stopped that agent-owned build at 03:28 UTC to free two lane slots for the Telepathy
+  parity diagnostic; `hotfix/primary_build.STOPPED` records it. The already built primary `mtg --version` reports commit
+  `713c1273f`, `src_tree=364106f497a28bb443f2ee04217743c7bfcb7253`, matching the gated hotfix source. Its binary
+  hash differs from the worktree binary because the build provenance commit is different. Resume the primary test-target
+  build from its objects later if needed; do not treat the interrupted full build as a passed gate.
+* The viewer c16 seed-12 unit diagnostic completed with the known failure (`viewer_c16/b1.DONE`, `u12.log`, rc=1):
+  in-process and split questions/public zones match, but B's forecast differs from round 1. I queued
+  `viewer_c16/attr_lane.sh` (PID 352206) to run the attribution unit at NC off and NC on; outputs
+  `viewer_c16/attr.log`, `attr_nc.log`, `attr.RESULT`, `attr.DONE`. It waits in the lane behind existing jobs.
+* `tpland2/tpdiag.sh` entered the lane after the primary build stopped and is compiling the temporary diagnostic
+  `DuelRunner.cpp` now. Its `tpdiag/build.DONE`, `tpdiag/DONE`, then `tpdiag_peer/DONE` give the next parity evidence.
+  The agreement run and viewer model build remain queued. The S0 census and K A/B are live; at 03:31 UTC K8 was
+  998/1199, K4 260/1199, K1 0. Windows CI run 49200145668 was still in progress at 03:30 UTC.
