@@ -1,23 +1,54 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~05:54 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~06:03 UTC)
 
 ## Active Codex takeover (2026-12-14)
 
 Objective remains completion of all three threads and their verification before one integrated landing.
 
-**Current snapshot (05:54 UTC; supersedes older running-stage descriptions below):**
+**Current snapshot (06:03 UTC; supersedes older running-stage descriptions below):**
 
 | Thread/stage | Current evidence and next action |
 |---|---|
 | Root native fold | Official focused 85 cases / 4514 assertions and full 5194 cases / 3,879,800 assertions PASS; build/source freeze ended. Native fold remains default ON, with broader quality/cost gates pending. |
 | Exact lazy run ordering | All 3 arms / all 5 games exact wins, digests and units; 2 lists / 5,616,716 entries verified, mismatch 0. Diagnostic ON 804.9 s vs OFF 754.1 s, so no gain demonstrated; default remains OFF. Launcher4042047/waiter420 ended. |
-| Small lane | Root native paired4048435 owns slot2; CG20 first candidate arm4065301 waits behind it. H/S unit build owns slot1; inherited H/S d8 owns slots3/4. |
-| Root native paired | Admitted05:34, Python4065667, waiter446. Both current ON/OFF arms completed all four jobs with exact wins/digests/billed units; old baseline arm is running. Equal finite-budget units do not establish fold inactivity. |
+| Small lane | CG20 candidate arm4065301 admitted slot2 at06:01; root guard4070556 follows. H/S unit build owns slot1; inherited H/S d8 owns slots3/4. |
+| Root native paired | COMPLETE06:01: all3 arms/all4 games exact wins/digests/units; strict independent24-file audit PASS, no slower case. Launcher4048435/Python4065667/waiter446 ended normally. Guard4070556 queued next; equal billed units do not establish inactivity. |
 | Hard cost case | `rb/codex-hard-tail-diagnostic.py` prepared only; requires both component paired gates. Do not claim a pooled cost verdict from it. |
 | Pooled cost/attribution | Inherited cost7 engine3962919 remains live, 12 workers, healthy memory, no complete aggregate yet. Original root comparator3951161 remains queued on BIG. |
 | Browser/protocol | Independent real engine protocol PASS rc0. JSDOM remains unverified because pinned dependency downloads time out; lockfile unchanged. No viewer server started. |
 | Other owners | H/S unit build254/410 at05:44:51, no errors; source407 frozen. Test-only no-dredge flags applied and audited8f28a7d9d. CG20 full4918 cases /3,862,031 assertions PASS; fresh MAIN census exactly reproduces all8 historical counters, candidate arm queued. Worker ledgers remain authoritative. |
-| Continuity/safety | Root timer actually fired05:27:29; all 4 agents active, concrete goal ACTIVE. Reference scan completed rc0 over 208 worktrees/checkouts; all references protected. Closed-host wake remains unavailable. |
+| Continuity/safety | Root timer actually fired05:56:29 and separate TWO_HOUR_CHECK06:00:29; root checked ownership/progress on both, all4 agents active, goal ACTIVE. Reference scan completed rc0 over 208 worktrees/checkouts; all references protected. Closed-host wake remains unavailable. |
 
+
+
+
+**Native paired PASS (06:01 UTC):** `rb/nativefold-paired/status` is
+`PAIRED_COMPLETE; OFF_BASELINE_EXACT; NO_SLOWER_IN_FOUR`. Root independently
+validated exactly one wins/units row per global index in all24 files and all3
+arm result sets, rejecting missing/extra/duplicate rows. All4 turns/digests/units
+match across ON/OFF/old, including the2 cases unwon in every arm. Record:
+`rb/nativefold-paired/independent-audit.json`. Diagnostic wall sums ON505.788 s,
+OFF528.483 s, old546.935 s; ON/OFF0.95706. Census instrumentation and contention
+make these unsuitable for the pooled cost gate; no broad quality/adoption claim.
+CG candidate admitted slot2 at06:01, leaving the already queued root guard next.
+
+Root actual STATUS_CHECK05:56:29.038678Z and separate TWO_HOUR_CHECK06:00:29.024574Z
+were checked against all owners/processes; evidence appended to
+`rb/codex-root-ownership-checks.jsonl`. Standby118 independently observed its
+05:57 ownership fire/all4 agents, no takeover. Cost7 captured stderr still12/12
+busy at3.67 h, unchanged; shared heartbeat is not authoritative. Official npm
+registry IPv4 retry still timed out at5s. CI49205107999 remains in progress;
+fixture-fix49213836312 remains pending. Record `rb/codex-browser-network-recheck-0600.json`.
+Next root status approximately06:25:29, separate2h08:00:29.
+
+A bounded source review found direct `ChooseRealUpkeepResponses` owns a separate
+prefix DFS and does not call the implemented BoundaryFan cache. Reusing the
+plain-land suffix proof there is a possible separately guarded optimization,
+not an observed bottleneck or implementation. It must pass an explicit owned
+prefix to a helper; stamping it into the actual copy changes window semantics.
+Cache must be per original root and subdepth, retain exact earlier history and
+provenance, all frame/probe declines, normal billing/cut/best logic and the full
+frontier. Require direct unlimited outcome/replay tests and positive exercised
+pairs before claiming savings. No source was changed on this review.
 
 
 **Prepared continuation (05:54 UTC):** fresh guard diagnostic launcher **4070556**

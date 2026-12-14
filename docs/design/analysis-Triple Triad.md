@@ -91,7 +91,18 @@ spell histories from equal final boards. Current immutable engine
 production TurnSolver hash is
 `db1879b30611d3e5352251546758e631af1a5cb91455cd208b6a331067e71a51`.
 Source restoration and post-test hashes passed; the build freeze has ended.
-Native old/OFF/ON paired comparison is queued as PID 4048435, waiter 446.
+Native old/OFF/ON paired comparison completed normally at06:01 UTC. A separate
+strict audit reread all24 wins/units files and confirmed exact wins, digests and
+search units across all three arms on all four games; no slower case. Two cases
+remain unwon in all arms, so this does not replace broad held-out quality tests.
+Diagnostic wall sums were ON505.8 s /OFF528.5 s /old546.9 s (ON/OFF0.9571).
+These census-instrumented, contended Release timings are not the pooled cost gate.
+Equal finite-budget unit totals do not establish fold activation; every adaptive
+prefix remains billed. A SHA-pinned fresh-process GDB guard/cache/duplicate trace
+is queued as PID4070556, waiter512, after the current CG census arm. It requires
+this completed paired gate and never attaches to inherited engines. Evidence:
+`rb/nativefold-paired/{results,independent-audit}.json` and
+`rb/realguard-diagnostic/` (pending).
 The original big-lock queue still runs only the 500-game attribution; see the
 coordinating handoff for exact commands, statuses and provenance.
 
