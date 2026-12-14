@@ -1780,3 +1780,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   **121** checkouts/worktrees: every untracked or modified reference is protected on origin or
   the autosave branch. The corrected combined integration build was still live at 314/497
   objects; K A/B remained incomplete, with K4 1164/1199, K8 1198/1199, K1 unstarted.
+
+## 94. Codex continuation (2026-12-14 19:11 UTC)
+
+* **The strict K final reporter now reads the resumed run's actual logs.** The live K A/B writes
+  `nckK/ab/batch.err.iter1` and `.iter11`; there is no merged `batch.err`. Before correction,
+  `nckK/ab/rep2.py` used the iteration logs only in partial mode, so its source-pinned
+  `report_after.sh` watcher would have failed immediately after `ab/DONE`. The scratch reporter
+  now reads all `batch.err.iter*` files in both modes, with a `batch.err` fallback for a
+  non-resumed run. `py_compile` passed; partial mode verified 2,363 `.wins`/`[duel]` pairs
+  and 1,164 K8/K4 matched jobs without a coverage error; final mode still refuses the live
+  batch before `DONE`. A synthetic `DONE` with these incomplete iteration logs reaches the
+  final coverage check and correctly fails there, proving it no longer depends on a missing
+  merged log. The watcher PID **660966** remains live and will run this corrected strict
+  reporter at completion. No K choice follows from partial results.
