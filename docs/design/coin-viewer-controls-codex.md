@@ -145,3 +145,18 @@ terminal VERIFED/FAILED; READY delivered. On build success:4scenario fixtures,
 seed8counter102GREEN, focused and full client, strict all9Coinrefs; noqueueheld.
 CI49291718720 pending; background60s watcher required. H/S4 handoff16d6401f9f3
 pushed, ownverifiedtimer62438/62439 and standbycoverage; noBIGlaunch/queue.
+
+13:10 latest source validation: default Release mtg+mtg-analyze PASS. Immutable
+attempt4/mtg SHAa939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33.
+All4scenarios PASS; exact labels audited1/2/3,1/2/3/10,charged1/2/3/7,
+Efreetall1..512. Seed8 GREEN exact102luckonwire and recordedwin reproduced.
+Focused Thumb/Luck DOM PASS includingstop/undo/turn/source/role/unavailable/error.
+Full viewer client suite running; strict10Coinreplay follows. Source/test/tools
+unchanged. Userfinished10refs and explicitlyauthorizedovernight continuation,
+evaluationvsrefs and eventualCoinmulligan; CMC Burn/Donategenerationfallbackwhen
+otherworkrunsout. Readapplicablemulligan/analyze workflows. Baseline fallbackaudit
+reports documentedadmission/correctness forboth, but freshPGO/freeze andsettings/
+projection remain beforegeneration. No fallbackstage or source waiver.
+PRIMARYAPI confirmslastSaveS10localok,pushedtrue,errors[],persistentbackup/no warning;
+servercurrentlyhasnoenginechild, consistentwithfinishedsavedgame. Recheckagainbefore
+restart afterlanding. Protected10refsoriginalsremainintact.
