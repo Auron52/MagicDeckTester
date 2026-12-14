@@ -757,3 +757,25 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   both old and new traces for every moved Spirits game. `py_compile` passed. Its build and subsequent gates remain
   queued. At 10:16 M1 compiled 435/518 objects, the Telepathy agreement batch had 5/36 `.wins`, and the K run had
   K8 1191/1199, K4 270/1199, K1 0. The actual engine processes are live; partial counts are not verdicts.
+
+## 35. Codex continuation (2026-12-14 10:28 UTC)
+
+* **S0 CI passed:** run 49251263392 completed successfully. The 106-worktree reference scan from section 34 passed
+  at about 10:19 UTC. The primary checkout's unrelated `test/ref_bench.json` and text scratch files remain untouched.
+* **Utvara Hellkite's attack trigger is WIP, not landed.** `wip/duel-utvara-declare` at `007e18db7` moves the token
+  creation out of `ResolveCombatDamage` into both the executor and rollout's declare-attackers paths, before the
+  defender's AfterAttackers window. It keeps the separate next-turn firebreathing lethal projection honest. The new
+  `test_duel_wp10a.cpp` case exiles Utvara at that window and requires two tokens from Utvara plus Karrthus both
+  before and after the exile, with no duplicate at combat damage. `git diff --check` passed; build and focused test
+  are queued at `build/scratch/duel/utvara/{build,focused}.DONE`. The dependent `followup.sh` waits for the focused
+  gate, then runs all units, the 23-job goldfish/control identity set, and five Dragons duel replays with traces;
+  `verify.py` requires complete `.wins` and deterministic `[duel]` rows and saved traces for every moved duel.
+  Its markers are `unit.DONE`, `id/DONE`, `dragons/DONE`, and `verify.DONE`. The Python scripts compile, their
+  manifest precheck passes, and both shell scripts pass `bash -n`. Do not land until the gates pass and moved games
+  are audited. The 107-worktree reference scan passed after this worktree was added.
+* **Other gates still pending:** Telepathy's fresh K4 agreement has 7/36 `.wins`; its combined-tree build, the
+  Telepathy+viewer integration build, M1 BOC build/gate, S1 precheck, Drogskol build/gate, viewer seed-21/31 and CPU
+  replay, and the K-probe pilot remain in the small-job lane. The strict viewer verifier still reports only seed-11
+  passed. K A/B is incomplete: at 10:27 K8 had 1192/1199 and K4 276/1199; K1 has not started. The first 276 common
+  pairs are deck-biased and cannot decide K. Keep the full exact 1,199-per-arm report and broad K32 convergence
+  probe as the decision gates.
