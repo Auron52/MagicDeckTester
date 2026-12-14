@@ -245,3 +245,13 @@ landing or rebase shortcut is authorized.
 Session-close reference scanner was started at12:48, session42564; its result
 must be inspected and recorded before outgoing owner ends. Never revert, delete
 or move references. No reference files were touched by owner3.
+
+Final outgoing-owner verification at 12:54:36 UTC: the scanner completed with
+exit0 after scanning209 checkouts/worktrees: every untracked/modified reference
+is on origin or the autosave branch. No reference changes were made. Engine50197,
+chain35996, waiter35998 and owner timers30794/30795 were still alive. Latest
+committed3,153,240 KiB, swap0, host available16,487,940 KiB. Three libc games now
+match normal jemalloc receipts exactly: ns gi129, pay gi14 and smoke gi46. Only
+smoke gi24 remains; preserve the existing process and wait for normal completion.
+The live-source/immutable-binary pins above remain unchanged. All owner3 work is
+documentation or scratch diagnostics, with no source/GT/deck/reference edits.
