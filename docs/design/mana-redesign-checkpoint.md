@@ -1022,6 +1022,18 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   costs, **not** the causal cost of the composite fix versus frozen
   i137 or of Jumbo's 20→24 ms budget change. The serial matched
   CPU runners remain gated on the live long-tail and population jobs.
+- **Goblins budget probe is nonmonotonic (2026-12-14 ~23:01 UTC):**
+  exact candidate depth-7, two-arm seed 1526322 replays at 60, 80,
+  120 and 200 ms all exited 0 with eight matching CLI budget banners
+  and no FD. The 60 ms win/digest/unit controls match the third
+  population exactly (original T3/A T4). Original stays T3 at every
+  tested budget; A wins T3 at 80 ms, returns to T4 at 120 ms, then
+  wins T3 again at 200 ms. This one-seed nonmonotonicity is a
+  finite-budget search-choice effect, not evidence that a simple
+  Goblins budget increase safely fixes the +1 deck mean. All rows,
+  streams, manifest, report and SHA receipt are in
+  `bpcomp1057-depth-guard/goblins-budget-grid-complete/`.
+  No shared profile or default changed.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects

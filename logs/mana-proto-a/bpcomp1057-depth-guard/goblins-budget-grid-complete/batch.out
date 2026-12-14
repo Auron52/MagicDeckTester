@@ -1,0 +1,10 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__Goblins_fresh_c32_b200: played=1 avg=3.0000 digest=3c2030e99fbfde37 ms=2810 units=96501 cpu=2728
+trial__Goblins_fresh_c32_b200: played=1 avg=3.0000 digest=3c2030e99fbfde37 ms=3046 units=113672 cpu=2970
+old__Goblins_fresh_c32_b120: played=1 avg=3.0000 digest=3c2030e99fbfde37 ms=2606 units=96501 cpu=2541
+trial__Goblins_fresh_c32_b120: played=1 avg=4.0000 digest=b95f67a257af89bc ms=2838 units=108003 cpu=2765
+old__Goblins_fresh_c32_b80: played=1 avg=3.0000 digest=3c2030e99fbfde37 ms=3316 units=121211 cpu=3229
+trial__Goblins_fresh_c32_b80: played=1 avg=3.0000 digest=3c2030e99fbfde37 ms=3436 units=131058 cpu=3347
+old__Goblins_fresh_c32_b60: played=1 avg=3.0000 digest=3c2030e99fbfde37 ms=2881 units=103185 cpu=2806
+trial__Goblins_fresh_c32_b60: played=1 avg=4.0000 digest=b95f67a257af89bc ms=3211 units=109782 cpu=3128
+=== BATCH done (8 jobs, 8 games) ===

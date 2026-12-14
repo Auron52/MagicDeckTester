@@ -1,0 +1,28 @@
+box_lane: 22:59 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-goblins-budget-grid/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-goblins-budget-grid/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__Goblins_fresh_c32_b60 depth=7 budget=60ms source=value_play(depth)+cli(budget) provider=Goblins
+[play] old__Goblins_fresh_c32_b80 depth=7 budget=80ms source=value_play(depth)+cli(budget) provider=Goblins
+[play] old__Goblins_fresh_c32_b120 depth=7 budget=120ms source=value_play(depth)+cli(budget) provider=Goblins
+[play] old__Goblins_fresh_c32_b200 depth=7 budget=200ms source=value_play(depth)+cli(budget) provider=Goblins
+[play] trial__Goblins_fresh_c32_b60 depth=7 budget=60ms source=value_play(depth)+cli(budget) provider=Goblins
+[play] trial__Goblins_fresh_c32_b80 depth=7 budget=80ms source=value_play(depth)+cli(budget) provider=Goblins
+[play] trial__Goblins_fresh_c32_b120 depth=7 budget=120ms source=value_play(depth)+cli(budget) provider=Goblins
+[play] trial__Goblins_fresh_c32_b200 depth=7 budget=200ms source=value_play(depth)+cli(budget) provider=Goblins
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=old__Goblins_fresh_c32_b200 gi=0 seed=1526322 lever=0 binds=0 reads=147066 game_ns=2728284987 ggi=1526322 wt=3 fp=16849894623185560492 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=trial__Goblins_fresh_c32_b200 gi=0 seed=1526322 lever=2 binds=0 reads=232789 game_ns=2970265537 ggi=1526322 wt=3 fp=16849894623185560492 gate=43580/0/43580/0/27808/51023515 rgate=0/726/0/0/0/5/0/15041/0 tgate=0/13692436/0/0/0/297037/0/10848108/26185934 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=43580/15041/11539/690 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=61592/61592/61592 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=old__Goblins_fresh_c32_b120 gi=0 seed=1526322 lever=0 binds=0 reads=147066 game_ns=2541295209 ggi=1526322 wt=3 fp=16849894623185560492 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=trial__Goblins_fresh_c32_b120 gi=0 seed=1526322 lever=2 binds=11 reads=221665 game_ns=2765662101 ggi=1526322 wt=4 fp=8539551865692308024 gate=40985/0/40985/0/26889/36319617 rgate=0/0/0/0/0/0/0/14096/0 tgate=0/0/0/0/0/0/0/9359146/26960471 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=40985/14096/11008/0 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=57632/57632/57632 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=old__Goblins_fresh_c32_b80 gi=0 seed=1526322 lever=0 binds=189 reads=179341 game_ns=3229231917 ggi=1526322 wt=3 fp=16849894623185560492 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=trial__Goblins_fresh_c32_b80 gi=0 seed=1526322 lever=2 binds=187 reads=262724 game_ns=3347299936 ggi=1526322 wt=3 fp=16849894623185560492 gate=47737/0/47737/0/31158/42879241 rgate=0/1/0/0/0/0/0/16578/0 tgate=0/52601/0/0/0/0/0/11444448/31382192 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=47737/16578/12997/44 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=67153/67153/67153 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=old__Goblins_fresh_c32_b60 gi=0 seed=1526322 lever=0 binds=187 reads=159383 game_ns=2806110989 ggi=1526322 wt=3 fp=16849894623185560492 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=trial__Goblins_fresh_c32_b60 gi=0 seed=1526322 lever=2 binds=193 reads=224972 game_ns=3127996508 ggi=1526322 wt=4 fp=8539551865692308024 gate=39321/0/39321/0/25795/35858029 rgate=0/0/0/0/0/0/0/13526/0 tgate=0/0/0/0/0/0/0/9326417/26531612 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=39321/13526/11062/0 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=54726/54726/54726 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/28M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=3 nowin_stores=229 widened=8 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=1226 stores=474 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=108 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=24 hits=0 win_hits=0 stores=0 full_refusals=0
+[enum-memo] hits=288 misses=3575 clears=0
+[solve-memo] hits=1048 misses=1768 clears=0
+[m2-search-memo] hits=332 misses=448 clears=0
