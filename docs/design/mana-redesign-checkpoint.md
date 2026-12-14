@@ -400,6 +400,15 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   with the same digest (A spends 1,609,757 units vs original 1,512,330). The latter A replay
   took 2,148,589 ms wall / 1,971,609 ms thread CPU, so it is expensive but completed normally.
   This closes all known later games in fresh1055; the two Hinata jobs are still pending.
+- **Preliminary bpcomp1057 quality finding (2026-12-14 03:38 UTC):** candidate `mtg-bpc1`
+  SHA `7b9a54c5571f1154517ce05ada0b71111dcadb6e6f4ee8af71eaf4459f356cc0` is still
+  running its q1 sample. The completed Gods seed 1519162 changes **both original and A** from
+  T7 on i137 (`fresh1049`) to T8 on bpc1 (`bpcomp1057/q1`); each candidate arm records 437
+  composite compound-slot hand-outs and spends 79,930 units vs 57,019 on i137. The old/trial
+  Gods c16 manifest jobs are identical in their JSON fields across those runs. This is a
+  candidate quality regression
+  against the frozen baseline and must be explained or fixed before cherry-picking; it does
+  not affect the A-vs-original paired difference on that seed. The q1 sample is incomplete.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation
