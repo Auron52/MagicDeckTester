@@ -45,3 +45,30 @@ cache is incorrect or that disabling it is a safe production change.
 The candidate remains on hold. A repair needs to retain EDF's recovered
 composite line and the original Gods T7 result at its shipped 20 ms setting,
 then pass a broad held-out quality and CPU check.
+
+## Deferred-pass selection trace
+
+Candidate commit `3c5154c32` adds another print-only line under the same
+`MTG_P17_LEDGER` flag, at `DevSeqDeferredP2` selection. It records the first
+pass's forecast, the held line and committed depth, the second pass's forecast
+and depth, and whether the second pass replaces the held line. The Release
+binary is `S8/bpcomp1057/mtg-bpc1-p17cd`, SHA-256
+`fea5513a881dc0ec1842b13d2887d10d005666d862231b05fddcdbac092b1ac0`,
+source tree `6f3b3750aeaf200d27f25b7b90a10dd695c0be79`. Four more matched
+Gods jobs, default and decision-cache-isolated off/on, reproduce the same
+outcomes, digests and units as the corresponding table above. Their complete
+receipts are in `cd-trace/`.
+
+In both lever-on jobs the turn-3 deferred pass logs:
+
+`[p17-cd] T3 first=7 held=7/c4 second=6/c3 take=1`
+
+At T3, depth 4's searched horizon ends at T6, so its T7 forecast is
+unverified; depth 3's horizon ends at T5, so its T6 forecast is also
+unverified. The deferred pass chooses the *shallower* T6 forecast because it
+is earlier than the first pass's T7 forecast. The actual lever-on game wins
+T8. The lever-off game retains T7. This identifies the immediate selection
+mechanism behind the Gods regression without proving that the second-pass
+line is intrinsically bad in other states. A repair must price or compare
+these forecasts without suppressing the EDF composite line, then remeasure
+play quality and CPU across the held-out population.

@@ -155,6 +155,12 @@ makes H4 cost 16,042 units in both arms, but the candidate-on run still spends
 on a later deferred pass and commits depth 3 rather than 4. This narrows the
 cost lead to cache history and search scheduling; it does not prove a safe
 cache or pruning change.
+A follow-up [deferred-pass trace](../../logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/p17-handouts/report.md)
+pinpoints the candidate's turn-3 selection: it replaces a held T7 forecast
+from depth 4 with a T6 forecast from depth 3, and the game ultimately wins
+T8. Both forecasts are beyond their respective searched horizons. This is
+a specific target for comparable-depth repricing, not a validated fix; the
+candidate remains on hold.
 
 ## CPU and decision path
 

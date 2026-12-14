@@ -585,6 +585,15 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   cache-history and scheduling diagnosis, not a safe default or pruning
   rule. Full report/receipts:
   `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/p17-handouts/`.
+  Follow-up candidate commit `3c5154c32` adds print-only deferred-pass
+  selection trace (binary SHA `fea5513a881dc0ec1842b13d2887d10d005666d862231b05fddcdbac092b1ac0`,
+  source tree `6f3b3750aeaf200d27f25b7b90a10dd695c0be79`). Four paired
+  default/cache-isolated control outcomes and units remain exact. In both
+  lever-on jobs, T3 `cd_finish` records `first=7 held=7/c4 second=6/c3
+  take=1`: the shallower, beyond-horizon T6 forecast replaces the held
+  beyond-horizon T7 forecast, after which actual play wins T8. The immediate
+  selection mechanism is identified; a comparable-depth repricing or other
+  quality-preserving repair remains untested. Receipts in `p17-handouts/cd-trace/`.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains

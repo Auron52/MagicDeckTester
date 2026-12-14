@@ -8,15 +8,19 @@ import subprocess
 main = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
 candidate = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-fd')
 s8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
-binary = s8 / 'bpcomp1057/mtg-bpc1-p17h'
+cd_trace = os.environ.get('P17_CD_TRACE') == '1'
+binary = s8 / ('bpcomp1057/mtg-bpc1-p17cd' if cd_trace else 'bpcomp1057/mtg-bpc1-p17h')
 isolate = os.environ.get('P17_HANDOUT_ISOLATE') == '1'
-out = s8 / ('bpcomp1057-p17handouts-isolate-1062' if isolate else 'bpcomp1057-p17handouts-1062')
+run_name = 'bpcomp1057-p17cd-1063' if cd_trace else 'bpcomp1057-p17handouts-1062'
+if isolate:
+    run_name = run_name.replace('-106', '-isolate-106')
+out = s8 / run_name
 out.mkdir(exist_ok=False)
 sha = hashlib.sha256(binary.read_bytes()).hexdigest()
-assert sha == 'ee2d41ca02408779af9e5fae82031628fd21fd67acc0fd051345ee75ec05d30c'
-assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=candidate, text=True).strip().startswith('f48cb46d1')
-source = subprocess.check_output(['git', 'rev-parse', 'HEAD:src'], cwd=candidate, text=True).strip()
-assert source == '27bea7356560f785a129c6887bb02d3722b06b97'
+assert sha == ('fea5513a881dc0ec1842b13d2887d10d005666d862231b05fddcdbac092b1ac0' if cd_trace else 'ee2d41ca02408779af9e5fae82031628fd21fd67acc0fd051345ee75ec05d30c')
+commit = '3c5154c32' if cd_trace else 'f48cb46d1'
+source = subprocess.check_output(['git', 'rev-parse', commit + ':src'], cwd=candidate, text=True).strip()
+assert source == ('6f3b3750aeaf200d27f25b7b90a10dd695c0be79' if cd_trace else '27bea7356560f785a129c6887bb02d3722b06b97')
 template = json.loads((main / 'logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/p17/on20/manifest.json').read_text())
 assert len(template['jobs']) == 1
 job = template['jobs'][0]
@@ -27,7 +31,7 @@ for lever in (0, 1):
     d.mkdir()
     (d / 'manifest.json').write_text(json.dumps(template, indent=2) + '\n')
     meta = {'status': 'RUNNING', 'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            'binary_sha256': sha, 'source_tree': source, 'candidate_commit': 'f48cb46d1',
+            'binary_sha256': sha, 'source_tree': source, 'candidate_commit': commit,
             'lever': lever, 'isolate_decision_caches': isolate,
             'scope': 'Gods 1519162 P17 per-pass breakpoint handout diagnostic'}
     (d / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n')
