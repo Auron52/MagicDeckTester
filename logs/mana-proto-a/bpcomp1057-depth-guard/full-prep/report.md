@@ -5,6 +5,10 @@ The next candidate quality/CPU sample is prepared at
 manifest plus metadata. **No engine game has run for this population.** The
 live fresh1059 Alchemist depth-8 recovery occupies the big-run slot; the
 guard-on q1 comparison must complete and be reviewed first.
+The q1 launcher has `--preflight`: it checks the candidate pins and refuses
+to start while the Alchemist run is live, or while an owed profiled retry is
+absent or active. The live preflight returned `launch_allowed:false`; a
+normal invocation refused before creating any output directory.
 
 - Candidate source: `65b01c460907d8097e881b4e9a3efae545d79f9c`,
   `HEAD:src` tree `949c0e3d77b59231a04f6c6305b34a6a76b31b12` in the

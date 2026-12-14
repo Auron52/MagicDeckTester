@@ -4,6 +4,7 @@ Use after the fresh1059 Alchemist depth-8 recovery run releases the big-run slot
 """
 
 from pathlib import Path
+import argparse
 import datetime
 import hashlib
 import json
@@ -15,7 +16,9 @@ candidate = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-fd'
 s8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
 binary = s8 / 'bpcomp1057/mtg-bpc1-dg'
 out = s8 / 'bpcomp1057-dg-q1-1065'
-out.mkdir(exist_ok=False)
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--preflight', action='store_true', help='check pins and run-slot readiness without creating output')
+args = parser.parse_args()
 sha = hashlib.sha256(binary.read_bytes()).hexdigest()
 assert sha == 'bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4'
 source = subprocess.check_output(['git', 'rev-parse', '65b01c460:src'], cwd=candidate, text=True).strip()
@@ -24,6 +27,24 @@ manifest_bytes = (main / 'logs/mana-proto-a/bpcomp1057-q1/manifest.json').read_b
 assert hashlib.sha256(manifest_bytes).hexdigest() == '30ee35a5128312f92be8109ce9688d982c93254588c645c6f333c59655248523'
 manifest = json.loads(manifest_bytes)
 assert len(manifest['jobs']) == 880 and sum(j['games'] for j in manifest['jobs']) == 8800
+aa = json.loads((s8 / 'recover1019-f1059b-trial30/meta.json').read_text())
+assert aa['status'] in ('RUNNING', 'COMPLETE', 'FAILED')
+first = 'trial__AccomplishedAlchemist_1523401_d8b0'
+profile = s8 / 'recover1019-f1059b-profile36-1523401/meta.json'
+profile_status = json.loads(profile.read_text())['status'] if profile.exists() else None
+if profile_status is not None:
+    assert profile_status in ('RUNNING', 'COMPLETE', 'FAILED')
+needs_profile = aa['status'] != 'RUNNING' and first not in aa.get('results', {})
+allowed = (aa['status'] != 'RUNNING' and (not needs_profile or profile_status in ('COMPLETE', 'FAILED'))
+           and not out.exists())
+print(json.dumps({'launch_allowed': allowed, 'aa_status': aa['status'],
+                  'aa_first_seed_complete': first in aa.get('results', {}),
+                  'profile_status': profile_status, 'output': str(out)}), flush=True)
+if args.preflight:
+    raise SystemExit(0)
+if not allowed:
+    raise SystemExit('Refusing q1: recovery/profile run is active or owed, or output exists')
+out.mkdir(exist_ok=False)
 (out / 'manifest.json').write_bytes(manifest_bytes)
 meta = {'status': 'RUNNING', 'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
         'binary_sha256': sha, 'source_tree': source, 'candidate_commit': '65b01c460',
