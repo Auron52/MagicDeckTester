@@ -35,8 +35,12 @@ The first decision bills 2,293,103 units to `dead_cross` (96%); seed 8's T5 bill
 449,912 units there (99.94%). Seed 2's large emitted list with zero scored candidates
 is the other mode: enumeration outside the useful scoring prefix. Census wall is
 instrumented, single-threaded, and contended with other work; it is not the suite
-cost-gate measurement. The direct pooled Triple/Hinata cost batch and lazy-candidate
-VERIFY remain inherited queued/running stages. No provisional suite rows were added.
+cost-gate measurement. The direct pooled Triple/Hinata cost batch started at
+02:15:51 UTC. Lazy-candidate VERIFY completed rc=0 immediately before it:
+seed 1 gi3 d5 b20 wins T8; 81,455 lists / 21,425,557 entries checked,
+`MISMATCH=0`. It took 19:05 wall and 12,647,168 KiB peak RSS with full diagnostic
+materialization; those diagnostic costs are not the production cost gate.
+No provisional suite rows were added.
 
 Next: finish the one-block attribution, inspect lazy VERIFY and the pooled cost gate,
 then remove demonstrated redundant work while preserving unlimited completeness.
@@ -54,7 +58,9 @@ board equality includes phase/step, stack order, pools, physical card origins,
 permissions, and all other state. Hashes would select buckets, never decide equality.
 
 The initial scope must exclude every legacy fan axis (including multi-choice echo),
-because those probes carry receipts outside `GameState`. It must also require a
+and every inherited outer boundary/response probe: an inactive axis can leave its
+parent's probe installed during nested search. Those probes carry receipts outside
+`GameState`. It must also require a
 valid first uncovered offer with cursor equal to script length, and one of the two
 audited continuation sites: cleanup priority or own upkeep priority. The cleanup
 site has no outstanding local snapshot consumed after priority; the own-upkeep site

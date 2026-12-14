@@ -3,15 +3,38 @@
 ## Active Codex takeover (2026-12-14)
 
 Objective remains completion of all three threads and their verification before one integrated landing.
-Codex `/root` owns Triple Triad and coordination; `/root/orchard_hinata_stuffy` owns only
+Codex `/root` owns Triple Triad and coordination; `/root/orchard_hinata_stuffy_2` owns only
 `orchard-recover-claude`; `/root/orchard_creature_giving` owns only `cg-orchard-claude`.
 Do not edit those workers' files from the coordinating worktree. PRIMARY remains untouched.
 The concrete Codex goal is active. `/root/continuity_backup` verified repository access and
-acknowledged standby coverage for all three owners. Root's live yielded timer (exec cell 7)
+acknowledged standby coverage for all three owners. Root's live yielded timer (exec cell 105,
+rearmed and verified at 02:24:24 UTC; prior timer cell 7 terminated)
 checks status every 30 minutes and separately notifies every two hours; the standby has its
 own verified 30-minute timer. These timers require an active host session. No exposed tool
 can create an automation to wake a closed conversation, so closed-session continuation is
 unavailable; the owners must keep their turns active through completion.
+Cross-cell `store`/`load` did not retain values in this host check; use recorded
+cell/session IDs, and terminate the timer via `functions.wait` when work is complete.
+
+H/S ownership transferred from the first worker at pushed `2fdece07e`, with full
+`logs/orchard-recover/handoff11-codex.md`. Interrupting that relinquished actor also
+closed its tool-owned foreground queued shells (both still WAITING) and scanner;
+no running simulation/build was lost. Replacement owner audited missing PIDs and
+restored exactly those queues with independent process sessions: held-out launcher
+PID 3974924, build launcher PID 3974925 (`PPID=1`, SID/PGID each equals PID), same
+scripts and frozen source `ef726cc59`. Its takeover checkpoint is `80c29262e`.
+Use its ledger for current markers and completion waiters.
+
+Actual interruption-survival probe passed: standby launched PID 3975178 using
+`subprocess.Popen(start_new_session=True, stdin=DEVNULL, stdout/stderr=file)`;
+root interrupted the standby, verified the child remained alive as its own session,
+and verified its DONE file after 45 seconds. Probe evidence:
+`build/scratch/claude-triple-fold/rb/standby-handoff-probe/`. Standby resumed,
+verified new timer cell 41, and reacknowledged all three owners. Future long jobs
+must use this independently running process pattern with file output/status and
+live PID/completion watchers. Existing attached CG jobs must keep their owner
+active until they finish. This proves agent-interruption survival, not closed-host
+wakeup or autonomous continuation after the host closes.
 
 Initial process audit: Triple `ctl7` PID 3920835, `vlazy7` PID 3930539 and `cost7` PID 3931541
 are alive, still queued on the shared big-process lock. No duplicate runs launched.
@@ -48,8 +71,15 @@ UNAPPLIED native boundary exact-offer fold prototype is at
 `build/scratch/claude-triple-fold/rb/codex-native-priority-fold-prototype.txt`.
 Its proof scope and required tests are recorded in `analysis-Triple Triad.md`;
 do not mistake the prototype for an implemented or verified optimization.
-Lazy VERIFY has passed 12,289 append comparisons without a mismatch so far.
-Reference-safety scanner is active (session 92576, completion waiter exec cell 71).
+Lazy VERIFY completed rc=0 at 02:15:51 UTC: 81,455 lists / 21,425,557 entries,
+zero mismatches, seed 1 gi3 d5 b20 wins T8. The direct pooled Triple/Hinata cost
+batch started at that instant; `rb/cost7/{out,err,w}` are now live.
+Its immutable `mtg-Gp --batch rb/cost7/manifest.json --threads 12` process is
+PID 3962919 (parent time PID 3962915, inherited launcher PID 3931541).
+Completion remains `COST7_DONE` in `rb/bisect.log`, with root waiter exec cell 11.
+Reference-safety scanner completed rc=0 across all 209 checkouts/worktrees
+(session 92576, completion waiter exec cell 71): every untracked/modified reference
+is protected on origin or the autosave branch. No cleanup or deletion performed.
 
 Worker milestones: CG's frozen CGF17 residual set recovered all 17 slower games
 at d8 b0 (tracked proof commit `b749008d4` in its own worktree). CG's isolated
