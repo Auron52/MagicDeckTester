@@ -165,6 +165,16 @@ the chain completes. H/S has placed its queued build behind an explicit source
 hold while both Orchard owners repair speculative-proof isolation; its gate
 releases the shared lock while waiting. That old fold proof is not final evidence.
 
+At 03:19:55 UTC CG resumed the SAME ninja PID 3954270 using CONT after two
+high-headroom checks (14.25/14.78 GiB available). Source, wrappers, worker count,
+and settings are unchanged. Cost7 remains active; its d5/s3003 gi24 completed
+unwon after 2,922,127 ms and 11,047,340 units. Its RSS fell to about 1.18 GiB,
+releasing the memory pressure; no pooled aggregate row has completed yet.
+Root is clean/pushed at `21f5259d7`; lazy run-order code is the separate
+`1dee2d589` commit. H/S's current live continuity checkpoint is
+`logs/orchard-recover/handoff12-codex.md` at `336ebc59e`; it owns implementing
+the common conservative proof repair while CG's attached build remains frozen.
+
 Read-only attribution confirms s8's 139 probe roots are London-bottoming trial
 games, chiefly the 21 candidate pairs for a five-card keep, not repeated real
 decisions. Default keep policy itself is static; absent-profile bottoming trials
