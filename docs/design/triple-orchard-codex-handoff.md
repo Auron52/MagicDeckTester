@@ -1,26 +1,32 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~06:10 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~06:25 UTC)
 
 ## Active Codex takeover (2026-12-14)
 
 Objective remains completion of all three threads and their verification before one integrated landing.
 
-**Current snapshot (06:10 UTC; supersedes older running-stage descriptions below):**
+**Current snapshot (06:25 UTC; supersedes older running-stage descriptions below):**
 
 | Thread/stage | Current evidence and next action |
 |---|---|
 | Root native fold | Official focused 85 cases / 4514 assertions and full 5194 cases / 3,879,800 assertions PASS; build/source freeze ended. Native fold remains default ON, with broader quality/cost gates pending. |
 | Exact lazy run ordering | All 3 arms / all 5 games exact wins, digests and units; 2 lists / 5,616,716 entries verified, mismatch 0. Diagnostic ON 804.9 s vs OFF 754.1 s, so no gain demonstrated; default remains OFF. Launcher4042047/waiter420 ended. |
-| Small lane | CG unlimited/class diagnostic4078022 owns slot2; root suffix trace4078570 follows, waiter558. H/S unit build owns slot1; inherited H/S d8 owns slots3/4. |
+| Small lane | Root fresh manual sampler4080640 completed normally at its5-sample bound; inherited H/S d8 owns slots3/4. Root official v4 build/test4084529 admitted06:25,1slot/cap6, waiterexec590/shell55378. CG print-only literal-Plan diagnostic being prepared; no combined landing yet. |
 | Root native paired | COMPLETE06:01: all3 arms/all4 games exact wins/digests/units; strict independent24-file audit PASS, no slower case. Launcher4048435/Python4065667/waiter446 ended normally. Guard4070556 completed32 eligible/short-suffix offers; deeper suffix trace4078570 queued. Same-root census crossings fall ON in all4 despite equal total units. |
-| Hard cost case | `rb/codex-hard-tail-diagnostic.py` prepared only; requires both component paired gates. Do not claim a pooled cost verdict from it. |
+| Hard cost case | All5 fresh samples of physical seed2005/global gi3 show ScoreAfterCurrentCombat → BoundaryFan::Cross → native upkeep expansion, within declared-attack continuation during London bottom. Shared scorer lacked billing for adaptive incomplete prefixes. Root finite-budget fix/tests staged, official v4 build4084529 running. |
 | Pooled cost/attribution | Inherited cost7 engine3962919 remains live, 12 workers, healthy memory, no complete aggregate yet. Original root comparator3951161 remains queued on BIG. |
 | Browser/protocol | Independent real engine protocol PASS rc0. JSDOM remains unverified because pinned dependency downloads time out; lockfile unchanged. No viewer server started. |
-| Other owners | H/S unit build349/410, corrected RFX TU compiled; focused/full pending, source407 frozen. CG20 fresh census complete: g12d3+d5 hit2M cap, g5 completes sameT5 at3.012x units; branch target UNMET. Worker unlimited/class diagnostic4078022 running; ledgers authoritative. |
+| Other owners | H/S official build410/410 PASS; focused7/8PASS with old Greedy Soulfire partial-prefix mismatch under investigation, full not yet run. CG unlimited/class4078022 completed both g12 cases T4, but units5.316x/4.892x MAIN; target UNMET. Full-Plan literal witness diagnostic authorized, no semantic normalization. Worker ledgers authoritative. |
 | Continuity/safety | Root timer actually fired05:56:29 and separate TWO_HOUR_CHECK06:00:29; root checked ownership/progress on both, all4 agents active, goal ACTIVE. Reference scan completed rc0 over 208 worktrees/checkouts; all references protected. Closed-host wake remains unavailable. |
 
 
 
 
+
+**Hard-tail profile and finite-budget fix (06:25 UTC):** launcher4080640/GDB4080653/inferior4080664 completed at5 manually requested samples; waiter exec565. Each sample is in the same shared combat scorer's native boundary fan (top: Action equality, CollectActions, or CollectUpkeepResponses). Evidence `rb/hard-tail-manual-sampler/{trace.log,summary.json,manual-requests.jsonl}`. Fresh immutable enginev3, d5/b20, seed2005/gi3, runorder0/nativefold1, one worker/cap6, unique heartbeat, no inherited attach/cancel or timeout. Exact GDB SHA `3b95bfc81a3ab7034893b0476805edb1be38d5213d92e0b7937efe6052964400`; SIGINT intercepted by GDB and never delivered to engine. This is profiling, not a game/cost verdict.
+
+Root staged only `src/ai/TurnSolver.cpp` and `test/unit/test_triad_permissions.cpp`: ScoreAfterCurrentCombat now meters native NeedChoice/rejected crossings through existing finite-only DeadCrossMeter and publishes g_fs_trunc_events on bind before outer callers can commit a partial score. No unlimited pruning or shallow soft-limit override. New test calls the real shared scorer with null/unlimited, finite1 and inherited hard2 under shallow allowance; not yet built. Wrapper `rb/codex-validate-nativefold-v4.py` pins source `f271588e36af9255590cb001bc49e40086e1f147ce090f9db270dfde4dd0f87b` and fixture `2db64d4127d55ffbf9794786936ccb6046ecaf1821aef140ed26ec79e76eedc9`, builds officially then saves immutable engine/tests and runs focused/full. Source freeze applies through those checks. Launcher4084529 admitted06:25, completion waiterexec590/shell55378 verified. Root STATUS_CHECK actually fired06:25:28.959468Z and ownership/process/memory checks were recorded; next06:54:29, separate2h08:00:29. No other owners' files touched. Further native-capable fallback/KillOnly fan gaps are reviewed separately; not part of this first fix.
+
+Deeper accepted-suffix trace4078570/waiter558 completed rc0:32 meaningful suffixes,14 duplicate hits,14 full-board comparisons,84 exact-prefix and23 ordered-offer comparisons;18 First=true. Suffix lengths2/3/4/5=1/5/14/12, earlier prefix6 throughout. `rb/real-suffix-diagnostic/summary.json` proves the production fold is exercised, not its global hit rate or pooled cost.
 
 **Activation/work checkpoint (06:10 UTC):** guard4070556/waiter512 ended rc0.
 All32 early offers pass the fold context guard, but29 have cursor0 and3 cursor1;

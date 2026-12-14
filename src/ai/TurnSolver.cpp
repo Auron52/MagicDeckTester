@@ -135156,17 +135156,34 @@ static int ScoreAfterCurrentCombat(GameState state, CombatContinuationPosition p
     if (SelfHasLost(state)) { return max_turns + 1; }
     int win = max_turns + 1;
     BoundaryFan fan(state,true);
+    DeadCrossMeter upkeep_meter(budget,fan);
     while (fan.Next())
     {
         GameState tail = state;
         fan.Stamp(tail);
         const bool crossed = fan.Cross(tail);
+        // Adaptive prefixes stop before SimulateToEnd can charge them. This
+        // host also runs inside declaration-response scoring, whose caller
+        // cannot notice a spent budget until this entire fan returns.
+        if (fan.UpkeepIncomplete() || fan.UpkeepRejected())
+        {
+            if (upkeep_meter.Dead()) { ++g_fs_trunc_events; break; }
+            continue;
+        }
         if (OpponentHasLost(tail)) { win = std::min(win,tail.turn_number); continue; }
         if (!crossed) { continue; }
         ExpireStagedCards(tail);
         win = std::min(win,SimulateToEnd(std::move(tail),sub,max_turns,budget,cutoff,second_main,tt));
     }
     return win;
+}
+
+std::pair<int,bool> NativeCombatContinuationScoreForTest(const GameState& state, SearchBudget* budget)
+{
+    const auto before = g_fs_trunc_events;
+    const int win = ScoreAfterCurrentCombat(state,CombatContinuationPosition::AfterSecondMainExtra,
+        {},0,state.turn_number,budget,false,nullptr,state.turn_number + 1);
+    return {win,g_fs_trunc_events != before};
 }
 
 UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameState& state,
