@@ -21,7 +21,10 @@ whole-session normal0/frozen postchecks passed. Peak committed memory1,939,447,8
 bytes; no guard fired. Full receipt and actual arm table are preserved in the
 [companion JSON](cmc-mulligan-generation-20261214-codex.json).
 
-Next command (explicit separate phase):
+Current scout launched after measured-contract commit/push0402b3ecb:
+
+driver185272/child185328, completion710/session24687 READY+PID delivered.
+The explicit separate phase command is:
 `python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/run.py 'CMC Burn' scout --launch`.
 Inspect the actual recommend projection and slow cells before launching canonical
 `bash scripts/mullgen.sh run 'decks/CMC Burn' fast`. Preserve the discovery cache

@@ -1,36 +1,36 @@
-## PGO complete; CMC artifact settings active — 2026-12-14 16:41 UTC
+## CMC settings complete; scout active — 2026-12-14 16:46 UTC
 
-Root goal ACTIVE; current turn retained. Official fallback PGO R4 completed
-normally at16:38:23: `COMPLETE_FROZEN_PGO`, rc0, source
-`c9aec00fb0c0af967049a904d9ab6256edc08f6b`, test
-`0d3eef11ffbac83c515f868f3af1ec8789eb1d2a`, verified normal96-game CMC/Donate
-training and installed SRC_TREE/TRAINED_ON. Immutable binary SHA256:
-mtg `bdcd708a26b406decc2b56d05bb268a9baf969fcb6a0add9a059de582668ef06`;
-analyzer `f07af21732b4a399516f6d1bca45704ce5ae2bb18f12afebaae82a3621f7aff9`.
-Whole-session peak3595227136bytes, no guard. Receipt and immutable copies in
-`build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r4-fallback-big/`;
-completion662 drained. This is build readiness, not artifact/adoption evidence.
+Root goal ACTIVE/current turn retained. Fallback PGO R4 normal0 at16:38:23,
+sourcec9/test0d3, immutable mtg bdcd708a26b406decc2b56d05bb268a9baf969fcb6a0add9a059de582668ef06
+and analyzer f07af21732b4a399516f6d1bca45704ce5ae2bb18f12afebaae82a3621f7aff9;
+verified SRC_TREE/TRAINED_ON and normal96-game training. Full receipts preserved.
 
-Immediately launched the prepared current artifact R2 settings phase:
-`python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/run.py 'CMC Burn' settings --launch`.
-Driver183799 / childSID183855 start71720450; actual ALONE admission16:40:33,
-32availablecores, own14GiB/host4GiB/SwapFree10GiB guard. Frozen wrapper SHA
-514e70151d1f2007d96be4565d64aac4241740dc56e1ccf590a9ba16f07e05dd.
-Outputs `build/scratch/codex-artifacts-20261214-r2/CMC_Burn/settings/{receipt.json,phase.log}`.
-Actualcompletion cell693/session38793 READY and CHILD_READY notifications delivered.
-No other engine may run beside this phase. Source/test/scripts frozen; ONLY three
-measured generation keys may change in baseline profile. No value sidecar.
+CMC settings R2 COMPLETE_SETTINGS normal0 at16:43:59, source/test/scripts/card/
+list/binaries frozen. Actual48openers/R24 selected d1/b3, rawrho0.9879/reference
+noiseceiling0.9728/adjustedfidelity1.0000,1392vs8266units(0.168x); discoveredK24.
+Only3generationkeys changed. Measured contract+fullreceipt/table committed and
+pushed `0402b3ecb` in Coin checkout, docs/design/cmc-mulligan-generation-20261214-codex.{md,json}.
+Settingscompletion693 drained0, no value sidecar/table/adoption claim.
 
-Next: actual normal settings terminal → inspect measured contract/K and fidelity,
-commit/push measured contract and evidence → explicitly launch separate ALONE
-scout → inspect projection/slow cells → canonicalfast generation and hard A/B,
-artifact and per-game GT adoption review. Donate follows as warranted. Coin full8
-R5 remains prepared/unlaunched; Coin overnight/5c2 and broader admission remain.
-H/S retired3012d276d, independentqualityFAIL/incompleteproofs; no restart. Combined
-boundedgameplayR1 resource stop preserved; no automatic retry. Currentbroad and
-combined exactcodehead CIs SUCCESS. PRIMARY viewer110960/8081 HTTP200/refclean at
-16:35; protected untracked files untouched. Root timer4019788/observer644 plus
-separate2h and sharedCodexbackup4095203/173777 cover work; no closed-host guarantee.
+Current sole ALONE stage:
+`python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/run.py 'CMC Burn' scout --launch`.
+WrapperSHA514e70151d1f2007d96be4565d64aac4241740dc56e1ccf590a9ba16f07e05dd,
+driver185272/childSID185328, completion710/session24687 actualREADY+PID delivered.
+Outputs codex-artifacts-20261214-r2/CMC_Burn/scout/{receipt.json,phase.log}.
+Actualsettings d1/b3/discoveryd5b20/H8, rolloutdigest1ccde37a901d8f0c. Discovery
+cachefingerprint miss caused normal rediscovery, active69% at60s; no failure or
+projection yet. Own14GiB/host4GiB/SwapFree10 guard; no otherengine permitted.
+
+Next actual normal scout/K/projection/slowcell review → explicitly canonicalfast
+`python3 <samewrapper> 'CMC Burn' generate --launch`; inspect hard A/Bs/artifacts
+and attribute every changed tier game before deliberate GT acceptance/adoption.
+Donate follows as warranted; Coin corrected8R5/overnight/5c2 remain unlaunched.
+H/S retired3012d276d/qualityFAIL/incompleteproofs; no revival. Combined504R1 resource
+stop preserved/no automaticretry. Currentbroad+combinedcodeCI SUCCESS. PRIMARY
+viewer110960/8081 HTTP200/refclean16:42; protecteduntrackedfiles untouched.
+Roottimer4019788/verifiedobserver644 next17:03:28/separate2h18:00:28; sharedCodex
+backup4095203/173777/cell39 next16:48:57/separate17:07. No closed-host guarantee.
+Root owns launches and docs; other-agent source/GT/PRIMARYrefs remain untouched.
 
 ## PGO phase transition — 2026-12-14 16:24 UTC
 
