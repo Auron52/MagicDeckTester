@@ -616,6 +616,16 @@ json AllScalarsOf(const GameState& g)
     }
     return p;
 }
+// The in-process NC model drops the active side's private plan pins before the
+// responder searches it. A public export must do the same before serialising
+// scalars: copying those pins to the other process leaks choices made from the
+// hidden hand and gives the split responder a different state from NcModelOf.
+json PublicScalarsOf(const GameState& g)
+{
+    GameState public_state = g;
+    ClearPrivatePins(public_state);
+    return AllScalarsOf(public_state);
+}
 // The active side's hand stamps contain private card numbers. Send only the
 // identities already public and the number of hidden entries. This is the same
 // partition used by NcPublicHandStamps when an in-process model is sampled.
@@ -936,7 +946,7 @@ json ExportJsonOf(const Side& s, bool reveal_hand)
     for (const Player& p : s.st.players)
     { if (p.pending_miracle_card_number != 0) { throw wire::ProtocolGap("public export during a pending Miracle"); } }
     json j = wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe, reveal_hand));
-    json scalars = AllScalarsOf(s.st);
+    json scalars = PublicScalarsOf(s.st);
     // The responder's NC knowledge setting can differ from the active side's.
     // Both summaries contain only public identities and hidden-entry counts;
     // the responder selects the variant used by its own determinisation.
