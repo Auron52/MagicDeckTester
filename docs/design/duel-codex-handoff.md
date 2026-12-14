@@ -913,3 +913,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `<none>` sample passed. The broad PGO probe remains unrun until the full K4 source arm completes.
 * At 11:58 the S1 precheck Release build was 92/516, K A/B had K8 1197/1199, K4 435/1199, K1 0. No landing
   gate had completed. The 109-worktree reference scan from the previous pass passed; no worktree was added here.
+
+## 46. Codex continuation (2026-12-14 12:00 UTC)
+
+* The broad K plan now includes **five distinct real K4 games per deck at local turns 1-5**, rather than only turns
+  2-5. Turn 1 adds an early main-phase point after the pilot's turn-3 Anti-Lifegain point proved forced `<none>`;
+  the later turns remain represented. `wip/duel-kprobe` is pushed at `f7ac4dc3d`. `py_compile` and `git diff --check`
+  passed; a partial-plan diagnostic at 437/1199 K4 completions selected 40 distinct games, five turns each on 8/20
+  currently eligible decks. The final plan still refuses to select from incomplete K4 results. The broad probe and
+  PGO build have not begun, and the extra turn-one arm increases its eventual run size to 100 states / 400 arms.
+* A follow-up review of the Force-survival WIP should check the Phantasmal Image sacrifice path: it can move a
+  target before `ResolveDestroyUpToArtEnch` records departed numbers. Confirm whether its dies path can return the
+  same card number before that record, and report such a departure explicitly if so. This is a review item, not a
+  passed gate. At 12:00 the S1 precheck build was 107/516 and Telepathy agreement had 16/36 `.wins`.
