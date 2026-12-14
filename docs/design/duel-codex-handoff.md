@@ -686,3 +686,33 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   stayed live, with no final gate marker. During the watch S0 advanced from 55 to 57/63 census duels, K8 from 1139 to
   1150/1199, and M1 compiled to 143/518 objects. The small-job lane remains full with S0 and M1; Telepathy's fresh
   agreement and viewer/integration diagnostics are queued. No process was restarted or displaced.
+
+## 32. Codex continuation (2026-12-14 09:28 UTC)
+
+* **WP-S0 landed** on `feature/control-mode` at `4c3324af9`, after its complete gate passed: 4694/4694 units,
+  23/23 goldfish/control identity jobs, 63/63 duel `.wins` and `[duel]` fields byte-identical to set3 N, and
+  exactly 126 A/B and B/A census rows. `build/scratch/duel/s0/RESULT.txt` and `report.final.md` hold the evidence.
+  The 63 duels opened 54.17 points of today's kinds and 37.44 new points per duel; 5/747 turns mixed positive and
+  negative holder prechecks. These are candidate-precheck counts, not searched-site predictions. The final tables
+  and revised cost discussion are in `docs/design/duel-stack-priority.md` (commit `9fbd6b083`); its status was
+  corrected in `e8acded72`. CI run 49251263392 is being watched in the background and was still building at 09:25.
+* **Telepathy remains gated on fresh agreement.** The 36-job K4 agreement batch at
+  `build/scratch/duel/tpland2/candidate/ag/` has not entered the small-job lane. The 52-job identity/parity gate
+  and 4693-unit gate passed earlier (section 26). Landing candidate `wip/duel-telepathy-on-feature` was rebased
+  onto S0; its 14-commit range-diff is identical except for placing `revealed_hands` after the new census classifier
+  in `CardDatabase.cpp`. The pushed candidate is `cedd125aa`, clean and conflict-free against S0. A combined-tree
+  build and units are queued in `build/scratch/duel/tpfeature/`; do not land before both it and the fresh agreement
+  verdict. The later docs-only `e8acded72` has not yet been rebased into that WIP branch.
+* **Viewer and stack follow-ups:** seed-11 viewer e2e passed 47/47 frames, picks, result, and trace; seed-21 split
+  and seed-31 remain queued. The Telepathy+viewer integration build, M1 beginning-of-combat Wave build and gate,
+  and S1 Mind Stone self-mana precheck focused build are queued/running. Their markers are respectively
+  `build/scratch/duel/tpviewer_int/build.DONE`, `m1boc/{build.DONE,ALL.DONE}`, and
+  `s1precheck/{build.DONE,focused.DONE}`. Keep the viewer on the primary checkout; it returned HTTP 200 at 09:22.
+* **K:** the A/B big process (PID 4113180) was live at 09:24, with K8 1174/1199, K4 260/1199, K1 0. The
+  K-probe binary build passed; its one-deck Anti-Lifegain pilot waits for a lane slot. The first-pass probe
+  selects one turn-three decision per deck and checks equal sample keys across K4/8/16/32. It is a calibration,
+  not yet a broad convergence estimate: after K4 completes, select more matched real decision points per deck and
+  decision kind, then report disagreement with K32 and cost. Do not choose K before the complete A/B report and
+  the USER's 4-vs-8 decision.
+* The reference safety scan passed for 104 worktrees at 09:23. Primary checkout still has the preexisting unrelated
+  modified `test/ref_bench.json` and untracked `o1.txt`, `r1.txt`, `r2.txt`, `r2.txt.err`, and `r8_*.txt`; leave them.
