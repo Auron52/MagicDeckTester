@@ -1537,3 +1537,26 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   cast-trigger legality and projection-protection watchers also remain live without terminal verdicts. The
   required reference safety scan passed at 17:19 UTC across **117** checkouts/worktrees, including Xenagos: every
   modified or untracked reference is protected on origin or the autosave branch.
+
+## 83. Codex continuation (2026-12-14 17:28 UTC)
+
+* **S1 attack damage has a further isolated child, pending all gates.**
+  `wip/duel-s1-attack-damage` is pushed and clean at `b7b4b0e7b`, based on Xenagos `720a14790`.
+  `ApplyAttackTriggerDamage` snapshots every declared source and its damage before opening one virtual `Triggered`
+  `InlineTrigger` descriptor per attack trigger, with the defender as its player target. A response may remove an
+  attacker without erasing its already-created trigger or shifting the later sources. The live executor re-finds
+  surviving attackers by card number after a changed response before resolving later combat effects, and drops its
+  committed line. The no-hook rollout and goldfish path uses the shared helper with `live=false`.
+  A focused `Duel S1:*` unit checks two Inferno Titan triggers, source removal during the first priority point,
+  descriptor order and targets, both damage resolutions, and the changed-state return. This source has **not built
+  or passed units or identity**.
+* `s1attackdmg/after_xenagos.sh` PID **849490** pins `b7b4b0e7b` and waits for Xenagos to pass before queuing
+  Release `mtg`/`mtg-test`, focused `Duel S1:*` units and full units. The separate source-pinned
+  `s1attackdmg/id/after_units.sh` PID **849559** waits for that gate and then checks binary provenance and exact
+  23-job goldfish/control `.wins` identity against the Xenagos parent. Both watchers are live; no result has run.
+* The K8/K4 interim report at **1112 common jobs** reads EE wins 475 vs 462, flips +90/-77, paired difference
+  +1.2 percentage points (standard error 1.2 points), with K8 using 350.8 CPU-hours against K4's 159.7
+  (2.20×). K4 has 1114/1199 completed, K8 1198/1199, K1 unstarted. The full K comparison and K-convergence probe
+  remain required before presenting the 4-vs-8 choice to the user. Telepathy agreement remains at 34/36 `.wins`
+  with its process live; its combined build, viewer diagnostic and the other queued gates have no terminal verdict.
+  The new worktree requires a reference safety scan before this continuation ends.
