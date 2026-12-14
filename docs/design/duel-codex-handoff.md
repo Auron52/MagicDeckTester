@@ -2057,3 +2057,39 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   base `d2bb20990e`. This is landing preparation only: the source-pinned S1
   build/full-unit, 63-duel identity and split-process gates remain pending
   behind the K probe, so no S1 landing is authorized by this check alone.
+
+## 111. Codex continuation (2026-12-14 21:35 UTC)
+
+* **Telepathy/viewer plus wire-stamp integration is prepared on an isolated WIP
+  branch.** `/tmp/duel-tpviewer-wire-integration`, pushed as
+  `wip/duel-tpviewer-wire-integration` at **`b4aa19199`** (source tree
+  `533acd5f5a508b648f644be2e2324eb437ace27a`), applies the wire-stamp
+  source/test patch to the current-primary Telepathy/viewer candidate
+  `fc67fc860`. The sole three-way conflict in `DuelSplit.inc::ExportJsonOf`
+  was resolved by keeping both the Telepathy `reveal_hand` argument and the
+  pending-Miracle, scalar-sanitization and hand-stamp changes. `git diff
+  --check` passed and the integration worktree is clean. This branch has not
+  built or passed dynamic gates yet; neither source-pinned component worktree
+  was edited.
+* **The integration review found a Telepathy hand-stamp edge.** When the
+  viewer's Telepathy reveals the exporter's hand before the viewer's permanent
+  appears in the exporter's battlefield, `wire::ExportOf` correctly reveals
+  that hand via `reveal_hand`, but the first merged hand-stamp summary still
+  counted its unmarked cards as hidden. The integration branch now passes
+  `reveal_hand` into `PublicHandStampsOf`, treats a revealed hand as fully
+  known only when `nc_known` is on, and passes the export's
+  `hand_revealed` bit to both scratch-import restamp sites so the held-hidden
+  remapping uses the correct sampled-hand boundary. This is an unvalidated
+  source fix; the unchanged wire-only gate cannot verify this interaction.
+* **A 12-job Telepathy route comparison is queued for that exact source.**
+  `build/scratch/duel/tpviewer_wire/tp_routes.json` has four established
+  Telepathy seeds, each run in-process, `peer_fb` and split with identical
+  configs apart from the route (checked independently). Its strict verifier
+  requires all 12 `.wins` and `[duel]` rows, zero split gaps, and exact
+  `peer_fb`/split outcomes, selected digest fields and forecast lines; direct
+  in-process differences are reported separately. The source/tree-, manifest-
+  and cards-pinned `tpviewer_wire/gate.sh` (PID **1031784**) waits for the
+  Telepathy/viewer and wire-stamp build/full-unit gates, then runs its own
+  Release build, full units and route comparison within the BOX lane. Script
+  syntax, verifier syntax and manifest shape checks passed. No result exists
+  yet. The required reference scan was restarted after adding this worktree.
