@@ -1,6 +1,7 @@
 # A full stack with priority passing for the 1v1 duel engine (design)
 
-Status: DESIGN ONLY (2026-12-12, branch `wip/duel-stack-design`). No engine code is changed by this document.
+Status: DESIGN ONLY (2026-12-12, branch `wip/duel-stack-design`); WP-S0 census measured 2026-12-14.
+No engine code is changed by this document.
 Base: `feature/control-mode` at 0735d4cb7.
 
 **The USER's question (verbatim):** *"As a side note, have we fully implemented the stack at this point? It is quite
@@ -141,9 +142,70 @@ That is about **2.0 CPU-s per leaf** (one `FovForecast`) and about 1.1 searched 
 site folds for free, because the menu is empty. That fold is the only reason the present cost is small, and section 3.9
 is built around keeping it.
 
-The WP-S0 census is running (2026-12-14). Its first 45 of 63 completed duels include a turn whose holder precheck
-changes from positive to negative, so an entire-turn fold is unsound. The census counts **precheck-positive** points;
-it does not construct legal menus. Its final rates must be reported as candidate rates, not measured search rates.
+**WP-S0 final census (2026-12-14):** 63 set3 N-arm duels, three per opponent deck, Enchanted Evening as A,
+NC on at K = 4. Census mode is logging only. Its full gate passed: 4,694/4,694 unit tests (3,733,841 assertions),
+23/23 goldfish/control identity jobs, 63/63 byte-identical duel `.wins` and `[duel]` fields, and exactly 126 census
+side rows. The source is `wip/duel-s0` at `563b1f820`; the batch and reports are in `build/scratch/duel/s0/`.
+
+The run reached **91.61 candidate priority points per duel**: 54.17 at today's kinds and 37.44 at new kinds. The
+non-active side's precheck was positive at 20.44 of today's points and 15.10 new points per duel; this is a candidate
+filter, not a legal menu or a search rate. Today's provider named 5.51 windows and searched 0.49 per duel in this
+fixture. Across 747 turns, 283 (38%) had any positive holder precheck and 5 mixed positive and negative points.
+Those five turns disprove an entire-turn fold. The precheck also has false positives (Mind Stone can count its own mana
+for its `{1}, {T}` draw ability) and its oracle-trait classifier can miss legal actions. Section 3.9 uses these counts
+only to size the number of points; S1 must measure menus and prove the negative fold safe.
+
+#### Per point kind (per duel, both sides' turns; ypre% = share of opened points with a positive holder precheck)
+
+| kind | today | opened | foreign | holder precheck positive (ypre) | ypre % | fetch-only precheck | active precheck positive (steps) | named today | searched today |
+|---|---|---|---|---|---|---|---|---|---|
+| upkeep | new | 11.86 | 0.00 | 4.49 | 38% | 0.41 | 5.62 | - | - |
+| draw | yes | 11.86 | 0.00 | 4.49 | 38% | 0.41 | 5.81 | 0.00 | 0.00 |
+| begin_combat | yes | 11.65 | 0.00 | 4.27 | 37% | 0.41 | 4.95 | 0.67 | 0.19 |
+| attackers | yes | 3.86 | 0.00 | 1.44 | 37% | 0.17 | 1.86 | 0.57 | 0.10 |
+| blockers | yes | 3.48 | 0.00 | 1.06 | 31% | 0.17 | 1.73 | 0.70 | 0.00 |
+| damage | new | 3.51 | 0.00 | 1.06 | 30% | 0.17 | 1.73 | - | - |
+| end_step | yes | 10.87 | 0.00 | 3.98 | 37% | 0.38 | 4.27 | 0.43 | 0.00 |
+| cast | yes | 12.10 | 0.00 | 4.95 | 41% | 0.41 | - | 3.08 | 0.14 |
+| etb_spell | yes | 0.37 | 0.00 | 0.24 | 65% | 0.02 | - | 0.06 | 0.06 |
+| cast_trig | new | 2.54 | 0.05 | 1.32 | 52% | 0.02 | - | - | - |
+| activated | new | 14.68 | 0.00 | 5.98 | 41% | 0.46 | - | - | - |
+| loyalty | new | 0.05 | 0.00 | 0.03 | 67% | 0.02 | - | - | - |
+| t_enters | new | 0.89 | 0.00 | 0.51 | 57% | 0.03 | - | - | - |
+| t_etb_watch | new | 0.41 | 0.00 | 0.19 | 46% | 0.05 | - | - | - |
+| t_landfall | new | 0.92 | 0.00 | 0.60 | 66% | 0.03 | - | - | - |
+| t_dies | new | 0.00 | 0.00 | 0.00 | 0% | 0.00 | - | - | - |
+| t_upkeep | new | 1.75 | 0.00 | 0.44 | 25% | 0.05 | - | - | - |
+| t_attack | new | 0.84 | 0.00 | 0.46 | 55% | 0.03 | - | - | - |
+| t_chapter | new | 0.00 | 0.00 | 0.00 | 0% | 0.00 | - | - | - |
+| **today total** | | 54.17 | 0.00 | 20.44 | 38% | 1.98 | | 5.51 | 0.49 |
+| **new total** | | 37.44 | 0.05 | 15.10 | 40% | 1.27 | | 0.00 | 0.00 |
+
+#### Per opponent deck (per duel; 'EE active' = EE's turns, the opponent holds; 'opp active' = the opponent's turns, EE holds)
+
+| deck | duels | EE active: opened today / new | holder precheck positive today / new | searched today | turns, holder-positive turns, mixed | opp active: opened today / new | holder precheck positive today / new | searched today | turns, holder-positive turns, mixed |
+|---|---|---|---|---|---|---|---|---|---|
+| antilife | 3 | 20.7 / 12.7 | 6.3 / 4.0 | 0.00 | 16, 5, 0 | 29.0 / 19.3 | 23.7 / 16.3 | 0.67 | 17, 14, 0 |
+| boars | 3 | 27.3 / 16.3 | 1.7 / 1.0 | 0.00 | 18, 1, 0 | 28.3 / 19.3 | 23.3 / 16.0 | 0.67 | 18, 15, 0 |
+| burn | 3 | 15.0 / 13.0 | 0.0 / 0.0 | 0.00 | 11, 0, 0 | 21.7 / 15.0 | 1.3 / 0.7 | 0.00 | 12, 1, 0 |
+| creature_giving | 3 | 30.3 / 14.0 | 0.0 / 0.0 | 0.00 | 19, 0, 0 | 25.7 / 16.0 | 10.0 / 6.3 | 0.00 | 18, 7, 0 |
+| critter | 3 | 26.7 / 20.3 | 0.0 / 0.0 | 0.00 | 17, 0, 0 | 30.0 / 20.7 | 16.3 / 11.3 | 0.67 | 17, 9, 0 |
+| cyclone | 3 | 32.3 / 21.0 | 16.3 / 13.7 | 0.67 | 24, 11, 0 | 35.0 / 30.3 | 20.0 / 18.0 | 0.00 | 24, 12, 0 |
+| dragons | 3 | 29.0 / 22.0 | 3.3 / 2.3 | 0.00 | 20, 3, 1 | 29.0 / 17.3 | 22.3 / 12.3 | 0.67 | 20, 15, 0 |
+| elementals | 3 | 17.0 / 9.7 | 5.3 / 3.3 | 0.00 | 11, 3, 0 | 22.3 / 19.7 | 5.7 / 4.0 | 0.00 | 13, 4, 0 |
+| galadriel | 3 | 17.7 / 9.3 | 0.0 / 0.0 | 0.00 | 14, 0, 0 | 17.3 / 8.3 | 14.0 / 7.0 | 0.00 | 15, 12, 0 |
+| giants | 3 | 34.0 / 25.7 | 0.0 / 0.0 | 0.00 | 23, 0, 0 | 27.7 / 13.3 | 13.3 / 5.7 | 0.00 | 21, 11, 0 |
+| hydras | 3 | 27.3 / 18.0 | 0.0 / 0.0 | 0.00 | 19, 0, 0 | 28.0 / 16.3 | 15.3 / 9.0 | 0.67 | 19, 10, 0 |
+| landfall | 3 | 38.0 / 35.3 | 7.3 / 10.0 | 0.00 | 23, 4, 0 | 28.3 / 31.0 | 23.0 / 28.3 | 2.00 | 21, 16, 0 |
+| merfolk | 3 | 24.0 / 17.0 | 9.0 / 7.3 | 0.33 | 17, 6, 0 | 31.0 / 20.3 | 17.7 / 11.3 | 0.67 | 17, 9, 0 |
+| merfolkturns | 3 | 26.0 / 16.3 | 9.0 / 5.3 | 0.00 | 18, 6, 0 | 35.3 / 24.0 | 11.0 / 8.3 | 0.67 | 20, 7, 0 |
+| mill | 3 | 27.0 / 15.7 | 4.0 / 2.0 | 0.33 | 17, 3, 0 | 27.7 / 19.7 | 14.7 / 11.0 | 0.00 | 17, 9, 0 |
+| modernrwburn | 3 | 13.7 / 8.3 | 0.0 / 0.0 | 0.00 | 9, 0, 0 | 21.0 / 15.3 | 10.7 / 8.3 | 0.00 | 11, 6, 0 |
+| onedropburn | 3 | 19.3 / 26.0 | 16.7 / 24.7 | 0.00 | 12, 10, 0 | 25.7 / 19.7 | 9.3 / 7.7 | 0.00 | 14, 6, 0 |
+| pd | 3 | 32.7 / 18.7 | 0.0 / 0.0 | 0.00 | 23, 0, 0 | 29.0 / 13.7 | 18.0 / 8.7 | 0.00 | 22, 14, 0 |
+| snow | 3 | 39.0 / 29.0 | 5.7 / 6.3 | 0.00 | 26, 5, 2 | 40.7 / 25.7 | 30.3 / 19.3 | 0.67 | 25, 19, 0 |
+| spirits | 3 | 25.3 / 14.7 | 13.3 / 8.0 | 0.00 | 18, 10, 1 | 31.7 / 24.0 | 14.3 / 10.3 | 1.00 | 18, 9, 1 |
+| stompy | 3 | 25.0 / 20.3 | 0.0 / 0.0 | 0.00 | 16, 0, 0 | 26.0 / 14.0 | 17.0 / 9.0 | 0.67 | 17, 11, 0 |
 
 ### 1.7 The gaps, verified in code
 
@@ -670,15 +732,16 @@ isolating the wire.
 ### 3.9 Cost to search, and the budget rule
 
 **Where the cost comes from.** A point's cost is (opened) x (searched, i.e. menu non-empty) x (leaves) x (K) x (~2 CPU-s
-per leaf). Today it is about 1.1 searched points per duel at about 3 leaves each, so 0.9% + 3.6% of the duel's CPU
-(section 1.6). The new structural points (abilities, triggers, upkeep, combat damage) multiply the OPENED count by
-perhaps 5-10x. But a point is SEARCHED only when the holder has a legal action. Projected from the inventory, the
-searched count rises mostly in the matchups with instant-speed decks: Merfolk, Merfolk Turns, Cyclone, Spirits, Snow,
-Mill, and EE against everything. A rough projection: 3-6 searched points per duel, at 3-8 leaves each with stacking
-depth. That adds roughly 10-25% to duel CPU at K = 1 for levels 1-2, and the same times K under the nck design. WP-S0
-measures candidate-point frequency before anything is built; it does not measure the legal-menu rate. Level 3
-(response-aware planning, 3.6) is the unknown: it multiplies TurnSolver
-nodes, not forecast leaves, and is measured in its own package.
+per leaf). The earlier c11fix5 sample had about 1.1 searched sites per duel and spent 0.9% + 3.6% of duel CPU at its
+generic and Force windows (section 1.6). The final S0 census measured **54.17 opened kinds today plus 37.44 new kinds**
+per duel: 91.61 total, or 1.69x today's opened-kind count in its 63-duel fixture. It also measured 20.44 and 15.10
+precheck-positive candidates respectively, while today's actual menus searched only 0.49 points per duel in that
+fixture. A positive precheck is not a legal menu, and the classifier's negatives are not yet proven sound. Thus the
+former 5-10x opened-point multiplier and 3-6 searched-point / 10-25% CPU projections are not supported measurements;
+S1 must record exact non-empty legal menus and leaf counts at the new points before a cost prediction is credible.
+Matchups with instant-speed decks remain the most likely cost drivers, as the per-deck S0 table shows. Level 3
+(response-aware planning, 3.6) is still an independent unknown because it multiplies TurnSolver nodes rather than
+forecast leaves. Its own package must measure that cost.
 
 **The budget rule decides the shape.** *"A budget may re-price work, it may not make a line unfindable"*, and *"waves are
 the sanctioned way to get a lossy lever's win legitimately"*:
