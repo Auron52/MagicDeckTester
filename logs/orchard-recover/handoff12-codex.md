@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (11:05 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (11:16 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -35,18 +35,27 @@ CURRENT LIVE STATE (11:05 UTC; supersedes all historical IDs below):
   normally; moved to timer completed history. Training is not quality evidence.
   S/codex23-freeze.json records actual stage/unit/source/test/binary hashes.
   Old source4009313/PGO4010567 failed chain EXITED normally; no old training ran.
-- Existing detached validation coordinator4094768 automatically spawned original
-  runner4193215 at10:58:19; runner acquired BIG at11:00:52 with32threads.
-  Engine4194135 now RUNNING, exact32CPU affinity verified11:05; existing
-  completion4094802/session6649 LIVE covers the whole chain. Command:
-  S/mtg-codex23-pgo --batch S/codex22-validation.json --threads 32
-  --game-log-dir S/codex22-ho/w.
-  Unchanged62jobs23545games (40heldout18300 +22tier5245), manifest SHA256
-  ab2b60e420e274cc2238cc95033bc457a19c4701fd7d9a4bd6a2b4f4d4cf16af;
-  S/codex22-ho/provenance.json verifies immutable binary/source/manifest.
-  No result/adoption claim yet. Dynamic timer now includes runner and engine.
-  Heldout comparator exitsnonzero if either deck fails netANDturnsum<=0,
-  retaining all diagnostics. Census/d8 are prepared only, no auto-launch.
+- Original final validation engine4194135 self-aborted on existing18GiB guard
+  at11:10:29 rc137: rss18.03G, plan961M/1003M. Coordinator4094768/runner4193215
+  exited137; completion4094802/session6649 drained normally. No external kill,
+  source change, cap increase or quality verdict. Entire S/codex22-ho preserved;
+  original artifact hashes in S/codex23-validation-r1/preflight.json.
+- Exactly two completed jobs fully audited: Hinata2HG base/nr75games each,
+  unique indices0..74; both digest7467bc6bede118fc/units4,664,242 and identical
+  .wins SHA547da413204c89b554c966f816010a7c6ca1c23ed7c7ead7263d15911d0439ec.
+  Remaining60jobs23,395games retain EXACT original job objects/settings. Resume
+  manifest SHA9f2513f956a9837fa6573006687bc2be44edeba64e8059ef99e7bfa7c02c6c96.
+  Original62job23,545game manifest unchanged, SHA
+  ab2b60e420e274cc2238cc95033bc457a19c4701fd7d9a4bd6a2b4f4d4cf16af.
+- Root authorized necessary missing-only recovery under same source/binary/cap.
+  New detached wrapper4722/selfSID, script S/codex23-validation-r1/run.py;
+  verified completion4769/session86953 LIVE. Acquired BIG11:13:19; memory wait
+  cleared after15s at15,985MiB available. Engine4798 started11:13:34,24workers
+  (projected13.52GiB+2GiB reserve versus observed32worker18.03GiB self-abort).
+  Full32CPU affinity verified; no extra gameplay/heuristic flags. New output
+  separate in S/codex23-validation-r1/w; failed attempt remains immutable.
+  Next action: actual10min memory/utilisation11:23:34, then
+  strict union62jobcoverage before heldout/tier comparisons. No census/d8 yet.
 - Old referenceHO3974924 DONE rc0 at10:24:10 (engine4177991); strict complete
   unique coverage10jobs/4575games PASS, S/codex23-old-ho-coverage.json. Old
   waiters3975053/3979153 exited and tool sessions34985/97198 are now reaped.
@@ -58,7 +67,8 @@ CURRENT LIVE STATE (11:05 UTC; supersedes all historical IDs below):
   actual heartbeat06:44:24. Observer4093438/session44897 LIVE. Actual30m fires
   through11:02:56.064428 verified in log AND observer; snapshot all6then-tracked
   jobs alive and runner LOCKED32. Engine4194135 added atomically afterward;
-  seven live jobs now tracked, completed PGO/reference jobs retained in history.
+  after RSS abort original validation jobs retired to completed history; new
+  resume4722/waiter4769/engine4798 tracked with b17/waiter/observer (six live jobs).
   Separate2h actual08:32:56/10:32:56 verified; next30m11:32:56, next2h12:32:56.
   S/codex23-owner-timer.py reads codex23-active-jobs.json each fire; no timer
   restart needed. Old4034568/69/89988 and6/9 remain retired/secondary.
@@ -100,7 +110,7 @@ CURRENT LIVE STATE (11:05 UTC; supersedes all historical IDs below):
   found; root owns integration. CG subsequently REVERTED0834 on measured CPU
   regressions in both run orders; guardhoist80d retained with full4918 PASS.
   Neither ported here; semantic review is not a performance/adoption claim.
-  S/codex23-freeze.json now records focused/full/PGO PASS and validation running;
+  S/codex23-freeze.json records focused/full/PGO PASS, failed validation and resume;
   performance/recovery pending. Failed codex22 evidence remains intact.
 - Read-only queued-training environment audit: CG pins TWIN_FOLD_SELECTED=0,
   ORCHARD_GREEDY_HOLD=0 and CG_ORCHARD_HOLD_EVAL=0 are absent from H/S source407.
