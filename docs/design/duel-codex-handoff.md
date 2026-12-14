@@ -2248,3 +2248,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `git diff --check` and `bash -n` passed. The repinned gate is live as PID
   1101866; it has no build, unit or agreement verdict yet. Its existing
   manifest and cards hashes are unchanged.
+
+## 118. Codex continuation (2026-12-14 23:17 UTC)
+
+* **Utvara declaration-time token timing compiled.** The clean, pushed
+  `wip/duel-utvara-declare` worktree remains at `007e18db7`.
+  `utvara/build.DONE=rc=0` follows all 520 Release build steps for `mtg`
+  and `mtg-test`. The focused `Utvara's attack tokens*` test is queued in
+  the one-slot lane (PID 1107715); it has no result yet. The dependent
+  `followup.sh` waits for that pass, then runs all units, 23-job identity,
+  traced Dragons duels, and its strict verifier. This is only a compile
+  result, so the timing change is not ready to land.
+* The latest strict **partial, no-verdict** K report at
+  `nckK/ab/rep2.partial.2309.txt` verified 3,326 completed jobs. Its matched
+  subsets were 1,194/1,199 K8/K4 games (+0.84 percentage points EE, 95%
+  interval −1.37 to +3.04; 2.13× CPU) and 933/1,199 K4/K1 games (−0.11
+  points, interval −2.77 to +2.56; 3.98× CPU). K1, the remaining K4/K8
+  outliers, and the broad convergence probe are still live/pending; these
+  partial numbers cannot decide the default K.
