@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (10:35 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (10:44 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -27,7 +27,7 @@ CURRENT LIVE STATE (10:35 UTC; supersedes all historical IDs below):
   Earlier root-approved SoulWarden/no-dredge fixture corrections remain.
   Failed codex22 binary/focused logs and diagnostic binary/logs retained immutable.
 - Fresh detached PGO4092991 (PPID1/selfSID/selfPGID) LOCKED BIG10:24:47;
-  prior WAITING_BIG06:43:24 now ended. Child4178967 instrumented build1/3;
+  prior WAITING_BIG06:43:24 now ended. Child4178967; instrumented build37/37 PASS, phase2/3 training4185282;
   S/codex23-pgo.sh/status/pid/launcher.out/build.out. Full affinity training BIG,
   memory-bounded compile concurrency. Completion watcher4093093/session38879 LIVE.
   New S/codex23-freeze.json records source/test/unit hashes and full PASS.
@@ -57,7 +57,8 @@ CURRENT LIVE STATE (10:35 UTC; supersedes all historical IDs below):
   Timer script S/codex23-owner-timer.py dynamically reads codex23-active-jobs.json,
   currently tracks freshPGO/waiter/oldHO/b17/gate and their actual status files.
   Added live PGO build wrapper4178967 atomically10:26; after reference completion
-  retired its three jobs to completed history10:34; now eight live tracked jobs.
+  retired its three jobs to completed history10:34; added training4185282
+  atomically10:43; now nine live tracked jobs.
   Atomically expanded08:17 to include verified validation waiter4094802, b17
   waiter3973550, oldHO waiters3975053/3979153 and observer4093438; the existing
   timer processes read this dynamic config on each fire, no restart needed.
@@ -68,7 +69,7 @@ CURRENT LIVE STATE (10:35 UTC; supersedes all historical IDs below):
   now detached timer4095203, actual06:48:59 selftest/heartbeat; observer265/
   session17949/PID4162976 via verified replacement cell265 (09:45; old212 retired). Prior118 retired
   after replacement verification. Actual ownership checks07:13:59/07:38:59/08:03:59/
-  08:28:59/08:53:59/09:18:59/09:43:59/10:08:59 verified all4 owners running, PGO/gate live; next10:33:57. Separate2h actual07:07:04/09:07:04 verified;
+  08:28:59/08:53:59/09:18:59/09:43:59/10:08:59/10:33:59 verified all4 owners running, PGO/gate live; next10:58:57. Separate2h actual07:07:04/09:07:04 verified;
   next2h11:07. No takeover.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
@@ -214,6 +215,19 @@ CURRENT LIVE STATE (10:35 UTC; supersedes all historical IDs below):
   completed three jobs atomically from live timer config, preserving exact IDs
   in completed history; eight live jobs remain. Never restart old reference.
   Protected old b17 untouched, not current-source proof. Root/standby informed.
+
+- PGO phase transition10:43: instrumented build37/37 PASS. Training2/3
+  PID4185282 (parent4178967, detached SID4092991) started about10:40:09:
+  build/pgo-work/mtg --batch build/pgo-work/train.manifest.json --threads32.
+  Actual CPU affinity32 verified. Manifest2jobs/96games: Hinata48 andStuffy48,
+  seed7001/depth1/budget3 each. No Orchard env overrides; configured ordinary
+  base defaults (greedy payer-prefix OFF), MTG_RSS_CAP_GB18. These are scheduled
+  compiler training games, NOT heldout validation or quality evidence. Added
+  trainingPID atomically to timerconfig10:43 (9livejobs). Existing full-chain
+  waiter4093093/session38879 covers build/training/use; script starts next stage
+  synchronously. Automatic validation4094768 remains gated. Source407 frozen,
+  no duplicate/restart/new validation run. Root/standby informed. Shared standby
+  actual10:33:59 checked all4 owners and build/protectedb17 live; next10:58:57.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
 
