@@ -719,6 +719,15 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   checked and its six live templates were compared with fresh1059; while the
   run is `RUNNING` it exits without creating an archive. Run it only after the
   launcher writes terminal metadata.
+- **Frozen-i137 heap profiling preflight (2026-12-14 ~11:32 UTC):** a separate
+  one-game Gods control with jemalloc periodic profiling exits 0 and exactly
+  matches the unprofiled T7 digest/57,019 units. Ten interval profiles plus
+  a final profile are symbolizable with `jeprof` against `mtg-i137-fd`.
+  `prof_gdump:true` and a 1 MiB interval each emitted thousands of files
+  in a few seconds, so a post-cap diagnostic retry should use a much larger
+  periodic allocation interval and monitor disk use. This does not modify
+  or settle the live Alchemist d8/b0 run. Receipt:
+  `logs/mana-proto-a/fresh1059-complete/recover/profiling-smoke/`.
 - **Fresh1059 Alchemist 1523401 first action difference (2026-12-14 ~10:38 UTC):**
   one-game frozen-i137 20 ms/depth-5 replays reproduce fresh1059 exactly:
   original T4/67,546 units and A T5/85,611 units, with matching published
