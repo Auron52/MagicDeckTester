@@ -9160,11 +9160,13 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         const int rank = CastTargetTriggerRankFor(state);
         state.cast_target_trigger_ordinal = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal + 1);
         const std::vector<int> nums = ChooseCastTriggerTargets(state, active, 1, /*destroy=*/false,
-                                                               rd->card.m_name.str(), /*untap_pump=*/true, rank);
+                                                               rd->card.m_name.str(), /*untap_pump=*/true, rank,
+                                                               rd->card.m_color_mask);
         if (nums.empty()) { continue; }   // no legal target (every creature shrouded): removed (CR 603.3d)
         ResolveUntapPumpTarget(state, active, rd->card.m_name.str(), nums.front(),
                                rd->params.cast_trigger_untap_pump_power, rd->params.cast_trigger_untap_pump_tough,
-                               rd->params.cast_trigger_untap_pump_grants_trample ? CardParams::kEvTrample : 0);
+                               rd->params.cast_trigger_untap_pump_grants_trample ? CardParams::kEvTrample : 0,
+                               rd->card.m_color_mask);
     }
     // Hullbreaker / Brinelin bounces (Sea Creatures I4): after the untap-pumps, in battlefield order. The order of
     // simultaneous cast triggers is the controller's (CR 603.3b); fixed here (untap-pumps first, then bounces) in
@@ -23269,8 +23271,19 @@ inline bool CastTriggerTargetFoldKey(const GameState& state, const Permanent& p,
 // keeps the full set. The fold key already splits tapped / untapped and summoning-sick / not (LandfallTargetFoldKey
 // mixes `tapped` and `entered_this_turn`), and refuses any temp bonus -- so "untap the tapped Sage" and "pump the
 // untapped Sage" are distinct options, as they must be.
+inline bool CastTriggerTargetLegal(const GameState& state, const Permanent& q, int controller,
+                                   std::uint32_t source_colors, bool creature_only = false)
+{
+    if (creature_only && !(q.card.IsCreature() || q.is_animated)) { return false; }
+    // Shroud applies to the controller's own permanents too; opposing hexproof does not.
+    if (q.controller_index == controller && PermanentHasShroud(q, state)) { return false; }
+    if (OpposingUntargetable(state, q, controller)) { return false; }
+    return !ProtectedFromSource(q, source_colors, /*is_spell=*/false);
+}
+
 inline void CastTriggerTargetClasses(const GameState& state, int controller, bool destroy,
-                                     std::vector<std::vector<int>>& classes, bool untap_pump = false)
+                                     std::vector<std::vector<int>>& classes, bool untap_pump = false,
+                                     std::uint32_t source_colors = 0)
 {
     classes.clear();
     std::vector<int> linked;
@@ -23281,18 +23294,15 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
     {
         for (const Permanent& q : state.battlefield)
         {
-            if (q.controller_index == controller && (q.card.IsCreature() || q.is_animated)
-                && !CreatureHasShroud(q, state)) { drop_opp = true; break; }
+            if (q.controller_index == controller
+                && CastTriggerTargetLegal(state, q, controller, source_colors, /*creature_only=*/true))
+            { drop_opp = true; break; }
         }
     }
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        if ((q.card.IsCreature() || q.is_animated) && CreatureHasShroud(q, state)) { continue; }
-        // An opposing hexproof / shroud permanent of ANY type (Ulamog's "exile two target permanents" behind Sterling
-        // Grove + Enchanted Evening, WP1 / R2-1): the shroud test above sees creatures only.
-        if (OpposingUntargetable(state, q, controller)) { continue; }
-        if (untap_pump && !(q.card.IsCreature() || q.is_animated)) { continue; }
+        if (!CastTriggerTargetLegal(state, q, controller, source_colors, untap_pump)) { continue; }
         if (drop_opp && q.controller_index != controller) { continue; }
         std::uint64_t k = 0;
         const bool foldable = CastTriggerTargetFoldKey(state, q, k, &linked);
@@ -23361,10 +23371,10 @@ inline std::vector<int> CastTriggerTargetOption(const std::vector<std::vector<in
 // `rank_override` >= -1: use it instead of the live pin (Raggadragga's per-instance digit, CastTargetTriggerRankFor); -2 = the pin.
 inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int controller, int n, bool destroy,
                                                  const std::string& src_name, bool untap_pump = false,
-                                                 int rank_override = -2)
+                                                 int rank_override = -2, std::uint32_t source_colors = 0)
 {
     std::vector<std::vector<int>> classes;
-    CastTriggerTargetClasses(state, controller, destroy, classes, untap_pump);
+    CastTriggerTargetClasses(state, controller, destroy, classes, untap_pump, source_colors);
     std::size_t legal_n = 0;
     for (const auto& c : classes) { legal_n += c.size(); }
     if (n <= 0 || legal_n < static_cast<std::size_t>(n))
@@ -23426,12 +23436,13 @@ inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int con
 // the rest of the phase in BOTH worlds, so "cast the 7-drop with the Sage, untap the Sage, cast another creature"
 // is findable. Trample: recorded, never applied (D2 -- no blocker path; inert against the goldfish).
 inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::string& src_name, int number,
-                                   int power, int tough, std::uint16_t evasion)
+                                   int power, int tough, std::uint16_t evasion,
+                                   std::uint32_t source_colors = 0)
 {
     for (Permanent& q : state.battlefield)
     {
         if (q.card.m_number != number) { continue; }
-        if (!(q.card.IsCreature() || q.is_animated)) { return; }
+        if (!CastTriggerTargetLegal(state, q, controller, source_colors, /*creature_only=*/true)) { return; }
         const bool was_tapped = q.tapped;
         if (was_tapped)
         {
@@ -23455,10 +23466,24 @@ inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::
 }
 inline int SweepOrphanedAuras(GameState& state);   // defined below
 inline void ResolveCastTriggerTargets(GameState& state, int controller, const std::string& src_name,
-                                      const std::vector<int>& numbers, bool destroy)
+                                      const std::vector<int>& numbers, bool destroy,
+                                      std::uint32_t source_colors = 0, bool validate_targets = true)
 {
     GyShuffleBatch _gyb(state);   // simultaneous destroys: an Emrakul's graveyard shuffle waits for both
+    // CR 608.2b checks every target as resolution begins. Removing one target can change shroud or
+    // hexproof on another, but that must not change which targets this trigger can affect.
+    std::vector<int> legal_numbers;
     for (int num : numbers)
+    {
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number != num) { continue; }
+            if (!validate_targets || CastTriggerTargetLegal(state, q, controller, source_colors))
+            { legal_numbers.push_back(num); }
+            break;
+        }
+    }
+    for (int num : legal_numbers)
     {
         int bi = -1;
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)

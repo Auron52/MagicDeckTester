@@ -1361,7 +1361,8 @@ void EffectHandler::PushCastTriggers(GameState& state, const CardDefinition& def
         const bool destroy = which == 1;
         if (n <= 0) { continue; }
         const std::vector<int> nums =
-            ChooseCastTriggerTargets(state, controller, n, destroy, def.card.m_name.str());
+            ChooseCastTriggerTargets(state, controller, n, destroy, def.card.m_name.str(),
+                                     /*untap_pump=*/false, /*rank_override=*/-2, def.card.m_color_mask);
         if (nums.empty()) { continue; }
         StackEntry te;
         te.type             = StackEntry::EntryType::Triggered;
@@ -1511,7 +1512,8 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
             std::vector<int> nums;
             for (const Target& t : entry.targets) { nums.push_back(t.permanent_index); }
             ResolveCastTriggerTargets(state, entry.controller_index, entry.source.m_name.str(), nums,
-                                      entry.trigger_kind == StackEntry::TriggerKind::CastDestroyTarget);
+                                      entry.trigger_kind == StackEntry::TriggerKind::CastDestroyTarget,
+                                      entry.source.m_color_mask);
             return true;
         }
         default:                                        return true;

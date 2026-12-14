@@ -80513,9 +80513,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                        : def.params.cast_trigger_exile_target_permanents;
                 if (n <= 0) { continue; }
                 const std::vector<int> nums = ChooseCastTriggerTargets(state, state.active_player_index, n,
-                                                                       destroy, def.card.m_name.str());
+                                                                       destroy, def.card.m_name.str(),
+                                                                       /*untap_pump=*/false, /*rank_override=*/-2,
+                                                                       def.card.m_color_mask);
                 if (!nums.empty())
-                { ResolveCastTriggerTargets(state, state.active_player_index, def.card.m_name.str(), nums, destroy); }
+                { ResolveCastTriggerTargets(state, state.active_player_index, def.card.m_name.str(), nums, destroy,
+                                            def.card.m_color_mask); }
             }
         }
         // RIPPLE (Thrumming Stone; Shadowborn INT-3) -- the inline twin of the executor's Triggered{Ripple}

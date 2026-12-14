@@ -784,7 +784,8 @@ void ApplyBoard(GameState& s, int k, const Effect& e, bool& changed, const char*
         if (e.kind == Kind::Destroy) { DoDestroy(s, nums, outcome); }
         else if (e.kind == Kind::Exile || e.kind == Kind::ExileUntil)
         {
-            ResolveCastTriggerTargets(s, 1 - s.active_player_index, "Control effect", nums, /*destroy=*/false);
+            ResolveCastTriggerTargets(s, 1 - s.active_player_index, "Control effect", nums, /*destroy=*/false,
+                                      /*source_colors=*/0, /*validate_targets=*/false);
         }
         else if (e.kind == Kind::Bounce)
         {
@@ -1180,7 +1181,8 @@ void ApplyWave(GameState& s, int k, const Effect& e, const char* point, bool& ch
         const int bi = FindBf(s, c.num);
         const bool token = bi >= 0 && (s.battlefield[static_cast<std::size_t>(bi)].is_token
                                        || GameState::IsSpawnNumber(c.num));
-        ResolveCastTriggerTargets(s, 1 - me, "Control effect", { c.num }, /*destroy=*/false);
+        ResolveCastTriggerTargets(s, 1 - me, "Control effect", { c.num }, /*destroy=*/false,
+                                  /*source_colors=*/0, /*validate_targets=*/false);
         const bool left = FindBf(s, c.num) < 0;
         nums.push_back(c.num);
         was_token.push_back(token);
@@ -2156,7 +2158,8 @@ int ApplyOwnerOp(GameState& state, OwnerOp op, const std::vector<int>& numbers)
         break;
     }
     case OwnerOp::Exile:
-        ResolveCastTriggerTargets(state, 1 - me, "Duel effect", mine, /*destroy=*/false);
+        ResolveCastTriggerTargets(state, 1 - me, "Duel effect", mine, /*destroy=*/false,
+                                  /*source_colors=*/0, /*validate_targets=*/false);
         for (int num : mine) { if (FindBf(state, num) < 0) { ++applied; } }
         break;
     case OwnerOp::Bounce:

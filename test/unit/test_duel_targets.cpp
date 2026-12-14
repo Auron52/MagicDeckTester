@@ -205,6 +205,62 @@ TEST_CASE("WP1 Ulamog's cast trigger: an opposing hexproof permanent is not a ta
     CHECK(uc.FreeCastTakeDominated(s, 0, ulamog));
 }
 
+TEST_CASE("Cast triggers: own Grove shroud and protection remove targets from the legal set")
+{
+    GameState s = Base();
+    s.deck_has_enchantment_shroud = true;
+    PutCard(s, "Sterling Grove", 60, 0);
+    PutCard(s, "Oblivion Ring", 61, 0);
+    PutCard(s, "Forest", 62, 0);
+    PutCard(s, "Progenitus", 63, 0);
+    std::vector<std::vector<int>> classes;
+    CastTriggerTargetClasses(s, 0, /*destroy=*/false, classes);
+    std::vector<int> listed;
+    for (const auto& c : classes)
+    { for (int i : c) { listed.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); } }
+    CHECK(std::find(listed.begin(), listed.end(), 60) != listed.end());
+    CHECK(std::find(listed.begin(), listed.end(), 62) != listed.end());
+    CHECK(std::find(listed.begin(), listed.end(), 61) == listed.end());
+    CHECK(std::find(listed.begin(), listed.end(), 63) == listed.end());
+    const std::vector<int> chosen = ChooseCastTriggerTargets(s, 0, 2, false, "Ulamog, the Ceaseless Hunger");
+    CHECK(chosen.size() == 2);
+    CHECK(std::find(chosen.begin(), chosen.end(), 61) == chosen.end());
+    // Raggadragga's targeted cast ability is also blocked by protection from everything.
+    CastTriggerTargetClasses(s, 0, /*destroy=*/false, classes, /*untap_pump=*/true,
+                             Card::Bit(Color::Red) | Card::Bit(Color::Green));
+    CHECK(classes.empty());
+    ResolveUntapPumpTarget(s, 0, "Raggadragga, Goreguts Boss", 63, 7, 7, 0,
+                            Card::Bit(Color::Red) | Card::Bit(Color::Green));
+    CHECK(s.battlefield[static_cast<std::size_t>(Idx(s, 63))].temp_power_bonus == 0);
+}
+
+TEST_CASE("Cast triggers: all targets are checked before the first target leaves")
+{
+    GameState s = Base();
+    s.deck_has_enchantment_shroud = true;
+    PutCard(s, "Sterling Grove", 60, 0);
+    PutCard(s, "Forest", 61, 0);
+    // Enchanted Evening can arrive in response after both targets were chosen. Its type effect
+    // makes Forest an enchantment and Grove shrouds it. Exiling Grove first must not make the
+    // formerly illegal Forest legal during the same trigger's resolution.
+    s.battlefield[static_cast<std::size_t>(Idx(s, 61))].card.AddType(CardType::Enchantment);
+    ResolveCastTriggerTargets(s, 0, "Ulamog, the Ceaseless Hunger", { 60, 61 }, false);
+    CHECK(Idx(s, 60) < 0);
+    CHECK(Idx(s, 61) >= 0);
+}
+
+TEST_CASE("Cast triggers: a target gaining opposing hexproof is skipped while another resolves")
+{
+    GameState s = Base();
+    PutCard(s, "Forest", 70, 1);
+    PutCard(s, "Forest", 71, 0);
+    // The response grants hexproof after target selection.
+    s.battlefield[static_cast<std::size_t>(Idx(s, 70))].card.AddKeyword(Keyword::Hexproof);
+    ResolveCastTriggerTargets(s, 0, "Ulamog, the Ceaseless Hunger", { 70, 71 }, false);
+    CHECK(Idx(s, 70) >= 0);
+    CHECK(Idx(s, 71) < 0);
+}
+
 TEST_CASE("WP1 land targets: Spreading Seas, Tide Shaper, White Orchid, Fulminator skip a Grove-shrouded land")
 {
     GameState s = Base();
