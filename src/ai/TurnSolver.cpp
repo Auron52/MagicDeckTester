@@ -70625,6 +70625,11 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
     // seeds' -3 did not hold out. Kept as a lever only until the USER rules on deleting it.
     static const bool s_promote_env = EnvOn("MTG_GREEDY_ORCHARD_PROMOTE", false);
     const bool s_promote = heurarm::Flag(heurarm::GREEDY_ORCHARD_PROMOTE, s_promote_env);
+    // DEFAULT OFF pending measurement/user review: a narrower greedy ordering than PROMOTE.
+    // Preserve the selected cast list, including an existing partial Orchard prefix; add only
+    // Orchards the real payer would tap for the first reader's immutable coloured bill.
+    static const bool s_pay_first_env = EnvOn("MTG_GREEDY_ORCHARD_READER_PAY_FIRST", false);
+    const bool s_pay_first = heurarm::Flag(heurarm::GREEDY_ORCHARD_READER_PAY_FIRST, s_pay_first_env);
     std::vector<std::pair<Plan, std::size_t>> promote;   // (tail with its prefix attached, prefix size)
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
@@ -70635,14 +70640,20 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
             if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat))
             { return; }
             AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(prefix_board, prefix));
-            if (s_promote && std::all_of(prefix.begin(), prefix.end(),
-                    [](const Action& t) { return t.chosen_float_color == "R"; }))
+            const auto first_cast = std::find_if(tail.actions.begin(), tail.actions.end(),
+                [](const Action& a) { return !TurnSolver::IsOrchardPreCastTap(a); });
+            const CardDefinition* first_def = first_cast == tail.actions.end() ? nullptr
+                : first_cast->def ? first_cast->def : CardDatabase::Instance().LookupInterned(first_cast->card_name);
+            const bool reader_first = s_pay_first && first_cast != tail.actions.end()
+                && first_cast->kind == Action::Kind::CastFromHand && first_def && first_def->params.damage_equals_top_mv;
+            if (reader_first || (s_promote && std::all_of(prefix.begin(), prefix.end(),
+                    [](const Action& t) { return t.chosen_float_color == "R"; })))
             { promote.emplace_back(tail, prefix.size()); }
             if ((tail.wins_this_turn && !best.wins_this_turn)
                 || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value))
             { best = std::move(tail); }
         });
-    if (!promote.empty() && !best.orchard_collection_prefix
+    if (s_promote && !promote.empty() && !best.orchard_collection_prefix
         && std::none_of(best.actions.begin(), best.actions.end(), TurnSolver::IsOrchardPreCastTap))
     {
         int red_pips = 0;
@@ -70674,6 +70685,86 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
             if (eq) { pick = &cand; pick_taps = taps; }
         }
         if (pick != nullptr) { best = *pick; }
+    }
+    if (s_pay_first && !HumanPlayActive() && !promote.empty())
+    {
+        // GreedyPermit covers this entire routine: never a payer-side target/timing pick in
+        // searched execution. The prefix walk still offers every literal searched alternative.
+        // Unlike legacy PROMOTE this can finish a PARTIAL prefix (s1001 gi516: one bank, one
+        // Orchard paid inside Soulfire), and cannot tap a source merely for a later red spell.
+        const auto first = std::find_if(best.actions.begin(), best.actions.end(),
+            [](const Action& a) { return !TurnSolver::IsOrchardPreCastTap(a); });
+        const CardDefinition* reader = first == best.actions.end() ? nullptr
+            : first->def ? first->def : CardDatabase::Instance().LookupInterned(first->card_name);
+        if (first != best.actions.end() && first->kind == Action::Kind::CastFromHand
+            && reader != nullptr && reader->params.damage_equals_top_mv && !first->free_cast && !first->alt_cost)
+        {
+            Plan prefix = best;
+            prefix.actions.erase(std::remove_if(prefix.actions.begin(), prefix.actions.end(),
+                [](const Action& a) { return !TurnSolver::IsOrchardPreCastTap(a); }), prefix.actions.end());
+            GameState before = state;
+            { RevealLogPause quiet; ApplyPlanDirect(before, prefix, is_pre_combat); }
+            const auto targets = DeclareSoulfireTargets(before, before.active_player_index,
+                first->soulfire_own_targets, *reader);
+            const ManaCost bill = SoulfireDeclaredSpellCost(*reader, before, static_cast<int>(targets.size()));
+            // With a pure {R} bill every used plain Orchard produced R. Decline generic/hybrid/
+            // other-colour bills rather than guess a source's face from its tapped bit.
+            if (bill.red > 0 && bill.ManaValue() == bill.red && !bill.has_x && bill.hybrid_count == 0
+                && bill.twobrid_count == 0 && bill.phyrexian_count == 0 && bill.snow_pips == 0)
+            {
+                GameState paid = before;
+                bool payable = false;
+                { RevealLogPause quiet; payable = TapForCostDirect(paid, bill, false); }
+                std::vector<int> needed;
+                if (payable)
+                {
+                    for (const Permanent& q : before.battlefield)
+                    {
+                        if (q.controller_index != before.active_player_index || q.tapped) { continue; }
+                        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+                        if (!d || !d->params.taps_spawn_opp_token || ManaProducedPerTap(*d) != 1
+                            || LandAuraBonus(before, q) != 0) { continue; }
+                        const auto offer = HumanPreTapOfferFor(before, q);
+                        if (offer.route != HumanPreTapOffer::Route::Plain || offer.sacrifice) { continue; }
+                        const Permanent* after = OwnPermanentById(paid, q.card.m_number);
+                        if (after && after->tapped) { needed.push_back(q.card.m_number); }
+                    }
+                }
+                if (!needed.empty())
+                {
+                    const auto body = [](Plan p)
+                    {
+                        p.actions.erase(std::remove_if(p.actions.begin(), p.actions.end(),
+                            TurnSolver::IsOrchardPreCastTap), p.actions.end());
+                        p.value = 0; p.orchard_collection_prefix.value.reset();
+                        for (Action& a : p.actions) { a.eval = 0; a.cost = {}; }
+                        return p;
+                    };
+                    const Plan want = body(best);
+                    const auto prior_taps = prefix.actions;
+                    for (const auto& [candidate, taps] : promote)
+                    {
+                        if (taps != prior_taps.size() + needed.size()
+                            || (best.wins_this_turn && !candidate.wins_this_turn) || !(body(candidate) == want)) { continue; }
+                        bool exact = true;
+                        for (std::size_t i = 0; i < taps; ++i)
+                        {
+                            const Action& tap = candidate.actions[i];
+                            const auto prior = std::find_if(prior_taps.begin(), prior_taps.end(),
+                                [&](const Action& a) { return a.sac_source_id == tap.sac_source_id
+                                    && a.chosen_float_color == tap.chosen_float_color; });
+                            if (prior != prior_taps.end()) { continue; }
+                            if (tap.chosen_float_color != "R"
+                                || std::find(needed.begin(), needed.end(), tap.sac_source_id) == needed.end())
+                            { exact = false; break; }
+                        }
+                        if (!exact) { continue; }
+                        best = candidate;
+                        break;
+                    }
+                }
+            }
+        }
     }
     if (best.wins_this_turn) { return best; }
     std::vector<int> srcs;

@@ -3951,6 +3951,40 @@ TEST_CASE("Hinata Orchard joint ranking: actual discounted Soulfire retains two 
     CHECK(actual.players[1].life == roll.players[1].life);
 }
 
+TEST_CASE("Greedy Soulfire paying-Orchard ordering completes an existing partial prefix")
+{
+    const HinataOrchardJointArm joint;
+    GameState initial = HinataOrchardJointBoard();
+    HandRfx(initial, "Soulfire Eruption", 19020);
+    struct Arm
+    {
+        std::int8_t saved = heurarm::t_arm[heurarm::GREEDY_ORCHARD_READER_PAY_FIRST];
+        ~Arm() { heurarm::t_arm[heurarm::GREEDY_ORCHARD_READER_PAY_FIRST] = saved; }
+    } restore;
+    heurarm::t_arm[heurarm::GREEDY_ORCHARD_READER_PAY_FIRST] = 0;
+    const auto old = TurnSolver::SolveUncached(initial, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    heurarm::t_arm[heurarm::GREEDY_ORCHARD_READER_PAY_FIRST] = 1;
+    const auto ordered = TurnSolver::SolveUncached(initial, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(old, "Soulfire Eruption"));
+    REQUIRE(CastsRfx(ordered, "Soulfire Eruption"));
+    CHECK(JointOrchardBanks(old) == 1);
+    CHECK(JointOrchardBanks(ordered) > JointOrchardBanks(old));
+    GameState a = initial, b = initial;
+    TurnSolver::ApplyPlan(a, old, true);
+    TurnSolver::ApplyPlan(b, ordered, true);
+    CHECK(GyCount(b, 0, "Soulfire Eruption") == 1);
+    CHECK(b.players[0].library.size() < a.players[0].library.size());
+    // Real execution must declare exactly the same extra pre-cast Spirit targets as the rollout.
+    GameState live = initial;
+    AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(engine, ordered, true);
+    engine.TakeTurn(live, true, ResolveStackRfx);
+    CHECK(live.players[0].library.size() == b.players[0].library.size());
+    CHECK(live.players[1].life == b.players[1].life);
+}
+
 TEST_CASE("Hinata Orchard joint ranking: bare taps do not spend next-phase mana")
 {
     const HinataOrchardJointArm arm;
