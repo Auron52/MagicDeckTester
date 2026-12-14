@@ -8,13 +8,13 @@ No shared-branch defaults, ground truth or clean-deck ledger have changed.
 
 ## Completed population evidence
 
-Five fresh 69-deck populations (`fresh1036`, `fresh1045`, `fresh1047`, `fresh1049`,
-`fresh1051`) cover 5,000 held-out seeds per arm per deck. Pooled paired totals:
-8 deck means improve, 60 tie and 1 is worse. Elves gains 86 summed turns, EDF 21,
-AccomplishedAlchemist 18 and Bruna 11; JumboCactuar loses two turns. Both Jumbo
+Six fresh 69-deck populations (`fresh1036`, `fresh1045`, `fresh1047`, `fresh1049`,
+`fresh1051`, `fresh1057`) cover 6,000 held-out seeds per arm per deck. Pooled paired totals:
+9 deck means improve, 59 tie and 1 is worse. Elves gains 106 summed turns, EDF 24,
+AccomplishedAlchemist 26 and Bruna 12; JumboCactuar loses two turns. Both Jumbo
 later games recover with identical play at depth 8/unlimited, so they are finite
 budget effects, but **+2 is still worse, not neutral** under the user's bar.
-Across these mixed i134/i135/i137 runs, A uses 1.0733 times original thread CPU.
+Across these mixed i134/i135/i137 runs, A uses 1.0721 times original thread CPU.
 The [handoff](handoff-mana-redesign-to-codex-2026-12-14.md) and each published
 `logs/mana-proto-a/fresh*-complete/` directory retain the per-population receipts.
 
@@ -24,10 +24,13 @@ by two summed turns. All four later games found there recover at depth 8/unlimit
 the [replay archive](../../logs/mana-proto-a/fresh1055-complete/recover/) includes
 both arms and their exact digests. Across those 68 completed decks, A's thread
 CPU ratio is 1.07282; the final 69-deck figure is pending. The seventh population,
-`fresh1057`, is running. Its first later game, AccomplishedAlchemist 1522482,
-also [recovers](../../logs/mana-proto-a/fresh1057-complete/recover/f1057a/) at
-depth 8/unlimited. These are provisional populations until their terminal
-manifests, analyses and all later-game replays are published.
+[`fresh1057`](../../logs/mana-proto-a/fresh1057-complete/), is complete: 69 decks,
+1,000 seeds per arm each, six better deck means, 63 ties and no worse deck mean;
+35 earlier and one later game; A/original thread CPU ratio 1.0678. Its sole later
+game, AccomplishedAlchemist 1522482, [recovers](../../logs/mana-proto-a/fresh1057-complete/recover/f1057a/)
+at depth 8/unlimited. All seven forecast divergence seeds occurred in both arms.
+`fresh1059` is running on the next unused seed block, 1523000–1523999.
+`fresh1055` remains provisional until its terminal manifest and analysis are published.
 
 ## Composite breakpoint candidate
 
@@ -64,8 +67,8 @@ for the play-settings population.
 
 ## Decision to revisit
 
-1. Finish and publish `fresh1055` and `fresh1057`, classify all forecast
-   divergences by arm, and replay every later game at depth 8/unlimited.
+1. Finish and publish `fresh1055`, classify all forecast divergences by arm,
+   and replay any later Hinata game at depth 8/unlimited; then complete `fresh1059`.
 2. Complete the composite candidate's quality sample, explain and repair its
    Gods regression, then measure a 69-deck held-out population and its CPU.
 3. Address JumboCactuar's finite-budget losses without removing useful lines;

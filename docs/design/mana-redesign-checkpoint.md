@@ -469,6 +469,23 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   bpcomp1057 q1 has 758/880 chunk results, both small-lane workers busy, RSS 0.8 GB at
   heartbeat. All three captured engine PIDs remain live. No run was cancelled or restarted.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
+- **fresh1057 COMPLETE and archived (2026-12-14 04:49 UTC):** `S8/fresh1057.log`
+  ends `final rc=0 (engine 0)`; both `meta.json` and `result.json` say COMPLETE.
+  All 13,800 jobs and 138,000 games cover 69 decks × 1,000 seeds per arm,
+  1522000–1522999. Six deck means improve, 63 tie, none worsens; 35 games win
+  earlier and one later (AccomplishedAlchemist 1522482, already replayed at
+  d8/b0 as identical T5/T5 digest). A/original thread CPU ratio 1.067787.
+  All 14 `[fd-diverge]` lines are seven seeds, each present in both arms:
+  Bruna 1522135; Clerics 1522423, 1522705, 1522857; Gods 1522168;
+  NivMizzetCombo 1522105, 1522949. `logs/mana-proto-a/fresh1057-complete/`
+  now contains the complete manifest, meta, result, all-games, main69 table,
+  wall and replay receipts. Binary SHA and source tree match frozen i137.
+  Including this sixth complete population, 6,000 seeds/deck pool to 9 better,
+  59 tie, 1 worse (JumboCactuar +2); pooled thread CPU ratio 1.072147.
+- **fresh1059 launched (2026-12-14 04:51 UTC):** next unused seeds
+  1523000–1523999 with the same i137 binary/source, 28 workers, 30 GB cap,
+  69 decks × 1,000 seeds per arm. Driver log `S8/fresh1059.log`, manifest and
+  meta in `S8/fresh1059/`; fresh1055 remains on its two Hinata tail jobs.
 
 ## Current source and validation
 
