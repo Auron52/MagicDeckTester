@@ -20361,6 +20361,11 @@ void PerformEndStepUntapAndBank(GameState& state, GameLogger* log)
     for (int k = 0; k < reclamations; ++k)
     {
         BankFoldTapAll(state, false, false, log, "before Wilderness Reclamation's untap");
+        // Preserve the retained-mana tap order above, then spend any unused Orchard's current tap
+        // before it untaps. The final sweep uses the next real tap; without a retainer the bank
+        // fold alone would miss this Spirit. Stop at a lethal trigger before resolving the untap.
+        PerformOrchardEndStepTaps(state);
+        if (OpponentHasLost(state)) { return; }
         for (Permanent& p : state.battlefield)
         { if (p.controller_index == me && p.card.IsLand()) { p.tapped = false; } }
         if (log != nullptr)

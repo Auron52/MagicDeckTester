@@ -5174,22 +5174,27 @@ TEST_CASE("DotH upkeep response: Priest lethal stops before sacrifice or search"
     CHECK(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
 }
 
+namespace
+{
+GameState CgEndStepOrchardRfx()
+{
+    static const CreatureGivingProvider provider;
+    GameState s = ArmedState();
+    s.m_provider = &provider;
+    s.phase = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 23001);
+    PutRfx(s, "Forest", 23002);
+    PutRfx(s, "Suture Priest", 23003);
+    for (int i = 0; i < 10; ++i)
+    { Card c = DefRfx("Forest").card; c.m_number = 23030 + i; s.players[0].library.push_back(c); }
+    return s;
+}
+}
+
 TEST_CASE("CG Orchard: real end step taps every unused Orchard before passing the turn")
 {
-    const auto end_board = []
-    {
-        static const CreatureGivingProvider provider;
-        GameState s = ArmedState();
-        s.m_provider = &provider;
-        s.phase = Phase::PreCombatMain;
-        s.players[0].lands_played_this_turn = 1;
-        PutRfx(s, "Forbidden Orchard", 23001);
-        PutRfx(s, "Forest", 23002);
-        PutRfx(s, "Suture Priest", 23003);
-        for (int i = 0; i < 10; ++i)
-        { Card c = DefRfx("Forest").card; c.m_number = 23030 + i; s.players[0].library.push_back(c); }
-        return s;
-    };
+    const auto end_board = CgEndStepOrchardRfx;
     GameState s = end_board();   // one untapped Orchard, Forest and Suture Priest
     s.players[1].life = 5;            // nonlethal: the early lethal shortcut leaves it alone
     PutRfx(s, "Forbidden Orchard", 23120);
@@ -5233,4 +5238,32 @@ TEST_CASE("CG Orchard: real end step taps every unused Orchard before passing th
     CHECK(bank.floating_mana.Total() == 1);
     CrossManaBoundary(bank, bank.active_player_index);
     CHECK(bank.floating_mana.colorless == 1);
+}
+
+TEST_CASE("CG Orchard: every Reclamation permits one new real tap before the final end-step sweep")
+{
+    for (int copies : {1, 2})
+    {
+        INFO("Reclamation copies: " << copies);
+        GameState initial = CgEndStepOrchardRfx();
+        for (int i = 0; i < copies; ++i) { PutRfx(initial, "Wilderness Reclamation", 23200 + i); }
+        initial.players[1].life = copies + 1;  // the early lethal-only shortcut declines
+        const int next_token = initial.next_token_number;
+        GameState actual = initial, rollout = initial;
+        AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+        GameEngine engine(ai);
+        MtgTestSeam::GeEndStep(engine, actual);
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(rollout));
+        for (const GameState* g : {&actual, &rollout})
+        {
+            CHECK(OpponentHasLost(*g));
+            CHECK(g->turn_number == 4);
+            CHECK(g->next_token_number == next_token + copies + 1);
+            REQUIRE(Find(*g, 23001) != nullptr);
+            CHECK(Find(*g, 23001)->tapped);
+        }
+        // No intervening untap: the old backstop must not add another Spirit.
+        PerformOrchardLastPriorityTaps(actual);
+        CHECK(actual.next_token_number == next_token + copies + 1);
+    }
 }
