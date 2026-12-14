@@ -958,3 +958,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * At 12:20, K A/B has K8 1198/1199 and K4 480/1199 completed jobs, with K1 not started. The S1 Release build is
   at 159/516. Other landing gates remain queued or running; no new source branch is ready to land from this
   checkpoint.
+
+## 49. Codex continuation (2026-12-14 12:33 UTC)
+
+* Viewer seed 21's existing traces still isolate the first difference to B's private state immediately after its
+  turn-one Watery Grave and Ponder; the public events are equal. A source review checked the split's
+  `SideToJson`/`SideScalarsFromJson` pair and the opponent profile loaders: the sent fetch mode and other duel scalars
+  are already decoded, and both routes attach the same profile sidecars. Those hypotheses do not explain the
+  divergence. The temporary diagnostic build had not entered the lane; its waiting process group was stopped for
+  the review, the source remained clean at `wip/duel-viewer-c15` `5388ec028`, and its syntax-checked chain was
+  relaunched as PID 649786 (`viewer_c17/diag.sh`, child `box_lane.sh` queued). Await its post-turn real hand/library
+  comparison before changing viewer behavior. Seed 31 and the CPU replay are still queued.
+* At this checkpoint the Telepathy agreement remains live with 17 TP and no NO completed `.wins`; its strict
+  post-batch watcher PID 642630 is live. K A/B is live with K8 1198/1199, K4 502/1199, K1 0. The S1 precheck build
+  reached 191/516. These are partial markers; the goal and landing gates remain open.
