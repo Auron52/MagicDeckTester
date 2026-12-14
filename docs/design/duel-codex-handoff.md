@@ -1489,3 +1489,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   reference is protected on origin or the autosave branch. At that checkpoint K4 was 1095/1199, K8 1198/1199,
   K1 unstarted; the Telepathy agreement and combined build, viewer diagnostic, cast-legality gate and both
   projection watchers remained live. No new terminal gate result was available.
+
+## 81. Codex continuation (2026-12-14 16:56 UTC)
+
+* **The first S1 inline-trigger descriptor is an isolated WIP, not a landed S1 gate.**
+  `wip/duel-s1-ardenn` is pushed and clean at `ceb0dd662`, based on the still-unlanded native cast-trigger child
+  `86b82d53b`. Ardenn's beginning-of-combat trigger now snapshots its source, opens a virtual `Triggered`
+  `PrioritySite::Kind::InlineTrigger` with its selected permanent target (or a legal player target when no pieces
+  will move), and rechecks the permanent target at resolution (CR 608.2b). If priority changes the board, the
+  provider recalculates which attachments to move while keeping the target fixed; the source's departure does not
+  erase its already-created trigger. The live `GameEngine` drops a committed line after a changed response.
+  Initial target enumeration also excludes protection from the source, beside shroud. Three focused units cover
+  target removal, source departure, and a zero-attachment trigger's priority point. The existing no-response
+  Ardenn resolution stays on the shared executor/rollout body. A read-only merge-tree preflight against the
+  current docs-only primary tip passed, but this child has **not built or passed units or identity**.
+* `s1ardenn/after_cast.sh` PID **829448** pins `ceb0dd662` and waits for the source-pinned S1 cast-trigger gate.
+  It then queues Release `mtg`/`mtg-test`, `Duel S1:*` units and full units in the small lane. The separate
+  `s1ardenn/id/after_units.sh` PID **830481** waits for that build and runs the fixed 23-job goldfish/control
+  identity set against the exact parent binary, checking provenance and exact `.wins` coverage/equality. Its
+  manifest SHA-256, shell syntax and Python syntax passed; a missing-arm preflight correctly failed. The 300-duel
+  S1 identity and split-process gates still belong to the completed S1 package, after the remaining descriptor
+  sites are implemented. No S1 point or response menu has landed from this child.
