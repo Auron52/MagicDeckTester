@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (09:33 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (10:03 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -47,10 +47,10 @@ CURRENT LIVE STATE (09:33 UTC; supersedes all historical IDs below):
   session34985 and3979153/session97198 also directly repolled live08:15.
 - Primary detached timers now4093355(owner30m)/4093356(separate2h), PPID1/selfSID/
   selfPGID, actual5sec VERIFIED_HEARTBEAT06:44:24. Observer4093438/session44897
-  LIVE. Actual new30m STATUS_FIRE07:02:56/07:32:56/08:02:56/08:32:56/09:02:56/09:32:56 and separate
+  LIVE. Actual new30m STATUS_FIRE07:02:56/07:32:56/08:02:56/08:32:56/09:02:56/09:32:56/10:02:56 and separate
   two-hour STATUS_FIRE08:32:56 verified through44897/log; dynamic
   snapshot included freshPGO/waiter/validation gate/oldHO/b17, all alive.
-  Next30m10:02:56, separate2h10:32:56 (preserved previous schedule).
+  Next30m10:32:56, separate2h10:32:56 (preserved previous schedule).
   Timer script S/codex23-owner-timer.py dynamically reads codex23-active-jobs.json,
   currently tracks freshPGO/waiter/oldHO/b17/gate and their actual status files.
   Atomically expanded08:17 to include verified validation waiter4094802, b17
@@ -60,10 +60,10 @@ CURRENT LIVE STATE (09:33 UTC; supersedes all historical IDs below):
   actually fired30m05:02/05:32/06:02/06:32 and separate2h06:32:56. Old observer89988
   is secondary/stale, not primary. Tool timers6/9 also secondary.
 - Shared same-type standby /root/continuity_backup acknowledged ownership/access;
-  now detached timer4095203, actual06:48:59 selftest/heartbeat; observer212/
-  session63998 (old211 completed after observer replacement). Prior118 retired
+  now detached timer4095203, actual06:48:59 selftest/heartbeat; observer265/
+  session17949/PID4162976 via verified replacement cell265 (09:45; old212 retired). Prior118 retired
   after replacement verification. Actual ownership checks07:13:59/07:38:59/08:03:59/
-  08:28:59/08:53:59/09:18:59 verified all4 owners running, PGO/gate live; next09:43:57. Separate2h actual07:07:04/09:07:04 verified;
+  08:28:59/08:53:59/09:18:59/09:43:59 verified all4 owners running, PGO/gate live; next10:08:57. Separate2h actual07:07:04/09:07:04 verified;
   next2h11:07. No takeover.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
@@ -166,6 +166,18 @@ CURRENT LIVE STATE (09:33 UTC; supersedes all historical IDs below):
   admission, no extra run/edit beyond required continuity ledger. Next owner
   check10:02:56; independent two-hour10:32:56. Shared standby actual09:18:59
   separately verified, no takeover; next09:43:57/11:07.
+
+- Actual owner30m10:02:56.003892 observed through44897: all ten tracked
+  jobs/waiters alive, unit rc0, PGO/oldHO still WAITING_BIG and validation still
+  WAITING_PGO. Direct source/process audit10:03: clean frozen407, protected old
+  b17 remains alive. Next owner30m AND separate2h10:32:56. No new simulation.
+  Shared actual09:43:59 verified all4 owners09:45; standby timer4095203 unchanged,
+  verified read-only observer265/session17949/PID4162976 replaces212; next shared
+  check10:08:57/separate11:07. Root considering an isolated combined-source
+  candidate, not landing/adoption; exact closure list and integration constraints
+  resent09:57. Preserve completed-serving-wrapper/raw-unfolded-cache proof domain
+  and every standdown; root must add new Triple guards/source audit and run fresh
+  combined tests. H/S remains explicit-final-gates-only with frozen sources.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
 
