@@ -104383,7 +104383,9 @@ inline Printer printer;
 static void DropOrchardRouteDuplicates(const GameState& state, bool pre, std::vector<TurnSolver::Plan>& plans)
 {
     static const bool env = EnvOn("MTG_ORCHARD_ROUTE_DEDUP", true); // DEFAULT ON: exact duplicate lines only
-    if (HumanPlayActive() || !heurarm::Flag(heurarm::ORCHARD_ROUTE_DEDUP, env)) { return; }
+    if (HumanPlayActive() || manaoracle::t_hook != nullptr || g_deferred_orchard_spirits != nullptr
+        || !heurarm::Flag(heurarm::ORCHARD_ROUTE_DEDUP, env)) { return; }
+    RevealLogPause quiet; // the identity probes are planning, never real reveals/decisions
     const auto key = [](const TurnSolver::Plan& p)
     {
         std::uint64_t h = 1469598103934665603ull;
