@@ -1,4 +1,4 @@
-# Creature Giving Orchard recovery: live Codex checkpoint (2026-12-14 08:44UTC)
+# Creature Giving Orchard recovery: live Codex checkpoint (2026-12-14 09:00UTC)
 
 Current authoritative ledger is [`docs/design/creature-giving-orchard-slowdown.md`](../../docs/design/creature-giving-orchard-slowdown.md), including latest exact commands, hashes and audit paths. This is a live checkpoint, not an ownership transfer. Exclusive owner Codex `/root/orchard_creature_giving`; same-type shared standby `/root/continuity_backup`. Parent owns Triple, H/S2 owns orchard-recover-claude; do not edit those trees or PRIMARY.
 
@@ -11,6 +11,8 @@ Only pending process is original tool-attached BIG bash3949367/sole blockedflock
 Live completion34 and stageobserver673 (actualselftest08:01:44.388). Ownstatus403 actual08:34:38/next08:59:38, separate2hactual07:58:08/next09:58. Shared standby4095203/observer212 actual08:28:59/next08:53:57/separate09:07. All short jobs and their waiters completed. Concrete Codex goal staysactive through final gates/handoff. Host has no verified closed-session wake guarantee, so keep this turnactive. Never cancel inherited engines, externally unlock BIG, alter fixed workers, or touch protected Codex2688203/Coin2760531,2761584,2775190,2805337. OneBIG + small lane max2slots, cap20; no timeouts or shared branch pushes.
 
 Read-only context attribution4129812 completed rc0/700 actual08:38:58: all84,733 captured, APD70,213/rollout13,760/ID-hint760, every entry also four dirty-provenance pointers. All non-timing census fields unchanged. Full report and constructed positional-rank counterexample are in the ledger tail. No source changes; bounded post-apply host review continues while final PGO waits.
+
+Immutable wave probe4136432/742 completed08:58:27 rc0. LA1,261,271 applies/916,522 duplicate states;630,297 cross-different-base duplicates and90,244 repeated prefix keys of151,690 snapshots. Sole non-timing delta is exactly151,690 diagnostic key builds. This is capped played0 evidence, not quality or complete snapshot identity. Source frozen, only originalBIG pending; details in ledger tail.
 
 The original handoff follows for historical context.
 
