@@ -1,6 +1,6 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Current owner index — 2026-12-14 15:25 UTC
+## Current owner index — 2026-12-14 15:32 UTC
 
 This index supersedes historical snapshots below. Root goal remains ACTIVE.
 User authorizes autonomous overnight completion, Coin generation after readiness,
@@ -19,8 +19,17 @@ and CMC Burn/Donate fallback. No artifact generation has started.
   Eight meaningful synthetic protocol guard tests PASS; actual seed7002/gi1 prefix24
   emits activate=true/x512 and grants512 credits. Prefix22 is cast (no credit),
   prefix23 legend_keep; two wrong-prefix probe assertions preserved/classified.
-  Full runtime still pending; no engine/card/test tree changes. Coin PGO guard is
-  UNLAUNCHED/INVALID due to PGID scope defect; defer until safe memory coexistence.
+  Scriptfix3150d1917 and queued-builddocs04480fc5b pushed; no engine/card/test changes.
+  Original PGO guard remains disabled. NEW corrected whole-SID PGO driver158947
+  actually queued15:27:07, WAITING_BIG until H/S d8 releases shared lock. Runner
+  SHAca73eec651c5e43dc3f30ea7c1540db57ef7d3af886e6958560dc963d3b6c19c;
+  build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r2/run.py --launch.
+  Official named Coin/CMC/Donate PGO uses12GiB own-session cap+4GiB host reserve,
+  SwapFree10GiB,2compiler/LTO workers (memory exception), actualnproc training;
+  exactenv/publication plus all frozen inputs and reviewed SID/helper/selftest pins.
+  Completioncell574/session65327 READY verified; root30m/separate2h timers cover.
+  No compile/training beside H/S14GiB envelope. Next inspect admission/normalPGO,
+  then full Coin runtime/overnight/5c2 and alone-box CMC-first fallback generation.
 - Revised top-family grouping b77410c842/sourceeeb822 passed official default and
   explicit current unit builds, focused89 and full5195/3879838 tests. Pooled504
   baseline/candidate completed normally14:58:11; independent audit14:58:32 verifies
@@ -84,7 +93,11 @@ and CMC Burn/Donate fallback. No artifact generation has started.
 - CG strict24 unrecovered and branch/cost UNMET remain; speculative CG work stays
   stopped per priority. Triple profile absent/not admitted. CMC Burn then Donate
   generation is authorized fallback, with baseline profiles present; fresh frozen
-  PGO and alone-box settings/scout still required. No generation or adoption yet.
+  PGO and alone-box settings/scout still required. Scoped read-only Codex owner
+  cmc_frozen_readiness owns new docs/design/cmc-frozen-readiness-20261214-codex.md
+  in own isolated cmc-frozen-readiness-codex tree, reviewing applicability of f55
+  CMC correctness evidence to currentc9 source. Shared standby acknowledged coverage;
+  no engine/build/scout alongside H/S. Do not edit its files. No artifacts/adoption.
 
 ## User priority: Coin Flip viewer controls (12:30 UTC)
 
