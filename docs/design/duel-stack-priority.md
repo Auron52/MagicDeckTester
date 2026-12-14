@@ -820,6 +820,24 @@ branch and worktree.
 | **S6 foreign triggers** | Y's mid-turn triggers on X's stack, in the shape chosen at Q3 | S1, S3 | U, I, SP, AB | M (whitelist) / L (general) |
 | **S7 response-aware planning** | response nodes inside TurnSolver (3.6 level 3), executor + rollout twins, K samples | S2, S4; USER answer to Q1 | U, I, D-off-impossible (it is a play change), AB on all 21 decks, cost report | XL (4-6 weeks) |
 
+### M1 rank 4: Force of Vigor against Tainted Remedy
+
+At `AfterCast` for Aria of Flame or Fiery Justice, EE can destroy an opposing Tainted Remedy before the spell's life
+gain resolves. Under Enchanted Evening, Force may also target Plague Drone; without it, a live Parallax Wave can exile
+the Drone. The menu must offer each legal target set and payment (mana or each distinct legal green pitch), with pass
+still searched. A Force option is a spell: its definition and card number must reach the active side's counter menu.
+Its removal changes battlefield indices, so the pending spell's surviving targets must be re-found by object number.
+
+The resource path is the constraint to solve before adding the option. `BuildWindowMenu` makes an owner-state copy with
+earlier response costs applied; `GenericWindow` scores an option through its `pay` closure and queues that closure for
+the real owner state. Existing Force windows separately reserve a card in `RespCtx::fov`, record the cast in
+`fov_cast`, and pay it in `ApplyResponses`. A new menu option that only removes Force in `pay` would leave `fov` live,
+allowing a later Force window to cast that same card again. A generic option and a `fov_cast` record for the same cast
+would pay twice in the forecast unless the current option's payment is counted exactly once. The chosen design must
+give the menu and existing Force windows one chronological view of Force cards, pitch cards and mana sources, in both
+the scorer and the real replay. Test two windows on one turn (cast Force at `AfterCast`, then the attacker/end-step
+Force window), both payment modes, a countered Force, and two Remedies. Only then run the Anti-Lifegain paired A/B.
+
 **What to do first for the biggest impact:**
 * **Continue M1; S0 is landed.** M1 needs no engine change, and its items are among the highest-ranked gaps:
   Cyclone's EOT cycling, EE's Wave at beginning of combat against Emrakul / Kalonian, EE's Force at AfterCast against
