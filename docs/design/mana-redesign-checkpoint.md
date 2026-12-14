@@ -368,6 +368,7 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   (1519021, 1520125) are budget-only: identical play at d8/b0, A spends more units at play settings.
 - **fresh1055 RUNNING** (task blih6nwrl, timer 532991a3 every 2 h at :23): same chain, seeds 1521000-1521999, i137, 28
   workers, cap 30. Log S8/fresh1055.log. (Name 1053 skipped: S8/edf1053 is the agent's scratch.)
+- **HANDOFF TO CODEX 2026-12-14 ~01:35 UTC (USER request):** docs/design/handoff-mana-redesign-to-codex-2026-12-14.md.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation
