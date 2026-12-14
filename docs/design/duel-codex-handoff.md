@@ -2193,3 +2193,38 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `viewer_c16/model_more/s31_inproc/DONE`. Its split replay is running, so
   route parity still has no seed-31 verdict. The existing seed-21 mismatch
   and queued seed-21 diagnostic remain open.
+
+## 116. Codex continuation (2026-12-14 22:52 UTC)
+
+* **The Telepathy agreement probe has a K-setting mismatch.** The real duel
+  sets thread-local `nck::t_k` and `t_sample`/`t_sample_ctx` to K=4 and its
+  joint development forecasts immediately around `RunDuelTurn`. The
+  draw-step `AgreeProbe` copies the real state and AI engine to a pooled
+  scratch thread, but its switch snapshot omits those three thread-local
+  values. `NcK.h` initializes `t_k` to 1 on that thread. Thus both the
+  model and cold-oracle continuations in the completed 36-job report made
+  **K=1** decisions while the actual turns made **K=4** decisions. In
+  `TP__cyclone__e000_g09` R1 A, the real `[nc-k]` record reports `changed=1`
+  immediately before its Temple Garden choice, while the cold oracle chose
+  Windswept Heath. This is a concrete diagnostic mismatch and a plausible
+  explanation for some `engine:other` cases in both TP and NO; it does not
+  prove how many of those cases disappear when the settings match.
+* The existing report still describes its exact historical K1-probe/K4-real
+  run, including the large TP-vs-NO information signal. It cannot establish
+  a K4-aligned oracle/real agreement rate. Regenerate the 36-job agreement
+  under a source-pinned correction that installs the real turn's K and
+  forecast-sample context on the scratch thread, then rerun its strict
+  verifier before using the agreement rate as a K4 verdict. The separate
+  diagnostic worktree is clean and pushed as `wip/duel-agree-k4` at
+  `64125e89a` (tree `47e8d354c`), based on the current Telepathy primary
+  landing candidate. Its 16-line source change copies the real turn's
+  `NcKSamples` vector and K into the pooled probe thread, then restores that
+  thread's previous settings. No running landing gate or pinned source tree
+  was edited. `git diff --check` passed.
+* `build/scratch/duel/agree_k4/gate.sh` passed `bash -n` and is live as PID
+  1093562 (two-slot lane child queued). It pins the commit, manifest and
+  cards hashes, builds Release `mtg`/`mtg-test` via `build.sh`, runs full units,
+  reruns all 36 TP/NO agreement jobs at K4, and applies the strict verifier
+  and report. Its stage markers are `agree_k4/{build,units}.DONE`,
+  `agree_k4/ag/{DONE,strict.DONE,report.DONE}`, then `agree_k4/ALL.DONE`; a
+  failure writes `STOPPED`. No build or dynamic verdict exists yet.
