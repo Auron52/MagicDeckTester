@@ -1,6 +1,6 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Current owner index — 2026-12-14 15:06 UTC
+## Current owner index — 2026-12-14 15:25 UTC
 
 This index supersedes historical snapshots below. Root goal remains ACTIVE.
 User authorizes autonomous overnight completion, Coin generation after readiness,
@@ -13,9 +13,14 @@ and CMC Burn/Donate fallback. No artifact generation has started.
   games passed; full8 protocol/full mismatch/overnightGT/5c2 remain. Root prefix
   inspection147331/147332 completed14:51:20: seed7002/gi1 decision311/T7 is legal
   Frenetic Efreet coin_flip_keep, not a demonstrated engine failure. Coin docs
-  76312470a pushed. The fixed400-decision cap needs finite-batch review before
-  the full walk. Coin PGO guard is prepared but UNLAUNCHED and now INVALID because
-  it shares the PGID scope defect described below; defer for memory envelope.
+  76312470a pushed. Root now implements finite selected-batch credits identified
+  by card parameter and selected action x; retains400 ordinary budget and source/
+  turn/role matching, clears credits on every new main-phase choice after pass.
+  Eight meaningful synthetic protocol guard tests PASS; actual seed7002/gi1 prefix24
+  emits activate=true/x512 and grants512 credits. Prefix22 is cast (no credit),
+  prefix23 legend_keep; two wrong-prefix probe assertions preserved/classified.
+  Full runtime still pending; no engine/card/test tree changes. Coin PGO guard is
+  UNLAUNCHED/INVALID due to PGID scope defect; defer until safe memory coexistence.
 - Revised top-family grouping b77410c842/sourceeeb822 passed official default and
   explicit current unit builds, focused89 and full5195/3879838 tests. Pooled504
   baseline/candidate completed normally14:58:11; independent audit14:58:32 verifies
@@ -34,10 +39,16 @@ and CMC Burn/Donate fallback. No artifact generation has started.
   observed own session4519180KiB exceeded intended3GiB while guard falsely saw46MB.
   Root captured/verified every own SID PID/starttime/pidfd and SIGTERM'd ONLY these.
   Receipt intentional-resource-stop-session-scope.json preserved. Driver FAILED,
-  completion518/session92281 drained1. No current combined build/unit pass. Source
-  remains48810; old5223unit PASS belongs1160 only. Next: correct+test whole-owned-
-  session resource observation/signalling in a NEW immutable attempt, then choose
-  safe memory admission and official rebuild/units. No blind retry or PGO launch.
+  completion518/session92281 drained1. Corrected NEW R2 driver154372 completed
+  normal15:19:13, exactcompletion537/session44434 drained0. Whole-owned-SID helper
+  mechanically tests differentPGID child/pidfd signalling; observed actualcompiler
+  peak4747464704bytes below8GiB, unitpeak901660672 below3GiB; host4GiB/SwapFree10GiB
+  reserves and all frozen pins held. Official defaultRelease+explicit currentunits,
+  focused203/9207 and full5223/3882939 PASS on48810/test24871. Immutable binaries
+  and logs in rb/combined-source-20261214/revised-top-family-r2/status.json;
+  mtgSHA b107deb87dc2e7d7cc0191ca5aa7cefad719bebdd613ba6b7e5a5948f2b27988.
+  Combined docs d6b88ec7b pushed then completion update. This completes current
+  combined build/unit gate only; gameplay/quality/cost/adoption remain pending.
 - H/S sole owner orchard_hinata_stuffy_6. R5 guard122015/engine122053 completed
   normally14:55:20, no guard stop, allocator/resume verified; root438 drained0.
   Strict62jobs/23545union PASS. Heldout Hinata2300 net+13turns FAIL; Stuffy2275
@@ -47,13 +58,23 @@ and CMC Burn/Donate fallback. No artifact generation has started.
   inside existing guarded loop, retaining exact equality and mandatory normal-end
   proof. Approved followups-r2.py SHAce425ab903a54f35f0166810c8289574081b643a35a722d85dd304a6987597cc,
   comparator2dd72df536e461c5f79754c5d1bc73118cd351d76c633c9969766ad8ca078d91.
-  Fresh codex26-census-r2 launcher150854 admitted15:05:30, engine151696; actual
-  env and allocator maps VERIFIED. Own exact waiter150852/session80910/cell49,
-  internal completion thread and timers138594/138595+139050 active. Startup waiter
-  151290/session17610/cell52 drained0. Source407fe frozen,3workers/fullaffinity/
-  14GiB guard unchanged. Sole owner handles census comparisons and required d8.
-- Root timer4019788/observer126165/session28025/cell418; next ownership15:07:29,
-  separate2h16:00. Shared continuity_backup active; separate15:07/ownership15:08:57.
+  Fresh census R2 completed normal15:08:16, all8partitions/120arm-games audited.
+  Hinata17 base-old net+2/+2turns, candidates+22.16%; Stuffy13 net+2/+2turns,
+  candidates+26.10%. Base/nr/ns identical; all nativefold route/tap counters zero.
+  Quality/no-extra-branch target FAIL, no adoption. Original d8 preparer omitted
+  d0; caught BEFORE launch and preserved52searched-onlymanifest. Root reviewed
+  forward full264aliases=192heldout+60tier+12census,201d0/63searched/17twoheaded;
+  exact physical/opening/format/apparatus keys dedup246jobs with minimumoldtarget.
+  Literal d8/b0/ignoreprofile only; inherent d0 LA false→true explicitly retained
+  in inventory. Approved guardfd085639.../manifest568aeb1e... after independent
+  raw-source coverage/input-semantic audit PASS. Actual launch15:20:27 driver156917,
+  engine157167. Completion156916/session3700/cell86 and actualenv/maps/full32affinity
+  observer157175/session73340/cell87 READY verified.3workers/14GiBguard unchanged,
+  no automaticretry, no result yet. Owner6 solewriter, timers138594/138595+139050;
+  handoff20/authorization e5c21ca38 private commit, push in progress at last report.
+- Root timer4019788/observer126165/session28025/cell418; actual15:07:28 fire
+  checked15:09:18; next15:36:29/separate2h16:00. Shared continuity_backup checked
+  separate15:07 and ownership15:08:59, next15:33:57/separate17:07.
   QuietCI442 watches shared49299899632 and old broad49304894418; current broad
   b774CI49311345628 watched146425/146426/session52419/cell465. Combined old
   49282583829/current49315936869 watched151033/151037/151036/session50005/cell522.
