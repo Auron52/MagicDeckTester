@@ -1031,3 +1031,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The Telepathy agreement batch is still active: PID 546740 is using both assigned threads and its stderr had
   advanced through round 8 of `NO__cyclone__e000_g19` at 13:06. The exact completion count was 17 TP and 1 NO.
   K A/B was also live with K4 663/1199. These remain partial evidence; no final verdict or landing followed.
+
+## 54. Codex continuation (2026-12-14 13:11 UTC)
+
+* The **M1 Force Anti-Lifegain A/B** now has a source-pinned deferred run. All 60 K4 Anti-Lifegain jobs in the
+  current K manifest already have baseline `.wins`; `m1forcesurvival/ab/manifest.json` copies their exact game
+  configurations. `after_replay.sh` is live as PID 674598 and waits for the ten-game M1 replay's `ALL.DONE`, then
+  checks `wip/duel-m1-force-survival` at `b6ef0b369` and runs the same 60 jobs on that candidate in two small-lane
+  slots. `compare.py` requires all 60 candidate and baseline `[duel]` rows and `.wins` game indices/win turns,
+  checks duplicates and parity, and reports paired EE win flips, 95% interval and duel CPU ratio in `result.txt`
+  with `pairs.csv`. The manifest generator and comparison script passed `py_compile`; the run script passed `bash -n`.
+  A comparison preflight parsed and verified the complete 60-job baseline, then correctly refused the missing
+  candidate `batch.DONE`. The watcher was observed waiting. This is a queued gate, **not an A/B result**.
+* The agreement batch advanced to 17 TP and 2 NO `.wins` while its process remained live. The S1 precheck Release
+  build had reached 278/516 objects. The K comparison and viewer diagnostic gates remain unfinished.
