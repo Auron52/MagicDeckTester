@@ -1,0 +1,32 @@
+{
+ "heartbeat": {
+  "utc": "2026-12-14T14:09:28.296403+00:00",
+  "kind": "FIRST_ACTUAL_BATCH_HEARTBEAT",
+  "guard": 122015,
+  "engine": 122053,
+  "line": "[batch] heartbeat: 3/3 workers busy (100%)  slowest 0.17h hinata_smoke_d5_s1001  [RUNNING] gi=24  rss=1.9G fsl=0M/0M(of 1605M) plan=984M/1003M(of 1003M)  -> logs/batch/heartbeat.txt",
+  "startup_verified": true
+ },
+ "memory": {
+  "utc": "2026-12-14T14:10:03.306137+00:00",
+  "pid": 122053,
+  "rss_kib": 1816444,
+  "swap_kib": 0,
+  "committed_kib": 1816444,
+  "host_available_kib": 12856868,
+  "host_swap_free_kib": 24618908,
+  "observed_peak_committed_kib": 13993720
+ },
+ "observed_utc": "2026-12-14T14:10:04.728814+00:00",
+ "full_job_receipts": [
+  "hinata_ho_d5_s7007__ns: played=150 avg=5.4733 digest=947a75e517da31d8 ms=869903 units=15330665 cpu=209046",
+  "hinata2hg_ho_d5_s7007__pay: played=75 avg=5.3600 digest=927e28fee8842585 ms=549255 units=4580782 cpu=217950"
+ ],
+ "partial_record_counts": {
+  "hinata_smoke_d5_s1001.partial": 99,
+  "hinata_ho_d5_s7007__ns.partial": 150,
+  "hinata_regression_d5_s2002.partial": 23,
+  "hinata2hg_smoke_d5_s1001.partial": 24,
+  "hinata2hg_ho_d5_s7007__pay.partial": 75
+ }
+}

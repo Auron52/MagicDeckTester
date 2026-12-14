@@ -146,8 +146,17 @@ def run_process(directory, manifest, lock, old=False, census=False):
         try:
             fd = os.pidfd_open(child.pid)
             assert sorted(os.sched_getaffinity(child.pid)) == sorted(os.sched_getaffinity(0))
-            child_env = (Path('/proc') / str(child.pid) / 'environ').read_bytes().split(b'\0')
-            assert not any(x.startswith(b'MALLOC_CONF=') for x in child_env)
+            raw_child_env = (Path('/proc') / str(child.pid) / 'environ').read_bytes().split(b'\0')
+            child_env = {}
+            for item in raw_child_env:
+                if b'=' not in item:
+                    continue
+                key, value = item.decode().split('=', 1)
+                if key.startswith('MTG_') or key in ('LD_PRELOAD', 'MALLOC_CONF'):
+                    assert key not in child_env, ('Duplicate child environment key', key)
+                    child_env[key] = value
+            assert child_env == meta['environment'], ('Exact child MTG_/allocator environment mismatch', child_env, meta['environment'])
+            guard.write_json(directory / 'verified-child-environment.json', child_env)
             (directory / 'engine.pid').write_text(str(child.pid) + '\n')
             emit(events, 'ENGINE_READY', pid=child.pid)
             # Each fresh process has an independent exact-PID completion waiter.

@@ -1,0 +1,22 @@
+{
+ "utc": "2026-12-14T14:05:49.209212+00:00",
+ "pid": 122053,
+ "rss_kib": 1635396,
+ "swap_kib": 0,
+ "committed_kib": 1635396,
+ "host_available_kib": 17541776,
+ "host_swap_free_kib": 24618876,
+ "observed_peak_committed_kib": 13993720,
+ "check_utc": "2026-12-14T14:05:49.440212+00:00",
+ "receipts": [
+  "hinata_ho_d5_s7007__ns: played=150 avg=5.4733 digest=947a75e517da31d8 ms=869903 units=15330665 cpu=209046",
+  "hinata2hg_ho_d5_s7007__pay: played=75 avg=5.3600 digest=927e28fee8842585 ms=549255 units=4580782 cpu=217950"
+ ],
+ "partials": {
+  "hinata_smoke_d5_s1001.partial": 98,
+  "hinata_ho_d5_s7007__ns.partial": 150,
+  "hinata2hg_smoke_d5_s1001.partial": 24,
+  "hinata2hg_ho_d5_s7007__pay.partial": 75
+ },
+ "evidence_scope": "INTERMEDIATE_ONLY_NO_FULL_NORMAL_COMPLETION_OR_COMPLETE_BANK_AUDIT"
+}
