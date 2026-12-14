@@ -572,6 +572,14 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   An independently archived fresh1051 c22 pair on the same i137 binary uses
   11.96× A/original CPU, with 275.3 seconds of A payment repair on seed
   1520223; the expensive repair tail recurs across held-out blocks.
+- **Fresh1059 whole Alchemist CPU slice (2026-12-14 ~06:26 UTC):** the exact
+  1,000 games and 100 jobs per arm use 1,554,446 ms original versus
+  3,300,285 ms A thread CPU (2.123×), but only 1.014× charged units. Across
+  A's games, 564,294 ordinary-payment probes occur and 547,331 complete
+  ordinarily; their repair timer sums to 1,219.7 seconds, about 70% of the
+  1,745.8-second CPU excess. All 2,000 per-game lines and 200 job lines are
+  archived compressed under `logs/mana-proto-a/fresh1059-aa-c81-cpu/whole-slice/`.
+  Full-population CPU is still pending.
 
 ## Current source and validation
 

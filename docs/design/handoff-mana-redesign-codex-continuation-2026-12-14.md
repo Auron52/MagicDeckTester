@@ -67,6 +67,11 @@ changed. The frozen i137 source tree and binary SHA below remain authoritative.
   gap to investigate after the full-population CPU result. The same archive
   includes an independent fresh1051 c22 pair with 11.96× A/original CPU and
   275.3 seconds of A repair work on seed 1520223.
+  The archive now also has the complete fresh1059 Alchemist slice: 1,000 games
+  per arm, A/original thread CPU 2.123× versus only 1.014× charged units.
+  A's repair timer sums to 1,219.7 seconds, about 70% of the deck slice's
+  CPU excess; 97.0% of ordinary-payment probes complete. All raw per-game
+  counters and job receipts are compressed under `whole-slice/`.
 
 Next: keep fresh1059 running, then verify terminal status, archive the same
 six artifacts plus wall, classify FDs by arm, replay every later game at d8/b0,

@@ -32,6 +32,20 @@ available at capture, A/original thread CPU is 1.1258 and deterministic units
 are 1.0023; that population ratio is provisional and includes this outlier.
 The full 69-deck result is needed before judging the population CPU bar.
 
+## Complete Alchemist deck slice
+
+`whole-slice/` preserves all 2,000 per-game `[mana-play]` lines and all 200
+completed job lines, compressed without changing their contents. Its
+`summary.json` was derived from exactly 1,000 games and 100 jobs per arm. A
+uses 3,300,285 ms thread CPU versus 1,554,446 ms original (2.123×), while
+charged units rise only 19,297,644→19,569,770 (1.014×). A's repair timer
+sums to 1,219.7 seconds, about 70% of the 1,745.8-second arm-to-arm CPU
+difference. Of 564,294 ordinary-payment probes, 547,331 complete (97.0%).
+The c81 pair accounts for about 74% of the deck slice's CPU difference, but
+the remaining jobs still cost more than original. These timers may overlap
+other nested counters, so their categories should not be summed as disjoint
+CPU costs. The full 69-deck population is still running.
+
 ## Earlier independent seed block
 
 `previous-f1051-c22/` archives the same two-arm receipts from the already

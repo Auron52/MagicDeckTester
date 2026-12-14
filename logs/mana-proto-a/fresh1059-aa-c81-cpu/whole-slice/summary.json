@@ -1,0 +1,41 @@
+{
+  "population": "fresh1059",
+  "status_at_capture": "RUNNING",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "manifest_sha256": "50cad8c91253c4408eaad113919ac896e36765a821f92fd4b86c644b461fc815",
+  "capture_utc": "2026-12-14T06:25:59.420809+00:00",
+  "games": {
+    "old": {
+      "games": 1000,
+      "game_ns": 1554421337849,
+      "reads": 99613810,
+      "repair_probes": 0,
+      "repair_complete": 0,
+      "repair_ns": 0,
+      "gate_asks": 0,
+      "gate_ns": 0
+    },
+    "trial": {
+      "games": 1000,
+      "game_ns": 3300255256529,
+      "reads": 238628282,
+      "repair_probes": 564294,
+      "repair_complete": 547331,
+      "repair_ns": 1219699053198,
+      "gate_asks": 141048209,
+      "gate_ns": 1095204380910
+    }
+  },
+  "jobs": {
+    "old": {
+      "jobs": 100,
+      "units": 19297644,
+      "cpu_ms": 1554446
+    },
+    "trial": {
+      "jobs": 100,
+      "units": 19569770,
+      "cpu_ms": 3300285
+    }
+  }
+}

@@ -47,6 +47,10 @@ a separate cost concern, not a c81 quality loss. An independent archived
 fresh1051 Alchemist chunk also costs 11.96× original thread CPU with 275.3
 seconds in payment repair on one paired seed; the tail recurs across seed
 blocks on the same i137 binary.
+The complete 1,000-seed Alchemist slice uses 2.123× original thread CPU for
+1.014× charged units; its A payment-repair timer sums to 1,219.7 seconds,
+about 70% of the deck's 1,745.8-second CPU increase. The compressed 2,000
+per-game counters and 200 job lines are in the outlier archive.
 
 A [focused play-budget sweep](../../logs/mana-proto-a/loss-budget1060/report.md)
 replays both Jumbo later seeds and both fresh1055 Niv later seeds on frozen
