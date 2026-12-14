@@ -853,4 +853,3 @@ seq 19/20 (95%) with the hand fully known, oracle 20/20.
 DRAW action, so the game log and the duel replay miss the card (the same class as the Oracle's Restoration rider fixed
 in EffectHandler.cpp, whose comment notes that logging it moves the play digest: a GT-moving fix for the decks with
 such creatures).
-
