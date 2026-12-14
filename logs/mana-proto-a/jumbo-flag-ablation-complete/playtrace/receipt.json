@@ -1,0 +1,11 @@
+{
+  "files": {
+    "batch.err": "4ec25d4d7560b2c3680baace3c2526a6de6cb5faf0591b712800c5a0d7a818e3",
+    "batch.out": "ee4214fd6cd59c45d14769059c497dc16e7131f49244b8d94a379542933f09ae",
+    "games.tar.gz": "7613beb0b4961ee12bfd2e2950f2cb48381cec2a1e110368effeac59b86f471e",
+    "manifest.json": "9be9d4508d3c479c94a3cf93ef128e71df7277cbd0db92d3cfdf4a2673fffd4a",
+    "meta.json": "5ca907548017d51c01fcd1a611fa59b97fc6307d67a3c3c9b954512728cea0c8"
+  },
+  "win_unit_pairs": 4,
+  "traces": 4
+}

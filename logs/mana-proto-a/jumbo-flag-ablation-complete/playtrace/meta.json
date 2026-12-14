@@ -1,0 +1,29 @@
+{
+  "status": "COMPLETE",
+  "completed_utc": "2026-12-14T18:02:42.363329+00:00",
+  "engine_exit": 0,
+  "results": {
+    "old__JumboCactuar_1519021": {
+      "wt": 4,
+      "digest": "90cf746ab4ecdd8e",
+      "units": 6283
+    },
+    "full__JumboCactuar_1519021": {
+      "wt": 5,
+      "digest": "e0a359f0a75201c9",
+      "units": 39034
+    },
+    "old__JumboCactuar_1520125": {
+      "wt": 3,
+      "digest": "2333d66a88653ee8",
+      "units": 37489
+    },
+    "full__JumboCactuar_1520125": {
+      "wt": 4,
+      "digest": "a8ec937c433c9211",
+      "units": 40406
+    }
+  },
+  "trace_count": 4,
+  "fd_lines": []
+}

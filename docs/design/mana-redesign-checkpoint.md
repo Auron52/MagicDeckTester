@@ -747,6 +747,12 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   emits a plan. The other widened subsets are **not** covered by that
   emission counter and may hold useful lines. This is diagnostic evidence,
   not permission to prune globally. Receipts: report's `walk-check/`.
+  Exact frozen play traces also reproduce every control and locate the first
+  divergence on T2 in both seeds: 1519021 old Green Sun's Zenith X1 vs
+  A Voyaging Satyr (wins T4/T5), and 1520125 old Chariot of Victory vs
+  A Nylea after the same three aura casts (wins T3/T4). These are finite
+  search-choice differences, not execution/FD failures. Traces and
+  receipts: report's `playtrace/`.
 - **Composite on older Alchemist later seeds (2026-12-14 ~16:43 UTC):**
   candidate both-arm play replays of fresh1059 AA 1523401, 1523453,
   1523669, 1523850, 1523885 and 1523948 all preserve the frozen-i137

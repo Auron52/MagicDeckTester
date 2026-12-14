@@ -71,3 +71,24 @@ column says nothing about the 1,788 and 291 widened subsets the model did
 not refuse; those may still provide useful lines. It is also only a
 two-game observation, not a general proof that early refusal is safe.
 The exact diagnostic stream and receipts are under [`walk-check/`](walk-check/).
+
+## First play divergence
+
+Four frozen-i137 original/full-A games were replayed with JSON play
+traces. Their win turns, play digests and units match the controls above
+exactly; engine exit 0 and no FD. In both seeds the opening hand, draw
+and turn-1 play match, and the first action difference is on turn 2:
+
+| Seed | Original turn-2 choice | A turn-2 choice | Resulting win turn |
+|---:|---|---|---:|
+| 1519021 | Wild Growth, then Green Sun's Zenith X=1 | Wild Growth, then Voyaging Satyr | 4 / 5 |
+| 1520125 | Wild Growth ×2, Utopia Sprawl, then Chariot of Victory | Wild Growth ×2, Utopia Sprawl, then Nylea | 3 / 4 |
+
+On 1519021 the original casts Satyr on turn 3, then Tooth and Nail on
+turn 4; A delays Green Sun's Zenith to turn 3 and wins turn 5. On
+1520125 the original casts Green Sun's Zenith X=7 and equips Chariot
+on turn 3; A casts Chariot only on turn 3 and wins turn 4. These are
+search-choice differences at finite budget, with no forecast divergence;
+the traces alone do not establish which internal cost or ranking caused
+each choice. The four JSON traces and eight win/unit files are archived
+under [`playtrace/`](playtrace/) with a receipt.
