@@ -1511,3 +1511,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   manifest SHA-256, shell syntax and Python syntax passed; a missing-arm preflight correctly failed. The 300-duel
   S1 identity and split-process gates still belong to the completed S1 package, after the remaining descriptor
   sites are implemented. No S1 point or response menu has landed from this child.
+* The required reference safety scan passed at 17:02 UTC across **116** checkouts/worktrees, including the new
+  Ardenn child: every modified or untracked reference is protected on origin or the autosave branch. The
+  source-pinned Telepathy agreement, combined-tree build, viewer diagnostic, cast-trigger legality and S1 gates
+  remained live without a new terminal verdict; K4 was 1105/1199, K8 1198/1199, K1 unstarted.
