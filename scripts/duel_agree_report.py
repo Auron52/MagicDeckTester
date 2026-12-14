@@ -28,7 +28,7 @@ The trace directory (--game-trace-dir of the run) supplies Y's responses; withou
 import json
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 PAT = re.compile(r"\[agree\] job=(\S+) gi=(\d+) round=(\d+) active=(\S+) turn=(\d+) window=(.+?) chose=(.*?) "
@@ -55,6 +55,8 @@ def parse(path):
         for line in f:
             m = PAT.search(line.rstrip("\n"))
             if not m:
+                if "[agree]" in line:
+                    raise ValueError(f"malformed [agree] line in {path}: {line[:160].rstrip()}")
                 continue
             r = dict(zip(KEYS, m.groups()))
             for k in INTS:
@@ -142,14 +144,22 @@ def main():
         i = args.index("--dis")
         dis = args[i + 1]
         del args[i:i + 2]
-    arms, resp = {}, {}
+    specs = []
     for a in args:
         label, spec = a.split("=", 1)
         path, _, tr = spec.partition("@")
+        specs.append((label, path, tr))
+    path_uses = Counter(path for _, path, _ in specs)
+    arms, resp = {}, {}
+    for label, path, tr in specs:
         rs = parse(path)
         # One batch may hold both arms: a label that is a job-name prefix ("TP" for TP__...) selects its own jobs.
-        if any(r["job"].startswith(label + "__") for r in rs):
+        # When the same batch is named more than once, select STRICTLY: if one arm is absent, reusing the other arm
+        # as both labels would produce a plausible-looking, false report.
+        if path_uses[path] > 1 or any(r["job"].startswith(label + "__") for r in rs):
             rs = [r for r in rs if r["job"].startswith(label + "__")]
+        if not rs:
+            raise SystemExit(f"{label}: no [agree] records in {path}")
         arms[label] = rs
         resp[label] = responses(tr or None)
     for label, rs in arms.items():
