@@ -806,7 +806,7 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
     tmp.thread.Run([&] { tmp.ai.reset(); tmp.st = GameState{}; });
 }
 
-json ExportJsonOf(const Side& s, bool reveal_hand = false)
+json ExportJsonOf(const Side& s, bool reveal_hand)
 {
     json j = wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe, reveal_hand));
     j["scalars"] = AllScalarsOf(s.st);   // the turn state (AllScalarsOf), applied by the split's scratch imports

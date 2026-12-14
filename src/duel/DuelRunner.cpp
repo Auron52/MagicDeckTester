@@ -3037,7 +3037,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
 
 // Defined in DuelSplit.inc. Both duel routes must forecast the opponent from the same public export: a copy of the
 // opponent's real hidden zones lets the in-process route use cards that the acting side has not seen.
-wire::json ExportJsonOf(const Side& s);
+wire::json ExportJsonOf(const Side& s, bool reveal_hand = false);
 void ScratchForecast(std::optional<Forecast>& fc, const wire::json& exp, const SideConfig& model, const Side& X,
                      const PublicView& pv, const PublicView& xv, int base_turn, int turns, std::uint64_t fseed,
                      const DuelConfig& cfg, long long& fcpu, long long* dev_cpu, const Side* real_y,
