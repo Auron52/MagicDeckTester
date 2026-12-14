@@ -1,5 +1,52 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## User K17 policy committed; actual R4 settings active — 2026-12-14 23:15 UTC
+
+Latest user: "I like Stomping Ground + Sacred Foundry + Blood Crypt (why not
+also merge these with Mountain?) and Ziatora + Savai."
+Root stated it includes Mountain with those shocklands, all four non-Draco
+15-drops together, and Ziatora/Savai together, while retaining actual cast/land
+choices and triggers in play. Human policy native commit a2ff0c29d5d0d66b094028ca3ee5fcbc068e20f2
+is pushed; native docs/design/cmc-user-buckets-handoff-20261214-codex.md carries
+all three verbatim user rulings. Policy SHA c213d2494ba45aed8dfeea3dc05eb56fa27bf9b1d931920458628f5745c3d58d.
+Expected K17:155,884 size7 +75,832 smaller =231,716 compositions/463,432 sides,
+14.04% of original; this is not yet a measured runtime reduction or new ETA.
+
+R3 preservation COMPLETE_VERIFIED:12 gzip archives on HOST, each original and
+decompressed SHA matched. Native logs/CMC_Burn_mullgen/r3-k24-intentional-retirement-20261214/
+bank-index.json SHA958d5f43973370534e052e6e3587168b77e7d64bcc3868a72897ebdc8d87edd9.
+Five original generated siblings moved within host only into originals/ after
+verification; original journals/backups/probe/cache all retained, no refs moved.
+Retirement.json/originals-location.json and source/profile/recipe/log/receipts
+preserved. R3 intentional generic failed receipt is not a guard/quality failure.
+
+Immutable R4 launcher build/scratch/codex-artifacts-20261214-r4-user-buckets/run.py
+SHAaf5599da808d6d5e101505da2e574b7e93818c1e198cddeff6fcb63a9b192b2e;
+tracked byte-identical recovery copy docs/design/cmc-user-buckets-r4-recipe-20261214-codex.py
+(copy back to that scratch path before use; its BASE is its own parent).
+Derived from reviewed R2 with AST/no-launch checks; pins human policy/retired
+host bank, fixed c9/0d3/cc85 and official PGO. Same14GiB whole SID, host4/swap10,
+disk6admit/4running, full actual nproc32/ALONE/BIG/no automatic retries.
+
+Actual command23:13:15:
+`python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r4-user-buckets/run.py 'CMC Burn' settings --launch`
+Driver258592/start74076773, childSID258650/start74077090, session2119;
+actual completion1117 yielded running, not merely a sampler observer. Native
+settings receipt/phase.log in R4/CMC_Burn/settings/. StageRUNNING_SETTINGS,
+only engine; audit23:14:04 plus get_goal ACTIVE passes five pinned identities,
+fresh observers, PRIMARY HTTP200/refclean, c9/0d3/cc85 frozen. Peak907,747,328bytes,
+host19,958,992,896/freehostdisk10,372,710,400/no guard. Settings permits only
+three gen contract keys and must actually confirm K17. No new profile adopted.
+
+Tracked progress/owner helpers now deliberately pin R4 SETTINGS258592/258650,
+completion1117/session2119; AST and live calls pass. Re-forward on each actual
+stage transition. Root sole active owner, root750/shared58 retained; next
+root23:20:28/separate00:00:28, shared23:28:57/separate01:07. No closed-host
+wakeup guarantee. Next: inspect actual settings terminal/K, commit permitted
+contract, explicitly launch matching K17 scout; preserve its bank before
+canonical fastR30 generation and forward adoption recipes to actual R4 inputs.
+No native source/test/script changes, PGO retraining, other engine or H/S restart.
+
 ## Four-card merge accepted; R3 retired — 2026-12-14 23:09 UTC
 
 Further user ruling verbatim: "The other non-draco 15 drops are likely also
