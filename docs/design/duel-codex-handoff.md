@@ -2130,3 +2130,32 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   the hand-stamp arrays from generic scalar export; the targeted first-draw,
   stacked-top and pending-Miracle treatments remain in the candidate. Broader
   dynamic parity and privacy validation remain pending.
+
+## 113. Codex continuation (2026-12-14 22:24 UTC)
+
+* **The 29 Telepathy `engine:other` agreement cases now have a reproducible
+  first-difference inventory.** The scratch read-only analyzer
+  `tpland2/candidate/ag/review_engine_other.py` reuses the strict agreement
+  parser and trace-based response classifier, asserts the historical 29-case
+  set, and writes `engine_other_review.txt` (SHA-256
+  `5e9d2b7dc336c738824112dae9ecccca3cc23addef3e1048512598ccc61a2b01`).
+  **20/29** oracle-versus-real disagreements are at the first decision;
+  **23/29** are on A's turn. The first differing decisions are 18 land choices
+  (16 A, two B), six unequal action-list lengths, four different casts, and
+  one mixed cast/land choice. Only two of the 29 have a recorded draw before
+  the first differing decision. For a concrete first-action case,
+  `TP__cyclone__e000_g09` R1 A, the trace has A's draw directly followed by
+  its Temple Garden land; the cold oracle chooses Windswept Heath from the
+  same draw-step root. The first-action cases therefore cannot be attributed
+  to a draw *within* the replay before their divergence. This describes the
+  residual class; it does not establish a warm-engine bug or change the passed
+  Telepathy information-test result.
+* **Next diagnostic for that residual class:** on one fixed first-action case,
+  compare the real and cold-oracle root state and decision context immediately
+  before the first main-phase choice: committed line/pins, forecast and
+  lookahead switches, blind salt, and root state digest. The agreement probe
+  copies X's engine but drops its committed line and runs on a scratch thread;
+  its `engine:other` label does not distinguish those mechanisms from an
+  unlogged state transition after the draw-step probe. No source-pinned gate
+  was edited for this analysis; the existing K, viewer and landing watchers
+  remain live without a new terminal verdict.
