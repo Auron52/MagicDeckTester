@@ -30,6 +30,7 @@ Usage:
 Exit 1 on any HARD invariant violation (or harness/binary error).
 """
 import argparse
+import functools
 import json
 import subprocess
 import sys
@@ -40,7 +41,7 @@ BIN = ROOT / "build/Release/mtg"
 if not BIN.exists():
     BIN = ROOT / "build/Release/mtg.exe"
 
-DECISION_CAP = 400            # a >8-turn game never needs this many decisions; a runaway does
+DECISION_CAP = 400            # ordinary decisions; selected finite coin batches get separate credits
 KNOWN_TYPES = {
     "main_phase", "mulligan", "bottom", "vial_charge",
     "scry", "surveil", "reorder", "bottom_order", "divide", "target", "bounce",
@@ -232,6 +233,35 @@ def cast_availability_advisory(dec):
     return notes
 
 
+@functools.lru_cache(maxsize=1)
+def queued_coin_sources():
+    """Card data identifying activations whose x queues that many coin flips."""
+    cards = json.loads((ROOT / "src/cards/data/cards.json").read_text())["cards"]
+    if isinstance(cards, dict):
+        cards = cards.values()
+    return frozenset(c["name"] for c in cards
+                     if c.get("parameters", {}).get("frenetic_coin_ability") is True)
+
+
+def selected_coin_batch(dec, reply):
+    """Credit only the plan actually taken, after the repeated-menu pass rule.
+
+    One queued flip emits at most one Thumb keep prompt. Other coin effects,
+    unselected plans and ordinary spell X values cannot extend the progress cap.
+    The protocol names sources rather than physical IDs, so sum same-name sources.
+    """
+    credits = {}
+    if len(reply) != 1 or reply[0] < 0:
+        return credits
+    plan = next((p for p in dec.get("plans", []) if p.get("index") == reply[0]), {})
+    for action in plan.get("actions", []):
+        count, source = action.get("x"), action.get("card")
+        if (action.get("activate") is True and type(count) is int and count > 0
+                and source in queued_coin_sources()):
+            credits[source] = credits.get(source, 0) + count
+    return credits
+
+
 def drive_game(deck, profile, seed, gi, max_turns, reveal, determinism_samples=3):
     """Drive one game to completion. Returns {seed, gi, decisions, result, flags, advisories}."""
     flags, advisories = [], []
@@ -240,8 +270,11 @@ def drive_game(deck, profile, seed, gi, max_turns, reveal, determinism_samples=3
     last_di, last_turn = -1, -1
     result = None
     seen_menus = set()       # (turn, phase, plan summaries) of main_phase menus already answered
+    ordinary_decisions = batch_decisions = 0
+    batch_turn, coin_credits = None, {}
 
-    for step in range(DECISION_CAP + 1):
+    while True:
+        step = len(transcript)
         rc, out = invoke(deck, profile, seed, gi, max_turns, reveal, choices)
         kind, obj, raw = extract(out)
 
@@ -260,6 +293,18 @@ def drive_game(deck, profile, seed, gi, max_turns, reveal, determinism_samples=3
         if t not in KNOWN_TYPES:
             flags.append(f"unknown decision type {t!r} at step {step} (unwired in play_invariants?)")
             break
+        source = obj.get("source")
+        credited = (t == "dig" and obj.get("role") == "coin_flip_keep"
+                    and obj.get("turn") == batch_turn and coin_credits.get(source, 0) > 0)
+        if credited:
+            coin_credits[source] -= 1
+            batch_decisions += 1
+        elif ordinary_decisions >= DECISION_CAP:
+            flags.append(f"did not reach a result within {DECISION_CAP} ordinary decisions "
+                         f"plus {batch_decisions} selected-batch coin decisions (runaway?)")
+            break
+        else:
+            ordinary_decisions += 1
         di = obj.get("decision_index", last_di)
         if isinstance(di, int):
             if di < last_di:
@@ -326,9 +371,8 @@ def drive_game(deck, profile, seed, gi, max_turns, reveal, determinism_samples=3
                                       "driver passed a repeatable action cycle")
                 reply = [-1]
             seen_menus.add(key)
+            batch_turn, coin_credits = obj.get("turn"), selected_coin_batch(obj, reply)
         choices += reply
-    else:
-        flags.append(f"did not reach a result within {DECISION_CAP} decisions (runaway?)")
 
     # Determinism: re-invoke a sample of prefixes and assert byte-identical decision blocks.
     if transcript:
@@ -343,6 +387,7 @@ def drive_game(deck, profile, seed, gi, max_turns, reveal, determinism_samples=3
                              f"block differs on re-invocation")
 
     return {"seed": seed, "gi": gi, "decisions": len(transcript),
+            "ordinary_decisions": ordinary_decisions, "batch_decisions": batch_decisions,
             "result": result, "flags": flags, "advisories": advisories}
 
 

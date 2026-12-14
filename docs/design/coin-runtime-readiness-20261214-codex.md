@@ -1,5 +1,32 @@
 # Coin Flip runtime readiness — 2026-12-14 Codex
 
+Root follow-up15:24 UTC: `scripts/play_invariants.py` now retains the400 ordinary
+progress budget while granting finite extra `dig` / `coin_flip_keep` credits only
+for positive-X activations in the actually selected plan, identified by the card
+parameter `frenetic_coin_ability`. Credits match source and turn, are replaced at
+every main-phase choice, and are assigned after the repeated-menu pass rule.
+Unselected plans, hand casts, ordinary spell X, wrong source/turn/role, and excess
+prompts cannot increase that budget. Per-game output records ordinary and batch
+counts. No engine, card data, test tree, viewer or reference changes.
+
+Eight protocol tests pass with `python3 -m unittest discover -s scripts -p
+ test_play_invariants.py`: selected512 batch reaches a result; excess prompts
+still hit the guard; source/turn/type/role mismatches, invalid counts, unselected
+plans and repeat-menu passes do not grant capacity; next menus replace credits;
+multiple physical sources remain finite; the ordinary400 boundary remains valid.
+These are synthetic guard tests, not the full eight-game runtime gate.
+
+A bounded actual Release inspection of saved seed7002/gi1 at prefix24 independently
+emits a selected main-phase plan with Frenetic Efreet activate=true/x512, and the
+new helper grants exactly512 credits. Engine/input hashes remain unchanged.
+Receipt and full wire decision are under
+`build/scratch/coin-runtime-readiness-20261214/selected-batch-wire-check-prefix-search/`.
+The preceding prefix22 cast was correctly uncredited; prefix23 is legend_keep.
+Two probe-driver assertions initially guessed these as the batch menu; original
+outputs and explicit classifications are preserved, not counted as engine errors.
+Matching PGO/full invariant walk, full detectors/overnight and Stage5c2 remain
+pending. Original invalid PGO guard remains disabled; no artifact generation yet.
+
 Root follow-up14:51 UTC completed the saved unfinished seed7002/gi1 prefix
 inspection, using pinned Release enginea939 in one small-lane slot/cap4. Driver
 147331/child147332 finishednormally14:51:20 with protocolexit70; waitercell488/
