@@ -1,0 +1,369 @@
+{
+ "utc": "2026-12-14T15:47:44.936883+00:00",
+ "status": "READ_ONLY_PRIORITY_ASSESSMENT_NO_RUN_CHANGE",
+ "banked": 20,
+ "required_jobs": 246,
+ "bank": [
+  {
+   "job": "d8all_0000_hinata_s7007_g0",
+   "seed": 7007,
+   "full_game_index": 0,
+   "turn": 5,
+   "required_turn": 5,
+   "recovered": true,
+   "sha256": "c7e967bab373f558a714c6fc6281c720d07c8796e76c2e0f526716ab5b32bb08"
+  },
+  {
+   "job": "d8all_0002_hinata_s7133_g126",
+   "seed": 7133,
+   "full_game_index": 126,
+   "turn": 5,
+   "required_turn": 5,
+   "recovered": true,
+   "sha256": "bf98acfb3a9261b0062104dafe1c6050ce023f49837105e5cbccf90b5967c2f1"
+  },
+  {
+   "job": "d8all_0003_hinata_s7021_g14",
+   "seed": 7021,
+   "full_game_index": 14,
+   "turn": 6,
+   "required_turn": 6,
+   "recovered": true,
+   "sha256": "7fb8101f6d124d1812622e251f899f0b86a257c3ed49a482be231ee3c1e991bd"
+  },
+  {
+   "job": "d8all_0004_hinata_s7021_g14",
+   "seed": 7021,
+   "full_game_index": 14,
+   "turn": 6,
+   "required_turn": 6,
+   "recovered": true,
+   "sha256": "7fb8101f6d124d1812622e251f899f0b86a257c3ed49a482be231ee3c1e991bd"
+  },
+  {
+   "job": "d8all_0005_hinata_s7155_g148",
+   "seed": 7155,
+   "full_game_index": 148,
+   "turn": 5,
+   "required_turn": 5,
+   "recovered": true,
+   "sha256": "6a1b9a9443310bb8133e3f9f969b829d27e4bc67d7359a510f8d9f454118b656"
+  },
+  {
+   "job": "d8all_0006_hinata_s7167_g160",
+   "seed": 7167,
+   "full_game_index": 160,
+   "turn": 7,
+   "required_turn": 8,
+   "recovered": true,
+   "sha256": "0eadf56a1861317e364fa5390acc1c3f725d4f885a93b4cd32d76fe5fc7ed5aa"
+  },
+  {
+   "job": "d8all_0007_hinata_s9175_g166",
+   "seed": 9175,
+   "full_game_index": 166,
+   "turn": 5,
+   "required_turn": 6,
+   "recovered": true,
+   "sha256": "ed59aa45dc2c83bd9a962b9d2b7c1f21df22c8d34e69b7ce362ec40fcd6ef0e9"
+  },
+  {
+   "job": "d8all_0008_hinata_s9203_g194",
+   "seed": 9203,
+   "full_game_index": 194,
+   "turn": 5,
+   "required_turn": 7,
+   "recovered": true,
+   "sha256": "e54a8c2fdda39eaa9f1e0845e2beb2b599b67cb11ac4356c7cd348d35d8d8719"
+  },
+  {
+   "job": "d8all_0009_hinata_s7212_g205",
+   "seed": 7212,
+   "full_game_index": 205,
+   "turn": 6,
+   "required_turn": 6,
+   "recovered": true,
+   "sha256": "21fd9a050d1179601fffbec0bc628e00f1a946a9ccfd8571e9d1cd7af0d55ec4"
+  },
+  {
+   "job": "d8all_0010_hinata_s7231_g224",
+   "seed": 7231,
+   "full_game_index": 224,
+   "turn": 5,
+   "required_turn": 6,
+   "recovered": true,
+   "sha256": "7be609f7bf44e06da5801fb1459aefda0982e46ae126542ecd8e3ade29727404"
+  },
+  {
+   "job": "d8all_0011_hinata_s9241_g232",
+   "seed": 9241,
+   "full_game_index": 232,
+   "turn": 5,
+   "required_turn": 8,
+   "recovered": true,
+   "sha256": "ee7402d0e7025c026cbeb558feaa5d150e45c734df332baf56d8b9f29482a082"
+  },
+  {
+   "job": "d8all_0013_hinata_s9285_g276",
+   "seed": 9285,
+   "full_game_index": 276,
+   "turn": 5,
+   "required_turn": 5,
+   "recovered": true,
+   "sha256": "f69f8fed4794f79d258f9b2b3841669d4b8302d05297c2c47ac0c572002512d5"
+  },
+  {
+   "job": "d8all_0014_hinata_s9304_g295",
+   "seed": 9304,
+   "full_game_index": 295,
+   "turn": 5,
+   "required_turn": 6,
+   "recovered": true,
+   "sha256": "f925297af3eb13066137fa5995989874347771605b35c4d049989a748e2e3ca1"
+  },
+  {
+   "job": "d8all_0015_hinata_s9347_g338",
+   "seed": 9347,
+   "full_game_index": 338,
+   "turn": 4,
+   "required_turn": 5,
+   "recovered": true,
+   "sha256": "50625d03046dca07b0303585cb42e16c968b24c972e48251a55c807ea165e0bc"
+  },
+  {
+   "job": "d8all_0016_hinata_s9352_g343",
+   "seed": 9352,
+   "full_game_index": 343,
+   "turn": 5,
+   "required_turn": 5,
+   "recovered": true,
+   "sha256": "7ea87014081476a5dc0790e29fdf13f909c9aef803075f5792c296c96535d904"
+  },
+  {
+   "job": "d8all_0017_hinata_s7042_g35",
+   "seed": 7042,
+   "full_game_index": 35,
+   "turn": 5,
+   "required_turn": 5,
+   "recovered": true,
+   "sha256": "d95ad21f3bbec39bf8adc2959e60d784be2e172f2590bdb048e4a545f4da4050"
+  },
+  {
+   "job": "d8all_0018_hinata_s7370_g363",
+   "seed": 7370,
+   "full_game_index": 363,
+   "turn": 6,
+   "required_turn": 8,
+   "recovered": true,
+   "sha256": "628609bfede38ebd527db337d11ebf4787315382c81be4b1f702bba3c2d75acc"
+  },
+  {
+   "job": "d8all_0019_hinata_s9046_g37",
+   "seed": 9046,
+   "full_game_index": 37,
+   "turn": 5,
+   "required_turn": 7,
+   "recovered": true,
+   "sha256": "acc35af9bd4d273728a25cdeff39f28f37f79d6e6544f3caf3c316976a402c1e"
+  },
+  {
+   "job": "d8all_0020_hinata_s7390_g383",
+   "seed": 7390,
+   "full_game_index": 383,
+   "turn": 5,
+   "required_turn": 7,
+   "recovered": true,
+   "sha256": "3b6561d51f7d1868c321d2757c3c198e18afb9506f63d708a1da61984b18943b"
+  },
+  {
+   "job": "d8all_0021_hinata_s9048_g39",
+   "seed": 9048,
+   "full_game_index": 39,
+   "turn": 5,
+   "required_turn": 6,
+   "recovered": true,
+   "sha256": "25087e7bc4a99987c2dbb7e9f41de02e76da75a8069f048aa6b3c15ee0d80bb8"
+  }
+ ],
+ "running_from_latest_heartbeat": [
+  {
+   "job": "d8all_0001_hinata_s7113_g106",
+   "already_completed_since_heartbeat": false,
+   "job_spec": {
+    "deck": "decks/Hinata/Hinata.cod",
+    "profile": "decks/Hinata/Hinata.profile.json",
+    "flags": {
+     "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+    },
+    "games": 1,
+    "depth": 8,
+    "budget_ms": 0,
+    "ignore_play_profile": true,
+    "seed": 7113,
+    "game_index": 106,
+    "name": "d8all_0001_hinata_s7113_g106"
+   },
+   "old_target": 5,
+   "aliases": [
+    {
+     "origin": "codex22-comparison-slower.json",
+     "row": "hinata_ho_d5_s7007",
+     "candidate": "pay",
+     "reference": "old",
+     "old_turn": 5,
+     "new_turn": 6,
+     "searched": true
+    }
+   ],
+   "heartbeat_duration": "0.33 h  gi=106  d8all_0001_hinata_s7113_g106  [RUNNING]"
+  },
+  {
+   "job": "d8all_0012_hinata_s9275_g266",
+   "already_completed_since_heartbeat": false,
+   "job_spec": {
+    "deck": "decks/Hinata/Hinata.cod",
+    "profile": "decks/Hinata/Hinata.profile.json",
+    "flags": {
+     "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+    },
+    "games": 1,
+    "depth": 8,
+    "budget_ms": 0,
+    "ignore_play_profile": true,
+    "seed": 9275,
+    "game_index": 266,
+    "name": "d8all_0012_hinata_s9275_g266"
+   },
+   "old_target": 8,
+   "aliases": [
+    {
+     "origin": "codex22-comparison-slower.json",
+     "row": "hinata_ho_d0_s9009",
+     "candidate": "pay",
+     "reference": "old",
+     "old_turn": 8,
+     "new_turn": -1,
+     "searched": false
+    }
+   ],
+   "heartbeat_duration": "0.18 h  gi=266  d8all_0012_hinata_s9275_g266  [RUNNING]"
+  },
+  {
+   "job": "d8all_0022_hinata_s7047_g40",
+   "already_completed_since_heartbeat": false,
+   "job_spec": {
+    "deck": "decks/Hinata/Hinata.cod",
+    "profile": "decks/Hinata/Hinata.profile.json",
+    "flags": {
+     "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+    },
+    "games": 1,
+    "depth": 8,
+    "budget_ms": 0,
+    "ignore_play_profile": true,
+    "seed": 7047,
+    "game_index": 40,
+    "name": "d8all_0022_hinata_s7047_g40"
+   },
+   "old_target": 6,
+   "aliases": [
+    {
+     "origin": "codex22-comparison-slower.json",
+     "row": "hinata_ho_d0_s7007",
+     "candidate": "pay",
+     "reference": "old",
+     "old_turn": 6,
+     "new_turn": 7,
+     "searched": false
+    }
+   ],
+   "heartbeat_duration": "0.11 h  gi=40  d8all_0022_hinata_s7047_g40  [RUNNING]"
+  }
+ ],
+ "heartbeat_mtime_utc": "2026-12-14T15:40:36.678077+00:00",
+ "current_thread_cpu_observation_2_seconds": {
+  "157167": {
+   "before": {
+    "state": "S",
+    "cpu_ticks": 44
+   },
+   "after": {
+    "state": "S",
+    "cpu_ticks": 44
+   },
+   "cpu_seconds_delta": 0.0,
+   "total_cpu_seconds": 0.44
+  },
+  "157169": {
+   "before": {
+    "state": "S",
+    "cpu_ticks": 8
+   },
+   "after": {
+    "state": "S",
+    "cpu_ticks": 8
+   },
+   "cpu_seconds_delta": 0.0,
+   "total_cpu_seconds": 0.08
+  },
+  "157178": {
+   "before": {
+    "state": "S",
+    "cpu_ticks": 0
+   },
+   "after": {
+    "state": "S",
+    "cpu_ticks": 0
+   },
+   "cpu_seconds_delta": 0.0,
+   "total_cpu_seconds": 0.0
+  },
+  "157179": {
+   "before": {
+    "state": "R",
+    "cpu_ticks": 162613
+   },
+   "after": {
+    "state": "R",
+    "cpu_ticks": 162813
+   },
+   "cpu_seconds_delta": 2.0,
+   "total_cpu_seconds": 1628.13
+  },
+  "157180": {
+   "before": {
+    "state": "R",
+    "cpu_ticks": 162615
+   },
+   "after": {
+    "state": "R",
+    "cpu_ticks": 162815
+   },
+   "cpu_seconds_delta": 2.0,
+   "total_cpu_seconds": 1628.15
+  },
+  "157181": {
+   "before": {
+    "state": "R",
+    "cpu_ticks": 162609
+   },
+   "after": {
+    "state": "R",
+    "cpu_ticks": 162809
+   },
+   "cpu_seconds_delta": 2.0,
+   "total_cpu_seconds": 1628.09
+  }
+ },
+ "live_memory": {
+  "utc": "2026-12-14T15:47:44.202334+00:00",
+  "pid": 157167,
+  "rss_kib": 1636512,
+  "swap_kib": 0,
+  "committed_kib": 1636512,
+  "host_available_kib": 17429716,
+  "host_swap_free_kib": 24619592
+ },
+ "limits": "No d8 time/work caps, no automatic stop/retry, process/source unchanged; early rows cannot bound remainder",
+ "assessment": "Three workers actively consume CPU; no hang/starvation inferred. D8 remains a recovery diagnostic and cannot repair heldout+13 or zero folded duplicates/positive branching. Digest-only proof supplies recovery outcome rather than full action-line diagnosis. If artifact priority supersedes this still-incomplete diagnostic after root PGO, intentional retirement can preserve all banked prefix/indices as INCOMPLETE rather than failure; no stop authorized/performed by this audit."
+}

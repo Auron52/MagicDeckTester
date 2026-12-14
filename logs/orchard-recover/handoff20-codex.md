@@ -285,3 +285,12 @@ Sharedbackupackreceived15:32; oldobserver139050exactargvpython3-u-+startticks709
 
 
 Non-normalterminalonly: prepared Q/audit-d8-all-slower-stopped-bank.py performsreadonlyterminalfilehash/header/checksum/fullgi/seed/ceiling+rel/winsconsistencyaudit, preservesrejected/tornlines, countsuniquebankedjobindiceswithoutdoublecountingpartial+whole, noresumeeligibilityorqualitypassclaim. It refusesliveengine/mutablestage andneverlaunches. Ifguardfires runthisthenmeaningfulstrategyreviewwithroot; neverautomaticretry. No secondBIGafterd8; queuedrootPGOpriority.
+
+
+## Read-only priority assessment requested by root — 2026-12-14 15:48 UTC
+
+No stop/changeauthorized now. Still20/246banked at15:47:44, all20observedtargetsrecovered(incompletegate). CPU2s observation TIDs157179/180/181 eachadvanced2.00CPU sec, total~1628CPU sec each, allactivelyrunning/nohangclaim. Latestactualheartbeat15:40:36 reports3still-unbankedHinataPAYjobs s7113gi106 oldT5/newT6searched; s9275gi266 oldT8/newunwon d0; s7047gi40 oldT6/newT7d0. Heartbeatdurations20m/10.8m/6.6m asof15:40; stillunbanked15:47, notexactperthreadmapping. Source/guards/binaryunchanged.
+
+RootPGOalternative R3 launched15:41:52 asownsmall-lane2/cap4, compiler1/LTO1/training2, OWNwholeSID8GiB cap+host8GiB immediate reserve+swapfree10; root158947unstartedBIGqueuedwrapperexactretired. ROOTNOTE actualH/Sguard is1GiB/twosamples, NOT4GiB;4GiB isextra planningbuffer. Rootdocumentedcorrection separately, no liveguard/scriptmutation. Dynamiccoexistenceearly-stopguard, notstaticworstcasefit14+8+8. Preservefull14GiBH/S expansionenvelope.
+
+Recommendationtoroot: oncePGOnormaldone, ifd8stilllongtail, intentionallyretireoptionaldiagnostic foruserauthorizedALONE-boxCMCgenerationpriority, preservingbank/indices andclassifyingINCOMPLETE, neverfailedrecovery. No arbitrarytimeout/hangclaim; everyd8passwouldremaininsufficientforHinataheldout+13/nativefoldsunexercised+positivecandidategrowth, anddigest-onlyproofprovidesturnsnotfullactionline/nextcodefix. ThisisrecommendationONLY; exactwaiter86/engine157167continueuntilnormalorexplicitrootinstruction. Q/assess-d8-priority.py+S/priority-assessment.json tracked. RefreshphysicalidentitiesfromnextACTUAL15:50heartbeat ifneeded.
