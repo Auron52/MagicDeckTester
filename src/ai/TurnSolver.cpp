@@ -106714,6 +106714,11 @@ static bool SearchFramesInstalled();
 static bool ForeignContext()
 {
     return g_apd_depth != 0 || g_bp_enum_depth != 0 || g_rollout_nest != 0
+        // Native priority and its current main continuation have receipts outside
+        // the ordinary-hand Orchard proof. Decline rather than borrow them.
+        || t_main_continuation.live || !AllPlayHooksNull() || g_reveal_logger != nullptr || g_real_resolution
+        || g_upkeep_response_probe.target || g_upkeep_response_probe.first_offer || g_upkeep_response_probe.invalid
+        || g_paid_exile_cast_prompt || g_paid_exile_cast_labels != nullptr || g_graveyard_exile_cost_prompt != 0
         || SearchFramesInstalled() || t_collect_memo != nullptr || revwave::t_cont_scope != nullptr
         || t_attack_intent != nullptr || t_cross_stop_at_round != nullptr || t_upkeep_tutor_width_probe != nullptr
         || t_main_setup_trial != nullptr || t_main_setup_deriving
@@ -106756,7 +106761,12 @@ static bool ForeignContext()
 }
 static std::optional<std::vector<std::int64_t>> Context(const GameState& state)
 {
-    if (ForeignContext()) { return std::nullopt; }
+    if (ForeignContext() || state.scripted_upkeep_responses || state.upkeep_response_cursor != 0
+        || state.triad_rules_observable || !state.stack.empty() || state.casting_library_mask != 0
+        || !state.declared_attack_priority_numbers.empty() || !state.waiting_declared_attack_triggers.empty())
+    { return std::nullopt; }
+    for (const Player& player : state.players)
+    { if (player.pending_miracle_card_number != 0) { return std::nullopt; } }
     return ObservedResolutionContext(state);
 }
 
@@ -106868,11 +106878,15 @@ struct Receipts
 
 static bool PlainPlan(const GameState& state, const TurnSolver::Plan& plan, bool pre)
 {
-    if (plan.main_setup_prefix || plan.land_from_top || plan.bp_choice != -1 || plan.bp_at != 0 || plan.bp_all || !plan.bp_pre.empty()
+    if (plan.main_setup_prefix || plan.main_preparation || plan.upkeep_responses || plan.land_exile_number != 0
+        || plan.land_from_top || plan.bp_choice != -1 || plan.bp_at != 0 || plan.bp_all || !plan.bp_pre.empty()
         || plan.rv_cont_wave != 0 || plan.rv_cont_at != 0 || !plan.breakpoint_actions.empty()
         || (pre && ResolveProvider(state).MayDeferToPostCombat())) { return false; }
     for (const Action& a : plan.actions)
     {
+        if (a.rec_main_preparation || a.cast_from_top || a.cast_card_number != 0
+            || a.free_mana_source_number != 0 || a.exile_cast_source_number != 0
+            || a.land_from_top || a.land_exile_number != 0 || a.gy_cast_source_id >= 0) { return false; }
         if (TurnSolver::IsOrchardPreCastTap(a)) { continue; }
         if (a.kind != Action::Kind::CastFromHand || a.cast_from_top
             || a.convoke_green != 0 || a.convoke_other != 0 || a.hand_index < 0

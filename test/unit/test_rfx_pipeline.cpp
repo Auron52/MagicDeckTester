@@ -21,6 +21,7 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include "core/UpkeepPriority.h"
 #include "deck/DeckLoader.h"
 #include "mtg_test_seam.h"
 #include "runner/GoldFishRunner.h"
@@ -5927,5 +5928,162 @@ TEST_CASE("CG Orchard: every Reclamation permits one new real tap before the fin
         // No intervening untap: the old backstop must not add another Spirit.
         PerformOrchardLastPriorityTaps(actual);
         CHECK(actual.next_token_number == next_token + copies + 1);
+    }
+}
+
+TEST_CASE("Orchard combined native guards preserve ordinary proof and decline owned contexts")
+{
+    GameState initial = ArmedState();
+    initial.deck_has_dredge = false;
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 26001);
+    HandRfx(initial, "Lightning Bolt", 26002);
+    for (int i = 0; i < 4; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 26010 + i; initial.players[0].library.push_back(c); }
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.actions.push_back(HandCastRfx(initial, "Lightning Bolt"));
+    const UpkeepResponseScriptRef script(std::make_shared<const UpkeepResponseScript>());
+    std::vector<UpkeepResponseChoice> offers;
+    bool invalid = false, accepted = false, continuation = false;
+    std::vector<std::string> labels{"sentinel"};
+    std::vector<PlayEvent> events;
+    GameLogger logger(true);
+    struct Restore
+    {
+        UpkeepResponseProbe probe = g_upkeep_response_probe;
+        bool paid = g_paid_exile_cast_prompt, real = g_real_resolution;
+        const std::vector<std::string>* labels = g_paid_exile_cast_labels;
+        int graveyard = g_graveyard_exile_cost_prompt;
+        decltype(g_play_event_sink) events = g_play_event_sink;
+        decltype(g_reveal_logger) logger = g_reveal_logger;
+        ~Restore()
+        {
+            g_upkeep_response_probe = probe; g_paid_exile_cast_prompt = paid;
+            g_paid_exile_cast_labels = labels; g_graveyard_exile_cost_prompt = graveyard;
+            g_real_resolution = real; g_play_event_sink = events; g_reveal_logger = logger;
+        }
+    } restore;
+    SUBCASE("ordinary hand proof remains eligible") { accepted = true; }
+    SUBCASE("native main continuation") { continuation = true; }
+    SUBCASE("probe target without output pointers") { g_upkeep_response_probe.target = &initial; }
+    SUBCASE("probe first-offer output without target") { g_upkeep_response_probe.first_offer = &offers; }
+    SUBCASE("probe invalid output without target") { g_upkeep_response_probe.invalid = &invalid; }
+    SUBCASE("paid exile prompt") { g_paid_exile_cast_prompt = true; }
+    SUBCASE("paid exile labels without prompt") { g_paid_exile_cast_labels = &labels; }
+    SUBCASE("graveyard exile cost prompt") { g_graveyard_exile_cost_prompt = 26002; }
+    SUBCASE("play event observer") { g_play_event_sink = &events; }
+    SUBCASE("reveal observer") { g_reveal_logger = &logger; }
+    SUBCASE("real resolution") { g_real_resolution = true; }
+    SUBCASE("native script") { initial.scripted_upkeep_responses = script; }
+    SUBCASE("native cursor without script") { initial.upkeep_response_cursor = 1; }
+    SUBCASE("native rules observable") { initial.triad_rules_observable = true; }
+    SUBCASE("pending stack") { initial.stack.emplace_back(); }
+    SUBCASE("library cast mask") { initial.casting_library_mask = 1; }
+    SUBCASE("declared attackers") { initial.declared_attack_priority_numbers.push_back(26001); }
+    SUBCASE("waiting attack trigger") { initial.waiting_declared_attack_triggers.emplace_back(); }
+    SUBCASE("our pending miracle") { initial.players[0].pending_miracle_card_number = 26002; }
+    SUBCASE("other player's pending miracle") { initial.players[1].pending_miracle_card_number = 26002; }
+    SUBCASE("plan main preparation") { plan.main_preparation = script; }
+    SUBCASE("plan upkeep responses") { plan.upkeep_responses = script; }
+    SUBCASE("plan physical exile land") { plan.land_exile_number = 26001; }
+    SUBCASE("action main preparation") { plan.actions[0].rec_main_preparation = script; }
+    SUBCASE("action physical cast") { plan.actions[0].cast_card_number = 26002; }
+    SUBCASE("action library cast") { plan.actions[0].cast_from_top = true; }
+    SUBCASE("action free-mana source") { plan.actions[0].free_mana_source_number = 26001; }
+    SUBCASE("action physical exile source") { plan.actions[0].exile_cast_source_number = 26002; }
+    SUBCASE("action physical exile land") { plan.actions[0].land_exile_number = 26001; }
+    SUBCASE("action library land") { plan.actions[0].land_from_top = true; }
+    SUBCASE("action graveyard source") { plan.actions[0].gy_cast_source_id = 26002; }
+    std::optional<TurnSolver::MainContinuationScope> native;
+    if (continuation) { native.emplace(20, true, nullptr); }
+    const auto probe = g_upkeep_response_probe;
+    const GameState before = initial;
+    const auto proof = OrchardIdentityProofForTest(initial, plan, false, 0, false, nullptr);
+    CHECK(proof[0] == (accepted ? 1 : 0));
+    CHECK(proof[1] == 1);
+    if (accepted) { CHECK(proof[2] > 0); }
+    else { CHECK(proof[2] == 0); }
+    CHECK(boardid::BoardsEqual(before, initial));
+    CHECK(g_upkeep_response_probe.target == probe.target);
+    CHECK(g_upkeep_response_probe.first_offer == probe.first_offer);
+    CHECK(g_upkeep_response_probe.invalid == probe.invalid);
+    CHECK(offers.empty());
+    CHECK_FALSE(invalid);
+    CHECK(events.empty());
+    CHECK(labels == std::vector<std::string>{"sentinel"});
+}
+
+TEST_CASE("Orchard combined prefix canonicalizers preserve every colour and twin outcome")
+{
+    static const GenericProvider generic;
+    static const CreatureGivingProvider cg;
+    bool any_colour = false;
+    SUBCASE("ordinary five-face provider") {}
+    SUBCASE("Creature Giving any-colour provider") { any_colour = true; }
+    struct Restore
+    {
+        heurarm::Arm arm = heurarm::t_arm;
+        ~Restore() { heurarm::t_arm = arm; TurnSolver::ClearPerGameCaches(); }
+    } restore;
+    // Isolate the two prefix canonicalizers; selected-source pruning stays off.
+    heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 0;
+    heurarm::t_arm[heurarm::ORCHARD_ROUTE_DEDUP] = 0;
+    heurarm::t_arm[heurarm::ORCHARD_TAP_SAME_STATE] = 0;
+    GameState initial = ArmedState();
+    initial.deck_has_dredge = false;
+    initial.m_provider = any_colour ? static_cast<const DecisionProvider*>(&cg) : &generic;
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 26101);
+    PutRfx(initial, "Forbidden Orchard", 26102);
+    PutRfx(initial, "Suture Priest", 26103); // every Spirit is a reader in the CG domain
+    initial.players[1].life = 40;
+    const auto outcomes = [&](int symmetry, int twins)
+    {
+        heurarm::t_arm[heurarm::ORCHARD_PREFIX_SYMMETRY_FOLD] = static_cast<std::int8_t>(symmetry);
+        heurarm::t_arm[heurarm::ORCHARD_TWIN_FOLD] = static_cast<std::int8_t>(twins);
+        TurnSolver::ClearPerGameCaches();
+        const auto plans = TurnSolver::EnumerateMainPlans(initial, false);
+        std::vector<GameState> out;
+        for (const auto& plan : plans)
+        {
+            if (!plan.orchard_collection_prefix) { continue; }
+            GameState board = initial;
+            TurnSolver::ApplyPlan(board, plan, false);
+            out.push_back(std::move(board));
+        }
+        return out;
+    };
+    const auto ordered = [](GameState b, bool swap)
+    {
+        const auto rename = [swap](int n)
+        { return swap && n == 26101 ? 26102 : swap && n == 26102 ? 26101 : n; };
+        for (Permanent& p : b.battlefield)
+        { p.card.m_number = rename(p.card.m_number); p.created_by_number = rename(p.created_by_number); }
+        std::stable_sort(b.battlefield.begin(), b.battlefield.end(),
+            [](const Permanent& a, const Permanent& c) { return a.card.m_number < c.card.m_number; });
+        return b;
+    };
+    const auto covers = [&](const auto& a, const auto& b)
+    {
+        for (const GameState& x : a)
+        {
+            const auto same = ordered(x, false), swapped = ordered(x, true);
+            CHECK(std::any_of(b.begin(), b.end(), [&](const GameState& y)
+            { const auto other = ordered(y, false);
+              return boardid::BoardsEqual(same, other) || boardid::BoardsEqual(swapped, other); }));
+        }
+    };
+    const auto full = outcomes(0, 0);
+    REQUIRE_FALSE(full.empty());
+    for (const auto [symmetry, twins] : {std::pair{1, 0}, std::pair{0, 1}, std::pair{1, 1}})
+    {
+        INFO("any_colour=", any_colour, " symmetry=", symmetry, " twins=", twins);
+        const auto folded = outcomes(symmetry, twins);
+        covers(full, folded);
+        covers(folded, full);
+        if (symmetry || any_colour) { CHECK(folded.size() < full.size()); }
     }
 }

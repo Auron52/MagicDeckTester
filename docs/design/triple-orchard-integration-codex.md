@@ -59,3 +59,24 @@ test cases. Both H/S's full-enumerator outcome fixture and CG's completed-seam /
 memo fixtures remain distinct, with their original end-step fixture helpers.
 `static-resolution-audit.json` records the check. These are structural checks,
 not compilation, coverage, runtime or adoption results. Combined guards/tests next.
+
+## Native guard integration and combined fixtures (10:12 UTC)
+
+Prepared guard patch is now applied to this combined candidate. Orchard proofs
+decline current native-main continuations, live play/reveal/real-resolution
+contexts, each independent native response probe pointer, paid/exile prompts,
+native state/scripts/cursors, stack/library/attack/miracle contexts and additional
+native/physical-source fields in Plan and Action. Ordinary-hand proofs retain
+positive eligibility. No guard is weakened and no lossy lever is enabled.
+
+Two combined tests were added: a positive ordinary-hand witness plus 30 independent
+native/context/provenance rejection cases with zero proof apply work and intact
+caller state; and bidirectional complete-outcome coverage for both prefix folds
+separately/together against both-off, with five-face Generic and any-colour CG
+providers, all mana colours retained and twin identity treated as a bijection.
+Original worker tests stay present. These new tests are not yet compiled or run.
+
+Next: official Release engine and mtg-test build through at most two small-lane
+slots, then focused native/Orchard and full unit suites. Freeze source through
+those stages. Existing CG/H/S validation continues unchanged. A build/test PASS
+will not close held-out, d8, no-extra-branches, Triple pooled cost or landing gates.
