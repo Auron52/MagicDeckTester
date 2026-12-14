@@ -790,4 +790,5 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The Utvara rollout's direct attack-land-search probe was checked: it receives the already-declared state, so the
   declaration trigger must not be re-fired there. Its build and follow-up gates remain queued. At 10:37 the M1 BOC
   build reached 488/518 objects, Telepathy agreement remained 7/36, the split viewer seed-21 and matched CPU seed-11
-  replays were live, and K had K8 1195/1199, K4 290/1199, K1 0. These are live jobs, not verdicts.
+  replay shells were queued in `box_lane.sh` (their frame files did not yet exist), and K had K8 1195/1199,
+  K4 290/1199, K1 0. These counts are not verdicts.
