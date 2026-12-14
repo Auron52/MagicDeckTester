@@ -1,0 +1,114 @@
+{
+  "checked": "2026-12-14T17:38:28.174852+00:00",
+  "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+  "test": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+  "planning_only": true,
+  "changes_applied": false,
+  "scope": "existing d5 play rows only; absent 2HG tiers are not invented requirements",
+  "changes": [
+    {
+      "tier": "smoke",
+      "deck": "donate",
+      "depth": 5,
+      "seed": 1001,
+      "games": 40,
+      "budget_ms": 20,
+      "reference": "hinata",
+      "floor": 100,
+      "additional_games": 60
+    },
+    {
+      "tier": "smoke",
+      "deck": "donate2hg",
+      "depth": 5,
+      "seed": 1001,
+      "games": 20,
+      "budget_ms": 20,
+      "reference": "hinata2hg",
+      "floor": 25,
+      "additional_games": 5
+    },
+    {
+      "tier": "smoke",
+      "deck": "coinflip",
+      "depth": 5,
+      "seed": 1001,
+      "games": 40,
+      "budget_ms": 20,
+      "reference": "hinata",
+      "floor": 100,
+      "additional_games": 60
+    },
+    {
+      "tier": "smoke",
+      "deck": "coinflip2hg",
+      "depth": 5,
+      "seed": 1001,
+      "games": 20,
+      "budget_ms": 20,
+      "reference": "hinata2hg",
+      "floor": 25,
+      "additional_games": 5
+    },
+    {
+      "tier": "regression",
+      "deck": "coinflip2hg",
+      "depth": 5,
+      "seed": 2002,
+      "games": 30,
+      "budget_ms": 20,
+      "reference": "hinata2hg",
+      "floor": 75,
+      "additional_games": 45
+    },
+    {
+      "tier": "regression",
+      "deck": "coinflip",
+      "depth": 5,
+      "seed": 30341,
+      "games": 3,
+      "budget_ms": 0,
+      "reference": "hinata",
+      "floor": 5,
+      "additional_games": 2
+    },
+    {
+      "tier": "regression",
+      "deck": "coinflip",
+      "depth": 5,
+      "seed": 30001,
+      "games": 3,
+      "budget_ms": 0,
+      "reference": "hinata",
+      "floor": 5,
+      "additional_games": 2
+    },
+    {
+      "tier": "regression",
+      "deck": "donate",
+      "depth": 5,
+      "seed": 30301,
+      "games": 3,
+      "budget_ms": 0,
+      "reference": "hinata",
+      "floor": 5,
+      "additional_games": 2
+    },
+    {
+      "tier": "regression",
+      "deck": "cmcburn2hg",
+      "depth": 5,
+      "seed": 2002,
+      "games": 50,
+      "budget_ms": 20,
+      "reference": "hinata2hg",
+      "floor": 75,
+      "additional_games": 25
+    }
+  ],
+  "totals": {
+    "cmcburn": 25,
+    "donate": 67,
+    "coinflip": 114
+  }
+}
