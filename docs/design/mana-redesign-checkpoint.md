@@ -767,6 +767,15 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   This shows a **comparison-only** deck-specific 24 ms mitigation for the
   matched Jumbo sample; shipped b20 still fails the user's strict bar.
   No play profile, source default, GT, ledger or adoption state changed.
+- **Independent Jumbo b24 hold-out prepared (2026-12-14 ~19:22 UTC):**
+  `run-jumbo-full-b24.py` selects the candidate full 69-deck population's
+  1,000 fresh Jumbo seeds (1524000–1524999), both arms, pins its archived
+  manifest/source/binary and changes only budget 20→24 ms. The paired b20
+  outcomes all tie in that block, but b24 must be checked independently
+  before extending the mitigation claim to the full candidate population.
+  `check-jumbo-full-b24.py` will verify every per-game row and archive it.
+  The runner is **not launched** while frozen Alchemist d8 is live and
+  MemAvailable is below 8 GiB; its preflight enforces both conditions.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects
