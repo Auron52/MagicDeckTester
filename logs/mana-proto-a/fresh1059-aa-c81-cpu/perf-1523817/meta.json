@@ -1,0 +1,23 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T12:45:56.722454+00:00",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "seed": 1523817,
+  "source_job": "trial__AccomplishedAlchemist_fresh_c81",
+  "expected": {
+    "wt": -1,
+    "digest": "9144ec004c839524",
+    "units": 487906
+  },
+  "perf": "19 Hz DWARF 8192-byte stack; full one-game run",
+  "rss_cap_gb": 8,
+  "scope": "A-only play-settings CPU outlier 1523817; perf is diagnostic, not a CPU ratio",
+  "engine_exit": 0,
+  "result": {
+    "wt": -1,
+    "digest": "9144ec004c839524",
+    "units": 487906
+  },
+  "completed_utc": "2026-12-14T12:54:36.656459+00:00"
+}

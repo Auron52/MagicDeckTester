@@ -83,6 +83,14 @@ The complete 1,000-seed Alchemist slice uses 2.123× original thread CPU for
 1.014× charged units; its A payment-repair timer sums to 1,219.7 seconds,
 about 70% of the deck's 1,745.8-second CPU increase. The compressed 2,000
 per-game counters and 200 job lines are in the outlier archive.
+An exact one-game 19 Hz `perf` replay of seed 1523817 reproduced A's win,
+digest and units, with 10,810 samples and no lost samples. Direct samples
+cluster in mana flow, hashing, memory moves and allocation; inclusive stacks
+place 59.48% through `AskImpl` and 49.36% through `SolveModel` (overlapping
+paths). Deep stack attribution to the ordinary `CheckScript` probe is
+incomplete and conflicts with its direct timer, so this profile does not yet
+justify removing or rescheduling that check. The verified symbol tables and
+raw-data SHA are archived with the CPU report.
 
 A [focused play-budget sweep](../../logs/mana-proto-a/loss-budget1060/report.md)
 replays both Jumbo later seeds and both fresh1055 Niv later seeds on frozen

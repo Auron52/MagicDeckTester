@@ -1,0 +1,18 @@
+box_lane: 12:45 running on 1 slot(s), MTG_RSS_CAP_GB=8: perf record -F 19 -g --call-graph dwarf,8192 -o /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/aa-repair-perf-1523817-1072/perf.data -- /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/aa-repair-perf-1523817-1072/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/aa-repair-perf-1523817-1072/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__AccomplishedAlchemist_1523817_perf depth=5 budget=20ms source=value_play provider=AccomplishedAlchemist
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=8.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__AccomplishedAlchemist_1523817_perf gi=0 seed=1523817 lever=2 binds=927 reads=110150041 game_ns=519467836751 ggi=1523817 wt=-1 fp=5855445229164429266 gate=82922686/9904781/48299582/24718323/22484447/375266672794 rgate=0/13556281/6515598/0/0/17232532/0/23133828/0 tgate=0/114384938565/92584212389/0/0/146823765875/0/2076033727/19397722238 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=82922686/23133828/53726/8518 pc=5775/5775/0/0/5775/50438996959/0/0 repair=116645/110870/432122650236 policy=0/0/0 policy_native=0/0/0 walk_price=580570/577731/577731 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[goldfish] SLOW-GAME 568197ms  job=trial__AccomplishedAlchemist_1523817_perf gi=1523817 wt=-1 units=487906  repro: --seed 1523817 --game-index 1523817 --games 1
+[batch] heartbeat: 0/1 workers busy (0%)  slowest 0.16h trial__AccomplishedAlchemist_1523817_perf gi=1523817  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/3199M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=66 widened=4 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=1620 stores=381 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=77 cur_hits=0 prev_hits=0
+[determinism] plan cache refused 11 stores -- shared admission with exact keys, isolated channels and hit-equals-miss pricing; FSL did not bind.
+[rollout-game-cache] lookups=320 hits=125 win_hits=0 stores=411 full_refusals=0
+[enum-memo] hits=1 misses=1038 clears=0
+[solve-memo] hits=3553 misses=11703 clears=0
+[leaf-eval] published=199978 ties=198358 flips=1075 life-equal-ties=117097
+[ perf record: Woken up 349 times to write data ]
+[ perf record: Captured and wrote 87.028 MB /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/aa-repair-perf-1523817-1072/perf.data (10810 samples) ]

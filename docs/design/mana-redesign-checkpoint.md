@@ -724,6 +724,18 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   refuses to start while this run is active. Watch profile disk growth and
   engine RSS; after terminal metadata, use `check_f1059b_profile36.py` to
   archive the win/unit verdict or cap and the largest sampled live heap.
+- **Fresh1059 Alchemist CPU call-stack diagnostic (2026-12-14 ~12:55 UTC):**
+  frozen-i137 A-only seed 1523817 replay under a one-slot 8 GiB lane and
+  19 Hz DWARF `perf` reproduced the published no-win digest and 487,906
+  units exactly. The finished capture has 10,810 samples, zero lost samples;
+  `AskImpl` and `SolveModel` account for overlapping 59.48% and 49.36%
+  inclusive sampled cycles. Its ordinary-payment probe timer is 432.1 s,
+  while deep sampled stacks attribute only 0.34% to `CheckScript`, so stack
+  unwinding is incomplete and the direct timer is stronger site evidence.
+  The one-worker CPU is not a replacement for the 28-worker population
+  measurement. Verified outputs, symbol tables and raw-data SHA are in
+  `logs/mana-proto-a/fresh1059-aa-c81-cpu/perf-1523817/`; analysis in its
+  `report.md`. No source change or payment-check suppression follows.
 - **Frozen-i137 heap profiling preflight (2026-12-14 ~11:32 UTC):** a separate
   one-game Gods control with jemalloc periodic profiling exits 0 and exactly
   matches the unprofiled T7 digest/57,019 units. Ten interval profiles plus

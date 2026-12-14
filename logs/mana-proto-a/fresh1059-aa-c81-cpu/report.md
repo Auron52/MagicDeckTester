@@ -22,8 +22,9 @@ The repair timer alone records 1,050.7 seconds, about 79% of A's game CPU and
 `src/ai/manasolve/Play.cpp`; `cpu=` is per-job thread CPU in `BatchRunner`.
 The ordinary-payment probe completes 110,870 of its 116,645 calls (95.0%);
 each such call verifies the ordinary whole apply on a copy before the search
-applies the plan itself. This identifies repeated successful probes as the
-costly path, without proving that a different repair schedule is safe.
+applies the plan itself. Its timer identifies repeated successful probes as
+the costly site, without proving which work inside them dominates or that a
+different repair schedule is safe.
 
 This is a **cost attribution**, not a quality regression on c81 or a proven
 root cause of the repeated repairs. The other nine games and all per-game
@@ -59,13 +60,27 @@ Thus the repair-heavy tail is not unique to
 fresh1059 c81. The c22 chunk has a separate A later game; its cost example
 does not establish a quality result for that seed.
 
-## Call-stack diagnostic in flight
+## Exact one-game call-stack diagnostic
 
-An exact one-game A replay of fresh1059 seed 1523817 is running on frozen i137
-under a one-slot 8 GiB lane, alongside the single-worker depth-8 heap
-diagnostic. `perf-1523817-run.py` pins the published A job template and
-expected no-win digest `9144ec004c839524` / 487,906 units, then samples
-DWARF call stacks at 19 Hz. The sampler is diagnostic; its measured CPU is
-not a production CPU comparison. The result and call-stack attribution are
-pending. The ordinary-payment probe's 1,050.7-second timer remains the
-archived cost evidence until this replay is verified.
+`perf-1523817-run.py` replayed the A arm of seed 1523817 on the frozen i137
+binary under a one-slot 8 GiB lane. It reproduced the published no-win result,
+digest `9144ec004c839524`, and 487,906 units exactly. The finished 19 Hz
+DWARF capture has 10,810 samples and zero lost samples. `perf-1523817/`
+preserves the verified output, counters, symbol tables and a SHA-256 receipt
+for the raw `perf.data` retained on the build volume. The one-worker replay
+used 519.5 seconds of thread CPU; its time is a diagnostic and cannot be
+compared directly with the 28-worker population's 1,332.4 seconds.
+
+Direct sampled cycles are spread over `std::_Hash_bytes` (5.95%), `memmove`
+(4.35%), mana `RunFlow` (7.48% across two symbols), `operator new` (3.49%)
+and `Action` copying (3.21%). Symbolized inclusive stacks put 59.48% through
+`AskImpl`, 49.36% through `ResourceSolver::SolveModel`, and 10.95% through
+`AugmentAdmits`. These percentages overlap; they identify the repeated mana
+solver path, not distinct buckets to sum. The replay itself reports 116,645
+repair probes, 110,870 ordinary completions and 432.1 seconds inside the
+ordinary-probe timer. Its sampled stacks attribute only 0.34% to
+`CheckScript`, inconsistent with that direct timer: deep stack unwinding is
+incomplete here. The timer remains the stronger site measurement. This
+profile does not establish that skipping the verification apply would be safe
+or that it accounts for all solver work. Preserve the useful payment lines
+while investigating an exact reuse or a narrower, proven admission gate.

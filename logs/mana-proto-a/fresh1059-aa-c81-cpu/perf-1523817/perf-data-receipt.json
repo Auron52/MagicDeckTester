@@ -1,0 +1,6 @@
+{
+  "scratch_path": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/aa-repair-perf-1523817-1072/perf.data",
+  "sha256": "8bf5cdd9c7f05a341f3be36444ea0e6cdef79d314a2127b8f6bd9cd0b49ada67",
+  "bytes": 91271928,
+  "command": "perf record -F 19 -g --call-graph dwarf,8192"
+}
