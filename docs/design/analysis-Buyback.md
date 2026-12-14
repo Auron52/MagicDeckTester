@@ -1315,3 +1315,48 @@ inclusive, plan application 37%, the lookahead 20%, the mana payer (`TapForCostS
 * **What this means for the gate:** the Buyback-only per-node overhead is exhausted (~2.5% left in total). What is left
   of the d5 ratio is the AMOUNT of generic search the deck's branching creates, so the remaining levers are branching
   ones: the USER proposals in part 3 (the convoke one is 18% of rollout units) and any sound fold.
+* **Identity proof** (`perf4/id/`): 12 fresh d5 b20 games (seeds 16100+g), the `b1df9e3fe` binary and the new one
+  side by side (3 threads each): **12 / 12 identical digests and units**. CPU on those games 184.8 s -> 170.4 s, but the
+  per-game ratios scatter 0.72-1.19 on the shared box, so the real saving is the profile's bound (<= ~1.3%), not -8%.
+  Commit `a61010cdd`.
+
+### Sound identity folds (task 3): none found this round
+
+The part-3 census (`perf3/cen`, `[idproj]`) was re-read for exact duplicates among each search root's candidates: 359
+of 8,716 root candidates print the same fields as an earlier sibling. They are not identities: they differ in what the
+trace line does not print, the Exploration second drop and its breakpoint slot (`bp=0/1` under slot 1<<20 and again
+under 1<<21) and the Karoo return choice, and they are cheap (memo hits, 1 unit each in the traced roots). The Karoo
+return already folds identical lands (`BounceSearchCandidates`: same name, tapped state and counters), and g70 above
+shows Heath-vs-Delta-to-the-same-Pool is already folded by the USER's rule A. Nothing was built.
+
+### The gate on new fresh seeds (`perf4/g2/`: binary `a61010cdd`, the shipped default; seeds 18000+g never used before, 200 games per cell, d5 b20 and d3 b20 on the same seeds, max_turns 8; Hinata b30 with its profile on the same seeds; ONE batch, 800 jobs, six workers)
+
+| Cell | Avg turn | Wins by T8 | CPU/game | Hinata CPU/game | **x Hinata** | 90% bootstrap CI | Units/game | median / max game |
+|---|---:|---:|---:|---:|---:|---|---:|---|
+| d5 b20 | 7.120 | 157 / 200 | 25.8 s | 9.11 s | **2.83x** | 2.34-3.48 | 209,258 | 14.2 s / 186 s |
+| d3 b20 | 7.120 | 156 / 200 | 24.8 s | 8.58 s | **2.90x** | 2.37-3.59 | 190,732 | 14.1 s / 146 s |
+
+* **Both searched cells are under 3x on this block** (d5 2.83x, d3 2.90x). Read with
+  `python3 build/scratch/buyback/ana.py perf4/g2/out.txt`.
+* **The block matters as much as the code.** The same default on g1's block (seeds 14000+g, 120 games, binary
+  `b1df9e3fe`) read 3.18x / 2.86x; g1's block was already ~9% heavier than ab8 + ab9's. The cell mean is carried by
+  the tail (top 10 games = 26% of d5 CPU here, 49% in g1, where one game took 445 s). The CI above is wide for the
+  same reason. Pooling g1 + g2 (320 games, the two binaries differ by <= ~1.3% CPU) gives **d5 2.96x, d3 2.88x**.
+* So the honest reading is: the shipped default sits AT about 3x, inside the noise of a 120-200 game block, at d5
+  and d3 alike. The remaining Buyback-only per-node cost is ~2.5% (profile above); any further real cut has to come
+  from branching, i.e. the USER proposals (part 3) and g29's amendment (above).
+
+### Validation and state after part 4
+
+* Scenarios on `a61010cdd` (`perf4/scen/`): the 49 `buyback_*` fixtures pass; the full suite (`SCEN_JOBS=6 bash
+  test/scenarios.sh`) **776 passed, 0 failed**.
+* Commits (local on `buyback-analysis`, for the parent to land): `0e22077c7`, `cd503a028` (ledger: the three games),
+  `a61010cdd` (the byte-identical `OffersPaidBuyback` change + profile notes), and this section.
+* Gate on fresh seeds 18000+g: **d5 2.83x, d3 2.90x Hinata** (pooled with g1: 2.96x / 2.88x).
+* **For the USER:** (1) g29's amendment to the Anvil rule (above): allow Anvil to imprint a spare Anvil when no
+  imprintable instant is in hand? (2) the part-3 proposals (convoke free bodies first, no third reducer, Exploration
+  with no land, Karoo return rule) remain the only levers left that cut real work; the Buyback-only per-node cost is
+  down to ~2.5%.
+* Next steps if the USER wants a margin under 3x rather than a reading at 3x: the convoke proposal first (18% of rollout
+  units), measured as a held-out A/B with recovery at b100/b200, then a larger pooled gate (the 120-200 game blocks
+  swing ~10% on their tails).
