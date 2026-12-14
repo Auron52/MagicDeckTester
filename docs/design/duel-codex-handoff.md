@@ -1202,3 +1202,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Mind Stone census test is now queued in the small lane (parent PID 529364, child lane waiter PID 731446); the
   `focused.DONE` and `full_units.DONE` markers do not yet exist. The source-pinned full-unit watcher PID 708508
   remains live. This is a compile result, not an S1 landing gate.
+
+## 66. Codex continuation (2026-12-14 14:31 UTC)
+
+* **The S1 hook rename has a ten-deck split/in-process parity smoke queued after identity.** The manifest under
+  `s1priority/parity/` selects one fixed S0 K4 seed for each of Anti-Lifegain, Burn, Cyclone, Dragons, Giants,
+  Hydras, Landfall, Merfolk, Mill and Spirits, then creates matched `inproc`/`split` jobs (20 total). A preflight
+  proved all ten pairs differ only by split `proc`; `py_compile` and shell syntax passed. The strict verifier requires
+  all 20 `.wins` and `[duel]` rows, paired byte-equal `.wins` and deterministic duel fields, equal forecast lines,
+  and exactly ten zero-gap split rows. `parity/after_identity.sh` PID 733135 waits for the 23-job identity gate and
+  pins the Release binary/source before running through the two-slot small lane. Outputs will be
+  `parity/{batch,verify,ALL}.DONE` or `parity/STOPPED`. This is queued, **not a parity result**.
+* The S1 precheck focused test is waiting for a lane slot behind the active Telepathy agreement and
+  Telepathy-on-feature build; `focused.DONE` is absent. At this checkpoint the agreement had 18 TP and 14 NO jobs,
+  K4 had 875/1199, K8 1198/1199, and K1 had not started.
