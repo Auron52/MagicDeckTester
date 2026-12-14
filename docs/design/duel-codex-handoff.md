@@ -1274,3 +1274,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   K4 reached 941/1199 at the original checkpoint, K8 remained 1198/1199,
   Telepathy agreement 18 TP / 16 NO, and the combined-tree Telepathy build reached 89/521 objects. No queued gate
   changed its terminal verdict.
+
+## 70. Codex continuation (2026-12-14 15:14 UTC)
+
+* **The next native-stack S1 point has a clean child WIP.** `wip/duel-s1-cast-trigger` at `86b82d53b`, based on
+  damage-point WIP `49c3a28cc`, is committed and pushed. `GameEngine::ResolveStack` now opens an empty `CastTrigger`
+  priority site on the active side's already-existing real cast-trigger entries before each resolves; the spell's
+  existing `AfterCast` point follows after its triggers. The site carries the popped trigger descriptor. The
+  `EtbExileFreeCast` entry is excluded because it is an enters trigger, not a cast trigger. A focused unit stacks an
+  Emrakul extra-turn trigger above a Llanowar Elves spell, checks trigger-before-spell priority and resolution, and
+  compares the no-op outcome to a hook-free resolution. `git diff --check` passed. **No compile or unit result yet.**
+* `s1cast/after_damage.sh` is live as PID 763147, waiting for the damage WIP's `ALL.DONE` (PID 756382). It pins the
+  child source, then queues a Release `mtg`/`mtg-test` build, all focused `Duel S1:*` tests, and full units via
+  `box_lane.sh`, recording `{build,focused,units}.DONE`, `ALL.DONE` or `STOPPED`. Shell syntax passed. Like the
+  upkeep and damage children, this is a U gate only; the S1 I/D/SP gates remain necessary before landing.
+* The seed-21 viewer replay still has the first-turn B decision-stream difference: the split's stderr records an
+  extra T1 NC-K call after Ponder, while the first-turn public events match. The queued private-state diagnostic
+  must distinguish a changed Ponder disposition or hidden state from merely different logging. At this checkpoint
+  the Telepathy agreement remained 18 TP / 16 NO, K4 had reached 965/1199, K8 1198/1199, and the combined-tree
+  Telepathy build 136/521. These are not terminal verdicts.
