@@ -1,26 +1,32 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~06:39 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~06:50 UTC)
 
 ## Active Codex takeover (2026-12-14)
 
 Objective remains completion of all three threads and their verification before one integrated landing.
 
-**Current snapshot (06:39 UTC; supersedes older running-stage descriptions below):**
+**Current snapshot (06:50 UTC; supersedes older running-stage descriptions below):**
 
 | Thread/stage | Current evidence and next action |
 |---|---|
 | Root current engine | v4 official build/focused100cases/5604assertions and full5195cases/3,879,838assertions PASS; source freeze ended. Includes the shared combat-scorer budget fix; fold default ON. Wider quality/cost gates pending. |
 | Exact lazy run ordering | All 3 arms / all 5 games exact wins, digests and units; 2 lists / 5,616,716 entries verified, mismatch 0. Diagnostic ON 804.9 s vs OFF 754.1 s, so no gain demonstrated; default remains OFF. Launcher4042047/waiter420 ended. |
-| Small lane | Root fresh manual sampler4080640 completed normally at its5-sample bound; inherited H/S d8 owns slots3/4. Root official v4 build/test4084529 admitted06:25,1slot/cap6, waiterexec590/shell55378. CG print-only literal-Plan diagnostic being prepared; no combined landing yet. |
+| Small lane | Root four-game v4 comparison4091579 runs1slot; CG22 field-diff build4092981 runs1slot; inherited H/S d8 owns slots3/4. Root bounded v4 meter trace4095291 queued, waiter650/shell10657. |
 | Root native paired | COMPLETE06:01: all3 arms/all4 games exact wins/digests/units; strict independent24-file audit PASS, no slower case. Launcher4048435/Python4065667/waiter446 ended normally. Guard4070556 completed32 eligible/short-suffix offers; deeper suffix trace4078570 queued. Same-root census crossings fall ON in all4 despite equal total units. |
-| Hard cost case | All5 fresh samples exposed unbilled adaptive prefixes in shared combat scorer. Fix02e39e1bc built/tested PASS. Exact hard-game wrapper4086304 cleared FULL_PASS and lane4090572 is queued; waiter601/shell53648 live. No cost verdict yet. |
+| Hard cost case | Fix02e39e1bc built/tested PASS. Root intentionally stopped ONLY its own optional fresh v4 hard probe at447CPU s without a completed result, replacing it with bounded meter-state trace4095291. Inherited cost3962919 untouched. Need observe shallow soft suspension/inherited ceiling before claiming runtime bound. |
 | Pooled cost/attribution | Inherited cost7 engine3962919 remains live, 12 workers, healthy memory, no complete aggregate yet. Original root comparator3951161 remains queued on BIG. |
 | Browser/protocol | Independent real engine protocol PASS rc0. Actual JSDOM DOM/handler check now PASS in independent CI49227482881 at sourcea354feec8; local npm remains blocked. No viewer server started. |
-| Other owners | H/S official build410/410 PASS; focused7/8PASS with old Greedy Soulfire partial-prefix mismatch under investigation, full not yet run. CG unlimited/class4078022 completed both g12 cases T4, but units5.316x/4.892x MAIN; target UNMET. Full-Plan literal witness diagnostic authorized, no semantic normalization. Worker ledgers authoritative. |
+| Other owners | H/S repaired fixture only: focused11/1043 + full4913/3,861,832 PASS, fresh PGO4092991 waits BIG; validation4094768 waits PGO. CG21 complete served coverage found0 literal Plan duplicates; CG22 bounded field-difference diagnostic4092981 building, no fold. Branch target remains UNMET; ledgers authoritative. |
 | Continuity/safety | Root timer actually fired05:56:29 and separate TWO_HOUR_CHECK06:00:29; root checked ownership/progress on both, all4 agents active, goal ACTIVE. Reference scan completed rc0 over 208 worktrees/checkouts; all references protected. Closed-host wake remains unavailable. |
 
 
 
 
+
+**Meter-state diagnosis/continuity (06:50 UTC):** root hard-v4 exploratory engine4091430 intentionally stopped by SIGTERM06:47:01 after447.26CPU s with no completed game. This was root's own optional experiment (CLAUDE.md exception), not the inherited user-requested cost batch; cost3962919 and protected H/S3596487 remain live. Full receipt/proc identity/time/logs are `rb/hard-tail-v4/intentional-interruption.json`; wrapper's generic FAILED status preserved separately and clarified as intentional interruption, never a loss/performance verdict. Waiter601 completed. Root four-game quality4091579/Python4092825/engine4092826 runs; first s8_g7 exactly reproduces T6/digestf34d7ce456a8f6ee/9137549units. Other3 pending; no broad quality claim.
+
+Root reviewed standby's fresh-v4 meter trace and corrected a PIE-address draft before any run. Final script `rb/codex-standby-v4-meter-20261214-0643.gdb` SHA `dd729ac304b703fdb99f2c4bc97ebe402a57a05ef025f4b8ac791aba94e78221` starts fresh at main, resolves relocated Score symbol, validates opcodes, and records up to32 before/after host-specific meter calls (limit/used/soft suspension/inherited ceiling/subdepth). Scheduler locks only across Dead(), foreign stops fail closed; normal exit requires0. No timeout/attach. Wrapper `rb/codex-v4-meter-launch.py` requires FULL_PASS+both exact hashes+unique STARTED/heartbeat. Launcher4095291 queued1slot/cap6, completion waiterexec650/shell10657 verified. This will distinguish correctly billed but mandatory shallow completion from an actual bounded pass; no new source changes.
+
+Standby observer118's expected notification failed; replacement detached timer4095203 actual SELFTEST06:48:59/heartbeat and observerexec211/shell89020 verified BEFORE retiring118. All4owners checked06:48, no takeover. Next backup ownership07:13:57, separate earlier2h07:07. Root timer remains4019788, next06:54:29/separate08:00:29. Closed-host continuation remains unavailable.
 
 **Current source/tests PASS (06:39 UTC):** official v4 launcher4084529 ended normally; waiterexec590/shell55378 completed. Focused100cases/5604assertions and full5195cases/3,879,838assertions PASS, full peak958924KiB/2:56.07wall. Full result includes the added real combat-scorer finite/unlimited/hard-budget regression. Source and fixture post-hashes match; source freeze lifted. Immutable `rb/mtg-nativefold-v4` SHA `5f41c7b325a39a4772da269972838fe5d889501950cc1a219449480918b6cd98`; tests `7d872f6d0283873750f0f96e026fdfae938a81fc03a328e6d1c5712b5c81dcb1`. Provenance/status/logs `rb/codex-nativefold-v4.*`. Exact hard game4086304 now QUEUED_OR_RUNNING through lane4090572 (no engine observed06:38:40), strict file audit follows completion. Broader4-game finite-budget comparison `rb/codex-budget-v4-paired.py` prepared only; baseline exact v3 outcomes retained, no timing comparison across census instrumentation.
 
