@@ -3619,11 +3619,10 @@ static void StableSortPlans(std::vector<TurnSolver::Plan>& plans, Less less)
     }
 }
 
-// MTG_MANA_AUGMENT_ADDED_BEHIND (prototype A only; DEFAULT ON, =0 restores the value-interleaved order). A plan the
+// MTG_MANA_AUGMENT_ADDED_BEHIND (prototype A only; DEFAULT 1, =0 restores the value-interleaved order). A plan the
 // old mana chain refused and A's solver admitted (Plan::mana_solver_added) is ordered after EVERY old-admitted plan of
-// its wins tier, in each plan sort (MoveOrderLess, the enumeration's plan_rank_less and its dedup representative, the
-// land-folded list's sort). Ordering only: every A-added plan stays on its menu and in its continuation list, and the
-// search branches over it exactly as before. What it buys is that A's additions never MOVE an old entry: the old
+// its wins tier in a breakpoint's continuation list (see SCOPE below for mode 2). Ordering only: every A-added plan
+// stays on its menu and in its continuation list, and the search branches over it exactly as before. What it buys is that A's additions never MOVE an old entry: the old
 // entries keep the very ranks the original engine gives them, so every rank-addressed line the original can build is
 // built the same way under A, and A's additions sit behind it.
 //
@@ -3634,11 +3633,20 @@ static void StableSortPlans(std::vector<TurnSolver::Plan>& plans, Less less)
 // breakpoint (payable only off Cloud's own untap), value 500 > 200, so it took rank 1 there and [Cloud] fell to rank 2:
 // the rank-1 variant now cast Emiel, spent the loop's mana, and nothing built the original's (rank 1, rank 2)
 // composite at that node, at any budget. Inert with augment off (mana_solver_added is never set).
-static bool AugAddedBehindOn()
+//
+// SCOPE (mode 1, the default): the CONTINUATION LISTS only -- a stable partition in BpDeriveContinuationList's post
+// step (ContAddedBehindRuns), because that is where a rank ADDRESSES a line (bp_choice, bp_all, the canon front, the
+// nested slots) and the executor replays it by position. A root or node menu is walked child by child, so its order
+// only prices a budget, and there A keeps its value order. Mode 2 also puts the tier in every plan sort (MoveOrderLess,
+// plan_rank_less and its dedup representative, the land-folded list): on fresh1049 seeds that moved five of A's gains
+// back to the original's play (AA 1519304 / 1519547, EDF 1519243 / 1519309, MazesEnd 1519935), so it is not the
+// default. 0 = off (A's additions interleave by value everywhere).
+static int AugAddedBehindMode()
 {
-    static const bool v = EnvOn("MTG_MANA_AUGMENT_ADDED_BEHIND", true);
+    static const int v = EnvInt("MTG_MANA_AUGMENT_ADDED_BEHIND", 1);
     return v;
 }
+static bool AugAddedBehindOn() { return AugAddedBehindMode() >= 2; }   // every plan sort (mode 2)
 
 // The move-ordering key, shared by MoveOrderPlans and the lazy put-back view's index sort (FSLineWin,
 // MTG_PB_LAZY_CANDS): it reads only fields a put-back clone shares with its fan's prototype.
@@ -3674,6 +3682,51 @@ static void MoveOrderPlans(std::vector<TurnSolver::Plan>& plans)
 {
     if (!s_move_order || plans.size() < 2) { return; }
     StableSortPlans(plans, MoveOrderLess);
+}
+
+// The continuation list's A tier (MTG_MANA_AUGMENT_ADDED_BEHIND >= 1): within each maximal run of entries that share
+// wins_this_turn, a STABLE partition puts the old-admitted entries ahead of A's additions. Nothing else moves -- the
+// list keeps the order its derivation gave it (MTG_BP_CANDS_ORDER is default OFF, so that order is the enumeration's
+// own), the win / no-win boundaries stay where they are, and the old entries' relative order is untouched, so every old
+// entry gets exactly the rank the original engine gives it. A put-back clone copies its base's flag, so a clone never
+// passes an old base, and the front of the list is the same whether or not the clones were built (BpCanonFront's
+// identity). `added(i)` reads entry i. Inert with augment off (no entry carries the flag).
+template <class Seq, class Added>
+static void ContAddedBehindRuns(Seq& seq, Added added, const std::function<bool(std::size_t)>& wins)
+{
+    if (AugAddedBehindMode() < 1 || seq.size() < 2) { return; }
+    std::size_t lo = 0;
+    while (lo < seq.size())
+    {
+        std::size_t hi = lo + 1;
+        while (hi < seq.size() && wins(hi) == wins(lo)) { ++hi; }
+        bool any = false;
+        for (std::size_t i = lo; i < hi && !any; ++i) { any = added(i); }
+        if (any)
+        {
+            // Stable partition of [lo, hi) by index, then permute the run.
+            std::vector<std::size_t> idx;
+            idx.reserve(hi - lo);
+            for (std::size_t i = lo; i < hi; ++i) { if (!added(i)) { idx.push_back(i); } }
+            for (std::size_t i = lo; i < hi; ++i) { if (added(i))  { idx.push_back(i); } }
+            std::vector<typename Seq::value_type> tmp;
+            tmp.reserve(hi - lo);
+            for (std::size_t i : idx) { tmp.push_back(std::move(seq[i])); }
+            for (std::size_t i = lo; i < hi; ++i) { seq[i] = std::move(tmp[i - lo]); }
+        }
+        lo = hi;
+    }
+}
+static void ContAddedBehind(std::vector<TurnSolver::Plan>& plans)
+{
+    if (AugAddedBehindMode() < 1 || plans.size() < 2) { return; }
+    // Capture the flags first: the partition moves entries, and the readers must see the pre-move positions.
+    std::vector<char> ad(plans.size()), wn(plans.size());
+    for (std::size_t i = 0; i < plans.size(); ++i) { ad[i] = plans[i].mana_solver_added; wn[i] = plans[i].wins_this_turn; }
+    bool any = false;
+    for (char c : ad) { if (c) { any = true; break; } }
+    if (!any) { return; }
+    ContAddedBehindRuns(plans, [&](std::size_t i) { return ad[i] != 0; }, [&](std::size_t i) { return wn[i] != 0; });
 }
 
 void TurnSolver::SetTraceSolve(bool enable) { s_trace_solve = enable; }
@@ -148096,6 +148149,26 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
     }
     if (BpCandsOrderEnabled() && demoted_out != nullptr && !demoted_out->empty())
     { MoveOrderPlans(*demoted_out); }   // the demoted wave in the same value order as the list
+    // MTG_MANA_AUGMENT_ADDED_BEHIND: A's additions behind the old-admitted entries of their run, BEFORE anything below
+    // reads a rank (the condemnation marking, the demoted wave's lengths). See ContAddedBehindRuns.
+    if (AugAddedBehindMode() >= 1)
+    {
+        if (plz == nullptr) { ContAddedBehind(plans); }
+        else if (sel.size() >= 2)
+        {
+            std::vector<char> ad(sel.size()), wn(sel.size());
+            bool any = false;
+            for (std::size_t i = 0; i < sel.size(); ++i)
+            {
+                const TurnSolver::Plan& kp = lazy_key(sel[i]);
+                ad[i] = kp.mana_solver_added; wn[i] = kp.wins_this_turn;
+                any = any || ad[i] != 0;
+            }
+            if (any)
+            { ContAddedBehindRuns(sel, [&](std::size_t i) { return ad[i] != 0; }, [&](std::size_t i) { return wn[i] != 0; }); }
+        }
+        if (demoted_out != nullptr) { ContAddedBehind(*demoted_out); }
+    }
     if (mark)
     {
         // Applied here, after the memo's derivation and before the entry is stored, so the executor's
