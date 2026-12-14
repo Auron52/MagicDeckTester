@@ -1418,6 +1418,9 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
                         Color col, ManaPool& floating, ManaPool* available, bool for_creature,
                         const std::vector<int>* aura_colors = nullptr);
 bool ApplyKruphixBankTap(GameState& state, int source_id, char face);
+// USER 2026-12-13: every unused Orchard taps at our final end-step priority. Uses the real mana tap /
+// Spirit pipeline, preserving retained mana. Shared by executor and rollout after end-step triggers resolve.
+void PerformOrchardEndStepTaps(GameState& state);
 
 // FORBIDDEN ORCHARD BEFORE A CREATURE-COUNT COST (MTG_ORCHARD_COST_PRETAP, DEFAULT ON; a rules-ordering fold,
 // USER 2026-12-13: "The token should be created before we cast and pay for the costs" ... "(to pay the higher

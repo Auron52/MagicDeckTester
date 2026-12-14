@@ -20139,6 +20139,36 @@ bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
     return false;
 }
 
+void PerformOrchardEndStepTaps(GameState& state)
+{
+    // DEFAULT ON; the existing automatic-Orchard timing flag controls both this site and the pre-untap backstop.
+    static const bool on = EnvOn("MTG_ORCHARD_LAST_PRIORITY_TAP", true);
+    if (!on || OpponentHasLost(state)) { return; }
+    std::vector<int> sources;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.taps_spawn_opp_token) { sources.push_back(p.card.m_number); }
+    }
+    // A Spirit trigger can reallocate the battlefield, so look up each saved source again before tapping it.
+    for (int id : sources)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.card.m_number != id || p.controller_index != state.active_player_index || p.tapped) { continue; }
+            const HumanPreTapOffer offer = HumanPreTapOfferFor(state, p);
+            if (offer.route != HumanPreTapOffer::Route::Plain || offer.sacrifice || offer.free_faces.empty()) { break; }
+            // No bill remains before cleanup. As in the mana-bank fold, green preserves Omnath's retained mana;
+            // under Kruphix every face becomes colorless, and without retention it empties at the boundary.
+            const char face = offer.free_faces.find('G') != std::string::npos ? 'G' : offer.free_faces.front();
+            ApplyKruphixBankTap(state, id, face);
+            break;
+        }
+        if (OpponentHasLost(state)) { break; }
+    }
+}
+
 int OrchardPreTapForCreatureCost(GameState& state, const CardDefinition& def, ManaCost& bill, bool for_creature)
 {
     static const bool s_on = EnvOn("MTG_ORCHARD_COST_PRETAP", true);   // DEFAULT ON; =0 pays as before
