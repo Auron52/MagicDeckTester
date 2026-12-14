@@ -1,0 +1,271 @@
+box_lane: 10:34 running on 1 slot(s), MTG_RSS_CAP_GB=8: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/recover1019-f1059b-route-1523401/old/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/recover1019-f1059b-route-1523401/old/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__AccomplishedAlchemist_1523401_route depth=5 budget=20ms source=value_play provider=AccomplishedAlchemist
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=8.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[aa-route] t5 link0 SETUP #5 cast: Brindle Boar, Staff of Domination -> float 2 (W0 U1 B0 R0 G1 C0 *0) life_gained 0 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=4d962d9294ba30f2 NEW
+[aa-route] t5 link1 SETUP #19 cast: Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=edf281904529b70e NEW
+[aa-route] t5 link2 SETUP #3 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=6d825997938c8f4b NEW
+[aa-route] t5 link3 LOOP #3 cast: Staff of Domination: untap Accomplished Alchemist -- LOOP until the kill is funded -> float 52 (W51 U1 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=e8b70ea08f8f7208 NEW
+[aa-route] t5 link4 KILL #0 cast: Stroke of Genius -> opp life 22 lib 0 lost=1
+[aa-route] t5 TRIAL WIN: 5 link(s), 5 apply(s)
+[aa-route] t5 link0 SETUP #5 cast: Brindle Boar, Staff of Domination -> float 2 (W0 U1 B0 R0 G1 C0 *0) life_gained 0 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=891fe7430c94d8c8 NEW
+[aa-route] t5 link1 SETUP #19 cast: Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=9203ef0fc3fe175d NEW
+[aa-route] t5 link2 SETUP #3 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=2458d3735089a8f3 NEW
+[aa-route] t5 link3 LOOP #3 cast: Staff of Domination: untap Accomplished Alchemist -- LOOP until the kill is funded -> float 52 (W51 U1 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=0da6fb0fc24a6c4a NEW
+[aa-route] t5 link4 KILL #0 cast: Stroke of Genius -> opp life 22 lib 0 lost=1
+[aa-route] t5 TRIAL WIN: 5 link(s), 5 apply(s)
+[aa-route] t4 link0 SETUP #1 cast: Brindle Boar -> float 1 (W0 U0 B0 R0 G1 C0 *0) life_gained 0 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=566de813e8908bcb NEW
+[aa-route] t4 link1 SETUP #1 cast: Brindle Boar: sac 1 creature -> float 1 (W0 U0 B0 R0 G1 C0 *0) life_gained 4 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=48d37d79df450512 NEW
+[aa-route] t4 link2 SETUP #0 cast: Living Wish -> float 3 (W0 U1 B0 R0 G2 C0 *0) life_gained 4 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=96af56d09ffba772 NEW
+[aa-route] t4 link3 SETUP #0 (pre-tap) cast: Galvanic Alchemist -> float 4 (W0 U2 B0 R0 G2 C0 *0) life_gained 4 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=4ad8c61cff376e15 NEW
+[aa-route] t4 link4 LOOP #0 cast: Accomplished Alchemist: untap Accomplished Alchemist -- LOOP until the kill is funded -> float 53 (W52 U1 B0 R0 G0 C0 *0) life_gained 4 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=2e0ae5380098ad3e NEW
+[aa-route] t4 link5 KILL #0 cast: Stroke of Genius -> opp life 22 lib 0 lost=1
+[aa-route] t4 TRIAL WIN: 6 link(s), 6 apply(s)
+[aa-route] t5 link0 SETUP #11 cast: Brindle Boar, Staff of Domination -> float 2 (W0 U1 B0 R0 G1 C0 *0) life_gained 0 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=e87dac80cb51081b NEW
+[aa-route] t5 link1 SETUP #23 cast: Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=dcdb45a0d725132e NEW
+[aa-route] t5 link2 SETUP #3 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=6104f3de5f970993 NEW
+[aa-route] t5 link3 LOOP #16 cast: Crab Umbra: untap Accomplished Alchemist -- LOOP until the kill is funded -> float 52 (W47 U5 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=611be935ce396c05 NEW
+[aa-route] t5 link4 KILL #0 cast: Stroke of Genius -> opp life 22 lib 0 lost=1
+[aa-route] t5 TRIAL WIN: 5 link(s), 5 apply(s)
+[aa-route] t6 link0 SETUP #19 cast: Brindle Boar, Staff of Domination -> float 2 (W0 U1 B0 R0 G1 C0 *0) life_gained 0 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=13cfb2049cc52596 NEW
+[aa-route] t6 link1 SETUP #35 (pre-tap) cast: Seedcradle Witch, Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=a1c4a399a3aca6b2 NEW
+[aa-route] t6 link2 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=0a397998a64345b6 NEW
+[aa-route] t6 link3 SETUP #0 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=53188f5056703528 NEW
+[aa-route] t6 link3 SETUP #3 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=1 land_slot=0 ck=d7474ebcc0a648c7 NEW
+[aa-route] t6 link3 SETUP #4 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=2 land_slot=0 ck=d12bb083cd97d002 NEW
+[aa-route] t6 link3 SETUP #5 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=3 land_slot=0 ck=d557c8fec685de81 NEW
+[aa-route] t6 link3 SETUP #6 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=4 land_slot=0 ck=19fb445040159532 NEW
+[aa-route] t6 link3 SETUP #7 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=5 land_slot=0 ck=73587996029cd300 NEW
+[aa-route] t6 link2 SETUP #18 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=0a397998a64345b6 DUP
+[aa-route] t6 link2 SETUP #19 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=0a397998a64345b6 DUP
+[aa-route] t6 link2 SETUP #20 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=0a397998a64345b6 DUP
+[aa-route] t6 link2 SETUP #21 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=0a397998a64345b6 DUP
+[aa-route] t6 link2 SETUP #22 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=0a397998a64345b6 DUP
+[aa-route] t6 link2 SETUP #23 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=0a397998a64345b6 DUP
+[aa-route] t6 link2 SETUP #1 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=fd9f6cb7bba878d9 NEW
+[aa-route] t6 link3 SETUP #0 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=53188f5056703528 STILL
+[aa-route] t6 link3 SETUP #1 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=1 land_slot=0 ck=d7474ebcc0a648c7 STILL
+[aa-route] t6 link3 SETUP #2 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=2 land_slot=0 ck=d12bb083cd97d002 STILL
+[aa-route] t6 link3 SETUP #3 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=3 land_slot=0 ck=d557c8fec685de81 STILL
+[aa-route] t6 link3 SETUP #4 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=4 land_slot=0 ck=19fb445040159532 STILL
+[aa-route] t6 link3 SETUP #5 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=5 land_slot=0 ck=73587996029cd300 STILL
+[aa-route] t6 link3 SETUP #6 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=6 land_slot=0 ck=f2b6b3bbb49c6bd3 STILL
+[aa-route] t6 link2 SETUP #3 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=bfae47e2ec1f7c27 NEW
+[aa-route] t6 link3 SETUP #0 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 NEW
+[aa-route] t6 link3 SETUP #1 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 DUP
+[aa-route] t6 link3 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 DUP
+[aa-route] t6 link3 SETUP #3 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 DUP
+[aa-route] t6 link3 SETUP #4 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 DUP
+[aa-route] t6 link3 SETUP #5 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 DUP
+[aa-route] t6 link3 SETUP #6 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 DUP
+[aa-route] t6 link2 SETUP #12 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=fd9f6cb7bba878d9 DUP
+[aa-route] t6 link2 SETUP #13 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=fd9f6cb7bba878d9 DUP
+[aa-route] t6 link2 SETUP #14 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=fd9f6cb7bba878d9 DUP
+[aa-route] t6 link2 SETUP #15 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=fd9f6cb7bba878d9 DUP
+[aa-route] t6 link2 SETUP #16 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=fd9f6cb7bba878d9 DUP
+[aa-route] t6 link2 SETUP #17 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=fd9f6cb7bba878d9 DUP
+[aa-route] t6 link2 SETUP #0 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 NEW
+[aa-route] t6 link2 SETUP #6 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 DUP
+[aa-route] t6 link2 SETUP #7 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 DUP
+[aa-route] t6 link2 SETUP #8 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 DUP
+[aa-route] t6 link2 SETUP #9 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 DUP
+[aa-route] t6 link2 SETUP #10 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 DUP
+[aa-route] t6 link2 SETUP #11 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=d12bb083cd97d002 DUP
+[aa-route] t6 link1 SETUP #35 cast: Seedcradle Witch, Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=3dd51ece14b31f4e NEW
+[aa-route] t6 link2 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=a961bcb934bb8b3b NEW
+[aa-route] t6 link3 LOOP #10 cast: Staff of Domination: untap Accomplished Alchemist -- LOOP until the kill is funded -> float 51 (W50 U1 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=c7f700057b923a21 NEW
+[aa-route] t6 link4 KILL #0 cast: Stroke of Genius -> opp life 22 lib 0 lost=1
+[aa-route] t6 TRIAL WIN: 5 link(s), 48 apply(s)
+[aa-route] t6 link0 SETUP #19 cast: Brindle Boar, Staff of Domination -> float 2 (W0 U1 B0 R0 G1 C0 *0) life_gained 0 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=05242d1517fae010 NEW
+[aa-route] t6 link1 SETUP #35 (pre-tap) cast: Seedcradle Witch, Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=1e8ed7c16be34c7b NEW
+[aa-route] t6 link2 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=f32db2b3e2edf1ec NEW
+[aa-route] t6 link3 SETUP #0 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=f16cfb3a1ebba514 NEW
+[aa-route] t6 link3 SETUP #3 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=1 land_slot=0 ck=4ac739b68c4efaf0 NEW
+[aa-route] t6 link3 SETUP #4 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=2 land_slot=0 ck=37c4cf18e57e9ae3 NEW
+[aa-route] t6 link3 SETUP #5 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=3 land_slot=0 ck=afe50e075e6f3057 NEW
+[aa-route] t6 link3 SETUP #6 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=4 land_slot=0 ck=44e670997ab7fd03 NEW
+[aa-route] t6 link3 SETUP #7 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=5 land_slot=0 ck=fe005091d49ec168 NEW
+[aa-route] t6 link2 SETUP #18 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=f32db2b3e2edf1ec DUP
+[aa-route] t6 link2 SETUP #19 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=f32db2b3e2edf1ec DUP
+[aa-route] t6 link2 SETUP #20 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=f32db2b3e2edf1ec DUP
+[aa-route] t6 link2 SETUP #21 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=f32db2b3e2edf1ec DUP
+[aa-route] t6 link2 SETUP #22 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=f32db2b3e2edf1ec DUP
+[aa-route] t6 link2 SETUP #23 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=f32db2b3e2edf1ec DUP
+[aa-route] t6 link2 SETUP #1 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=5d9b6d8868512936 NEW
+[aa-route] t6 link3 SETUP #0 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=f16cfb3a1ebba514 STILL
+[aa-route] t6 link3 SETUP #1 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=1 land_slot=0 ck=4ac739b68c4efaf0 STILL
+[aa-route] t6 link3 SETUP #2 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=2 land_slot=0 ck=37c4cf18e57e9ae3 STILL
+[aa-route] t6 link3 SETUP #3 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=3 land_slot=0 ck=afe50e075e6f3057 STILL
+[aa-route] t6 link3 SETUP #4 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=4 land_slot=0 ck=44e670997ab7fd03 STILL
+[aa-route] t6 link3 SETUP #5 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=5 land_slot=0 ck=fe005091d49ec168 STILL
+[aa-route] t6 link3 SETUP #6 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=6 land_slot=0 ck=18a4b7c0669e33d0 STILL
+[aa-route] t6 link2 SETUP #3 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=8348f327d28474af NEW
+[aa-route] t6 link3 SETUP #0 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 NEW
+[aa-route] t6 link3 SETUP #1 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 DUP
+[aa-route] t6 link3 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 DUP
+[aa-route] t6 link3 SETUP #3 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 DUP
+[aa-route] t6 link3 SETUP #4 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 DUP
+[aa-route] t6 link3 SETUP #5 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 DUP
+[aa-route] t6 link3 SETUP #6 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 DUP
+[aa-route] t6 link2 SETUP #12 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=5d9b6d8868512936 DUP
+[aa-route] t6 link2 SETUP #13 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=5d9b6d8868512936 DUP
+[aa-route] t6 link2 SETUP #14 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=5d9b6d8868512936 DUP
+[aa-route] t6 link2 SETUP #15 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=5d9b6d8868512936 DUP
+[aa-route] t6 link2 SETUP #16 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=5d9b6d8868512936 DUP
+[aa-route] t6 link2 SETUP #17 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=5d9b6d8868512936 DUP
+[aa-route] t6 link2 SETUP #0 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 NEW
+[aa-route] t6 link2 SETUP #6 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 DUP
+[aa-route] t6 link2 SETUP #7 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 DUP
+[aa-route] t6 link2 SETUP #8 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 DUP
+[aa-route] t6 link2 SETUP #9 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 DUP
+[aa-route] t6 link2 SETUP #10 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 DUP
+[aa-route] t6 link2 SETUP #11 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=37c4cf18e57e9ae3 DUP
+[aa-route] t6 link1 SETUP #35 cast: Seedcradle Witch, Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=2df9ba91ce4fe085 NEW
+[aa-route] t6 link2 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=298bfdfbbc9bfca8 NEW
+[aa-route] t6 link3 LOOP #10 cast: Staff of Domination: untap Accomplished Alchemist -- LOOP until the kill is funded -> float 51 (W50 U1 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=33f27e94e118cfaa NEW
+[aa-route] t6 link4 KILL #0 cast: Stroke of Genius -> opp life 22 lib 0 lost=1
+[aa-route] t6 TRIAL WIN: 5 link(s), 48 apply(s)
+[aa-route] t6 link0 SETUP #19 cast: Brindle Boar, Staff of Domination -> float 2 (W0 U0 B1 R0 G1 C0 *0) life_gained 0 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=112493a0f4d38b9e NEW
+[aa-route] t6 link1 SETUP #35 (pre-tap) cast: Seedcradle Witch, Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=4e507c021c3a642c NEW
+[aa-route] t6 link2 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=63a10f856e215330 NEW
+[aa-route] t6 link3 SETUP #0 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=1415d55e1ed1337b NEW
+[aa-route] t6 link3 SETUP #3 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=1 land_slot=0 ck=dc84e2c86e9363ad NEW
+[aa-route] t6 link3 SETUP #4 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=2 land_slot=0 ck=a06781fefaff345c NEW
+[aa-route] t6 link3 SETUP #5 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=3 land_slot=0 ck=a3ea34cbec08241a NEW
+[aa-route] t6 link3 SETUP #6 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=4 land_slot=0 ck=03b4b252f6a29f32 NEW
+[aa-route] t6 link3 SETUP #7 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=5 land_slot=0 ck=fc5e2726e40619b9 NEW
+[aa-route] t6 link2 SETUP #18 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=63a10f856e215330 DUP
+[aa-route] t6 link2 SETUP #19 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=63a10f856e215330 DUP
+[aa-route] t6 link2 SETUP #20 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=63a10f856e215330 DUP
+[aa-route] t6 link2 SETUP #21 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=63a10f856e215330 DUP
+[aa-route] t6 link2 SETUP #22 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=63a10f856e215330 DUP
+[aa-route] t6 link2 SETUP #23 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=63a10f856e215330 DUP
+[aa-route] t6 link2 SETUP #1 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=3591bb808600d8c2 NEW
+[aa-route] t6 link3 SETUP #0 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=1415d55e1ed1337b STILL
+[aa-route] t6 link3 SETUP #1 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=1 land_slot=0 ck=dc84e2c86e9363ad STILL
+[aa-route] t6 link3 SETUP #2 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=2 land_slot=0 ck=a06781fefaff345c STILL
+[aa-route] t6 link3 SETUP #3 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=3 land_slot=0 ck=a3ea34cbec08241a STILL
+[aa-route] t6 link3 SETUP #4 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=4 land_slot=0 ck=03b4b252f6a29f32 STILL
+[aa-route] t6 link3 SETUP #5 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=5 land_slot=0 ck=fc5e2726e40619b9 STILL
+[aa-route] t6 link3 SETUP #6 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=6 land_slot=0 ck=158a967fc971a69e STILL
+[aa-route] t6 link2 SETUP #3 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=8e8d617d48fc3498 NEW
+[aa-route] t6 link3 SETUP #0 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c NEW
+[aa-route] t6 link3 SETUP #1 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c DUP
+[aa-route] t6 link3 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c DUP
+[aa-route] t6 link3 SETUP #3 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c DUP
+[aa-route] t6 link3 SETUP #4 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c DUP
+[aa-route] t6 link3 SETUP #5 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c DUP
+[aa-route] t6 link3 SETUP #6 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c DUP
+[aa-route] t6 link2 SETUP #12 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=3591bb808600d8c2 DUP
+[aa-route] t6 link2 SETUP #13 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=3591bb808600d8c2 DUP
+[aa-route] t6 link2 SETUP #14 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=3591bb808600d8c2 DUP
+[aa-route] t6 link2 SETUP #15 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=3591bb808600d8c2 DUP
+[aa-route] t6 link2 SETUP #16 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=3591bb808600d8c2 DUP
+[aa-route] t6 link2 SETUP #17 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=3591bb808600d8c2 DUP
+[aa-route] t6 link2 SETUP #0 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c NEW
+[aa-route] t6 link2 SETUP #6 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c DUP
+[aa-route] t6 link2 SETUP #7 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c DUP
+[aa-route] t6 link2 SETUP #8 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c DUP
+[aa-route] t6 link2 SETUP #9 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c DUP
+[aa-route] t6 link2 SETUP #10 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c DUP
+[aa-route] t6 link2 SETUP #11 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=a06781fefaff345c DUP
+[aa-route] t6 link1 SETUP #35 cast: Seedcradle Witch, Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=20dff7cef91ddf38 NEW
+[aa-route] t6 link2 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=4482867c486adde6 NEW
+[aa-route] t6 link3 LOOP #10 cast: Staff of Domination: untap Accomplished Alchemist -- LOOP until the kill is funded -> float 51 (W50 U1 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=078de68d646f5a0a NEW
+[aa-route] t6 link4 KILL #0 cast: Stroke of Genius -> opp life 22 lib 0 lost=1
+[aa-route] t6 TRIAL WIN: 5 link(s), 48 apply(s)
+[aa-route] t6 link0 SETUP #34 cast: Brindle Boar, Staff of Domination -> float 2 (W0 U1 B0 R0 G1 C0 *0) life_gained 0 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=cc96994da458c2be NEW
+[aa-route] t6 link1 SETUP #41 (pre-tap) cast: Seedcradle Witch, Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=a0b55bfc9fb3e68a NEW
+[aa-route] t6 link2 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=c4db34f20c9849d3 NEW
+[aa-route] t6 link3 SETUP #0 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=b95780448201515f NEW
+[aa-route] t6 link3 SETUP #3 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=1 land_slot=0 ck=b14b273d8dd62627 NEW
+[aa-route] t6 link3 SETUP #4 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=2 land_slot=0 ck=628c4ed1cfa0ec9f NEW
+[aa-route] t6 link3 SETUP #5 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=3 land_slot=0 ck=4b0c6786e48d663f NEW
+[aa-route] t6 link3 SETUP #6 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=4 land_slot=0 ck=ddae12a65c4b3bf4 NEW
+[aa-route] t6 link3 SETUP #7 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=5 land_slot=0 ck=c9cf2263b03528f5 NEW
+[aa-route] t6 link2 SETUP #18 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=c4db34f20c9849d3 DUP
+[aa-route] t6 link2 SETUP #19 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=c4db34f20c9849d3 DUP
+[aa-route] t6 link2 SETUP #20 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=c4db34f20c9849d3 DUP
+[aa-route] t6 link2 SETUP #21 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=c4db34f20c9849d3 DUP
+[aa-route] t6 link2 SETUP #22 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=c4db34f20c9849d3 DUP
+[aa-route] t6 link2 SETUP #23 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=c4db34f20c9849d3 DUP
+[aa-route] t6 link2 SETUP #1 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=843c4af32b80c6ed NEW
+[aa-route] t6 link3 SETUP #0 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=b95780448201515f STILL
+[aa-route] t6 link3 SETUP #1 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=1 land_slot=0 ck=b14b273d8dd62627 STILL
+[aa-route] t6 link3 SETUP #2 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=2 land_slot=0 ck=628c4ed1cfa0ec9f STILL
+[aa-route] t6 link3 SETUP #3 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=3 land_slot=0 ck=4b0c6786e48d663f STILL
+[aa-route] t6 link3 SETUP #4 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=4 land_slot=0 ck=ddae12a65c4b3bf4 STILL
+[aa-route] t6 link3 SETUP #5 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=5 land_slot=0 ck=c9cf2263b03528f5 STILL
+[aa-route] t6 link3 SETUP #6 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=6 land_slot=0 ck=397518811a0bf0de STILL
+[aa-route] t6 link3 SETUP #7 cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=7 land_slot=0 ck=e11c705699d09dbd STILL
+[aa-route] t6 link2 SETUP #3 land=Forest; cast: Living Wish -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=86a1fbb4e8de95d8 NEW
+[aa-route] t6 link3 SETUP #0 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f NEW
+[aa-route] t6 link3 SETUP #1 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f DUP
+[aa-route] t6 link3 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f DUP
+[aa-route] t6 link3 SETUP #3 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f DUP
+[aa-route] t6 link3 SETUP #4 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f DUP
+[aa-route] t6 link3 SETUP #5 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f DUP
+[aa-route] t6 link3 SETUP #6 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f DUP
+[aa-route] t6 link2 SETUP #12 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=843c4af32b80c6ed DUP
+[aa-route] t6 link2 SETUP #13 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=843c4af32b80c6ed DUP
+[aa-route] t6 link2 SETUP #14 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=843c4af32b80c6ed DUP
+[aa-route] t6 link2 SETUP #15 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=843c4af32b80c6ed DUP
+[aa-route] t6 link2 SETUP #16 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=843c4af32b80c6ed DUP
+[aa-route] t6 link2 SETUP #17 land=Forest; cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=843c4af32b80c6ed DUP
+[aa-route] t6 link2 SETUP #0 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f NEW
+[aa-route] t6 link2 SETUP #6 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f DUP
+[aa-route] t6 link2 SETUP #7 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f DUP
+[aa-route] t6 link2 SETUP #8 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f DUP
+[aa-route] t6 link2 SETUP #9 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f DUP
+[aa-route] t6 link2 SETUP #10 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f DUP
+[aa-route] t6 link2 SETUP #11 land=Forest; cast: Living Wish, Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=4b0c6786e48d663f DUP
+[aa-route] t6 link1 SETUP #41 cast: Seedcradle Witch, Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 1 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=3b680dec0ca3ff8e NEW
+[aa-route] t6 link2 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=b4a7529a0132d193 NEW
+[aa-route] t6 link3 LOOP #16 cast: Staff of Domination: untap Accomplished Alchemist -- LOOP until the kill is funded -> float 51 (W50 U1 B0 R0 G0 C0 *0) life_gained 5 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=e3ebe56cafcddea3 NEW
+[aa-route] t6 link4 KILL #0 cast: Stroke of Genius -> opp life 22 lib 0 lost=1
+[aa-route] t6 TRIAL WIN: 5 link(s), 49 apply(s)
+[aa-route] t5 link0 SETUP #10 (pre-tap) cast: Crab Umbra, Brindle Boar -> float 1 (W0 U0 B0 R0 G1 C0 *0) life_gained 0 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=fd36038d0dcde4ad NEW
+[aa-route] t5 link1 SETUP #5 cast: Brindle Boar: sac 1 creature -> float 1 (W0 U0 B0 R0 G1 C0 *0) life_gained 4 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=c8f567a1e78c46b4 NEW
+[aa-route] t5 link2 LOOP #3 cast: Crab Umbra: untap Accomplished Alchemist -- LOOP until the kill is funded -> float 52 (W46 U4 B0 R0 G2 C0 *0) life_gained 4 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=e1ee4cc916c045ef NEW
+[aa-route] t5 link3 KILL #0 cast: Stroke of Genius -> opp life 22 lib 0 lost=1
+[aa-route] t5 TRIAL WIN: 4 link(s), 4 apply(s)
+[aa-route] t6 link0 SETUP #3 cast: Brindle Boar -> float 1 (W0 U0 B0 R0 G1 C0 *0) life_gained 0 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=904e23af19230cfc NEW
+[aa-route] t6 link1 SETUP #1 cast: Brindle Boar: sac 1 creature -> float 1 (W0 U0 B0 R0 G1 C0 *0) life_gained 4 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=7af7d2bc3f41d2f8 NEW
+[aa-route] t6 link2 LOOP #1 cast: Crab Umbra: untap Accomplished Alchemist -- LOOP until the kill is funded -> float 51 (W46 U4 B0 R0 G1 C0 *0) life_gained 4 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=6c36462c831e234d NEW
+[aa-route] t6 link3 KILL #0 cast: Stroke of Genius -> opp life 20 lib 0 lost=1
+[aa-route] t6 TRIAL WIN: 4 link(s), 4 apply(s)
+[aa-route] t5 link0 SETUP #0 cast: Brindle Boar, Staff of Domination -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 0 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=9ab1090761c73be6 NEW
+[aa-route] t5 link1 SETUP #3 cast: Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 2 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=6c6cfb91da709f81 NEW
+[aa-route] t5 link2 SETUP #0 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 6 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=fbb59be7fa4c0fb7 NEW
+[aa-route] t5 link2 SETUP #2 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 6 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=fbb59be7fa4c0fb7 DUP
+[aa-route] t5 link2 SETUP #3 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 6 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=fbb59be7fa4c0fb7 DUP
+[aa-route] t5 link2 SETUP #4 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 6 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=fbb59be7fa4c0fb7 DUP
+[aa-route] t5 link2 SETUP #5 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 6 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=fbb59be7fa4c0fb7 DUP
+[aa-route] t5 link2 SETUP #6 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 6 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=fbb59be7fa4c0fb7 DUP
+[aa-route] t5 link2 SETUP #7 cast: Brindle Boar: sac 1 creature -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 6 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=fbb59be7fa4c0fb7 DUP
+[aa-route] t5 link1 SETUP #24 cast: Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 2 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=6c6cfb91da709f81 DUP
+[aa-route] t5 link1 SETUP #25 cast: Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 2 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=6c6cfb91da709f81 DUP
+[aa-route] t5 link1 SETUP #26 cast: Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 2 need 1 | bp=1048576 at=0 tut=-1 land_slot=0 ck=6c6cfb91da709f81 DUP
+[aa-route] t5 link1 SETUP #27 cast: Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 2 need 1 | bp=0 at=0 tut=-1 land_slot=0 ck=6c6cfb91da709f81 DUP
+[aa-route] t5 link1 SETUP #28 cast: Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 2 need 1 | bp=1 at=0 tut=-1 land_slot=0 ck=6c6cfb91da709f81 DUP
+[aa-route] t5 link1 SETUP #29 cast: Staff of Domination: gain 1 life -> float 0 (W0 U0 B0 R0 G0 C0 *0) life_gained 2 need 1 | bp=2097152 at=0 tut=-1 land_slot=0 ck=6c6cfb91da709f81 DUP
+[aa-route] t5 link1 SETUP #0 cast: Staff of Domination: gain 1 life, Brindle Boar: sac 1 creature -> float 4 (W4 U0 B0 R0 G0 C0 *0) life_gained 6 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=fbb5e8232c6ec9f6 NEW
+[aa-route] t5 link2 LOOP #0 cast: Staff of Domination: untap Accomplished Alchemist -- LOOP until the kill is funded -> float 53 (W51 U2 B0 R0 G0 C0 *0) life_gained 6 need 1 | bp=-1 at=0 tut=-1 land_slot=0 ck=f131bbbd28441f61 NEW
+[aa-route] t5 link3 KILL #0 cast: Stroke of Genius -> opp life 22 lib 0 lost=1
+[aa-route] t5 TRIAL WIN: 4 link(s), 18 apply(s)
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/263M(of 3200M)  -> logs/batch/heartbeat.txt
+[aa-route-stats] offers=38556 rule_no=38527 memo_hits=53 walks=11 wins=11 applies=240 (breakpoint variants 108) walk_ms=15.1 rewalks=0
+[aa-route-stats] by turn vs the decision's: noroot 0 walks 0.0 ms | same 0 / 0.0 | +1 0 / 0.0 | +2.. 11 / 15.1 | cut for budget 0
+[aa-route-shape] nodes 88 (kill nodes 11) menu plans 3564 (variants 2280) loop cands 917 setup cands 2556 | child applies 229 moved 200 dup 108 new 92 | walks capped at 128 applies 0, at 32 nodes 0 | offers inside a walk 131, deepest route nesting 1
+[aa-route-shape] by link (nodes / applies / new children): L0 11/11/11 L1 11/22/16 L2 16/106/28 L3 25/89/36 L4 25/1/1 | leaf kills tried 0 won 0 | transposed failed boards re-entered 4 (their subtree applies 0)
+[aa-route-shape] applies per walk: 0 0 | 1-4 2 | 5-16 4 | 17-64 5 | 65-127 0 | 128 0 ; wall per walk: <1ms 5 | <10ms 6 | <100ms 0 | <1s 0 | <10s 0 | >=10s 0 ; max 2.7 ms, max applies 49
+[aa-route-shape] inside walks: derivations 0 plans 0 (max per walk 0) derive_ms 0.0 work 0 | library-blind repeats: new 11, repeat same verdict 0, repeat other verdict 0
+[aa-route-stats] apply (tape on key on): calls 35 | no-op: no route here 0 (in a plan with other actions 0, after the plan's land drop 0), re-walk failed 0 | memoised path did not kill 0 | live replay failed 0 (proven board played 0) | tape replays unclean 0
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=28 widened=0 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=46 stores=66 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=8 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=101 hits=0 win_hits=0 stores=1 full_refusals=0
+[enum-memo] hits=0 misses=75 clears=0
+[solve-memo] hits=24 misses=619 clears=0
+[leaf-eval] published=2 ties=0 flips=0 life-equal-ties=0

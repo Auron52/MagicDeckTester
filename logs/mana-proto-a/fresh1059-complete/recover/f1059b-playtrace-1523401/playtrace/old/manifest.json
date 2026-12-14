@@ -1,0 +1,21 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "old__AccomplishedAlchemist_1523401_playtrace",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1523401,
+      "game_index": 1523401,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    }
+  ]
+}

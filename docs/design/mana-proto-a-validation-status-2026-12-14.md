@@ -49,6 +49,13 @@ is archived. The first [two-worker Alchemist replay](../../logs/mana-proto-a/fre
 hit its 16 GiB RSS cap after two hours without completing a game. An A-only,
 one-worker 30 GiB replay of the six later seeds is running; until it finishes,
 their unlimited-depth recovery status is unverified.
+A [paired play trace of Alchemist 1523401](../../logs/mana-proto-a/fresh1059-complete/recover/f1059b-playtrace-1523401/report.md)
+matches the published original T4/A T5 results and has identical actions and
+boards through T4 draw. Original then uses Living Wish for Galvanic Alchemist
+and wins with Combo Off; A selects other T4 plays and wins T5. A diagnostic
+route trace finds the same T4 winning route in both arms during a forecast,
+so the route exists in A's move set. This does not settle the depth-8 recovery
+or the cause of the play-budget selection difference.
 EDF seed 1523110 is a separate A gain: original is unwon by turn 8 and A wins
 on turn 8 at play settings, and the [depth-8/unlimited replay](../../logs/mana-proto-a/fresh1059-complete/recover/f1059c/report.md)
 retains the same result with no forecast divergence. This is a held-out

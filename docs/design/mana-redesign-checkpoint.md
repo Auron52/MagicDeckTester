@@ -680,6 +680,17 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   checked and its six live templates were compared with fresh1059; while the
   run is `RUNNING` it exits without creating an archive. Run it only after the
   launcher writes terminal metadata.
+- **Fresh1059 Alchemist 1523401 first action difference (2026-12-14 ~10:38 UTC):**
+  one-game frozen-i137 20 ms/depth-5 replays reproduce fresh1059 exactly:
+  original T4/67,546 units and A T5/85,611 units, with matching published
+  digests and no FD. JSON play traces have identical 13 phase entries through
+  T4 DRAW. Original uses Living Wish for Galvanic Alchemist then Combo Off to
+  win; A casts a second Alchemist and Boar, wishes for Scholar of Athreos and
+  wins T5. Print-only AA route diagnostics also preserve both outcomes and
+  find an identical six-link T4 winning route in both arms during a forecast.
+  A logs 34 later T4 nonwinning route trials. The exact selection cause is
+  unresolved; this does not replace the d8/b0 recovery verdict. Receipts:
+  `logs/mana-proto-a/fresh1059-complete/recover/f1059b-playtrace-1523401/`.
 
 ## Current source and validation
 

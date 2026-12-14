@@ -1,0 +1,15 @@
+{
+  "status": "COMPLETE",
+  "exit": 0,
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "completed_utc": "2026-12-14T10:34:47.798821+00:00",
+  "result": {
+    "seed": 1523401,
+    "wt": 5,
+    "digest": "5b5380db1a020cd1",
+    "units": 85611
+  },
+  "fd_lines": [],
+  "route_lines": 1253
+}
