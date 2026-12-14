@@ -19,8 +19,11 @@ access and <=30m owner checks, root-coordinated takeover only. Its existing
 standby. Owner4 timers **62438** (30m, next13:27:58UTC) and **62439** (separate2h,
 next14:57:58UTC), script `$S/codex23-owner-timer.py`, logs
 `codex23-owner4-{30m,2h}.jsonl`: actual ARMED and5s VERIFIED_HEARTBEAT inspected
-12:58:03. Active observer **cell5** reattached existing completion waiter
-**session98470**, with exact chain35996/waiter35998 preserved. Retired ONLY
+12:58:03. Initial observercell5 could not access predecessor toolsession98470
+from this new agent (Unknown process id), despite actual waiter35998 still alive.
+Corrected own exact-chain pidfd waiter **63807/session62167**, actualSELFTEST+READY
+13:00:49, is attached to active observer **cell19**. Existing exact
+chain35996/waiter35998 remain preserved. Retired ONLY
 predecessor timers30794/30795 via exact pidfd after verifying replacement.
 No verified closed-host wakeup guarantee; keep current turn active.
 
@@ -52,3 +55,22 @@ no abandonment/turn<=minimum reference; fresh attributable eight-partition censu
 and zero-extra-branches target. Existing32worker unguarded census/d8 launchers
 MUST NOT run unchanged. Preserve oldreference/oldtree and obsolete b17 artifacts
 (UNKNOWN_IDE_SESSION_LOSS); never restart obsolete b17 engine.
+
+13:04 review preparation: `$S/codex24-validation-review/followups.py` is a NEW
+guarded replacement draft, NOT launched/queued. Old unguarded32worker census/d8
+launchers remain untouched and forbidden. It imports the reviewed14GiB combined
+guard and reserves, uses fourworkers/full32affinity, explicit nonprofiling
+jemalloc/maps, exact-child pidfd monitoring plus independent per-process pidfd
+completion waiters, and fail-closed monitor errors. Eight separate fresh census
+processes preserve17Hinata/13Stuffy games for each old/base/nr/ns arm (30 distinct
+physicalgames,120 total); serial process-global counters are root-permitted.
+No census resume/prefills. D8 is one pooled current-source batch, --resume from
+FIRSTlaunch, requirements from ALL THREE fresh slowerfiles, exact d8/b0/
+ignoreprofile/no abandonment ceiling. No obsolete b17 restart or receipt reuse.
+
+Followup syntax/guard-boundary/source-binary-pins/8partition geometry selftests
+PASS without simulation. Preflight deliberately fails closed on missing paired
+comparison; census/d8 output directories remain absent. Both complete quality
+union and comparators are prerequisites. Root must review the resulting measured
+fourworker strategy and coordinate BIG before ANY followup launch. This is
+preparation, not a resource/quality/census/adoption verdict.
