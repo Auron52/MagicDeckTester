@@ -624,3 +624,30 @@ main phase: after Soulfire and the first Reality Spasm (untap), the d0 greedy ca
 where pre-Coin cast the second Spasm and Crackle with Power for the kill; in main 2 it casts Spasm, the second Soulfire
 and Remand, and Crackle never. None of eleven Orchard levers turned off one at a time changes the turn (all T6). The
 pre-Coin line is legal on the b15 board, so gi350 is NOT a justified loss; it is a d0 greedy choice still to explain.
+
+
+## Codex takeover 2026-12-14 03:10 UTC
+
+Objective: finish Hinata/Stuffy recovery against pre-Coin, including the Soulfire
+pre-tap defect, pending compiled unit, branch census, each slower game's d8/b0
+recovery, and per-deck held-out net <=0. Owner: Codex `/root/orchard_hinata_stuffy`;
+parent `/root` coordinates Triple and CG; do not edit their worktrees or PRIMARY.
+Source begins clean at `e4c4eb534`; inherited binary b21 matches `f3fd0c213` source.
+Read `logs/orchard-recover/handoff10-codex.md` for exact manifests and prior evidence.
+
+Verified live inherited runs: PID **3909910** (`mtg-b21 --batch
+/workspaces/MagicDeckTester/build/scratch/claude-orchard/d20/big.json --threads 32
+--game-log-dir /workspaces/MagicDeckTester/build/scratch/claude-orchard/tier_b21/w`),
+parent chain PID 3884304, holds shared big lock, 41/42 jobs complete; PID **3596487**
+(`mtg-b17 --batch .../val/new_d8b0.json --threads 2`), lane recovery g23, still live.
+Do not duplicate these jobs. Completion polling is attached to active-turn cell 6
+(shell waiter sessions 12795 and 8348); recurring 30-minute and independent two-hour
+notifications are active in cell 3. Standby `/root/continuity_backup` acknowledged
+repository/tool access and coverage. The host lacks automation creation and cannot
+guarantee continuation after the conversation closes; owner keeps its turn active.
+
+Next: review the exact target declaration/payment path and prove any pre-tap fold;
+compile pending Soulfire unit through the small lane; read chain21 DONE and run
+`deckagg.py` / held-out `ho/abcmp.py`; prepare b21 d8 and census without duplicating
+running inherited work. No ground truth accepted. Sound fixes remain ON; lossy
+settings remain user-owned pending evidence/approval.
