@@ -650,7 +650,6 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                 out.total_damage += out.trigger_life_loss;
                 state.opponent_lost_life_this_turn = true;
             }
-            FireUtvaraAttackTokens(state, active, attackers);
         }
         // Blocks: this step's creature damage and its deaths, before the step's triggers (see BlockCtx).
         if (bc != nullptr)
@@ -944,12 +943,6 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         state.opponent_lost_life_this_turn = true;
     }
 
-    // Utvara Hellkite: per attacking Dragon, create a 6/6 Dragon token (untapped, summoning-sick;
-    // NOT added to this combat). Each token entering fires FireEtbWatchers (Scourge ping / Lathliss
-    // token) via CreateToken. `attackers` still holds the pre-token attacker pointers, which
-    // FireUtvaraAttackTokens reads before any CreateToken.
-    FireUtvaraAttackTokens(state, active, trig_src);
-
     // Blocks: the creature damage and its deaths, before the combat-damage triggers below (see BlockCtx). The
     // `attackers` pointers are not read after this point.
     std::vector<int> atk_live(atk_idx);
@@ -1136,6 +1129,9 @@ static bool FbNextTurnLethal(GameState& probe, std::vector<int>& idx, FbPayer pa
         probe.battlefield.push_back(std::move(land));
         break;
     }
+    // This projection skips the normal declare-attackers path. Fire the new turn's Utvara trigger
+    // here so its token and ETB effects are included exactly once in the next-turn lethal check.
+    FireUtvaraAttackTokens(probe, active, idx);
     return FbProbeCombat(probe, idx, payer, /*hold=*/false);
 }
 

@@ -86752,6 +86752,9 @@ static void SimulateOneCombat(GameState& state, bool additional)
     std::vector<int> atk_idx = DeclareAttackerIndices(state);
     // Moraug's "for each time it has attacked this turn": the DECLARED attackers (lockstep w/ CombatPhase).
     NoteAttacksDeclared(state, active, atk_idx);
+    // Resolve Utvara's declaration trigger before any response or damage projection; executor twin
+    // in GameEngine::CombatPhase. Tokens stay home this combat but affect later ETB/board effects.
+    FireUtvaraAttackTokens(state, active, atk_idx);
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
     // declare-attackers step so the +5/+5 applies to this same combat. Fired BEFORE the Adeline
@@ -86916,7 +86919,7 @@ static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vecto
       FireAttackSacFling(state, active, atk_idx, declared_n);
       declared_n = RecountDeclared(state, atk_idx, decl_nums); }
 
-    // Damage, attack triggers, Utvara tokens and the Goblin Lackey cheat are shared with the
+    // Damage, remaining attack triggers and the Goblin Lackey cheat are shared with the
     // executor (ResolveCombatDamage, Combat.cpp). The rollout wants no play-viewer descriptions.
     ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/false, declared_n);
     // Walking Ballista's post-combat-damage lethal finish (shared; executor twin: GameEngine::CombatPhase).
