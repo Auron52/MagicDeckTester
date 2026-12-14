@@ -1,12 +1,12 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (05:03 UTC; supersedes historical IDs/hold claims below):
+CURRENT LIVE STATE (05:07 UTC; supersedes historical IDs/hold claims below):
 
 - Owner H/S2 ACTIVE; objective unfinished. Source428a91ec7 /
   HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728 remains FROZEN.
   Source hold removed after root narrow-domain review; testing only, no adoption.
 - Release PASS27/27 at04:29:06; immutable S/mtg-codex22-release saved.
-  Same detached one-slot4009313 now unit build119/410actions; focused/full pending.
+  Same detached one-slot4009313 now unit build128/410actions; focused/full pending.
   Root-approved one-line TEST-ONLY fixture correction d1181f09a was made before
   the RFX translation unit began; source407/Release remain unchanged. Details below.
   Stage/completion waiter190/session20917, actual watcherPID4009555.
@@ -24,7 +24,10 @@ CURRENT LIVE STATE (05:03 UTC; supersedes historical IDs/hold claims below):
   PIDs4009555/4010754/3973550 live; no stage completed to advance. Next30m05:32:56,
   separate2h06:32:56. Log observer session89988 live. Prior tool timers
   6/9 remain secondary live handles. Shared standby /root/continuity_backup
-  timer70 acknowledged; no closed-host continuation proof.
+  now uses timer118: actual2sec selftest, recurring25min ownership checks and
+  separate2h status. Old70 expected05:04notification was unseen despite a live
+  handle, so standby conservatively replaced/verified it and retired70 afterward.
+  All owners active, no takeover. No closed-host continuation proof.
 - Prepared only: S/codex22-validation.json62jobs23545games (40heldout+22existing
   tier); S/codex22-ho-run.py under BIG; S/codex22-census-run.py eight attributed
   BIG partitions; strict compare_codex22*.py; prepare_codex22_d8.py requires all
