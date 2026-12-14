@@ -1360,3 +1360,124 @@ shows Heath-vs-Delta-to-the-same-Pool is already folded by the USER's rule A. No
 * Next steps if the USER wants a margin under 3x rather than a reading at 3x: the convoke proposal first (18% of rollout
   units), measured as a held-out A/B with recovery at b100/b200, then a larger pooled gate (the 120-200 game blocks
   swing ~10% on their tails).
+
+## PERF, part 5: the USER's branching proposals, built DEFAULT OFF and measured (2026-12-14, Claude perf agent)
+
+Scratch: `build/scratch/buyback/perf5/` (`id/` default-off identity, `g3/` the pooled gate, `rec/` slower-game
+recoveries). Six threads throughout. Each proposal is its own heurarm slot read with `EnvOn` (DEFAULT OFF), lives in
+`BuybackProvider` only (restrict, never pick), and is inert in human play and under `MTG_UNPRUNED`. None is turned on:
+**which (if any) ships is the USER's call.** Commit `24da6393b`.
+
+| # | Flag | What autonomous search no longer does (the agent's reading; the USER may correct it) |
+|---|---|---|
+| 1 | `MTG_BUYBACK_CONVOKE_FREE_FIRST` | offer a Sprout Swarm convoke arm that leaves a FREE body untapped while the bill could still take it. Free = cannot attack this turn: summoning-sick or power 0 (`ClassifyConvokeBodiesEx`'s free lists), or ANY untapped body once combat is over. Arms that go further and tap would-be attackers (the real trade) all stay; with no free body the no-convoke cast stays. Engine side: one new hook, `DecisionProvider::OffersConvokeArm` (default true), asked per (green, other) arm in CollectActions' noncreature convoke pass, the no-convoke base being arm (0, 0) |
+| 2 | `MTG_BUYBACK_NO_SPARE_REDUCER` | cast Memory Crystal or Semblance Anvil while Sprout Swarm's paid-buyback bill (`BuybackSpellCost` on the current board) has no generic left, i.e. is already {G} (Crystal + an instant-imprinted Anvil, or two such Anvils). It still forgoes the extra discount on Whispers of the Muse's buyback {5}; the proposal accepts that |
+| 3 | `MTG_BUYBACK_EXPLORATION_NEEDS_LAND` | cast Exploration while the hand holds no land |
+| 4 | `MTG_BUYBACK_KAROO_RULE` | search Simic Growth Chamber's return. **The rule:** return the front of the bounce order (`BounceLandCandidates`, the same pick the d0 runner and the playout beyond the horizon already make): never another Chamber and never the Forest under a Utopia Sprawl; a land already tapped for mana this turn (or an untapped one that floats its mana in response) before one still holding mana; one that re-enters untapped; the USER's 2026-10-08 bounce-rule pick (spent, re-enters untapped, its colours still made by a kept land) first whenever one qualifies; else the oldest such land |
+| 5 | `MTG_BUYBACK_ANVIL_SPARE_ANVIL` | (an AMENDMENT, it adds rather than removes) with no imprintable instant in hand, cast Semblance Anvil imprinting a SPARE Semblance Anvil (never a Crystal, never blank). The copy twin ("cast #a imprinting #b" / "cast #b imprinting #a", the same line under different card numbers, which the engine's copy fold does not see) is folded to the lowest-numbered cast copy |
+
+Fixtures: `buyback_convoke_free_first_on` (2 variants: both sick Saprolings tapped, plain and bought back) /
+`_off` (6), `buyback_exploration_needs_land_on` / `_off`, `buyback_anvil_spare_anvil_on` (1 variant) / `_off` (the
+USER's rule: not cast). Proposals 2 and 4 have no fixture: the scenario harness cannot place an imprinted Anvil, and the
+Karoo return has no single-line validation form; their effect is read off the gate's changed-game counts below.
+
+### Default-off identity (`perf5/id/`)
+
+The part-5 binary with every new flag at its default and the part-4 binary (`a61010cdd`) side by side on 12 fresh d5
+b20 games (seeds 16200+g, 3 threads each): **12 / 12 identical digests and units.** The new engine hook's default and
+every off path are byte-identical. All 54 `buyback_*` fixtures pass.
+
+### The pooled held-out gate `g3` (binary `24da6393b`; seeds 22000+g never used before, 200 games per arm per cell, d5 b20 and d3 b20 on the same seeds, max_turns 8; Hinata b30 with its profile on the same seeds; ONE batch, 3,248 jobs, six workers, about 3 h)
+
+Arms: `base` = the shipped default; `cv` / `nr` / `ex` / `ka` / `an` = proposals 1-5 each alone on top of it; `all4` =
+1-4 together. "Paired" CPU is against `base` on the same 200 games. Read with
+`python3 build/scratch/buyback/perf5/g3/rep.py build/scratch/buyback/perf5/g3/out.txt` (full output in
+`perf5/g3/report.txt`). Hinata: 8.69 s (d5) / 7.26 s (d3) per game.
+
+| Cell | Arm | Avg turn | Wins by T8 | CPU/game (paired vs base) | **x Hinata** | Net game-turns vs base | Better / worse | Same digest as base | Units/game |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| d5 b20 | base | 6.940 | 163 | 21.9 s | **2.52x** | -- | -- | 200 | 204,707 |
+| d5 b20 | cv (1) | 6.930 | 163 | 22.6 s (+3.2%) | 2.60x | -2 | 3 / 1 | 188 | 203,467 |
+| d5 b20 | nr (2) | 6.955 | 162 | 21.1 s (-3.5%) | 2.43x | +3 | 0 / 2 | 176 | 202,682 |
+| d5 b20 | ex (3) | 6.925 | 163 | 21.6 s (-1.1%) | 2.49x | -3 | 3 / 0 | 180 | 204,861 |
+| d5 b20 | ka (4) | 6.935 | 163 | 21.2 s (-2.9%) | 2.44x | -1 | 1 / 0 | 195 | 200,763 |
+| d5 b20 | an (5) | 6.940 | 162 | 21.6 s (-1.2%) | 2.49x | 0 | 1 / 2 | 190 | 204,677 |
+| d5 b20 | all4 (1-4) | 6.930 | 162 | 21.2 s (-3.0%) | 2.44x | -2 | 6 / 3 | 146 | 200,639 |
+| d3 b20 | base | 6.940 | 163 | 20.6 s | **2.83x** | -- | -- | 200 | 191,240 |
+| d3 b20 | cv (1) | 6.930 | 163 | 20.9 s (+1.7%) | 2.88x | -2 | 3 / 1 | 188 | 190,545 |
+| d3 b20 | nr (2) | 6.955 | 162 | 20.1 s (-2.2%) | 2.77x | +3 | 0 / 2 | 176 | 189,618 |
+| d3 b20 | ex (3) | 6.925 | 163 | 20.9 s (+1.6%) | 2.88x | -3 | 3 / 0 | 180 | 191,364 |
+| d3 b20 | ka (4) | 6.935 | 163 | 20.2 s (-1.5%) | 2.79x | -1 | 1 / 0 | 195 | 188,203 |
+| d3 b20 | an (5) | 6.940 | 162 | 20.4 s (-0.7%) | 2.81x | 0 | 1 / 2 | 190 | 192,012 |
+| d3 b20 | all4 (1-4) | 6.930 | 162 | 20.1 s (-2.2%) | 2.77x | -2 | 6 / 3 | 146 | 188,636 |
+
+* **None of the five moves the cost materially.** Every arm is within +3.2% / -3.5% CPU of `base`, units/game within
+  2%, and the sign of the CPU change is not even consistent between d5 and d3 for `cv` and `ex`. At b20 the search is
+  budget-bound: a pruned branch frees units that the same budget spends elsewhere, so wall barely moves (the
+  collapse-wasted-search rule's expected shape). The census shares behind the proposals (convoke split 18%, reducers 9%,
+  Exploration 2.3%, Karoo 2.5%) were shares of units SPENT on candidates carrying those tags, not units a prune could
+  remove: most convoke candidates already tap every free body, or tap would-be attackers (which proposal 1 keeps).
+* **Quality is a wash.** Net game-turns over 200 games: cv -2, nr +3, ex -3, ka -1, an 0, all4 -2; wins by T8 move by
+  at most one game. d3 and d5 again play the same games (identical changed-game lists).
+* **This block is light:** the default reads 2.52x (d5) / 2.83x (d3) Hinata here, against 2.83x / 2.90x on g2's block
+  (18000+g) and 3.18x / 2.86x on g1's (14000+g). Pooling all three blocks (520 games: g1 120 + g2 200 + g3 200) puts
+  the shipped default at about 2.8x at both depths; the tail decides each block.
+* **Candidate 1 is NOT a proven identity.** d2 `--budget-ms 0`, 24 games (seeds 22500+g, pooled into the gate batch):
+  **22 / 24 identical digests, 24 / 24 the same win turn**, CPU -3.0%. g13 (T7 both) and g16 (T8 both) play different
+  lines at unlimited budget. So it stays lossy and DEFAULT OFF; it has not been shown to remove a winning line either.
+
+**Slower games** (identical at d5 and d3):
+
+| Arm | Game (seed 22000+g, gi g) | b20 base -> arm |
+|---|---|---|
+| cv | g171 | 8 -> 9 |
+| nr | g77 | 7 -> 9 |
+| nr | g146 | 5 -> 6 |
+| an | g17 | 7 -> 8 |
+| an | g118 | 8 -> 9 |
+| all4 | g77, g146, g171 | the `nr` and `cv` games above (nothing new) |
+
+`ex` and `ka` have no slower game.
+
+**Recovery of the slower games** (`perf5/rec/`: single jobs, base vs the lever's arm, the gate's seeds and game
+indices; d5 b100 / b200 in one batch, then d8 `--budget-ms 0` in another; "running" = the d8 b0 batch
+`perf5/rec/mB.json` was still running at this commit, results to `perf5/rec/outB.txt`, marker `perf5/rec/B.DONE`):
+
+| Arm | Game | b20 base / arm | b100 base / arm | b200 base / arm | d8 b0 base / arm | Verdict |
+|---|---|---|---|---|---|---|
+| cv | g171 | 8 / 9 | 9 / 9 | 8 / 8 | running | recovers at b200 (budget order) |
+| nr | g77 | 7 / 9 | 7 / 9 | 7 / 9 | running | **does not recover** at b100 / b200 |
+| nr | g146 | 5 / 6 | 5 / 6 | 5 / 6 | 5 / 5 | recovers at d8 b0 only |
+| an | g17 | 7 / 8 | 8 / 8 | 8 / 8 | running | recovers at b100 (the base's T7 is budget luck: base is T8 at b100 and b200) |
+| an | g118 | 8 / 9 | 8 / 9 | 8 / 9 | running | **does not recover** at b100 / b200 |
+
+### Recommendations (the USER decides; nothing is turned on)
+
+1. **Convoke free bodies first (`MTG_BUYBACK_CONVOKE_FREE_FIRST`): do not adopt as a cost lever.** It does not cut CPU
+   (+3.2% d5 / +1.7% d3, units -0.6%), quality is net -2 over 200 games (3 better / 1 worse; the worse game g171
+   recovers at b200), and at d2 b0 it changes 2 of 24 lines (same win turns), so it is not a proven fold. It is the
+   most defensible of the five on deck knowledge (a sick Saproling has nothing else to do this turn), so if the USER
+   wants it for search legibility it is harmless; it buys no gate margin.
+2. **No spare reducer (`MTG_BUYBACK_NO_SPARE_REDUCER`): do not adopt.** The only arm that is worse on quality (net +3,
+   0 better / 2 worse), and g77 (T7 -> T9) does not recover at b100 or b200. CPU -3.5% d5 / -2.2% d3. Most likely
+   mechanism (not yet traced): the extra Crystal / Anvil the rule refuses still cheapens Whispers of the Muse's
+   buyback {5}, i.e. the draw engine, which the proposal treated as worthless.
+3. **Exploration needs a land in hand (`MTG_BUYBACK_EXPLORATION_NEEDS_LAND`): neutral-to-good, no cost effect.** Net -3
+   (3 better, 0 worse), CPU -1.1% d5 / +1.6% d3. Adoptable on quality grounds if the USER wants it; it does not move the
+   gate.
+4. **Karoo return by the bounce order's front (`MTG_BUYBACK_KAROO_RULE`): neutral-to-good, small cost cut.** Net -1
+   (1 better, 0 worse), CPU -2.9% d5 / -1.5% d3, units -1.9% / -1.6%; 195 of 200 games unchanged. Adoptable; it is the
+   cleanest of the four. The rule it uses is stated in the table above (the d0 runner's own pick).
+5. **The Anvil-on-Anvil amendment (`MTG_BUYBACK_ANVIL_SPARE_ANVIL`): do not adopt.** It was proposed because perf3/g1 g29
+   won T7 with it vs T8 without. On these 200 fresh seeds it is net 0 (1 better / 2 worse), and g118 (T8 -> T9) does
+   not recover at b100 / b200. The USER's rule ("No, it should not be cast unless it can imprint an instant") measures
+   no worse than the amendment on held-out games, so the rule stands as ruled.
+6. **All of 1-4 together:** net -2 (6 better / 3 worse, the three worse games being the `nr` and `cv` ones), CPU -3.0%
+   d5 / -2.2% d3. Without `nr`, the combination's worse games reduce to g171, which recovers.
+
+**State of the gate:** the shipped default reads **2.52x (d5) / 2.83x (d3) Hinata** on this block, and about 2.8x at
+both depths pooled over g1 + g2 + g3 (520 games). The branching proposals do not change that by more than ~3%: the d5
+cost at b20 is budget-bound search, and pruning a branch hands its units to the rest of the tree. The budget-0 rows
+show the work each prune removes (cv: -3.0% CPU at d2 b0), but at b20 that work is re-spent, not saved.
+
+Commits: `24da6393b` (the five levers, the hook, fixtures) and this section.
