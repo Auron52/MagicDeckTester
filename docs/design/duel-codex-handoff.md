@@ -1269,7 +1269,8 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   gained a second commit. That commit avoids changing the ordinary no-op combat path: it captures attacker identities
   while the hook is present but switches to stable-source re-finding only if a response actually changes the state.
   The watcher was repinned and relaunched from the final script; the earlier PID is superseded.
-* The reference safety scan passed at 14:58 UTC across **111** checkouts/worktrees. A new clean worktree was added
-  after that scan; rerun the scan before closing this continuation. K4 reached 941/1199, K8 remained 1198/1199,
+* The reference safety scan passed again at 15:07 UTC across **112** checkouts/worktrees, including the new clean
+  damage-point worktree: every untracked or modified reference is protected by origin or the autosave branch.
+  K4 reached 941/1199 at the original checkpoint, K8 remained 1198/1199,
   Telepathy agreement 18 TP / 16 NO, and the combined-tree Telepathy build reached 89/521 objects. No queued gate
   changed its terminal verdict.
