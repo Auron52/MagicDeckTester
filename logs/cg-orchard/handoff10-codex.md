@@ -229,3 +229,5 @@ u_la_bp_wave, cand_scored, walk_enter, enum_enter, enum_emitted, rollout_calls.
 4. **Greedy levers A/B/C/H** (default OFF): not clean (section 5); adoption is the USER's.
 5. **The USER's branching test is NOT met yet**: gi12 x2.37 units / x4.1 cpu and gi5 x1.61 vs MAIN (CGF16); v17 gives
    CGF17's numbers.
+
+Own timer403 ACTUALLY fired09:49:38.418602 and verified original3949367 plus training4154560 alive,10.4GiB available. Official training371/375rows complete, four Coin Flip rows still active (heartbeat6/32busy). Next ownership10:14:38; separate2h09:58:08 retained. Completion34/stage773 and shared standby4095203/observer265 remain live. No source/diagnostic change, final gates pending.

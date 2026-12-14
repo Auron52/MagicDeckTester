@@ -1022,3 +1022,5 @@ Verified admitted-stage waiter773 at09:18:20.984: actual two-second self-test an
 
 
 Own timer403 actually fired09:24:38.363, checked live original3949367, admitted instrumented PGO phase and7.1GiB available; next ownership09:49:38/separate09:58. Live driver environment proof `S/runs/final_cgf23/driver-env-proof.json` independently confirms selected twin0, both user-owned holdings0, training32/compile4/RSS20. Compilation reached26/37 with no build errors at the last checkpoint. Stage773 and completion34/retained673 remain live; source frozen, speculative work stopped.
+
+Own timer403 ACTUALLY fired09:49:38.418602 and verified original3949367 plus training4154560 alive,10.4GiB available. Official training371/375rows complete, four Coin Flip rows still active (heartbeat6/32busy). Next ownership10:14:38; separate2h09:58:08 retained. Completion34/stage773 and shared standby4095203/observer265 remain live. No source/diagnostic change, final gates pending.
