@@ -1074,3 +1074,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   with zero gaps. It writes `parity/result.txt`, `verify.DONE` and `ALL.DONE` on success, or `STOPPED` on failure.
   The manifest generator and verifier passed `py_compile`, the watcher passed `bash -n`, and the verifier correctly
   refused a pre-run final check. No parity result exists yet.
+
+## 57. Codex continuation (2026-12-14 13:27 UTC)
+
+* **The Telepathy arm of the agreement batch is complete, but the paired NO arm is not.** All 18 expected TP jobs
+  have nonempty `.wins`, one `[duel]` row, at least one `[agree]` record and one duel trace; the exact manifest,
+  wins, row, record-job and trace-job sets matched. The TP-only diagnostic is
+  `tpland2/candidate/ag/tp_complete.partial.txt`: 213 informative draw-step probes, model first action 180/213,
+  model whole turn 146/213, real-state oracle whole turn 180/213. With fully known hand and no private top,
+  model=oracle on 164/174 whole turns. Disagreements classify as 29 `engine:other`, 6 `info:draw`, 27
+  `info:hand`, 4 `resp`, and 1 `info:other`. The sole `info:other` is the already identified Cyclone private-library
+  free-cast at `TP__cyclone__e000_g09` round 5: model Emrakul, oracle/real Curator. This is **diagnostic coverage,
+  not a Telepathy landing verdict**; NO had only 3/18 `.wins` at this review, and the 36-job strict verifier remains
+  pending.
+* K4 A/B reached 704/1199 while K8 remained 1198/1199 and K1 had not started. S1's Release build and viewer
+  diagnostic remained live. No gate was marked passed by these partial counts.
