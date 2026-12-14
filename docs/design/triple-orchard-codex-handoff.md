@@ -1571,3 +1571,24 @@ no retry queued. A proposed THREEworker attempt must preserve32CPUaffinity,
 cachebudgets, flags, guard thresholds andqualitysemantics; rootreview required.
 RootgoalisACTIVE, timer4019788/observer276 andsharedsame-typebackupactive; actual
 13:40:28fire checked. No closed-host continuation guarantee asserted.
+
+## 2026-12-14 14:05 UTC — production grouping repair and protected R5
+
+The500-game diagnostic finished normally: all500 win turns unchanged, five
+remaining digest differences (24 of the earlier28 restored, four residual plus
+one new). See `merfolk-top-family-production-20261214-codex.md` for exact scope,
+baseline and next checks. Root now owns a one-line production source repair,
+retaining paid-top casting; official default Release and explicit unit builds
+are next. Old worktree build binaries are diagnostic until that rebuild.
+
+H/S fresh owner5 pushed005fce381 with handoff18. R5 reviewed apparatus uses three
+workers, full32CPUaffinity and unchanged quality/memory guards; guard122015 and
+engine122053 started13:59:25/27. Actual startup verified all300 saved records
+reused, allocator mappings, worker count and affinity. Exact completion waiter
+122014/cell28 and independent startup observercell27 exist. First10m heartbeat
+still pending. Do not duplicate this run or edit its frozen source407fe5c34a.
+
+Root observer378 replaced276 only after verified READY; actual separate2h
+14:00:28 fire checked. Root timer4019788, shared backupcontinuity_backup and live
+PRIMARY viewer110960/8081 remain active. Shared Windows CI49299899632 is still
+building; watcher366 remains active. No artifact generation or adoption claim.

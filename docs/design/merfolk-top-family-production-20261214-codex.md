@@ -1,0 +1,43 @@
+# Merfolk top-cast grouping repair
+
+Owner: Codex root. Objective: preserve legal paid top-of-library casting while
+repairing an unrelated change in ordinary hand-plan enumeration order. This is
+development work on `wip/triple-triad-codex`; no shared landing or adoption yet.
+
+The matched diagnostic in `merfolk-top-family-20261214-codex.md` isolated the
+special `PlanGroupKey` return for top casts. Removing that return restored the
+seed1044/gi43 physical replay to GEN5, including all22 recorded entries, turn,
+digest and9837 work units. The separate paid-top breakpoint removal used for
+that diagnostic is not part of this production repair.
+
+The subsequent500-game diagnostic completed normally at13:54 UTC, using the
+original five-job `subTp1ctl/manifest.json` and immutable diagnostic engine
+`244fc6f1c57f6eb4fc1ee36700780d6620b2195b2b110aac13c96c27984e3699`.
+All500 win turns matched GEN5. Five digests still differ: play/s1001/gi65 and
+play/s3003/gi3,4,79,93. Of the28 differences in the earlier NO_TOP diagnostic,
+24 are restored; four remain and gi93 is newly different. Current cards were
+used for this500-game extension, so this is attribution evidence rather than
+an exact old-global-card-database comparison or a production quality verdict.
+Complete indexed receipts and frozen input hashes are under
+`build/scratch/claude-triple-fold/rb/merfolk-top-family-500-20261214/`.
+
+The production candidate deletes only the `-9000000` top-cast family return.
+It retains `PlanOpensBreakpoint` paid-top support and all current native folds.
+Before this deletion, current `HEAD:src` and baseline `1a56668a0:src` are both
+`9c49b69414a3cd7e574095bb1d7d57bd75fd0632`. Baseline engine is immutable
+`build/scratch/claude-triple-fold/rb/mtg-nativefold-v5`, SHA256
+`4f958fb0002e00b47ce8120e4e10b390bf86a48f76211e261f4561c368c8801e`.
+
+Next: official default Release build (mtg and mtg-analyze), explicit mtg-test
+build, immutable binary copies, current focused Triad tests and full unit
+tests, then a500-game paired production comparison against that source-matched
+baseline. Use the two-slot small lane while the separately owned H/S three-worker
+run occupies BIG. Release here is a bounded development check, not a long-run
+timing or admission measurement. Account for every index and digest, investigate
+slower games, and retain remaining broad correctness/cost gates.
+
+Production attempt directory:
+`build/scratch/claude-triple-fold/rb/merfolk-top-family-production-20261214/`.
+Root goal remains active. Root timer4019788/observer378 and the shared same-type
+continuity backup remain armed. A completion waiter will watch the exact
+launcher PID; no closed-host wake guarantee is available.

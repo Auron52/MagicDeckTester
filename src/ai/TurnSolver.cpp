@@ -64103,7 +64103,6 @@ static int PlanGroupKey(const GameState& state, const Action& a,
                         const std::vector<int>& multi_sac)
 {
     static const bool s_off = EnvOn("MTG_NO_ACTIVATION_FAMILY_GROUPS");
-    if (a.kind == Action::Kind::CastFromHand && a.cast_from_top) { return -9000000; }
     if (a.kind == Action::Kind::CastFromHand && a.exile_cast_source_number > 0)
     { return -10000000 - a.exile_cast_source_number; }
     if (!s_off && a.free_cast)
