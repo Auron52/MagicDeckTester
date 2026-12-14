@@ -767,3 +767,30 @@ hardening that helper to retain actual floated mana under Kruphix/Omnath. Then
 build mtg and current mtg-test, run focused/new units, full suite, candidate held-out,
 census/VERIFY and unique d8 recovery. Keep current source frozen during a build.
 No GT accepted; inherited b17 g23 PID3596487 remains live and untouched.
+
+
+### Frozen build queued, 2026-12-14 02:13 UTC
+
+CG's reviewed end-step patch `63c3d239c` is included as **ef726cc59**. Cherry-pick
+conflicts retained H/S's existing `OrchardPreTapForCreatureCost` and inserted the
+new helper alongside it; the end-step unit uses an equivalent local fixture
+rather than importing the sibling's unrelated CG test block. The shared helper
+uses actual `ApplyKruphixBankTap`, choosing G when offered, so retained mana is
+preserved; it snapshots source IDs across token-trigger battlefield growth. Both
+worlds run it after end-step triggers and before cleanup; rollout keeps a late
+lethal tap's current-turn credit. New test covers nonlethal2-Spirit timing,
+no double creation, Reclamation late lethal and Kruphix retention.
+
+Source is now frozen clean at ef726cc59 while build shell **3959681** waits for
+the shared big lock. Exact launcher:
+`bash /workspaces/MagicDeckTester/build/scratch/claude-orchard/codex22-build.sh`.
+Session89382 and completion cell69 are verified live. Marker
+`build/scratch/claude-orchard/codex22-build.status` records source tree, current
+stage and memory-bounded compile worker count. The script builds Release and the
+current mtg-test target, runs the four focused mechanisms and full unit suite,
+then PGO+LTO trained on Hinata/Stuffy; any failure stops at its logs for owner
+investigation. Full game batches, training and unit sharding use this host's
+actual nproc32. Compile concurrency is bounded by currently available memory
+(large engine frontend peak4GiB, test frontend1.4GiB, 2GiB reserve), because the
+protected Coin run, inherited b17 game and sibling compile stay live. Every
+future engine run remains capped at18GiB, <=20GiB limit.
