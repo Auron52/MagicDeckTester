@@ -1,3 +1,24 @@
+## Current bounded gameplay stage — 2026-12-14 16:08 UTC
+
+Root active goal/owner. Current48810/test24871 already passed current official
+Release/unit build (5223cases). New bounded gameplay driver prepared, not launched
+at this checkpoint: build/scratch/claude-triple-fold/rb/combined-source-20261214/
+revised-gameplay-r1/run.py SHA9088c0f3691a5706a12a7208d452bbbfa819b5eb92bcf7f02ea6164ff3da4e14.
+It runs old immutable baseline4f958 and current b107 Release through exact same
+9-job/504-game Merfolk+four known Triple physical cases, two sequential arms with
+2threads. All source/test/cards/deck sibling/binary/manifest/current-build-receipt
+pins must hold, actual env/full exact indices/normal0 and no remaining own SID
+required. Nonwins rank at infinity. No timing/admission/adoption claim.
+
+Concrete standby review found no blocker; added fresh memory admission before EACH
+arm. Intended small-lane command: bash scripts/box_lane.sh --slots 2 --cap-gb 1 --
+python3 <driver> --launch. Own2GiB cap, host12GiB reserve and SwapFree10GiB; starts
+only with14GiB available, so this yields before protected PGO's host8GiB reserve.
+Together with PGO's2slots, this fills the4-core small lane beside H/S diagnostic.
+Root timer4019788 + separate2h, completion waiter to be armed on actual launch,
+shared same-type continuity_backup acknowledged. No other agent writes here.
+Closed-conversation continuation is unavailable; root keeps its turn active.
+
 # Triple Triad and Orchard combined-source candidate
 
 Current combined verification COMPLETE15:19:13 UTC on frozen source
