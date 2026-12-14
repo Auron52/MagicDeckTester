@@ -1,0 +1,3 @@
+old__WhiteKnights_fresh_c96: played=10 avg=4.1000 digest=6980de2099ecfb05 ms=913 units=24222 cpu=860
+trial__WhiteKnights_fresh_c96: played=10 avg=4.1000 digest=6980de2099ecfb05 ms=972 units=24222 cpu=915
+=== BATCH done (13800 jobs, 138000 games) ===

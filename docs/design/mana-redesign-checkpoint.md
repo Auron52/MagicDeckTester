@@ -593,6 +593,18 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   NivMizzetCombo's slice is −2 summed turns, so it offsets its historical
   +1 pooled loss if terminal verification holds. EDF is −7 in this slice.
   Full-population analysis remains pending.
+- **Fresh1059 terminal population (2026-12-14 ~06:59 UTC):** frozen i137
+  engine exit 0, driver final rc 0, result/meta COMPLETE, 13,800 jobs and
+  138,000 games. `all-games.json.gz` independently verifies 69 decks × both
+  arms × exactly 1,000 matching seeds 1523000–1523999. Five decks improve,
+  62 tie, 2 worsen; 28 earlier, 7 later, 1 recovered A game. A/original
+  thread CPU 1.07536. All nine FD seeds occur in both arms. Full receipts and
+  report: `logs/mana-proto-a/fresh1059-complete/`. Eight populations pool to
+  9 better / 58 tie / 2 worse decks over 8,000 seeds per arm per deck:
+  JumboCactuar +2, UnpredictableCyclone +1; NivMizzetCombo is now −1.
+  Mixed-binary pooled CPU ratio 1.07131. Cyclone's later game recovers at
+  d8/b0; six Alchemist later games remain in live recovery. Strict adoption
+  bar still fails on the two pooled worse decks.
 
 ## Current source and validation
 

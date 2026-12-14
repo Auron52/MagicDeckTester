@@ -8,14 +8,16 @@ No shared-branch defaults, ground truth or clean-deck ledger have changed.
 
 ## Completed population evidence
 
-Seven fresh 69-deck populations (`fresh1036`, `fresh1045`, `fresh1047`, `fresh1049`,
-`fresh1051`, `fresh1055`, `fresh1057`) cover 7,000 held-out seeds per arm per deck.
-Pooled paired totals: 8 deck means improve, 59 tie and 2 are worse. Elves gains
-120 summed turns, EDF 29, AccomplishedAlchemist 26 and Bruna 14; NivMizzetCombo
-loses one turn and JumboCactuar loses two. Both Jumbo later games recover with
-identical play at depth 8/unlimited, so they are finite
-budget effects, but **+2 is still worse, not neutral** under the user's bar.
-Across these mixed i134/i135/i137 runs, A uses 1.0707 times original thread CPU.
+Eight fresh 69-deck populations (`fresh1036`, `fresh1045`, `fresh1047`,
+`fresh1049`, `fresh1051`, `fresh1055`, `fresh1057`, `fresh1059`) cover 8,000
+held-out seeds per arm per deck. [Recomputed pooled totals](../../logs/mana-proto-a/fresh1059-complete/pooled-eight.json):
+9 deck means improve, 58 tie and 2 are worse. Elves gains 135 summed turns,
+EDF 36, AccomplishedAlchemist 23 and Bruna 15; JumboCactuar loses two turns
+and UnpredictableCyclone loses one. NivMizzetCombo is now one turn better
+pooled. Both Jumbo later games recover with identical play at depth
+8/unlimited, so they are finite-budget effects, but **+2 is still worse, not
+neutral** under the user's bar. Across these mixed i134/i135/i137 runs, A uses
+1.0713 times original thread CPU.
 The [handoff](handoff-mana-redesign-to-codex-2026-12-14.md) and each published
 `logs/mana-proto-a/fresh*-complete/` directory retain the per-population receipts.
 
@@ -30,10 +32,11 @@ is complete: 69 decks,
 35 earlier and one later game; A/original thread CPU ratio 1.0678. Its sole later
 game, AccomplishedAlchemist 1522482, [recovers](../../logs/mana-proto-a/fresh1057-complete/recover/f1057a/)
 at depth 8/unlimited. All seven forecast divergence seeds occurred in both arms.
-`fresh1059` is running on the next unused seed block, 1523000–1523999.
-Of 39 decks with complete 1,000-seed slices as of 06:05 UTC, two improve,
-35 tie and two worsen: AccomplishedAlchemist +3 summed turns and Cyclone +1.
-The full 69-deck population is still pending. Cyclone 1523884's A loss (T5→T6) recovers to T5 in both arms
+The eighth population, [`fresh1059`](../../logs/mana-proto-a/fresh1059-complete/report.md),
+is complete on seeds 1523000–1523999: 5 better / 62 tied / 2 worse decks,
+28 earlier, 7 later and 1 recovered A game; A/original thread CPU is 1.0754.
+Its nine forecast-divergence seeds all occur in both arms. Cyclone 1523884's
+A loss (T5→T6) recovers to T5 in both arms
 at depth 8/unlimited, with different play digests; the [replay receipt](../../logs/mana-proto-a/fresh1059-complete/recover/f1059a/report.md)
 is archived. Six AccomplishedAlchemist later games are being replayed.
 EDF seed 1523110 is a separate A gain: original is unwon by turn 8 and A wins
@@ -42,18 +45,12 @@ retains the same result with no forecast divergence. This is a held-out
 A-only line that the original cannot recover at the user's backstop; useful
 lines of this kind must survive any cost or search-scheduling change. The
 existing EDF 1519700 shared completeness gap remains unresolved.
-At 06:53 UTC, 63 of fresh1059's 69 deck slices are complete. No further
-later A game has appeared in 63,540 paired games; the seven remain the six
-Alchemist losses and Cyclone 1523884. NivMizzetCombo's completed slice is
-−2 summed turns, offsetting its +1 across the preceding seven populations.
-These are provisional until the full population and analyzer finish.
 
 A [fresh1059 CPU outlier](../../logs/mana-proto-a/fresh1059-aa-c81-cpu/report.md)
 in AccomplishedAlchemist c81 has 1,374,619 ms A versus 81,193 ms original
 thread CPU for a 1.085× deterministic-unit ratio. Seed 1523817 accounts for
 most of it: the A per-game counters attribute 1,050.7 seconds to payment
-repair. Across the 39 complete fresh1059 slices, A/original CPU is 1.1258;
-the full-population CPU verdict is pending. The c81 win turns tie, so this is
+repair. Across all 69 fresh1059 decks, A/original CPU is 1.0754. The c81 win turns tie, so this is
 a separate cost concern, not a c81 quality loss. An independent archived
 fresh1051 Alchemist chunk also costs 11.96× original thread CPU with 275.3
 seconds in payment repair on one paired seed; the tail recurs across seed
@@ -120,8 +117,9 @@ for the play-settings population.
 
 ## Decision to revisit
 
-1. Complete `fresh1059`, classify its forecast divergences by arm, and replay
-   every later game at depth 8/unlimited.
+1. Finish the six AccomplishedAlchemist depth-8/unlimited replays; the other
+   fresh1059 later game, Cyclone 1523884, already recovers. Archive the six
+   verdicts and retain the all-arm forecast-divergence classification.
 2. Explain and repair the composite candidate's Gods regression, then measure a
    69-deck held-out population and its CPU.
 3. Address JumboCactuar and NivMizzetCombo's finite-budget losses without

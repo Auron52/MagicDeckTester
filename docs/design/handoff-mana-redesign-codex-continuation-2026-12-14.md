@@ -1,6 +1,48 @@
 # Mana prototype A: Codex continuation — 2026-12-14 04:27 UTC
 
-## Current update — 2026-12-14 05:08 UTC
+## Current update — 2026-12-14 06:59 UTC
+
+The private prototype branch is the only branch changed; its source tree is
+still `af72a96edba169359c4d9b0ca5653be1109c6c9a`. No shared defaults,
+ground truth, clean-deck ledger or references have changed. The 05:08 and
+04:27 sections below are retained as history; this section supersedes their
+live-job lists and next actions.
+
+- `fresh1059` finished with engine exit and launcher final rc 0. Its COMPLETE
+  69-deck × 1,000-seed-per-arm artifacts on seeds 1523000–1523999 are at
+  `logs/mana-proto-a/fresh1059-complete/`. Five decks improve, 62 tie, 2
+  worsen; 28 games are earlier, 7 later and 1 recovered with A. A/original
+  thread CPU is 1.07536; all nine FD seeds appear in both arms.
+- Eight complete populations (8,000 seeds per arm per deck) pool to
+  **9 better / 58 tied / 2 worse decks**. JumboCactuar remains +2 and
+  UnpredictableCyclone is +1 summed turns; NivMizzetCombo is now −1. The
+  mixed-binary pooled A/original CPU ratio is 1.07131. The exact per-deck
+  deltas are in `logs/mana-proto-a/fresh1059-complete/pooled-eight.json` and
+  the decision memo is `docs/design/mana-proto-a-validation-status-2026-12-14.md`.
+- Of fresh1059's seven later A games, Cyclone 1523884 recovers at d8/b0.
+  The other six, all AccomplishedAlchemist, are running in a two-slot replay
+  `S8/recover1019-f1059b/` (engine PID 441423 at 06:59 UTC). Do not cancel;
+  verify terminal engine exit, two CLI banners per game, all 12 win/unit
+  receipts and FD lines, then archive the results and update the memo.
+  EDF 1523110 is a separate A-only win at play and d8/b0, archived at
+  `logs/mana-proto-a/fresh1059-complete/recover/f1059c/`.
+- The complete Alchemist fresh1059 slice uses 2.123× original CPU for 1.014×
+  charged units. Payment repair costs 1,219.7 seconds, about 70% of the
+  deck's excess CPU; 97% of ordinary-payment probes complete. Per-game
+  counters and a second independent outlier are archived at
+  `logs/mana-proto-a/fresh1059-aa-c81-cpu/`.
+- The composite breakpoint candidate still has Gods 1519162's T7→T8
+  play-settings regression, and q1 deterministic work rises 7.4% per arm.
+  Its measured CPU comparison is provisional. Do not cherry-pick bpc1;
+  preserve EDF's useful line while diagnosing the extra H4 work.
+
+**Next:** finish and archive the six Alchemist d8/b0 replays, recheck the
+strict adoption gates, and present the evidence to the user. The pooled
+no-worse-deck gate currently fails on JumboCactuar and Cyclone, so hold
+adoption. Keep the shared branch unchanged. Run
+`python3 scripts/check_references_safe.py` at session close.
+
+## Historical update — 2026-12-14 05:08 UTC
 
 The 04:27 job and action lists below are retained as history; this section
 supersedes them. The private prototype branch remains the only branch changed.
