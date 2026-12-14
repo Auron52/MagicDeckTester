@@ -1,5 +1,23 @@
 # Triple Triad and Orchard combined-source candidate
 
+Current root revision15:00 UTC: integrated revised generic top-group context from
+b77410c842 (diff against its pre-deletion parent, not its immediate deletion base).
+Singleton top actions stay independent; multiple paid/free alternatives retain one
+family, computed in existing pre-pass. Both partition sites use identical context.
+No fold guards or tests changed. Broad sourceeeb822 passed current5195units and
+pooled504 pairs with independent audit14:58:32: no slower/faster turns, allTriple
+digests match, Merfolk24historical digest restorations retained. Tracked result:
+merfolk-top-family-multiple-20261214-codex.json on wip/triple-triad-codex.
+
+Combined source is a distinct candidate and needs its own official defaultRelease
+and explicit mtg-test rebuild plus focused/full current units. Driver will be
+`build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family/run.py`,
+small lane2/cap4; root owns all writes, active goal/status timers/shared backup.
+Previous5223unit result below belongs to original1160source, not this revision.
+H/S heldout Hinata comparison currently FAIL; no broadquality/adoption/GTpass.
+Coin viewer stays livePRIMARY110960:8081; no artifact generation or viewer restart.
+
+
 Root owns this isolated preparation tree; PRIMARY and both validation trees stay untouched.
 Branch: `wip/triple-orchard-integration-codex`. Started from Triple
 `982245335056bb1bb14100ce6583d96f8bb810e3`.
