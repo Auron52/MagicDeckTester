@@ -1,0 +1,189 @@
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~02:30 UTC)
+
+Claude session 2ae74382 is handing this work back to Codex. **Read this file first, then the three per-thread
+handoffs it points to.** Each of those was written by the agent that did the work. Each lists its commits, its
+running jobs (with PIDs and DONE markers), its measurements and its next steps in order.
+
+| Thread | Worktree (under `.claude/worktrees/`) | Branch / tip | Detailed handoff |
+|---|---|---|---|
+| Triple Triad | `triple-triad-codex` | `wip/triple-triad-codex` @ this commit (handoff 668494461) | `logs/triple-prep/handoff7-codex.md` (+ `progress7.md`) |
+| Hinata + Stuffy Orchard recovery | `orchard-recover-claude` | `wip/orchard-recover-claude` @ e4c4eb534 | `logs/orchard-recover/handoff10-codex.md` |
+| Creature Giving (CG) Orchard recovery | `cg-orchard-claude` | `wip/cg-orchard-claude` @ e84662433 | `logs/cg-orchard/handoff10-codex.md` |
+
+`logs/` is gitignored and the handoffs were force-added, so they are on the pushed branches. Read them with, for
+example, `git show wip/cg-orchard-claude:logs/cg-orchard/handoff10-codex.md`.
+
+Background: Codex handed Triple Triad to Claude 2026-12-12 in `docs/design/triple-triad-claude-handoff.md` (on this
+branch). Coin Flip then LANDED on the shared branch at **511b8c344** (2026-12-13, CI green). After the landing, the
+USER rejected that landing's GT accept for the Orchard decks (rulings below). The two Orchard threads exist to
+undo the slowdowns Coin introduced.
+
+## 1. USER rulings in force (verbatim)
+
+On the Orchard decks after the Coin landing (2026-12-13):
+- "We should not be accepting Hinata and Stuffy being slower..."
+- "There is no logical reason for them to be slower. For creature giving we need to go through the results in
+  detail as well as I don't want it to be slower except where it specifically required the creature generated
+  before the upkeep in the original. (there was no way to get 3 creatures for the opponent before that)"
+- "That way the change should show no slowdown when going from beginning of main -> on tap and we can isolate the
+  justified losses." (method: incremental chain, one change per step)
+- "The token should be created before we cast and pay for the costs."
+- "However, it is also correct that we wouldn't choose that as it simply wastes mana."
+- "+1 is not neutral. 0 is neutral."
+- "Let's continue. 1. Hmm... Are we starting with the critters on the field? If so, we should isolate the change for
+  testing. 2. Possibly, but we should still tap orchards before the end of turn when goldfishing with these decks.
+  3. That's a maybe from me. Ideally these changes don't require extra branches, so I'm a bit dubious. A small
+  amount of extra CPU is likely expected, though. Naturally Creature Giving will have more branching because it
+  wins later."
+  (1 = Varchild same-upkeep tokens: isolate in a one-change arm. 2 = Orchard folds are fine, but every unused
+  Orchard must still be tapped before end of turn. 3 = the target is zero extra branches vs pre-Coin.)
+- "Please continue autonomously overnight." / "Please continue autonomously."
+
+Standing rules that came up repeatedly here (all in CLAUDE.md):
+- Never accept GT to make a slowdown go away.
+- Adoption bar: every slower game recovers at `--depth 8 --budget-ms 0`, and every deck is net <= 0 on held-out seeds.
+- No greedy pick inside the search window.
+- Sound folds default ON. Lossy levers default OFF and are the USER's call.
+- One big process at a time under `build/scratch/claude_box.lock`; small work goes through `bash scripts/box_lane.sh
+  --slots <=2` (the script is not +x in some worktrees).
+- `MTG_RSS_CAP_GB` <= 20.
+- Never use timeouts.
+- Rebase, never merge.
+- Shared-branch pushes only via `scripts/push_queue.py`, as ONE batch.
+
+## 2. Where each thread stands (summary; the details are in the per-thread handoffs)
+
+### Triple Triad (`wip/triple-triad-codex`)
+- History on origin 787557d36:
+  - C1–C5 are five general rules fixes, split out so they land as separate commits:
+
+    | Fix | Commit | What it fixes | Deck it moves |
+    |---|---|---|---|
+    | C1 | 1ad5385c4 | victims are checked before paying (CR 601.2h) | extraturns |
+    | C2 | 651a6de4d | Aura legality (CR 303.4a/601.2c) | edf |
+    | C3 | 1f7ed019d | top-of-library re-decision | merfolkturns |
+    | C4 | 2ca412308 | fetch data | – |
+    | C5 | 5156a2bd3 | splice / Apex of Power (CR 702.47a) | dragonstorm |
+
+  - Then come the Triple commit 58e1eb95a and the budget-scope fix 724a37eaf.
+  - The CI fix 6c7cfe1ff (a test-only fix to C2's unit test) should be **squashed into C2 at landing**.
+- Verified so far:
+  - Units 5189/5189 on Linux; Windows CI 49166361443 is green.
+  - The budget-scope fix is game-identical across all 797 suite jobs.
+  - The six merfolkturns games that C3 made one turn slower at d0 all recover at d8 b0, where both binaries play
+    identical games. The cause is the greedy d0 runner's second pass through main 1 after Emperor Mihail.
+- **Open:**
+  - The GEN5 subset check found 5 searched merfolkturns rows that still differ between origin+C1–C5 and the full
+    tip. The determinism control was queued to decide whether that is real Triple leakage.
+  - **The cost gate is likely FAILING.** A rough reading is ~63 core-s/game at d5 b20, against a limit of 3x
+    Hinata's 5,748 ms, which is ~11x.
+    - Triple Triad is NOT in `test/regression_cases.sh`. The parent's ruling, which follows CLAUDE.md: do not add
+      suite cases and do not accept GT. Measure the cost with ONE direct pooled batch of Triple + Hinata.
+    - If Triple is over 3x, getting it under 3x becomes the first goal. Earlier notes put the leftover cost in
+      depth-1 candidate lists of 146K–438K plans built after the decision budget is spent.
+    - `MTG_ENUM_CHARGE` (a budget re-pricing, default OFF) is the existing lever. Its default is the USER's call.
+  - After the cost goal: `MTG_PB_LAZY_CANDS_VERIFY`, analyze_deck, provider_audit, the analysis doc, Stage 5 and the
+    claude-play sweep.
+
+### Hinata + Stuffy (`wip/orchard-recover-claude`)
+- Key commits:
+  - da68c1225 / f3fd0c213: the untap-ritual colour rescue (Reality Spasm). It is parameter-keyed and exact.
+    `MTG_UNTAP_RITUAL_COLOR` and `MTG_UNTAP_RITUAL_EXACT` are both default ON.
+  - 387937e63: the Soulfire own-target count key, `MTG_SOULFIRE_COUNT_SIG`, default ON. **Its unit test has never
+    been compiled or run.**
+- Tier on b21 vs pre-Coin:
+
+  | Deck | d0 | searched |
+  |---|---|---|
+  | Hinata | +14 | **−12** |
+  | Stuffy | −6 | +2 |
+
+- The Hinata d0 residual is diagnosed but not fixed. In ~30 of the 39 slower games, an Orchard that pays Soulfire's
+  own cost is tapped after targets are chosen, so its Spirit can't be a target. That is the USER's "token created
+  before we cast and pay" case. The next step is pre-tapping such Orchards.
+- Not done:
+  - the d8 b0 runs for b21's slower games;
+  - the b21 census vs pre-Coin. The branch count is still above pre-Coin, so the no-extra-branches target is not
+    yet met;
+  - the doc section in `docs/design/orchard-deck-slowdown-recovery.md`.
+
+### Creature Giving (`wip/cg-orchard-claude`)
+- e00161624:
+  - The twin check now ignores the scratch field `mana_flex`, and the cross-route dedup ignores the cached
+    `Action::def`, which removed ~106K ORDER duplicates.
+  - New sound fold `MTG_ORCHARD_TAP_SAME_STATE` (default ON). With it gi12 wins T4 instead of abandoning, though it
+    still uses x2.37 units / x4.1 CPU vs MAIN.
+- 2d0cbb8db gates `MTG_ORCHARD_TWIN_FOLD_SELECTED` OFF, because it really is unsound: which twin is pre-tapped
+  changes Soul Warden's life gain.
+- Running when this was written:
+  - the v17 chain, which runs the twin VERIFY that must show 0 unmatched, plus a census vs MAIN;
+  - the unit suite.
+- Remaining:
+  - the residual 17 slower games at d8 b0;
+  - the no-extra-branches target vs MAIN.
+
+## 3. Running jobs, and a caveat
+
+At handoff, the per-thread handoffs list:
+- **Hinata/Stuffy:**
+  - chain21, which holds the box lock; one Hinata game is left in a long tail;
+  - the lane d8 b0 job for g23, running ~9.5 h.
+- **CG:** the v17 chain and the unit run.
+- **Triple:** ctl7 (determinism control), vlazy7 (LAZY VERIFY) and cost7 (cost batch) are waiting for the box lock;
+  the census is waiting for a lane slot.
+
+**Many of these were started as harness background tasks of the Claude session, so they may die when that session
+closes.** Before relying on any of them, check that its PID is alive (`kill -0`). If it is dead, relaunch it from the
+command and marker given in the per-thread handoff. Wait on a PID or DONE marker, never `pgrep -f`.
+
+## 4. Landing plan (for the session that owns the shared-branch push)
+
+Land ONE batch via `scripts/push_queue.py` (join, keep working, `land` at your turn). Never push the shared branch
+directly; subagents never push it. The batch:
+- C1–C5 as separate commits, with 6c7cfe1ff squashed into C2;
+- then Triple;
+- then the budget-scope fix;
+- then the Orchard work (H/S + CG), once each meets the bar above.
+
+The GT moves those commits cause are accepted under the normal flow only after each slower game is shown to recover
+at d8 b0 and each deck is net <= 0. Do not commit `test/ref_bench.json`, or PRIMARY's untracked `build.lock`,
+`decks/Triple Triad/` and `run4.pid`.
+
+## 5. Open USER questions (carry these forward and repeat them until answered)
+
+1. **PRIMARY update + Coin Flip viewer.**
+   - PRIMARY (`/workspaces/MagicDeckTester`) is at af3038fa6, Codex's pre-squash Coin tip, kept on
+     `origin/backup/primary-2026-12-10`. That is ~555 commits behind origin.
+   - Updating it means resetting to origin and rebuilding Release; the viewer may only run from PRIMARY.
+   - Codex PID 2688203 runs from the `coin-doth-final` worktree and does not read PRIMARY.
+   - Asked; no answer yet.
+2. **Varchild:** accept the 18 CG searched games that are slower only because Varchild's same-upkeep Survivors don't
+   count for Defense of the Heart (an intervening-if)? An isolated one-change arm showed 18 slower / 0 faster, all
+   Varchild.
+3. **CG holds** (`MTG_ORCHARD_GREEDY_HOLD` / `MTG_CG_ORCHARD_HOLD_EVAL`): on held-out seeds they cut d0 by 395 summed
+   turns (and 4 fewer unwon games), with searched games neutral. Adopt?
+4. **H/S optional Orchard settings:**
+   - `MTG_GREEDY_ORCHARD_PROMOTE` (OFF): held-out d0 31 slower / 21 faster. The agent recommends keeping it OFF and
+     replacing it with the narrower Soulfire pre-tap rule.
+   - Also the reader-fold, hold-eval and chain-credit flag defaults, and `MTG_FILTER_EXACT_FEED`.
+5. New, from this last stretch (data in the per-thread handoffs):
+   - `MTG_ORCHARD_TWIN_FOLD_SELECTED`: keep it OFF, or fix the payer's twin asymmetry and then retry?
+   - `MTG_ENUM_CHARGE` for Triple's cost: decide once the cost batch and census are in.
+   - Information only, not a question: `MTG_SOULFIRE_COUNT_SIG` adds Soulfire count branches that pre-Coin lacked,
+     because the no-greedy rule requires it.
+
+The greedy d0 levers A/B/H measured not clean (Cyclone/Donate worse) and C was clean on only 2 decks. All are OFF; the
+USER was told.
+
+## 6. Housekeeping
+
+- Never touch Codex PID 2688203 or the stopped Coin launchers 2760531, 2761584, 2775190, 2805337.
+- Scratch worktrees to remove when done:
+  - `cg-arms2` and `triple-origin-base` (Claude's, nothing to add);
+  - probably also `orchard-old-claude`, `orchard-verify-claude`, `cg-chain-edit` and `cg-vonly`. Confirm each with
+    `python3 scripts/worktree_audit.py` first.
+
+  Run `python3 scripts/check_references_safe.py` first, then `scripts/safe_worktree_remove.sh` for each.
+- Backup refs for Triple: `backup/triple-pre-rebase-2026-12-13` and `backup/triple-pre-split-0dc5c7f1c-fixup`.
+- Claude's 2-hourly status cron for this work is deleted at handoff. Codex should arm its own status check if it runs
+  this overnight.
