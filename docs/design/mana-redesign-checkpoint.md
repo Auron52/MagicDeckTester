@@ -723,21 +723,24 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   jobs to be terminal and at least 16 GiB available. It will estimate
   candidate-vs-i137 cost on 800 matched play-setting games per run, not
   all-deck CPU or the adoption gate.
-- **Matched instruction screen in flight (2026-12-14 18:07 UTC):**
+- **Matched instruction screen complete (2026-12-14 ~18:30 UTC):**
   `bpcomp1057-depth-guard/run-instr-match.py` pins the frozen and candidate
   Release binaries/source trees and the q1 manifest, selects one ten-game
   chunk per arm in each of ten decks, and runs frozen/candidate/candidate/
   frozen serially under `perf stat instructions:u`, one worker and a 4 GiB
-  cap. This tests 200 identical play-setting games per pass. It is a
-  load-resistant *instruction* comparison, not an all-deck CPU result or
-  quality gate. Runner PID 702041 and exact scratch
-  `S8/bpcomp1057dg-instr-match/` are live; a same-conversation PID waiter
-  tracks it. At launch MemAvailable was 14.17 GiB, and its first engine
-  worker used ~0.37 GiB. Both Alchemist d8 retries remain live and have
-  priority if memory tightens.
-  `bpcomp1057-depth-guard/check-instr-match.py` is prepared to verify
-  every terminal pass against the archived frozen/candidate per-game
-  outcomes and units, then publish the instruction counts and receipts.
+  cap. All four 200-game passes exited 0. The checker verified every win
+  turn, digest and unit count against the published frozen/candidate q1
+  archives, plus repeat win/unit hashes. Frozen instruction counts were
+  2.927123/2.927147 trillion; candidate 2.781327/2.781325 trillion;
+  geometric ABBA candidate/frozen ratio **0.950187**. Frozen/candidate
+  deterministic units on these same games are 8.391488/8.654012 million
+  (ratio **1.031285**), with zero win-turn and four digest changes.
+  Instructions and units move in opposite directions on this focused slice.
+  This is not an all-deck CPU-time result or quality gate; the serial CPU
+  replay above remains owed after the long-tail d8 jobs. Exact perf CSVs,
+  four full win/unit sets, report and SHA receipts are under
+  `logs/mana-proto-a/bpcomp1057-depth-guard/instr-match-complete/`.
+  Both Alchemist d8 retries remain live and unresolved.
 - **Jumbo single-flag diagnosis (2026-12-14 ~17:48 UTC):** 18 frozen-i137
   one-game jobs on the two exact later seeds, original/full-A controls and
   seven single-flag A ablations per seed. Exit 0, all win/unit pairs,

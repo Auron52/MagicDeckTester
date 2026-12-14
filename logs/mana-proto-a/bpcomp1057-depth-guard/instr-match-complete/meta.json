@@ -1,0 +1,369 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T18:07:09.954461+00:00",
+  "order": [
+    "frozen1",
+    "candidate1",
+    "candidate2",
+    "frozen2"
+  ],
+  "available_gb_at_start": 14.17020034790039,
+  "source_manifest_sha256": "30ee35a5128312f92be8109ce9688d982c93254588c645c6f333c59655248523",
+  "binary_sha256": {
+    "frozen": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+    "candidate": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4"
+  },
+  "jobs_per_pass": 20,
+  "games_per_pass": 200,
+  "runs": {
+    "frozen1": {
+      "engine_exit": 0,
+      "completed_utc": "2026-12-14T18:12:57.473414+00:00",
+      "instructions_user": 2927123102554,
+      "rows": {
+        "trial__AccomplishedAlchemist_fresh_c0": {
+          "wins_sha256": "1fbe774c9fba3051275c6f8c9df7a9423b08b63cca7deaff71ffd5357cd537c5",
+          "units_sha256": "defa9aa3e5f8065a956fa8c532e40b9c73fee543697b77b9253e42bcf0aa6ceb"
+        },
+        "old__AccomplishedAlchemist_fresh_c0": {
+          "wins_sha256": "1fbe774c9fba3051275c6f8c9df7a9423b08b63cca7deaff71ffd5357cd537c5",
+          "units_sha256": "7c2709f97223aa4a07ec8a93c51963026b15649d56689cb46553c3afa75962ed"
+        },
+        "trial__BreachingDragonstorm_fresh_c0": {
+          "wins_sha256": "1e580d9d5ea86b233699e14a8d435d21670300a96edb2be22f0474a1cd632211",
+          "units_sha256": "9ef13c3122c579038eab6875916af8003049eb73c404321afb40360975dbebe5"
+        },
+        "old__BreachingDragonstorm_fresh_c0": {
+          "wins_sha256": "1e580d9d5ea86b233699e14a8d435d21670300a96edb2be22f0474a1cd632211",
+          "units_sha256": "9ef13c3122c579038eab6875916af8003049eb73c404321afb40360975dbebe5"
+        },
+        "old__Dragonstorm_fresh_c0": {
+          "wins_sha256": "4c13e769405d49447e371510d8aa9c6b304df5594597d90a937cb2ac9374fc80",
+          "units_sha256": "d89289a686d21dd5080a73bf0e901588fc1b90b0cf36d2fd32c75ec4c23b3203"
+        },
+        "trial__Dragonstorm_fresh_c0": {
+          "wins_sha256": "4c13e769405d49447e371510d8aa9c6b304df5594597d90a937cb2ac9374fc80",
+          "units_sha256": "d89289a686d21dd5080a73bf0e901588fc1b90b0cf36d2fd32c75ec4c23b3203"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c0": {
+          "wins_sha256": "14d976b66e712dca0c3be170cd35b219dbb308174959a135abafd7a3173a14d1",
+          "units_sha256": "7ec502d601f13ade397dd28c034d71674546241a81575e7634da7bd4c31bd89a"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c0": {
+          "wins_sha256": "95e2913284819f403516bc99dd271c8e5e70c45f92039d02f9698b4ee3399abb",
+          "units_sha256": "10938e10976549fe508eb0d62821a903547e8c4b234b0798e58af2bbddd466ed"
+        },
+        "old__Elves_fresh_c0": {
+          "wins_sha256": "47dfb0556ce4e9ceb58ac223ff2abcbd0e5998317a87a547b12479fb1116ab61",
+          "units_sha256": "54f2ec81edf541e7c1f152769c631b9aa269ecdbbd393c8247085610962558ed"
+        },
+        "trial__Elves_fresh_c0": {
+          "wins_sha256": "e49838d4d09a0b1fc294dc383d45a745974ab37d6be2c7450b7dd914a8d13d9f",
+          "units_sha256": "b41600bb064d1c14d6415242c02ef87f12597ca4e459a45bc002f305047f256d"
+        },
+        "trial__FiveColour_fresh_c0": {
+          "wins_sha256": "c0ceb881e964962a93e90aa4392101710e94d61d46640939ac3896ba9ef1d72e",
+          "units_sha256": "88151e076c165d78c9b2844ffacc2a7401e4254aeb4ab67e1a517b18fabc24cf"
+        },
+        "old__FiveColour_fresh_c0": {
+          "wins_sha256": "c0ceb881e964962a93e90aa4392101710e94d61d46640939ac3896ba9ef1d72e",
+          "units_sha256": "dcd93ce4eb733e31475ff570525ab5638b8f4ac5fe851db4363b8ffb5141d870"
+        },
+        "trial__Gods_fresh_c0": {
+          "wins_sha256": "1621fa167b8f2bacab28e922c77a8546ccf939224048868335dd2e1e4eb9a168",
+          "units_sha256": "18323c10fd71f3fe1185672d04550884fe2e326f5eeb755cd17c1b2c901b6dcc"
+        },
+        "old__Gods_fresh_c0": {
+          "wins_sha256": "1621fa167b8f2bacab28e922c77a8546ccf939224048868335dd2e1e4eb9a168",
+          "units_sha256": "18323c10fd71f3fe1185672d04550884fe2e326f5eeb755cd17c1b2c901b6dcc"
+        },
+        "trial__MeliraPod_fresh_c0": {
+          "wins_sha256": "6d0ba2829be0c8efc3d056204889ab24925df1cdc90108d08ff91e1fae7fd852",
+          "units_sha256": "23d3f4f1ed9e42103932bae7ec438d03f006568344a071a0e1277b9c5e280d7e"
+        },
+        "old__MeliraPod_fresh_c0": {
+          "wins_sha256": "6d0ba2829be0c8efc3d056204889ab24925df1cdc90108d08ff91e1fae7fd852",
+          "units_sha256": "23d3f4f1ed9e42103932bae7ec438d03f006568344a071a0e1277b9c5e280d7e"
+        },
+        "old__NivMizzetCombo_fresh_c0": {
+          "wins_sha256": "f3182a0f88ebb71e42ddc7f4e24c9a3ed3dc22b5af9e82ff50ff5b5eba205d96",
+          "units_sha256": "333973a19f8236da03c50bc49b0eed7eeb0afb6ee2fd86c866ef10dcdc044a12"
+        },
+        "trial__NivMizzetCombo_fresh_c0": {
+          "wins_sha256": "f3182a0f88ebb71e42ddc7f4e24c9a3ed3dc22b5af9e82ff50ff5b5eba205d96",
+          "units_sha256": "191c35b2de1539fd0279898608fed34759c3d62176278caa4894b036e5da724a"
+        },
+        "old__Snow_fresh_c0": {
+          "wins_sha256": "aad8fdf2599e195dd4112e1b4e96f006758e1f02de344b9d9a512fdd7235eeca",
+          "units_sha256": "1a2b4105afae3bb920860592c1110c15fdae17561db7ddf9ec117bf94204f9d9"
+        },
+        "trial__Snow_fresh_c0": {
+          "wins_sha256": "aad8fdf2599e195dd4112e1b4e96f006758e1f02de344b9d9a512fdd7235eeca",
+          "units_sha256": "1a2b4105afae3bb920860592c1110c15fdae17561db7ddf9ec117bf94204f9d9"
+        }
+      }
+    },
+    "candidate1": {
+      "engine_exit": 0,
+      "completed_utc": "2026-12-14T18:18:31.459602+00:00",
+      "instructions_user": 2781327205474,
+      "rows": {
+        "trial__AccomplishedAlchemist_fresh_c0": {
+          "wins_sha256": "1fbe774c9fba3051275c6f8c9df7a9423b08b63cca7deaff71ffd5357cd537c5",
+          "units_sha256": "1ce911411b88d524ccdf9221f1b4130520ca49eae41c68e105e4bdb60950a11c"
+        },
+        "old__AccomplishedAlchemist_fresh_c0": {
+          "wins_sha256": "1fbe774c9fba3051275c6f8c9df7a9423b08b63cca7deaff71ffd5357cd537c5",
+          "units_sha256": "740c3baad0b3b6e95894cf76993ffba6fc5dc43b0db6bec3d4a723c697f2cfb1"
+        },
+        "trial__BreachingDragonstorm_fresh_c0": {
+          "wins_sha256": "1e580d9d5ea86b233699e14a8d435d21670300a96edb2be22f0474a1cd632211",
+          "units_sha256": "9ef13c3122c579038eab6875916af8003049eb73c404321afb40360975dbebe5"
+        },
+        "old__BreachingDragonstorm_fresh_c0": {
+          "wins_sha256": "1e580d9d5ea86b233699e14a8d435d21670300a96edb2be22f0474a1cd632211",
+          "units_sha256": "9ef13c3122c579038eab6875916af8003049eb73c404321afb40360975dbebe5"
+        },
+        "old__Dragonstorm_fresh_c0": {
+          "wins_sha256": "4c13e769405d49447e371510d8aa9c6b304df5594597d90a937cb2ac9374fc80",
+          "units_sha256": "aaedb48e1492dcf56474573a5449cdbd4d9df846b41f1f7a65cea5f8047a3bda"
+        },
+        "trial__Dragonstorm_fresh_c0": {
+          "wins_sha256": "4c13e769405d49447e371510d8aa9c6b304df5594597d90a937cb2ac9374fc80",
+          "units_sha256": "aaedb48e1492dcf56474573a5449cdbd4d9df846b41f1f7a65cea5f8047a3bda"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c0": {
+          "wins_sha256": "14d976b66e712dca0c3be170cd35b219dbb308174959a135abafd7a3173a14d1",
+          "units_sha256": "a7f8a7e6bd2588644cce061aaffbd65071f05282fad0e4fcfe2429d4a15475a0"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c0": {
+          "wins_sha256": "95e2913284819f403516bc99dd271c8e5e70c45f92039d02f9698b4ee3399abb",
+          "units_sha256": "041c98b12f3d151e839ac46b597e4f0ea38dc97a36cdcbfc101a460d667bef14"
+        },
+        "old__Elves_fresh_c0": {
+          "wins_sha256": "47dfb0556ce4e9ceb58ac223ff2abcbd0e5998317a87a547b12479fb1116ab61",
+          "units_sha256": "b5fbcc7e41d2f6e438cb4cf861795395c352316f98e068483fa86a31e4f5f2d1"
+        },
+        "trial__Elves_fresh_c0": {
+          "wins_sha256": "e49838d4d09a0b1fc294dc383d45a745974ab37d6be2c7450b7dd914a8d13d9f",
+          "units_sha256": "2c5db5b7eaa8a9daf7286a3a3cc9147e36af6034b7c3418fb50162ae19508bc9"
+        },
+        "trial__FiveColour_fresh_c0": {
+          "wins_sha256": "c0ceb881e964962a93e90aa4392101710e94d61d46640939ac3896ba9ef1d72e",
+          "units_sha256": "88151e076c165d78c9b2844ffacc2a7401e4254aeb4ab67e1a517b18fabc24cf"
+        },
+        "old__FiveColour_fresh_c0": {
+          "wins_sha256": "c0ceb881e964962a93e90aa4392101710e94d61d46640939ac3896ba9ef1d72e",
+          "units_sha256": "dcd93ce4eb733e31475ff570525ab5638b8f4ac5fe851db4363b8ffb5141d870"
+        },
+        "trial__Gods_fresh_c0": {
+          "wins_sha256": "bc79a25e8ef8642f08830e3bc55d806cf094153906d4ccfa949513da7eff65d9",
+          "units_sha256": "38db45345ed3083974b847711011377048a9e16964ee9cf5e0d6116e6ce02d1f"
+        },
+        "old__Gods_fresh_c0": {
+          "wins_sha256": "bc79a25e8ef8642f08830e3bc55d806cf094153906d4ccfa949513da7eff65d9",
+          "units_sha256": "38db45345ed3083974b847711011377048a9e16964ee9cf5e0d6116e6ce02d1f"
+        },
+        "trial__MeliraPod_fresh_c0": {
+          "wins_sha256": "6d0ba2829be0c8efc3d056204889ab24925df1cdc90108d08ff91e1fae7fd852",
+          "units_sha256": "ba9c3ccdf369e04419fb1d84bc402aed48f8ca2af5d9cef5dda42c607a52bcf6"
+        },
+        "old__MeliraPod_fresh_c0": {
+          "wins_sha256": "6d0ba2829be0c8efc3d056204889ab24925df1cdc90108d08ff91e1fae7fd852",
+          "units_sha256": "ba9c3ccdf369e04419fb1d84bc402aed48f8ca2af5d9cef5dda42c607a52bcf6"
+        },
+        "old__NivMizzetCombo_fresh_c0": {
+          "wins_sha256": "f3182a0f88ebb71e42ddc7f4e24c9a3ed3dc22b5af9e82ff50ff5b5eba205d96",
+          "units_sha256": "83bb34c163247a83c9f5754a604b93fad2b1576088709d25275afb80abfa60d2"
+        },
+        "trial__NivMizzetCombo_fresh_c0": {
+          "wins_sha256": "f3182a0f88ebb71e42ddc7f4e24c9a3ed3dc22b5af9e82ff50ff5b5eba205d96",
+          "units_sha256": "58ecb1567b1f5e0fc2c0611127cb68b4439468f10e16fc31cd78a8d99c6301b5"
+        },
+        "old__Snow_fresh_c0": {
+          "wins_sha256": "aad8fdf2599e195dd4112e1b4e96f006758e1f02de344b9d9a512fdd7235eeca",
+          "units_sha256": "73049352c0c40dea80036e205b451815061d6832a71bdf36eddccafffd7f8dc1"
+        },
+        "trial__Snow_fresh_c0": {
+          "wins_sha256": "aad8fdf2599e195dd4112e1b4e96f006758e1f02de344b9d9a512fdd7235eeca",
+          "units_sha256": "73049352c0c40dea80036e205b451815061d6832a71bdf36eddccafffd7f8dc1"
+        }
+      }
+    },
+    "candidate2": {
+      "engine_exit": 0,
+      "completed_utc": "2026-12-14T18:24:06.426407+00:00",
+      "instructions_user": 2781325088265,
+      "rows": {
+        "trial__AccomplishedAlchemist_fresh_c0": {
+          "wins_sha256": "1fbe774c9fba3051275c6f8c9df7a9423b08b63cca7deaff71ffd5357cd537c5",
+          "units_sha256": "1ce911411b88d524ccdf9221f1b4130520ca49eae41c68e105e4bdb60950a11c"
+        },
+        "old__AccomplishedAlchemist_fresh_c0": {
+          "wins_sha256": "1fbe774c9fba3051275c6f8c9df7a9423b08b63cca7deaff71ffd5357cd537c5",
+          "units_sha256": "740c3baad0b3b6e95894cf76993ffba6fc5dc43b0db6bec3d4a723c697f2cfb1"
+        },
+        "trial__BreachingDragonstorm_fresh_c0": {
+          "wins_sha256": "1e580d9d5ea86b233699e14a8d435d21670300a96edb2be22f0474a1cd632211",
+          "units_sha256": "9ef13c3122c579038eab6875916af8003049eb73c404321afb40360975dbebe5"
+        },
+        "old__BreachingDragonstorm_fresh_c0": {
+          "wins_sha256": "1e580d9d5ea86b233699e14a8d435d21670300a96edb2be22f0474a1cd632211",
+          "units_sha256": "9ef13c3122c579038eab6875916af8003049eb73c404321afb40360975dbebe5"
+        },
+        "old__Dragonstorm_fresh_c0": {
+          "wins_sha256": "4c13e769405d49447e371510d8aa9c6b304df5594597d90a937cb2ac9374fc80",
+          "units_sha256": "aaedb48e1492dcf56474573a5449cdbd4d9df846b41f1f7a65cea5f8047a3bda"
+        },
+        "trial__Dragonstorm_fresh_c0": {
+          "wins_sha256": "4c13e769405d49447e371510d8aa9c6b304df5594597d90a937cb2ac9374fc80",
+          "units_sha256": "aaedb48e1492dcf56474573a5449cdbd4d9df846b41f1f7a65cea5f8047a3bda"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c0": {
+          "wins_sha256": "14d976b66e712dca0c3be170cd35b219dbb308174959a135abafd7a3173a14d1",
+          "units_sha256": "a7f8a7e6bd2588644cce061aaffbd65071f05282fad0e4fcfe2429d4a15475a0"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c0": {
+          "wins_sha256": "95e2913284819f403516bc99dd271c8e5e70c45f92039d02f9698b4ee3399abb",
+          "units_sha256": "041c98b12f3d151e839ac46b597e4f0ea38dc97a36cdcbfc101a460d667bef14"
+        },
+        "old__Elves_fresh_c0": {
+          "wins_sha256": "47dfb0556ce4e9ceb58ac223ff2abcbd0e5998317a87a547b12479fb1116ab61",
+          "units_sha256": "b5fbcc7e41d2f6e438cb4cf861795395c352316f98e068483fa86a31e4f5f2d1"
+        },
+        "trial__Elves_fresh_c0": {
+          "wins_sha256": "e49838d4d09a0b1fc294dc383d45a745974ab37d6be2c7450b7dd914a8d13d9f",
+          "units_sha256": "2c5db5b7eaa8a9daf7286a3a3cc9147e36af6034b7c3418fb50162ae19508bc9"
+        },
+        "trial__FiveColour_fresh_c0": {
+          "wins_sha256": "c0ceb881e964962a93e90aa4392101710e94d61d46640939ac3896ba9ef1d72e",
+          "units_sha256": "88151e076c165d78c9b2844ffacc2a7401e4254aeb4ab67e1a517b18fabc24cf"
+        },
+        "old__FiveColour_fresh_c0": {
+          "wins_sha256": "c0ceb881e964962a93e90aa4392101710e94d61d46640939ac3896ba9ef1d72e",
+          "units_sha256": "dcd93ce4eb733e31475ff570525ab5638b8f4ac5fe851db4363b8ffb5141d870"
+        },
+        "trial__Gods_fresh_c0": {
+          "wins_sha256": "bc79a25e8ef8642f08830e3bc55d806cf094153906d4ccfa949513da7eff65d9",
+          "units_sha256": "38db45345ed3083974b847711011377048a9e16964ee9cf5e0d6116e6ce02d1f"
+        },
+        "old__Gods_fresh_c0": {
+          "wins_sha256": "bc79a25e8ef8642f08830e3bc55d806cf094153906d4ccfa949513da7eff65d9",
+          "units_sha256": "38db45345ed3083974b847711011377048a9e16964ee9cf5e0d6116e6ce02d1f"
+        },
+        "trial__MeliraPod_fresh_c0": {
+          "wins_sha256": "6d0ba2829be0c8efc3d056204889ab24925df1cdc90108d08ff91e1fae7fd852",
+          "units_sha256": "ba9c3ccdf369e04419fb1d84bc402aed48f8ca2af5d9cef5dda42c607a52bcf6"
+        },
+        "old__MeliraPod_fresh_c0": {
+          "wins_sha256": "6d0ba2829be0c8efc3d056204889ab24925df1cdc90108d08ff91e1fae7fd852",
+          "units_sha256": "ba9c3ccdf369e04419fb1d84bc402aed48f8ca2af5d9cef5dda42c607a52bcf6"
+        },
+        "old__NivMizzetCombo_fresh_c0": {
+          "wins_sha256": "f3182a0f88ebb71e42ddc7f4e24c9a3ed3dc22b5af9e82ff50ff5b5eba205d96",
+          "units_sha256": "83bb34c163247a83c9f5754a604b93fad2b1576088709d25275afb80abfa60d2"
+        },
+        "trial__NivMizzetCombo_fresh_c0": {
+          "wins_sha256": "f3182a0f88ebb71e42ddc7f4e24c9a3ed3dc22b5af9e82ff50ff5b5eba205d96",
+          "units_sha256": "58ecb1567b1f5e0fc2c0611127cb68b4439468f10e16fc31cd78a8d99c6301b5"
+        },
+        "old__Snow_fresh_c0": {
+          "wins_sha256": "aad8fdf2599e195dd4112e1b4e96f006758e1f02de344b9d9a512fdd7235eeca",
+          "units_sha256": "73049352c0c40dea80036e205b451815061d6832a71bdf36eddccafffd7f8dc1"
+        },
+        "trial__Snow_fresh_c0": {
+          "wins_sha256": "aad8fdf2599e195dd4112e1b4e96f006758e1f02de344b9d9a512fdd7235eeca",
+          "units_sha256": "73049352c0c40dea80036e205b451815061d6832a71bdf36eddccafffd7f8dc1"
+        }
+      }
+    },
+    "frozen2": {
+      "engine_exit": 0,
+      "completed_utc": "2026-12-14T18:29:52.402988+00:00",
+      "instructions_user": 2927146878562,
+      "rows": {
+        "trial__AccomplishedAlchemist_fresh_c0": {
+          "wins_sha256": "1fbe774c9fba3051275c6f8c9df7a9423b08b63cca7deaff71ffd5357cd537c5",
+          "units_sha256": "defa9aa3e5f8065a956fa8c532e40b9c73fee543697b77b9253e42bcf0aa6ceb"
+        },
+        "old__AccomplishedAlchemist_fresh_c0": {
+          "wins_sha256": "1fbe774c9fba3051275c6f8c9df7a9423b08b63cca7deaff71ffd5357cd537c5",
+          "units_sha256": "7c2709f97223aa4a07ec8a93c51963026b15649d56689cb46553c3afa75962ed"
+        },
+        "trial__BreachingDragonstorm_fresh_c0": {
+          "wins_sha256": "1e580d9d5ea86b233699e14a8d435d21670300a96edb2be22f0474a1cd632211",
+          "units_sha256": "9ef13c3122c579038eab6875916af8003049eb73c404321afb40360975dbebe5"
+        },
+        "old__BreachingDragonstorm_fresh_c0": {
+          "wins_sha256": "1e580d9d5ea86b233699e14a8d435d21670300a96edb2be22f0474a1cd632211",
+          "units_sha256": "9ef13c3122c579038eab6875916af8003049eb73c404321afb40360975dbebe5"
+        },
+        "old__Dragonstorm_fresh_c0": {
+          "wins_sha256": "4c13e769405d49447e371510d8aa9c6b304df5594597d90a937cb2ac9374fc80",
+          "units_sha256": "d89289a686d21dd5080a73bf0e901588fc1b90b0cf36d2fd32c75ec4c23b3203"
+        },
+        "trial__Dragonstorm_fresh_c0": {
+          "wins_sha256": "4c13e769405d49447e371510d8aa9c6b304df5594597d90a937cb2ac9374fc80",
+          "units_sha256": "d89289a686d21dd5080a73bf0e901588fc1b90b0cf36d2fd32c75ec4c23b3203"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c0": {
+          "wins_sha256": "14d976b66e712dca0c3be170cd35b219dbb308174959a135abafd7a3173a14d1",
+          "units_sha256": "7ec502d601f13ade397dd28c034d71674546241a81575e7634da7bd4c31bd89a"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c0": {
+          "wins_sha256": "95e2913284819f403516bc99dd271c8e5e70c45f92039d02f9698b4ee3399abb",
+          "units_sha256": "10938e10976549fe508eb0d62821a903547e8c4b234b0798e58af2bbddd466ed"
+        },
+        "old__Elves_fresh_c0": {
+          "wins_sha256": "47dfb0556ce4e9ceb58ac223ff2abcbd0e5998317a87a547b12479fb1116ab61",
+          "units_sha256": "54f2ec81edf541e7c1f152769c631b9aa269ecdbbd393c8247085610962558ed"
+        },
+        "trial__Elves_fresh_c0": {
+          "wins_sha256": "e49838d4d09a0b1fc294dc383d45a745974ab37d6be2c7450b7dd914a8d13d9f",
+          "units_sha256": "b41600bb064d1c14d6415242c02ef87f12597ca4e459a45bc002f305047f256d"
+        },
+        "trial__FiveColour_fresh_c0": {
+          "wins_sha256": "c0ceb881e964962a93e90aa4392101710e94d61d46640939ac3896ba9ef1d72e",
+          "units_sha256": "88151e076c165d78c9b2844ffacc2a7401e4254aeb4ab67e1a517b18fabc24cf"
+        },
+        "old__FiveColour_fresh_c0": {
+          "wins_sha256": "c0ceb881e964962a93e90aa4392101710e94d61d46640939ac3896ba9ef1d72e",
+          "units_sha256": "dcd93ce4eb733e31475ff570525ab5638b8f4ac5fe851db4363b8ffb5141d870"
+        },
+        "trial__Gods_fresh_c0": {
+          "wins_sha256": "1621fa167b8f2bacab28e922c77a8546ccf939224048868335dd2e1e4eb9a168",
+          "units_sha256": "18323c10fd71f3fe1185672d04550884fe2e326f5eeb755cd17c1b2c901b6dcc"
+        },
+        "old__Gods_fresh_c0": {
+          "wins_sha256": "1621fa167b8f2bacab28e922c77a8546ccf939224048868335dd2e1e4eb9a168",
+          "units_sha256": "18323c10fd71f3fe1185672d04550884fe2e326f5eeb755cd17c1b2c901b6dcc"
+        },
+        "trial__MeliraPod_fresh_c0": {
+          "wins_sha256": "6d0ba2829be0c8efc3d056204889ab24925df1cdc90108d08ff91e1fae7fd852",
+          "units_sha256": "23d3f4f1ed9e42103932bae7ec438d03f006568344a071a0e1277b9c5e280d7e"
+        },
+        "old__MeliraPod_fresh_c0": {
+          "wins_sha256": "6d0ba2829be0c8efc3d056204889ab24925df1cdc90108d08ff91e1fae7fd852",
+          "units_sha256": "23d3f4f1ed9e42103932bae7ec438d03f006568344a071a0e1277b9c5e280d7e"
+        },
+        "old__NivMizzetCombo_fresh_c0": {
+          "wins_sha256": "f3182a0f88ebb71e42ddc7f4e24c9a3ed3dc22b5af9e82ff50ff5b5eba205d96",
+          "units_sha256": "333973a19f8236da03c50bc49b0eed7eeb0afb6ee2fd86c866ef10dcdc044a12"
+        },
+        "trial__NivMizzetCombo_fresh_c0": {
+          "wins_sha256": "f3182a0f88ebb71e42ddc7f4e24c9a3ed3dc22b5af9e82ff50ff5b5eba205d96",
+          "units_sha256": "191c35b2de1539fd0279898608fed34759c3d62176278caa4894b036e5da724a"
+        },
+        "old__Snow_fresh_c0": {
+          "wins_sha256": "aad8fdf2599e195dd4112e1b4e96f006758e1f02de344b9d9a512fdd7235eeca",
+          "units_sha256": "1a2b4105afae3bb920860592c1110c15fdae17561db7ddf9ec117bf94204f9d9"
+        },
+        "trial__Snow_fresh_c0": {
+          "wins_sha256": "aad8fdf2599e195dd4112e1b4e96f006758e1f02de344b9d9a512fdd7235eeca",
+          "units_sha256": "1a2b4105afae3bb920860592c1110c15fdae17561db7ddf9ec117bf94204f9d9"
+        }
+      }
+    }
+  },
+  "completed_utc": "2026-12-14T18:29:52.403531+00:00"
+}

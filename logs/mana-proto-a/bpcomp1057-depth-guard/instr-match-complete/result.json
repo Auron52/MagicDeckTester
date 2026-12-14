@@ -1,0 +1,26 @@
+{
+  "status": "COMPLETE",
+  "scope": "ten q1 decks, one ten-game chunk per arm, 200 games per pass",
+  "instructions_user": {
+    "frozen1": 2927123102554,
+    "candidate1": 2781327205474,
+    "candidate2": 2781325088265,
+    "frozen2": 2927146878562
+  },
+  "games_verified_against_published": {
+    "frozen1": 200,
+    "candidate1": 200,
+    "candidate2": 200,
+    "frozen2": 200
+  },
+  "candidate_over_frozen_geometric_ratio": 0.9501871816174874,
+  "deterministic_units": {
+    "frozen": 8391488,
+    "candidate": 8654012
+  },
+  "candidate_over_frozen_units_ratio": 1.0312845588291373,
+  "candidate_vs_frozen_win_changes": 0,
+  "candidate_vs_frozen_digest_changes": 4,
+  "frozen_repeat_ratio": 1.0000081226539395,
+  "candidate_repeat_ratio": 0.9999992387774456
+}

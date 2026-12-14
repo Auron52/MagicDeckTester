@@ -82,7 +82,7 @@ def main():
             name = job['name']
             match = NAME_RE.fullmatch(name)
             assert match
-            side, deck, _ = match.groups()
+            side, deck = match.groups()
             wins = directory / 'wins' / (name + '.wins')
             units = directory / 'wins' / (name + '.units')
             assert sha256(wins) == run['rows'][name]['wins_sha256']
@@ -103,7 +103,7 @@ def main():
     units = {'frozen': 0, 'candidate': 0}
     win_changes = digest_changes = 0
     for job in manifest['jobs']:
-        side, deck, _ = NAME_RE.fullmatch(job['name']).groups()
+        side, deck = NAME_RE.fullmatch(job['name']).groups()
         for seed in range(job['seed'], job['seed'] + job['games']):
             old = published['frozen'][deck][side][str(seed)]
             new = published['candidate'][deck][side][str(seed)]
@@ -145,7 +145,7 @@ def main():
               'the wrapper is small relative to the games. It is a focused matched q1 sample,',
               'not a candidate-vs-frozen all-deck CPU estimate. It does not replace the serial',
               'CPU replay prepared for after the long-tail d8 jobs or the strict quality gate.', '',
-              '`runs.tar.gz` preserves each pass stream, perf CSV and all 40 win/unit files;',
+              '`runs.tar.gz` preserves each pass stream, perf CSV and all 160 win/unit files;',
               '`receipt.json` hashes the archive and summaries.']
     (stage / 'report.md').write_text('\n'.join(lines) + '\n')
     receipt = {str(p.relative_to(stage)): sha256(p) for p in sorted(stage.rglob('*')) if p.is_file()}
