@@ -215,7 +215,7 @@ TEST_CASE("Duel WP10e: no loop, no sweep (USER ruling 17) -- and the windows EE 
         duelhook::PrioritySite site;
         site.window = Window::BeginCombat;
         CHECK(Menu(b, site).empty());
-        CHECK((prov.DuelResponseWindows(b.own) & WindowBit(Window::BeginCombat)) == 0u);
+        CHECK((prov.DuelResponseWindows(b.own) & WindowBit(Window::BeginCombat)) != 0u);   // M1 Wave menu, no loop
         CHECK((prov.DuelResponseWindows(b.own) & WindowBit(Window::EtbTrigger)) == 0u);
     }
     {

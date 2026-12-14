@@ -8,6 +8,7 @@
 //   * After a cast that targets only the active side's creatures (a pump): the Wave exiles them; parked linked in ours.
 //   * After blockers: a blocker of ours that its attacker would kill is offered for the Wave.
 //   * After attackers: a non-attacking lord whose leaving shrinks the attack is offered for the Wave.
+//   * Beginning of combat: Emrakul and Kalonian Hydra are offered before their attack triggers exist.
 //   * The windows named before the turn follow our board (a Wave with counters, a Grove).
 #include <doctest/doctest.h>
 
@@ -24,6 +25,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -385,6 +387,36 @@ TEST_CASE("Duel WP10b: after attackers -- a non-attacking lord that pumps the at
     CHECK(m[1].label.find("Lord of Atlantis") != std::string::npos);
 }
 
+TEST_CASE("Duel M1: a Wave can exile Emrakul or Kalonian Hydra before attack triggers")
+{
+    Board b = MakeBoard(false);
+    b.own.battlefield.erase(b.own.battlefield.begin() + Idx(b.own, 1));   // no Opalescence loop
+    RefreshTypeStatics(b.own);
+    Put(b.act, "Emrakul, the Aeons Torn", 50);
+    Put(b.act, "Kalonian Hydra", 51);
+    b.act.battlefield[static_cast<std::size_t>(Idx(b.act, 51))].counters.Add(Counter::Type::PlusOnePlusOne, 4);
+    Put(b.act, "Goblin Guide", 52);
+    ProjectOwn(b);
+    duelhook::WindowSite site;
+    site.window = duelhook::Window::BeginCombat;
+    const std::vector<duelresp::Option> m = Menu(b, site);
+    INFO(Labels(m));
+    REQUIRE(m.size() == 2);
+    for (const auto& [name, number] : std::vector<std::pair<std::string, int>>{
+             { "Emrakul, the Aeons Torn", 50 }, { "Kalonian Hydra", 51 } })
+    {
+        const duelresp::Option* exile = Labelled(m, "exiles " + name + " before attackers", false);
+        REQUIRE(exile != nullptr);
+        GameState a = b.act, o = b.own;
+        exile->resolve(a);
+        exile->pay(o);
+        CHECK(At(a, number) == nullptr);
+        CHECK(InExile(a, number));
+        CHECK(At(o, 2)->fade_counters == 4);
+        CHECK(InExile(o, kP + number));
+    }
+}
+
 TEST_CASE("Duel WP10b: the windows EE names before the opponent's turn follow its board")
 {
     const EnchantedEveningDuel prov{ duelprov::OpponentProfile{} };
@@ -400,7 +432,8 @@ TEST_CASE("Duel WP10b: the windows EE names before the opponent's turn follow it
         o.battlefield.erase(o.battlefield.begin() + Idx(o, 1));
         RefreshTypeStatics(o);
         CHECK(prov.DuelResponseWindows(o)
-              == (WindowBit(Window::AfterCast) | WindowBit(Window::AfterBlockers) | WindowBit(Window::AfterAttackers)));
+              == (WindowBit(Window::AfterCast) | WindowBit(Window::AfterBlockers) | WindowBit(Window::BeginCombat)
+                  | WindowBit(Window::AfterAttackers)));
     }
     GameState g = Fresh10();
     Put(g, "Sterling Grove", 5);
