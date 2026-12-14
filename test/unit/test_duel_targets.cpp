@@ -136,6 +136,49 @@ TEST_CASE("WP1 the duel channel's Greaves projection is untargetable on the othe
     CHECK(RemovalOpponentTargetIndex(other, 0) == Idx(other, duel::kProjBase + 43));
 }
 
+TEST_CASE("Duel Drogskol Captain: live hexproof follows other Spirits in both real and projected boards")
+{
+    GameState owner = Base();
+    duel::PrepareDuelState(owner);
+    PutCard(owner, "Drogskol Captain", 41, 0);
+    PutCard(owner, "Mausoleum Wanderer", 42, 0);
+    PutCard(owner, "Goblin Guide", 43, 0);
+    auto owns = [&](int number) -> const Permanent&
+    { return owner.battlefield[static_cast<std::size_t>(Idx(owner, number))]; };
+    CHECK_FALSE(OpposingUntargetable(owner, owns(41), 1));   // one Captain cannot grant itself hexproof
+    CHECK(OpposingUntargetable(owner, owns(42), 1));
+    CHECK_FALSE(OpposingUntargetable(owner, owns(42), 0));   // its controller may still target it
+    CHECK_FALSE(OpposingUntargetable(owner, owns(43), 1));
+
+    GameState other = Base();
+    duel::PrepareDuelState(other);
+    duel::Project(other, duel::Snapshot(owner));
+    auto projected = [&](int number) -> const Permanent&
+    { return other.battlefield[static_cast<std::size_t>(Idx(other, duel::kProjBase + number))]; };
+    CHECK_FALSE(projected(41).def_absent);   // the live twin carries the grant, but no P/T bonus
+    CHECK(OpposingUntargetable(other, projected(42), 0));
+    CHECK_FALSE(BurnPermanentTargetLegal(other, 0, projected(42)));
+    CHECK_FALSE(OpposingUntargetable(other, projected(43), 0));
+
+    PutCard(owner, "Drogskol Captain", 44, 0);
+    CHECK(OpposingUntargetable(owner, owns(41), 1));   // two Captains grant each other hexproof
+    CHECK(OpposingUntargetable(owner, owns(44), 1));
+    duel::Project(other, duel::Snapshot(owner));
+    CHECK(OpposingUntargetable(other, projected(41), 0));
+    CHECK(OpposingUntargetable(other, projected(44), 0));
+    other.battlefield.erase(other.battlefield.begin() + Idx(other, duel::kProjBase + 44));
+    CHECK_FALSE(OpposingUntargetable(other, projected(41), 0));
+    CHECK(OpposingUntargetable(other, projected(42), 0));
+    other.battlefield.erase(other.battlefield.begin() + Idx(other, duel::kProjBase + 41));
+    CHECK_FALSE(OpposingUntargetable(other, projected(42), 0));
+    CHECK(BurnPermanentTargetLegal(other, 0, projected(42)));
+
+    owner.battlefield.erase(owner.battlefield.begin() + Idx(owner, 44));
+    CHECK_FALSE(OpposingUntargetable(owner, owns(41), 1));
+    owner.battlefield.erase(owner.battlefield.begin() + Idx(owner, 41));
+    CHECK_FALSE(OpposingUntargetable(owner, owns(42), 1));
+}
+
 TEST_CASE("WP1 creature-target picks: Searing Blood, removal, steal, Soulfire, Crackle skip a hexproof projection")
 {
     GameState s = Base();

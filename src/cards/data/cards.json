@@ -17145,7 +17145,7 @@
    ],
    "power": 2,
    "toughness": 2,
-   "oracle_text": "Flying\nOther Spirit creatures you control get +1/+1 and have hexproof. (They can't be the targets of spells or abilities your opponents control.) [Lord MODELLED: lord_effect, subtypes_affected [\"Spirit\"], +1/+1, lord_excludes_self -- resolved in ComputeLordBonus (shared by executor combat, rollout combat, SBA and the attack projection), matched against each creature's LIVE subtypes, so Lingering Souls / Millicent Spirit tokens and a Metallic Mimic that chose Spirit all get it; 'Other' is by permanent address, so two Captains buff each other. [PARTIAL, PROVISIONAL (user sign-off owed): the HEXPROOF grant is not modelled. WHY inert: hexproof only stops spells/abilities an OPPONENT controls from targeting, and the passive goldfish opponent casts and activates nothing, so nothing can ever target our creatures; our own targeting is unaffected by hexproof (the Lord of Atlantis islandwalk precedent, USER-approved 2026-11-01). FLYING is carried in keywords and is inert: the opponent never blocks.]]",
+   "oracle_text": "Flying\nOther Spirit creatures you control get +1/+1 and have hexproof. (They can't be the targets of spells or abilities your opponents control.) [Lord MODELLED: lord_effect, subtypes_affected [\"Spirit\"], +1/+1, lord_excludes_self -- resolved in ComputeLordBonus (shared by executor combat, rollout combat, SBA and the attack projection), matched against each creature's LIVE subtypes, so Lingering Souls / Millicent Spirit tokens and a Metallic Mimic that chose Spirit all get it; 'Other' is by permanent address, so two Captains buff each other. [HEXPROOF MODELLED for 1v1: lord_grants_hexproof follows the live controller, Spirit subtype and lord_excludes_self. Target legality is recomputed in the real state and on the duel projection, so a Captain leaving mid-turn removes the grant immediately. The passive goldfish opponent never targets, and the controller may still target its own Spirits. FLYING remains in keywords and is inert against the passive goldfish opponent.]]",
    "template": "lord_effect",
    "parameters": {
     "subtypes_affected": [
@@ -17153,7 +17153,8 @@
     ],
     "power_bonus": 1,
     "tough_bonus": 1,
-    "lord_excludes_self": true
+    "lord_excludes_self": true,
+    "lord_grants_hexproof": true
    }
   },
   {

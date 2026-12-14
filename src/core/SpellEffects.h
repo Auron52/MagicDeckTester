@@ -7512,6 +7512,33 @@ inline bool PermanentHasShroud(const Permanent& p, const GameState& state)
     return EnchantmentShroudFromGrant(p, state);
 }
 
+// A subtype lord's hexproof is a live static: two Drogskol Captains protect each other, while one does not protect
+// itself. The duel's projected Captain has a live twin with only this grant (its P/T bonus was baked by Snapshot),
+// so removing it mid-turn immediately makes the projected Spirits targetable again.
+inline bool CreatureHexproofFromLord(const GameState& state, const Permanent& q)
+{
+    if (!q.card.IsCreature() && !q.is_animated) { return false; }
+    for (const Permanent& a : state.battlefield)
+    {
+        if (a.controller_index != q.controller_index || a.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (d == nullptr || !d->params.lord_grants_hexproof
+            || (d->params.lord_excludes_self && a.card.m_number == q.card.m_number)) { continue; }
+        if (d->params.affects_all_creatures) { return true; }
+        if (q.AnimatedAllTypes() && !d->params.subtypes_affected.empty()) { return true; }
+        for (const std::string& sub : d->params.subtypes_affected)
+        { if (CardHasSubtype(q.card, sub)) { return true; } }
+    }
+    return false;
+}
+
+inline bool OpposingHexproof(const GameState& state, const Permanent& q, int controller)
+{
+    return q.controller_index != controller
+        && (q.HasKeyword(Keyword::Hexproof) || q.card.HasKeyword(Keyword::Hexproof)
+            || CreatureHexproofFromLord(state, q));
+}
+
 // THE opposing-target legality test (CR 702.11b hexproof, CR 702.18a shroud): can `controller`'s spell or ability
 // NOT target `q`, an opponent's permanent? True for a hexproof keyword (on the permanent or its card) or computed
 // shroud (PermanentHasShroud: Lightning Greaves, Sterling Grove's grant, a shroud land Aura). False for our own
@@ -7525,7 +7552,7 @@ inline bool PermanentHasShroud(const Permanent& p, const GameState& state)
 inline bool OpposingUntargetable(const GameState& state, const Permanent& q, int controller)
 {
     if (q.controller_index == controller) { return false; }
-    return q.HasKeyword(Keyword::Hexproof) || q.card.HasKeyword(Keyword::Hexproof) || PermanentHasShroud(q, state);
+    return OpposingHexproof(state, q, controller) || PermanentHasShroud(q, state);
 }
 
 // PROTECTION FROM A SOURCE'S COLOURS (duel R2-4; CR 702.16b): can a spell (`is_spell`) or ability of colours
@@ -7555,7 +7582,7 @@ inline bool CreatureTargetableByAuraSpell(const Permanent& creature, const GameS
     static const bool legacy = EnvOn("MTG_LEGACY_SHROUD");
     if (legacy) { return true; }
     if (CreatureHasShroud(creature, state)) { return false; }
-    if (creature.controller_index != controller && creature.card.HasKeyword(Keyword::Hexproof)) { return false; }
+    if (OpposingHexproof(state, creature, controller)) { return false; }
     return true;
 }
 
@@ -8256,7 +8283,7 @@ inline void PerformAthreosCoinEndStep(GameState& state, int controller)
             if (target.card.m_number == source.card.m_number
                 || !(target.card.IsCreature() || target.is_animated)
                 || CreatureHasShroud(target, state)
-                || (target.controller_index != controller && target.card.HasKeyword(Keyword::Hexproof)))
+                || OpposingHexproof(state, target, controller))
             { continue; }
             legal.push_back(j);
         }
@@ -8417,7 +8444,7 @@ inline void FlushIncineratorDamageTriggers(GameState& state)
         {
             Permanent& p = state.battlefield[i];
             if (p.card.m_number != id || p.controller_index != event.damaged_player) { continue; }
-            if (CreatureHasShroud(p, state) || p.card.HasKeyword(Keyword::Hexproof)) { break; }
+            if (CreatureHasShroud(p, state) || OpposingHexproof(state, p, event.controller)) { break; }
             bool dead = false;
             if (p.card.HasType(CardType::Planeswalker))
             {
@@ -15656,7 +15683,7 @@ inline std::vector<int> VoraciousFightTargets(const GameState& state, int contro
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         if (q.controller_index == controller || q.card.m_number == 0) { continue; }
         if (!(q.card.IsCreature() || q.is_animated)) { continue; }
-        if (q.card.HasKeyword(Keyword::Hexproof) || CreatureHasShroud(q, state)) { continue; }
+        if (OpposingHexproof(state, q, controller) || CreatureHasShroud(q, state)) { continue; }
         out.push_back(i);
     }
     return out;
@@ -20662,7 +20689,7 @@ inline thread_local int g_paired_burn_controller = -1;
 inline bool BurnPermanentTargetLegal(const GameState& s, int caster, const Permanent& p)
 {
     if (CreatureHasShroud(p, s)) { return false; }
-    if (p.controller_index != caster && p.card.HasKeyword(Keyword::Hexproof)) { return false; }
+    if (OpposingHexproof(s, p, caster)) { return false; }
     return p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker);
 }
 inline int BurnTargetController(const GameState& s, int caster, int target)
@@ -23705,7 +23732,7 @@ inline bool DestroyUpToArtEnchTargetLegal(const GameState& state, int controller
 {
     if (!(q.card.HasType(CardType::Artifact) || q.card.IsEnchantment())) { return false; }
     if (PermanentHasShroud(q, state)) { return false; }
-    if (q.controller_index != controller && q.HasKeyword(Keyword::Hexproof)) { return false; }
+    if (OpposingHexproof(state, q, controller)) { return false; }
     return true;
 }
 // Every option (battlefield indices; option 0 = the empty set), at most `n_max` targets each.
@@ -24057,7 +24084,7 @@ inline std::vector<int> EtbExileUpToOneLegal(const GameState& state, int control
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         if (q.controller_index == controller || q.card.IsLand() || q.is_token) { continue; }
         if (q.card.m_mana_cost.ManaValue() > max_mv) { continue; }
-        if (q.HasKeyword(Keyword::Hexproof) || (q.card.IsCreature() && CreatureHasShroud(q, state))) { continue; }
+        if (OpposingHexproof(state, q, controller) || (q.card.IsCreature() && CreatureHasShroud(q, state))) { continue; }
         legal.push_back(i);
     }
     return legal;
@@ -24232,7 +24259,7 @@ inline std::vector<int> EtbExileNonlandLegal(const GameState& state, int control
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         if (q.card.m_number == source_number || q.card.IsLand()) { continue; }   // "another", "nonland"
         if (PermanentHasShroud(q, state)) { continue; }
-        if (q.controller_index != controller && q.HasKeyword(Keyword::Hexproof)) { continue; }
+        if (OpposingHexproof(state, q, controller)) { continue; }
         legal.push_back(i);
     }
     return legal;
@@ -24376,7 +24403,7 @@ inline bool FadeExileTargetLegal(const GameState& state, const Permanent& q, int
     if (q.card.m_number == 0) { return false; }
     if (!(q.card.IsCreature() || q.is_animated)) { return false; }
     if (PermanentHasShroud(q, state)) { return false; }
-    if (q.controller_index != controller && q.HasKeyword(Keyword::Hexproof)) { return false; }
+    if (OpposingHexproof(state, q, controller)) { return false; }
     return true;
 }
 
@@ -24933,7 +24960,7 @@ inline std::vector<int> DividedCreatureDamageTargets(const GameState& state, int
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         if (!(q.card.IsCreature() || q.is_animated)) { continue; }
         if (!legacy_shroud && q.controller_index == controller && CreatureHasShroud(q, state)) { continue; }
-        if (q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof)) { continue; }
+        if (OpposingHexproof(state, q, controller)) { continue; }
         legal.push_back(i);
     }
     return legal;
@@ -41420,7 +41447,7 @@ inline bool TapTargetPumpTargetLegal(const GameState& s, const Permanent& q, int
 {
     if (!q.card.IsCreature() && !q.is_animated) { return false; }
     if (CreatureHasShroud(q, s, nullptr)) { return false; }
-    if (q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof)) { return false; }
+    if (OpposingHexproof(s, q, controller)) { return false; }
     return true;
 }
 
@@ -41428,8 +41455,7 @@ inline bool TapTargetPumpTargetLegalFor(const GameState& s, const Permanent& q, 
                                         const CardDefinition& source)
 {
     if (source.params.tap_target_pump_targets_land)
-    { return q.card.IsLand() && !LandHasShroud(q, s)
-          && !(q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof)); }
+    { return q.card.IsLand() && !LandHasShroud(q, s) && !OpposingHexproof(s, q, controller); }
     return TapTargetPumpTargetLegal(s, q, controller)
         && (source.params.tap_target_pump_requires_subtype.empty()
             || q.AnimatedAllTypes()
@@ -41498,8 +41524,7 @@ inline bool TapTutorPutLibraryCandidate(const CardParams& pp, const Card& card)
 
 inline bool UntapLandTargetLegal(const GameState& s, const Permanent& q, int controller)
 {
-    return q.card.IsLand() && !LandHasShroud(q, s)
-        && !(q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof));
+    return q.card.IsLand() && !LandHasShroud(q, s) && !OpposingHexproof(s, q, controller);
 }
 
 // The cost of ONE activation at X = x: the printed cost with x per {X} pip folded into GENERIC, and the
@@ -42512,8 +42537,6 @@ inline bool CounterDestroyTargetLegal(const GameState& state, const Permanent& q
     if (q.card.m_number == 0) { return false; }
     if (OpposingUntargetable(state, q, controller)) { return false; }   // control mode (v5 Q5): Grove's shroud
     if (!(q.card.HasType(CardType::Artifact) || q.card.IsEnchantment())) { return false; }
-    if (q.controller_index != controller
-        && q.card.HasKeyword(Keyword::Hexproof)) { return false; }
     return true;
 }
 // THE COUNTER HALF OF THE COST, one predicate for every site (enumeration, availability bits, liveness, resolution):
@@ -59195,7 +59218,7 @@ inline bool LandEtbPumpTargetable(const GameState& state, const Permanent& q, in
 {
     if (!q.card.IsCreature() && !q.is_animated) { return false; }
     if (CreatureHasShroud(q, state)) { return false; }
-    if (q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof)) { return false; }
+    if (OpposingHexproof(state, q, controller)) { return false; }
     return true;
 }
 // The legal targets (battlefield indices, battlefield order) and the folded, provider-ordered class
@@ -61527,7 +61550,7 @@ inline bool MorbidDestroyTargetLegal(const GameState& s, const Permanent& q, int
     if (!q.card.IsCreature() && !q.is_animated) { return false; }
     if (!excl.empty() && (q.AnimatedAllTypes() || CardHasSubtype(q.card, excl))) { return false; }
     if (CreatureHasShroud(q, s, nullptr)) { return false; }
-    if (q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof)) { return false; }
+    if (OpposingHexproof(s, q, controller)) { return false; }
     return true;
 }
 // The class representatives (battlefield indices) a trigger chooses among, in branch order.
@@ -63612,7 +63635,7 @@ inline bool SpellCanTargetPermanent(const GameState& s, int controller, const Pe
 {
     if (p.card.IsCreature() || p.is_animated) { return CreatureTargetableByAuraSpell(p, s, controller); }
     if (p.card.IsLand() && LandHasShroud(p, s)) { return false; }
-    if (p.controller_index != controller && p.card.HasKeyword(Keyword::Hexproof)) { return false; }
+    if (OpposingHexproof(s, p, controller)) { return false; }
     return true;
 }
 

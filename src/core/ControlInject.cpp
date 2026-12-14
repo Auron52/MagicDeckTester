@@ -622,7 +622,7 @@ std::vector<Cand> BoardCands(const GameState& s, const Effect& e, bool untapped_
         if (p.controller_index != me || !PermMatches(p, e.cls)) { continue; }
         if (untapped_only && p.tapped) { continue; }
         if (e.loop ? !WaveTargetLegal(s, p, 1 - me)
-                   : targeted && (PermanentHasShroud(p, s) || p.HasKeyword(Keyword::Hexproof))) { continue; }
+                   : targeted && (PermanentHasShroud(p, s) || OpposingHexproof(s, p, 1 - me))) { continue; }
         Cand c;
         c.key   = p.card.m_number;
         c.name  = p.card.m_name.str();

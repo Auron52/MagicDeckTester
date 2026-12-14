@@ -1648,7 +1648,7 @@ std::vector<std::vector<int>> FovTargetClasses(const GameState& s, bool every_pe
     LandfallTargetLinks(s, linked);
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != me || p.HasKeyword(Keyword::Hexproof) || PermanentHasShroud(p, s)) { continue; }
+        if (p.controller_index != me || OpposingHexproof(s, p, 1 - me) || PermanentHasShroud(p, s)) { continue; }
         if (ProtectedFromSource(p, Card::Bit(Color::Green), /*is_spell=*/true)) { continue; }
         if (!(every_permanent_enchantment || p.card.HasType(CardType::Artifact) || p.card.IsEnchantment())) { continue; }
         std::uint64_t k = 0;
