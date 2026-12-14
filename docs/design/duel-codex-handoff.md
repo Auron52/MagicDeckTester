@@ -504,3 +504,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * At 35/63 S0 games, the 23/23 identity jobs and all 35 completed duel `.wins` and `[duel]` fields still match set3;
   the census has 70 side rows, 417 active turns, 145 holder-positive turns and the same one mixed turn. These are
   partial figures; use the 63-game report for the design's final cost table. Telepathy's full gate remains live.
+
+## 20. Codex continuation (2026-12-14 06:12 UTC)
+
+* Fixed a K-probe **sample-selection error before any probe ran**. `kprobe/make_probe.py` had treated the second
+  `.wins` field as duel duration; it is EE's win turn, with `-1` for every loss, so the sample excluded losses.
+  It now requires a completed `.wins` plus a matching `[duel]` log with actual `round >= 4`; the probe runner still
+  requires an observed T3 choice, since duration alone cannot prove that the chosen side acted. Regenerated the
+  manifests: 19/20 decks have a candidate;
+  Snow is the missing deck because its K8 games have not completed. Five selected seeds have completed K4 games
+  (two losses, three wins); fourteen are temporary K8 fallbacks. Regenerate after K4 and Snow finish, and do not
+  treat these first 19 as a representative convergence sample.
+* `kprobe/run_probe.py` now writes the exact manifest job into `PROBED` and rejects a stale marker for another job;
+  `probe_report.py` checks it too. The report now exits nonzero if any started deck is incomplete, has mismatched
+  sample keys, or has stale markers; `--require-all` also requires every manifest deck. Scripts compile under
+  `py_compile`; the empty pre-pilot report correctly exits 1. The queued pilot (PID 404373) is still waiting for
+  the K-probe build, and no `PROBED` marker existed when the manifests were regenerated. The running `pilot.sh` was
+  not edited; its `pilot.DONE` records only the arm runner's return code, so inspect `pilot.report.txt` itself.
+* S0 reached 37/63 games: 23/23 identity and 37/37 duel `.wins`/`[duel]` fields match set3; the partial census has
+  442 active turns, 159 holder-positive, and one mixed. Telepathy remains at 12/52 full-batch games. No code branch
+  is ready to land from these partial gates.
