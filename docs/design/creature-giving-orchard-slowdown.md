@@ -1,5 +1,28 @@
 # Creature Giving: the Coin Flip landing slowdown, step by step
 
+### Final pooled attempt census and required recovery continuation (10:27 UTC)
+
+Engine4177035 completed normally at10:22:40. Original dispatcher3949367 stopped rc1 because its wins-only strict reader rejected missing physical indices; original report.log/STATUS/script versions and input hashes are preserved under `S/runs/final_cgf23/strict-report-failure-20261214T102240Z`. There was no timeout, crash or filter mismatch. Four explicit `.abandoned` receipts and matching stderr UNITS diagnostics identify gi12/physicalseed30013 in d3/d5 × ON/SSOFF, each at2,000,000units. These remain UNSCORED/unknown, never wins. Exact disjoint `.wins` + `.abandoned` union is6,480 attempted games:6,476 scored plus4 capped. `played` remains scored count. Aggregate work is completed units plus the explicit censor-limit lower bound; future continuation cost unknown, so no full-work parity claim.
+
+Report-only repair changes scratch readers, no engine source, manifest, result or `.wins` mutation. Provenance is `repaired-report-provenance.json`; original failure retained. Negative contracts reject missing/duplicate abandoned receipts and scored/abandoned overlap; exact6480union and all103target seed/index/flags/unlimited-depth checks PASS. Every scored ON/SSOFF pair has equal turns, digest and units. There are99 scored ON slowdowns versus historical MAIN,2 ON capped attempts and2 additional SSOFF capped cases:103 total required d8 targets. All4 capped arm/depth cases are included independently, with SSOFF flags retained. Known correctness cases are not filtered. Scored slowdown totals include61d0 games; recovery cannot silently rewrite the original held-out row or adopt GT.
+
+Required d8-only continuation detachedPID4179997 entered normal BIG wait10:26:12 through `S/tools/final_recovery_resume.sh`; no6480-game rerun. It validates immutable PGO/source/report-script hashes, then runs `final_d8_stage.sh` with actual affinity32, cap20/budget9000, selected0/holds0, depth8/budget0/ignore-profile-depth, original profiles retained and no abandon limit. Original failure STATUS remains; continuation has separate RECOVERY_STATUS. New completion/stage waiter854 ACTUALLY self-tested10:26:26.523320 and was re-polled live; original34/773 completed. Own403 follows4179997 through ACTIVE_STAGE, next10:39:38/separate11:58:08. Shared standby4095203/265 acknowledged. No closed-session guarantee; owner stays active. No quality/recovery PASS and no branch-target completion claim.
+
+| row | scored ON vs MAIN slower/faster/sum | unscored ON/OFF | attempted units lower bound ON / MAIN | scored ON vs SSOFF slower/faster/sum |
+|---|---:|---:|---:|---:|
+| creature_giving2hg_smoke_d5_s1001 | 2/6/-4 | 0/0 | 1,577,498/1,143,853 (1.379x) | 0/0/+0 |
+| creature_giving_regression_d0_s2002 | 34/6/+665 | 0/0 | 0/0 (n/a (zero MAIN units)) | 0/0/+0 |
+| creature_giving_regression_d3_s2002 | 1/1/+0 | 0/0 | 1,311,140/917,620 (1.429x) | 0/0/+0 |
+| creature_giving_regression_d3_s30001 | 1/0/+1 | 1/1 | 3,874,477/1,431,411 (2.707x) | 0/0/+0 |
+| creature_giving_regression_d5_s2002 | 17/18/-1 | 0/0 | 9,546,789/6,267,071 (1.523x) | 0/0/+0 |
+| creature_giving_regression_d5_s30001 | 1/0/+1 | 1/1 | 3,381,574/867,711 (3.897x) | 0/0/+0 |
+| creature_giving_regression_d5_s3003 | 11/9/+2 | 0/0 | 8,568,431/5,661,422 (1.513x) | 0/0/+0 |
+| creature_giving_smoke_d0_s1001 | 27/7/+474 | 0/0 | 0/0 (n/a (zero MAIN units)) | 0/0/+0 |
+| creature_giving_smoke_d3_s1001 | 1/0/+1 | 0/0 | 600,899/456,517 (1.316x) | 0/0/+0 |
+| creature_giving_smoke_d5_s1001 | 4/2/+2 | 0/0 | 3,084,427/2,101,566 (1.468x) | 0/0/+0 |
+
+
+
 Final quality batch ACTUALLY started10:19:37 UTC: official PGO+LTO PASS (instrumented37/37,375-job9,884-game training, profile-use31/31 and analyzer8/8). Source stamp b433dc8676abcd64c00cb96c53a87fcd3f86baa8 verified; immutable `S/arms/CGF23-PGO/mtg` SHA256 a0e75200b7389339fee979fb19d2e859617c21fedcaea2d6dde8afbfc7e2a847, cards3f8959df matches historical input. Engine4177035 under originalBIG3949367 runs original20-row6480-game manifest with32workers/cap20/budget9000/selected0/holds0; safe filtered live env saved batch-env-proof.json. Final strict comparison and regenerated all-slower d8 are pending automatic dependent stages under sameBIG. Quality and recovery unclaimed; no-extra-branches remains UNMET. Completion34/stage773/owner403 live; ACTIVE_STAGE now tracks final engine. Source frozen, no speculative work.
 
 
